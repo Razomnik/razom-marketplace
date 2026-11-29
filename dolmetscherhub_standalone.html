@@ -1542,6 +1542,52 @@
   .l43-offs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
   .l43-offs li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
   .l43-offs li .hint { display: block; }
+  /* Teil 46: Mobile Vitrine – Filter und Preisrechner */
+  .l46-f { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .l46-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; min-width: 0; }
+  .l46-qrow .l46-q { flex: 1 1 220px; min-width: 0; margin: 0; }
+  .l46-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-width: 0; }
+  .l46-chip { font: inherit; font-size: .9rem; min-height: 40px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: inherit; cursor: pointer; white-space: nowrap; }
+  .l46-chip[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
+  .l46-chip:focus-visible, .l46-x:focus-visible, .l46-tog:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .l46-lsel { flex: 0 1 220px; min-width: 150px; }
+  .l46-lsel select[data-on="true"] { border-color: var(--accent); background-color: var(--accent-soft); }
+  .l46-cities .l46-chip { min-height: 34px; font-size: .84rem; padding: 4px 12px; }
+  .l46-tog { display: none; align-items: center; gap: 6px; min-height: 44px; }
+  .l46-more { display: flex; flex-direction: column; gap: 12px; }
+  .l46-fs { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+  .l46-more-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+  .l46-show { display: none; }
+  .l46-active { display: flex; flex-wrap: wrap; gap: 6px; }
+  .l46-active[hidden] { display: none; }
+  .l46-x { font: inherit; font-size: .82rem; display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 999px; padding: 4px 6px 4px 12px; background: var(--accent-soft); color: var(--accent-ink); cursor: pointer; max-width: 100%; }
+  .l46-x span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .l46-x span:last-child { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--surface); font-weight: 700; }
+  .l46-count { margin: 0; }
+  .l46-bdue { background: color-mix(in srgb, #1d4ed8 12%, transparent); color: inherit; }
+  .l46-qt { width: 100%; border-collapse: collapse; margin: 4px 0 6px; font-variant-numeric: tabular-nums; }
+  .l46-qt th, .l46-qt td { padding: 8px 0; border-bottom: 1px solid var(--line); vertical-align: top; text-align: left; font-weight: 400; }
+  .l46-qt td { text-align: right; white-space: nowrap; padding-left: 12px; font-weight: 600; }
+  .l46-qt th .hint { display: block; font-size: .8rem; margin-top: 2px; }
+  .l46-qt tfoot th { font-weight: 700; border-bottom: 0; }
+  .l46-qt tfoot td { border-bottom: 0; font-size: 1.25rem; }
+  .l46-pb { font-weight: 700; color: var(--accent-ink); margin-right: auto; font-variant-numeric: tabular-nums; }
+  .l46-pb[hidden] { display: none; }
+  @media (max-width: 768px) {
+    .l46-tog { display: inline-flex; }
+    .l46-f[data-open="false"] .l46-more { display: none; }
+    .l46-f[data-open="true"] .l46-more { border-top: 1px solid var(--line); padding-top: 12px; }
+    .l46-show { display: inline-flex; flex: 1 1 100%; justify-content: center; }
+    .l46-chips[id$="-lchips"], .l46-cities { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; padding-bottom: 2px; margin-inline: -2px; }
+    .l46-chips[id$="-lchips"]::-webkit-scrollbar, .l46-cities::-webkit-scrollbar { display: none; }
+    .l46-chips .l46-chip { flex: none; }
+    .l46-lsel { flex: none; min-width: 160px; }
+    .l41-wiz .l41-nav { position: sticky; bottom: calc(68px + env(safe-area-inset-bottom, 0px)); z-index: 5; background: var(--surface); margin-inline: -16px; padding: 10px 16px; border-top: 1px solid var(--line); flex-wrap: wrap; }
+    body:not(.has-mtab) .l41-wiz .l41-nav { bottom: 0; }
+    .l41-wiz .l41-nav .btn-primary { flex: 1 1 auto; }
+    .l41-wiz .l41-nav .status:empty { display: none; }
+    .l41-wiz .l41-nav .status:not(:empty) { flex: 1 1 100%; }
+  }
 </style>
 </head>
 <body>
@@ -4501,6 +4547,7 @@
     const next = { ...old, ...patch };
     if (old.role === "translator" && (old.tax_number !== next.tax_number || old.has_tax_number !== next.has_tax_number)) next.is_verified = false;
     if (old.role === "translator" && ["is_sworn", "sworn_court", "sworn_reg_number", "sworn_doc_base64"].some(k => (old[k] || "") !== (next[k] || ""))) next.is_verified = false;
+    if (old.role === "translator" && ["bdue_member", "bdue_number"].some(k => k in patch && (old[k] || "") !== (next[k] || ""))) next.bdue_verified = false;   // Teil 46
     if (old.role === "translator" && "diploma_doc_base64" in patch && (old.diploma_doc_base64 || "") !== (next.diploma_doc_base64 || "")) next.verified_diploma = false;
     if (old.role === "translator" && ["sworn_doc_base64", "diploma_doc_base64", "is_sworn"].some(k => k in patch && (old[k] || "") !== (next[k] || "")) && !("ai_doc_check_status" in patch)) { next.ai_doc_check_status = ""; next.ai_doc_check_notes = ""; next.ai_doc_checked_at = null; next.ai_doc_check_engine = ""; }
     const diff = {};
@@ -4589,7 +4636,8 @@
     sourceDocBase64: "source_doc_base64", sourceDocName: "source_doc_name", estChars: "estimated_chars_count", estNormzeilen: "estimated_normzeilen", deliveryMode: "delivery_mode", deliveryAddress: "delivery_address",
     translatedDocBase64: "translated_doc_base64", translatedDocName: "translated_doc_name", translatedAt: "translated_at",
     dispatchedToIds: "dispatched_to_ids", dispatchPrevIds: "dispatch_prev_ids", dispatchExpiresAt: "dispatch_expires_at", dispatchWave: "dispatch_wave",
-    orderConsent: "order_consent", healthConsentAt: "health_consent_at", withdrawnAt: "withdrawn_at"   // Teil 45
+    orderConsent: "order_consent", healthConsentAt: "health_consent_at", withdrawnAt: "withdrawn_at",   // Teil 45
+    l41Cat: "category_key", durationMin: "duration_minutes", estimateMin: "estimate_min", estimateMax: "estimate_max", estimateBreakdown: "estimate_breakdown"   // Teil 46
   };
   /* Angebote: eigene Tabelle `offers`. Spaltennamen anpassen, falls sie bei Ihnen anders heißen. */
   const OFFER_COLS = { id: "id", orderId: "order_id", translatorId: "translator_id", translatorName: "translator_name", sworn: "translator_is_sworn", pro: "translator_is_pro", price: "price", note: "note", status: "status", created: "created_at", data: "translator_data" };
@@ -4703,7 +4751,9 @@
     try {
       const q = cols => sb.from("profiles").select(cols).eq("role", "translator").eq("is_verified", true);
       const base = () => q(CAT_COLS).then(r => r.error ? q(CAT_COLS.replace("verified_diploma,", "")).then(r2 => r2, () => ({ data: [] })) : r, () => ({ data: [] }));
-      return q(CAT_COLS + ",postal_code,bundesland,free_travel_km,max_travel_km,online_only").then(r => r.error ? base() : r, () => base());
+      const geo = () => q(CAT_COLS + ",postal_code,bundesland,free_travel_km,max_travel_km,online_only").then(r => r.error ? base() : r, () => base());
+      /* Teil 46: Fachgebiete, Einsatzstädte, Preisliste, BDÜ und USt-Status für Filter und Preisrechner (fällt ohne Migration zurück) */
+      return q(CAT_COLS + ",postal_code,bundesland,free_travel_km,max_travel_km,online_only,specializations,service_cities,custom_tariffs,is_kleinunternehmer,bdue_member,bdue_verified").then(r => r.error ? geo() : r, () => geo());
     } catch (e) { return Promise.resolve({ data: [] }); }
   }
   async function pullData() {
@@ -11129,8 +11179,9 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
           const action0 = trl && p.has_tax_number && !p.is_verified
             ? `<button type="button" class="mark-btn" data-verify="${esc(p.id)}">${esc(t("Freischalten"))}</button>`
             : (trl && !p.has_tax_number ? `<span class="hint">${esc(t("Steuernummer fehlt"))}</span>` : "–");
+          const bdueAct = trl && p.bdue_member ? `<br><span class="sub-col">${esc(t("BDÜ: {0}", p.bdue_number || "–"))}${p.bdue_verified ? " ✓" : ""}</span> <button type="button" class="mark-btn" data-bdueset="${esc(p.id)}" data-to="${p.bdue_verified ? "0" : "1"}">${esc(t(p.bdue_verified ? "BDÜ-Bestätigung entziehen" : "BDÜ bestätigen"))}</button>` : "";   // Teil 46
           const b2bAct = p.role === "client" && p.is_b2b_client ? `<br><button type="button" class="mark-btn" data-b2bset="${esc(p.id)}" data-to="${p.b2b_verified ? "0" : "1"}">${esc(t(p.b2b_verified ? "Rechnungskauf entziehen" : "Rechnungskauf freischalten"))}</button>` : "";
-          const action = action0 === "–" && (dipAct || b2bAct) ? (dipAct + b2bAct).replace(/^<br>/, "") : action0 + dipAct + b2bAct;
+          const action = action0 === "–" && (dipAct || b2bAct || bdueAct) ? (dipAct + bdueAct + b2bAct).replace(/^<br>/, "") : action0 + dipAct + bdueAct + b2bAct;
           return `<tr>
           <td><b>${esc(p.full_name || "–")}</b><br><span class="sub-col">${esc(p.email || "")}</span></td>
           <td>${esc(t(ROLE_LABEL[p.role] || p.role))}${p.is_b2b_client ? `<br><span class="tag b2b">B2B</span> <span class="sub-col">${esc(p.company_name || "")}${p.company_ust_id ? " · " + esc(p.company_ust_id) : ""}${p.b2b_verified ? " ✓" : ""}</span>` : ""}${trl ? `<br>${trustBadgesHTML(p, p.id, { skipSworn: true })}` : ""}${p.is_sworn ? `<br>${swornBadge()}${p.sworn_court ? `<br><span class="sub-col">${esc(p.sworn_court)}</span>` : ""}${p.sworn_reg_number ? `<br><span class="sub-col">${esc(t("Reg.-Nr.: {0}", p.sworn_reg_number))}</span>` : ""}<br>${p.sworn_doc_base64 ? `<button type="button" class="mark-btn doc-open" data-doc="${esc(p.id)}">${esc(t("Nachweis ansehen"))}</button>` : `<span class="hint doc-missing">${esc(t("Kein Nachweis hochgeladen"))}</span>`}` : ""}</td>
@@ -11146,6 +11197,8 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
       if (dc) { openDoc(dc.dataset.doc, dc, dc.dataset.kind); return; }
       const bs = e.target.closest("[data-b2bset]");
       if (bs) { const p0 = listProfiles().find(x => x.id === bs.dataset.b2bset), on = bs.dataset.to === "1"; if (adminSetB2b(bs.dataset.b2bset, on)) { const n = p0 ? (p0.company_name || p0.full_name) : ""; flashFn = () => t(on ? "Kauf auf Rechnung für {0} freigeschaltet." : "Kauf auf Rechnung für {0} entzogen.", n); } refresh(); return; }
+      const bd = e.target.closest("[data-bdueset]");
+      if (bd) { const p0 = listProfiles().find(x => x.id === bd.dataset.bdueset), on = bd.dataset.to === "1"; if (adminSetBdue(bd.dataset.bdueset, on)) { const n = p0 ? p0.full_name : ""; flashFn = () => t(on ? "BDÜ-Mitgliedschaft von {0} bestätigt." : "BDÜ-Bestätigung von {0} entzogen.", n); } refresh(); return; }
       const ds = e.target.closest("[data-dipset]");
       if (ds) { const p0 = listProfiles().find(x => x.id === ds.dataset.dipset); if (adminSetDiploma(ds.dataset.dipset, ds.dataset.to === "1")) { const n = p0 ? p0.full_name : "", on = ds.dataset.to === "1"; flashFn = () => t(on ? "Diplom von {0} bestätigt." : "Diplom-Bestätigung von {0} entzogen.", n); } refresh(); return; }
       const sp = e.target.closest("[data-setplan]");
@@ -15372,7 +15425,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
     const other = trustList(x, x.id).filter(([k]) => k !== "sworn");
     return `<article class="card l41-card" data-tid="${esc(x.id)}">
       <div class="l41-card-top">${l41AvatarHTML(x, "l41-av")}<div class="min-w-0 flex-1"><h3 class="l41-name">${esc(x.full_name || "–")}</h3>${place ? `<p class="hint l41-place">${svgI(ICON_PIN, 14)}<span>${esc(place)}</span></p>` : ""}</div>${ctx === "client" ? heartBtn(x.id).replace('class="mark-btn fav-btn"', 'class="mark-btn fav-btn l41-fav"') : ""}</div>
-      <p class="l41-badges">${x.is_verified ? `<span class="l41-b ok">${svgI('<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/>', 13)}${esc(t("Geprüft von RAZOM"))}</span>` : ""}${sworn ? swornBadge() : ""}${other.map(([k, l]) => `<span class="tbadge" data-trust="${k}">${svgI(TRUST_ICON[k], 13)}${esc(t(l))}</span>`).join("")}</p>
+      <p class="l41-badges">${x.is_verified ? `<span class="l41-b ok">${svgI('<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/>', 13)}${esc(t("Geprüft von RAZOM"))}</span>` : ""}${sworn ? swornBadge() : ""}${l46BdueOk(x) ? l46BdueBadge() : ""}${other.map(([k, l]) => `<span class="tbadge" data-trust="${k}">${svgI(TRUST_ICON[k], 13)}${esc(t(l))}</span>`).join("")}</p>
       <p class="l41-specs">${l41Specs(x).map(s => `<span class="l41-spec">${esc(t(s))}</span>`).join("")}</p>
       <p class="req-meta">${csvList(x.languages).map(l => langChip(l)).join(" ")}</p>
       <div class="l41-stats"><span>${r.n ? `<b>★ ${esc(avgFmt(r.avg))}</b> <span class="hint">(${esc(reviewsLabel(r.n))})</span>` : `<span class="hint">${esc(t("Neu (noch keine Bewertung)"))}</span>`}</span><span class="hint">${esc(t("Aufträge: {0}", jobs))}</span><b class="l41-price">${esc(l41PriceTxt(pr))}</b></div>
@@ -15388,6 +15441,256 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
     if (p.has_tax_number && p.is_verified) L.push(t("Identität und Steuernummer geprüft"));
     const sp = l41Specs(p).map(s => t(s)).join(", ");
     return `<section class="who l41-qual"><h3>${esc(t("Qualifikation & Nachweise"))}</h3>${L.length ? `<ul class="l41-ql">${L.map(x => `<li>${svgI('<path d="M5 12l4 4 10-10"/>', 14)}<span>${esc(x)}</span></li>`).join("")}</ul>` : ""}<p class="hint"><b>${esc(t("Fachgebiete"))}:</b> ${esc(sp)}</p><p class="hint"><b>${esc(l41PriceTxt(l41Price(p)))}</b></p></section>`;
+  }
+
+  /* ===================== Teil 46: Mobile Vitrine – Filter (Sprache DE/UA/RU, Stadt, Fachgebiet, Beeidigt, BDÜ) und Preisrechner =====================
+     Filter-Komponente für Katalog (angemeldet, Präfix "cat") und Startseite (anonym, Präfix "l41f"): Sprach-Chips, Stadt/PLZ mit Vorschlägen,
+     Fachgebiete, Qualifikation (beeidigt nach § 189 GVG bzw. Landesrecht, BDÜ-Mitgliedschaft von RAZOM geprüft), Format. Auf dem Handy
+     klappen die erweiterten Filter in ein Panel; aktive Filter erscheinen als entfernbare Chips.
+     Preisrechner im 3-Schritte-Assistenten: Satz des gewählten Dolmetschers bzw. Marktspanne passender Dolmetscher, Abrechnung, Anfahrt
+     (Richtwert 0,42 €/km nach § 5 JVEG für die Strecke außerhalb des kostenfreien Radius, hin und zurück), Umsatzsteuer-Hinweis.
+     SQL: supabase/migrations/20261129120046_teil46_vitrine.sql (Spalten profiles.bdue_*, specializations, service_cities; orders.estimate_*). */
+  (o => Object.keys(o).forEach(k => { if (!translations[k]) translations[k] = o[k]; }))({
+    "Sprachen": { uk: "Мови", ru: "Языки" },
+    "Weitere Sprachen": { uk: "Інші мови", ru: "Другие языки" },
+    "UA ↔ DE": { uk: "UA ↔ DE", ru: "UA ↔ DE" },
+    "RU ↔ DE": { uk: "RU ↔ DE", ru: "RU ↔ DE" },
+    "Fachgebiet": { uk: "Спеціалізація", ru: "Специализация" },
+    "Qualifikation": { uk: "Кваліфікація", ru: "Квалификация" },
+    "Beeidigt (Gericht, Notar)": { uk: "Присяжний (суд, нотаріус)", ru: "Присяжный (суд, нотариус)" },
+    "BDÜ-Mitglied": { uk: "Член BDÜ", ru: "Член BDÜ" },
+    "BDÜ-Mitglied (geprüft)": { uk: "Член BDÜ (перевірено)", ru: "Член BDÜ (проверено)" },
+    "Mitglied im Bundesverband der Dolmetscher und Übersetzer (BDÜ), von RAZOM geprüft": { uk: "Член Федеральної спілки усних і письмових перекладачів (BDÜ), перевірено RAZOM", ru: "Член Федерального союза устных и письменных переводчиков (BDÜ), проверено RAZOM" },
+    "Vor Ort": { uk: "На місці", ru: "На месте" },
+    "Telefon / Video": { uk: "Телефон / відео", ru: "Телефон / видео" },
+    "Weitere Filter": { uk: "Більше фільтрів", ru: "Ещё фильтры" },
+    "Filter ({0})": { uk: "Фільтри ({0})", ru: "Фильтры ({0})" },
+    "{0} Ergebnisse anzeigen": { uk: "Показати результати: {0}", ru: "Показать результаты: {0}" },
+    "Aktive Filter": { uk: "Активні фільтри", ru: "Активные фильтры" },
+    "Filter entfernen: {0}": { uk: "Прибрати фільтр: {0}", ru: "Убрать фильтр: {0}" },
+    "Beliebte Städte": { uk: "Популярні міста", ru: "Популярные города" },
+    "Stadt: {0}": { uk: "Місто: {0}", ru: "Город: {0}" },
+    "Keine Dolmetscher mit diesen Filtern. Entfernen Sie einen Filter oder stellen Sie eine Anfrage an die Auftragsbörse.": { uk: "Немає перекладачів із цими фільтрами. Приберіть фільтр або створіть заявку на Біржі.", ru: "Нет переводчиков с этими фильтрами. Уберите фильтр или создайте заявку на Бирже." },
+    "Jetzt Anfrage stellen": { uk: "Створити заявку", ru: "Создать заявку" },
+    "Ihr Preisrechner": { uk: "Ваш розрахунок вартості", ru: "Ваш расчёт стоимости" },
+    "Dolmetschen": { uk: "Усний переклад", ru: "Устный перевод" },
+    "Telefonanruf (Pauschale)": { uk: "Телефонний дзвінок (пауш.)", ru: "Телефонный звонок (паушально)" },
+    "Anfahrt (Richtwert)": { uk: "Дорога (орієнтир)", ru: "Дорога (ориентир)" },
+    "Anfahrt": { uk: "Дорога", ru: "Дорога" },
+    "{0} km × {1} (hin und zurück, außerhalb {2} km kostenfrei)": { uk: "{0} км × {1} (туди й назад, понад {2} км безкоштовно)", ru: "{0} км × {1} (туда и обратно, сверх {2} км бесплатно)" },
+    "innerhalb des kostenfreien Radius": { uk: "у межах безкоштовного радіуса", ru: "в пределах бесплатного радиуса" },
+    "je nach Entfernung, Richtwert {0} pro km": { uk: "залежно від відстані, орієнтир {0} за км", ru: "в зависимости от расстояния, ориентир {0} за км" },
+    "Gesamt (voraussichtlich)": { uk: "Разом (орієнтовно)", ru: "Итого (ориентировочно)" },
+    "{0} Std. × {1}": { uk: "{0} год × {1}", ru: "{0} ч × {1}" },
+    "Mindestens {0} – kürzere Termine werden als {0} berechnet.": { uk: "Мінімум {0} – коротші зустрічі рахуються як {0}.", ru: "Минимум {0} – более короткие встречи считаются как {0}." },
+    "Grundlage: Satz von {0}.": { uk: "Основа: ставка {0}.", ru: "Основа: ставка {0}." },
+    "Grundlage: Preise von {0} passenden Dolmetschern im Katalog.": { uk: "Основа: ціни {0} відповідних перекладачів у каталозі.", ru: "Основа: цены {0} подходящих переводчиков в каталоге." },
+    "Grundlage: übliche Stundensätze in {0}.": { uk: "Основа: звичайні погодинні ставки в {0}.", ru: "Основа: обычные почасовые ставки в {0}." },
+    "Grundlage: übliche Stundensätze in Deutschland.": { uk: "Основа: звичайні погодинні ставки в Німеччині.", ru: "Основа: обычные почасовые ставки в Германии." },
+    "Beeidigte Dolmetscher: höherer Richtwert.": { uk: "Присяжні перекладачі: вищий орієнтир.", ru: "Присяжные переводчики: более высокий ориентир." },
+    "Endpreis – keine Umsatzsteuer nach § 19 UStG (Kleinunternehmer).": { uk: "Кінцева ціна – без ПДВ за § 19 UStG (малий підприємець).", ru: "Конечная цена – без НДС по § 19 UStG (малый предприниматель)." },
+    "Endpreis inkl. 19 % Umsatzsteuer.": { uk: "Кінцева ціна з 19 % ПДВ.", ru: "Конечная цена с 19 % НДС." },
+    "Alle Angebote sind Endpreise (inkl. Umsatzsteuer, soweit der Dolmetscher umsatzsteuerpflichtig ist). Für Auftraggeber fallen bei RAZOM keine zusätzlichen Gebühren an.": { uk: "Усі пропозиції – кінцеві ціни (з ПДВ, якщо перекладач є платником). Для замовників RAZOM не стягує додаткових зборів.", ru: "Все отклики – конечные цены (с НДС, если переводчик его плательщик). Для заказчиков RAZOM не берёт дополнительных сборов." },
+    "Unverbindliche Schätzung. Den verbindlichen Preis nennt der Dolmetscher im Angebot. Kostenpflichtig wird es erst, wenn Sie ein Angebot mit „Zahlungspflichtig bestellen“ annehmen.": { uk: "Необов’язкова оцінка. Обов’язкову ціну перекладач називає в пропозиції. Платним замовлення стає лише тоді, коли ви приймете пропозицію кнопкою «Zahlungspflichtig bestellen».", ru: "Необязывающая оценка. Обязательную цену переводчик называет в отклике. Платным заказ становится только когда вы примете отклик кнопкой «Zahlungspflichtig bestellen»." },
+    "Anfrage kostenlos senden": { uk: "Надіслати заявку безкоштовно", ru: "Отправить заявку бесплатно" },
+    "ca. {0}": { uk: "бл. {0}", ru: "ок. {0}" },
+    "BDÜ-Mitgliedschaft": { uk: "Членство в BDÜ", ru: "Членство в BDÜ" },
+    "Ich bin Mitglied im BDÜ (Bundesverband der Dolmetscher und Übersetzer)": { uk: "Я член BDÜ (Федеральна спілка усних і письмових перекладачів)", ru: "Я член BDÜ (Федеральный союз устных и письменных переводчиков)" },
+    "BDÜ-Mitgliedsnummer oder Landesverband": { uk: "Номер члена BDÜ або земельне об’єднання", ru: "Номер члена BDÜ или земельное объединение" },
+    "RAZOM prüft die Angabe in der Mitgliederdatenbank des BDÜ. Erst danach erscheint das Abzeichen im Katalog.": { uk: "RAZOM перевіряє дані в базі членів BDÜ. Лише після цього значок з’явиться в каталозі.", ru: "RAZOM проверяет данные в базе членов BDÜ. Только после этого значок появится в каталоге." },
+    "Bitte die BDÜ-Mitgliedsnummer oder den Landesverband angeben.": { uk: "Вкажіть номер члена BDÜ або земельне об’єднання.", ru: "Укажите номер члена BDÜ или земельное объединение." },
+    "BDÜ bestätigen": { uk: "Підтвердити BDÜ", ru: "Подтвердить BDÜ" },
+    "BDÜ-Bestätigung entziehen": { uk: "Скасувати підтвердження BDÜ", ru: "Отменить подтверждение BDÜ" },
+    "BDÜ: {0}": { uk: "BDÜ: {0}", ru: "BDÜ: {0}" },
+    "BDÜ-Mitgliedschaft von {0} bestätigt.": { uk: "Членство {0} в BDÜ підтверджено.", ru: "Членство {0} в BDÜ подтверждено." },
+    "BDÜ-Bestätigung von {0} entzogen.": { uk: "Підтвердження BDÜ для {0} скасовано.", ru: "Подтверждение BDÜ для {0} отменено." },
+    "In Prüfung": { uk: "На перевірці", ru: "На проверке" }
+  });
+
+  const L46_LANGS = [["", "Alle"], ["Ukrainisch", "UA ↔ DE"], ["Russisch", "RU ↔ DE"]];
+  const L46_SPECS = [["med", "Medizin"], ["beh", "Behörden"], ["law", "Recht"]];
+  const L46_KM_REF = 0.42;                                  // § 5 Abs. 2 Nr. 2 JVEG – nur Richtwert für die Schätzung
+  const L46_BDUE_ICON = '<circle cx="12" cy="8" r="5"/><path d="M8.5 12.5 7 21l5-3 5 3-1.5-8.5"/>';
+  const l46SpecKeys = p => { const s = l41Specs(p); return L46_SPECS.filter(([, lab]) => s.includes(lab)).map(([k]) => k); };
+  const l46BdueOk = p => !!(p && p.bdue_member && p.bdue_verified);
+  const l46BdueBadge = () => `<span class="l41-b l46-bdue" title="${esc(t("Mitglied im Bundesverband der Dolmetscher und Übersetzer (BDÜ), von RAZOM geprüft"))}">${svgI(L46_BDUE_ICON, 13)}${esc(t("BDÜ-Mitglied"))}</span>`;
+  const l46CityList = p => [p && p.city, ...csvList(p && p.service_cities)].map(c => String(c || "").trim()).filter(Boolean);
+  function l46TopCities(pool, max) {
+    const cnt = new Map();
+    pool.forEach(p => new Set(l46CityList(p).map(c => c.replace(/\s+/g, " "))).forEach(c => { const k = cityNorm(c); const e = cnt.get(k) || { c, n: 0 }; e.n++; cnt.set(k, e); }));
+    return [...cnt.values()].sort((a, b) => b.n - a.n || a.c.localeCompare(b.c, "de")).slice(0, max || 40).map(e => e.c);
+  }
+  const l46Chip = (attr, v, lab, on) => `<button type="button" class="l46-chip" ${attr}="${esc(v)}" aria-pressed="${on ? "true" : "false"}">${lab}</button>`;
+  /* Filter-HTML. opt.catalog = angemeldeter Katalog (Bundesland, Sortierung, Favoriten) */
+  function l46FilterHTML(p, pre, opt) {
+    pre = pre || {}; opt = opt || {};
+    const lang = pre.lang || "", q = pre.q || "";
+    const pool = opt.pool || [], cities = l46TopCities(pool, 40);
+    const more = opt.catalog ? `
+          <div class="l41-fgrid">
+            <div class="field"><label class="label" for="${p}-bl" data-i18n="Bundesland">Bundesland</label><div class="select-wrap"><select id="${p}-bl" class="select">${blOptionsHTML("Alle Bundesländer", "")}</select></div></div>
+            <div class="field"><label class="label" for="${p}-sort" data-i18n="Sortierung">Sortierung</label><div class="select-wrap"><select id="${p}-sort" class="select"><option value="rating" data-i18n="Beste Bewertung">Beste Bewertung</option><option value="price" data-i18n="Günstigster Preis">Günstigster Preis</option><option value="jobs" data-i18n="Meiste Termine">Meiste Termine</option><option value="near" data-i18n="Nächste zuerst (nach PLZ)">Nächste zuerst (nach PLZ)</option></select></div></div>
+          </div>
+          <div class="l41-toggles"><label class="l41-tg"><input type="checkbox" id="${p}-fav"><span data-i18n="Nur Favoriten">Nur Favoriten</span></label></div>` : "";
+    return `<div class="l46-f" id="${p}-fbox" data-open="false">
+        <div class="l46-row">
+          <div class="l46-chips" role="group" aria-label="${esc(t("Sprache"))}" id="${p}-lchips">${L46_LANGS.map(([v, lab]) => l46Chip("data-l46-lang", v, esc(t(lab)), lang === v)).join("")}
+            <span class="select-wrap l46-lsel"><select id="${p}-lang" class="select" aria-label="${esc(t("Weitere Sprachen"))}"><option value="" data-i18n="Alle Sprachen">Alle Sprachen</option>${REQ_LANGS.map(l => `<option value="${esc(l)}"${lang === l ? " selected" : ""}>${esc(t(l))} ↔ ${esc(t("Deutsch"))}</option>`).join("")}</select></span>
+          </div>
+        </div>
+        <div class="l46-row l46-qrow">
+          <div class="field l46-q"><label class="label" for="${p}-plz" data-i18n="Stadt oder PLZ">Stadt oder PLZ</label><input id="${p}-plz" class="input" type="search" maxlength="60" autocomplete="address-level2" enterkeyhint="search" list="${p}-cities" data-i18n-placeholder="z. B. Berlin oder 70173" placeholder="z. B. Berlin oder 70173" value="${esc(q)}"><datalist id="${p}-cities">${cities.map(c => `<option value="${esc(c)}"></option>`).join("")}</datalist></div>
+          <button type="button" class="mark-btn l46-tog" id="${p}-ftog" aria-expanded="false" aria-controls="${p}-more">${svgI('<path d="M3 5h18M6 12h12M10 19h4"/>', 16)}<span id="${p}-ftog-l">${esc(t("Weitere Filter"))}</span></button>
+        </div>
+        ${cities.length ? `<div class="l46-chips l46-cities" role="group" aria-label="${esc(t("Beliebte Städte"))}">${cities.slice(0, 6).map(c => l46Chip("data-l46-city", c, esc(c), cityNorm(q) === cityNorm(c))).join("")}</div>` : ""}
+        <div class="l46-more" id="${p}-more">
+          <fieldset class="l46-fs"><legend class="label" data-i18n="Fachgebiet">Fachgebiet</legend><div class="l46-chips" id="${p}-specs">${L46_SPECS.map(([k, lab]) => l46Chip("data-l46-spec", k, esc(t(lab)), (pre.specs || []).includes(k))).join("")}</div></fieldset>
+          <fieldset class="l46-fs"><legend class="label" data-i18n="Qualifikation">Qualifikation</legend><div class="l41-toggles">
+            <label class="l41-tg"><input type="checkbox" id="${p}-sworn"${pre.sworn ? " checked" : ""}><span data-i18n="Beeidigt (Gericht, Notar)">Beeidigt (Gericht, Notar)</span></label>
+            <label class="l41-tg"><input type="checkbox" id="${p}-bdue"${pre.bdue ? " checked" : ""}><span data-i18n="BDÜ-Mitglied (geprüft)">BDÜ-Mitglied (geprüft)</span></label>
+          </div></fieldset>
+          <fieldset class="l46-fs"><legend class="label" data-i18n="Format">Format</legend><div class="l41-toggles">
+            <label class="l41-tg"><input type="checkbox" id="${p}-onsite"${pre.svc === "oral_onsite" ? " checked" : ""}><span data-i18n="Vor Ort">Vor Ort</span></label>
+            <label class="l41-tg"><input type="checkbox" id="${p}-remote"${pre.svc === "oral_phone" || pre.svc === "oral_video" ? " checked" : ""}><span data-i18n="Telefon / Video">Telefon / Video</span></label>
+          </div></fieldset>
+          ${more}
+          <div class="l46-more-foot"><button type="button" class="linklike" id="${p}-reset" data-i18n="Filter zurücksetzen">Filter zurücksetzen</button><button type="button" class="btn-primary l46-show" id="${p}-show"></button></div>
+        </div>
+        <div class="l46-active" id="${p}-active" aria-label="${esc(t("Aktive Filter"))}"></div>
+        <p class="hint l46-count" id="${p}-count" role="status" aria-live="polite"></p>
+      </div>`;
+  }
+  /* Bindet die Filter; onChange(f) erhält { lang, q, specs, sworn, bdue, onsite, remote, bl, sort, fav } und liefert die Trefferzahl */
+  function l46BindFilter(p, onChange) {
+    const el = id => document.getElementById(p + "-" + id), box = el("fbox"); if (!box) return null;
+    const specs = new Set([...box.querySelectorAll("[data-l46-spec][aria-pressed=\"true\"]")].map(b => b.dataset.l46Spec));
+    const read = () => ({
+      lang: el("lang").value, q: el("plz").value.trim(), specs: [...specs], sworn: el("sworn").checked, bdue: el("bdue").checked,
+      onsite: el("onsite").checked, remote: el("remote").checked, bl: el("bl") ? el("bl").value : "", sort: el("sort") ? el("sort").value : "", fav: el("fav") ? el("fav").checked : false
+    });
+    const nMore = f => f.specs.length + (f.sworn ? 1 : 0) + (f.bdue ? 1 : 0) + (f.onsite ? 1 : 0) + (f.remote ? 1 : 0) + (f.bl ? 1 : 0) + (f.fav ? 1 : 0);
+    function paintChips(f) {
+      box.querySelectorAll("[data-l46-lang]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.l46Lang === f.lang || (!f.lang && !b.dataset.l46Lang))));
+      const other = f.lang && !L46_LANGS.some(([v]) => v === f.lang); el("lang").dataset.on = String(!!other);
+      box.querySelectorAll("[data-l46-city]").forEach(b => b.setAttribute("aria-pressed", String(!!f.q && cityNorm(f.q) === cityNorm(b.dataset.l46City))));
+      box.querySelectorAll("[data-l46-spec]").forEach(b => b.setAttribute("aria-pressed", String(specs.has(b.dataset.l46Spec))));
+      const act = [];
+      if (f.lang) act.push(["lang", `${t(f.lang)} ↔ ${t("Deutsch")}`]);
+      if (f.q) act.push(["q", t("Stadt: {0}", f.q)]);
+      f.specs.forEach(k => act.push(["spec:" + k, t((L46_SPECS.find(s => s[0] === k) || [k, k])[1])]));
+      if (f.sworn) act.push(["sworn", t("Beeidigt")]);
+      if (f.bdue) act.push(["bdue", t("BDÜ-Mitglied")]);
+      if (f.onsite) act.push(["onsite", t("Vor Ort")]);
+      if (f.remote) act.push(["remote", t("Telefon / Video")]);
+      if (f.bl) act.push(["bl", t(f.bl)]);
+      if (f.fav) act.push(["fav", t("Nur Favoriten")]);
+      el("active").innerHTML = act.map(([k, l]) => `<button type="button" class="l46-x" data-l46-x="${esc(k)}" aria-label="${esc(t("Filter entfernen: {0}", l))}"><span>${esc(l)}</span><span aria-hidden="true">×</span></button>`).join("");
+      el("active").hidden = !act.length;
+      const n = nMore(f); el("ftog-l").textContent = n ? t("Filter ({0})", n) : t("Weitere Filter");
+    }
+    function run() { const f = read(); paintChips(f); const n = onChange(f); if (typeof n === "number") { el("count").textContent = t("{0} Dolmetscher gefunden", n); el("show").textContent = t("{0} Ergebnisse anzeigen", n); } }
+    const setOpen = on => { box.dataset.open = String(on); el("ftog").setAttribute("aria-expanded", String(on)); };
+    el("ftog").addEventListener("click", () => setOpen(box.dataset.open !== "true"));
+    el("show").addEventListener("click", () => { setOpen(false); const r = document.getElementById(p === "cat" ? "cat-body" : "l41a-res"); if (r) r.scrollIntoView({ behavior: "smooth", block: "start" }); });
+    box.addEventListener("click", e => {
+      const lb = e.target.closest("[data-l46-lang]"); if (lb) { el("lang").value = lb.dataset.l46Lang; run(); return; }
+      const cb = e.target.closest("[data-l46-city]"); if (cb) { const on = cb.getAttribute("aria-pressed") === "true"; el("plz").value = on ? "" : cb.dataset.l46City; run(); return; }
+      const sb = e.target.closest("[data-l46-spec]"); if (sb) { const k = sb.dataset.l46Spec; if (specs.has(k)) specs.delete(k); else specs.add(k); run(); return; }
+      const xb = e.target.closest("[data-l46-x]");
+      if (xb) {
+        const k = xb.dataset.l46X;
+        if (k === "lang") el("lang").value = ""; else if (k === "q") el("plz").value = ""; else if (k.startsWith("spec:")) specs.delete(k.slice(5));
+        else if (el(k) && el(k).type === "checkbox") el(k).checked = false; else if (k === "bl" && el("bl")) el("bl").value = "";
+        if (k === "q" && p === "cat" && typeof cityF !== "undefined" && cityF) { try { cityPick(""); } catch (er) { /* optional */ } }
+        run(); return;
+      }
+    });
+    box.addEventListener("change", e => { if (e.target && e.target.id !== p + "-plz") run(); });
+    let tm = null;
+    el("plz").addEventListener("input", () => {
+      if (p === "cat" && el("sort") && /^\d{5}$/.test(el("plz").value.trim()) && el("sort").value === "rating") el("sort").value = "near";
+      clearTimeout(tm); tm = setTimeout(run, 120);
+    });
+    el("plz").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); clearTimeout(tm); run(); el("plz").blur(); } });
+    el("reset").addEventListener("click", () => {
+      el("lang").value = ""; el("plz").value = ""; specs.clear();
+      ["sworn", "bdue", "onsite", "remote", "fav"].forEach(k => { if (el(k)) el(k).checked = false; });
+      if (el("bl")) el("bl").value = ""; if (el("sort")) el("sort").value = "rating";
+      if (p === "cat" && typeof cityF !== "undefined" && cityF) { try { cityPick(""); } catch (er) { /* optional */ } }
+      run();
+    });
+    return { run, read, setOpen };
+  }
+
+  /* --- Preisrechner --- */
+  const l46Pct = (arr, q) => { const a = arr.slice().sort((x, y) => x - y); if (!a.length) return 0; const i = (a.length - 1) * q, lo = Math.floor(i), hi = Math.ceil(i); return a[lo] + (a[hi] - a[lo]) * (i - lo); };
+  function l46Market(o) {
+    let pool = [];
+    try { pool = getRole() === "kunde" ? catalogProfiles() : pubPool(); } catch (e) { pool = []; }
+    const remote = o.svc !== "oral_onsite";
+    const rates = pool.filter(x => (!o.lang || csvList(x.languages).includes(o.lang)) && (remote ? l46SvcOk(x, o.svc) : l41CanOnsite(x)) && (!o.sworn || (x.is_sworn && x.is_verified)))
+      .map(x => l41Price(x)).filter(pr => pr && pr.kind === "hour" && pr.v >= 15 && pr.v <= 300).map(pr => pr.v);
+    if (rates.length < 3) return null;
+    return { lo: Math.round(l46Pct(rates, 0.25)), hi: Math.round(l46Pct(rates, 0.75)), n: rates.length };
+  }
+  const l46SvcOk = (x, svc) => l41Svcs(x).includes(svc);
+  /* o = { svc, dur, plz, lang, sworn, cat, pt (Dolmetscher-Profil oder null), direct } */
+  function l46Quote(o) {
+    const remote = o.svc !== "oral_onsite", minMin = remote ? 30 : 60, h = Math.max(o.dur || 60, minMin) / 60;
+    const pt = o.pt || null, pr = pt ? l41Price(pt) : null, lines = [], notes = [];
+    let lo, hi, src = "ref", n = 0, call = false;
+    if (o.direct && pt && pr && pr.kind === "call" && o.svc === "oral_phone" && (o.dur || 60) <= 30) { lo = hi = pr.v; src = "tr"; call = true; }
+    else if (o.direct && pt && pr && pr.kind === "hour") { lo = hi = pr.v; src = "tr"; }
+    else {
+      const m = l46Market(o);
+      if (m) { lo = m.lo; hi = Math.max(m.hi, m.lo); n = m.n; src = "market"; }
+      else {
+        const bl = blOf(o.plz) || "", base = L41_REF[bl] || L41_REF.default;
+        lo = remote ? Math.max(35, base[0] - 10) : base[0]; hi = remote ? Math.max(55, base[1] - 10) : base[1];
+        src = bl && L41_REF[bl] ? "ref-bl" : "ref"; o.bl = bl;
+      }
+      if (o.sworn) { const l0 = lo, h0 = hi; lo = Math.max(lo, 60); hi = Math.max(hi, 95); if (lo !== l0 || hi !== h0) notes.push(t("Beeidigte Dolmetscher: höherer Richtwert.")); }
+    }
+    const honMin = call ? lo : round2(lo * h), honMax = call ? hi : round2(hi * h);
+    const rangeTxt = (a, b) => (a === b ? eurFmt(a) : `${eurFmt(a)} – ${eurFmt(b)}`);
+    if (call) lines.push({ k: t("Telefonanruf (Pauschale)"), f: "1 × " + eurFmt(lo), a: eurFmt(honMin) });
+    else lines.push({ k: t("Dolmetschen"), f: t("{0} Std. × {1}", fmtQty(h), lo === hi ? eurFmt(lo) : `${eurFmt(lo)}–${eurFmt(hi)}`), a: rangeTxt(honMin, honMax) });
+    if (!call && (o.dur || 60) < minMin) notes.push(t("Mindestens {0} – kürzere Termine werden als {0} berechnet.", durText(minMin)));
+    let km = null, kmCost = 0;
+    if (!remote) {
+      const z = pt ? zoneOf(pt) : null, d = z && z.plz && plzClean(o.plz) ? geoKm(z.plz, o.plz) : null;
+      if (d !== null && d !== undefined) {
+        km = Math.round(2 * Math.max(0, d - z.free)); kmCost = round2(km * L46_KM_REF);
+        lines.push({ k: t("Anfahrt (Richtwert)"), f: km > 0 ? t("{0} km × {1} (hin und zurück, außerhalb {2} km kostenfrei)", kmTxt(km), fmtPrice(L46_KM_REF), kmTxt(z.free)) : t("innerhalb des kostenfreien Radius"), a: eurFmt(kmCost) });
+      } else lines.push({ k: t("Anfahrt"), f: t("je nach Entfernung, Richtwert {0} pro km", fmtPrice(L46_KM_REF)), a: "" });
+    }
+    const min = round2(honMin + kmCost), max = round2(honMax + kmCost);
+    const basis = src === "tr" ? t("Grundlage: Satz von {0}.", (pt && pt.full_name) || t("Dolmetscher")) : src === "market" ? t("Grundlage: Preise von {0} passenden Dolmetschern im Katalog.", n) : src === "ref-bl" ? t("Grundlage: übliche Stundensätze in {0}.", o.bl) : t("Grundlage: übliche Stundensätze in Deutschland.");
+    const vat = src === "tr" && pt ? t(pt.is_kleinunternehmer ? "Endpreis – keine Umsatzsteuer nach § 19 UStG (Kleinunternehmer)." : "Endpreis inkl. 19 % Umsatzsteuer.") : t("Alle Angebote sind Endpreise (inkl. Umsatzsteuer, soweit der Dolmetscher umsatzsteuerpflichtig ist). Für Auftraggeber fallen bei RAZOM keine zusätzlichen Gebühren an.");
+    return { lo, hi, h, min, max, pr, pt, lines, notes, src, n, km, kmCost, basis, vat, total: min === max ? eurFmt(min) : t("ca. {0} – {1}", eurFmt(min), eurFmt(max)), short: min === max ? t("ca. {0}", eurFmt(min)) : t("ca. {0} – {1}", eurFmt(min), eurFmt(max)) };
+  }
+  function l46QuoteHTML(q) {
+    return `<p class="label">${esc(t("Ihr Preisrechner"))}</p>
+      <table class="l46-qt"><tbody>${q.lines.map(l => `<tr><th scope="row">${esc(l.k)}<span class="hint">${esc(l.f)}</span></th><td>${esc(l.a)}</td></tr>`).join("")}</tbody>
+      <tfoot><tr><th scope="row">${esc(t("Gesamt (voraussichtlich)"))}</th><td class="l41-est-v">${esc(q.total)}</td></tr></tfoot></table>
+      <p class="hint">${esc(q.basis)}${q.notes.length ? " " + esc(q.notes.join(" ")) : ""}</p>
+      <p class="hint">${esc(q.vat)}</p>
+      <p class="hint">${esc(t("Unverbindliche Schätzung. Den verbindlichen Preis nennt der Dolmetscher im Angebot. Kostenpflichtig wird es erst, wenn Sie ein Angebot mit „Zahlungspflichtig bestellen“ annehmen."))}</p>`;
+  }
+
+  /* --- Admin: BDÜ-Mitgliedschaft bestätigen --- */
+  function adminSetBdue(id, on) {
+    if (!Store.me || Store.me.role !== "admin") return false;
+    const p = listProfiles().find(x => x.id === id);
+    if (!p || p.role !== "translator" || !p.bdue_member) return false;
+    if (Store.mode === "remote") {
+      const cached = Store.profiles.find(x => x.id === id); if (cached) cached.bdue_verified = !!on;
+      queue(async () => { await dbUpdate("profiles", "id", id, { bdue_verified: !!on }); });
+    } else {
+      const users = localUsers(), u = users.find(x => x.id === id); if (!u) return false; u.bdue_verified = !!on; saveLocalUsers(users);
+    }
+    try { auditAdd("bdue_verify", id, on ? "BDÜ bestätigt" : "BDÜ-Bestätigung entzogen"); } catch (e) { /* optional */ }
+    return true;
   }
 
   /* --- Startseite / Vitrine --- */
@@ -15436,7 +15739,9 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
   function l41Filter(list, f) {
     const q = String(f.q || "").trim(), plz = /^\d{5}$/.test(q) ? q : "", txt = plz || /^\d+$/.test(q) ? "" : cityNorm(q), pre = /^\d{2,4}$/.test(q) ? q : "";
     return list.filter(x => (!f.lang || csvList(x.languages).includes(f.lang))
-      && (!txt || cityNorm(x.city).includes(txt) || cityNorm(zoneOf(x).bl).includes(txt))
+      && (!txt || cityNorm(x.city).includes(txt) || cityNorm(zoneOf(x).bl).includes(txt) || csvList(x.service_cities).some(c => cityNorm(c).includes(txt)))   // Teil 46: auch weitere Einsatzstädte
+      && (!(f.specs && f.specs.length) || (ks => f.specs.every(k => ks.includes(k)))(l46SpecKeys(x)))
+      && (!f.bdue || l46BdueOk(x))
       && (!pre || String(zoneOf(x).plz || "").startsWith(pre))
       && (!f.svc || (f.svc === "oral_onsite" ? l41CanOnsite(x) : l41Svcs(x).includes(f.svc)))
       && (!f.sworn || (x.is_sworn && x.is_verified))
@@ -15452,14 +15757,27 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
       : sort === "jobs" ? b.j - a.j || b.r.avg - a.r.avg
       : b.r.avg - a.r.avg || b.r.n - a.r.n || b.j - a.j);
   }
-  function l41AnonResults(again) {
+  function l41AnonResults(again) {   // Teil 46: Treffer mit Filtern (Sprache, Stadt, Fachgebiet, Beeidigt, BDÜ, Format)
     const box = document.getElementById("l41a-res"); if (!box || !l41KatPreset) return;
     if (!again && Store.mode === "remote") { try { Promise.resolve(pubLoad()).then(() => l41AnonResults(true), () => {}); } catch (e) { /* optional */ } }
-    const f = l41KatPreset, list = l41Sort(l41Filter(pubPool(), f), /^\d{5}$/.test(f.q || "") ? "near" : "rating");
+    const f0 = l41KatPreset, body = box.querySelector(".card-body");
     box.hidden = false;
-    box.querySelector(".card-body").innerHTML = `<h2 class="city-h">${esc(t("Gefundene Dolmetscher"))} <span class="tag">${list.length}</span></h2>` + (list.length
-      ? `<div class="cat-grid">${list.slice(0, 24).map(e => l41CardHTML(e.x, "anon", e.d)).join("")}</div>`
-      : `<p class="hint">${esc(t("Keine passenden Dolmetscher gefunden. Stellen Sie trotzdem eine Anfrage – viele Dolmetscher arbeiten auch per Telefon oder Video."))}</p>`);
+    const keep = document.getElementById("l41f-fbox"), open = keep && keep.dataset.open === "true";
+    const cur = keep ? (() => { const v = id => (document.getElementById("l41f-" + id) || {}); const sp = [...keep.querySelectorAll("[data-l46-spec][aria-pressed=\"true\"]")].map(b => b.dataset.l46Spec); return { lang: v("lang").value, q: v("plz").value, specs: sp, sworn: !!v("sworn").checked, bdue: !!v("bdue").checked, svc: v("onsite").checked ? "oral_onsite" : v("remote").checked ? "oral_phone" : "" }; })() : null;
+    /* neue Suche (Startformular): Sprache, Ort und Format aus dem Formular, übrige Filter bleiben; Nachladen: aktueller Zustand */
+    const pre = again && cur ? cur : { lang: f0.lang, q: f0.q, svc: f0.svc, specs: cur ? cur.specs : (f0.specs || []), sworn: cur ? cur.sworn : !!f0.sworn, bdue: cur ? cur.bdue : !!f0.bdue };
+    body.innerHTML = `<h2 class="city-h">${esc(t("Gefundene Dolmetscher"))} <span class="tag" id="l41f-n"></span></h2>${l46FilterHTML("l41f", pre, { pool: pubPool() })}<div id="l41f-list"></div>`;
+    applyLang(body);
+    const ctl = l46BindFilter("l41f", f => {
+      const list = l41Sort(l41Filter(pubPool(), f), /^\d{5}$/.test(f.q || "") ? "near" : "rating");
+      const n = document.getElementById("l41f-n"); if (n) n.textContent = String(list.length);
+      document.getElementById("l41f-list").innerHTML = list.length
+        ? `<div class="cat-grid">${list.slice(0, 24).map(e => l41CardHTML(e.x, "anon", e.d)).join("")}</div>`
+        : `<p class="hint">${esc(t("Keine passenden Dolmetscher gefunden. Stellen Sie trotzdem eine Anfrage – viele Dolmetscher arbeiten auch per Telefon oder Video."))}</p>`;
+      l41KatPreset = { lang: f.lang, q: f.q, svc: f.onsite ? "oral_onsite" : f.remote ? "oral_phone" : "", sworn: f.sworn, bdue: f.bdue, specs: f.specs };
+      return list.length;
+    });
+    if (ctl) { if (open) ctl.setOpen(true); ctl.run(); }
   }
   const l41ToAuth = tab => { ssSet(TAB_KEY, tab || "register"); render(); l41AnonResults(true); setTimeout(() => { const a = document.getElementById("auth-sec"); if (a) a.scrollIntoView({ behavior: "smooth", block: "start" }); }, 30); };
   function l41StartTemplate(sit) {
@@ -15510,43 +15828,27 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
   /* --- Katalog (ersetzt die Darstellung, alle bisherigen Filter bleiben) --- */
   function l41KatalogHTML() {
     const pre = l41KatPreset || {}, myPlz = plzClean((Store.me && (Store.me.postal_code || Store.me.address)) || "");
+    let pool = []; try { pool = catalogProfiles(); } catch (e) { pool = []; }
     return `<div class="flex flex-col gap-4">
       ${cityBoxHTML("city-box-k")}
-      <section class="card l41-filters"><div class="card-body flex flex-col gap-4">
-        <div class="l41-fgrid">
-          <div class="field"><label class="label" for="cat-lang" data-i18n="Sprache">Sprache</label><div class="select-wrap"><select id="cat-lang" class="select"><option value="" data-i18n="Alle Sprachen">Alle Sprachen</option>${REQ_LANGS.map(l => `<option value="${l}" data-i18n="${l}"${pre.lang === l ? " selected" : ""}>${l}</option>`).join("")}</select></div></div>
-          <div class="field"><label class="label" for="cat-plz" data-i18n="Stadt oder PLZ">Stadt oder PLZ</label><input id="cat-plz" class="input" type="text" maxlength="60" autocomplete="address-level2" data-i18n-placeholder="z. B. Berlin oder 70173" placeholder="z. B. Berlin oder 70173" value="${esc(pre.q !== undefined ? pre.q : myPlz)}"></div>
-          <div class="field"><label class="label" for="cat-bl" data-i18n="Bundesland">Bundesland</label><div class="select-wrap"><select id="cat-bl" class="select">${blOptionsHTML("Alle Bundesländer", "")}</select></div></div>
-          <div class="field"><label class="label" for="cat-sort" data-i18n="Sortierung">Sortierung</label><div class="select-wrap"><select id="cat-sort" class="select"><option value="rating" data-i18n="Beste Bewertung">Beste Bewertung</option><option value="price" data-i18n="Günstigster Preis">Günstigster Preis</option><option value="jobs" data-i18n="Meiste Termine">Meiste Termine</option><option value="near" data-i18n="Nächste zuerst (nach PLZ)">Nächste zuerst (nach PLZ)</option></select></div></div>
-        </div>
-        <div class="l41-toggles" role="group">
-          <label class="l41-tg"><input type="checkbox" id="cat-sworn"><span data-i18n="Nur beeidigte (Beeidigt)">Nur beeidigte (Beeidigt)</span></label>
-          <label class="l41-tg"><input type="checkbox" id="cat-onsite"${pre.svc === "oral_onsite" ? " checked" : ""}><span data-i18n="Einsatz vor Ort (vor Ort)">Einsatz vor Ort (vor Ort)</span></label>
-          <label class="l41-tg"><input type="checkbox" id="cat-remote"${pre.svc === "oral_phone" || pre.svc === "oral_video" ? " checked" : ""}><span data-i18n="Online (Telefon / Video)">Online (Telefon / Video)</span></label>
-          <label class="l41-tg"><input type="checkbox" id="cat-fav"><span data-i18n="Nur Favoriten">Nur Favoriten</span></label>
-          <button type="button" class="linklike" id="cat-reset" data-i18n="Filter zurücksetzen">Filter zurücksetzen</button>
-        </div>
-        <p class="hint" id="cat-count" role="status" aria-live="polite"></p>
+      <section class="card l41-filters"><div class="card-body flex flex-col gap-3">
+        ${l46FilterHTML("cat", { ...pre, q: pre.q !== undefined ? pre.q : myPlz }, { catalog: true, pool })}
       </div></section>
       <div id="cat-body"></div>
     </div>`;
   }
-  function l41InitKatalog() {
+  function l41InitKatalog() {   // Teil 46: Filter-Komponente (Sprache, Stadt, Fachgebiet, Beeidigt, BDÜ, Format)
     const el = id => document.getElementById(id);
     const pre = l41KatPreset; l41KatPreset = null;
     if (pre && /^\d{5}$/.test(pre.q || "")) el("cat-sort").value = "near";
-    function refresh() {
-      const favOnly = el("cat-fav").checked, bl = el("cat-bl").value;
-      const f = { lang: el("cat-lang").value, q: el("cat-plz").value, sworn: el("cat-sworn").checked, onsite: el("cat-onsite").checked, remote: el("cat-remote").checked };
-      const list = l41Sort(l41Filter(catalogProfiles(), f).filter(e => (!favOnly || isFav(e.x.id)) && (!bl || zoneOf(e.x).bl === bl) && (!cityF || cityKey(e.x) === cityF)), el("cat-sort").value);
-      el("cat-count").textContent = t("{0} Dolmetscher gefunden", list.length);
-      el("cat-body").innerHTML = list.length ? `<div class="cat-grid">${list.map(e => l41CardHTML(e.x, "client", e.d)).join("")}</div>` : `<div class="card empty"><p>${esc(t(favOnly ? "Noch keine Favoriten." : "Keine Dolmetscher gefunden."))}</p></div>`;
-    }
-    ["cat-lang", "cat-sort", "cat-fav", "cat-bl", "cat-sworn", "cat-onsite", "cat-remote"].forEach(id => el(id).addEventListener("change", refresh));
-    el("cat-plz").addEventListener("input", () => { if (/^\d{5}$/.test(el("cat-plz").value.trim()) && el("cat-sort").value === "rating") el("cat-sort").value = "near"; refresh(); });
-    el("cat-reset").addEventListener("click", () => { ["cat-lang", "cat-bl"].forEach(id => { el(id).value = ""; }); el("cat-plz").value = ""; el("cat-sort").value = "rating"; ["cat-fav", "cat-sworn", "cat-onsite", "cat-remote"].forEach(id => { el(id).checked = false; }); if (cityF) cityPick(""); refresh(); });
-    refreshCurrent = refresh;
-    refresh(); cityBoxPaint();
+    const ctl = l46BindFilter("cat", f => {
+      const list = l41Sort(l41Filter(catalogProfiles(), f).filter(e => (!f.fav || isFav(e.x.id)) && (!f.bl || zoneOf(e.x).bl === f.bl) && (!cityF || cityKey(e.x) === cityF)), f.sort || "rating");
+      el("cat-body").innerHTML = list.length ? `<div class="cat-grid">${list.map(e => l41CardHTML(e.x, "client", e.d)).join("")}</div>`
+        : `<div class="card empty"><p>${esc(t(f.fav ? "Noch keine Favoriten." : "Keine Dolmetscher mit diesen Filtern. Entfernen Sie einen Filter oder stellen Sie eine Anfrage an die Auftragsbörse."))}</p>${f.fav ? "" : `<p><a class="btn-primary" href="#gesuch">${esc(t("Jetzt Anfrage stellen"))}</a></p>`}</div>`;
+      return list.length;
+    });
+    refreshCurrent = ctl.run;
+    ctl.run(); cityBoxPaint();
   }
 
   /* --- 3-Schritte-Assistent (das bisherige Formular bleibt als „Erweitertes Formular“ erhalten) --- */
@@ -15599,6 +15901,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
         </section>
         <div class="action-bar l41-nav">
           <span class="status" id="w-status" role="status" aria-live="polite"></span>
+          <span class="l46-pb" id="w-pb" aria-live="polite"></span>
           <button type="button" class="mark-btn" id="w-back" data-i18n="Zurück">Zurück</button>
           <button type="submit" class="btn-primary" id="w-next"></button>
         </div>
@@ -15640,14 +15943,9 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
     const pick = (attr, v) => form.querySelectorAll("[data-w" + attr + "]").forEach(b => b.setAttribute("aria-checked", String(b.dataset["w" + attr] === String(v))));
     const remote = () => S.svc !== "oral_onsite";
     const hoursOf = () => Math.max(S.dur, remote() ? 30 : 60) / 60;
-    function estimate() {
-      const bl = blOf(el("w-plz").value) || "", base = L41_REF[bl] || L41_REF.default;
-      let lo = remote() ? Math.max(35, base[0] - 10) : base[0], hi = remote() ? Math.max(55, base[1] - 10) : base[1];
-      if (el("w-sworn").checked || S.cat === "gericht") { lo = Math.max(lo, 60); hi = Math.max(hi, 95); }
-      const pt = S.pref && trRow(S.pref.tid), pr = pt ? l41Price(pt) : null;
-      if (S.mode === "direct" && pr && pr.kind === "hour") { lo = pr.v; hi = pr.v; }
-      const h = hoursOf();
-      return { lo, hi, h, min: round2(lo * h), max: round2(hi * h), pr, pt };
+    function estimate() {   // Teil 46: Preisrechner (Satz des Wunsch-Dolmetschers, Marktspanne oder Richtwert, Anfahrt, USt-Hinweis)
+      const pt = (S.pref && trRow(S.pref.tid)) || null;
+      return l46Quote({ svc: S.svc, dur: S.dur, plz: el("w-plz").value, lang: el("w-lang").value, sworn: el("w-sworn").checked || S.cat === "gericht", cat: S.cat, pt, direct: S.mode === "direct" && !!pt });
     }
     function paint() {
       const n = S.step, H = ["Wo und wann?", "Worum geht es?", "Preis und Veröffentlichung"][n - 1];
@@ -15655,7 +15953,8 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
       form.querySelectorAll("[data-wp]").forEach(x => { x.dataset.on = String(Number(x.dataset.wp) <= n); });
       form.querySelectorAll("[data-wstep]").forEach(x => { x.hidden = Number(x.dataset.wstep) !== n; });
       el("w-back").hidden = n === 1;
-      el("w-next").textContent = t(n === 3 ? "Auftrag aufgeben" : "Weiter");
+      el("w-next").textContent = t(n === 3 ? "Anfrage kostenlos senden" : "Weiter");
+      { const q0 = estimate(); el("w-pb").textContent = q0.short; el("w-pb").hidden = n === 3; }
       pick("svc", S.svc); pick("dur", S.dur); pick("cat", S.cat); pick("mode", S.mode);
       el("w-addr").hidden = remote(); el("w-remote").hidden = !remote();
       const hk = L41_CAT_HINT[S.cat]; el("w-cat-hint").hidden = !hk; if (hk) el("w-cat-hint").textContent = t(hk);
@@ -15665,8 +15964,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
       el("w-direct-sub").innerHTML = S.pref ? esc(t("{0} sieht die Anfrage 30 Minuten exklusiv; danach geht sie automatisch in die Börse.", S.pref.name || t("Dolmetscher"))) : `${esc(t("Zuerst im Katalog einen Dolmetscher wählen."))} <a class="linklike" href="#katalog">${esc(t("Zum Katalog"))}</a>`;
       if (n === 3) {
         const e = estimate(), durLab = (L41_DUR.find(d => d[0] === S.dur) || [0, "1 Std."])[1];
-        const why = S.mode === "direct" && e.pr && e.pr.kind === "hour" ? t("Satz von {0}: {1} / Std.", S.pref.name || "", eurFmt(e.pr.v)) : "";
-        el("w-est").innerHTML = `<p class="label">${esc(t("Vorläufige Kostenschätzung"))}</p><p class="l41-est-v">${esc(e.min === e.max ? eurFmt(e.min) : t("ca. {0} – {1}", eurFmt(e.min), eurFmt(e.max)))}</p>${why ? `<p class="hint">${esc(why)}</p>` : ""}<p class="hint">${esc(t("Richtwert für {0} bei {1}–{2} €/Std.{3}. Den Endpreis nennt der Dolmetscher im Angebot – Sie zahlen erst nach Ihrer Bestätigung sicher über Stripe.", durText(Math.round(e.h * 60)), kmTxt(e.lo), kmTxt(e.hi), remote() ? "" : t(" zzgl. Fahrtkosten")))}</p>`;
+        el("w-est").innerHTML = l46QuoteHTML(e);
         const a = readAddr(el, "w"), where = remote() ? t(REMOTE_PLACE[S.svc]) : l41Ort(a);
         el("w-sum").innerHTML = [
           [t("Format"), t(L41_FMT[S.svc])], [t("Datum und Uhrzeit"), `${dateOrDash(el("w-datum").value)} ${el("w-zeit").value}`.trim() + " · " + t(durLab)], [t("Adresse"), where],
@@ -15724,6 +16022,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
         kunde, datum: el("w-datum").value, zeit: el("w-zeit").value, ort: remote() ? REMOTE_PLACE[S.svc] : l41Ort(a),
         sprache: el("w-lang").value, beschreibung: desc, serviceType: S.svc, requiresSworn: !!el("w-sworn").checked, umfang: "", umfangEinheit: "", urgent: false, contactPhone: phone,
         l41Cat: S.cat, durationMin: S.dur, estimateMin: est.min, estimateMax: est.max,
+        estimateBreakdown: { src: est.src, lo: est.lo, hi: est.hi, hours: est.h, km: est.km, kmCost: est.kmCost, kmRate: L46_KM_REF, at: new Date().toISOString() },
         healthConsentAt: el("w-health").checked ? new Date().toISOString() : ""
       };
       const list = loadOrders();
@@ -15988,6 +16287,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
       plz: z.plz || "", city: me.city || "", cities: x.cities.join(", "), maxKm: String(z.max), freeKm: String(z.free),
       fmts: sv.length ? sv.filter(v => v !== "written_doc") : (z.online ? ["oral_phone", "oral_video"] : ["oral_onsite", "oral_phone", "oral_video"]), written: sv.includes("written_doc"),
       specs: x.specs.slice(), hour: n2(r.hour), call: n2(r.call),
+      bdue: !!me.bdue_member, bdueNr: me.bdue_number || "",
       sworn: !!me.is_sworn, court: me.sworn_court || "", regnr: me.sworn_reg_number || "", swornDoc: me.sworn_doc_base64 || "", dipDoc: me.diploma_doc_base64 || "", pk: null, dk: null
     };
     const back = mountModal(`<div class="modal l43-wiz" role="dialog" aria-modal="true" aria-labelledby="chat-title">
@@ -16012,6 +16312,9 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
         const sw = form.querySelector("#w43-sworn"), box = form.querySelector("#w43-sworn-box");
         sw.checked = !!l43W.sworn;
         sw.addEventListener("change", () => { box.hidden = !sw.checked; });
+        const bd = form.querySelector("#w43-bdue"), bbox = form.querySelector("#w43-bdue-box");
+        bd.checked = !!l43W.bdue;
+        bd.addEventListener("change", () => { bbox.hidden = !bd.checked; });
       }
       applyLang(back);
       const f = form.querySelector("input, select, textarea"); if (f) setTimeout(() => { try { f.focus({ preventScroll: true }); } catch (e) { /* optional */ } }, 0);
@@ -16072,6 +16375,14 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
         </div>
       </div>
       <div class="l43-docs">
+        <div class="l43-doc-h"><b>${esc(t("BDÜ-Mitgliedschaft"))}</b>${W.bdue ? l43DocBadge(me.bdue_verified && me.bdue_member ? "ok" : "review") : ""}</div>
+        ${checkHTML("w43-bdue", "Ich bin Mitglied im BDÜ (Bundesverband der Dolmetscher und Übersetzer)")}
+        <div id="w43-bdue-box" class="flex flex-col gap-2"${W.bdue ? "" : " hidden"}>
+          ${fieldHTML("w43-bduenr", "BDÜ-Mitgliedsnummer oder Landesverband", `<input id="w43-bduenr" class="input" type="text" maxlength="60" autocomplete="off" value="${esc(W.bdueNr)}">`)}
+          <p class="hint">${esc(t("RAZOM prüft die Angabe in der Mitgliederdatenbank des BDÜ. Erst danach erscheint das Abzeichen im Katalog."))}</p>
+        </div>
+      </div>
+      <div class="l43-docs">
         <div class="l43-doc-h"><b>${esc(t("Diplom / Zertifikat"))}</b>${l43DocBadge(l43DocState(me, "dip"))}</div>
         ${docPickerHTML("w43d", "Diplom / Abschlusszeugnis")}
       </div>
@@ -16087,6 +16398,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
     if (n === 5) { W.hour = val("#w43-hour"); W.call = val("#w43-call"); }
     if (n === 6) {
       W.sworn = !!(q("#w43-sworn") && q("#w43-sworn").checked); W.court = val("#w43-court"); W.regnr = val("#w43-regnr");
+      W.bdue = !!(q("#w43-bdue") && q("#w43-bdue").checked); W.bdueNr = val("#w43-bduenr");
       if (W.pk) W.swornDoc = W.pk.get(); if (W.dk) W.dipDoc = W.dk.get();
     }
   }
@@ -16110,6 +16422,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
       if (bad(c)) return { err: "Bitte einen Stundensatz oder einen Preis pro Anruf eintragen (1–999 €).", field: "#w43-call" };
       if (!(h > 0) && !(c > 0)) return { err: "Bitte einen Stundensatz oder einen Preis pro Anruf eintragen (1–999 €).", field: "#w43-hour" };
     }
+    if (n === 6 && W.bdue && W.bdueNr.length < 2) return { err: "Bitte die BDÜ-Mitgliedsnummer oder den Landesverband angeben.", field: "#w43-bduenr" };
     if (n === 6 && W.sworn) {
       if (!W.court) return { err: "Bitte das Gericht der Beeidigung angeben.", field: "#w43-court" };
       if (!W.swornDoc) return { err: "Bitte den Nachweis (Beeidigungsurkunde) hochladen.", field: "#w43s-doc-btn" };
@@ -16139,6 +16452,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
       service_cities: cities, specializations: specs,
       max_travel_km: maxKm, free_travel_km: freeKm, online_only: !onsite, custom_tariffs: tariffs,
       is_sworn: W.sworn, offers_doc_translation: W.sworn,
+      bdue_member: !!W.bdue, bdue_number: W.bdue ? W.bdueNr.slice(0, 60) : "",
       sworn_court: W.sworn ? W.court : "", sworn_reg_number: W.sworn ? W.regnr : "", sworn_doc_base64: W.sworn ? W.swornDoc : ""
     };
     if (blOf(W.plz)) patch.bundesland = blOf(W.plz);
