@@ -1,5 +1,6 @@
 # RAZOM · Supabase-Migrationen automatisch ausführen
-# Läuft bei jedem Push nach main, der Dateien in supabase/migrations/** ändert, und manuell (Actions → Run workflow).
+# Läuft bei jedem Push nach main, der Dateien in supabase/migrations/** ändert, manuell (Actions → Run workflow)
+# und als Folge-Job von auto-merge.yml (workflow_call), weil GITHUB_TOKEN-Merges keinen push-Workflow auslösen.
 #
 # Benötigte Repository-Secrets (Settings → Secrets and variables → Actions):
 #   SUPABASE_ACCESS_TOKEN  – persönlicher Access Token (supabase.com → Account → Access Tokens), beginnt mit sbp_
@@ -19,6 +20,13 @@ on:
       - "supabase/migrations/**"
       - ".github/workflows/supabase-migrate.yml"
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      ref:
+        description: "Branch/Commit, der ausgecheckt wird (Standard: auslösender Commit)"
+        type: string
+        required: false
+        default: ""
 
 concurrency:
   group: supabase-migrate
@@ -37,6 +45,8 @@ jobs:
       SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
 
       - name: Secrets prüfen
         run: |

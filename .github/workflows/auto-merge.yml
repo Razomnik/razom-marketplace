@@ -1,0 +1,78 @@
+# RAZOM · PRs aus claude/*-Branches automatisch nach main mergen (Squash)
+#
+# Greift nur, wenn ALLE Bedingungen erfüllt sind:
+#   * Head-Branch beginnt mit "claude/"
+#   * PR-Autor ist Razomnik (Claude öffnet PRs unter diesem Konto)
+#   * Head-Repo == dieses Repo (keine Forks)
+#   * PR ist kein Entwurf (Draft = bewusst noch nicht mergen)
+#
+# Wichtig:
+#   * Merges mit GITHUB_TOKEN lösen KEINE weiteren push-Workflows aus. Deshalb ruft dieser
+#     Workflow nach dem Merge supabase-migrate.yml selbst auf (Job "migrate").
+#   * GITHUB_TOKEN darf keine Dateien unter .github/workflows/ ändern. PRs, die Workflows
+#     ändern, werden hier übersprungen und müssen von Hand gemergt werden.
+name: Auto-merge Claude PRs
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
+
+concurrency:
+  group: auto-merge-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  merge:
+    if: >-
+      startsWith(github.event.pull_request.head.ref, 'claude/') &&
+      github.event.pull_request.user.login == 'Razomnik' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.base.ref == 'main' &&
+      !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      merged: ${{ steps.merge.outputs.merged }}
+      migrations: ${{ steps.files.outputs.migrations }}
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      PR_URL: ${{ github.event.pull_request.html_url }}
+    steps:
+      - name: Geänderte Dateien prüfen
+        id: files
+        run: |
+          files="$(gh pr diff --name-only "$PR_URL")"
+          echo "$files"
+          if echo "$files" | grep -q '^\.github/workflows/'; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::PR ändert .github/workflows/ – GITHUB_TOKEN darf das nicht mergen. Bitte von Hand mergen."
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+          if echo "$files" | grep -q '^supabase/migrations/'; then
+            echo "migrations=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "migrations=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Squash-Merge nach main
+        id: merge
+        if: steps.files.outputs.skip != 'true'
+        run: |
+          gh pr merge --squash "$PR_URL"
+          echo "merged=true" >> "$GITHUB_OUTPUT"
+
+  # Ersatz für den push-Trigger, der nach einem GITHUB_TOKEN-Merge nicht feuert.
+  migrate:
+    needs: merge
+    if: needs.merge.outputs.merged == 'true' && needs.merge.outputs.migrations == 'true'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/supabase-migrate.yml
+    with:
+      ref: main
+    secrets: inherit
