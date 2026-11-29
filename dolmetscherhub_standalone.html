@@ -1523,7 +1523,8 @@
   @media (max-width: 480px) { .l43-qo-grid { grid-template-columns: 1fr; } }
   .l43-qo-act { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
   .l43-qo-act .status { flex: 1 1 100%; }
-  .l43-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .l43-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  @media (min-width: 640px) { .l43-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); } }   /* Teil 47: 4 Kennzahlen */
   .l43-stat { padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; }
   .l43-stat b { font-size: 1.5rem; font-variant-numeric: tabular-nums; }
   .l43-day { display: flex; flex-direction: column; gap: 8px; }
@@ -1542,6 +1543,29 @@
   .l43-offs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
   .l43-offs li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
   .l43-offs li .hint { display: block; }
+  /* Teil 47: Kabinett – Verfügbarkeit, Nachweise, eingehende Anfragen */
+  .l47-av { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--line); padding-top: 12px; }
+  .l47-av-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+  .l47-av .seg button { min-height: 40px; }
+  .l47-av[data-av="busy"] .seg [aria-checked="true"] { background: color-mix(in srgb, #d97706 18%, var(--surface)); }
+  .l47-av[data-av="away"] .seg [aria-checked="true"] { background: var(--line); }
+  .l47-away { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  @media (min-width: 640px) { .l47-away { grid-template-columns: minmax(0, 200px) minmax(0, 1fr); } .l47-away-act { grid-column: 1 / -1; } }
+  .l47-away-act, .l47-up-act { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 12px; }
+  .l47-up-act .hint { margin-right: auto; min-width: 0; overflow-wrap: anywhere; }
+  .l47-avb[data-av="busy"] { background: color-mix(in srgb, #d97706 16%, transparent); color: inherit; }
+  .l47-avb[data-av="away"] { background: var(--line); color: var(--muted); }
+  .l47-docs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+  .l47-doc { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .l47-doc:last-child { border-bottom: 0; }
+  .l47-doc .hint { display: block; overflow-wrap: anywhere; }
+  .l47-doc-act { display: flex; flex-wrap: wrap; gap: 6px; }
+  .l43-ds[data-st="review"] { background: color-mix(in srgb, #d97706 16%, transparent); color: inherit; }
+  .l43-ds[data-st="miss"] { background: color-mix(in srgb, #dc2626 14%, transparent); color: inherit; }
+  .l47-in-item { padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+  .l47-decl { display: flex; flex-direction: column; gap: 8px; }
+  .l47-kmp { display: block; font-weight: 400; font-size: .78rem; }
+  @media (max-width: 640px) { .l47-doc-act, .l47-in-item .l43-acts { width: 100%; } .l47-in-item .l43-acts > * { flex: 1 1 auto; } }
   /* Teil 46: Mobile Vitrine – Filter und Preisrechner */
   .l46-f { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
   .l46-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; min-width: 0; }
@@ -4753,7 +4777,9 @@
       const base = () => q(CAT_COLS).then(r => r.error ? q(CAT_COLS.replace("verified_diploma,", "")).then(r2 => r2, () => ({ data: [] })) : r, () => ({ data: [] }));
       const geo = () => q(CAT_COLS + ",postal_code,bundesland,free_travel_km,max_travel_km,online_only").then(r => r.error ? base() : r, () => base());
       /* Teil 46: Fachgebiete, Einsatzstädte, Preisliste, BDÜ und USt-Status für Filter und Preisrechner (fällt ohne Migration zurück) */
-      return q(CAT_COLS + ",postal_code,bundesland,free_travel_km,max_travel_km,online_only,specializations,service_cities,custom_tariffs,is_kleinunternehmer,bdue_member,bdue_verified").then(r => r.error ? geo() : r, () => geo());
+      const t46 = () => q(CAT_COLS + ",postal_code,bundesland,free_travel_km,max_travel_km,online_only,specializations,service_cities,custom_tariffs,is_kleinunternehmer,bdue_member,bdue_verified").then(r => r.error ? geo() : r, () => geo());
+      /* Teil 47: öffentliche Preise (Stunde, km, Seite, Takt) und Verfügbarkeit */
+      return q(CAT_COLS + ",postal_code,bundesland,free_travel_km,max_travel_km,online_only,specializations,service_cities,custom_tariffs,is_kleinunternehmer,bdue_member,bdue_verified," + L47_PUB_COLS).then(r => r.error ? t46() : r, () => t46());
     } catch (e) { return Promise.resolve({ data: [] }); }
   }
   async function pullData() {
@@ -4902,7 +4928,7 @@
   }
 
   const BODY = () => ({ einstieg: einstiegHTML, dashboard: dashboardHTML, boerse: boerseHTML, meine: l43MeineHTML, termine: termineHTML, profil: profilHTML, anfragen: l41AnfragenHTML, gesuch: l41GesuchHTML, nutzer: nutzerHTML, auftraege: auftraegeHTML, telegram: telegramHTML, katalog: l41KatalogHTML, buchhaltung: buchhaltungHTML, plattform: plattformHTML, einstellungen: einstellungenHTML });
-  const INIT = () => ({ einstieg: () => { initEinstieg(); l43After("einstieg"); }, dashboard: () => { initDashboard(); l43After("dashboard"); }, boerse: l43InitBoerse, meine: l43InitMeine, termine: initTermine, profil: () => { initProfil(); l43After("profil"); }, anfragen: l41InitAnfragen, gesuch: l41InitGesuch, nutzer: initNutzer, auftraege: initAuftraege, telegram: initTelegram, katalog: l41InitKatalog, buchhaltung: initBuchhaltung, plattform: initPlattform, einstellungen: initEinstellungen });
+  const INIT = () => ({ einstieg: () => { initEinstieg(); l43After("einstieg"); l47After("einstieg"); }, dashboard: () => { initDashboard(); l43After("dashboard"); l47After("dashboard"); }, boerse: l43InitBoerse, meine: l43InitMeine, termine: initTermine, profil: () => { initProfil(); l43After("profil"); l47After("profil"); }, anfragen: l41InitAnfragen, gesuch: l41InitGesuch, nutzer: initNutzer, auftraege: initAuftraege, telegram: initTelegram, katalog: l41InitKatalog, buchhaltung: initBuchhaltung, plattform: initPlattform, einstellungen: initEinstellungen });
 
   function render() {
     if (!Store.ready) return;
@@ -4990,7 +5016,7 @@
     try { local = JSON.parse(lsGet(STORE_KEY + ":" + (me.id || "")) || "{}"); } catch (e) {}
     return { ...DEFAULTS, ...local, bio: me.bio_de || local.bio || "", bioUa: me.bio_ua || local.bioUa || "", bioRu: me.bio_ru || local.bioRu || "", name: me.full_name || "", addr: me.address || "", tax: me.tax_number || "", kleinu: !!me.is_kleinunternehmer,
       bundesland: me.bundesland || local.bundesland || "", freeKm: String(me.free_travel_km !== undefined && me.free_travel_km !== null && me.free_travel_km !== "" ? me.free_travel_km : (local.freeKm !== undefined && local.freeKm !== "" ? local.freeKm : DEFAULTS.freeKm)), maxKm: String(me.max_travel_km !== undefined && me.max_travel_km !== null && me.max_travel_km !== "" ? me.max_travel_km : (local.maxKm !== undefined && local.maxKm !== "" ? local.maxKm : DEFAULTS.maxKm)), onlineOnly: me.online_only !== undefined && me.online_only !== null ? !!me.online_only : !!local.onlineOnly,
-      tariffs: normTariffs(me.custom_tariffs !== undefined && me.custom_tariffs !== null ? me.custom_tariffs : local.tariffs) };
+      tariffs: normTariffs(me.custom_tariffs !== undefined && me.custom_tariffs !== null ? me.custom_tariffs : local.tariffs), ...l47PriceCols(me, local) };
   }
   /* ---------- Teil 14: Tarif-Konstruktor (profiles.custom_tariffs) ---------- */
   const TUNITS = {
@@ -5105,7 +5131,7 @@
     { const old = loadProfile(); if (String(old.iban || "").replace(/\s+/g, "") !== String(rest.iban || "").replace(/\s+/g, "") || (me.has_tax_number && String(old.tax || "") !== String(tax || ""))) auditAdd("bank_changed", me.id, "IBAN / Steuernummer geändert"); }
     const ok = lsSet(STORE_KEY + ":" + me.id, JSON.stringify({ ...rest, tariffs: tarList }));
     saveMe({
-      custom_tariffs: tarList, bio_de: String(rest.bio || ""), bio_ua: String(rest.bioUa || ""), bio_ru: String(rest.bioRu || ""),
+      ...l47PricePatch(rest), custom_tariffs: tarList, bio_de: String(rest.bio || ""), bio_ua: String(rest.bioUa || ""), bio_ru: String(rest.bioRu || ""),
       services: (services || ""), languages: (languages || ""),
       bundesland: String(rest.bundesland || ""), free_travel_km: numOr(rest.freeKm, DEF_FREE_KM), max_travel_km: numOr(rest.maxKm, DEF_MAX_KM), online_only: !!rest.onlineOnly,
       full_name: name, address: addr, street, house_number, postal_code, city, avatar_base64: avatar_base64 || "",
@@ -9387,7 +9413,8 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
     if (!Store.sb) return null;
     const cols = CAT_COLS + ",postal_code,bundesland,bio_de,bio_ua,bio_ru,custom_tariffs,promo_tagline";
     try {
-      let r = await withTimeout(Promise.resolve(Store.sb.from("profiles").select(cols).eq("id", id).eq("is_verified", true)), 6000);
+      let r = await withTimeout(Promise.resolve(Store.sb.from("profiles").select(cols + "," + L47_PUB_COLS).eq("id", id).eq("is_verified", true)), 6000);   // Teil 47
+      if (r && r.error) r = await withTimeout(Promise.resolve(Store.sb.from("profiles").select(cols).eq("id", id).eq("is_verified", true)), 6000);
       if (r && r.error) r = await withTimeout(Promise.resolve(Store.sb.from("profiles").select(CAT_COLS).eq("id", id).eq("is_verified", true)), 6000);
       const x = r && r.data && r.data[0]; return x && pubFilter({ role: "translator", ...x }) ? x : null;
     } catch (e) { return null; }
@@ -9405,7 +9432,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
     let lp = {};
     if (Store.mode === "local") lp = jget(STORE_KEY + ":" + p.id);
     const bio = Store.mode === "local" ? bioPick(lp) : bioPick({ bio: p.bio_de, bioUa: p.bio_ua, bioRu: p.bio_ru });
-    return { bio, tariffs: normTariffs(p.custom_tariffs || lp.tariffs), rate: Number(lp.rate) > 0 ? Number(lp.rate) : 0 };
+    return { bio, tariffs: normTariffs(p.custom_tariffs || lp.tariffs), rate: Number(p.hourly_rate) > 0 ? Number(p.hourly_rate) : Number(lp.rate) > 0 ? Number(lp.rate) : 0, km: Number(p.km_rate) > 0 ? Number(p.km_rate) : Number(lp.km) > 0 ? Number(lp.km) : 0 };   // Teil 47: Preise aus der Profilzeile
   }
 
   /* --- Städte-Vitrine --- */
@@ -11181,7 +11208,8 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
             : (trl && !p.has_tax_number ? `<span class="hint">${esc(t("Steuernummer fehlt"))}</span>` : "–");
           const bdueAct = trl && p.bdue_member ? `<br><span class="sub-col">${esc(t("BDÜ: {0}", p.bdue_number || "–"))}${p.bdue_verified ? " ✓" : ""}</span> <button type="button" class="mark-btn" data-bdueset="${esc(p.id)}" data-to="${p.bdue_verified ? "0" : "1"}">${esc(t(p.bdue_verified ? "BDÜ-Bestätigung entziehen" : "BDÜ bestätigen"))}</button>` : "";   // Teil 46
           const b2bAct = p.role === "client" && p.is_b2b_client ? `<br><button type="button" class="mark-btn" data-b2bset="${esc(p.id)}" data-to="${p.b2b_verified ? "0" : "1"}">${esc(t(p.b2b_verified ? "Rechnungskauf entziehen" : "Rechnungskauf freischalten"))}</button>` : "";
-          const action = action0 === "–" && (dipAct || b2bAct || bdueAct) ? (dipAct + bdueAct + b2bAct).replace(/^<br>/, "") : action0 + dipAct + bdueAct + b2bAct;
+          const docAct = l47AdminBtn(p);   // Teil 47
+          const action = action0 === "–" && (dipAct || b2bAct || bdueAct || docAct) ? (dipAct + bdueAct + docAct + b2bAct).replace(/^<br>/, "") : action0 + dipAct + bdueAct + docAct + b2bAct;
           return `<tr>
           <td><b>${esc(p.full_name || "–")}</b><br><span class="sub-col">${esc(p.email || "")}</span></td>
           <td>${esc(t(ROLE_LABEL[p.role] || p.role))}${p.is_b2b_client ? `<br><span class="tag b2b">B2B</span> <span class="sub-col">${esc(p.company_name || "")}${p.company_ust_id ? " · " + esc(p.company_ust_id) : ""}${p.b2b_verified ? " ✓" : ""}</span>` : ""}${trl ? `<br>${trustBadgesHTML(p, p.id, { skipSworn: true })}` : ""}${p.is_sworn ? `<br>${swornBadge()}${p.sworn_court ? `<br><span class="sub-col">${esc(p.sworn_court)}</span>` : ""}${p.sworn_reg_number ? `<br><span class="sub-col">${esc(t("Reg.-Nr.: {0}", p.sworn_reg_number))}</span>` : ""}<br>${p.sworn_doc_base64 ? `<button type="button" class="mark-btn doc-open" data-doc="${esc(p.id)}">${esc(t("Nachweis ansehen"))}</button>` : `<span class="hint doc-missing">${esc(t("Kein Nachweis hochgeladen"))}</span>`}` : ""}</td>
@@ -15425,10 +15453,10 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
     const other = trustList(x, x.id).filter(([k]) => k !== "sworn");
     return `<article class="card l41-card" data-tid="${esc(x.id)}">
       <div class="l41-card-top">${l41AvatarHTML(x, "l41-av")}<div class="min-w-0 flex-1"><h3 class="l41-name">${esc(x.full_name || "–")}</h3>${place ? `<p class="hint l41-place">${svgI(ICON_PIN, 14)}<span>${esc(place)}</span></p>` : ""}</div>${ctx === "client" ? heartBtn(x.id).replace('class="mark-btn fav-btn"', 'class="mark-btn fav-btn l41-fav"') : ""}</div>
-      <p class="l41-badges">${x.is_verified ? `<span class="l41-b ok">${svgI('<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/>', 13)}${esc(t("Geprüft von RAZOM"))}</span>` : ""}${sworn ? swornBadge() : ""}${l46BdueOk(x) ? l46BdueBadge() : ""}${other.map(([k, l]) => `<span class="tbadge" data-trust="${k}">${svgI(TRUST_ICON[k], 13)}${esc(t(l))}</span>`).join("")}</p>
+      <p class="l41-badges">${x.is_verified ? `<span class="l41-b ok">${svgI('<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/>', 13)}${esc(t("Geprüft von RAZOM"))}</span>` : ""}${sworn ? swornBadge() : ""}${l46BdueOk(x) ? l46BdueBadge() : ""}${l47AvBadge(x)}${other.map(([k, l]) => `<span class="tbadge" data-trust="${k}">${svgI(TRUST_ICON[k], 13)}${esc(t(l))}</span>`).join("")}</p>
       <p class="l41-specs">${l41Specs(x).map(s => `<span class="l41-spec">${esc(t(s))}</span>`).join("")}</p>
       <p class="req-meta">${csvList(x.languages).map(l => langChip(l)).join(" ")}</p>
-      <div class="l41-stats"><span>${r.n ? `<b>★ ${esc(avgFmt(r.avg))}</b> <span class="hint">(${esc(reviewsLabel(r.n))})</span>` : `<span class="hint">${esc(t("Neu (noch keine Bewertung)"))}</span>`}</span><span class="hint">${esc(t("Aufträge: {0}", jobs))}</span><b class="l41-price">${esc(l41PriceTxt(pr))}</b></div>
+      <div class="l41-stats"><span>${r.n ? `<b>★ ${esc(avgFmt(r.avg))}</b> <span class="hint">(${esc(reviewsLabel(r.n))})</span>` : `<span class="hint">${esc(t("Neu (noch keine Bewertung)"))}</span>`}</span><span class="hint">${esc(t("Aufträge: {0}", jobs))}</span><b class="l41-price">${esc(l41PriceTxt(pr))}${l47KmRate(x) > 0 && l41CanOnsite(x) ? `<span class="hint l47-kmp">${esc(t("Anfahrt {0} / km", eurFmt(l47KmRate(x))))}</span>` : ""}</b></div>
       ${d !== undefined && d !== null ? zoneBadgeHTML(z, d) : ""}
       <div class="l41-acts"><button type="button" class="btn-primary" data-l41="pick" data-tid="${esc(x.id)}">${esc(t("Diesen Dolmetscher wählen"))}</button><button type="button" class="mark-btn" data-l41="more" data-tid="${esc(x.id)}">${esc(t("Mehr erfahren"))}</button></div>
     </article>`;
@@ -15657,17 +15685,18 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
     else lines.push({ k: t("Dolmetschen"), f: t("{0} Std. × {1}", fmtQty(h), lo === hi ? eurFmt(lo) : `${eurFmt(lo)}–${eurFmt(hi)}`), a: rangeTxt(honMin, honMax) });
     if (!call && (o.dur || 60) < minMin) notes.push(t("Mindestens {0} – kürzere Termine werden als {0} berechnet.", durText(minMin)));
     let km = null, kmCost = 0;
+    const kmRate = l47KmRate(pt) || L46_KM_REF;   // Teil 47: Preis pro km des Dolmetschers, sonst Richtwert (JVEG)
     if (!remote) {
       const z = pt ? zoneOf(pt) : null, d = z && z.plz && plzClean(o.plz) ? geoKm(z.plz, o.plz) : null;
       if (d !== null && d !== undefined) {
-        km = Math.round(2 * Math.max(0, d - z.free)); kmCost = round2(km * L46_KM_REF);
-        lines.push({ k: t("Anfahrt (Richtwert)"), f: km > 0 ? t("{0} km × {1} (hin und zurück, außerhalb {2} km kostenfrei)", kmTxt(km), fmtPrice(L46_KM_REF), kmTxt(z.free)) : t("innerhalb des kostenfreien Radius"), a: eurFmt(kmCost) });
-      } else lines.push({ k: t("Anfahrt"), f: t("je nach Entfernung, Richtwert {0} pro km", fmtPrice(L46_KM_REF)), a: "" });
+        km = Math.round(2 * Math.max(0, d - z.free)); kmCost = round2(km * kmRate);
+        lines.push({ k: t(l47KmRate(pt) ? "Anfahrt" : "Anfahrt (Richtwert)"), f: km > 0 ? t("{0} km × {1} (hin und zurück, außerhalb {2} km kostenfrei)", kmTxt(km), fmtPrice(kmRate), kmTxt(z.free)) : t("innerhalb des kostenfreien Radius"), a: eurFmt(kmCost) });
+      } else lines.push({ k: t("Anfahrt"), f: l47KmRate(pt) ? t("je nach Entfernung, {0} pro km", fmtPrice(l47KmRate(pt))) : t("je nach Entfernung, Richtwert {0} pro km", fmtPrice(L46_KM_REF)), a: "" });
     }
     const min = round2(honMin + kmCost), max = round2(honMax + kmCost);
     const basis = src === "tr" ? t("Grundlage: Satz von {0}.", (pt && pt.full_name) || t("Dolmetscher")) : src === "market" ? t("Grundlage: Preise von {0} passenden Dolmetschern im Katalog.", n) : src === "ref-bl" ? t("Grundlage: übliche Stundensätze in {0}.", o.bl) : t("Grundlage: übliche Stundensätze in Deutschland.");
     const vat = src === "tr" && pt ? t(pt.is_kleinunternehmer ? "Endpreis – keine Umsatzsteuer nach § 19 UStG (Kleinunternehmer)." : "Endpreis inkl. 19 % Umsatzsteuer.") : t("Alle Angebote sind Endpreise (inkl. Umsatzsteuer, soweit der Dolmetscher umsatzsteuerpflichtig ist). Für Auftraggeber fallen bei RAZOM keine zusätzlichen Gebühren an.");
-    return { lo, hi, h, min, max, pr, pt, lines, notes, src, n, km, kmCost, basis, vat, total: min === max ? eurFmt(min) : t("ca. {0} – {1}", eurFmt(min), eurFmt(max)), short: min === max ? t("ca. {0}", eurFmt(min)) : t("ca. {0} – {1}", eurFmt(min), eurFmt(max)) };
+    return { lo, hi, h, min, max, pr, pt, lines, notes, src, n, km, kmCost, kmRate, basis, vat, total: min === max ? eurFmt(min) : t("ca. {0} – {1}", eurFmt(min), eurFmt(max)), short: min === max ? t("ca. {0}", eurFmt(min)) : t("ca. {0} – {1}", eurFmt(min), eurFmt(max)) };
   }
   function l46QuoteHTML(q) {
     return `<p class="label">${esc(t("Ihr Preisrechner"))}</p>
@@ -15752,10 +15781,10 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
   }
   function l41Sort(list, sort) {
     const pv = e => (e.p && e.p.kind === "hour" ? e.p.v : 1e9);
-    return list.sort((a, b) => sort === "near" ? ((a.d === null ? 1e9 : a.d) - (b.d === null ? 1e9 : b.d)) || b.r.avg - a.r.avg
+    return list.sort((a, b) => l47AvRank(a.x) - l47AvRank(b.x) || (sort === "near" ? ((a.d === null ? 1e9 : a.d) - (b.d === null ? 1e9 : b.d)) || b.r.avg - a.r.avg
       : sort === "price" ? pv(a) - pv(b) || b.r.avg - a.r.avg
       : sort === "jobs" ? b.j - a.j || b.r.avg - a.r.avg
-      : b.r.avg - a.r.avg || b.r.n - a.r.n || b.j - a.j);
+      : b.r.avg - a.r.avg || b.r.n - a.r.n || b.j - a.j));   // Teil 47: verfügbare Dolmetscher zuerst
   }
   function l41AnonResults(again) {   // Teil 46: Treffer mit Filtern (Sprache, Stadt, Fachgebiet, Beeidigt, BDÜ, Format)
     const box = document.getElementById("l41a-res"); if (!box || !l41KatPreset) return;
@@ -16022,7 +16051,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
         kunde, datum: el("w-datum").value, zeit: el("w-zeit").value, ort: remote() ? REMOTE_PLACE[S.svc] : l41Ort(a),
         sprache: el("w-lang").value, beschreibung: desc, serviceType: S.svc, requiresSworn: !!el("w-sworn").checked, umfang: "", umfangEinheit: "", urgent: false, contactPhone: phone,
         l41Cat: S.cat, durationMin: S.dur, estimateMin: est.min, estimateMax: est.max,
-        estimateBreakdown: { src: est.src, lo: est.lo, hi: est.hi, hours: est.h, km: est.km, kmCost: est.kmCost, kmRate: L46_KM_REF, at: new Date().toISOString() },
+        estimateBreakdown: { src: est.src, lo: est.lo, hi: est.hi, hours: est.h, km: est.km, kmCost: est.kmCost, kmRate: est.kmRate || L46_KM_REF, at: new Date().toISOString() },
         healthConsentAt: el("w-health").checked ? new Date().toISOString() : ""
       };
       const list = loadOrders();
@@ -16220,7 +16249,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
   }
   function l43Rates() {
     const p = loadProfile(), tl = p.tariffs || [], hT = tl.find(x => x.id === L43_HOUR_ID), cT = tl.find(x => x.id === L43_CALL_ID);
-    return { hour: numOr(p.rate, 0) || (hT ? hT.price : 0), call: cT ? cT.price : 0 };
+    return { hour: numOr(p.rate, 0) || (hT ? hT.price : 0), call: cT ? cT.price : 0, km: numOr(String(p.km || "").replace(",", "."), 0) };
   }
   function l43Steps(me) {
     me = me || Store.me || {};
@@ -16286,7 +16315,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
       langs: lg.filter(l => REQ_LANGS.includes(l)), extraLangs: lg.filter(l => !REQ_LANGS.includes(l)),
       plz: z.plz || "", city: me.city || "", cities: x.cities.join(", "), maxKm: String(z.max), freeKm: String(z.free),
       fmts: sv.length ? sv.filter(v => v !== "written_doc") : (z.online ? ["oral_phone", "oral_video"] : ["oral_onsite", "oral_phone", "oral_video"]), written: sv.includes("written_doc"),
-      specs: x.specs.slice(), hour: n2(r.hour), call: n2(r.call),
+      specs: x.specs.slice(), hour: n2(r.hour), call: n2(r.call), km: n2(r.km),
       bdue: !!me.bdue_member, bdueNr: me.bdue_number || "",
       sworn: !!me.is_sworn, court: me.sworn_court || "", regnr: me.sworn_reg_number || "", swornDoc: me.sworn_doc_base64 || "", dipDoc: me.diploma_doc_base64 || "", pk: null, dk: null
     };
@@ -16358,6 +16387,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
     if (n === 5) return `<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         ${fieldHTML("w43-hour", "Stundensatz (€ / Std.)", `<input id="w43-hour" class="input" type="text" inputmode="decimal" maxlength="7" autocomplete="off" value="${esc(W.hour)}" placeholder="55,00">`)}
         ${fieldHTML("w43-call", "Telefonanruf pauschal (€ / Anruf bis 30 Min.)", `<input id="w43-call" class="input" type="text" inputmode="decimal" maxlength="7" autocomplete="off" value="${esc(W.call)}" placeholder="25,00">`)}
+        ${fieldHTML("w43-km", "Anfahrt (€ pro gefahrenem km)", `<input id="w43-km" class="input" type="text" inputmode="decimal" maxlength="5" autocomplete="off" value="${esc(W.km)}" placeholder="0,42"><span class="hint">${esc(t("Wird im Katalog angezeigt und im Preisrechner für Einsätze vor Ort genutzt. Richtwert nach JVEG: 0,42 € pro km."))}</span>`)}
       </div>
       <p class="hint">${esc(t("Diese Preise werden als Vorschlag für Ihre Angebote genutzt und im Katalog angezeigt."))}</p>
       <p class="hint ok-hint">${esc(t(Store.me && Store.me.is_kleinunternehmer ? "Kleinunternehmer (§ 19 UStG): Ihre Preise sind Endpreise, auf der Rechnung wird keine Umsatzsteuer ausgewiesen." : "Regelbesteuerung: Die Umsatzsteuer wird auf der Rechnung nach § 14 UStG gesondert ausgewiesen."))}</p>`;
@@ -16395,7 +16425,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
     if (n === 2) { W.plz = val("#w43-plz"); W.city = val("#w43-city"); W.cities = val("#w43-cities"); W.maxKm = val("#w43-max"); W.freeKm = val("#w43-free"); }
     if (n === 3) W.fmts = checked("fmt");
     if (n === 4) W.specs = checked("spec");
-    if (n === 5) { W.hour = val("#w43-hour"); W.call = val("#w43-call"); }
+    if (n === 5) { W.hour = val("#w43-hour"); W.call = val("#w43-call"); W.km = val("#w43-km"); }
     if (n === 6) {
       W.sworn = !!(q("#w43-sworn") && q("#w43-sworn").checked); W.court = val("#w43-court"); W.regnr = val("#w43-regnr");
       W.bdue = !!(q("#w43-bdue") && q("#w43-bdue").checked); W.bdueNr = val("#w43-bduenr");
@@ -16421,6 +16451,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
       if (bad(h)) return { err: "Bitte einen Stundensatz oder einen Preis pro Anruf eintragen (1–999 €).", field: "#w43-hour" };
       if (bad(c)) return { err: "Bitte einen Stundensatz oder einen Preis pro Anruf eintragen (1–999 €).", field: "#w43-call" };
       if (!(h > 0) && !(c > 0)) return { err: "Bitte einen Stundensatz oder einen Preis pro Anruf eintragen (1–999 €).", field: "#w43-hour" };
+      const k = l43Num(W.km); if (Number.isNaN(k) || k < 0 || k > 5) return { err: "Bitte einen Preis pro km zwischen 0 und 5 € eintragen.", field: "#w43-km" };   // Teil 47
     }
     if (n === 6 && W.bdue && W.bdueNr.length < 2) return { err: "Bitte die BDÜ-Mitgliedsnummer oder den Landesverband angeben.", field: "#w43-bduenr" };
     if (n === 6 && W.sworn) {
@@ -16442,7 +16473,8 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
     const tariffs = normTariffs(tl);
     const maxKm = numOr(String(W.maxKm).replace(",", "."), DEF_MAX_KM), freeKm = Math.min(numOr(String(W.freeKm).replace(",", "."), DEF_FREE_KM), maxKm);
     let local = {}; try { local = JSON.parse(lsGet(STORE_KEY + ":" + me.id) || "{}") || {}; } catch (e) { local = {}; }
-    Object.assign(local, { rate: hour > 0 ? String(hour) : "", tariffs, maxKm: String(maxKm), freeKm: String(freeKm), onlineOnly: !onsite });
+    const kmRate = round2(Math.min(5, Math.max(0, l43Num(W.km) || 0)));   // Teil 47
+    Object.assign(local, { rate: hour > 0 ? String(hour) : "", km: kmRate > 0 ? String(kmRate) : "", tariffs, maxKm: String(maxKm), freeKm: String(freeKm), onlineOnly: !onsite });
     if (blOf(W.plz)) local.bundesland = blOf(W.plz);
     lsSet(STORE_KEY + ":" + me.id, JSON.stringify(local));
     lsSet(L43_KEY(me.id), JSON.stringify({ service_cities: cities, specializations: specs }));
@@ -16451,6 +16483,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
       languages: [...W.langs, ...W.extraLangs].join(","), services, postal_code: W.plz, city: W.city,
       service_cities: cities, specializations: specs,
       max_travel_km: maxKm, free_travel_km: freeKm, online_only: !onsite, custom_tariffs: tariffs,
+      hourly_rate: hour > 0 ? hour : null, km_rate: kmRate > 0 ? kmRate : null,   // Teil 47: öffentlich im Katalog
       is_sworn: W.sworn, offers_doc_translation: W.sworn,
       bdue_member: !!W.bdue, bdue_number: W.bdue ? W.bdueNr.slice(0, 60) : "",
       sworn_court: W.sworn ? W.court : "", sworn_reg_number: W.sworn ? W.regnr : "", sworn_doc_base64: W.sworn ? W.swornDoc : ""
@@ -16609,6 +16642,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
   function l43MeineHTML() {
     return `<div class="flex flex-col gap-4" id="l43-mine">
       <div class="l43-stats" id="l43-stats"></div>
+      ${l47InHTML()}
       <section class="card" aria-labelledby="l43-plan-h"><div class="card-body flex flex-col gap-3">
         <div class="l43-feed-head"><h2 id="l43-plan-h" class="city-h">${esc(t("Terminplan"))}</h2>
           <div class="seg" role="tablist" id="l43-tabs"><button type="button" role="tab" data-l43-tab="up">${esc(t("Anstehend"))}</button><button type="button" role="tab" data-l43-tab="done">${esc(t("Erledigt"))}</button></div></div>
@@ -16626,8 +16660,9 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
     const offs = loadOffers().filter(f => f.translatorId === me && f.status === "offen").map(f => ({ f, o: all.find(x => x.id === f.orderId) })).filter(x => x.o && x.o.status === "offen");
     const vals = {}; root.querySelectorAll("[data-code-in]").forEach(i => { vals[i.dataset.codeIn] = i.value; });
     const ae = document.activeElement, focusId = ae && ae.dataset ? ae.dataset.codeIn : "";
-    root.querySelector("#l43-stats").innerHTML = [["Termine heute", up.filter(o => o.datum === today).length], ["Diese Woche", up.filter(o => o.datum >= today && o.datum < wkIso).length], ["Offene Angebote", offs.length]]
-      .map(([k, v]) => `<div class="card l43-stat"><span class="hint">${esc(t(k))}</span><b>${v}</b></div>`).join("");
+    root.querySelector("#l43-stats").innerHTML = [["Neue Anfragen", l47Incoming().length, 1], ["Termine heute", up.filter(o => o.datum === today).length], ["Diese Woche", up.filter(o => o.datum >= today && o.datum < wkIso).length], ["Offene Angebote", offs.length]]
+      .map(([k, v, x]) => `<div class="card l43-stat"><span class="hint">${esc(t(k))}</span><b${x ? " data-l47-stat" : ""}>${v}</b></div>`).join("");
+    l47InPaint();   // Teil 47
     root.querySelectorAll("[data-l43-tab]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.l43Tab === l43Tab)));
     const plan = root.querySelector("#l43-plan");
     if (l43Tab === "up") {
@@ -16676,6 +16711,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
       const v = i.value.replace(/\D/g, "").slice(0, 4); if (v !== i.value) i.value = v;
       if (codeMsg[i.dataset.codeIn]) { delete codeMsg[i.dataset.codeIn]; const p = i.closest("form") && i.closest("form").querySelector(".status"); if (p) p.textContent = ""; }
     });
+    l47InitIn();   // Teil 47
     refreshCurrent = l43MeinePaint;
     l43MeinePaint();
   }
@@ -16686,6 +16722,458 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
   NAV_ICON.meine = '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8.5 15.5l2 2 4-4"/>';
   NAV_SHORT.meine = "Aufträge"; NAV_SHORT.termine = "Rechnungen";
   if (!ROLES.dolmetscher.nav.includes("meine")) ROLES.dolmetscher.nav.splice(ROLES.dolmetscher.nav.indexOf("boerse") + 1, 0, "meine");
+
+  /* ===================== Teil 47: Kabinett für Dolmetscher – öffentliche Preise (inkl. km), Verfügbarkeit, Nachweise & Zertifikate (privater Storage), eingehende Anfragen ===================== */
+  (o => Object.keys(o).forEach(k => { if (!translations[k]) translations[k] = o[k]; }))({
+    "Anfahrt (€ pro gefahrenem km)": { uk: "Проїзд (€ за км)", ru: "Проезд (€ за км)" },
+    "Wird im Katalog angezeigt und im Preisrechner für Einsätze vor Ort genutzt. Richtwert nach JVEG: 0,42 € pro km.": { uk: "Показується в каталозі й використовується в калькуляторі ціни для виїздів. Орієнтир за JVEG: 0,42 € за км.", ru: "Показывается в каталоге и используется в калькуляторе цены для выездов. Ориентир по JVEG: 0,42 € за км." },
+    "Bitte einen Preis pro km zwischen 0 und 5 € eintragen.": { uk: "Вкажіть ціну за км від 0 до 5 €.", ru: "Укажите цену за км от 0 до 5 €." },
+    "je nach Entfernung, {0} pro km": { uk: "залежно від відстані, {0} за км", ru: "в зависимости от расстояния, {0} за км" },
+    "Anfahrt {0} / km": { uk: "Проїзд {0} / км", ru: "Проезд {0} / км" },
+    "Verfügbarkeit": { uk: "Доступність", ru: "Доступность" },
+    "Verfügbar": { uk: "Доступний", ru: "Доступен" },
+    "Ausgebucht": { uk: "Зайнятий", ru: "Занят" },
+    "Abwesend": { uk: "Відсутній", ru: "Отсутствует" },
+    "Zurzeit ausgebucht": { uk: "Зараз зайнятий", ru: "Сейчас занят" },
+    "Abwesend bis {0}": { uk: "Відсутній до {0}", ru: "Отсутствует до {0}" },
+    "Abwesend bis (optional)": { uk: "Відсутній до (необов’язково)", ru: "Отсутствую до (необязательно)" },
+    "Hinweis für Auftraggeber (optional)": { uk: "Примітка для замовників (необов’язково)", ru: "Примечание для заказчиков (необязательно)" },
+    "z. B. Urlaub, ab 15.01. wieder erreichbar": { uk: "напр. відпустка, з 15.01 знову на зв’язку", ru: "напр. отпуск, с 15.01 снова на связи" },
+    "Abwesenheit speichern": { uk: "Зберегти відсутність", ru: "Сохранить отсутствие" },
+    "Sie erhalten neue Anfragen und erscheinen im Katalog als verfügbar.": { uk: "Ви отримуєте нові заявки й відображаєтеся в каталозі як доступний.", ru: "Вы получаете новые заявки и отображаетесь в каталоге как доступный." },
+    "Im Katalog steht „Zurzeit ausgebucht“. Dringende Radar-Anfragen sind pausiert.": { uk: "У каталозі показано «Зараз зайнятий». Термінові заявки радара призупинено.", ru: "В каталоге указано «Сейчас занят». Срочные заявки радара приостановлены." },
+    "Im Katalog steht „Abwesend“. Dringende Radar-Anfragen sind pausiert.": { uk: "У каталозі показано «Відсутній». Термінові заявки радара призупинено.", ru: "В каталоге указано «Отсутствует». Срочные заявки радара приостановлены." },
+    "Status gespeichert: {0}": { uk: "Статус збережено: {0}", ru: "Статус сохранён: {0}" },
+    "Bitte ein Datum in der Zukunft wählen.": { uk: "Виберіть дату в майбутньому.", ru: "Выберите дату в будущем." },
+    "Nachweise & Zertifikate": { uk: "Документи та сертифікати", ru: "Документы и сертификаты" },
+    "Zusätzliche Nachweise (z. B. Zertifikate, BDÜ-Ausweis, Fortbildungen). Nur Sie und die Prüfer von RAZOM sehen die Dateien – sie liegen verschlüsselt in einem privaten Speicher in Frankfurt am Main (DSGVO).": { uk: "Додаткові документи (напр. сертифікати, посвідчення BDÜ, підвищення кваліфікації). Файли бачите лише ви та перевіряльники RAZOM – вони зберігаються зашифровано в приватному сховищі у Франкфурті-на-Майні (DSGVO).", ru: "Дополнительные документы (напр. сертификаты, удостоверение BDÜ, повышение квалификации). Файлы видите только вы и проверяющие RAZOM – они хранятся в зашифрованном виде в частном хранилище во Франкфурте-на-Майне (DSGVO)." },
+    "Art des Dokuments": { uk: "Тип документа", ru: "Тип документа" },
+    "Bezeichnung": { uk: "Назва", ru: "Название" },
+    "z. B. Zertifikat Medizinisches Dolmetschen 2025": { uk: "напр. Сертифікат «Медичний переклад» 2025", ru: "напр. Сертификат «Медицинский перевод» 2025" },
+    "Gültig bis (optional)": { uk: "Дійсний до (необов’язково)", ru: "Действителен до (необязательно)" },
+    "Datei wählen (PDF/JPG/PNG, max. 5 MB)": { uk: "Вибрати файл (PDF/JPG/PNG, макс. 5 МБ)", ru: "Выбрать файл (PDF/JPG/PNG, макс. 5 МБ)" },
+    "Hochladen": { uk: "Завантажити", ru: "Загрузить" },
+    "Wird hochgeladen …": { uk: "Завантаження …", ru: "Загрузка …" },
+    "Dokument hochgeladen. RAZOM prüft es in der Regel innerhalb von 2 Werktagen.": { uk: "Документ завантажено. RAZOM зазвичай перевіряє його протягом 2 робочих днів.", ru: "Документ загружен. RAZOM обычно проверяет его в течение 2 рабочих дней." },
+    "Bitte zuerst eine Datei wählen.": { uk: "Спочатку виберіть файл.", ru: "Сначала выберите файл." },
+    "Die Datei ist zu groß (max. 5 MB).": { uk: "Файл завеликий (макс. 5 МБ).", ru: "Файл слишком большой (макс. 5 МБ)." },
+    "Höchstens {0} Dokumente. Bitte zuerst ein altes löschen.": { uk: "Не більше {0} документів. Спершу видаліть старий.", ru: "Не более {0} документов. Сначала удалите старый." },
+    "Noch keine zusätzlichen Nachweise hochgeladen.": { uk: "Додаткових документів ще не завантажено.", ru: "Дополнительные документы ещё не загружены." },
+    "Dokumentenablage noch nicht eingerichtet (SQL Teil 47). Bitte später erneut versuchen.": { uk: "Сховище документів ще не налаштовано (SQL Teil 47). Спробуйте пізніше.", ru: "Хранилище документов ещё не настроено (SQL Teil 47). Попробуйте позже." },
+    "Hochladen fehlgeschlagen: {0}": { uk: "Не вдалося завантажити: {0}", ru: "Не удалось загрузить: {0}" },
+    "Ansehen": { uk: "Переглянути", ru: "Просмотреть" },
+    "Löschen": { uk: "Видалити", ru: "Удалить" },
+    "Wirklich löschen?": { uk: "Справді видалити?", ru: "Точно удалить?" },
+    "Dokument gelöscht.": { uk: "Документ видалено.", ru: "Документ удалён." },
+    "Bestätigt": { uk: "Підтверджено", ru: "Подтверждено" },
+    "Abgelehnt": { uk: "Відхилено", ru: "Отклонено" },
+    "In Prüfung": { uk: "На перевірці", ru: "На проверке" },
+    "Zertifikat / Fortbildung": { uk: "Сертифікат / підвищення кваліфікації", ru: "Сертификат / повышение квалификации" },
+    "BDÜ-Mitgliedsausweis": { uk: "Посвідчення члена BDÜ", ru: "Удостоверение члена BDÜ" },
+    "Diplom / Abschluss": { uk: "Диплом / освіта", ru: "Диплом / образование" },
+    "Beeidigung / Ermächtigung": { uk: "Присяга / уповноваження", ru: "Присяга / уполномочивание" },
+    "Sonstiges": { uk: "Інше", ru: "Другое" },
+    "gültig bis {0}": { uk: "дійсний до {0}", ru: "действителен до {0}" },
+    "abgelaufen": { uk: "прострочено", ru: "просрочен" },
+    "Weitere Nachweise": { uk: "Інші документи", ru: "Другие документы" },
+    "Nachweise von {0}": { uk: "Документи: {0}", ru: "Документы: {0}" },
+    "Prüfvermerk (optional, sieht der Dolmetscher)": { uk: "Примітка перевірки (необов’язково, бачить перекладач)", ru: "Пометка проверки (необязательно, видит переводчик)" },
+    "Bestätigen": { uk: "Підтвердити", ru: "Подтвердить" },
+    "Ablehnen": { uk: "Відхилити", ru: "Отклонить" },
+    "Datei konnte nicht geladen werden.": { uk: "Не вдалося завантажити файл.", ru: "Не удалось загрузить файл." },
+    "Eingehende Anfragen": { uk: "Вхідні заявки", ru: "Входящие заявки" },
+    "Neue Anfragen": { uk: "Нові заявки", ru: "Новые заявки" },
+    "Persönliche Anfragen an Sie und dringende Radar-Anfragen. Senden Sie ein Angebot oder lehnen Sie ab – dann geht die Anfrage sofort an andere Dolmetscher.": { uk: "Особисті заявки вам і термінові заявки радара. Надішліть пропозицію або відхиліть – тоді заявка одразу перейде до інших перекладачів.", ru: "Личные заявки вам и срочные заявки радара. Отправьте предложение или откажитесь – тогда заявка сразу перейдёт к другим переводчикам." },
+    "Keine neuen Anfragen. Passende Aufträge finden Sie in der Auftragsbörse.": { uk: "Нових заявок немає. Відповідні замовлення шукайте на біржі.", ru: "Новых заявок нет. Подходящие заказы ищите на бирже." },
+    "Persönliche Anfrage": { uk: "Особиста заявка", ru: "Личная заявка" },
+    "Dringend (Radar)": { uk: "Терміново (радар)", ru: "Срочно (радар)" },
+    "Exklusiv für Sie noch {0} Min.": { uk: "Ексклюзивно для вас ще {0} хв.", ru: "Эксклюзивно для вас ещё {0} мин." },
+    "Angebot senden": { uk: "Надіслати пропозицію", ru: "Отправить предложение" },
+    "Angebot ändern": { uk: "Змінити пропозицію", ru: "Изменить предложение" },
+    "Grund (optional, sieht der Auftraggeber)": { uk: "Причина (необов’язково, бачить замовник)", ru: "Причина (необязательно, видит заказчик)" },
+    "Termin passt nicht": { uk: "Час не підходить", ru: "Время не подходит" },
+    "Zu weit entfernt": { uk: "Занадто далеко", ru: "Слишком далеко" },
+    "Fachgebiet passt nicht": { uk: "Не моя спеціалізація", ru: "Не моя специализация" },
+    "Ohne Angabe": { uk: "Без зазначення", ru: "Без указания" },
+    "Ablehnen bestätigen": { uk: "Підтвердити відмову", ru: "Подтвердить отказ" },
+    "Abbrechen": { uk: "Скасувати", ru: "Отмена" },
+    "Anfrage abgelehnt. Sie ist jetzt für andere Dolmetscher sichtbar.": { uk: "Заявку відхилено. Тепер її бачать інші перекладачі.", ru: "Заявка отклонена. Теперь её видят другие переводчики." },
+    "Anfrage ausgeblendet.": { uk: "Заявку приховано.", ru: "Заявка скрыта." },
+    "Sie sind als abwesend oder ausgebucht markiert – Auftraggeber sehen das im Katalog.": { uk: "Ви позначені як відсутній або зайнятий – замовники бачать це в каталозі.", ru: "Вы отмечены как отсутствующий или занятый – заказчики видят это в каталоге." },
+    "Ihr Angebot: {0}": { uk: "Ваша пропозиція: {0}", ru: "Ваше предложение: {0}" }
+  });
+
+  /* --- Preise: Profilspalten (öffentlich) mit Rückfall auf die lokale Ablage --- */
+  const L47_PUB_COLS = "hourly_rate,km_rate,page_rate,billing_takt,availability,away_until,availability_note";
+  const L47_TAKTS = [1, 5, 10, 15, 30, 60];
+  const l47Has = v => v !== undefined && v !== null && v !== "";
+  function l47PriceCols(me, local) {
+    me = me || {}; local = local || {};
+    const pick = (col, lk) => l47Has(me[col]) ? (Number(me[col]) > 0 ? String(Number(me[col])) : "") : (local[lk] !== undefined ? String(local[lk]) : "");
+    const out = { rate: pick("hourly_rate", "rate"), km: pick("km_rate", "km"), page: pick("page_rate", "page") };
+    out.takt = l47Has(me.billing_takt) && L47_TAKTS.includes(Number(me.billing_takt)) ? String(Number(me.billing_takt)) : String(local.takt || "15");
+    return out;
+  }
+  function l47PricePatch(rest) {
+    const n = (v, max) => { const x = round2(parseFloat(String(v === undefined || v === null ? "" : v).replace(",", "."))); return Number.isFinite(x) && x > 0 ? Math.min(x, max) : null; };
+    const tk = parseInt(rest && rest.takt, 10);
+    return { hourly_rate: n(rest && rest.rate, 999), km_rate: n(rest && rest.km, 5), page_rate: n(rest && rest.page, 999), billing_takt: L47_TAKTS.includes(tk) ? tk : null };
+  }
+  function l47KmRate(p) {
+    if (!p) return 0;
+    if (Number(p.km_rate) > 0) return Number(p.km_rate);
+    try { const e = pubExtra(p); return e && e.km > 0 ? e.km : 0; } catch (e) { return 0; }
+  }
+
+  /* --- Verfügbarkeit --- */
+  const L47_AV = { available: ["Verfügbar", "ok"], busy: ["Ausgebucht", "warn"], away: ["Abwesend", "miss"] };
+  function l47Av(p) {
+    const a = p && L47_AV[p.availability] ? p.availability : "available";
+    if (a === "away" && /^\d{4}-\d{2}-\d{2}$/.test(String(p.away_until || "").slice(0, 10)) && String(p.away_until).slice(0, 10) < todayISO()) return "available";
+    return a;
+  }
+  const l47AvRank = p => (l47Av(p) === "available" ? 0 : l47Av(p) === "busy" ? 1 : 2);
+  function l47AvBadge(p) {
+    const a = l47Av(p); if (a === "available") return "";
+    const until = a === "away" && p.away_until ? dateOrDash(String(p.away_until).slice(0, 10)) : "";
+    const lab = a === "busy" ? t("Zurzeit ausgebucht") : until ? t("Abwesend bis {0}", until) : t("Abwesend");
+    return `<span class="l41-b l47-avb" data-av="${a}"${p.availability_note ? ` title="${esc(p.availability_note)}"` : ""}>${esc(lab)}</span>`;
+  }
+  let l47AvOpen = false;
+  function l47AvHTML() {
+    const me = Store.me; if (!me || me.role !== "translator") return "";
+    const a = l47Av(me), showAway = a === "away" || l47AvOpen;
+    const tomorrow = (() => { const d = new Date(todayISO() + "T00:00:00"); d.setDate(d.getDate() + 1); return isoOf(d); })();
+    const info = a === "available" ? "Sie erhalten neue Anfragen und erscheinen im Katalog als verfügbar." : a === "busy" ? "Im Katalog steht „Zurzeit ausgebucht“. Dringende Radar-Anfragen sind pausiert." : "Im Katalog steht „Abwesend“. Dringende Radar-Anfragen sind pausiert.";
+    return `<div class="l47-av" id="l47-av" data-av="${a}">
+      <div class="l47-av-top"><b>${esc(t("Verfügbarkeit"))}</b>
+        <div class="seg" role="radiogroup" aria-label="${esc(t("Verfügbarkeit"))}">${Object.keys(L47_AV).map(k => `<button type="button" role="radio" data-l47-av="${k}" aria-checked="${(showAway ? "away" : a) === k}">${esc(t(L47_AV[k][0]))}</button>`).join("")}</div></div>
+      <p class="hint" role="status">${esc(t(info))}${a === "away" && me.away_until ? " " + esc(t("Abwesend bis {0}", dateOrDash(String(me.away_until).slice(0, 10)))) : ""}</p>
+      ${showAway ? `<form class="l47-away" id="l47-away" novalidate>
+        ${fieldHTML("l47-until", "Abwesend bis (optional)", `<input id="l47-until" class="input" type="date" min="${tomorrow}" value="${esc(String(me.away_until || "").slice(0, 10))}">`)}
+        ${fieldHTML("l47-note", "Hinweis für Auftraggeber (optional)", `<input id="l47-note" class="input" type="text" maxlength="140" value="${esc(me.availability_note || "")}" placeholder="${esc(t("z. B. Urlaub, ab 15.01. wieder erreichbar"))}">`)}
+        <div class="l47-away-act"><span class="status" id="l47-av-st" role="alert"></span><button type="submit" class="btn-primary">${esc(t("Abwesenheit speichern"))}</button></div>
+      </form>` : ""}
+    </div>`;
+  }
+  async function l47SetAv(a, until, note) {
+    const me = Store.me; if (!me || !L47_AV[a]) return { error: "Nicht angemeldet." };
+    const patch = { availability: a, away_until: a === "away" && until ? until : null, availability_note: a === "available" ? "" : String(note || "").trim().slice(0, 140) };
+    if (a !== "available" && me.is_online_radar) { patch.is_online_radar = false; patch.radar_since = null; }
+    const r = await saveMe(patch);
+    if (!r.error) { try { auditAdd("availability", me.id, a + (patch.away_until ? " bis " + patch.away_until : "")); } catch (e) { /* optional */ } }
+    return r;
+  }
+  function l47AvPaint() { const box = document.getElementById("l47-av"); if (box) { box.outerHTML = l47AvHTML(); applyLang(document.getElementById("l47-av") || document); } }
+  document.addEventListener("click", async e => {
+    const b = e.target.closest && e.target.closest("[data-l47-av]"); if (!b) return;
+    e.preventDefault();
+    const a = b.dataset.l47Av;
+    if (a === "away") { l47AvOpen = true; l47AvPaint(); const i = document.getElementById("l47-until"); if (i) i.focus(); return; }
+    l47AvOpen = false;
+    const r = await l47SetAv(a);
+    if (r.error) { toast(t("Speichern fehlgeschlagen: {0}", r.error), "err"); return; }
+    toast(t("Status gespeichert: {0}", t(L47_AV[a][0])), "ok"); l47AvPaint(); try { radarRefresh(); } catch (err) { /* optional */ }
+    if (document.getElementById("l47-in")) l47InPaint();
+  });
+  document.addEventListener("submit", async e => {
+    const f = e.target.closest && e.target.closest("#l47-away"); if (!f) return;
+    e.preventDefault();
+    const until = f.querySelector("#l47-until").value, st = f.querySelector("#l47-av-st");
+    if (until && until <= todayISO()) { st.textContent = t("Bitte ein Datum in der Zukunft wählen."); st.dataset.state = "err"; f.querySelector("#l47-until").setAttribute("aria-invalid", "true"); return; }
+    const r = await l47SetAv("away", until, f.querySelector("#l47-note").value);
+    if (r.error) { st.textContent = t("Speichern fehlgeschlagen: {0}", r.error); st.dataset.state = "err"; return; }
+    l47AvOpen = false; toast(t("Status gespeichert: {0}", until ? t("Abwesend bis {0}", dateOrDash(until)) : t("Abwesend")), "ok"); l47AvPaint();
+    try { radarRefresh(); } catch (err) { /* optional */ }
+    if (document.getElementById("l47-in")) l47InPaint();
+  });
+
+  /* --- Nachweise & Zertifikate (Supabase Storage, privater Bucket „translator-docs“; Demo: lokal) --- */
+  const L47_BUCKET = "translator-docs", L47_MAX = 12, L47_MAX_BYTES = 5 * 1024 * 1024;
+  const L47_KINDS = [["certificate", "Zertifikat / Fortbildung"], ["bdue", "BDÜ-Mitgliedsausweis"], ["diploma", "Diplom / Abschluss"], ["sworn", "Beeidigung / Ermächtigung"], ["other", "Sonstiges"]];
+  const L47_ST = { pending: ["In Prüfung", "review"], approved: ["Bestätigt", "ok"], rejected: ["Abgelehnt", "miss"] };
+  const L47_LKEY = uid => "razom.l47.docs:" + uid;
+  const L47D = { uid: "", list: [], loaded: false, missing: false, file: null, busy: false, del: "", msg: "", st: "" };
+  const l47KindLab = k => t((L47_KINDS.find(x => x[0] === k) || L47_KINDS[4])[1]);
+  const l47Ext = m => (m === "application/pdf" ? "pdf" : m === "image/png" ? "png" : "jpg");
+  const l47Size = b => (b >= 1048576 ? (b / 1048576).toFixed(1).replace(".", ",") + " MB" : Math.max(1, Math.round(b / 1024)) + " KB");
+  const l47Missing = err => /translator_documents|translator-docs|bucket|relation|schema cache|not found/i.test(String((err && err.message) || err || ""));
+  function l47LocalDocs(uid) { try { const a = JSON.parse(lsGet(L47_LKEY(uid)) || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+  async function l47Load(uid, force) {
+    if (!force && L47D.loaded && L47D.uid === uid) return L47D.list;
+    let list = [];
+    if (Store.mode === "remote" && Store.sb) {
+      const r = await Promise.resolve(Store.sb.from("translator_documents").select("*").eq("translator_id", uid).order("created_at", { ascending: false })).then(x => x, e => ({ error: e }));
+      if (r.error) { if (uid === myUid()) L47D.missing = l47Missing(r.error); list = []; } else { list = r.data || []; if (uid === myUid()) L47D.missing = false; }
+    } else list = l47LocalDocs(uid).sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+    if (uid === myUid()) Object.assign(L47D, { uid, list, loaded: true });
+    return list;
+  }
+  const dataUrlBlob = d => { const [h, b] = String(d).split(","); const m = /^data:([^;,]+)/.exec(h || ""); const bin = atob(b || ""); const u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); return new Blob([u8], { type: m ? m[1] : "application/octet-stream" }); };
+  async function l47Prepare(file) {
+    if (!file) return { err: "Bitte zuerst eine Datei wählen." };
+    if (!DOC_TYPES.includes(file.type)) return { err: "Nur PDF, JPG oder PNG sind erlaubt." };
+    if (file.type === "application/pdf") {
+      if (file.size > L47_MAX_BYTES) return { err: "Die Datei ist zu groß (max. 5 MB)." };
+      if (Store.mode === "remote") return { blob: file, mime: file.type, size: file.size };
+      const r = await prepareDoc(file); if (r.err) return r;              // Demo: lokal höchstens 600 KB
+      return { data: r.data, mime: file.type, size: file.size };
+    }
+    const r = await prepareDoc(file); if (r.err) return r;                 // Bilder: verkleinert (1600 px, JPEG)
+    const blob = dataUrlBlob(r.data);
+    return Store.mode === "remote" ? { blob, mime: "image/jpeg", size: blob.size } : { data: r.data, mime: "image/jpeg", size: blob.size };
+  }
+  async function l47Upload(kind, title, validUntil, file) {
+    const me = Store.me; if (!me || me.role !== "translator") return { err: "Nicht angemeldet." };
+    const list = await l47Load(me.id);
+    if (list.length >= L47_MAX) return { err: t("Höchstens {0} Dokumente. Bitte zuerst ein altes löschen.", L47_MAX), raw: true };
+    const f = await l47Prepare(file); if (f.err) return f;
+    const id = uuid(), path = `${me.id}/${id}.${l47Ext(f.mime)}`;
+    const row = { id, translator_id: me.id, kind: L47_KINDS.some(k => k[0] === kind) ? kind : "other", title: String(title || "").trim().slice(0, 120), storage_path: path, mime: f.mime, size_bytes: f.size, status: "pending", valid_until: /^\d{4}-\d{2}-\d{2}$/.test(validUntil || "") ? validUntil : null };
+    if (Store.mode === "remote" && Store.sb) {
+      const st = Store.sb.storage.from(L47_BUCKET);
+      const up = await st.upload(path, f.blob, { contentType: f.mime, upsert: false, cacheControl: "0" }).then(x => x, e => ({ error: e }));
+      if (up.error) return l47Missing(up.error) ? { err: "Dokumentenablage noch nicht eingerichtet (SQL Teil 47). Bitte später erneut versuchen." } : { err: t("Hochladen fehlgeschlagen: {0}", up.error.message || String(up.error)), raw: true };
+      const ins = await Promise.resolve(Store.sb.from("translator_documents").insert(row).select()).then(x => x, e => ({ error: e }));
+      if (ins.error) { try { await st.remove([path]); } catch (e) { /* aufräumen */ } return l47Missing(ins.error) ? { err: "Dokumentenablage noch nicht eingerichtet (SQL Teil 47). Bitte später erneut versuchen." } : { err: t("Hochladen fehlgeschlagen: {0}", ins.error.message), raw: true }; }
+    } else {
+      const all = l47LocalDocs(me.id); all.push({ ...row, data: f.data, created_at: new Date().toISOString() });
+      if (!lsSet(L47_LKEY(me.id), JSON.stringify(all))) return { err: "Speichern nicht möglich: Der Browser blockiert den lokalen Speicher." };
+    }
+    try { auditAdd("doc_upload", me.id, row.kind + " " + row.title); } catch (e) { /* optional */ }
+    await l47Load(me.id, true);
+    return { ok: true };
+  }
+  async function l47Delete(doc) {
+    const me = Store.me; if (!me || !doc) return false;
+    if (Store.mode === "remote" && Store.sb) {
+      try { await Store.sb.storage.from(L47_BUCKET).remove([doc.storage_path]); } catch (e) { /* Zeile trotzdem löschen */ }
+      const r = await Promise.resolve(Store.sb.from("translator_documents").delete().eq("id", doc.id)).then(x => x, e => ({ error: e }));
+      if (r.error) { toast(t("Speichern fehlgeschlagen: {0}", r.error.message), "err"); return false; }
+    } else lsSet(L47_LKEY(doc.translator_id), JSON.stringify(l47LocalDocs(doc.translator_id).filter(x => x.id !== doc.id)));
+    try { auditAdd("doc_delete", doc.translator_id, doc.kind + " " + (doc.title || "")); } catch (e) { /* optional */ }
+    await l47Load(me.id, true);
+    return true;
+  }
+  async function l47View(doc, opener) {
+    if (!doc) return;
+    let url = "", owned = false;
+    if (Store.mode === "remote" && Store.sb) {
+      const r = await Store.sb.storage.from(L47_BUCKET).download(doc.storage_path).then(x => x, e => ({ error: e }));
+      if (r.error || !r.data) { toast(t("Datei konnte nicht geladen werden."), "err"); return; }
+      url = URL.createObjectURL(r.data); owned = true;
+    } else if (doc.data) { try { url = URL.createObjectURL(dataUrlBlob(doc.data)); owned = true; } catch (e) { url = doc.data; } }
+    if (!url) { toast(t("Datei konnte nicht geladen werden."), "err"); return; }
+    const isPdf = doc.mime === "application/pdf", name = `${doc.kind}-${String(doc.id).slice(0, 8)}.${l47Ext(doc.mime)}`;
+    const back = mountModal(`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="chat-title">
+      <header class="modal-head"><div class="min-w-0"><h2 id="chat-title">${esc(doc.title || l47KindLab(doc.kind))}</h2><p class="hint">${esc(l47KindLab(doc.kind))} · ${esc(l47Size(Number(doc.size_bytes) || 0))}</p></div>${closeBtnHTML}</header>
+      <div class="detail">${isPdf ? `<iframe class="doc-frame" title="${esc(doc.title || "PDF")}" src="${esc(url)}"></iframe>` : `<img class="doc-img" alt="${esc(doc.title || l47KindLab(doc.kind))}" src="${esc(url)}">`}</div>
+      <footer class="modal-foot"><a class="mark-btn" href="${esc(url)}" download="${esc(name)}">${esc(t("Nachweis herunterladen"))}</a><button type="button" class="mark-btn" data-close>${esc(t("Schließen"))}</button></footer>
+    </div>`, { kind: "doc", role: getRole(), opener: opener || document.activeElement });
+    if (owned) { const mo = new MutationObserver(() => { if (!document.body.contains(back)) { try { URL.revokeObjectURL(url); } catch (e) { /* optional */ } mo.disconnect(); } }); mo.observe(document.body, { childList: true }); }
+    applyLang(back);
+  }
+  function l47DocItemHTML(d, admin) {
+    const s = L47_ST[d.status] || L47_ST.pending, vu = String(d.valid_until || "").slice(0, 10), expired = vu && vu < todayISO();
+    return `<li class="l47-doc" data-l47-doc="${esc(d.id)}">
+      <div class="min-w-0 flex-1"><b>${esc(d.title || l47KindLab(d.kind))}</b>
+        <span class="hint">${esc(l47KindLab(d.kind))} · ${esc(dateOrDash(String(d.created_at || "").slice(0, 10)))} · ${esc(l47Size(Number(d.size_bytes) || 0))}${vu ? " · " + esc(expired ? t("abgelaufen") : t("gültig bis {0}", dateOrDash(vu))) : ""}</span>
+        ${d.review_note ? `<span class="hint">${esc(d.review_note)}</span>` : ""}</div>
+      <span class="l43-ds" data-st="${s[1]}">${esc(t(s[0]))}</span>
+      <span class="l47-doc-act"><button type="button" class="mark-btn" data-l47-view="${esc(d.id)}">${esc(t("Ansehen"))}</button>${admin ? `<button type="button" class="mark-btn" data-l47-rev="approved" data-id="${esc(d.id)}">${esc(t("Bestätigen"))}</button><button type="button" class="mark-btn danger" data-l47-rev="rejected" data-id="${esc(d.id)}">${esc(t("Ablehnen"))}</button>` : `<button type="button" class="mark-btn danger" data-l47-del="${esc(d.id)}">${esc(t(L47D.del === d.id ? "Wirklich löschen?" : "Löschen"))}</button>`}</span>
+    </li>`;
+  }
+  function l47DocsCardHTML() {
+    const me = Store.me; if (!me || me.role !== "translator") return "";
+    return `<section class="card" id="l47-docs" aria-labelledby="l47-docs-h"><div class="card-body flex flex-col gap-3">
+      <div><h2 id="l47-docs-h" class="city-h">${esc(t("Nachweise & Zertifikate"))}</h2><p class="hint">${esc(t("Zusätzliche Nachweise (z. B. Zertifikate, BDÜ-Ausweis, Fortbildungen). Nur Sie und die Prüfer von RAZOM sehen die Dateien – sie liegen verschlüsselt in einem privaten Speicher in Frankfurt am Main (DSGVO)."))}</p></div>
+      <div id="l47-docs-list"><p class="hint" role="status">${esc(t("Wird geladen …"))}</p></div>
+      <form class="l47-up" id="l47-up" novalidate>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          ${fieldHTML("l47-kind", "Art des Dokuments", `<div class="select-wrap"><select id="l47-kind" class="select">${L47_KINDS.map(([k, l]) => `<option value="${k}">${esc(t(l))}</option>`).join("")}</select></div>`)}
+          ${fieldHTML("l47-title", "Bezeichnung", `<input id="l47-title" class="input" type="text" maxlength="120" placeholder="${esc(t("z. B. Zertifikat Medizinisches Dolmetschen 2025"))}">`)}
+          ${fieldHTML("l47-valid", "Gültig bis (optional)", `<input id="l47-valid" class="input" type="date">`)}
+        </div>
+        <div class="l47-up-act">
+          <input id="l47-file" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" hidden>
+          <button type="button" class="mark-btn" id="l47-pick">${esc(t("Datei wählen (PDF/JPG/PNG, max. 5 MB)"))}</button>
+          <span class="hint" id="l47-fname" aria-live="polite"></span>
+          <span class="status" id="l47-up-st" role="alert"></span>
+          <button type="submit" class="btn-primary" id="l47-go">${esc(t("Hochladen"))}</button>
+        </div>
+      </form>
+    </div></section>`;
+  }
+  function l47DocsPaint() {
+    const host = document.getElementById("l47-docs-list"); if (!host) return;
+    const st = document.getElementById("l47-up-st");
+    if (L47D.missing) host.innerHTML = `<p class="hint warn-box">${esc(t("Dokumentenablage noch nicht eingerichtet (SQL Teil 47). Bitte später erneut versuchen."))}</p>`;
+    else host.innerHTML = L47D.list.length ? `<ul class="l47-docs">${L47D.list.map(d => l47DocItemHTML(d, false)).join("")}</ul>` : `<p class="hint">${esc(t("Noch keine zusätzlichen Nachweise hochgeladen."))}</p>`;
+    if (st) { st.textContent = L47D.msg ? t(L47D.msg) : ""; st.dataset.state = L47D.st || ""; }
+    const go = document.getElementById("l47-go"); if (go) { go.disabled = L47D.busy; go.textContent = t(L47D.busy ? "Wird hochgeladen …" : "Hochladen"); }
+    const fn = document.getElementById("l47-fname"); if (fn) fn.textContent = L47D.file ? `${L47D.file.name} · ${l47Size(L47D.file.size)}` : "";
+  }
+  function l47InitDocs() {
+    const card = document.getElementById("l47-docs"); if (!card) return;
+    const me = Store.me; L47D.file = null; L47D.msg = ""; L47D.del = "";
+    const inp = card.querySelector("#l47-file");
+    card.querySelector("#l47-pick").addEventListener("click", () => inp.click());
+    inp.addEventListener("change", () => { const f = inp.files && inp.files[0]; L47D.file = f || null; L47D.msg = f && f.size > L47_MAX_BYTES ? "Die Datei ist zu groß (max. 5 MB)." : ""; L47D.st = L47D.msg ? "err" : ""; inp.value = ""; l47DocsPaint(); });
+    card.querySelector("#l47-up").addEventListener("submit", async e => {
+      e.preventDefault(); if (L47D.busy) return;
+      if (!L47D.file) { L47D.msg = "Bitte zuerst eine Datei wählen."; L47D.st = "err"; l47DocsPaint(); return; }
+      L47D.busy = true; L47D.msg = ""; l47DocsPaint();
+      const r = await l47Upload(card.querySelector("#l47-kind").value, card.querySelector("#l47-title").value, card.querySelector("#l47-valid").value, L47D.file);
+      L47D.busy = false;
+      if (r.err) { L47D.msg = r.err; L47D.st = "err"; l47DocsPaint(); return; }
+      L47D.file = null; card.querySelector("#l47-title").value = ""; card.querySelector("#l47-valid").value = "";
+      L47D.msg = "Dokument hochgeladen. RAZOM prüft es in der Regel innerhalb von 2 Werktagen."; L47D.st = "ok"; l47DocsPaint();
+    });
+    card.addEventListener("click", async e => {
+      const v = e.target.closest("[data-l47-view]"); if (v) { l47View(L47D.list.find(d => d.id === v.dataset.l47View), v); return; }
+      const d = e.target.closest("[data-l47-del]"); if (!d) return;
+      const id = d.dataset.l47Del;
+      if (L47D.del !== id) { L47D.del = id; l47DocsPaint(); const b = card.querySelector(`[data-l47-del="${CSS.escape(id)}"]`); if (b) b.focus(); return; }
+      L47D.del = "";
+      if (await l47Delete(L47D.list.find(x => x.id === id))) { L47D.msg = "Dokument gelöscht."; L47D.st = "ok"; }
+      l47DocsPaint();
+    });
+    l47Load(me.id, true).then(l47DocsPaint, () => l47DocsPaint());
+  }
+
+  /* --- Admin: weitere Nachweise prüfen --- */
+  const l47AdminBtn = p => (p && p.role === "translator" ? `<br><button type="button" class="mark-btn" data-l47-adm="${esc(p.id)}">${esc(t("Weitere Nachweise"))}</button>` : "");
+  async function l47AdminOpen(tid, opener) {
+    if (!Store.me || Store.me.role !== "admin") return;
+    const p = listProfiles().find(x => x.id === tid) || {};
+    let list = await l47Load(tid, true);
+    const back = mountModal(`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="chat-title">
+      <header class="modal-head"><div class="min-w-0"><h2 id="chat-title">${esc(t("Nachweise von {0}", p.full_name || "–"))}</h2></div>${closeBtnHTML}</header>
+      <div class="detail flex flex-col gap-3">
+        ${fieldHTML("l47-rnote", "Prüfvermerk (optional, sieht der Dolmetscher)", `<input id="l47-rnote" class="input" type="text" maxlength="300">`)}
+        <div id="l47-adm-list"></div><span class="status" id="l47-adm-st" role="alert"></span>
+      </div>
+      <footer class="modal-foot"><button type="button" class="mark-btn" data-close>${esc(t("Schließen"))}</button></footer>
+    </div>`, { kind: "doc", role: getRole(), opener: opener || document.activeElement });
+    const paint = () => { back.querySelector("#l47-adm-list").innerHTML = list.length ? `<ul class="l47-docs">${list.map(d => l47DocItemHTML(d, true)).join("")}</ul>` : `<p class="hint">${esc(t("Noch keine zusätzlichen Nachweise hochgeladen."))}</p>`; };
+    paint(); applyLang(back);
+    back.addEventListener("click", async e => {
+      const v = e.target.closest("[data-l47-view]"); if (v) { const d = list.find(x => x.id === v.dataset.l47View); const op = opener; closeChat(true); await l47View(d, op); return; }
+      const r = e.target.closest("[data-l47-rev]"); if (!r) return;
+      const id = r.dataset.id, status = r.dataset.l47Rev, note = back.querySelector("#l47-rnote").value.trim().slice(0, 300), st = back.querySelector("#l47-adm-st");
+      if (Store.mode === "remote" && Store.sb) {
+        const res = await Promise.resolve(Store.sb.from("translator_documents").update({ status, review_note: note }).eq("id", id).select()).then(x => x, err => ({ error: err }));
+        if (res.error || !(res.data || []).length) { st.textContent = t("Speichern fehlgeschlagen: {0}", (res.error && res.error.message) || "RLS"); st.dataset.state = "err"; return; }
+      } else {
+        const all = l47LocalDocs(tid), d = all.find(x => x.id === id); if (!d) return;
+        Object.assign(d, { status, review_note: note, reviewed_by: myUid(), reviewed_at: new Date().toISOString() }); lsSet(L47_LKEY(tid), JSON.stringify(all));
+      }
+      try { auditAdd("doc_review", tid, status + " " + id); } catch (err) { /* optional */ }
+      list = await l47Load(tid, true); paint(); applyLang(back);
+      st.textContent = t(status === "approved" ? "Bestätigt" : "Abgelehnt"); st.dataset.state = "ok";
+    });
+  }
+  document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-l47-adm]"); if (b) { e.preventDefault(); l47AdminOpen(b.dataset.l47Adm, b); } });
+
+  /* --- Eingehende Anfragen (Direktanfragen und Radar) in „Meine Aufträge“ --- */
+  const L47_DECL_KEY = () => "razom.l47.declined:" + myUid();
+  const L47_REASONS = ["Termin passt nicht", "Zu weit entfernt", "Fachgebiet passt nicht", "Ohne Angabe"];
+  let l47Decl = "";
+  function l47Declined() { try { const a = JSON.parse(lsGet(L47_DECL_KEY()) || "[]"); return new Set(Array.isArray(a) ? a : []); } catch (e) { return new Set(); } }
+  function l47Incoming() {
+    const me = myUid(), dec = l47Declined(), sworn = !!(Store.me && Store.me.is_sworn);
+    return loadOrders().filter(o => o.status === "offen" && o.clientId !== me && !dec.has(o.id) && (!o.requiresSworn || sworn)
+      && (o.preferredTranslatorId === me || idList(o.dispatchedToIds).includes(me)))
+      .sort((a, b) => (!!b.urgent) - (!!a.urgent) || String(a.datum || "9").localeCompare(String(b.datum || "9")) || String(a.zeit || "").localeCompare(String(b.zeit || "")));
+  }
+  function l47InItemHTML(o) {
+    const id = esc(o.id), me = myUid(), direct = o.preferredTranslatorId === me, cat = o.l41Cat && L41_CATS[o.l41Cat];
+    const mine = loadOffers().find(f => f.orderId === o.id && f.translatorId === me && f.status === "offen");
+    const left = direct && o.created ? Math.ceil(PREF_WINDOW_MIN - (Date.now() - Date.parse(o.created)) / 60000) : 0;
+    const desc = String(o.beschreibung || "").trim();
+    const est = Number(o.estimateMin) > 0 && Number(o.estimateMax) > 0 ? `<p class="hint">${esc(t("Richtwert des Auftraggebers: {0} – {1}", eurFmt(o.estimateMin), eurFmt(o.estimateMax)))}</p>` : "";
+    return `<article class="card l47-in-item" data-l47-in="${id}">
+      <div class="req-top"><h3 class="req-name">${esc(t(cat || SVC_LABEL[svcOf(o)] || "Auftrag"))}</h3><span class="l43-tags">${direct ? `<span class="tag ok">${esc(t("Persönliche Anfrage"))}</span>` : ""}${!direct || o.urgent ? `<span class="tag urgent">${esc(t(direct ? "Dringend" : "Dringend (Radar)"))}</span>` : ""}</span></div>
+      <p class="req-line">${svgI(ICON_CAL, 16)}<span>${esc(whenLine(o))}${Number(o.durationMin) > 0 ? " · " + esc(t("Dauer ca. {0} Min.", o.durationMin)) : ""}</span></p>
+      <p class="req-line">${svgI(ICON_PIN, 16)}<span>${esc(isOnsiteOrder(o) ? l43OrtShort(o) : placeOf(o))}</span></p>
+      <div class="req-meta">${langChip(o.sprache)}${serviceChip(o)}${o.requiresSworn ? swornBadge() : ""}</div>
+      ${desc ? `<p class="job-desc">${esc(desc.length > 220 ? desc.slice(0, 217) + " …" : desc)}</p>` : ""}${est}
+      ${left > 0 ? `<p class="hint ok-hint">${esc(t("Exklusiv für Sie noch {0} Min.", left))}</p>` : ""}
+      ${mine ? `<p class="hint ok-hint" role="status">${esc(t("Ihr Angebot: {0}", eurFmt(Number(mine.price))))}</p>` : ""}
+      ${l47Decl === o.id ? `<form class="l47-decl" data-l47-decl-form="${id}" novalidate>
+          ${fieldHTML("l47-why-" + id, "Grund (optional, sieht der Auftraggeber)", `<div class="select-wrap"><select id="l47-why-${id}" class="select">${L47_REASONS.map(r => `<option value="${esc(r)}">${esc(t(r))}</option>`).join("")}</select></div>`)}
+          <div class="l43-acts"><button type="submit" class="btn-primary danger">${esc(t("Ablehnen bestätigen"))}</button><button type="button" class="mark-btn" data-l47-decl-x>${esc(t("Abbrechen"))}</button></div>
+        </form>`
+        : `<div class="l43-acts"><button type="button" class="btn-primary" data-l47-offer="${id}">${esc(t(mine ? "Angebot ändern" : "Angebot senden"))}</button><button type="button" class="mark-btn" data-l43-chat="${id}">${esc(t("Chat"))}</button><button type="button" class="mark-btn danger" data-l47-decl="${id}">${esc(t("Ablehnen"))}</button></div>`}
+    </article>`;
+  }
+  function l47InHTML() {
+    return `<section class="card" id="l47-in" aria-labelledby="l47-in-h"><div class="card-body flex flex-col gap-3">
+      <div class="l43-feed-head"><div class="min-w-0"><h2 id="l47-in-h" class="city-h">${esc(t("Eingehende Anfragen"))} <span class="tag" id="l47-in-n">0</span></h2><p class="hint">${esc(t("Persönliche Anfragen an Sie und dringende Radar-Anfragen. Senden Sie ein Angebot oder lehnen Sie ab – dann geht die Anfrage sofort an andere Dolmetscher."))}</p></div></div>
+      ${l47AvHTML()}
+      <div id="l47-in-list" class="flex flex-col gap-3"></div>
+    </div></section>`;
+  }
+  function l47InPaint() {
+    const host = document.getElementById("l47-in-list"); if (!host) return;
+    const list = l47Incoming(), me = Store.me || {};
+    const n = document.getElementById("l47-in-n"); if (n) n.textContent = String(list.length);
+    host.innerHTML = (l47Av(me) !== "available" ? `<p class="warn-box">${esc(t("Sie sind als abwesend oder ausgebucht markiert – Auftraggeber sehen das im Katalog."))}</p>` : "")
+      + (list.length ? list.map(l47InItemHTML).join("") : `<p class="hint">${esc(t("Keine neuen Anfragen. Passende Aufträge finden Sie in der Auftragsbörse."))}</p><p><a class="mark-btn" href="#boerse">${esc(t("Zur Auftragsbörse"))}</a></p>`);
+    const st = document.querySelector("#l43-stats [data-l47-stat]"); if (st) st.textContent = String(list.length);
+    applyLang(host);
+  }
+  function l47Decline(id, reason) {
+    const list = loadOrders(), o = list.find(x => x.id === id), me = myUid();
+    if (!o || o.status !== "offen") return false;
+    const dec = l47Declined(); dec.add(id); lsSet(L47_DECL_KEY(), JSON.stringify([...dec].slice(-300)));
+    const direct = o.preferredTranslatorId === me, radar = idList(o.dispatchedToIds).includes(me);
+    if (direct) o.preferredTranslatorId = "";
+    if (radar) o.dispatchedToIds = idList(o.dispatchedToIds).filter(x => x !== me);
+    if (direct || radar) saveOrders(list);
+    const offers = loadOffers(); let ch = false;
+    offers.forEach(f => { if (f.orderId === id && f.translatorId === me && f.status === "offen") { f.status = "zurueckgezogen"; ch = true; } });
+    if (ch) saveOffers(offers);
+    if (direct) {
+      const why = reason && reason !== "Ohne Angabe" ? ` (${reason})` : "";
+      const chats = loadChats();
+      chats.push({ id: uuid(), orderId: id, senderId: me, senderRole: "translator", text: `Leider kann ich diese Anfrage nicht übernehmen${why}. Ihre Anfrage ist ab sofort für alle passenden Dolmetscher in der Auftragsbörse sichtbar.`, timestamp: Date.now() });
+      saveChats(chats);
+      try { notifyClient(o, "chat", {}); } catch (e) { /* optional */ }
+    }
+    try { auditAdd("request_declined", me, id + (reason ? " " + reason : "")); } catch (e) { /* optional */ }
+    return { direct };
+  }
+  function l47InitIn() {
+    const box = document.getElementById("l47-in"); if (!box) return;
+    box.addEventListener("click", e => {
+      const of = e.target.closest("[data-l47-offer]"); if (of) { openOffer(of.dataset.l47Offer, of, msg => { toast(t(msg || "Angebot gesendet."), "ok"); if (refreshCurrent) refreshCurrent(); }); return; }
+      const d = e.target.closest("[data-l47-decl]"); if (d) { l47Decl = d.dataset.l47Decl; l47InPaint(); const s = box.querySelector(`#l47-why-${CSS.escape(l47Decl)}`); if (s) s.focus(); return; }
+      if (e.target.closest("[data-l47-decl-x]")) { l47Decl = ""; l47InPaint(); }
+    });
+    box.addEventListener("submit", e => {
+      const f = e.target.closest("[data-l47-decl-form]"); if (!f) return;
+      e.preventDefault();
+      const id = f.dataset.l47DeclForm, r = l47Decline(id, f.querySelector("select").value);
+      l47Decl = "";
+      if (r) toast(t(r.direct ? "Anfrage abgelehnt. Sie ist jetzt für andere Dolmetscher sichtbar." : "Anfrage ausgeblendet."), "ok");
+      if (refreshCurrent) refreshCurrent(); else l47InPaint();
+    });
+  }
+  function l47After(view) {
+    try {
+      if (getRole() !== "dolmetscher") return;
+      const sum = document.getElementById("l43-sum");
+      if (sum && !document.getElementById("l47-av")) sum.querySelector(".card-body").insertAdjacentHTML("beforeend", l47AvHTML());
+      if (view === "profil" && !document.getElementById("l47-docs")) {
+        const anchor = sum || document.querySelector("#app .view > header");
+        if (anchor) { anchor.insertAdjacentHTML("afterend", l47DocsCardHTML()); l47InitDocs(); }
+      }
+      const prev = refreshCurrent;
+      refreshCurrent = () => { if (prev) prev(); const s = document.getElementById("l43-sum"); if (s && !s.querySelector("#l47-av")) s.querySelector(".card-body").insertAdjacentHTML("beforeend", l47AvHTML()); };
+      applyLang(document);
+    } catch (e) { /* optional */ }
+  }
 
 
   /* ---------- Start ---------- */
