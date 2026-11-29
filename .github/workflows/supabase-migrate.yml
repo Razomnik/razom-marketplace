@@ -1,0 +1,66 @@
+# RAZOM · Supabase-Migrationen automatisch ausführen
+# Läuft bei jedem Push nach main, der Dateien in supabase/migrations/** ändert, und manuell (Actions → Run workflow).
+#
+# Benötigte Repository-Secrets (Settings → Secrets and variables → Actions):
+#   SUPABASE_ACCESS_TOKEN  – persönlicher Access Token (supabase.com → Account → Access Tokens), beginnt mit sbp_
+#   SUPABASE_PROJECT_ID    – Project Ref, hier: djjchncrvvwdsgclaiup
+#   SUPABASE_DB_PASSWORD   – Datenbank-Passwort (Project Settings → Database)
+#
+# Regeln für neue Migrationen:
+#   * Dateiname <YYYYMMDDHHMMSS>_<name>.sql – die Zahl ist die Version und muss eindeutig und aufsteigend sein.
+#   * Jede Datei idempotent schreiben (if not exists, create or replace, drop … if exists), damit ein erneuter Lauf nichts zerstört.
+#   * Bereits ausgeführte Dateien nie ändern – Korrekturen immer als neue Datei.
+name: Supabase migrate
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "supabase/migrations/**"
+  workflow_dispatch:
+
+concurrency:
+  group: supabase-migrate
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Secrets prüfen
+        run: |
+          missing=""
+          for v in SUPABASE_ACCESS_TOKEN SUPABASE_DB_PASSWORD SUPABASE_PROJECT_ID; do
+            [ -n "${!v}" ] || missing="$missing $v"
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Fehlende Repository-Secrets:$missing (Settings → Secrets and variables → Actions)"
+            exit 1
+          fi
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Projekt verknüpfen
+        run: supabase link --project-ref "$SUPABASE_PROJECT_ID" --password "$SUPABASE_DB_PASSWORD"
+
+      - name: Ausstehende Migrationen anzeigen (Probelauf)
+        run: supabase db push --dry-run --password "$SUPABASE_DB_PASSWORD"
+
+      - name: Migrationen ausführen
+        run: supabase db push --password "$SUPABASE_DB_PASSWORD"
+
+      - name: Stand der Migrationen
+        if: always()
+        run: supabase migration list --password "$SUPABASE_DB_PASSWORD" || true
