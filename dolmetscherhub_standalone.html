@@ -15,6 +15,7 @@
 <title>DolmetscherHub</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <script>try { var __th = localStorage.getItem("razom.theme"); if (__th === "dark" || __th === "light") document.documentElement.setAttribute("data-theme", __th); } catch (e) {}</script>
+<script>/* Teil 48: Telegram Mini App – telegram-web-app.js nur laden, wenn RAZOM in Telegram geöffnet wurde (normale Besucher bauen keine Verbindung zu telegram.org auf) */(function () { try { var h = location.hash || "", q = location.search || "", s = ""; try { s = sessionStorage.getItem("__telegram__initParams") || ""; } catch (e) {} if (/(^#|[#&])tgWebAppData=/.test(h) || /[?&]tgWebApp/.test(q) || /tgWebAppData/.test(s)) document.write('<script src="https://telegram.org/js/telegram-web-app.js?59"><\/script>'); } catch (e) {} })();</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Source+Sans+3:wght@400;500;600&display=swap">
 <script>/* Teil 42: Hinweis des Tailwind-CDN („should not be used in production“) ausblenden, damit Vorschau-/Debug-Konsolen keine Warnung einblenden */(function () { try { var w = console.warn; console.warn = function () { var m = arguments[0]; if (typeof m === "string" && /cdn\.tailwindcss\.com/.test(m)) return; return w.apply(console, arguments); }; window.eruda && window.eruda.destroy && window.eruda.destroy(); } catch (e) {} })();</script>
 <script src="https://cdn.tailwindcss.com/3.4.17"></script>
@@ -1612,6 +1613,13 @@
     .l41-wiz .l41-nav .status:empty { display: none; }
     .l41-wiz .l41-nav .status:not(:empty) { flex: 1 1 100%; }
   }
+  /* Teil 48: Telegram Mini App, Pilot */
+  .l48-tg-note { margin: 0; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--accent); background: var(--accent-soft); color: var(--fg); font-size: 0.95rem; line-height: 1.4; }
+  .l48-pilot-note .tag, #l48-pilot-hint .tag { margin-right: 4px; }
+  .l48-diag { margin-top: 6px; }
+  .l48-howto summary { cursor: pointer; font-weight: 600; }
+  .l48-howto ol { margin: 8px 0 0 18px; list-style: decimal; display: flex; flex-direction: column; gap: 6px; overflow-wrap: anywhere; }
+  .tg-app #install-banner { display: none !important; }
 </style>
 </head>
 <body>
@@ -4036,6 +4044,116 @@
     Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = add[k]; });
   })();
 
+  /* Teil 48: Übersetzungen Telegram Mini App, Pilot, Steuernummer, Art. 9 (nur fehlende Schlüssel ergänzen) */
+  (() => {
+    const add = {
+      "Abgelaufen": { uk: "Минув строк", ru: "Истёк срок" },
+      "Aktiv: Nur Konten mit Pilotzugang können Aufträge und Angebote anlegen. Online-Zahlung und Stundenpakete sind ausgeschaltet.": { uk: "Увімкнено: замовлення й пропозиції можуть створювати лише акаунти з пілотним доступом. Онлайн-оплату й пакети годин вимкнено.", ru: "Включено: заказы и предложения могут создавать только аккаунты с пилотным доступом. Онлайн-оплата и пакеты часов отключены." },
+      "Allen bestehenden Konten Pilotzugang geben": { uk: "Надати пілотний доступ усім наявним акаунтам", ru: "Дать пилотный доступ всем существующим аккаунтам" },
+      "Alle Kontoarten": { uk: "Усі типи акаунтів", ru: "Все типы аккаунтов" },
+      "Aus: RAZOM ist für alle registrierten Konten offen.": { uk: "Вимкнено: RAZOM відкритий для всіх зареєстрованих акаунтів.", ru: "Выключено: RAZOM открыт для всех зарегистрированных аккаунтов." },
+      "Bestätigung der Steuernummer von {0} entzogen.": { uk: "Підтвердження Steuernummer для {0} скасовано.", ru: "Подтверждение Steuernummer для {0} отозвано." },
+      "Bestätigung entziehen": { uk: "Скасувати підтвердження", ru: "Отозвать подтверждение" },
+      "Bitte 0 bis 365 Tage angeben.": { uk: "Вкажіть від 0 до 365 днів.", ru: "Укажите от 0 до 365 дней." },
+      "Bitte 1 bis 1000 Einlösungen angeben.": { uk: "Вкажіть від 1 до 1000 активацій.", ru: "Укажите от 1 до 1000 активаций." },
+      "Bitte den Pilot-Einladungscode eingeben (Format PILOT-XXXX-XXXX).": { uk: "Введіть код запрошення до пілоту (формат PILOT-XXXX-XXXX).", ru: "Введите код приглашения в пилот (формат PILOT-XXXX-XXXX)." },
+      "Bitte melden Sie sich zuerst an.": { uk: "Спершу увійдіть.", ru: "Сначала войдите." },
+      "Bot-Benutzername (ohne @)": { uk: "Ім’я бота (без @)", ru: "Имя бота (без @)" },
+      "Bot-Benutzername oben eintragen, speichern und „Verbindung prüfen“.": { uk: "Внесіть ім’я бота вище, збережіть і натисніть «Перевірити з’єднання».", ru: "Впишите имя бота выше, сохраните и нажмите «Проверить соединение»." },
+      "Bot-Token": { uk: "Токен бота", ru: "Токен бота" },
+      "Code": { uk: "Код", ru: "Код" },
+      "Code {0} erzeugt, Einladungslink kopiert.": { uk: "Код {0} створено, посилання-запрошення скопійовано.", ru: "Код {0} создан, ссылка-приглашение скопирована." },
+      "Code {0} erzeugt.": { uk: "Код {0} створено.", ru: "Код {0} создан." },
+      "Code {0} widerrufen.": { uk: "Код {0} відкликано.", ru: "Код {0} отозван." },
+      "Der Bot-Benutzername endet auf „bot“ (z. B. razom_bot).": { uk: "Ім’я бота закінчується на «bot» (напр. razom_bot).", ru: "Имя бота заканчивается на «bot» (напр. razom_bot)." },
+      "Der Bot-Token liegt nur noch als Secret TELEGRAM_BOT_TOKEN in Supabase (Edge Function telegram-bot) und wird nicht mehr im Browser gespeichert.": { uk: "Токен бота зберігається лише як секрет TELEGRAM_BOT_TOKEN у Supabase (Edge Function telegram-bot) і більше не зберігається в браузері.", ru: "Токен бота хранится только как секрет TELEGRAM_BOT_TOKEN в Supabase (Edge Function telegram-bot) и больше не сохраняется в браузере." },
+      "Der Einladungscode hat das Format PILOT-XXXX-XXXX.": { uk: "Код запрошення має формат PILOT-XXXX-XXXX.", ru: "Код приглашения имеет формат PILOT-XXXX-XXXX." },
+      "Der Kurzname besteht aus 3 bis 30 Buchstaben, Ziffern oder _.": { uk: "Коротка назва — від 3 до 30 літер, цифр або _.", ru: "Короткое имя — от 3 до 30 букв, цифр или _." },
+      "Die Mini App braucht eine HTTPS-Adresse.": { uk: "Mini App потребує адреси HTTPS.", ru: "Mini App нужен адрес HTTPS." },
+      "Die Telegram Mini App ist noch nicht eingerichtet.": { uk: "Telegram Mini App ще не налаштовано.", ru: "Telegram Mini App ещё не настроен." },
+      "Die Telegram-Anmeldung ist nicht erreichbar (Edge Function telegram-auth).": { uk: "Вхід через Telegram недоступний (Edge Function telegram-auth).", ru: "Вход через Telegram недоступен (Edge Function telegram-auth)." },
+      "Die Telegram-Brücke funktioniert nur im Cloud-Modus über die Edge Function telegram-bot.": { uk: "Telegram-міст працює лише в хмарному режимі через Edge Function telegram-bot.", ru: "Telegram-мост работает только в облачном режиме через Edge Function telegram-bot." },
+      "Die Verknüpfung ist erst nach dem Datenbank-Update (Teil 48) verfügbar.": { uk: "Прив’язка доступна після оновлення бази даних (Teil 48).", ru: "Привязка доступна после обновления базы данных (Teil 48)." },
+      "Dieser Code gilt nur für Auftraggeber.": { uk: "Цей код діє лише для замовників.", ru: "Этот код действует только для заказчиков." },
+      "Dieser Code gilt nur für Dolmetscher.": { uk: "Цей код діє лише для перекладачів.", ru: "Этот код действует только для переводчиков." },
+      "Dieser Einladungscode gilt für eine andere Kontoart.": { uk: "Цей код запрошення призначений для іншого типу акаунта.", ru: "Этот код приглашения предназначен для другого типа аккаунта." },
+      "Dieser Einladungscode ist abgelaufen.": { uk: "Строк дії коду запрошення минув.", ru: "Срок действия кода приглашения истёк." },
+      "Dieser Einladungscode ist unbekannt oder wurde widerrufen.": { uk: "Код запрошення невідомий або відкликаний.", ru: "Код приглашения неизвестен или отозван." },
+      "Dieser Einladungscode wurde bereits vollständig eingelöst.": { uk: "Код запрошення вже повністю використано.", ru: "Код приглашения уже полностью использован." },
+      "Dieses Telegram-Konto ist noch nicht mit RAZOM verknüpft.": { uk: "Цей Telegram-акаунт ще не прив’язаний до RAZOM.", ru: "Этот Telegram-аккаунт ещё не привязан к RAZOM." },
+      "Eingelöst": { uk: "Використано", ru: "Использован" },
+      "Einladungscode": { uk: "Код запрошення", ru: "Код приглашения" },
+      "Einladungscode erzeugen": { uk: "Створити код запрошення", ru: "Создать код приглашения" },
+      "Einladungscode wird geprüft …": { uk: "Перевіряємо код запрошення …", ru: "Проверяем код приглашения …" },
+      "Einladungscodes nicht lesbar: {0}": { uk: "Не вдалося прочитати коди запрошень: {0}", ru: "Не удалось прочитать коды приглашений: {0}" },
+      "Einladungslink kopiert.": { uk: "Посилання-запрошення скопійовано.", ru: "Ссылка-приглашение скопирована." },
+      "Einlösungen": { uk: "Активації", ru: "Активации" },
+      "Einrichtung der Mini App (einmalig)": { uk: "Налаштування Mini App (одноразово)", ru: "Настройка Mini App (однократно)" },
+      "Erkannt: „{0}“. Bitte entfernen – Diagnosen dürfen nicht gespeichert werden (Art. 9 DSGVO).": { uk: "Виявлено: «{0}». Будь ласка, видаліть — діагнози не можна зберігати (ст. 9 DSGVO).", ru: "Обнаружено: «{0}». Пожалуйста, удалите — диагнозы нельзя сохранять (ст. 9 DSGVO)." },
+      "Funktionen bereitstellen: supabase functions deploy telegram-auth --no-verify-jwt und supabase functions deploy telegram-bot --no-verify-jwt (Code im Repository unter supabase/functions/).": { uk: "Розгорніть функції: supabase functions deploy telegram-auth --no-verify-jwt і supabase functions deploy telegram-bot --no-verify-jwt (код у репозиторії в supabase/functions/).", ru: "Разверните функции: supabase functions deploy telegram-auth --no-verify-jwt и supabase functions deploy telegram-bot --no-verify-jwt (код в репозитории в supabase/functions/)." },
+      "Geschlossener Pilot": { uk: "Закритий пілот", ru: "Закрытый пилот" },
+      "Geschlossener Pilot aktiv": { uk: "Закритий пілот увімкнено", ru: "Закрытый пилот включён" },
+      "Geschlossener Pilot und Telegram Mini App": { uk: "Закритий пілот і Telegram Mini App", ru: "Закрытый пилот и Telegram Mini App" },
+      "Geschlossener Pilot: Registrierung nur mit Einladungscode. Online-Zahlungen sind in dieser Phase deaktiviert.": { uk: "Закритий пілот: реєстрація лише з кодом запрошення. Онлайн-оплату на цьому етапі вимкнено.", ru: "Закрытый пилот: регистрация только с кодом приглашения. Онлайн-оплата на этом этапе отключена." },
+      "Gültig": { uk: "Дійсний", ru: "Действует" },
+      "Gültig (Tage, 0 = unbegrenzt)": { uk: "Дійсний (днів, 0 = без обмеження)", ru: "Действует (дней, 0 = без ограничения)" },
+      "Hallo {0}! Melden Sie sich einmal mit E-Mail und Passwort an oder registrieren Sie sich. Danach öffnet RAZOM in Telegram Ihr Konto automatisch.": { uk: "Вітаємо, {0}! Увійдіть один раз з e-mail і паролем або зареєструйтеся. Після цього RAZOM у Telegram відкриватиме ваш акаунт автоматично.", ru: "Здравствуйте, {0}! Войдите один раз с e-mail и паролем или зарегистрируйтесь. После этого RAZOM в Telegram будет открывать ваш аккаунт автоматически." },
+      "Ihre Steuernummer wird noch von RAZOM bestätigt. Bis dahin können Sie Aufträge ansehen, aber keine kostenpflichtigen Angebote senden (Rechnungen nach § 14 UStG brauchen eine gültige Steuernummer).": { uk: "RAZOM ще перевіряє ваш Steuernummer. До того ви можете переглядати замовлення, але не надсилати платні пропозиції (рахунки за § 14 UStG потребують дійсного Steuernummer).", ru: "RAZOM ещё проверяет ваш Steuernummer. До этого вы можете просматривать заказы, но не отправлять платные предложения (счета по § 14 UStG требуют действующего Steuernummer)." },
+      "Im Demo-Modus nicht verfügbar – die Verknüpfung braucht die Cloud (Supabase Frankfurt).": { uk: "У демо-режимі недоступно — потрібна хмара (Supabase Франкфурт).", ru: "В демо-режиме недоступно — нужно облако (Supabase Франкфурт)." },
+      "Im geschlossenen Pilot sind Online-Zahlungen und Stundenpakete deaktiviert.": { uk: "У закритому пілоті онлайн-оплату й пакети годин вимкнено.", ru: "В закрытом пилоте онлайн-оплата и пакеты часов отключены." },
+      "In Telegram bei @BotFather: /newbot (falls noch kein Bot), dann /newapp oder Bot Settings → Configure Mini App → URL: {0}": { uk: "У Telegram у @BotFather: /newbot (якщо бота ще немає), потім /newapp або Bot Settings → Configure Mini App → URL: {0}", ru: "В Telegram у @BotFather: /newbot (если бота ещё нет), затем /newapp или Bot Settings → Configure Mini App → URL: {0}" },
+      "In Telegram werden Sie ohne Passwort angemeldet. Gespeichert sind nur Telegram-ID, Benutzername und Zeitpunkt der Verknüpfung.": { uk: "У Telegram ви входите без пароля. Зберігаються лише Telegram-ID, ім’я користувача й час прив’язки.", ru: "В Telegram вы входите без пароля. Хранятся только Telegram-ID, имя пользователя и время привязки." },
+      "In Telegram öffnen": { uk: "Відкрити в Telegram", ru: "Открыть в Telegram" },
+      "Keine Verbindung. Bitte später erneut versuchen.": { uk: "Немає з’єднання. Спробуйте пізніше.", ru: "Нет соединения. Попробуйте позже." },
+      "Kontoart": { uk: "Тип акаунта", ru: "Тип аккаунта" },
+      "Kostenpflichtige Angebote sind erst möglich, wenn RAZOM Ihre Steuernummer bestätigt hat.": { uk: "Платні пропозиції можливі лише після того, як RAZOM підтвердить ваш Steuernummer.", ru: "Платные предложения возможны только после того, как RAZOM подтвердит ваш Steuernummer." },
+      "Kurzname der Mini App (optional)": { uk: "Коротка назва Mini App (необов’язково)", ru: "Короткое имя Mini App (необязательно)" },
+      "Link kopieren": { uk: "Копіювати посилання", ru: "Копировать ссылку" },
+      "Melden Sie sich einmal mit E-Mail und Passwort an oder registrieren Sie sich. Danach öffnet RAZOM in Telegram Ihr Konto automatisch.": { uk: "Увійдіть один раз з e-mail і паролем або зареєструйтеся. Після цього RAZOM у Telegram відкриватиме ваш акаунт автоматично.", ru: "Войдите один раз с e-mail и паролем или зарегистрируйтесь. После этого RAZOM в Telegram будет открывать ваш аккаунт автоматически." },
+      "Menü-Button gesetzt: {0}": { uk: "Кнопку меню встановлено: {0}", ru: "Кнопка меню установлена: {0}" },
+      "Menü-Button im Bot setzen": { uk: "Встановити кнопку меню в боті", ru: "Установить кнопку меню в боте" },
+      "Mit Telegram verknüpfen": { uk: "Прив’язати Telegram", ru: "Привязать Telegram" },
+      "Noch keine Einladungscodes.": { uk: "Кодів запрошення ще немає.", ru: "Кодов приглашения пока нет." },
+      "Noch keinen Code? Schreiben Sie uns an {0}.": { uk: "Ще немає коду? Напишіть нам на {0}.", ru: "Ещё нет кода? Напишите нам на {0}." },
+      "Notiz (z. B. Name)": { uk: "Примітка (напр. ім’я)", ru: "Заметка (напр. имя)" },
+      "Nur in der Telegram Mini App verfügbar.": { uk: "Доступно лише в Telegram Mini App.", ru: "Доступно только в Telegram Mini App." },
+      "Pflichtfeld im geschlossenen Pilot. Den Code erhalten Sie von RAZOM.": { uk: "Обов’язкове поле в закритому пілоті. Код ви отримуєте від RAZOM.", ru: "Обязательное поле в закрытом пилоте. Код вы получаете от RAZOM." },
+      "Pilot": { uk: "Пілот", ru: "Пилот" },
+      "Pilot-Einladungscode": { uk: "Код запрошення до пілоту", ru: "Код приглашения в пилот" },
+      "Pilotbetrieb: keine Online-Zahlung. Abgerechnet wird per Rechnung des Dolmetschers.": { uk: "Пілотний режим: без онлайн-оплати. Розрахунок — за рахунком перекладача.", ru: "Пилотный режим: без онлайн-оплаты. Расчёт — по счёту переводчика." },
+      "Pilotzugang entziehen": { uk: "Забрати пілотний доступ", ru: "Забрать пилотный доступ" },
+      "Pilotzugang geben": { uk: "Надати пілотний доступ", ru: "Дать пилотный доступ" },
+      "Pilotzugang von {0} entzogen.": { uk: "Пілотний доступ для {0} скасовано.", ru: "Пилотный доступ для {0} отозван." },
+      "RAZOM ist derzeit nur mit Einladung nutzbar": { uk: "Зараз RAZOM доступний лише за запрошенням", ru: "Сейчас RAZOM доступен только по приглашению" },
+      "Steuernummer bestätigen": { uk: "Підтвердити Steuernummer", ru: "Подтвердить Steuernummer" },
+      "Steuernummer bestätigt": { uk: "Steuernummer підтверджено", ru: "Steuernummer подтверждён" },
+      "Steuernummer nicht bestätigt": { uk: "Steuernummer не підтверджено", ru: "Steuernummer не подтверждён" },
+      "Steuernummer von {0} bestätigt.": { uk: "Steuernummer для {0} підтверджено.", ru: "Steuernummer для {0} подтверждён." },
+      "Supabase → Edge Functions → Secrets: TELEGRAM_BOT_TOKEN = Token von @BotFather (nie in den Browser oder ins Repository).": { uk: "Supabase → Edge Functions → Secrets: TELEGRAM_BOT_TOKEN = токен від @BotFather (ніколи не в браузер і не в репозиторій).", ru: "Supabase → Edge Functions → Secrets: TELEGRAM_BOT_TOKEN = токен от @BotFather (никогда не в браузер и не в репозиторий)." },
+      "Telegram Mini App": { uk: "Telegram Mini App", ru: "Telegram Mini App" },
+      "Telegram verknüpft.": { uk: "Telegram прив’язано.", ru: "Telegram привязан." },
+      "Telegram verknüpft: Beim nächsten Öffnen in Telegram sind Sie automatisch angemeldet.": { uk: "Telegram прив’язано: наступного разу в Telegram ви ввійдете автоматично.", ru: "Telegram привязан: в следующий раз в Telegram вы войдёте автоматически." },
+      "Telegram-Verknüpfung aufgehoben. Die Daten wurden gelöscht.": { uk: "Прив’язку Telegram скасовано. Дані видалено.", ru: "Привязка Telegram отменена. Данные удалены." },
+      "Verknüpft": { uk: "Прив’язано", ru: "Привязан" },
+      "Verknüpfung aufheben": { uk: "Скасувати прив’язку", ru: "Отменить привязку" },
+      "Widerrufen": { uk: "Відкликати", ru: "Отозвать" },
+      "Willkommen im RAZOM-Pilot! Ihr Konto ist freigeschaltet.": { uk: "Ласкаво просимо до пілоту RAZOM! Ваш акаунт активовано.", ru: "Добро пожаловать в пилот RAZOM! Ваш аккаунт активирован." },
+      "Wir testen RAZOM in einem geschlossenen Pilotbetrieb. Geben Sie Ihren Einladungscode ein, um Ihr Konto freizuschalten.": { uk: "Ми тестуємо RAZOM у закритому пілотному режимі. Введіть код запрошення, щоб активувати акаунт.", ru: "Мы тестируем RAZOM в закрытом пилотном режиме. Введите код приглашения, чтобы активировать аккаунт." },
+      "Zugang nur mit Einladungscode, keine Online-Zahlung (Stripe aus). Neue Aufträge werden als Pilot-Aufträge gekennzeichnet.": { uk: "Доступ лише з кодом запрошення, без онлайн-оплати (Stripe вимкнено). Нові замовлення позначаються як пілотні.", ru: "Доступ только с кодом приглашения, без онлайн-оплаты (Stripe выключен). Новые заказы помечаются как пилотные." },
+      "{0} Konten haben jetzt Pilotzugang.": { uk: "Пілотний доступ тепер мають акаунтів: {0}.", ru: "Пилотный доступ теперь у аккаунтов: {0}." },
+      "{0} hat jetzt Pilotzugang.": { uk: "{0} тепер має пілотний доступ.", ru: "{0} теперь имеет пилотный доступ." },
+      "Öffnen Sie RAZOM direkt in Telegram und bleiben Sie dort angemeldet.": { uk: "Відкривайте RAZOM прямо в Telegram і залишайтеся там у системі.", ru: "Открывайте RAZOM прямо в Telegram и оставайтесь там в системе." },
+      "Öffnen Sie RAZOM im Telegram-Bot und melden Sie sich dort einmal an – danach ist Ihr Konto verknüpft.": { uk: "Відкрийте RAZOM у Telegram-боті й увійдіть там один раз — після цього акаунт буде прив’язано.", ru: "Откройте RAZOM в Telegram-боте и войдите там один раз — после этого аккаунт будет привязан." },
+      "Bitte keine Diagnosen, Krankheitsbezeichnungen oder Befunde eintragen (Art. 9 DSGVO). Nennen Sie nur die Art des Termins, z. B. „Arzttermin, Innere Medizin“ – Einzelheiten klärt der Dolmetscher vor Ort.": { uk: "Будь ласка, не вказуйте діагнози, назви хвороб чи результати обстежень (ст. 9 DSGVO). Вкажіть лише вид візиту, напр. «Прийом у лікаря, терапія» — деталі перекладач з’ясує на місці.", ru: "Пожалуйста, не указывайте диагнозы, названия болезней или результаты обследований (ст. 9 DSGVO). Укажите только вид визита, напр. «Приём у врача, терапия» — детали переводчик уточнит на месте." },
+      "Verbindung prüfen": { uk: "Перевірити з’єднання", ru: "Проверить соединение" },
+      "Auftraggeber": { uk: "Замовник", ru: "Заказчик" },
+      "Dolmetscher": { uk: "Перекладач", ru: "Переводчик" },
+      "Gültig bis": { uk: "Дійсний до", ru: "Действует до" },
+      "Freischalten": { uk: "Активувати", ru: "Активировать" }
+    };
+    Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = add[k]; });
+  })();
+
   let currentLang = "de";
   try {
     const saved = localStorage.getItem("appLang");
@@ -4516,7 +4634,7 @@
       const email = String(f.email).trim().toLowerCase();
       const row = rowFromForm(uuid(), f);
       if (Store.mode === "remote") {
-        const meta = { ...row }; delete meta.id; delete meta.email; delete meta.is_verified; delete meta.sworn_doc_base64; delete meta.phone_verified; delete meta.email_verified; meta.accepted_terms = true;
+        const meta = { ...row }; delete meta.id; delete meta.email; delete meta.is_verified; delete meta.sworn_doc_base64; delete meta.phone_verified; delete meta.email_verified; meta.accepted_terms = true; meta.pilot_invite = l48SignupInvite();   // Teil 48
         const redirect = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : "";
         const { data, error } = await Store.sb.auth.signUp({ email, password: f.password, options: redirect ? { data: meta, emailRedirectTo: redirect } : { data: meta } });
         if (error) return { error: authMsg(error.message) };
@@ -4594,6 +4712,7 @@
     let n = document.getElementById("toast");
     if (!n) { n = document.createElement("div"); n.id = "toast"; n.setAttribute("role", "alert"); document.body.appendChild(n); }
     n.textContent = msg; n.dataset.kind = kind || "info"; n.hidden = false;
+    try { l48Haptic(kind); } catch (e) { /* Teil 48 optional */ }
     clearTimeout(toastTimer); toastTimer = setTimeout(() => { n.hidden = true; }, 12000);
   }
   function renderBanner() {
@@ -4624,6 +4743,7 @@
     } catch (e) { /* nicht erreichbar */ }
     if (Store.mode === "remote") { try { await hydrate(); } catch (e) { Store.error = e.message || String(e); } }
     else restoreLocalSession();
+    try { await l48Boot(); } catch (e) { /* Teil 48 optional */ }
     Store.ready = true;
   }
 
@@ -4648,6 +4768,7 @@
     acceptedAt: "accepted_at", cancelledAt: "cancelled_at", completedAt: "completed_at", paidAt: "paid_at",
     serviceType: "service_type", umfang: "pages_count", umfangEinheit: "count_unit", requiresSworn: "requires_sworn",
     clientEmail: "client_email", contactPhone: "contact_phone", completionCode: "completion_code", completionConfirmedAt: "completion_confirmed_at", onlineConfirmedAt: "online_confirmed_at", urgent: "is_urgent", sosAt: "sos_at", translatorData: "translator_data", price: "agreed_price", rating: "rating",
+    isPilot: "is_pilot",   // Teil 48
     review: "review_text", reviewedAt: "reviewed_at", cancelReason: "cancel_reason", cancelNote: "cancel_note", lateCancel: "late_cancel",
     paymentStatus: "payment_status", platformFeeAmount: "platform_fee_amount", translatorPayoutAmount: "translator_payout_amount", source: "source",
     reviewTags: "review_tags", preferredTranslatorId: "preferred_translator_id",
@@ -4810,6 +4931,7 @@
     Store.orders = d.orders; Store.chats = d.chats; Store.profiles = d.profiles; Store.offers = d.offers; Store.catalog = d.catalog || [];
     if (d.settings && typeof d.settings.launch_promo_zero_fee === "boolean" && d.settings.launch_promo_zero_fee !== PS.launch_promo_zero_fee) psApply(d.settings.launch_promo_zero_fee, false);
     try { psPullLive(d.settings); pkgPullRemote(); } catch (e) { /* optional */ }
+    try { l48PullSettings(d.settings); } catch (e) { /* Teil 48 optional */ }
     try { invPull(false); } catch (e) { /* Teil 44 optional */ }
     try { mtabPaint(); } catch (e) { /* optional */ }
     try { radarRefresh(); } catch (e) { /* optional */ }
@@ -4821,7 +4943,7 @@
     try {
       const d = await pullData();
       if (!d.me || (!force && Store.pending > 0)) return;
-      const meChanged = sig([d.me.is_verified, d.me.has_tax_number, d.me.role, d.me.subscription_plan]) !== sig([Store.me.is_verified, Store.me.has_tax_number, Store.me.role, Store.me.subscription_plan]);
+      const meChanged = sig([d.me.is_verified, d.me.has_tax_number, d.me.role, d.me.subscription_plan, d.me.pilot_access, d.me.tax_verified]) !== sig([Store.me.is_verified, Store.me.has_tax_number, Store.me.role, Store.me.subscription_plan, Store.me.pilot_access, Store.me.tax_verified]);
       const changed = sig([d.orders, d.chats, d.profiles, d.offers]) !== sig([Store.orders, Store.chats, Store.profiles, Store.offers]);
       if (!changed && !meChanged) return;
       if (meChanged) Store.me = d.me;
@@ -4860,9 +4982,10 @@
     if (!p || p.role !== "translator" || !p.has_tax_number) return false;
     if (Store.mode === "remote") {
       const cached = Store.profiles.find(x => x.id === id); if (cached) cached.is_verified = true;
-      queue(async () => { await dbUpdate("profiles", "id", id, { is_verified: true }); });
+      if (cached) cached.tax_verified = true;
+      queue(async () => { await dbUpdate("profiles", "id", id, { is_verified: true, tax_verified: true }); });   // Teil 48: Steuernummer mit bestätigt
     } else {
-      const users = localUsers(), u = users.find(x => x.id === id); u.is_verified = true; saveLocalUsers(users);
+      const users = localUsers(), u = users.find(x => x.id === id); u.is_verified = true; u.tax_verified = true; saveLocalUsers(users);
     }
     auditAdd("translator_approved", id, "Profil freigeschaltet");
     return true;
@@ -4951,7 +5074,7 @@
     if (!role) {
       if (Store.pendingEmail) { app.innerHTML = pendingHTML(); initPending(); }
       else if (ptParam()) { pubPageRender(ptParam()); }
-      else { app.innerHTML = loginHTML(); initLogin(); }
+      else { app.innerHTML = loginHTML(); initLogin(); try { l48AfterLogin(); } catch (e) { /* Teil 48 optional */ } }
       applyLang(document);
       return;
     }
@@ -4959,6 +5082,11 @@
       app.innerHTML = verifyHTML();
       initVerify();
       applyLang(document);
+      return;
+    }
+    if (l48Blocked()) {                                                   // Teil 48: geschlossener Pilot
+      renderNav(null); document.getElementById("logout-btn").hidden = false;
+      app.innerHTML = l48GateHTML(); l48InitGate(); applyLang(document); l48TgBackSync();
       return;
     }
     try { if (prefConsume()) return; } catch (e) { /* optional */ }
@@ -4987,6 +5115,7 @@
     updateEyebrow();
     try { ptAfterRender(); } catch (e) { /* optional */ }
     try { radarRefresh(); aiDocAuto(); aiDocBoxPaint(); } catch (e) { /* optional */ }
+    try { l48After(id); } catch (e) { /* Teil 48 optional */ }
   }
 
   function durText(min, ui = true) {
@@ -8096,6 +8225,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
         if (ae) return fail("r-" + ae.field, ae.key);
       }
       if (o.urgent && !(ser || [o.datum]).every(d => d <= isoOf(new Date(Date.now() + 86400000)))) return fail("r-datum", "Dringende Aufträge müssen heute oder morgen stattfinden.");
+      if (l48DiagHit(o.beschreibung + " " + (o.eventTitle || ""))) return fail("r-desc", L48_DIAG_ERR);   // Teil 48: Art. 9 DSGVO
       if (el("r-health").checked) o.healthConsentAt = new Date().toISOString();
       else if (HEALTH_RE.test(o.beschreibung + " " + (o.eventTitle || ""))) return fail("r-health", HEALTH_ERR);
       const list = loadOrders();
@@ -8248,7 +8378,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
     const st = document.getElementById("ps-status"); if (st) st.textContent = psStatusText();
   });
   const isInvoice = o => !!o && o.b2bPaymentMethod === "invoice";
-  const needsPayment = o => Number(o && o.price) > 0 && !isInvoice(o);
+  const needsPayment = o => Number(o && o.price) > 0 && !isInvoice(o) && !l48NoOnlinePay(o);   // Teil 48: Pilot ohne Stripe
   const invDue = o => { const b = o && (o.completedAt || o.paidAt); if (!b) return ""; const d = new Date(b); d.setDate(d.getDate() + 14); return isoOf(d); };
   const payState = o => (o && o.paymentStatus) || "unpaid";
   const translatorIsPro = o => { if (Store.mode === "local") { const u = localUsers().find(x => x.id === o.translatorId); if (u) return planOf(u) === "pro"; } return !!parseSnap(o.translatorData).pro; };
@@ -8285,9 +8415,10 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
   }
   function applyTheme(v) {
     const r = document.documentElement;
+    if (v !== "dark" && v !== "light" && window.__razomTgScheme) v = window.__razomTgScheme;   // Teil 48: Telegram-Farbschema
     if (v === "dark" || v === "light") r.setAttribute("data-theme", v); else r.removeAttribute("data-theme");
   }
-  const effectiveTheme = () => { const v = getSettings().theme; return v === "dark" || v === "light" ? v : (window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"); };
+  const effectiveTheme = () => { const v = getSettings().theme; return v === "dark" || v === "light" ? v : window.__razomTgScheme ? window.__razomTgScheme : (window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"); };
   function isQuiet() {
     if (getRole() !== "dolmetscher") return false;
     const s = getSettings(), m = x => { const [h, mi] = String(x).split(":").map(Number); return h * 60 + mi; };
@@ -9808,6 +9939,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
     if (isEvent(o) && (teamFull(o) || teamHas(o, myUid()))) return { err: teamFull(o) ? "Das Team für diese Veranstaltung ist bereits vollständig." : "Sie gehören bereits zum Team dieser Veranstaltung." };
     if (!visibleToMe(o)) return { err: "Dieser Auftrag ist für Sie noch nicht freigegeben (Basis: 15 Minuten später)." };
     if (!hasAccess() || (o.requiresSworn && !(Store.me && Store.me.is_sworn))) return { err: "Für diesen Auftrag sind Sie nicht freigeschaltet." };
+    if (!l48TaxOk(Store.me)) return { err: L48_TAX_ERR };                    // Teil 48: Angebote haben immer einen Preis
     let price, bd = { mode: "fixed" };
     if (opts && (opts.mode === "list" || opts.mode === "combo")) { const c = offerCalc(o, opts.rows, opts.km, opts.mode); if (c.err) return { err: c.err }; price = c.price; bd = c.bd; }
     else price = round2(parseFloat(String(priceRaw).replace(/\s/g, "").replace(",", ".")));
@@ -10121,6 +10253,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
     if (isCert(o)) return false;                                                   // beglaubigte Übersetzung: nur per Angebot
     if (isEvent(o)) return false;                                                  // Veranstaltung: nur per Angebot, Auftraggeber stellt das Team zusammen
     if (o.requiresSworn && !(Store.me && Store.me.is_sworn)) return false;       // nur für Beeidigte
+    if (Number(o.price) > 0 && !l48TaxOk(Store.me)) { toast(t(L48_TAX_ERR), "err"); return false; }   // Teil 48
     o.status = "angenommen";
     o.acceptedAt = new Date().toISOString();
     const prof = loadProfile();
@@ -10531,7 +10664,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
   function adminApprove(id) {
     const p = listProfiles().find(x => x.id === id);
     if (!p || p.role !== "translator" || !p.has_tax_number) return false;
-    const okA = adminPatchProfile(id, { is_verified: true, suspended: false, verification_status: "approved", admin_note: "" });
+    const okA = adminPatchProfile(id, { is_verified: true, tax_verified: true, suspended: false, verification_status: "approved", admin_note: "" });   // Teil 48
     if (okA) auditAdd("translator_approved", id, "Profil genehmigt");
     return okA;
   }
@@ -10818,6 +10951,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
       const fail = (id, key) => { el(id).setAttribute("aria-invalid", "true"); el(id).focus(); setStatus(() => t(key), "err"); };
       const phone = normPhone(el("tg-phone").value);
       if (!phone) return fail("tg-phone", "Bitte eine gültige Telefonnummer mit Ländervorwahl eingeben (z. B. +49 151 23456789).");
+      if (l48DiagHit(el("tg-desc").value)) return fail("tg-desc", L48_DIAG_ERR);   // Teil 48: Art. 9 DSGVO
       const datum = el("tg-datum").value, zeit = cert ? "" : el("tg-zeit").value;
       if (!/^\d{4}-\d{2}-\d{2}$/.test(datum) || datum < todayISO()) return fail("tg-datum", cert ? "Bitte eine Abgabefrist ab heute wählen." : "Bitte ein Datum ab heute wählen.");
       const umfang = cert ? parseInt(el("tg-umfang").value, 10) : "";
@@ -10855,8 +10989,11 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
 
   /* ---------- Teil 24: Telegram-Brücke (Konfiguration, Simulator, Journal) ---------- */
   const TGB_CFG = "razom.tgcfg", TGB_LOGS = "razom.tglogs";
-  const tgbCfg = () => { let c = {}; try { c = JSON.parse(lsGet(TGB_CFG) || "{}"); } catch (e) { c = {}; } return { token: "", clientGroup: "", transGroup: "", supportBot: "", mode: "manual", botName: "", offset: 0, ...c }; };
-  const tgbSaveCfg = c => lsSet(TGB_CFG, JSON.stringify(c));
+  /* Teil 48: Der Bot-Token liegt nur noch als Secret TELEGRAM_BOT_TOKEN bei der Edge Function telegram-bot. Ein früher im
+     Browser gespeicherter Token wird beim ersten Lesen entfernt; „token“ zeigt nur noch an, ob der Server-Weg verfügbar ist. */
+  const tgbServerOk = () => Store.mode === "remote" && !!Store.sb && !!(Store.me && Store.me.role === "admin");
+  const tgbCfg = () => { let c = {}; try { c = JSON.parse(lsGet(TGB_CFG) || "{}") || {}; } catch (e) { c = {}; } if (c.token) { delete c.token; lsSet(TGB_CFG, JSON.stringify(c)); } return { clientGroup: "", transGroup: "", supportBot: "", mode: "manual", botName: "", offset: 0, ...c, token: tgbServerOk() ? "server" : "" }; };
+  const tgbSaveCfg = c => { const { token, ...rest } = c || {}; lsSet(TGB_CFG, JSON.stringify(rest)); };
   const tgbLogs = () => { try { const a = JSON.parse(lsGet(TGB_LOGS) || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
   function tgbSaveLogs(a) { lsSet(TGB_LOGS, JSON.stringify(a.slice(0, 200))); }
   function tgbRemote(log) {
@@ -10909,10 +11046,12 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
     return L.join("\n");
   }
   async function tgbApi(method, payload) {
-    const c = tgbCfg(); if (!c.token) throw new Error(t("Bitte zuerst den Bot-Token speichern."));
-    let r; try { r = await fetch(`https://api.telegram.org/bot${c.token}/${method}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload || {}) }); } catch (e) { throw new Error(t("Telegram ist nicht erreichbar (Netzwerk oder Browser-Sperre).")); }
-    let j = null; try { j = await r.json(); } catch (e) { /* kein JSON */ }
-    if (!j || !j.ok) throw new Error((j && j.description) ? String(j.description).replace(c.token, "***") : t("Telegram hat die Anfrage abgelehnt."));
+    if (!tgbServerOk()) throw new Error(t("Die Telegram-Brücke funktioniert nur im Cloud-Modus über die Edge Function telegram-bot."));
+    let r; try { r = await Store.sb.functions.invoke("telegram-bot", { body: { method, payload: payload || {} } }); } catch (e) { throw new Error(t("Telegram ist nicht erreichbar (Netzwerk oder Browser-Sperre).")); }
+    let j = r && r.data;
+    if (!j && r && r.error && r.error.context && typeof r.error.context.json === "function") { try { j = await r.error.context.json(); } catch (e) { j = null; } }
+    if (!j && r && r.error) throw new Error(t("Die Telegram-Brücke funktioniert nur im Cloud-Modus über die Edge Function telegram-bot."));
+    if (!j || !j.ok) throw new Error((j && j.description) ? String(j.description) : t("Telegram hat die Anfrage abgelehnt."));
     return j.result;
   }
   function tgbPublish(id) {
@@ -10929,7 +11068,8 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
       const ae = remote ? null : addrError({ street: d.street, house_number: d.hno, postal_code: d.plz, city: d.city });
       if (ae) return { err: ae.key, field: ae.field };
     }
-    const desc = tgScrub([d.place, tgScrub(log.raw_text)].filter(Boolean).join(": ")).slice(0, 300);
+    const desc0 = tgScrub([d.place, tgScrub(log.raw_text)].filter(Boolean).join(": ")).slice(0, 300);
+    const desc = l48DiagHit(desc0) ? tgScrub(d.place || "") : desc0;   // Teil 48: Art. 9 DSGVO – Freitext mit Diagnose wird nicht übernommen
     const o = {
       id: uuid(), created: new Date().toISOString(), clientId: myClientId(), clientEmail: "", status: "offen", translatorId: "", dolmetscher: "", dolmetscherInfo: "", dolmetscherSworn: false,
       acceptedAt: "", cancelledAt: "", completedAt: "", paidAt: "", price: "", rating: "",
@@ -10969,9 +11109,8 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
     <section class="card" data-tgb-sec="cfg" aria-labelledby="tgb-ch">
       <header class="card-head"><span class="card-icon" aria-hidden="true">${svgI(NAV_ICON.telegram)}</span><div><h2 id="tgb-ch" data-i18n="Telegram-Bot verbinden">Telegram-Bot verbinden</h2><p class="hint" data-i18n="Die Einstellungen werden nur in diesem Browser gespeichert (localStorage).">Die Einstellungen werden nur in diesem Browser gespeichert (localStorage).</p></div></header>
       <div class="card-body"><form id="tgb-form" class="grid grid-cols-1 sm:grid-cols-2 gap-5" novalidate>
-        <div class="field sm:col-span-2"><label class="label" for="tgb-token" data-i18n="Bot API Token (von @BotFather)">Bot API Token (von @BotFather)</label>
-          <div class="affix"><input id="tgb-token" class="input" type="password" autocomplete="off" spellcheck="false" maxlength="120" placeholder="123456789:AA…"><button type="button" class="mark-btn" id="tgb-eye" data-i18n="Anzeigen">Anzeigen</button></div>
-          <p class="hint" data-i18n="Der Token gibt Zugriff auf Ihren Bot. Auf einem geteilten Gerät nicht speichern; bei Verdacht bei @BotFather mit /revoke erneuern.">Der Token gibt Zugriff auf Ihren Bot. Auf einem geteilten Gerät nicht speichern; bei Verdacht bei @BotFather mit /revoke erneuern.</p></div>
+        <div class="field sm:col-span-2"><span class="label" data-i18n="Bot-Token">Bot-Token</span>
+          <p class="hint" data-i18n="Der Bot-Token liegt nur noch als Secret TELEGRAM_BOT_TOKEN in Supabase (Edge Function telegram-bot) und wird nicht mehr im Browser gespeichert.">Der Bot-Token liegt nur noch als Secret TELEGRAM_BOT_TOKEN in Supabase (Edge Function telegram-bot) und wird nicht mehr im Browser gespeichert.</p></div>
         ${fld("tgb-cg", "ID der Kundengruppe (Quelle der Anfragen)", `<input id="tgb-cg" class="input" type="text" inputmode="text" autocomplete="off" maxlength="40" placeholder="-1001234567890">`, "")}
         ${fld("tgb-tg", "ID der geschlossenen Dolmetscher-Gruppe (Anzeigen ohne Kundenkontakte)", `<input id="tgb-tg" class="input" type="text" inputmode="text" autocomplete="off" maxlength="40" placeholder="-1009876543210">`, "")}
         <div class="field sm:col-span-2">${fld("tgb-sb", "Arbeitskonto / Bot für Rückfragen", `<input id="tgb-sb" class="input" type="text" autocomplete="off" maxlength="40" placeholder="@razom_support_bot">`, "")}</div>
@@ -11018,26 +11157,24 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
     }
     document.querySelector(".tgb-tabs").addEventListener("click", e => { const b = e.target.closest("[data-tgb-tab]"); if (b) setTab(b.dataset.tgbTab); });
     /* ---- Konfiguration ---- */
-    const c0 = tgbCfg(); el("tgb-token").value = c0.token; el("tgb-cg").value = c0.clientGroup; el("tgb-tg").value = c0.transGroup; el("tgb-sb").value = c0.supportBot;
+    const c0 = tgbCfg(); el("tgb-cg").value = c0.clientGroup; el("tgb-tg").value = c0.transGroup; el("tgb-sb").value = c0.supportBot;
     document.querySelectorAll('input[name="tgb-mode"]').forEach(r => { r.checked = r.value === c0.mode; });
-    el("tgb-eye").addEventListener("click", () => { const i = el("tgb-token"), show = i.type === "password"; i.type = show ? "text" : "password"; el("tgb-eye").textContent = t(show ? "Verbergen" : "Anzeigen"); el("tgb-eye").setAttribute("data-i18n", show ? "Verbergen" : "Anzeigen"); });
-    const readCfg = () => ({ ...tgbCfg(), token: el("tgb-token").value.trim(), clientGroup: el("tgb-cg").value.trim(), transGroup: el("tgb-tg").value.trim(), supportBot: el("tgb-sb").value.trim(), mode: (document.querySelector('input[name="tgb-mode"]:checked') || {}).value || "manual" });
+    const readCfg = () => ({ ...tgbCfg(), clientGroup: el("tgb-cg").value.trim(), transGroup: el("tgb-tg").value.trim(), supportBot: el("tgb-sb").value.trim(), mode: (document.querySelector('input[name="tgb-mode"]:checked') || {}).value || "manual" });
     function validCfg(c) {
-      if (c.token && !/^\d{5,}:[A-Za-z0-9_-]{20,}$/.test(c.token)) return ["tgb-token", "Der Token hat ein ungültiges Format (erwartet: 123456789:AA…)."];
       for (const [id, k] of [["tgb-cg", c.clientGroup], ["tgb-tg", c.transGroup]]) if (k && !/^(-?\d{5,20}|@[A-Za-z][A-Za-z0-9_]{4,31})$/.test(k)) return [id, "Bitte eine Chat-ID (z. B. -1001234567890) oder @Kanalname eingeben."];
       if (c.supportBot && !/^@[A-Za-z][A-Za-z0-9_]{4,31}$/.test(c.supportBot)) return ["tgb-sb", "Bitte einen Benutzernamen mit @ eingeben (z. B. @razom_support_bot)."];
       return null;
     }
     el("tgb-form").addEventListener("submit", e => {
-      e.preventDefault(); ["tgb-token", "tgb-cg", "tgb-tg", "tgb-sb"].forEach(id => el(id).removeAttribute("aria-invalid"));
+      e.preventDefault(); ["tgb-cg", "tgb-tg", "tgb-sb"].forEach(id => el(id).removeAttribute("aria-invalid"));
       const c = readCfg(), bad = validCfg(c);
       if (bad) { el(bad[0]).setAttribute("aria-invalid", "true"); el(bad[0]).focus(); return statusTxt("tgb-cstatus", bad[1], "err"); }
-      if (c.token !== tgbCfg().token) { c.botName = ""; c.offset = 0; }
       tgbSaveCfg(c); statusTxt("tgb-cstatus", "Einstellungen gespeichert.", "ok"); renderWork();
     });
     el("tgb-getme").addEventListener("click", async () => {
       const c = readCfg(), bad = validCfg(c);
-      if (bad || !c.token) { el("tgb-token").setAttribute("aria-invalid", "true"); el("tgb-token").focus(); return statusTxt("tgb-cstatus", bad ? bad[1] : "Bitte zuerst den Bot-Token speichern.", "err"); }
+      if (bad) { el(bad[0]).setAttribute("aria-invalid", "true"); el(bad[0]).focus(); return statusTxt("tgb-cstatus", bad[1], "err"); }
+      if (!c.token) return statusTxt("tgb-cstatus", "Die Telegram-Brücke funktioniert nur im Cloud-Modus über die Edge Function telegram-bot.", "err");
       tgbSaveCfg(c); statusTxt("tgb-cstatus", "Verbindung wird geprüft …", "");
       try { const me = await tgbApi("getMe"); const c2 = tgbCfg(); c2.botName = me.username ? "@" + me.username : ""; tgbSaveCfg(c2); statusTxt("tgb-cstatus", "Verbunden als {0}.", "ok", (c2.botName || me.first_name || "Bot")); }
       catch (err) { const n = el("tgb-cstatus"); n.dataset.k = ""; n.dataset.state = "err"; n.textContent = t("Verbindung fehlgeschlagen: {0}", err.message); }
@@ -11064,7 +11201,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
       try { await tgbApi("sendMessage", { chat_id: c.transGroup, text: tgbAnnounce(l), disable_web_page_preview: true }); l.announced = true; tgbSaveLogs(logs); renderLog(); renderWork(); toast(t("Anzeige an die Dolmetscher-Gruppe gesendet."), "ok"); } catch (err) { toast(t("Senden fehlgeschlagen: {0}", err.message), "err"); }
     }
     el("tgb-poll").addEventListener("click", async () => {
-      const c = tgbCfg(); if (!c.token) return statusTxt("tgb-sstatus", "Bitte zuerst den Bot-Token speichern.", "err");
+      const c = tgbCfg(); if (!c.token) return statusTxt("tgb-sstatus", "Die Telegram-Brücke funktioniert nur im Cloud-Modus über die Edge Function telegram-bot.", "err");
       if (!c.clientGroup) return statusTxt("tgb-sstatus", "Bitte zuerst die ID der Kundengruppe speichern.", "err");
       statusTxt("tgb-sstatus", "Nachrichten werden abgerufen …", "");
       try {
@@ -11169,7 +11306,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
       }).join("") : `<tr><td colspan="6" class="hint">${esc(t("Noch keine Nachrichten aus Telegram."))}</td></tr>`;
     }
     el("tgb-tbody").addEventListener("click", e => { const b = e.target.closest("[data-tgb-open]"); if (!b) return; curId = b.dataset.tgbOpen; workStatus = null; setTab("sim"); renderWork(); try { el("tgb-work").scrollIntoView({ block: "nearest" }); } catch (x) {} });
-    refreshCurrent = () => { if (rcImport) rcImport(); ["tgb-cstatus", "tgb-sstatus"].forEach(reStatus); el("tgb-eye").textContent = t(el("tgb-token").type === "password" ? "Anzeigen" : "Verbergen"); renderWork(); renderLog(); };
+    refreshCurrent = () => { if (rcImport) rcImport(); ["tgb-cstatus", "tgb-sstatus"].forEach(reStatus); renderWork(); renderLog(); };
     setTab(c0.token ? "sim" : "cfg"); renderWork();
   }
 
@@ -11213,7 +11350,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
           return `<tr>
           <td><b>${esc(p.full_name || "–")}</b><br><span class="sub-col">${esc(p.email || "")}</span></td>
           <td>${esc(t(ROLE_LABEL[p.role] || p.role))}${p.is_b2b_client ? `<br><span class="tag b2b">B2B</span> <span class="sub-col">${esc(p.company_name || "")}${p.company_ust_id ? " · " + esc(p.company_ust_id) : ""}${p.b2b_verified ? " ✓" : ""}</span>` : ""}${trl ? `<br>${trustBadgesHTML(p, p.id, { skipSworn: true })}` : ""}${p.is_sworn ? `<br>${swornBadge()}${p.sworn_court ? `<br><span class="sub-col">${esc(p.sworn_court)}</span>` : ""}${p.sworn_reg_number ? `<br><span class="sub-col">${esc(t("Reg.-Nr.: {0}", p.sworn_reg_number))}</span>` : ""}<br>${p.sworn_doc_base64 ? `<button type="button" class="mark-btn doc-open" data-doc="${esc(p.id)}">${esc(t("Nachweis ansehen"))}</button>` : `<span class="hint doc-missing">${esc(t("Kein Nachweis hochgeladen"))}</span>`}` : ""}</td>
-          <td>${trl ? (p.has_tax_number ? `<span class="has-tax">✓</span> ${esc(p.tax_number)}${p.is_kleinunternehmer ? `<br><span class="sub-col">${esc(t("Kleinunternehmer"))}</span>` : ""}` : esc(t("Keine Steuernummer"))) : "–"}</td>
+          <td>${trl ? (p.has_tax_number ? `<span class="has-tax">✓</span> ${esc(p.tax_number)}${p.is_kleinunternehmer ? `<br><span class="sub-col">${esc(t("Kleinunternehmer"))}</span>` : ""}` : esc(t("Keine Steuernummer"))) : "–"}${l48AdminCell(p)}</td>
           <td>${p.address ? escBr(p.address) : "–"}</td>
           <td>${status(p)}</td>
           <td>${trl ? `<span class="plan-cell" data-plan-of="${esc(p.id)}">${planOf(p) === "pro" ? proPill() + (proUntilOf(p) ? ` <span class="sub-col">${esc(t("bis {0}", dateOrDash(proUntilOf(p))))}</span>` : "") : `<span class="pill" data-on="false">Basis</span>`}</span><br><button type="button" class="mark-btn plan-toggle" data-setplan="${esc(p.id)}" data-to="${planOf(p) === "pro" ? "basis" : "pro"}">${esc(t(planOf(p) === "pro" ? "Pro beenden" : "Pro aktivieren"))}</button> <button type="button" class="mark-btn plan-days" data-setplan="${esc(p.id)}" data-to="pro" data-days="30">${esc(t("Pro +30 Tage"))}</button> <button type="button" class="mark-btn plan-days" data-setplan="${esc(p.id)}" data-to="pro" data-days="90">${esc(t("Pro +90 Tage"))}</button>` : "–"}</td>
@@ -11856,6 +11993,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
   }
   function openPackages(opener, focus) {
     if (!Store.me || Store.me.role !== "client") return;
+    if (l48IsPilotOn()) { toast(t("Im geschlossenen Pilot sind Online-Zahlungen und Stundenpakete deaktiviert."), "info"); return; }   // Teil 48
     if (pkgModal) pkgClose();
     pkgOpener = opener || document.activeElement; pkgOv = document.body.style.overflow; document.body.style.overflow = "hidden";
     pkgV.mode = "main"; pkgV.result = null;
@@ -11917,7 +12055,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
   }
   document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-pkg-open]"); if (b && Store.me && Store.me.role === "client") openPackages(b, b.dataset.focus); });
   /* ---------- Teil 35: Production Bridge (Stripe Live, Edge Functions, Benachrichtigungs-Warteschlange, Startklar-Check) ---------- */
-  const EDGE_CODE = {"checkout": "// supabase/functions/create-checkout-session/index.ts\n// Secrets: STRIPE_SECRET_KEY, SITE_URL (SUPABASE_URL und SUPABASE_SERVICE_ROLE_KEY setzt Supabase automatisch)\nimport Stripe from \"https://esm.sh/stripe@14.21.0?target=denonext\";\nimport { createClient } from \"https://esm.sh/@supabase/supabase-js@2.45.0\";\n\nconst stripe = new Stripe(Deno.env.get(\"STRIPE_SECRET_KEY\")!, { apiVersion: \"2024-06-20\", httpClient: Stripe.createFetchHttpClient() });\nconst admin = createClient(Deno.env.get(\"SUPABASE_URL\")!, Deno.env.get(\"SUPABASE_SERVICE_ROLE_KEY\")!);\nconst cors = { \"Access-Control-Allow-Origin\": Deno.env.get(\"SITE_URL\") ?? \"*\", \"Access-Control-Allow-Headers\": \"authorization, apikey, content-type\", \"Access-Control-Allow-Methods\": \"POST, OPTIONS\" };\nconst json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, \"Content-Type\": \"application/json\" } });\n// Pakete serverseitig definieren: Preise aus dem Client werden NIE übernommen\nconst PLANS: Record<string, { name: string; minutes: number; price: number; months: number; saving: number }> = {\n  start: { name: \"Start\", minutes: 300, price: 285, months: 6, saving: 5 },\n  standard: { name: \"Standard / Familie\", minutes: 600, price: 540, months: 12, saving: 10 },\n  b2b: { name: \"Corporate B2B\", minutes: 1500, price: 1275, months: 12, saving: 15 },\n};\n\nDeno.serve(async (req) => {\n  if (req.method === \"OPTIONS\") return new Response(\"ok\", { headers: cors });\n  try {\n    const jwt = (req.headers.get(\"Authorization\") ?? \"\").replace(\"Bearer \", \"\");\n    const { data: { user } } = await admin.auth.getUser(jwt);\n    if (!user) return json({ error: \"Nicht angemeldet\" }, 401);\n    const b = await req.json();\n    if (b.ping) return json({ ok: true });\n    const site = Deno.env.get(\"SITE_URL\")!;\n    const success = String(b.success_url ?? site).startsWith(site) ? b.success_url : site;\n    const cancel = String(b.cancel_url ?? site).startsWith(site) ? b.cancel_url : site;\n\n    if (b.kind === \"order\") {\n      const { data: o } = await admin.from(\"orders\").select(\"*\").eq(\"id\", b.order_id).single();\n      if (!o || o.client_id !== user.id || o.status !== \"angenommen\" || o.payment_status === \"escrow_held\") return json({ error: \"Auftrag nicht zahlbar\" }, 400);\n      // Spaltennamen ggf. an dein Schema anpassen (stripe_account_id, plan)\n      const { data: tr } = await admin.from(\"profiles\").select(\"stripe_account_id, plan\").eq(\"id\", o.translator_id).single();\n      if (!tr?.stripe_account_id) return json({ error: \"Der Dolmetscher hat noch kein Auszahlungskonto\" }, 400);\n      const amount = Math.round(Number(o.agreed_price) * 100);               // Betrag aus der Datenbank\n      const { data: ps } = await admin.from(\"platform_settings\").select(\"launch_promo_zero_fee\").limit(1).maybeSingle();\n      const pct = ps?.launch_promo_zero_fee ? 0 : (tr.plan === \"pro\" ? 2.9 : 4.78);   // 4,78 % / 2,9 % / 0 %\n      const fee = Math.round(amount * pct / 100);\n      const s = await stripe.checkout.sessions.create({\n        mode: \"payment\", customer_email: user.email ?? undefined,\n        line_items: [{ quantity: 1, price_data: { currency: \"eur\", unit_amount: amount, product_data: { name: `Dolmetschen ${o.language ?? \"\"}`.trim() } } }],\n        payment_intent_data: {\n          ...(fee > 0 ? { application_fee_amount: fee } : {}),\n          transfer_data: { destination: tr.stripe_account_id },\n          metadata: { kind: \"order\", order_id: o.id },\n        },\n        metadata: { kind: \"order\", order_id: o.id, client_id: user.id, fee_cents: String(fee), fee_percent: String(pct) },\n        success_url: success, cancel_url: cancel,\n      });\n      return json({ url: s.url, id: s.id });\n    }\n\n    if (b.kind === \"package\") {\n      const p = PLANS[String(b.plan)];\n      if (!p) return json({ error: \"Unbekanntes Paket\" }, 400);\n      const s = await stripe.checkout.sessions.create({\n        mode: \"payment\", customer_email: user.email ?? undefined,\n        line_items: [{ quantity: 1, price_data: { currency: \"eur\", unit_amount: p.price * 100, product_data: { name: `RAZOM Stundenpaket ${p.name} (${p.minutes} Min.)` } } }],\n        metadata: { kind: \"package\", plan: String(b.plan), owner_id: user.id, org_key: String(b.org_key ?? \"\") },\n        success_url: success, cancel_url: cancel,\n      });\n      return json({ url: s.url, id: s.id });\n    }\n    return json({ error: \"Unbekannte Art\" }, 400);\n  } catch (e) {\n    return json({ error: String((e as Error).message ?? e) }, 500);\n  }\n});", "notify": "// supabase/functions/send-notification/index.ts\n// Secrets: TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_FROM, RESEND_API_KEY, MAIL_FROM, SITE_URL\nimport { createClient } from \"https://esm.sh/@supabase/supabase-js@2.45.0\";\n\nconst admin = createClient(Deno.env.get(\"SUPABASE_URL\")!, Deno.env.get(\"SUPABASE_SERVICE_ROLE_KEY\")!);\nconst cors = { \"Access-Control-Allow-Origin\": Deno.env.get(\"SITE_URL\") ?? \"*\", \"Access-Control-Allow-Headers\": \"authorization, apikey, content-type\", \"Access-Control-Allow-Methods\": \"POST, OPTIONS\" };\nconst json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, \"Content-Type\": \"application/json\" } });\n\nasync function sendSms(to: string, body: string) {\n  const sid = Deno.env.get(\"TWILIO_ACCOUNT_SID\")!, token = Deno.env.get(\"TWILIO_AUTH_TOKEN\")!;\n  const r = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${sid}/Messages.json`, {\n    method: \"POST\",\n    headers: { Authorization: \"Basic \" + btoa(`${sid}:${token}`), \"Content-Type\": \"application/x-www-form-urlencoded\" },\n    body: new URLSearchParams({ To: to, From: Deno.env.get(\"TWILIO_FROM\")!, Body: body }),\n  });\n  const j = await r.json();\n  if (!r.ok) throw new Error(j.message ?? \"Twilio-Fehler\");\n  return String(j.sid);\n}\nasync function sendMail(to: string, subject: string, text: string) {\n  const r = await fetch(\"https://api.resend.com/emails\", {\n    method: \"POST\",\n    headers: { Authorization: `Bearer ${Deno.env.get(\"RESEND_API_KEY\")}`, \"Content-Type\": \"application/json\" },\n    body: JSON.stringify({ from: Deno.env.get(\"MAIL_FROM\"), to: [to], subject, text }),\n  });\n  const j = await r.json();\n  if (!r.ok) throw new Error(j.message ?? \"Resend-Fehler\");\n  return String(j.id);\n}\n\nDeno.serve(async (req) => {\n  if (req.method === \"OPTIONS\") return new Response(\"ok\", { headers: cors });\n  try {\n    const jwt = (req.headers.get(\"Authorization\") ?? \"\").replace(\"Bearer \", \"\");\n    const { data: { user } } = await admin.auth.getUser(jwt);\n    if (!user) return json({ error: \"Nicht angemeldet\" }, 401);\n    const b = await req.json();\n    if (b.ping) return json({ ok: true });\n    const { data: me } = await admin.from(\"profiles\").select(\"role, phone, email\").eq(\"id\", user.id).single();\n    const isAdmin = me?.role === \"admin\";\n    const to = String(b.to ?? \"\").trim();\n    if (!to || ![\"sms\", \"email\"].includes(b.channel)) return json({ error: \"Ungültige Anfrage\" }, 400);\n\n    // Berechtigung: Testversand nur Admin; sonst nur an sich selbst oder an die Gegenseite eines eigenen Auftrags\n    let allowed = isAdmin || to === me?.phone || to === me?.email || to === user.email;\n    if (!allowed && b.order_id) {\n      const { data: o } = await admin.from(\"orders\").select(\"client_id, translator_id\").eq(\"id\", b.order_id).single();\n      allowed = !!o && (o.client_id === user.id || o.translator_id === user.id);\n    }\n    if (b.kind === \"test\" && !isAdmin) allowed = false;\n    if (!allowed) return json({ error: \"Nicht erlaubt\" }, 403);\n\n    let provider = \"\";\n    try {\n      provider = b.channel === \"sms\" ? await sendSms(to, String(b.body ?? \"\").slice(0, 320)) : await sendMail(to, String(b.subject ?? \"RAZOM\"), String(b.body ?? \"\"));\n    } catch (e) {\n      if (b.id) await admin.from(\"outbound_notifications\").update({ status: \"failed\", error: String((e as Error).message) }).eq(\"id\", b.id);\n      return json({ error: String((e as Error).message) }, 502);\n    }\n    if (b.id) await admin.from(\"outbound_notifications\").update({ status: \"sent\", provider_id: provider, sent_at: new Date().toISOString() }).eq(\"id\", b.id);\n    return json({ ok: true, provider_id: provider });\n  } catch (e) {\n    return json({ error: String((e as Error).message ?? e) }, 500);\n  }\n});", "webhook": "// supabase/functions/stripe-webhook/index.ts   (deploy mit --no-verify-jwt)\n// Secrets: STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET\nimport Stripe from \"https://esm.sh/stripe@14.21.0?target=denonext\";\nimport { createClient } from \"https://esm.sh/@supabase/supabase-js@2.45.0\";\n\nconst stripe = new Stripe(Deno.env.get(\"STRIPE_SECRET_KEY\")!, { apiVersion: \"2024-06-20\", httpClient: Stripe.createFetchHttpClient() });\nconst admin = createClient(Deno.env.get(\"SUPABASE_URL\")!, Deno.env.get(\"SUPABASE_SERVICE_ROLE_KEY\")!);\nconst PLANS: Record<string, { name: string; minutes: number; price: number; months: number; saving: number }> = {\n  start: { name: \"Start\", minutes: 300, price: 285, months: 6, saving: 5 },\n  standard: { name: \"Standard / Familie\", minutes: 600, price: 540, months: 12, saving: 10 },\n  b2b: { name: \"Corporate B2B\", minutes: 1500, price: 1275, months: 12, saving: 15 },\n};\n\nDeno.serve(async (req) => {\n  const sig = req.headers.get(\"stripe-signature\");\n  const raw = await req.text();\n  let event: Stripe.Event;\n  try {\n    event = await stripe.webhooks.constructEventAsync(raw, sig!, Deno.env.get(\"STRIPE_WEBHOOK_SECRET\")!);\n  } catch (e) {\n    return new Response(\"Signatur ungültig: \" + (e as Error).message, { status: 400 });\n  }\n\n  if (event.type === \"checkout.session.completed\") {\n    const s = event.data.object as Stripe.Checkout.Session;\n    const m = s.metadata ?? {};\n    if (m.kind === \"order\") {\n      const amount = (s.amount_total ?? 0) / 100, fee = Number(m.fee_cents ?? 0) / 100;\n      const code = String(Math.floor(1000 + Math.random() * 9000));          // 4-stelliger Abschlusscode\n      await admin.from(\"orders\").update({\n        payment_status: \"escrow_held\", platform_fee_amount: fee, translator_payout_amount: Math.round((amount - fee) * 100) / 100, completion_code: code,\n      }).eq(\"id\", m.order_id).neq(\"payment_status\", \"escrow_held\");            // idempotent bei Webhook-Wiederholung\n    }\n    if (m.kind === \"package\" && PLANS[m.plan]) {\n      const p = PLANS[m.plan];\n      const { data: dup } = await admin.from(\"hour_packages\").select(\"id\").eq(\"stripe_session_id\", s.id).maybeSingle();\n      if (!dup) {\n        const exp = new Date(); exp.setMonth(exp.getMonth() + p.months);\n        await admin.from(\"hour_packages\").insert({\n          id: crypto.randomUUID(), owner_id: m.owner_id, org_key: m.org_key ?? \"\", plan: m.plan, name: `Paket ${p.name}`,\n          minutes_total: p.minutes, minutes_left: p.minutes, price_paid: p.price, list_value: p.minutes, saving_pct: p.saving,\n          purchased_at: new Date().toISOString(), expires_at: exp.toISOString().slice(0, 10), status: \"active\", source: \"purchase\", pay_method: \"card\",\n          invoice_number: `RZ-PKG-${new Date().getFullYear()}-${s.id.slice(-4).toUpperCase()}`, bill_to: \"\", stripe_session_id: s.id,\n        });\n      }\n    }\n  }\n  return new Response(JSON.stringify({ received: true }), { headers: { \"Content-Type\": \"application/json\" } });\n});", "cli": "# 1) Supabase CLI einrichten\nnpm i -g supabase\nsupabase login\nsupabase link --project-ref <PROJECT_ID>\n\n# 2) Geheime Schlüssel NUR als Supabase Secrets speichern (niemals im HTML!)\nsupabase secrets set STRIPE_SECRET_KEY=sk_live_...\nsupabase secrets set STRIPE_WEBHOOK_SECRET=whsec_...\nsupabase secrets set TWILIO_ACCOUNT_SID=AC... TWILIO_AUTH_TOKEN=... TWILIO_FROM=+49...\nsupabase secrets set RESEND_API_KEY=re_... MAIL_FROM=\"RAZOM <noreply@deine-domain.de>\"\nsupabase secrets set SITE_URL=https://deine-domain.de\n\n# 3) Edge Functions anlegen (Code aus den Feldern unten einfügen) und veröffentlichen\nsupabase functions new create-checkout-session\nsupabase functions new send-notification\nsupabase functions new stripe-webhook\nsupabase functions deploy create-checkout-session\nsupabase functions deploy send-notification\nsupabase functions deploy stripe-webhook --no-verify-jwt\n\n# 4) Stripe Dashboard -> Developers -> Webhooks -> Endpoint hinzufügen:\n#    https://<PROJECT_ID>.supabase.co/functions/v1/stripe-webhook   (Ereignis: checkout.session.completed)\n\n# 5) Teil 38 (optional): KI-Vorprüfung von Nachweisen mit OpenAI Vision\nsupabase secrets set OPENAI_API_KEY=sk-...\nsupabase functions new ai-doc-check\nsupabase functions deploy ai-doc-check", "sql": "-- Tabellen und RLS für den Produktivbetrieb (SQL Editor in Supabase)\nalter table platform_settings add column if not exists production_mode boolean default false;\nalter table platform_settings add column if not exists stripe_publishable_key text default '';\nalter table platform_settings add column if not exists edge_function_base_url text default '';\nalter table platform_settings add column if not exists sms_gateway_enabled boolean default false;\nalter table platform_settings add column if not exists email_gateway_enabled boolean default false;\nalter table hour_packages add column if not exists stripe_session_id text;\n\ncreate table if not exists outbound_notifications (\n  id uuid primary key, created_at timestamptz default now(), channel text, kind text, to_address text,\n  subject text, body text, order_id text, user_id uuid, status text default 'queued',\n  attempts int default 0, error text, provider_id text, sent_at timestamptz\n);\nalter table outbound_notifications enable row level security;\ncreate policy \"own rows\" on outbound_notifications for all using (user_id = auth.uid()) with check (user_id = auth.uid());\ncreate policy \"admin read\" on outbound_notifications for select using (exists (select 1 from profiles p where p.id = auth.uid() and p.role = 'admin'));\n\nalter table orders enable row level security;\nalter table profiles enable row level security;\nalter table messages enable row level security;\nalter table hour_packages enable row level security;\nalter table support_tickets enable row level security;\ncreate policy \"own packages\" on hour_packages for select using (owner_id = auth.uid());\n\n-- Teil 36: QR-Marketing (Slogan, Scan-Zähler)\nalter table profiles add column if not exists promo_tagline text default '';\nalter table profiles add column if not exists qr_scans_count integer default 0;\ncreate or replace function qr_scan_increment(p_translator uuid) returns void language sql security definer set search_path = public as $$ update profiles set qr_scans_count = coalesce(qr_scans_count, 0) + 1 where id = p_translator and role = 'translator' and is_verified; $$;\ngrant execute on function qr_scan_increment(uuid) to anon, authenticated;\n-- Öffentliche Profile (anon): Policy auf verifizierte Dolmetscher, nur Katalog-Spalten über View/Policy freigeben\n\n-- Teil 38: Dringend-Radar (Smart-Dispatch) und KI-Vorprüfung\nalter table profiles add column if not exists is_online_radar boolean default false;\nalter table profiles add column if not exists radar_since timestamptz;\nalter table profiles add column if not exists ai_doc_check_status text default '';\nalter table profiles add column if not exists ai_doc_check_notes text default '';\nalter table profiles add column if not exists ai_doc_checked_at timestamptz;\nalter table profiles add column if not exists ai_doc_check_engine text default '';\nalter table orders add column if not exists dispatched_to_ids jsonb default '[]'::jsonb;\nalter table orders add column if not exists dispatch_prev_ids jsonb default '[]'::jsonb;\nalter table orders add column if not exists dispatch_expires_at timestamptz;\nalter table orders add column if not exists dispatch_wave integer default 0;\n-- Vorlage: serverseitige Auswahl der bis zu 5 Dolmetscher (Sortierung nach PLZ-Zone). Die App ruft sie nach dem Anlegen eines dringenden Auftrags auf.\n-- Weitere Wellen (Annahmefenster abgelaufen, Radius erweitern) übernimmt die App des Auftraggebers; für Betrieb ohne offene App: pg_cron + gleiche Logik.\ncreate or replace function dispatch_urgent_order(p_order uuid) returns void language plpgsql security definer set search_path = public as $$\ndeclare o orders%rowtype; ids jsonb;\nbegin\n  select * into o from orders where id = p_order and is_urgent and status = 'offen';\n  if not found then return; end if;\n  select coalesce(jsonb_agg(s.id), '[]'::jsonb) into ids from (\n    select p.id from profiles p\n    where p.role = 'translator' and p.is_verified and not coalesce(p.suspended, false) and coalesce(p.is_online_radar, false)\n      and (coalesce(p.languages, '') = '' or p.languages ilike '%' || o.language || '%')\n      and (not coalesce(o.requires_sworn, false) or coalesce(p.is_sworn, false))\n      and p.id <> o.client_id\n      and not exists (select 1 from jsonb_array_elements_text(coalesce(o.dispatch_prev_ids, '[]'::jsonb)) x where x = p.id::text)\n      and not exists (select 1 from orders x where x.translator_id = p.id and x.order_date = o.order_date and x.status in ('angenommen', 'bezahlt') and x.event_time is not null and o.event_time is not null and abs(extract(epoch from (x.event_time::time - o.event_time::time))) < 7200)\n    order by (case when left(coalesce(p.postal_code, ''), 2) = left(coalesce(substring(o.event_address from '\\d{5}'), ''), 2) then 0 else 1 end), p.postal_code\n    limit 5) s;\n  update orders set dispatched_to_ids = ids, dispatch_wave = greatest(coalesce(dispatch_wave, 0), 1), dispatch_expires_at = now() + interval '10 minutes' where id = p_order;\nend $$;\ngrant execute on function dispatch_urgent_order(uuid) to authenticated;", "aidoc": "// supabase/functions/ai-doc-check/index.ts\n// Secrets: OPENAI_API_KEY, SITE_URL\nimport { createClient } from \"https://esm.sh/@supabase/supabase-js@2.45.0\";\n\nconst admin = createClient(Deno.env.get(\"SUPABASE_URL\")!, Deno.env.get(\"SUPABASE_SERVICE_ROLE_KEY\")!);\nconst cors = { \"Access-Control-Allow-Origin\": Deno.env.get(\"SITE_URL\") ?? \"*\", \"Access-Control-Allow-Headers\": \"authorization, apikey, content-type\", \"Access-Control-Allow-Methods\": \"POST, OPTIONS\" };\nconst json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, \"Content-Type\": \"application/json\" } });\n\nDeno.serve(async (req) => {\n  if (req.method === \"OPTIONS\") return new Response(\"ok\", { headers: cors });\n  try {\n    const jwt = (req.headers.get(\"Authorization\") ?? \"\").replace(\"Bearer \", \"\");\n    const { data: { user } } = await admin.auth.getUser(jwt);\n    if (!user) return json({ error: \"Nicht angemeldet\" }, 401);\n    const b = await req.json();\n    if (b.ping) return json({ ok: true });\n    const doc = String(b.doc ?? \"\");\n    if (!doc.startsWith(\"data:\") || doc.length > 2_000_000) return json({ error: \"Ungültiges Dokument\" }, 400);\n    const sworn = b.kind === \"sworn\", pdf = doc.startsWith(\"data:application/pdf\");\n    const prompt = `Prüfe dieses Dokument (${sworn ? \"Nachweis der Beeidigung/Ermächtigung als Dolmetscher oder Übersetzer\" : \"Diplom / Abschlusszeugnis\"}). ` +\n      `Erwarteter Name: \"${String(b.full_name ?? \"\").slice(0, 120)}\"${sworn ? `, Gericht/Behörde: \"${String(b.court ?? \"\").slice(0, 120)}\", Registriernummer: \"${String(b.reg ?? \"\").slice(0, 60)}\"` : \"\"}. ` +\n      `Antworte NUR mit JSON: {\"readable\":bool,\"type_ok\":bool,\"name_match\":bool,\"date_found\":bool,\"seal_found\":bool,\"reg_match\":bool|null}`;\n    const content = [{ type: \"text\", text: prompt }, pdf ? { type: \"file\", file: { filename: \"doc.pdf\", file_data: doc } } : { type: \"image_url\", image_url: { url: doc } }];\n    const r = await fetch(\"https://api.openai.com/v1/chat/completions\", {\n      method: \"POST\", headers: { Authorization: `Bearer ${Deno.env.get(\"OPENAI_API_KEY\")}`, \"Content-Type\": \"application/json\" },\n      body: JSON.stringify({ model: \"gpt-4o-mini\", response_format: { type: \"json_object\" }, messages: [{ role: \"user\", content }] }),\n    });\n    const j = await r.json();\n    if (!r.ok) return json({ error: j.error?.message ?? \"OpenAI-Fehler\" }, 502);\n    const v = JSON.parse(j.choices?.[0]?.message?.content ?? \"{}\");\n    const notes: string[] = [];\n    if (!v.readable) return json({ status: \"rejected_by_ai\", notes: [\"Dokument ist unscharf und nicht lesbar.\"] });\n    notes.push(\"Dokument lesbar.\");\n    notes.push(v.type_ok ? (sworn ? \"Dokumenttyp passt (Beeidigung / Ermächtigung).\" : \"Dokumenttyp passt (Diplom / Zeugnis).\") : \"Dokumenttyp nicht eindeutig erkennbar.\");\n    notes.push(v.name_match ? \"Name stimmt überein.\" : \"Name im Dokument nicht gefunden.\");\n    notes.push(v.date_found ? \"Datum erkannt.\" : \"Kein Datum erkannt.\");\n    notes.push(v.seal_found ? \"Siegel oder Stempel erkannt.\" : \"Kein Siegel oder Stempel erkannt.\");\n    if (sworn && v.reg_match !== null && v.reg_match !== undefined) notes.push(v.reg_match ? \"Registriernummer stimmt überein.\" : \"Registriernummer im Dokument nicht gefunden.\");\n    const ok = v.type_ok && v.name_match && v.date_found && v.seal_found && v.reg_match !== false;\n    return json({ status: ok ? \"verified_by_ai\" : \"needs_review\", notes });\n  } catch (e) {\n    return json({ error: String((e as Error).message ?? e) }, 500);\n  }\n});"};
+  const EDGE_CODE = {"checkout": "// supabase/functions/create-checkout-session/index.ts\n// Secrets: STRIPE_SECRET_KEY, SITE_URL (SUPABASE_URL und SUPABASE_SERVICE_ROLE_KEY setzt Supabase automatisch)\nimport Stripe from \"https://esm.sh/stripe@14.21.0?target=denonext\";\nimport { createClient } from \"https://esm.sh/@supabase/supabase-js@2.45.0\";\n\nconst stripe = new Stripe(Deno.env.get(\"STRIPE_SECRET_KEY\")!, { apiVersion: \"2024-06-20\", httpClient: Stripe.createFetchHttpClient() });\nconst admin = createClient(Deno.env.get(\"SUPABASE_URL\")!, Deno.env.get(\"SUPABASE_SERVICE_ROLE_KEY\")!);\nconst cors = { \"Access-Control-Allow-Origin\": Deno.env.get(\"SITE_URL\") ?? \"*\", \"Access-Control-Allow-Headers\": \"authorization, apikey, content-type\", \"Access-Control-Allow-Methods\": \"POST, OPTIONS\" };\nconst json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, \"Content-Type\": \"application/json\" } });\n// Pakete serverseitig definieren: Preise aus dem Client werden NIE übernommen\nconst PLANS: Record<string, { name: string; minutes: number; price: number; months: number; saving: number }> = {\n  start: { name: \"Start\", minutes: 300, price: 285, months: 6, saving: 5 },\n  standard: { name: \"Standard / Familie\", minutes: 600, price: 540, months: 12, saving: 10 },\n  b2b: { name: \"Corporate B2B\", minutes: 1500, price: 1275, months: 12, saving: 15 },\n};\n\nDeno.serve(async (req) => {\n  if (req.method === \"OPTIONS\") return new Response(\"ok\", { headers: cors });\n  try {\n    const jwt = (req.headers.get(\"Authorization\") ?? \"\").replace(\"Bearer \", \"\");\n    const { data: { user } } = await admin.auth.getUser(jwt);\n    if (!user) return json({ error: \"Nicht angemeldet\" }, 401);\n    const b = await req.json();\n    if (b.ping) return json({ ok: true });\n    // Teil 48: geschlossener Pilot – keine Online-Zahlung\n    const { data: pm } = await admin.from(\"platform_settings\").select(\"pilot_mode\").limit(1).maybeSingle();\n    if (pm?.pilot_mode) return json({ error: \"Geschlossener Pilot: keine Online-Zahlung\" }, 403);\n    const site = Deno.env.get(\"SITE_URL\")!;\n    const success = String(b.success_url ?? site).startsWith(site) ? b.success_url : site;\n    const cancel = String(b.cancel_url ?? site).startsWith(site) ? b.cancel_url : site;\n\n    if (b.kind === \"order\") {\n      const { data: o } = await admin.from(\"orders\").select(\"*\").eq(\"id\", b.order_id).single();\n      if (!o || o.client_id !== user.id || o.status !== \"angenommen\" || o.payment_status === \"escrow_held\") return json({ error: \"Auftrag nicht zahlbar\" }, 400);\n      // Spaltennamen ggf. an dein Schema anpassen (stripe_account_id, plan)\n      const { data: tr } = await admin.from(\"profiles\").select(\"stripe_account_id, plan\").eq(\"id\", o.translator_id).single();\n      if (!tr?.stripe_account_id) return json({ error: \"Der Dolmetscher hat noch kein Auszahlungskonto\" }, 400);\n      const amount = Math.round(Number(o.agreed_price) * 100);               // Betrag aus der Datenbank\n      const { data: ps } = await admin.from(\"platform_settings\").select(\"launch_promo_zero_fee\").limit(1).maybeSingle();\n      const pct = ps?.launch_promo_zero_fee ? 0 : (tr.plan === \"pro\" ? 2.9 : 4.78);   // 4,78 % / 2,9 % / 0 %\n      const fee = Math.round(amount * pct / 100);\n      const s = await stripe.checkout.sessions.create({\n        mode: \"payment\", customer_email: user.email ?? undefined,\n        line_items: [{ quantity: 1, price_data: { currency: \"eur\", unit_amount: amount, product_data: { name: `Dolmetschen ${o.language ?? \"\"}`.trim() } } }],\n        payment_intent_data: {\n          ...(fee > 0 ? { application_fee_amount: fee } : {}),\n          transfer_data: { destination: tr.stripe_account_id },\n          metadata: { kind: \"order\", order_id: o.id },\n        },\n        metadata: { kind: \"order\", order_id: o.id, client_id: user.id, fee_cents: String(fee), fee_percent: String(pct) },\n        success_url: success, cancel_url: cancel,\n      });\n      return json({ url: s.url, id: s.id });\n    }\n\n    if (b.kind === \"package\") {\n      const p = PLANS[String(b.plan)];\n      if (!p) return json({ error: \"Unbekanntes Paket\" }, 400);\n      const s = await stripe.checkout.sessions.create({\n        mode: \"payment\", customer_email: user.email ?? undefined,\n        line_items: [{ quantity: 1, price_data: { currency: \"eur\", unit_amount: p.price * 100, product_data: { name: `RAZOM Stundenpaket ${p.name} (${p.minutes} Min.)` } } }],\n        metadata: { kind: \"package\", plan: String(b.plan), owner_id: user.id, org_key: String(b.org_key ?? \"\") },\n        success_url: success, cancel_url: cancel,\n      });\n      return json({ url: s.url, id: s.id });\n    }\n    return json({ error: \"Unbekannte Art\" }, 400);\n  } catch (e) {\n    return json({ error: String((e as Error).message ?? e) }, 500);\n  }\n});", "notify": "// supabase/functions/send-notification/index.ts\n// Secrets: TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_FROM, RESEND_API_KEY, MAIL_FROM, SITE_URL\nimport { createClient } from \"https://esm.sh/@supabase/supabase-js@2.45.0\";\n\nconst admin = createClient(Deno.env.get(\"SUPABASE_URL\")!, Deno.env.get(\"SUPABASE_SERVICE_ROLE_KEY\")!);\nconst cors = { \"Access-Control-Allow-Origin\": Deno.env.get(\"SITE_URL\") ?? \"*\", \"Access-Control-Allow-Headers\": \"authorization, apikey, content-type\", \"Access-Control-Allow-Methods\": \"POST, OPTIONS\" };\nconst json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, \"Content-Type\": \"application/json\" } });\n\nasync function sendSms(to: string, body: string) {\n  const sid = Deno.env.get(\"TWILIO_ACCOUNT_SID\")!, token = Deno.env.get(\"TWILIO_AUTH_TOKEN\")!;\n  const r = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${sid}/Messages.json`, {\n    method: \"POST\",\n    headers: { Authorization: \"Basic \" + btoa(`${sid}:${token}`), \"Content-Type\": \"application/x-www-form-urlencoded\" },\n    body: new URLSearchParams({ To: to, From: Deno.env.get(\"TWILIO_FROM\")!, Body: body }),\n  });\n  const j = await r.json();\n  if (!r.ok) throw new Error(j.message ?? \"Twilio-Fehler\");\n  return String(j.sid);\n}\nasync function sendMail(to: string, subject: string, text: string) {\n  const r = await fetch(\"https://api.resend.com/emails\", {\n    method: \"POST\",\n    headers: { Authorization: `Bearer ${Deno.env.get(\"RESEND_API_KEY\")}`, \"Content-Type\": \"application/json\" },\n    body: JSON.stringify({ from: Deno.env.get(\"MAIL_FROM\"), to: [to], subject, text }),\n  });\n  const j = await r.json();\n  if (!r.ok) throw new Error(j.message ?? \"Resend-Fehler\");\n  return String(j.id);\n}\n\nDeno.serve(async (req) => {\n  if (req.method === \"OPTIONS\") return new Response(\"ok\", { headers: cors });\n  try {\n    const jwt = (req.headers.get(\"Authorization\") ?? \"\").replace(\"Bearer \", \"\");\n    const { data: { user } } = await admin.auth.getUser(jwt);\n    if (!user) return json({ error: \"Nicht angemeldet\" }, 401);\n    const b = await req.json();\n    if (b.ping) return json({ ok: true });\n    const { data: me } = await admin.from(\"profiles\").select(\"role, phone, email\").eq(\"id\", user.id).single();\n    const isAdmin = me?.role === \"admin\";\n    const to = String(b.to ?? \"\").trim();\n    if (!to || ![\"sms\", \"email\"].includes(b.channel)) return json({ error: \"Ungültige Anfrage\" }, 400);\n\n    // Berechtigung: Testversand nur Admin; sonst nur an sich selbst oder an die Gegenseite eines eigenen Auftrags\n    let allowed = isAdmin || to === me?.phone || to === me?.email || to === user.email;\n    if (!allowed && b.order_id) {\n      const { data: o } = await admin.from(\"orders\").select(\"client_id, translator_id\").eq(\"id\", b.order_id).single();\n      allowed = !!o && (o.client_id === user.id || o.translator_id === user.id);\n    }\n    if (b.kind === \"test\" && !isAdmin) allowed = false;\n    if (!allowed) return json({ error: \"Nicht erlaubt\" }, 403);\n\n    let provider = \"\";\n    try {\n      provider = b.channel === \"sms\" ? await sendSms(to, String(b.body ?? \"\").slice(0, 320)) : await sendMail(to, String(b.subject ?? \"RAZOM\"), String(b.body ?? \"\"));\n    } catch (e) {\n      if (b.id) await admin.from(\"outbound_notifications\").update({ status: \"failed\", error: String((e as Error).message) }).eq(\"id\", b.id);\n      return json({ error: String((e as Error).message) }, 502);\n    }\n    if (b.id) await admin.from(\"outbound_notifications\").update({ status: \"sent\", provider_id: provider, sent_at: new Date().toISOString() }).eq(\"id\", b.id);\n    return json({ ok: true, provider_id: provider });\n  } catch (e) {\n    return json({ error: String((e as Error).message ?? e) }, 500);\n  }\n});", "webhook": "// supabase/functions/stripe-webhook/index.ts   (deploy mit --no-verify-jwt)\n// Secrets: STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET\nimport Stripe from \"https://esm.sh/stripe@14.21.0?target=denonext\";\nimport { createClient } from \"https://esm.sh/@supabase/supabase-js@2.45.0\";\n\nconst stripe = new Stripe(Deno.env.get(\"STRIPE_SECRET_KEY\")!, { apiVersion: \"2024-06-20\", httpClient: Stripe.createFetchHttpClient() });\nconst admin = createClient(Deno.env.get(\"SUPABASE_URL\")!, Deno.env.get(\"SUPABASE_SERVICE_ROLE_KEY\")!);\nconst PLANS: Record<string, { name: string; minutes: number; price: number; months: number; saving: number }> = {\n  start: { name: \"Start\", minutes: 300, price: 285, months: 6, saving: 5 },\n  standard: { name: \"Standard / Familie\", minutes: 600, price: 540, months: 12, saving: 10 },\n  b2b: { name: \"Corporate B2B\", minutes: 1500, price: 1275, months: 12, saving: 15 },\n};\n\nDeno.serve(async (req) => {\n  const sig = req.headers.get(\"stripe-signature\");\n  const raw = await req.text();\n  let event: Stripe.Event;\n  try {\n    event = await stripe.webhooks.constructEventAsync(raw, sig!, Deno.env.get(\"STRIPE_WEBHOOK_SECRET\")!);\n  } catch (e) {\n    return new Response(\"Signatur ungültig: \" + (e as Error).message, { status: 400 });\n  }\n\n  if (event.type === \"checkout.session.completed\") {\n    const s = event.data.object as Stripe.Checkout.Session;\n    const m = s.metadata ?? {};\n    if (m.kind === \"order\") {\n      const amount = (s.amount_total ?? 0) / 100, fee = Number(m.fee_cents ?? 0) / 100;\n      const code = String(Math.floor(1000 + Math.random() * 9000));          // 4-stelliger Abschlusscode\n      await admin.from(\"orders\").update({\n        payment_status: \"escrow_held\", platform_fee_amount: fee, translator_payout_amount: Math.round((amount - fee) * 100) / 100, completion_code: code,\n      }).eq(\"id\", m.order_id).neq(\"payment_status\", \"escrow_held\");            // idempotent bei Webhook-Wiederholung\n    }\n    if (m.kind === \"package\" && PLANS[m.plan]) {\n      const p = PLANS[m.plan];\n      const { data: dup } = await admin.from(\"hour_packages\").select(\"id\").eq(\"stripe_session_id\", s.id).maybeSingle();\n      if (!dup) {\n        const exp = new Date(); exp.setMonth(exp.getMonth() + p.months);\n        await admin.from(\"hour_packages\").insert({\n          id: crypto.randomUUID(), owner_id: m.owner_id, org_key: m.org_key ?? \"\", plan: m.plan, name: `Paket ${p.name}`,\n          minutes_total: p.minutes, minutes_left: p.minutes, price_paid: p.price, list_value: p.minutes, saving_pct: p.saving,\n          purchased_at: new Date().toISOString(), expires_at: exp.toISOString().slice(0, 10), status: \"active\", source: \"purchase\", pay_method: \"card\",\n          invoice_number: `RZ-PKG-${new Date().getFullYear()}-${s.id.slice(-4).toUpperCase()}`, bill_to: \"\", stripe_session_id: s.id,\n        });\n      }\n    }\n  }\n  return new Response(JSON.stringify({ received: true }), { headers: { \"Content-Type\": \"application/json\" } });\n});", "cli": "# 1) Supabase CLI einrichten\nnpm i -g supabase\nsupabase login\nsupabase link --project-ref <PROJECT_ID>\n\n# 2) Geheime Schlüssel NUR als Supabase Secrets speichern (niemals im HTML!)\nsupabase secrets set STRIPE_SECRET_KEY=sk_live_...\nsupabase secrets set STRIPE_WEBHOOK_SECRET=whsec_...\nsupabase secrets set TWILIO_ACCOUNT_SID=AC... TWILIO_AUTH_TOKEN=... TWILIO_FROM=+49...\nsupabase secrets set RESEND_API_KEY=re_... MAIL_FROM=\"RAZOM <noreply@deine-domain.de>\"\nsupabase secrets set SITE_URL=https://deine-domain.de\n\n# 3) Edge Functions anlegen (Code aus den Feldern unten einfügen) und veröffentlichen\nsupabase functions new create-checkout-session\nsupabase functions new send-notification\nsupabase functions new stripe-webhook\nsupabase functions deploy create-checkout-session\nsupabase functions deploy send-notification\nsupabase functions deploy stripe-webhook --no-verify-jwt\n\n# 4) Stripe Dashboard -> Developers -> Webhooks -> Endpoint hinzufügen:\n#    https://<PROJECT_ID>.supabase.co/functions/v1/stripe-webhook   (Ereignis: checkout.session.completed)\n\n# 5) Teil 38 (optional): KI-Vorprüfung von Nachweisen mit OpenAI Vision\nsupabase secrets set OPENAI_API_KEY=sk-...\nsupabase functions new ai-doc-check\nsupabase functions deploy ai-doc-check", "sql": "-- Tabellen und RLS für den Produktivbetrieb (SQL Editor in Supabase)\nalter table platform_settings add column if not exists production_mode boolean default false;\nalter table platform_settings add column if not exists stripe_publishable_key text default '';\nalter table platform_settings add column if not exists edge_function_base_url text default '';\nalter table platform_settings add column if not exists sms_gateway_enabled boolean default false;\nalter table platform_settings add column if not exists email_gateway_enabled boolean default false;\nalter table hour_packages add column if not exists stripe_session_id text;\n\ncreate table if not exists outbound_notifications (\n  id uuid primary key, created_at timestamptz default now(), channel text, kind text, to_address text,\n  subject text, body text, order_id text, user_id uuid, status text default 'queued',\n  attempts int default 0, error text, provider_id text, sent_at timestamptz\n);\nalter table outbound_notifications enable row level security;\ncreate policy \"own rows\" on outbound_notifications for all using (user_id = auth.uid()) with check (user_id = auth.uid());\ncreate policy \"admin read\" on outbound_notifications for select using (exists (select 1 from profiles p where p.id = auth.uid() and p.role = 'admin'));\n\nalter table orders enable row level security;\nalter table profiles enable row level security;\nalter table messages enable row level security;\nalter table hour_packages enable row level security;\nalter table support_tickets enable row level security;\ncreate policy \"own packages\" on hour_packages for select using (owner_id = auth.uid());\n\n-- Teil 36: QR-Marketing (Slogan, Scan-Zähler)\nalter table profiles add column if not exists promo_tagline text default '';\nalter table profiles add column if not exists qr_scans_count integer default 0;\ncreate or replace function qr_scan_increment(p_translator uuid) returns void language sql security definer set search_path = public as $$ update profiles set qr_scans_count = coalesce(qr_scans_count, 0) + 1 where id = p_translator and role = 'translator' and is_verified; $$;\ngrant execute on function qr_scan_increment(uuid) to anon, authenticated;\n-- Öffentliche Profile (anon): Policy auf verifizierte Dolmetscher, nur Katalog-Spalten über View/Policy freigeben\n\n-- Teil 38: Dringend-Radar (Smart-Dispatch) und KI-Vorprüfung\nalter table profiles add column if not exists is_online_radar boolean default false;\nalter table profiles add column if not exists radar_since timestamptz;\nalter table profiles add column if not exists ai_doc_check_status text default '';\nalter table profiles add column if not exists ai_doc_check_notes text default '';\nalter table profiles add column if not exists ai_doc_checked_at timestamptz;\nalter table profiles add column if not exists ai_doc_check_engine text default '';\nalter table orders add column if not exists dispatched_to_ids jsonb default '[]'::jsonb;\nalter table orders add column if not exists dispatch_prev_ids jsonb default '[]'::jsonb;\nalter table orders add column if not exists dispatch_expires_at timestamptz;\nalter table orders add column if not exists dispatch_wave integer default 0;\n-- Vorlage: serverseitige Auswahl der bis zu 5 Dolmetscher (Sortierung nach PLZ-Zone). Die App ruft sie nach dem Anlegen eines dringenden Auftrags auf.\n-- Weitere Wellen (Annahmefenster abgelaufen, Radius erweitern) übernimmt die App des Auftraggebers; für Betrieb ohne offene App: pg_cron + gleiche Logik.\ncreate or replace function dispatch_urgent_order(p_order uuid) returns void language plpgsql security definer set search_path = public as $$\ndeclare o orders%rowtype; ids jsonb;\nbegin\n  select * into o from orders where id = p_order and is_urgent and status = 'offen';\n  if not found then return; end if;\n  select coalesce(jsonb_agg(s.id), '[]'::jsonb) into ids from (\n    select p.id from profiles p\n    where p.role = 'translator' and p.is_verified and not coalesce(p.suspended, false) and coalesce(p.is_online_radar, false)\n      and (coalesce(p.languages, '') = '' or p.languages ilike '%' || o.language || '%')\n      and (not coalesce(o.requires_sworn, false) or coalesce(p.is_sworn, false))\n      and p.id <> o.client_id\n      and not exists (select 1 from jsonb_array_elements_text(coalesce(o.dispatch_prev_ids, '[]'::jsonb)) x where x = p.id::text)\n      and not exists (select 1 from orders x where x.translator_id = p.id and x.order_date = o.order_date and x.status in ('angenommen', 'bezahlt') and x.event_time is not null and o.event_time is not null and abs(extract(epoch from (x.event_time::time - o.event_time::time))) < 7200)\n    order by (case when left(coalesce(p.postal_code, ''), 2) = left(coalesce(substring(o.event_address from '\\d{5}'), ''), 2) then 0 else 1 end), p.postal_code\n    limit 5) s;\n  update orders set dispatched_to_ids = ids, dispatch_wave = greatest(coalesce(dispatch_wave, 0), 1), dispatch_expires_at = now() + interval '10 minutes' where id = p_order;\nend $$;\ngrant execute on function dispatch_urgent_order(uuid) to authenticated;", "aidoc": "// supabase/functions/ai-doc-check/index.ts\n// Secrets: OPENAI_API_KEY, SITE_URL\nimport { createClient } from \"https://esm.sh/@supabase/supabase-js@2.45.0\";\n\nconst admin = createClient(Deno.env.get(\"SUPABASE_URL\")!, Deno.env.get(\"SUPABASE_SERVICE_ROLE_KEY\")!);\nconst cors = { \"Access-Control-Allow-Origin\": Deno.env.get(\"SITE_URL\") ?? \"*\", \"Access-Control-Allow-Headers\": \"authorization, apikey, content-type\", \"Access-Control-Allow-Methods\": \"POST, OPTIONS\" };\nconst json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, \"Content-Type\": \"application/json\" } });\n\nDeno.serve(async (req) => {\n  if (req.method === \"OPTIONS\") return new Response(\"ok\", { headers: cors });\n  try {\n    const jwt = (req.headers.get(\"Authorization\") ?? \"\").replace(\"Bearer \", \"\");\n    const { data: { user } } = await admin.auth.getUser(jwt);\n    if (!user) return json({ error: \"Nicht angemeldet\" }, 401);\n    const b = await req.json();\n    if (b.ping) return json({ ok: true });\n    const doc = String(b.doc ?? \"\");\n    if (!doc.startsWith(\"data:\") || doc.length > 2_000_000) return json({ error: \"Ungültiges Dokument\" }, 400);\n    const sworn = b.kind === \"sworn\", pdf = doc.startsWith(\"data:application/pdf\");\n    const prompt = `Prüfe dieses Dokument (${sworn ? \"Nachweis der Beeidigung/Ermächtigung als Dolmetscher oder Übersetzer\" : \"Diplom / Abschlusszeugnis\"}). ` +\n      `Erwarteter Name: \"${String(b.full_name ?? \"\").slice(0, 120)}\"${sworn ? `, Gericht/Behörde: \"${String(b.court ?? \"\").slice(0, 120)}\", Registriernummer: \"${String(b.reg ?? \"\").slice(0, 60)}\"` : \"\"}. ` +\n      `Antworte NUR mit JSON: {\"readable\":bool,\"type_ok\":bool,\"name_match\":bool,\"date_found\":bool,\"seal_found\":bool,\"reg_match\":bool|null}`;\n    const content = [{ type: \"text\", text: prompt }, pdf ? { type: \"file\", file: { filename: \"doc.pdf\", file_data: doc } } : { type: \"image_url\", image_url: { url: doc } }];\n    const r = await fetch(\"https://api.openai.com/v1/chat/completions\", {\n      method: \"POST\", headers: { Authorization: `Bearer ${Deno.env.get(\"OPENAI_API_KEY\")}`, \"Content-Type\": \"application/json\" },\n      body: JSON.stringify({ model: \"gpt-4o-mini\", response_format: { type: \"json_object\" }, messages: [{ role: \"user\", content }] }),\n    });\n    const j = await r.json();\n    if (!r.ok) return json({ error: j.error?.message ?? \"OpenAI-Fehler\" }, 502);\n    const v = JSON.parse(j.choices?.[0]?.message?.content ?? \"{}\");\n    const notes: string[] = [];\n    if (!v.readable) return json({ status: \"rejected_by_ai\", notes: [\"Dokument ist unscharf und nicht lesbar.\"] });\n    notes.push(\"Dokument lesbar.\");\n    notes.push(v.type_ok ? (sworn ? \"Dokumenttyp passt (Beeidigung / Ermächtigung).\" : \"Dokumenttyp passt (Diplom / Zeugnis).\") : \"Dokumenttyp nicht eindeutig erkennbar.\");\n    notes.push(v.name_match ? \"Name stimmt überein.\" : \"Name im Dokument nicht gefunden.\");\n    notes.push(v.date_found ? \"Datum erkannt.\" : \"Kein Datum erkannt.\");\n    notes.push(v.seal_found ? \"Siegel oder Stempel erkannt.\" : \"Kein Siegel oder Stempel erkannt.\");\n    if (sworn && v.reg_match !== null && v.reg_match !== undefined) notes.push(v.reg_match ? \"Registriernummer stimmt überein.\" : \"Registriernummer im Dokument nicht gefunden.\");\n    const ok = v.type_ok && v.name_match && v.date_found && v.seal_found && v.reg_match !== false;\n    return json({ status: ok ? \"verified_by_ai\" : \"needs_review\", notes });\n  } catch (e) {\n    return json({ error: String((e as Error).message ?? e) }, 500);\n  }\n});"};
   EDGE_CODE.invoices = "-- =====================================================================================\n-- RAZOM · Teil 44: Rechnungsablage in Supabase (Frankfurt)\n--   § 14 Abs. 4 Nr. 4 UStG  – fortlaufende, einmalige Rechnungsnummer (lückenlos je Aussteller und Jahr)\n--   § 14b UStG / § 147 AO   – Aufbewahrung 8 Jahre ab Ende des Ausstellungsjahres (seit BEG IV, 2025)\n--   GoBD                     – Unveränderbarkeit: kein UPDATE der Rechnungsinhalte, kein DELETE,\n--                              Korrektur ausschließlich per Stornorechnung (Typ 381), Protokoll aller Ereignisse\n--   EN 16931 / XRechnung / ZUGFeRD – Datenmodell vorbereitet (Verkäufer/Käufer strukturiert, Positionen mit\n--                              UN/ECE-Einheiten, USt-Kategorie, Zahlungsart-Code). XML-Erzeugung folgt später.\n--\n-- Ausführen: Supabase → SQL Editor → gesamten Inhalt einfügen → Run. Mehrfach ausführbar (idempotent).\n-- Die App (dolmetscherhub_standalone.html) erkennt die Tabellen automatisch; ohne Migration nummeriert sie\n-- wie bisher lokal im Browser.\n-- =====================================================================================\n\n-- ---------- 1. Nummernkreise: ein Zähler je Aussteller und Kalenderjahr ----------\ncreate table if not exists public.invoice_series (\n  issuer_id  uuid        not null references auth.users(id),\n  year       int         not null check (year between 2000 and 2100),\n  prefix     text        not null default '' check (prefix ~ '^[A-Za-z0-9-]{0,8}$'),\n  start_no   int         not null default 1 check (start_no between 1 and 9999),\n  next_no    int         not null default 1 check (next_no >= 1),\n  created_at timestamptz not null default now(),\n  primary key (issuer_id, year)\n);\n\n-- ---------- 2. Rechnungen (Kopf) ----------\ncreate table if not exists public.invoices (\n  id                   uuid primary key default gen_random_uuid(),\n  issuer_id            uuid        not null references auth.users(id),\n  client_ref           text        not null check (length(client_ref) between 1 and 120),   -- Idempotenzschlüssel der App\n  kind                 text        not null check (kind in ('invoice', 'receipt', 'credit_note')),\n  type_code            text        not null check (type_code in ('380', '381')),           -- UNTDID 1001 (BT-3)\n  number               text        not null,                                                -- BT-1\n  series_year          int,\n  series_no            int,\n  source               text        not null default 'app' check (source in ('app', 'auto', 'legacy_import')),\n  issue_date           date        not null,                                                -- BT-2\n  service_date         date,                                                                -- BT-72\n  due_date             date,                                                                -- BT-9\n  currency             char(3)     not null default 'EUR',                                  -- BT-5\n  cancels_invoice_id   uuid        references public.invoices(id),                          -- BT-25 (Storno)\n  order_id             text,                                                                -- Auftrag in der App\n  buyer_id             uuid,                                                                -- reserviert: Konto des Auftraggebers\n  seller               jsonb       not null,   -- {name,address{street,house_number,postal_code,city,country},address_text,tax_number,vat_id,finanzamt,iban,kleinunternehmer}\n  buyer                jsonb       not null,   -- {name,address{…},address_text,vat_id,email,reference(BT-10 Leitweg-ID),order_reference(BT-13 Aktenzeichen),cost_center}\n  vat_category         text        not null check (vat_category in ('S', 'E', 'Z', 'AE', 'O')),  -- BT-151 (E = § 19 UStG)\n  vat_rate             numeric(5,2) not null check (vat_rate >= 0),\n  vat_exemption_reason text,                                                                -- BT-120\n  net_total            numeric(12,2) not null,                                              -- BT-109\n  vat_total            numeric(12,2) not null,                                              -- BT-110\n  gross_total          numeric(12,2) not null,                                              -- BT-112\n  payment_means_code   text,                                                                -- UNTDID 4461 (BT-81): 58 SEPA, 10 bar, 48 Karte\n  payment_status       text        not null default 'offen' check (payment_status in ('offen', 'bezahlt', 'n/a')),\n  paid_on              date,\n  payment_method       text,\n  render               jsonb,      -- exakte PDF-Eingabe zum Zeitpunkt der Ausstellung (Reproduktion, GoBD)\n  app_meta             jsonb       not null default '{}'::jsonb,   -- interne App-Daten (Statistik, Provision) – nur Aussteller\n  content_sha256       text        not null,\n  prev_sha256          text,\n  chain_sha256         text        not null,      -- Hash-Kette je Aussteller: sha256(prev_sha256 || content_sha256)\n  chain_pos            int         not null,\n  retain_until         date        not null,      -- 31.12. (Ausstellungsjahr + 8); Ablaufhemmung § 147 Abs. 3 S. 5 AO beachten\n  einvoice_format      text,                      -- reserviert: 'xrechnung-3.0-ubl' | 'zugferd-2.3-en16931'\n  created_at           timestamptz not null default now(),\n  created_by           uuid        not null,\n  updated_at           timestamptz,\n  constraint invoices_number_uq unique (issuer_id, number),\n  constraint invoices_ref_uq    unique (issuer_id, client_ref),\n  constraint invoices_chain_uq  unique (issuer_id, chain_pos),\n  constraint invoices_series_uq unique (issuer_id, series_year, series_no),\n  constraint invoices_totals_ck check (abs(net_total + vat_total - gross_total) <= 0.01),\n  constraint invoices_storno_ck check ((kind = 'credit_note') = (cancels_invoice_id is not null) or source = 'legacy_import')\n);\ncreate unique index if not exists invoices_one_storno on public.invoices (cancels_invoice_id) where cancels_invoice_id is not null;\ncreate index if not exists invoices_issuer_idx on public.invoices (issuer_id, issue_date);\n\n-- ---------- 3. Positionen (EN 16931 BG-25) ----------\ncreate table if not exists public.invoice_lines (\n  invoice_id   uuid          not null references public.invoices(id),\n  line_no      int           not null,                       -- BT-126\n  name         text          not null,                       -- BT-153\n  description  text,                                         -- BT-154\n  quantity     numeric(14,4) not null,                       -- BT-129\n  unit_code    text          not null default 'C62',         -- BT-130 UN/ECE Rec 20: HUR, MIN, KMT, H87, C62\n  unit_price   numeric(14,4) not null,                       -- BT-146 (netto)\n  line_net     numeric(12,2) not null,                       -- BT-131\n  vat_category text          not null,                       -- BT-151\n  vat_rate     numeric(5,2)  not null,                       -- BT-152\n  display      jsonb,                                        -- Menge/Preis wie im PDF gedruckt\n  primary key (invoice_id, line_no)\n);\n\n-- ---------- 4. Ereignisprotokoll (nur anfügen) ----------\ncreate table if not exists public.invoice_events (\n  id         bigint generated always as identity primary key,\n  invoice_id uuid        not null references public.invoices(id),\n  at         timestamptz not null default now(),\n  actor      uuid,\n  event      text        not null,     -- issued | imported | payment | replayed\n  data       jsonb       not null default '{}'::jsonb\n);\n\n-- ---------- 5. Dokumente (reserviert für PDF/XRechnung/ZUGFeRD, nur anfügen) ----------\ncreate table if not exists public.invoice_documents (\n  id           bigint generated always as identity primary key,\n  invoice_id   uuid        not null references public.invoices(id),\n  kind         text        not null check (kind in ('pdf', 'xrechnung', 'zugferd')),\n  sha256       text        not null,\n  storage_path text,\n  created_at   timestamptz not null default now()\n);\n\n-- ---------- 6. Unveränderbarkeit (gilt auch für service_role und Tabelleneigentümer) ----------\ncreate or replace function public.gobd_block() returns trigger language plpgsql as $$\nbegin\n  raise exception 'GoBD: % auf % ist nicht erlaubt (unveränderbare Aufzeichnung).', tg_op, tg_table_name using errcode = 'P0001';\nend $$;\n\ncreate or replace function public.invoices_guard() returns trigger language plpgsql as $$\ndeclare mutable constant text[] := array['payment_status', 'paid_on', 'payment_method', 'updated_at'];\nbegin\n  if tg_op = 'DELETE' then\n    raise exception 'GoBD: Rechnung % kann nicht gelöscht werden (Aufbewahrung bis %).', old.number, old.retain_until using errcode = 'P0001';\n  end if;\n  if (to_jsonb(new) - mutable) is distinct from (to_jsonb(old) - mutable) then\n    raise exception 'GoBD: Rechnung % ist unveränderbar. Korrektur nur per Stornorechnung.', old.number using errcode = 'P0001';\n  end if;\n  if old.kind = 'credit_note' and new.payment_status <> 'n/a' then\n    raise exception 'Stornorechnungen haben keinen Zahlungsstatus.' using errcode = 'P0001';\n  end if;\n  new.updated_at := now();\n  return new;\nend $$;\n\ndrop trigger if exists invoices_guard on public.invoices;\ncreate trigger invoices_guard before update or delete on public.invoices for each row execute function public.invoices_guard();\ndrop trigger if exists invoices_no_truncate on public.invoices;\ncreate trigger invoices_no_truncate before truncate on public.invoices for each statement execute function public.gobd_block();\n\ndo $$ declare t text; begin\n  foreach t in array array['invoice_lines', 'invoice_events', 'invoice_documents'] loop\n    execute format('drop trigger if exists %1$s_block on public.%1$s', t);\n    execute format('create trigger %1$s_block before update or delete on public.%1$s for each row execute function public.gobd_block()', t);\n    execute format('drop trigger if exists %1$s_no_truncate on public.%1$s', t);\n    execute format('create trigger %1$s_no_truncate before truncate on public.%1$s for each statement execute function public.gobd_block()', t);\n  end loop;\nend $$;\n\n-- Nummernkreis: Zähler darf nur steigen; Präfix/Start nur ändern, solange im Jahr noch nichts ausgestellt ist\ncreate or replace function public.invoice_series_guard() returns trigger language plpgsql as $$\nbegin\n  if tg_op = 'DELETE' then raise exception 'GoBD: Nummernkreise können nicht gelöscht werden.' using errcode = 'P0001'; end if;\n  if new.next_no < old.next_no then raise exception 'Nummernkreis darf nicht zurückgesetzt werden.' using errcode = 'P0001'; end if;\n  if (new.prefix <> old.prefix or new.start_no <> old.start_no)\n     and exists (select 1 from public.invoices i where i.issuer_id = old.issuer_id and i.series_year = old.year) then\n    raise exception 'Im Jahr % wurden bereits Rechnungen ausgestellt; Präfix und Startnummer sind gesperrt.', old.year using errcode = 'P0001';\n  end if;\n  return new;\nend $$;\ndrop trigger if exists invoice_series_guard on public.invoice_series;\ncreate trigger invoice_series_guard before update or delete on public.invoice_series for each row execute function public.invoice_series_guard();\n\n-- ---------- 7. RLS: Lesen nur eigene Daten, Schreiben nur über die Funktionen unten ----------\nalter table public.invoice_series    enable row level security;\nalter table public.invoices          enable row level security;\nalter table public.invoice_lines     enable row level security;\nalter table public.invoice_events    enable row level security;\nalter table public.invoice_documents enable row level security;\n\ndrop policy if exists \"issuer read\" on public.invoice_series;\ncreate policy \"issuer read\" on public.invoice_series for select to authenticated using (issuer_id = auth.uid());\ndrop policy if exists \"issuer read\" on public.invoices;\ncreate policy \"issuer read\" on public.invoices for select to authenticated using (issuer_id = auth.uid());\ndrop policy if exists \"issuer read\" on public.invoice_lines;\ncreate policy \"issuer read\" on public.invoice_lines for select to authenticated\n  using (exists (select 1 from public.invoices i where i.id = invoice_id and i.issuer_id = auth.uid()));\ndrop policy if exists \"issuer read\" on public.invoice_events;\ncreate policy \"issuer read\" on public.invoice_events for select to authenticated\n  using (exists (select 1 from public.invoices i where i.id = invoice_id and i.issuer_id = auth.uid()));\ndrop policy if exists \"issuer read\" on public.invoice_documents;\ncreate policy \"issuer read\" on public.invoice_documents for select to authenticated\n  using (exists (select 1 from public.invoices i where i.id = invoice_id and i.issuer_id = auth.uid()));\n\nrevoke insert, update, delete, truncate on public.invoice_series, public.invoices, public.invoice_lines, public.invoice_events, public.invoice_documents from anon, authenticated;\nrevoke all on public.invoice_series, public.invoices, public.invoice_lines, public.invoice_events, public.invoice_documents from anon;\ngrant select on public.invoice_series, public.invoices, public.invoice_lines, public.invoice_events, public.invoice_documents to authenticated;\n\n-- ---------- 8. Hilfsfunktionen ----------\ncreate or replace function public.invoice_berlin_today() returns date language sql stable as $$\n  select (now() at time zone 'Europe/Berlin')::date\n$$;\n\ncreate or replace function public.invoice_sha256(t text) returns text language sql immutable as $$\n  select encode(sha256(convert_to(coalesce(t, ''), 'UTF8')), 'hex')\n$$;\n\n-- Positionen + Kette schreiben (intern, von issue_invoice und import_legacy_invoices genutzt)\ncreate or replace function public.invoice_insert_internal(\n  p_uid uuid, p jsonb, p_kind text, p_number text, p_year int, p_no int, p_issue date, p_source text, p_cancels uuid, p_render jsonb\n) returns public.invoices language plpgsql security definer set search_path = public as $$\ndeclare\n  v_prev text; v_pos int; v_content text; v_hash text; v_row public.invoices%rowtype;\n  v_kl boolean := coalesce((p->'seller'->>'kleinunternehmer')::boolean, false);\n  v_lines jsonb := coalesce(p->'lines', '[]'::jsonb);\nbegin\n  select chain_sha256, chain_pos into v_prev, v_pos from public.invoices where issuer_id = p_uid order by chain_pos desc limit 1;\n  v_pos := coalesce(v_pos, 0) + 1;\n  v_content := jsonb_build_object(\n    'number', p_number, 'kind', p_kind, 'issue_date', p_issue, 'service_date', p->>'service_date',\n    'seller', p->'seller', 'buyer', p->'buyer', 'net', round((p->>'net_total')::numeric, 2), 'vat', round((p->>'vat_total')::numeric, 2),\n    'gross', round((p->>'gross_total')::numeric, 2), 'lines', v_lines, 'render', p_render, 'cancels', p_cancels)::text;\n  v_hash := public.invoice_sha256(v_content);\n  insert into public.invoices (\n    issuer_id, client_ref, kind, type_code, number, series_year, series_no, source, issue_date, service_date, due_date,\n    cancels_invoice_id, order_id, seller, buyer, vat_category, vat_rate, vat_exemption_reason,\n    net_total, vat_total, gross_total, payment_means_code, payment_status, paid_on, payment_method,\n    render, app_meta, content_sha256, prev_sha256, chain_sha256, chain_pos, retain_until, created_by\n  ) values (\n    p_uid, p->>'client_ref', p_kind, case when p_kind = 'credit_note' then '381' else '380' end, p_number, p_year, p_no, p_source,\n    p_issue, nullif(p->>'service_date', '')::date,\n    case when p_kind = 'invoice' then p_issue + 14 else null end,\n    p_cancels, nullif(p->>'order_id', ''), coalesce(p->'seller', '{}'::jsonb), coalesce(p->'buyer', '{}'::jsonb),\n    case when v_kl then 'E' else coalesce(nullif(p->>'vat_category', ''), 'S') end,\n    case when v_kl then 0 else coalesce((p->>'vat_rate')::numeric, 19) end,\n    case when v_kl then coalesce(nullif(p->>'vat_exemption_reason', ''), 'Kein Ausweis der Umsatzsteuer, da Kleinunternehmer gemäß § 19 UStG') else nullif(p->>'vat_exemption_reason', '') end,\n    round((p->>'net_total')::numeric, 2), round((p->>'vat_total')::numeric, 2), round((p->>'gross_total')::numeric, 2),\n    nullif(p->>'payment_means_code', ''),\n    case when p_kind = 'credit_note' then 'n/a' when p->>'payment_status' = 'bezahlt' then 'bezahlt' else 'offen' end,\n    case when p_kind <> 'credit_note' and p->>'payment_status' = 'bezahlt' then coalesce(nullif(p->>'paid_on', '')::date, p_issue) else null end,\n    nullif(p->>'payment_method', ''),\n    p_render, coalesce(p->'app_meta', '{}'::jsonb), v_hash, v_prev, public.invoice_sha256(coalesce(v_prev, '') || v_hash), v_pos,\n    make_date(extract(year from p_issue)::int + 8, 12, 31), coalesce(auth.uid(), p_uid)\n  ) returning * into v_row;\n\n  insert into public.invoice_lines (invoice_id, line_no, name, description, quantity, unit_code, unit_price, line_net, vat_category, vat_rate, display)\n  select v_row.id, coalesce((l->>'line_no')::int, o::int), left(coalesce(l->>'name', ''), 300), l->>'description',\n         coalesce((l->>'quantity')::numeric, 1), coalesce(nullif(l->>'unit_code', ''), 'C62'),\n         coalesce((l->>'unit_price')::numeric, (l->>'line_net')::numeric, 0), round(coalesce((l->>'line_net')::numeric, 0), 2),\n         v_row.vat_category, v_row.vat_rate, l->'display'\n  from jsonb_array_elements(v_lines) with ordinality as x(l, o);\n  return v_row;\nend $$;\nrevoke all on function public.invoice_insert_internal(uuid, jsonb, text, text, int, int, date, text, uuid, jsonb) from public, anon, authenticated;\n\n-- ---------- 9. Rechnung ausstellen: einzige Stelle, die eine Nummer vergibt ----------\n-- Lückenlos: Zähler + Rechnung entstehen in derselben Transaktion (bei Fehler wird beides zurückgerollt).\n-- Idempotent: gleiche client_ref liefert die bereits ausgestellte Rechnung zurück (z. B. nach Verbindungsabbruch).\ncreate or replace function public.issue_invoice(p jsonb) returns jsonb\nlanguage plpgsql security definer set search_path = public as $$\ndeclare\n  uid uuid := auth.uid();\n  v_kind text := p->>'kind';\n  v_ref text := nullif(p->>'client_ref', '');\n  v_today date := public.invoice_berlin_today();\n  v_year int := extract(year from public.invoice_berlin_today())::int;\n  v_net numeric; v_vat numeric; v_gross numeric; v_kl boolean;\n  s public.invoice_series%rowtype; v_orig public.invoices%rowtype; v_row public.invoices%rowtype;\n  v_number text; v_render jsonb; v_prefix text;\nbegin\n  if uid is null then raise exception 'not_authenticated' using errcode = '28000'; end if;\n  if v_kind is null or v_kind not in ('invoice', 'receipt', 'credit_note') then raise exception 'invalid_kind'; end if;\n  if v_ref is null or length(v_ref) > 120 then raise exception 'invalid_client_ref'; end if;\n\n  perform pg_advisory_xact_lock(hashtextextended('razom.invoice:' || uid::text, 0));   -- je Aussteller serialisiert\n\n  select * into v_row from public.invoices where issuer_id = uid and client_ref = v_ref;\n  if found then\n    insert into public.invoice_events (invoice_id, actor, event) values (v_row.id, uid, 'replayed');\n    return to_jsonb(v_row) || jsonb_build_object('replayed', true);\n  end if;\n\n  if not exists (select 1 from public.profiles where id = uid and role in ('translator', 'admin')) then raise exception 'not_translator'; end if;\n\n  v_net := round((p->>'net_total')::numeric, 2); v_vat := round((p->>'vat_total')::numeric, 2); v_gross := round((p->>'gross_total')::numeric, 2);\n  v_kl := coalesce((p->'seller'->>'kleinunternehmer')::boolean, false);\n  if v_net is null or v_vat is null or v_gross is null or abs(v_net + v_vat - v_gross) > 0.01 then raise exception 'totals_mismatch'; end if;\n  if v_kl and v_vat <> 0 then raise exception 'kleinunternehmer_vat'; end if;\n  if coalesce(p->'seller'->>'name', '') = '' or coalesce(p->'seller'->>'address_text', '') = '' or (coalesce(p->'seller'->>'tax_number', '') = '' and coalesce(p->'seller'->>'vat_id', '') = '') then\n    raise exception 'seller_incomplete';   -- § 14 Abs. 4 Nr. 1, 2 UStG\n  end if;\n  if coalesce(p->'buyer'->>'name', '') = '' then raise exception 'buyer_missing'; end if;\n\n  if v_kind = 'credit_note' then\n    select * into v_orig from public.invoices where id = nullif(p->>'cancels_invoice_id', '')::uuid and issuer_id = uid;\n    if not found or v_orig.kind = 'credit_note' then raise exception 'storno_target_invalid'; end if;\n    if exists (select 1 from public.invoices where cancels_invoice_id = v_orig.id) then raise exception 'already_cancelled'; end if;\n    if abs(v_gross + v_orig.gross_total) > 0.01 then raise exception 'storno_amount_mismatch'; end if;\n  elsif v_gross < 0 then\n    raise exception 'negative_invoice';\n  end if;\n\n  -- Nummernkreis des Ausstellungsjahres (Europe/Berlin); neues Jahr übernimmt das Präfix des Vorjahres\n  select prefix into v_prefix from public.invoice_series where issuer_id = uid and year < v_year order by year desc limit 1;\n  v_prefix := coalesce(v_prefix, nullif(p->>'prefix', ''), '');\n  if v_prefix !~ '^[A-Za-z0-9-]{0,8}$' then v_prefix := ''; end if;\n  insert into public.invoice_series (issuer_id, year, prefix, start_no, next_no) values (uid, v_year, v_prefix, 1, 1) on conflict do nothing;\n  select * into s from public.invoice_series where issuer_id = uid and year = v_year for update;\n  if s.next_no > 9999 then raise exception 'series_exhausted'; end if;\n  v_number := s.prefix || v_year::text || '-' || lpad(s.next_no::text, 4, '0');\n  if exists (select 1 from public.invoices where issuer_id = uid and number = v_number) then raise exception 'number_collision'; end if;\n  update public.invoice_series set next_no = s.next_no + 1 where issuer_id = uid and year = v_year;\n\n  v_render := coalesce(p->'render', '{}'::jsonb);\n  v_render := jsonb_set(v_render, '{j}', coalesce(v_render->'j', '{}'::jsonb) || jsonb_build_object('nr', v_number)\n              || case when v_kind = 'credit_note' then jsonb_build_object('stornoOf', v_orig.number, 'stornoDate', v_orig.issue_date) else '{}'::jsonb end);\n  v_render := jsonb_set(v_render, '{date}', to_jsonb(v_today::text));\n\n  v_row := public.invoice_insert_internal(uid, p, v_kind, v_number, v_year, s.next_no, v_today,\n             case when p->>'source' = 'auto' then 'auto' else 'app' end, v_orig.id, v_render);\n  insert into public.invoice_events (invoice_id, actor, event, data) values (v_row.id, uid, 'issued', jsonb_build_object('number', v_number, 'sha256', v_row.content_sha256));\n  return to_jsonb(v_row) || jsonb_build_object('replayed', false);\nend $$;\n\n-- ---------- 10. Vorschau der nächsten Nummer (reserviert nichts) ----------\ncreate or replace function public.invoice_peek_next(p_prefix text default '') returns text\nlanguage plpgsql stable security definer set search_path = public as $$\ndeclare uid uuid := auth.uid(); y int := extract(year from public.invoice_berlin_today())::int; s public.invoice_series%rowtype; pf text;\nbegin\n  if uid is null then return null; end if;\n  select * into s from public.invoice_series where issuer_id = uid and year = y;\n  if found then return s.prefix || y::text || '-' || lpad(s.next_no::text, 4, '0'); end if;\n  select prefix into pf from public.invoice_series where issuer_id = uid and year < y order by year desc limit 1;\n  pf := coalesce(pf, nullif(p_prefix, ''), '');\n  if pf !~ '^[A-Za-z0-9-]{0,8}$' then pf := ''; end if;\n  return pf || y::text || '-0001';\nend $$;\n\n-- ---------- 11. Präfix / Startnummer festlegen (nur solange im Jahr nichts ausgestellt ist) ----------\ncreate or replace function public.set_invoice_series(p_year int, p_prefix text, p_start int) returns jsonb\nlanguage plpgsql security definer set search_path = public as $$\ndeclare uid uuid := auth.uid(); v public.invoice_series%rowtype;\nbegin\n  if uid is null then raise exception 'not_authenticated'; end if;\n  if p_year < extract(year from public.invoice_berlin_today())::int or p_year > extract(year from public.invoice_berlin_today())::int + 1 then raise exception 'series_year_invalid'; end if;\n  if coalesce(p_prefix, '') !~ '^[A-Za-z0-9-]{0,8}$' or p_start is null or p_start < 1 or p_start > 9999 then raise exception 'series_invalid'; end if;\n  perform pg_advisory_xact_lock(hashtextextended('razom.invoice:' || uid::text, 0));\n  if exists (select 1 from public.invoices where issuer_id = uid and series_year = p_year) then raise exception 'series_locked'; end if;\n  insert into public.invoice_series (issuer_id, year, prefix, start_no, next_no) values (uid, p_year, coalesce(p_prefix, ''), p_start, p_start)\n  on conflict (issuer_id, year) do update set prefix = excluded.prefix, start_no = excluded.start_no, next_no = greatest(public.invoice_series.next_no, excluded.next_no)\n  returning * into v;\n  -- next_no kann nicht sinken (Trigger); eine kleinere Startnummer als ein bereits gesetzter Zähler wird ignoriert\n  return to_jsonb(v);\nend $$;\n\n-- ---------- 12. Zahlungsstatus (einzige erlaubte Änderung, wird protokolliert) ----------\ncreate or replace function public.set_invoice_payment(p_id uuid, p_status text, p_paid_on date default null, p_method text default null) returns jsonb\nlanguage plpgsql security definer set search_path = public as $$\ndeclare uid uuid := auth.uid(); v public.invoices%rowtype;\nbegin\n  if uid is null then raise exception 'not_authenticated'; end if;\n  if p_status not in ('offen', 'bezahlt') then raise exception 'invalid_status'; end if;\n  update public.invoices\n     set payment_status = p_status,\n         paid_on = case when p_status = 'bezahlt' then coalesce(p_paid_on, public.invoice_berlin_today()) else null end,\n         payment_method = coalesce(nullif(p_method, ''), payment_method)\n   where id = p_id and issuer_id = uid and kind <> 'credit_note'\n  returning * into v;\n  if not found then raise exception 'invoice_not_found'; end if;\n  insert into public.invoice_events (invoice_id, actor, event, data)\n  values (v.id, uid, 'payment', jsonb_build_object('status', v.payment_status, 'paid_on', v.paid_on, 'method', v.payment_method));\n  return jsonb_build_object('id', v.id, 'payment_status', v.payment_status, 'paid_on', v.paid_on, 'payment_method', v.payment_method);\nend $$;\n\n-- ---------- 13. Einmalige Übernahme der bisher nur lokal gespeicherten Rechnungen ----------\n-- Nur solange der Aussteller noch keine Rechnung über issue_invoice ausgestellt hat (danach geschlossen),\n-- damit die lückenlose Serverfolge nicht nachträglich verändert werden kann. Herkunft = 'legacy_import'.\ncreate or replace function public.import_legacy_invoices(p_items jsonb) returns jsonb\nlanguage plpgsql security definer set search_path = public as $$\ndeclare\n  uid uuid := auth.uid(); it jsonb; v_row public.invoices%rowtype; m text[]; v_year int; v_no int; v_kind text;\n  v_issue date; v_orig uuid; imported int := 0; skipped jsonb := '[]'::jsonb; v_pf text;\nbegin\n  if uid is null then raise exception 'not_authenticated'; end if;\n  if not exists (select 1 from public.profiles where id = uid and role in ('translator', 'admin')) then raise exception 'not_translator'; end if;\n  perform pg_advisory_xact_lock(hashtextextended('razom.invoice:' || uid::text, 0));\n  if exists (select 1 from public.invoices where issuer_id = uid and source <> 'legacy_import') then raise exception 'legacy_import_closed'; end if;\n  if jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) > 2000 then raise exception 'invalid_items'; end if;\n\n  -- zuerst Rechnungen/Quittungen, danach Stornos (Bezug über die Nummer)\n  for it in select x from jsonb_array_elements(p_items) x order by (x->>'kind' = 'credit_note'), x->>'issue_date', x->>'number' loop\n    begin\n      v_kind := coalesce(it->>'kind', 'invoice');\n      if v_kind not in ('invoice', 'receipt', 'credit_note') then raise exception 'invalid_kind'; end if;\n      if coalesce(it->>'number', '') = '' or coalesce(it->>'client_ref', '') = '' then raise exception 'missing_number'; end if;\n      if exists (select 1 from public.invoices where issuer_id = uid and (number = it->>'number' or client_ref = it->>'client_ref')) then raise exception 'duplicate'; end if;\n      if abs(round((it->>'net_total')::numeric, 2) + round((it->>'vat_total')::numeric, 2) - round((it->>'gross_total')::numeric, 2)) > 0.01 then raise exception 'totals_mismatch'; end if;\n      v_issue := coalesce(nullif(it->>'issue_date', '')::date, nullif(it->>'service_date', '')::date, public.invoice_berlin_today());\n      if v_issue > public.invoice_berlin_today() then raise exception 'future_date'; end if;\n      m := regexp_match(it->>'number', '^(.*?)(\\d{4})-(\\d+)$');\n      v_year := case when m is null then null else m[2]::int end;\n      v_no := case when m is null then null else m[3]::int end;\n      if v_year is not null and (v_year < 2000 or v_year > 2100) then v_year := null; v_no := null; end if;\n      v_orig := null;\n      if v_kind = 'credit_note' and coalesce(it->>'stornoOf', '') <> '' then\n        select id into v_orig from public.invoices where issuer_id = uid and number = it->>'stornoOf' and kind <> 'credit_note';\n        if v_orig is not null and exists (select 1 from public.invoices where cancels_invoice_id = v_orig) then v_orig := null; end if;\n      end if;\n      v_row := public.invoice_insert_internal(uid, it, v_kind, it->>'number', v_year, v_no, v_issue, 'legacy_import', v_orig, it->'render');\n      insert into public.invoice_events (invoice_id, actor, event, data) values (v_row.id, uid, 'imported', jsonb_build_object('number', v_row.number));\n      if v_year is not null then\n        v_pf := coalesce(m[1], '');\n        if v_pf !~ '^[A-Za-z0-9-]{0,8}$' then v_pf := ''; end if;\n        insert into public.invoice_series (issuer_id, year, prefix, start_no, next_no) values (uid, v_year, v_pf, 1, v_no + 1)\n        on conflict (issuer_id, year) do update set next_no = greatest(public.invoice_series.next_no, excluded.next_no);\n      end if;\n      imported := imported + 1;\n    exception when others then\n      skipped := skipped || jsonb_build_object('number', it->>'number', 'reason', sqlerrm);\n    end;\n  end loop;\n  return jsonb_build_object('imported', imported, 'skipped', skipped);\nend $$;\n\nrevoke all on function public.issue_invoice(jsonb) from public, anon;\nrevoke all on function public.invoice_peek_next(text) from public, anon;\nrevoke all on function public.set_invoice_series(int, text, int) from public, anon;\nrevoke all on function public.set_invoice_payment(uuid, text, date, text) from public, anon;\nrevoke all on function public.import_legacy_invoices(jsonb) from public, anon;\ngrant execute on function public.issue_invoice(jsonb) to authenticated;\ngrant execute on function public.invoice_peek_next(text) to authenticated;\ngrant execute on function public.set_invoice_series(int, text, int) to authenticated;\ngrant execute on function public.set_invoice_payment(uuid, text, date, text) to authenticated;\ngrant execute on function public.import_legacy_invoices(jsonb) to authenticated;\n\n-- Hinweis Betriebsprüfung (§ 147 Abs. 6 AO): Export je Aussteller z. B. über\n--   select * from invoices where issuer_id = '<uuid>' order by chain_pos;   (Hash-Kette prüfbar)\n";   // Teil 44: identisch mit supabase/migrations/20261129120044_teil44_invoices.sql
   const edgeBase = () => String(PS.edge_function_base_url || "").replace(/\/+$/, "");
   const livePay = () => PS.production_mode === true && !!edgeBase();
@@ -14075,7 +14213,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
       { h: { de: "3. Zwecke und Rechtsgrundlagen", uk: "3. Цілі та правові підстави", ru: "3. Цели и правовые основания" },
         p: [{ de: "Wir verarbeiten Ihre Daten zur Durchführung des Nutzungs- und Vermittlungsvertrags und zur Anbahnung und Abwicklung der vermittelten Aufträge einschließlich Zahlung (Art. 6 Abs. 1 lit. b DSGVO), zur Erfüllung rechtlicher Pflichten, insbesondere aus dem PStTG, der Abgabenordnung und dem UStG (Aufbewahrung von Rechnungen), dem DSA und dem Verbraucherrecht (Art. 6 Abs. 1 lit. c DSGVO), sowie zur Missbrauchsabwehr und Sicherheit der Plattform (Art. 6 Abs. 1 lit. f DSGVO). Einwilligungen (Art. 6 Abs. 1 lit. a, Art. 9 Abs. 2 lit. a DSGVO) können Sie jederzeit mit Wirkung für die Zukunft widerrufen.", uk: "Ми обробляємо дані для виконання договору користування та посередництва, підготовки й виконання замовлень, включно з оплатою (ст. 6 абз. 1 літ. b DSGVO), для виконання законних обов’язків, зокрема за PStTG, AO та UStG (зберігання рахунків), DSA і правом захисту споживачів (ст. 6 абз. 1 літ. c DSGVO), а також для захисту від зловживань і безпеки (ст. 6 абз. 1 літ. f DSGVO). Згоди (ст. 6 абз. 1 літ. a, ст. 9 абз. 2 літ. a DSGVO) можна будь-коли відкликати на майбутнє.", ru: "Мы обрабатываем данные для исполнения договора использования и посредничества, подготовки и исполнения заказов, включая оплату (ст. 6 абз. 1 лит. b DSGVO), для исполнения законных обязанностей, в частности по PStTG, AO и UStG (хранение счетов), DSA и праву защиты потребителей (ст. 6 абз. 1 лит. c DSGVO), а также для защиты от злоупотреблений и безопасности (ст. 6 абз. 1 лит. f DSGVO). Согласия (ст. 6 абз. 1 лит. a, ст. 9 абз. 2 лит. a DSGVO) можно в любое время отозвать на будущее." }] },
       { h: { de: "4. Gesundheitsdaten (Art. 9 DSGVO)", uk: "4. Дані про здоров’я (ст. 9 DSGVO)", ru: "4. Данные о здоровье (ст. 9 DSGVO)" },
-        p: [{ de: "Bei Aufträgen zum Arzt, ins Krankenhaus oder zu Therapien können Ihre Angaben (Kategorie, Beschreibung, Dokumente, Chat) Gesundheitsdaten enthalten. Diese verarbeiten wir nur mit Ihrer ausdrücklichen Einwilligung (Art. 9 Abs. 2 lit. a DSGVO), die Sie im Anfrageformular erteilen, und nur, um den Auftrag an geeignete Dolmetscher zu vermitteln. Gesundheitsangaben sieht nur der beauftragte Dolmetscher; in Benachrichtigungen an Gruppen (Telegram) werden Beschreibungen medizinischer Aufträge nicht übertragen. Bitte geben Sie nur an, was für den Einsatz nötig ist. Sie können die Einwilligung jederzeit per E-Mail an {MAIL} widerrufen; die Anfrage wird dann gelöscht oder die Gesundheitsangaben werden entfernt. Dolmetscher unterliegen der vertraglichen Verschwiegenheit.", uk: "Під час замовлень до лікаря, лікарні чи на терапію ваші дані (категорія, опис, документи, чат) можуть містити дані про здоров’я. Ми обробляємо їх лише з вашої прямої згоди (ст. 9 абз. 2 літ. a DSGVO), яку ви надаєте у формі запиту, і лише для передачі замовлення відповідним перекладачам. Дані про здоров’я бачить лише призначений перекладач; у повідомлення для груп (Telegram) описи медичних замовлень не передаються. Вказуйте лише необхідне для виїзду. Згоду можна будь-коли відкликати e-mail на {MAIL}; тоді запит буде видалено або дані про здоров’я — вилучено. Перекладачі зобов’язані за договором зберігати конфіденційність.", ru: "При заказах к врачу, в больницу или на терапию ваши данные (категория, описание, документы, чат) могут содержать данные о здоровье. Мы обрабатываем их только с вашего прямого согласия (ст. 9 абз. 2 лит. a DSGVO), которое вы даёте в форме запроса, и только для передачи заказа подходящим переводчикам. Данные о здоровье видит только назначенный переводчик; в уведомления для групп (Telegram) описания медицинских заказов не передаются. Указывайте только необходимое для выезда. Согласие можно в любое время отозвать по e-mail на {MAIL}; тогда запрос будет удалён или данные о здоровье — изъяты. Переводчики обязаны по договору соблюдать конфиденциальность." }] },
+        p: [{ de: "Bei Aufträgen zum Arzt, ins Krankenhaus oder zu Therapien können Ihre Angaben (Kategorie, Beschreibung, Dokumente, Chat) Gesundheitsdaten enthalten. Diese verarbeiten wir nur mit Ihrer ausdrücklichen Einwilligung (Art. 9 Abs. 2 lit. a DSGVO), die Sie im Anfrageformular erteilen, und nur, um den Auftrag an geeignete Dolmetscher zu vermitteln. Gesundheitsangaben sieht nur der beauftragte Dolmetscher; in Benachrichtigungen an Gruppen (Telegram) werden Beschreibungen medizinischer Aufträge nicht übertragen. Bitte geben Sie nur an, was für den Einsatz nötig ist. Sie können die Einwilligung jederzeit per E-Mail an {MAIL} widerrufen; die Anfrage wird dann gelöscht oder die Gesundheitsangaben werden entfernt. Dolmetscher unterliegen der vertraglichen Verschwiegenheit.", uk: "Під час замовлень до лікаря, лікарні чи на терапію ваші дані (категорія, опис, документи, чат) можуть містити дані про здоров’я. Ми обробляємо їх лише з вашої прямої згоди (ст. 9 абз. 2 літ. a DSGVO), яку ви надаєте у формі запиту, і лише для передачі замовлення відповідним перекладачам. Дані про здоров’я бачить лише призначений перекладач; у повідомлення для груп (Telegram) описи медичних замовлень не передаються. Вказуйте лише необхідне для виїзду. Згоду можна будь-коли відкликати e-mail на {MAIL}; тоді запит буде видалено або дані про здоров’я — вилучено. Перекладачі зобов’язані за договором зберігати конфіденційність.", ru: "При заказах к врачу, в больницу или на терапию ваши данные (категория, описание, документы, чат) могут содержать данные о здоровье. Мы обрабатываем их только с вашего прямого согласия (ст. 9 абз. 2 лит. a DSGVO), которое вы даёте в форме запроса, и только для передачи заказа подходящим переводчикам. Данные о здоровье видит только назначенный переводчик; в уведомления для групп (Telegram) описания медицинских заказов не передаются. Указывайте только необходимое для выезда. Согласие можно в любое время отозвать по e-mail на {MAIL}; тогда запрос будет удалён или данные о здоровье — изъяты. Переводчики обязаны по договору соблюдать конфиденциальность." }, { de: "Diagnosen, Krankheitsbezeichnungen und Befunde gehören nicht in die Auftragsbeschreibung: Für die Vermittlung genügt die Art des Termins (z. B. „Arzttermin, Innere Medizin“). RAZOM prüft Beschreibungen beim Speichern automatisch und weist Einträge mit Diagnosen zurück (Datenminimierung, Art. 5 Abs. 1 lit. c und Art. 25 DSGVO).", uk: "Діагнози, назви хвороб і результати обстежень не вказуються в описі замовлення: для посередництва достатньо виду візиту (напр. «Прийом у лікаря, терапія»). RAZOM автоматично перевіряє описи під час збереження й відхиляє записи з діагнозами (мінімізація даних, ст. 5 абз. 1 літ. c і ст. 25 DSGVO).", ru: "Диагнозы, названия болезней и результаты обследований не указываются в описании заказа: для посредничества достаточно вида визита (напр. «Приём у врача, терапия»). RAZOM автоматически проверяет описания при сохранении и отклоняет записи с диагнозами (минимизация данных, ст. 5 абз. 1 лит. c и ст. 25 DSGVO)." }] },
       { h: { de: "5. Hosting und Datenbank: Supabase (Frankfurt am Main)", uk: "5. Хостинг і база даних: Supabase (Франкфурт-на-Майні)", ru: "5. Хостинг и база данных: Supabase (Франкфурт-на-Майне)" },
         p: [{ de: "Datenbank, Authentifizierung, Dateiablage und Server-Funktionen (Edge Functions) betreibt Supabase Inc. mit Rechenzentrum in der Region Frankfurt am Main (AWS eu-central-1). Mit Supabase besteht ein Auftragsverarbeitungsvertrag (Art. 28 DSGVO). Soweit Supabase oder Unterauftragsverarbeiter (z. B. Amazon Web Services) aus Drittländern zugreifen, erfolgt dies auf Grundlage des EU-US Data Privacy Framework bzw. von Standardvertragsklauseln (Art. 45, 46 DSGVO).", uk: "Базу даних, автентифікацію, сховище файлів і серверні функції (Edge Functions) надає Supabase Inc. з дата-центром у регіоні Франкфурт-на-Майні (AWS eu-central-1). З Supabase укладено договір про обробку даних (ст. 28 DSGVO). Доступ Supabase чи субпідрядників (напр. Amazon Web Services) з третіх країн відбувається на підставі EU-US Data Privacy Framework або стандартних договірних положень (ст. 45, 46 DSGVO).", ru: "Базу данных, аутентификацию, хранилище файлов и серверные функции (Edge Functions) предоставляет Supabase Inc. с дата-центром в регионе Франкфурт-на-Майне (AWS eu-central-1). С Supabase заключён договор об обработке данных (ст. 28 DSGVO). Доступ Supabase или субподрядчиков (напр. Amazon Web Services) из третьих стран осуществляется на основании EU-US Data Privacy Framework или стандартных договорных положений (ст. 45, 46 DSGVO)." }] },
       { h: { de: "6. Zahlungen: Stripe", uk: "6. Платежі: Stripe", ru: "6. Платежи: Stripe" },
@@ -14085,7 +14223,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
       { h: { de: "8. Videodolmetschen: Jitsi Meet", uk: "8. Відеопереклад: Jitsi Meet", ru: "8. Видеоперевод: Jitsi Meet" },
         p: [{ de: "Für Videotermine im Komm-Raum binden wir den Dienst Jitsi Meet (meet.jit.si) der 8x8 Inc., Campbell, USA, ein. Beim Betreten des Raums werden Ihre IP-Adresse, der gewählte Anzeigename sowie Audio- und Videodaten an die Server von 8x8 übertragen; RAZOM zeichnet Gespräche nicht auf. Kamera und Mikrofon werden erst nach Ihrer Freigabe im Browser genutzt. Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO; Übermittlungen in die USA erfolgen auf Grundlage von Standardvertragsklauseln bzw. des EU-US Data Privacy Framework. Ohne Videotermin findet keine Übertragung an Jitsi statt.", uk: "Для відеозустрічей у кімнаті зв’язку ми використовуємо Jitsi Meet (meet.jit.si) компанії 8x8 Inc., Кемпбелл, США. Під час входу в кімнату ваша IP-адреса, обране ім’я, аудіо- та відеодані передаються на сервери 8x8; RAZOM не записує розмови. Камера й мікрофон використовуються лише після вашого дозволу в браузері. Підстава: ст. 6 абз. 1 літ. b DSGVO; передача до США — на підставі стандартних договірних положень або EU-US Data Privacy Framework. Без відеозустрічі передачі до Jitsi немає.", ru: "Для видеовстреч в комнате связи мы используем Jitsi Meet (meet.jit.si) компании 8x8 Inc., Кэмпбелл, США. При входе в комнату ваш IP-адрес, выбранное имя, аудио- и видеоданные передаются на серверы 8x8; RAZOM не записывает разговоры. Камера и микрофон используются только после вашего разрешения в браузере. Основание: ст. 6 абз. 1 лит. b DSGVO; передача в США — на основании стандартных договорных положений или EU-US Data Privacy Framework. Без видеовстречи передачи в Jitsi нет." }] },
       { h: { de: "9. Telegram-Bot", uk: "9. Telegram-бот", ru: "9. Telegram-бот" },
-        p: [{ de: "Neue Aufträge können über einen Bot in eine geschlossene Telegram-Gruppe geprüfter Dolmetscher gesendet und Anfragen aus Telegram importiert werden (Telegram Messenger Inc., Dubai, VAE). Übertragen werden nur Sprache, Leistungsart, Datum, Ort bzw. Stadt und eine Kurzbeschreibung – nie Name, Telefonnummer oder E-Mail des Auftraggebers und nie Beschreibungen medizinischer Aufträge. Bei importierten Anfragen verarbeiten wir die Nachricht und den Telegram-Anzeigenamen. Für die VAE besteht kein Angemessenheitsbeschluss; die Übermittlung beschränkt sich auf das für die Vermittlung Erforderliche (Art. 6 Abs. 1 lit. b und f DSGVO, Art. 49 Abs. 1 lit. b DSGVO). Sie können der Veröffentlichung Ihrer Anfrage in Telegram per E-Mail an {MAIL} widersprechen.", uk: "Нові замовлення можуть надсилатися ботом у закриту Telegram-групу перевірених перекладачів, а запити — імпортуватися з Telegram (Telegram Messenger Inc., Дубай, ОАЕ). Передаються лише мова, вид послуги, дата, місце чи місто та короткий опис — ніколи ім’я, телефон чи e-mail замовника й ніколи описи медичних замовлень. Для імпортованих запитів ми обробляємо повідомлення й ім’я в Telegram. Для ОАЕ немає рішення про адекватність; передача обмежена необхідним для посередництва (ст. 6 абз. 1 літ. b і f, ст. 49 абз. 1 літ. b DSGVO). Ви можете заперечити проти публікації запиту в Telegram e-mail на {MAIL}.", ru: "Новые заказы могут отправляться ботом в закрытую Telegram-группу проверенных переводчиков, а запросы — импортироваться из Telegram (Telegram Messenger Inc., Дубай, ОАЭ). Передаются только язык, вид услуги, дата, место или город и краткое описание — никогда имя, телефон или e-mail заказчика и никогда описания медицинских заказов. Для импортированных запросов мы обрабатываем сообщение и имя в Telegram. Для ОАЭ нет решения об адекватности; передача ограничена необходимым для посредничества (ст. 6 абз. 1 лит. b и f, ст. 49 абз. 1 лит. b DSGVO). Вы можете возразить против публикации запроса в Telegram по e-mail на {MAIL}." }] },
+        p: [{ de: "Neue Aufträge können über einen Bot in eine geschlossene Telegram-Gruppe geprüfter Dolmetscher gesendet und Anfragen aus Telegram importiert werden (Telegram Messenger Inc., Dubai, VAE). Übertragen werden nur Sprache, Leistungsart, Datum, Ort bzw. Stadt und eine Kurzbeschreibung – nie Name, Telefonnummer oder E-Mail des Auftraggebers und nie Beschreibungen medizinischer Aufträge. Bei importierten Anfragen verarbeiten wir die Nachricht und den Telegram-Anzeigenamen. Für die VAE besteht kein Angemessenheitsbeschluss; die Übermittlung beschränkt sich auf das für die Vermittlung Erforderliche (Art. 6 Abs. 1 lit. b und f DSGVO, Art. 49 Abs. 1 lit. b DSGVO). Sie können der Veröffentlichung Ihrer Anfrage in Telegram per E-Mail an {MAIL} widersprechen.", uk: "Нові замовлення можуть надсилатися ботом у закриту Telegram-групу перевірених перекладачів, а запити — імпортуватися з Telegram (Telegram Messenger Inc., Дубай, ОАЕ). Передаються лише мова, вид послуги, дата, місце чи місто та короткий опис — ніколи ім’я, телефон чи e-mail замовника й ніколи описи медичних замовлень. Для імпортованих запитів ми обробляємо повідомлення й ім’я в Telegram. Для ОАЕ немає рішення про адекватність; передача обмежена необхідним для посередництва (ст. 6 абз. 1 літ. b і f, ст. 49 абз. 1 літ. b DSGVO). Ви можете заперечити проти публікації запиту в Telegram e-mail на {MAIL}.", ru: "Новые заказы могут отправляться ботом в закрытую Telegram-группу проверенных переводчиков, а запросы — импортироваться из Telegram (Telegram Messenger Inc., Дубай, ОАЭ). Передаются только язык, вид услуги, дата, место или город и краткое описание — никогда имя, телефон или e-mail заказчика и никогда описания медицинских заказов. Для импортированных запросов мы обрабатываем сообщение и имя в Telegram. Для ОАЭ нет решения об адекватности; передача ограничена необходимым для посредничества (ст. 6 абз. 1 лит. b и f, ст. 49 абз. 1 лит. b DSGVO). Вы можете возразить против публикации запроса в Telegram по e-mail на {MAIL}." }, { de: "Telegram Mini App: Öffnen Sie RAZOM in Telegram, lädt die App das Skript telegram-web-app.js von telegram.org und erhält von Telegram Ihre Telegram-ID, Ihren Benutzernamen, Ihre Sprache und signierte Startdaten (initData). Die Signatur prüfen wir serverseitig in einer Edge Function (Supabase, Frankfurt am Main). Verknüpfen Sie Ihr Konto, speichern wir Telegram-ID, Benutzernamen sowie Zeitpunkt der Verknüpfung und der letzten Anmeldung, damit Sie in Telegram ohne Passwort angemeldet werden (Art. 6 Abs. 1 lit. b DSGVO). Außerhalb von Telegram wird das Skript nicht geladen. Die Verknüpfung können Sie jederzeit unter „Einstellungen“ aufheben; die Daten werden dann gelöscht.", uk: "Telegram Mini App: якщо ви відкриваєте RAZOM у Telegram, застосунок завантажує скрипт telegram-web-app.js з telegram.org і отримує від Telegram ваш Telegram-ID, ім’я користувача, мову та підписані стартові дані (initData). Підпис ми перевіряємо на сервері в Edge Function (Supabase, Франкфурт-на-Майні). Якщо ви прив’язуєте акаунт, ми зберігаємо Telegram-ID, ім’я користувача, час прив’язки та останнього входу, щоб ви входили в Telegram без пароля (ст. 6 абз. 1 літ. b DSGVO). Поза Telegram скрипт не завантажується. Прив’язку можна будь-коли скасувати в «Налаштуваннях»; тоді дані видаляються.", ru: "Telegram Mini App: если вы открываете RAZOM в Telegram, приложение загружает скрипт telegram-web-app.js с telegram.org и получает от Telegram ваш Telegram-ID, имя пользователя, язык и подписанные стартовые данные (initData). Подпись мы проверяем на сервере в Edge Function (Supabase, Франкфурт-на-Майне). Если вы привязываете аккаунт, мы храним Telegram-ID, имя пользователя, время привязки и последнего входа, чтобы вы входили в Telegram без пароля (ст. 6 абз. 1 лит. b DSGVO). Вне Telegram скрипт не загружается. Привязку можно в любое время отменить в «Настройках»; тогда данные удаляются." }] },
       { h: { de: "10. KI-Vorprüfung von Nachweisen: OpenAI", uk: "10. ШІ-перевірка підтверджень: OpenAI", ru: "10. ИИ-проверка подтверждений: OpenAI" },
         p: [{ de: "Im Produktivbetrieb können von Dolmetschern hochgeladene Nachweise (z. B. Beeidigungsurkunde, Zertifikat) über eine Server-Funktion an OpenAI Ireland Ltd., 1st Floor, The Liffey Trust Centre, 117–126 Sheriff Street Upper, Dublin 1, Irland, übermittelt werden, um Name, Gericht und Gültigkeit vorab auszulesen. Das Ergebnis ist nur ein Hinweis; über die Freischaltung entscheidet immer ein Mensch (keine automatisierte Entscheidung nach Art. 22 DSGVO). OpenAI verarbeitet die Daten als Auftragsverarbeiter und nutzt API-Daten nicht zum Training; Zugriffe aus den USA erfolgen auf Grundlage des EU-US Data Privacy Framework bzw. von Standardvertragsklauseln. Rechtsgrundlage: Art. 6 Abs. 1 lit. b und f DSGVO. Der KI-Assistent im Chat-Fenster läuft regelbasiert im Browser und sendet keine Daten an KI-Anbieter.", uk: "У робочому режимі завантажені перекладачами підтвердження (напр. свідоцтво про присягу, сертифікат) можуть передаватися через серверну функцію до OpenAI Ireland Ltd., 1st Floor, The Liffey Trust Centre, 117–126 Sheriff Street Upper, Dublin 1, Ірландія, щоб попередньо зчитати ім’я, суд і чинність. Результат — лише підказка; про активацію завжди вирішує людина (без автоматизованого рішення за ст. 22 DSGVO). OpenAI обробляє дані як обробник і не використовує дані API для навчання; доступ зі США — на підставі EU-US Data Privacy Framework або стандартних договірних положень. Підстава: ст. 6 абз. 1 літ. b і f DSGVO. ШІ-помічник у вікні чату працює за правилами в браузері й не надсилає даних ШІ-провайдерам.", ru: "В рабочем режиме загруженные переводчиками подтверждения (напр. свидетельство о присяге, сертификат) могут передаваться через серверную функцию в OpenAI Ireland Ltd., 1st Floor, The Liffey Trust Centre, 117–126 Sheriff Street Upper, Dublin 1, Ирландия, чтобы предварительно считать имя, суд и действительность. Результат — лишь подсказка; об активации всегда решает человек (без автоматизированного решения по ст. 22 DSGVO). OpenAI обрабатывает данные как обработчик и не использует данные API для обучения; доступ из США — на основании EU-US Data Privacy Framework или стандартных договорных положений. Основание: ст. 6 абз. 1 лит. b и f DSGVO. ИИ-помощник в окне чата работает по правилам в браузере и не отправляет данные ИИ-провайдерам." }] },
       { h: { de: "11. Weitergabe von Daten", uk: "11. Передача даних", ru: "11. Передача данных" },
@@ -16042,6 +16180,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
       const kunde = el("w-name").value.trim(), phone = normPhone(el("w-phone").value);
       if (!kunde) { el("w-contact").open = true; return fail("w-name", "Bitte Ihren Namen eintragen."); }
       if (!phone) { el("w-contact").open = true; return fail("w-phone", "Bitte eine gültige Telefonnummer mit Ländervorwahl eingeben (z. B. +49 151 23456789)."); }
+      if (l48DiagHit(el("w-desc").value)) { S.step = 2; paint(); return fail("w-desc", L48_DIAG_ERR); }   // Teil 48: Art. 9 DSGVO
       if (!el("w-health").checked && (S.cat === "arzt" || HEALTH_RE.test(el("w-desc").value))) { S.step = 2; paint(); return fail("w-health", HEALTH_ERR); }
       const direct = S.mode === "direct" && !!S.pref;
       const durLab = (L41_DUR.find(d => d[0] === S.dur) || [0, "1 Std."])[1], est = estimate();
@@ -17174,6 +17313,516 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
       applyLang(document);
     } catch (e) { /* optional */ }
   }
+
+  /* ===================== Teil 48: Telegram Mini App, geschlossener Pilot (Einladungscodes, keine Online-Zahlung),
+     bestätigte Steuernummer für kostenpflichtige Aufträge, keine Diagnosen in Aufträgen (Art. 9 DSGVO) =====================
+     Server: supabase/migrations/20261130100048_teil48_telegram_pilot.sql (Trigger, RLS, RPCs),
+             supabase/functions/telegram-auth (Prüfung der initData-Signatur, Anmeldung, Verknüpfung),
+             supabase/functions/telegram-bot (Bot API nur serverseitig – der Bot-Token liegt nicht mehr im Browser).
+     Das Telegram-SDK (telegram-web-app.js) wird nur geladen, wenn RAZOM in Telegram geöffnet wurde (Lader im <head>). */
+  const L48 = { pilot: false, bot: "", app: "", loaded: false, tg: null, tgUser: null, startParam: "", invite: "", link: null, linkLoaded: false, sawLogin: false, autoLinkTried: false, invites: null, admBusy: false };
+  const L48_PS_KEY = "razom.l48.settings", L48_INV_KEY = "razom.l48.invites", L48_INVITE_SS = "razom.l48.invite";
+  const L48_CODE_RE = /^PILOT-[A-Z0-9]{4}-[A-Z0-9]{4}$/;
+  const L48_ALPHA = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";   // ohne 0/O, 1/I
+  const l48Norm = s => String(s || "").toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 24);
+  const L48_REASON = {
+    unknown: "Dieser Einladungscode ist unbekannt oder wurde widerrufen.",
+    expired: "Dieser Einladungscode ist abgelaufen.",
+    used: "Dieser Einladungscode wurde bereits vollständig eingelöst.",
+    role: "Dieser Einladungscode gilt für eine andere Kontoart.",
+    auth: "Bitte melden Sie sich zuerst an.",
+    profile: "Profil konnte nicht geladen werden.",
+    net: "Keine Verbindung. Bitte später erneut versuchen."
+  };
+  const L48_ROLE = { any: "Alle Kontoarten", client: "Auftraggeber", translator: "Dolmetscher" };
+
+  /* --- Art. 9 DSGVO: Diagnosen und Krankheitsbezeichnungen erkennen (gleiche Liste wie public.razom_has_diagnosis) --- */
+  const L48_DIAG_RE = new RegExp(String.raw`(?<![\p{L}\p{N}])(?:diagnos|icd|karzinom|tumor|metasta|leukäm|lymphom|hepatitis|diabet|depressi|schizophren|bipolar|demenz|alzheimer|parkinson|epilep|multiple sklerose|autis|tuberkulos|schlaganfall|herzinfarkt|chemotherap|psychose|suizid|abtreibung|schwangerschaftsabbruch|fehlgeburt|borderline|magersucht|bulimi|anorexi|alkoholsucht|drogensucht|krebs|діагноз|диагноз|пухлин|опухол|метастаз|лейкем|лейкоз|лімфом|лимфом|гепатит|діабет|диабет|депрес|шизофрен|біполяр|биполяр|деменц|альцгеймер|паркінсон|паркинсон|епілеп|эпилеп|склероз|аутизм|туберкульоз|туберкул[её]з|інсульт|инсульт|інфаркт|инфаркт|хіміотерап|химиотерап|психоз|суїцид|суицид|аборт|викидень|выкидыш|(?:hiv|aids|adhs|ptbs|ptsd|chemo|рак(у|а|ом|е|и|ові)?|віл(у|ом)?|вич|снід(у)?|спид(а|ом)?|[a-tv-z][0-9]{2}\.[0-9]{1,2})(?![\p{L}\p{N}]))`, "iu");
+  const L48_DIAG_ERR = "Bitte keine Diagnosen, Krankheitsbezeichnungen oder Befunde eintragen (Art. 9 DSGVO). Nennen Sie nur die Art des Termins, z. B. „Arzttermin, Innere Medizin“ – Einzelheiten klärt der Dolmetscher vor Ort.";
+  const L48_DIAG_FIELDS = new Set(["r-desc", "r-event-title", "w-desc", "tg-desc"]);
+  function l48DiagHit(text) { try { const m = L48_DIAG_RE.exec(String(text || "")); return m ? m[0] : ""; } catch (e) { return ""; } }
+  function l48DiagWarn(x) {
+    const box = x.closest(".field") || x.parentElement; if (!box) return;
+    let w = box.querySelector(".l48-diag");
+    const hit = l48DiagHit(x.value);
+    if (!hit) { if (w) w.remove(); return; }
+    if (!w) { w = document.createElement("p"); w.className = "warn-box l48-diag"; w.setAttribute("role", "alert"); box.appendChild(w); }
+    w.textContent = t("Erkannt: „{0}“. Bitte entfernen – Diagnosen dürfen nicht gespeichert werden (Art. 9 DSGVO).", hit);
+  }
+  document.addEventListener("input", e => { const x = e.target; if (x && x.id && L48_DIAG_FIELDS.has(x.id)) l48DiagWarn(x); });
+
+  /* --- Steuernummer: kostenpflichtige Angebote/Zuweisungen nur nach Bestätigung durch RAZOM --- */
+  const l48TaxOk = p => !!p && (p.role === "admin" || p.tax_verified === true || ((p.tax_verified === undefined || p.tax_verified === null) && !!(p.has_tax_number && p.is_verified)));
+  const L48_TAX_ERR = "Kostenpflichtige Angebote sind erst möglich, wenn RAZOM Ihre Steuernummer bestätigt hat.";
+
+  /* --- Pilot-Status --- */
+  function l48IsPilotOn() { try { return L48.pilot === true; } catch (e) { return false; } }
+  function l48NoOnlinePay(o) { try { return L48.pilot === true || !!(o && o.isPilot); } catch (e) { return false; } }
+  function l48Blocked() { const m = Store.me; return !!(m && l48IsPilotOn() && m.role !== "admin" && m.pilot_access !== true); }
+  const l48LocalSettings = () => { try { return JSON.parse(lsGet(L48_PS_KEY) || "{}") || {}; } catch (e) { return {}; } };
+  async function l48LoadStatus() {
+    if (Store.mode === "remote" && Store.sb) {
+      try {
+        const r = await withTimeout(Promise.resolve(Store.sb.rpc("pilot_status")), 5000);
+        if (r && !r.error && r.data) { L48.pilot = r.data.pilot_mode === true; L48.bot = String(r.data.bot || ""); L48.app = String(r.data.app || ""); L48.loaded = true; }
+      } catch (e) { /* Migration Teil 48 fehlt oder offline: Pilot aus */ }
+      return;
+    }
+    const s = l48LocalSettings(); L48.pilot = s.pilot === true; L48.bot = String(s.bot || ""); L48.app = String(s.app || ""); L48.loaded = true;
+  }
+  function l48PullSettings(s) {
+    if (!s || typeof s.pilot_mode !== "boolean") return;
+    const was = l48Blocked();
+    L48.pilot = s.pilot_mode; if (typeof s.telegram_bot_username === "string") L48.bot = s.telegram_bot_username; if (typeof s.telegram_app_name === "string") L48.app = s.telegram_app_name;
+    if (was !== l48Blocked()) setTimeout(render, 0);
+  }
+  async function l48SaveSettings(patch) {
+    Object.assign(L48, patch.pilot !== undefined ? { pilot: !!patch.pilot } : {}, patch.bot !== undefined ? { bot: patch.bot } : {}, patch.app !== undefined ? { app: patch.app } : {});
+    if (Store.mode === "remote" && Store.sb) {
+      const row = { id: "main", updated_at: new Date().toISOString() };
+      if (patch.pilot !== undefined) row.pilot_mode = !!patch.pilot;
+      if (patch.bot !== undefined) row.telegram_bot_username = patch.bot;
+      if (patch.app !== undefined) row.telegram_app_name = patch.app;
+      try { const r = await Store.sb.from("platform_settings").upsert(row); if (r && r.error) return { err: r.error.message }; } catch (e) { return { err: L48_REASON.net }; }
+    } else lsSet(L48_PS_KEY, JSON.stringify({ pilot: L48.pilot, bot: L48.bot, app: L48.app }));
+    return { ok: true };
+  }
+
+  /* --- Einladungscodes --- */
+  function l48GenCode() {
+    const b = new Uint32Array(8); crypto.getRandomValues(b);
+    const s = [...b].map(x => L48_ALPHA[x % L48_ALPHA.length]).join("");
+    return "PILOT-" + s.slice(0, 4) + "-" + s.slice(4);
+  }
+  const l48LocalInvites = () => { try { const a = JSON.parse(lsGet(L48_INV_KEY) || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
+  const l48InvState = i => !i || i.revoked_at ? "unknown" : (i.expires_at && new Date(i.expires_at) < new Date()) ? "expired" : (Number(i.used_count) >= Number(i.max_uses)) ? "used" : "";
+  async function l48Check(code) {
+    const c = l48Norm(code);
+    if (!L48_CODE_RE.test(c)) return { err: "Der Einladungscode hat das Format PILOT-XXXX-XXXX." };
+    if (Store.mode === "remote") {
+      try { const r = await Store.sb.rpc("pilot_invite_check", { p_code: c }); if (r.error || !r.data) return { err: L48_REASON.net }; return r.data.ok ? { ok: true, role: r.data.role || "any" } : { err: L48_REASON[r.data.reason] || L48_REASON.unknown }; }
+      catch (e) { return { err: L48_REASON.net }; }
+    }
+    const i = l48LocalInvites().find(x => x.code === c), bad = l48InvState(i);
+    return bad ? { err: L48_REASON[bad] } : { ok: true, role: i.role || "any" };
+  }
+  async function l48Redeem(code) {
+    const c = l48Norm(code), me = Store.me;
+    if (!me) return { err: L48_REASON.auth };
+    if (!L48_CODE_RE.test(c)) return { err: "Der Einladungscode hat das Format PILOT-XXXX-XXXX." };
+    if (Store.mode === "remote") {
+      let r; try { r = await Store.sb.rpc("pilot_invite_redeem", { p_code: c }); } catch (e) { return { err: L48_REASON.net }; }
+      if (!r || r.error || !r.data) return { err: L48_REASON.net };
+      if (!r.data.ok) return { err: L48_REASON[r.data.reason] || L48_REASON.unknown };
+    } else {
+      const list = l48LocalInvites(), i = list.find(x => x.code === c), bad = l48InvState(i);
+      if (bad) return { err: L48_REASON[bad] };
+      if (i.role !== "any" && i.role !== me.role) return { err: L48_REASON.role };
+      i.used_count = Number(i.used_count || 0) + 1; lsSet(L48_INV_KEY, JSON.stringify(list));
+      const us = localUsers(), u = us.find(x => x.id === me.id); if (u) { u.pilot_access = true; u.pilot_invite_code = c; saveLocalUsers(us); }
+    }
+    Store.me.pilot_access = true; Store.me.pilot_invite_code = c;
+    ssSet(L48_INVITE_SS, null); L48.invite = "";
+    try { auditAdd("pilot_invite_redeemed", me.id, c); } catch (e) { /* optional */ }
+    return { ok: true };
+  }
+  const l48SignupInvite = () => { try { return L48.invite || ssGet(L48_INVITE_SS) || ""; } catch (e) { return ""; } };
+  const l48InviteLinks = code => {
+    const web = siteBase().split("#")[0].split("?")[0] + "?invite=" + encodeURIComponent(code);
+    const tg = L48.bot ? `https://t.me/${L48.bot}${L48.app ? "/" + L48.app : ""}?startapp=${encodeURIComponent(code)}` : "";
+    return { web, tg };
+  };
+
+  /* --- Sperrbildschirm im geschlossenen Pilot --- */
+  function l48GateHTML() {
+    return `<section class="view flex flex-col gap-6" aria-labelledby="view-title">
+      <header class="flex flex-col gap-2">
+        <p class="eyebrow">${esc(t("Geschlossener Pilot"))}</p>
+        <h1 class="title" id="view-title">${esc(t("RAZOM ist derzeit nur mit Einladung nutzbar"))}</h1>
+        <p class="lead">${esc(t("Wir testen RAZOM in einem geschlossenen Pilotbetrieb. Geben Sie Ihren Einladungscode ein, um Ihr Konto freizuschalten."))}</p>
+      </header>
+      <form class="card" id="l48-gate-form" novalidate><div class="card-body flex flex-col gap-4">
+        ${fieldHTML("l48-gate-code", "Einladungscode", `<input id="l48-gate-code" class="input" type="text" maxlength="24" autocomplete="off" spellcheck="false" autocapitalize="characters" placeholder="PILOT-XXXX-XXXX">`)}
+        <p class="hint">${esc(t("Noch keinen Code? Schreiben Sie uns an {0}.", RAZOM_CONFIG.legal.email))}</p>
+        <div class="action-bar"><span class="status" id="l48-gate-st" role="alert"></span><button type="submit" class="btn-primary">${esc(t("Freischalten"))}</button></div>
+      </div></form>
+    </section>`;
+  }
+  async function l48InitGate() {
+    const f = document.getElementById("l48-gate-form"), x = document.getElementById("l48-gate-code"), st = document.getElementById("l48-gate-st");
+    if (!f) return;
+    document.getElementById("logout-btn").hidden = false;
+    const run = async code => {
+      const btn = f.querySelector("button[type=submit]"); btn.disabled = true; st.dataset.state = ""; st.textContent = t("Einladungscode wird geprüft …");
+      const r = await l48Redeem(code); btn.disabled = false;
+      if (r.ok) { toast(t("Willkommen im RAZOM-Pilot! Ihr Konto ist freigeschaltet."), "ok"); render(); return; }
+      st.dataset.state = "err"; st.textContent = t(r.err); x.setAttribute("aria-invalid", "true");
+    };
+    f.addEventListener("submit", e => { e.preventDefault(); x.removeAttribute("aria-invalid"); run(x.value); });
+    x.addEventListener("input", () => { const v = x.value.toUpperCase(); if (v !== x.value) x.value = v; });
+    let pend = l48SignupInvite();
+    if (!pend && Store.mode === "remote" && Store.sb) { try { const u = await Store.sb.auth.getUser(); pend = (u && u.data && u.data.user && u.data.user.user_metadata && u.data.user.user_metadata.pilot_invite) || ""; } catch (e) { /* ohne Metadaten */ } }
+    if (pend) { x.value = l48Norm(pend); run(pend); } else x.focus();
+  }
+
+  /* --- Registrierung: Einladungscode im Pilot Pflicht; Hinweise für Telegram --- */
+  function l48AfterLogin() {
+    const rf = document.getElementById("register-form"), sec = document.getElementById("auth-sec"); if (!rf || !sec) return;
+    const head = sec.querySelector("header");
+    if (L48.tg && head) {
+      L48.sawLogin = true;
+      const n = L48.tgUser && L48.tgUser.first_name ? String(L48.tgUser.first_name).slice(0, 40) : "";
+      head.insertAdjacentHTML("beforeend", `<p class="ok-box l48-tg-note">${esc(n ? t("Hallo {0}! Melden Sie sich einmal mit E-Mail und Passwort an oder registrieren Sie sich. Danach öffnet RAZOM in Telegram Ihr Konto automatisch.", n) : t("Melden Sie sich einmal mit E-Mail und Passwort an oder registrieren Sie sich. Danach öffnet RAZOM in Telegram Ihr Konto automatisch."))}</p>`);
+    }
+    let pre = "";
+    try { pre = new URLSearchParams(location.search).get("invite") || ""; } catch (e) { /* ohne Parameter */ }
+    pre = l48Norm(pre || ssGet(L48_INVITE_SS) || "");
+    if (pre && L48_CODE_RE.test(pre)) ssSet(L48_INVITE_SS, pre);
+    if (!l48IsPilotOn()) return;
+    if (head) head.insertAdjacentHTML("beforeend", `<p class="hint l48-pilot-note"><span class="tag">${esc(t("Pilot"))}</span> ${esc(t("Geschlossener Pilot: Registrierung nur mit Einladungscode. Online-Zahlungen sind in dieser Phase deaktiviert."))}</p>`);
+    const consent = document.getElementById("consent-box"); if (!consent) return;
+    consent.insertAdjacentHTML("beforebegin", fieldHTML("a-pilot", "Pilot-Einladungscode", `<input id="a-pilot" class="input" type="text" maxlength="24" autocomplete="off" spellcheck="false" autocapitalize="characters" placeholder="PILOT-XXXX-XXXX"><span class="hint">${esc(t("Pflichtfeld im geschlossenen Pilot. Den Code erhalten Sie von RAZOM."))}</span>`));
+    const x = document.getElementById("a-pilot");
+    if (pre && L48_CODE_RE.test(pre)) { x.value = pre; const tb = document.getElementById("tab-register"); if (tb && tb.getAttribute("aria-selected") !== "true") tb.click(); }
+    x.addEventListener("input", () => { const v = x.value.toUpperCase(); if (v !== x.value) x.value = v; x.removeAttribute("aria-invalid"); });
+    let passed = false;
+    rf.addEventListener("submit", async e => {
+      if (passed) { passed = false; return; }                                   // zweiter Durchlauf: normale Registrierung
+      if (document.getElementById("a-email").value.trim().toLowerCase() === ADMIN_EMAIL) return;
+      e.preventDefault(); e.stopImmediatePropagation();
+      const st = document.getElementById("a-status"), fail = key => { x.setAttribute("aria-invalid", "true"); x.focus(); st.dataset.state = "err"; st.textContent = t(key); };
+      const code = l48Norm(x.value);
+      if (!L48_CODE_RE.test(code)) return fail("Bitte den Pilot-Einladungscode eingeben (Format PILOT-XXXX-XXXX).");
+      st.dataset.state = ""; st.textContent = t("Einladungscode wird geprüft …");
+      const r = await l48Check(code);
+      if (!r.ok) return fail(r.err);
+      const sel = rf.querySelector('[data-role][aria-checked="true"]'), role = sel ? sel.dataset.role : "translator";
+      if (r.role !== "any" && r.role !== role) return fail(r.role === "client" ? "Dieser Code gilt nur für Auftraggeber." : "Dieser Code gilt nur für Dolmetscher.");
+      L48.invite = code; ssSet(L48_INVITE_SS, code);
+      st.textContent = "";
+      passed = true; rf.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));   // gleiche Handler, ohne Navigation
+    }, true);
+  }
+
+  /* --- Telegram Mini App --- */
+  const l48TgVer = v => { try { return !!(L48.tg && L48.tg.isVersionAtLeast && L48.tg.isVersionAtLeast(v)); } catch (e) { return false; } };
+  function l48TgColors() {
+    const w = L48.tg; if (!w || !l48TgVer("6.1")) return;
+    try {
+      const cs = getComputedStyle(document.documentElement), hx = n => { const v = cs.getPropertyValue(n).trim(); return /^#[0-9a-f]{6}$/i.test(v) ? v : ""; };
+      const bg = hx("--bg"), sf = hx("--surface");
+      if (sf) w.setHeaderColor(sf);
+      if (bg) w.setBackgroundColor(bg);
+      if (sf && l48TgVer("7.10") && w.setBottomBarColor) w.setBottomBarColor(sf);
+    } catch (e) { /* ältere Telegram-Version */ }
+  }
+  function l48TgTheme() {
+    const w = L48.tg; if (!w) return;
+    window.__razomTgScheme = w.colorScheme === "dark" ? "dark" : "light";
+    try { applyTheme(Store.me ? getSettings().theme : (lsGet("razom.theme") || "")); } catch (e) { /* optional */ }
+    requestAnimationFrame(l48TgColors);
+  }
+  function l48TgBackSync() {
+    const w = L48.tg; if (!w || !w.BackButton || !l48TgVer("6.1")) return;
+    let show = !!document.getElementById("chat-modal");
+    try { const role = Store.me && !l48Blocked() ? getRole() : null, key = (location.hash || "").replace("#", ""); if (role && key && key !== homeFor(role)) show = true; } catch (e) { /* optional */ }
+    try { if (show) w.BackButton.show(); else w.BackButton.hide(); } catch (e) { /* optional */ }
+  }
+  function l48TgBackClick() {
+    if (document.getElementById("chat-modal")) { closeChat(); l48TgBackSync(); return; }
+    try { const role = getRole(); if (history.length > 1) history.back(); else go("#" + (role ? homeFor(role) : "")); } catch (e) { /* optional */ }
+  }
+  function l48Haptic(kind) {
+    try { const h = L48.tg && l48TgVer("6.1") && L48.tg.HapticFeedback; if (!h) return; if (kind === "ok") h.notificationOccurred("success"); else if (kind === "err") h.notificationOccurred("error"); } catch (e) { /* optional */ }
+  }
+  async function l48TgInvoke(mode) {
+    if (!L48.tg || Store.mode !== "remote" || !Store.sb) return { err: "Nur in der Telegram Mini App verfügbar." };
+    try {
+      const r = await withTimeout(Store.sb.functions.invoke("telegram-auth", { body: { mode, init_data: L48.tg.initData } }), 9000);
+      let d = r && r.data;
+      if (!d && r && r.error && r.error.context && typeof r.error.context.json === "function") { try { d = await r.error.context.json(); } catch (e) { d = null; } }
+      if (!d) return { err: "Die Telegram-Anmeldung ist nicht erreichbar (Edge Function telegram-auth)." };
+      if (d.error) return { err: String(d.error) };
+      return { ok: true, data: d };
+    } catch (e) { return { err: "Die Telegram-Anmeldung ist nicht erreichbar (Edge Function telegram-auth)." }; }
+  }
+  async function l48TgLogin() {
+    const r = await l48TgInvoke("login");
+    if (!r.ok || !r.data.linked || !r.data.token_hash) return false;
+    try {
+      const v = await Store.sb.auth.verifyOtp({ token_hash: r.data.token_hash, type: "magiclink" });
+      if (v.error) return false;
+      await hydrate();
+      L48.link = { linked: true, username: (L48.tgUser && L48.tgUser.username) || "" }; L48.linkLoaded = true;
+      return !!Store.me;
+    } catch (e) { return false; }
+  }
+  async function l48LinkState(force) {
+    if (Store.mode !== "remote" || !Store.sb || !Store.me) return null;
+    if (L48.linkLoaded && !force) return L48.link;
+    try {
+      const r = await Store.sb.from("telegram_links").select("telegram_username,linked_at,last_login_at").eq("user_id", Store.me.id).maybeSingle();
+      if (r.error) { L48.link = null; return null; }
+      L48.link = r.data ? { linked: true, username: r.data.telegram_username || "", at: r.data.linked_at || "" } : { linked: false };
+      L48.linkLoaded = true;
+    } catch (e) { L48.link = null; }
+    return L48.link;
+  }
+  async function l48TgLink() {
+    const r = await l48TgInvoke("link"); if (!r.ok) return r;
+    L48.link = { linked: true, username: r.data.username || "", at: new Date().toISOString() }; L48.linkLoaded = true;
+    try { auditAdd("telegram_linked", myUid(), r.data.username ? "@" + r.data.username : ""); } catch (e) { /* optional */ }
+    return { ok: true };
+  }
+  async function l48TgUnlink() {
+    if (L48.tg) { const r = await l48TgInvoke("unlink"); if (!r.ok) return r; }
+    else {
+      try { const r = await Store.sb.from("telegram_links").delete().eq("user_id", Store.me.id); if (r.error) return { err: r.error.message }; } catch (e) { return { err: L48_REASON.net }; }
+    }
+    L48.link = { linked: false }; L48.linkLoaded = true;
+    try { auditAdd("telegram_unlinked", myUid(), ""); } catch (e) { /* optional */ }
+    return { ok: true };
+  }
+  async function l48TgAutoLink() {
+    if (!L48.tg || !L48.sawLogin || L48.autoLinkTried || Store.mode !== "remote" || !Store.me) return;
+    L48.autoLinkTried = true;
+    const st = await l48LinkState(true); if (!st || st.linked) return;
+    const r = await l48TgLink();
+    if (r.ok) toast(t("Telegram verknüpft: Beim nächsten Öffnen in Telegram sind Sie automatisch angemeldet."), "ok");
+  }
+  async function l48Boot() {
+    await l48LoadStatus();
+    if (L48.tg && Store.mode === "remote" && Store.sb && !Store.me) { try { await l48TgLogin(); } catch (e) { /* Anmeldung per Formular */ } }
+    l48TgBackSync();
+  }
+
+  /* --- Einstellungen: Telegram-Verknüpfung --- */
+  function l48TgCardHTML() {
+    return `<section class="card" id="l48-tg" aria-labelledby="l48-tg-h"><header class="card-head"><span class="card-icon" aria-hidden="true">${svgI(NAV_ICON.telegram)}</span>
+      <div class="min-w-0"><h2 id="l48-tg-h">${esc(t("Telegram Mini App"))}</h2><p class="hint">${esc(t("Öffnen Sie RAZOM direkt in Telegram und bleiben Sie dort angemeldet."))}</p></div></header>
+      <div class="card-body flex flex-col gap-3" id="l48-tg-body"><p class="hint">${esc(t("Wird geladen …"))}</p></div></section>`;
+  }
+  async function l48TgPaint() {
+    const b = document.getElementById("l48-tg-body"); if (!b) return;
+    if (Store.mode !== "remote") { b.innerHTML = `<p class="hint">${esc(t("Im Demo-Modus nicht verfügbar – die Verknüpfung braucht die Cloud (Supabase Frankfurt)."))}</p>`; return; }
+    const st = await l48LinkState(); if (!document.contains(b)) return;
+    const open = L48.bot ? l48InviteLinks("").tg.replace(/\?startapp=$/, "") : "";
+    let h = "";
+    if (st && st.linked) h = `<p><span class="tag pay-tag" data-pay="paid_out">${esc(t("Verknüpft"))}</span> ${st.username ? esc("@" + st.username) : ""}</p>
+        <p class="hint">${esc(t("In Telegram werden Sie ohne Passwort angemeldet. Gespeichert sind nur Telegram-ID, Benutzername und Zeitpunkt der Verknüpfung."))}</p>
+        <p><button type="button" class="mark-btn" data-l48-tg="unlink">${esc(t("Verknüpfung aufheben"))}</button></p>`;
+    else if (L48.tg) h = `<p class="hint">${esc(t("Dieses Telegram-Konto ist noch nicht mit RAZOM verknüpft."))}</p><p><button type="button" class="btn-primary" data-l48-tg="link">${esc(t("Mit Telegram verknüpfen"))}</button></p>`;
+    else h = `<p class="hint">${esc(open ? t("Öffnen Sie RAZOM im Telegram-Bot und melden Sie sich dort einmal an – danach ist Ihr Konto verknüpft.") : t("Die Telegram Mini App ist noch nicht eingerichtet."))}</p>${open ? `<p><a class="mark-btn" href="${esc(open)}" target="_blank" rel="noopener">${esc(t("In Telegram öffnen"))}</a></p>` : ""}`;
+    if (st === null) h = `<p class="hint">${esc(t("Die Verknüpfung ist erst nach dem Datenbank-Update (Teil 48) verfügbar."))}</p>`;
+    b.innerHTML = h + `<p class="status" id="l48-tg-st" role="status" aria-live="polite"></p>`;
+  }
+  document.addEventListener("click", async e => {
+    const b = e.target.closest && e.target.closest("[data-l48-tg]"); if (!b) return;
+    const st = document.getElementById("l48-tg-st"); b.disabled = true;
+    const r = b.dataset.l48Tg === "link" ? await l48TgLink() : await l48TgUnlink();
+    b.disabled = false;
+    if (!r.ok) { if (st) { st.dataset.state = "err"; st.textContent = t(r.err); } return; }
+    toast(t(b.dataset.l48Tg === "link" ? "Telegram verknüpft." : "Telegram-Verknüpfung aufgehoben. Die Daten wurden gelöscht."), "ok");
+    l48TgPaint();
+  });
+
+  /* --- Admin: Pilot, Einladungscodes, Telegram Mini App --- */
+  function l48AdmHTML() {
+    const roleOpts = Object.keys(L48_ROLE).map(k => `<option value="${k}">${esc(t(L48_ROLE[k]))}</option>`).join("");
+    return `<section class="card" id="l48-adm" aria-labelledby="l48-adm-h">
+      <header class="card-head"><span class="card-icon" aria-hidden="true">${svgI('<path d="M12 2l8 4v6c0 5-3.5 9-8 10-4.5-1-8-5-8-10V6z"/>')}</span>
+        <div class="min-w-0"><h2 id="l48-adm-h">${esc(t("Geschlossener Pilot und Telegram Mini App"))}</h2><p class="hint">${esc(t("Zugang nur mit Einladungscode, keine Online-Zahlung (Stripe aus). Neue Aufträge werden als Pilot-Aufträge gekennzeichnet."))}</p></div></header>
+      <div class="card-body flex flex-col gap-5">
+        <label class="ps-row"><input type="checkbox" id="l48-pilot" role="switch"${l48IsPilotOn() ? " checked" : ""}><span>${esc(t("Geschlossener Pilot aktiv"))}</span></label>
+        <p class="hint" id="l48-pilot-st" role="status" aria-live="polite">${esc(t(l48IsPilotOn() ? "Aktiv: Nur Konten mit Pilotzugang können Aufträge und Angebote anlegen. Online-Zahlung und Stundenpakete sind ausgeschaltet." : "Aus: RAZOM ist für alle registrierten Konten offen."))}</p>
+        <p><button type="button" class="mark-btn" id="l48-grant-all">${esc(t("Allen bestehenden Konten Pilotzugang geben"))}</button></p>
+        <form id="l48-inv-form" class="grid grid-cols-1 sm:grid-cols-4 gap-4" novalidate>
+          ${fieldHTML("l48-inv-role", "Kontoart", `<div class="select-wrap"><select id="l48-inv-role" class="select">${roleOpts}</select></div>`)}
+          ${fieldHTML("l48-inv-max", "Einlösungen", `<input id="l48-inv-max" class="input" type="number" inputmode="numeric" min="1" max="1000" value="1">`)}
+          ${fieldHTML("l48-inv-days", "Gültig (Tage, 0 = unbegrenzt)", `<input id="l48-inv-days" class="input" type="number" inputmode="numeric" min="0" max="365" value="30">`)}
+          ${fieldHTML("l48-inv-note", "Notiz (z. B. Name)", `<input id="l48-inv-note" class="input" type="text" maxlength="200" autocomplete="off">`)}
+          <div class="action-bar sm:col-span-4"><span class="status" id="l48-inv-st" role="status" aria-live="polite"></span><button type="submit" class="btn-primary">${esc(t("Einladungscode erzeugen"))}</button></div>
+        </form>
+        <div class="tgb-wrap" id="l48-inv-list"></div>
+        <form id="l48-tg-form" class="grid grid-cols-1 sm:grid-cols-2 gap-4" novalidate>
+          ${fieldHTML("l48-bot", "Bot-Benutzername (ohne @)", `<input id="l48-bot" class="input" type="text" maxlength="40" autocomplete="off" spellcheck="false" placeholder="razom_bot" value="${esc(L48.bot)}">`)}
+          ${fieldHTML("l48-app", "Kurzname der Mini App (optional)", `<input id="l48-app" class="input" type="text" maxlength="40" autocomplete="off" spellcheck="false" placeholder="app" value="${esc(L48.app)}">`)}
+          <div class="action-bar sm:col-span-2"><span class="status" id="l48-tg-cst" role="status" aria-live="polite"></span>
+            <button type="button" class="mark-btn" id="l48-tg-test">${esc(t("Verbindung prüfen"))}</button>
+            <button type="button" class="mark-btn" id="l48-tg-menu">${esc(t("Menü-Button im Bot setzen"))}</button>
+            <button type="submit" class="btn-primary">${esc(t("Speichern"))}</button></div>
+        </form>
+        <details class="l48-howto"><summary>${esc(t("Einrichtung der Mini App (einmalig)"))}</summary>
+          <ol class="hint">
+            <li>${esc(t("In Telegram bei @BotFather: /newbot (falls noch kein Bot), dann /newapp oder Bot Settings → Configure Mini App → URL: {0}", siteBase().split("#")[0].split("?")[0]))}</li>
+            <li>${esc(t("Supabase → Edge Functions → Secrets: TELEGRAM_BOT_TOKEN = Token von @BotFather (nie in den Browser oder ins Repository)."))}</li>
+            <li>${esc(t("Funktionen bereitstellen: supabase functions deploy telegram-auth --no-verify-jwt und supabase functions deploy telegram-bot --no-verify-jwt (Code im Repository unter supabase/functions/)."))}</li>
+            <li>${esc(t("Bot-Benutzername oben eintragen, speichern und „Verbindung prüfen“."))}</li>
+          </ol></details>
+      </div></section>`;
+  }
+  async function l48InvLoad() {
+    if (Store.mode === "remote" && Store.sb) {
+      try { const r = await Store.sb.from("pilot_invites").select("*").order("created_at", { ascending: false }).limit(100); L48.invites = r.error ? null : (r.data || []); L48.invErr = r.error ? r.error.message : ""; }
+      catch (e) { L48.invites = null; L48.invErr = L48_REASON.net; }
+    } else { L48.invites = l48LocalInvites().slice().reverse(); L48.invErr = ""; }
+  }
+  function l48InvPaint() {
+    const host = document.getElementById("l48-inv-list"); if (!host) return;
+    const list = L48.invites;
+    if (!list) { host.innerHTML = `<p class="hint">${esc(L48.invErr ? t("Einladungscodes nicht lesbar: {0}", L48.invErr) : t("Wird geladen …"))}</p>`; return; }
+    if (!list.length) { host.innerHTML = `<p class="hint">${esc(t("Noch keine Einladungscodes."))}</p>`; return; }
+    const stTxt = i => { const s = l48InvState(i); return s === "unknown" ? t("Widerrufen") : s === "expired" ? t("Abgelaufen") : s === "used" ? t("Eingelöst") : t("Gültig"); };
+    host.innerHTML = `<table class="tgb-table"><thead><tr><th>${esc(t("Code"))}</th><th>${esc(t("Kontoart"))}</th><th>${esc(t("Einlösungen"))}</th><th>${esc(t("Gültig bis"))}</th><th>${esc(t("Status"))}</th><th></th></tr></thead><tbody>${list.map(i => `<tr>
+        <td><b>${esc(i.code)}</b>${i.note ? `<br><span class="sub-col">${esc(i.note)}</span>` : ""}</td><td>${esc(t(L48_ROLE[i.role] || i.role))}</td><td>${esc(String(i.used_count || 0))} / ${esc(String(i.max_uses))}</td>
+        <td>${i.expires_at ? esc(dateOrDash(String(i.expires_at).slice(0, 10))) : "–"}</td><td>${esc(stTxt(i))}</td>
+        <td class="r"><button type="button" class="mark-btn" data-l48-copy="${esc(i.code)}">${esc(t("Link kopieren"))}</button>${l48InvState(i) ? "" : ` <button type="button" class="mark-btn" data-l48-revoke="${esc(i.code)}">${esc(t("Widerrufen"))}</button>`}</td></tr>`).join("")}</tbody></table>`;
+  }
+  async function l48InitAdm() {
+    const box = document.getElementById("l48-adm"); if (!box) return;
+    const el = id => document.getElementById(id), say = (id, key, state, ...a) => { const n = el(id); if (n) { n.dataset.state = state || ""; n.textContent = key ? t(key, ...a) : ""; } };
+    el("l48-pilot").addEventListener("change", async e => {
+      const on = e.target.checked; e.target.disabled = true;
+      const r = await l48SaveSettings({ pilot: on }); e.target.disabled = false;
+      if (r.err) { e.target.checked = !on; L48.pilot = !on; return say("l48-pilot-st", "Speichern fehlgeschlagen: {0}", "err", r.err); }
+      try { auditAdd("platform_settings", "pilot_mode", on ? "on" : "off"); } catch (err) { /* optional */ }
+      say("l48-pilot-st", on ? "Aktiv: Nur Konten mit Pilotzugang können Aufträge und Angebote anlegen. Online-Zahlung und Stundenpakete sind ausgeschaltet." : "Aus: RAZOM ist für alle registrierten Konten offen.", "ok");
+    });
+    el("l48-grant-all").addEventListener("click", async e => {
+      const b = e.target; b.disabled = true; let n = 0;
+      if (Store.mode === "remote") {
+        try { const r = await Store.sb.from("profiles").update({ pilot_access: true }).neq("role", "admin").eq("pilot_access", false).select("id"); if (r.error) { b.disabled = false; return say("l48-pilot-st", "Speichern fehlgeschlagen: {0}", "err", r.error.message); } n = (r.data || []).length; (Store.profiles || []).forEach(p => { if (p.role !== "admin") p.pilot_access = true; }); }
+        catch (err) { b.disabled = false; return say("l48-pilot-st", "Speichern fehlgeschlagen: {0}", "err", t(L48_REASON.net)); }
+      } else { const us = localUsers(); us.forEach(u => { if (u.role !== "admin" && !u.pilot_access) { u.pilot_access = true; n++; } }); saveLocalUsers(us); }
+      b.disabled = false; try { auditAdd("pilot_grant_all", "profiles", String(n)); } catch (err) { /* optional */ }
+      say("l48-pilot-st", "{0} Konten haben jetzt Pilotzugang.", "ok", n);
+    });
+    el("l48-inv-form").addEventListener("submit", async e => {
+      e.preventDefault();
+      const max = parseInt(el("l48-inv-max").value, 10), days = parseInt(el("l48-inv-days").value, 10);
+      if (!(max >= 1 && max <= 1000)) { el("l48-inv-max").setAttribute("aria-invalid", "true"); return say("l48-inv-st", "Bitte 1 bis 1000 Einlösungen angeben.", "err"); }
+      if (!(days >= 0 && days <= 365)) { el("l48-inv-days").setAttribute("aria-invalid", "true"); return say("l48-inv-st", "Bitte 0 bis 365 Tage angeben.", "err"); }
+      ["l48-inv-max", "l48-inv-days"].forEach(id => el(id).removeAttribute("aria-invalid"));
+      const row = { code: l48GenCode(), role: el("l48-inv-role").value, max_uses: max, used_count: 0, expires_at: days ? new Date(Date.now() + days * 864e5).toISOString() : null, note: el("l48-inv-note").value.trim().slice(0, 200), created_at: new Date().toISOString() };
+      if (Store.mode === "remote") {
+        try { const r = await Store.sb.from("pilot_invites").insert({ code: row.code, role: row.role, max_uses: row.max_uses, expires_at: row.expires_at, note: row.note }); if (r.error) return say("l48-inv-st", "Speichern fehlgeschlagen: {0}", "err", r.error.message); }
+        catch (err) { return say("l48-inv-st", "Speichern fehlgeschlagen: {0}", "err", t(L48_REASON.net)); }
+      } else { const list = l48LocalInvites(); list.push(row); lsSet(L48_INV_KEY, JSON.stringify(list.slice(-300))); }
+      try { auditAdd("pilot_invite_created", row.code, row.role + " ×" + row.max_uses); } catch (err) { /* optional */ }
+      el("l48-inv-note").value = "";
+      const ok = await copyText(l48InviteLinks(row.code).tg || l48InviteLinks(row.code).web);
+      say("l48-inv-st", ok ? "Code {0} erzeugt, Einladungslink kopiert." : "Code {0} erzeugt.", "ok", row.code);
+      await l48InvLoad(); l48InvPaint();
+    });
+    el("l48-inv-list").addEventListener("click", async e => {
+      const c = e.target.closest("[data-l48-copy]"), rv = e.target.closest("[data-l48-revoke]");
+      if (c) { const L = l48InviteLinks(c.dataset.l48Copy), txt = L.tg ? L.tg + "\n" + L.web : L.web; const ok = await copyText(txt); say("l48-inv-st", ok ? "Einladungslink kopiert." : "Kopieren nicht möglich – bitte den Text markieren und selbst kopieren.", ok ? "ok" : "err"); return; }
+      if (rv) {
+        const code = rv.dataset.l48Revoke, now = new Date().toISOString(); rv.disabled = true;
+        if (Store.mode === "remote") { try { const r = await Store.sb.from("pilot_invites").update({ revoked_at: now }).eq("code", code); if (r.error) { rv.disabled = false; return say("l48-inv-st", "Speichern fehlgeschlagen: {0}", "err", r.error.message); } } catch (err) { rv.disabled = false; return; } }
+        else { const list = l48LocalInvites(), i = list.find(x => x.code === code); if (i) i.revoked_at = now; lsSet(L48_INV_KEY, JSON.stringify(list)); }
+        try { auditAdd("pilot_invite_revoked", code, ""); } catch (err) { /* optional */ }
+        say("l48-inv-st", "Code {0} widerrufen.", "ok", code); await l48InvLoad(); l48InvPaint();
+      }
+    });
+    el("l48-tg-form").addEventListener("submit", async e => {
+      e.preventDefault();
+      const bot = el("l48-bot").value.trim().replace(/^@/, ""), appn = el("l48-app").value.trim();
+      if (bot && !/^[A-Za-z][A-Za-z0-9_]{3,31}[Bb][Oo][Tt]$/.test(bot)) { el("l48-bot").setAttribute("aria-invalid", "true"); return say("l48-tg-cst", "Der Bot-Benutzername endet auf „bot“ (z. B. razom_bot).", "err"); }
+      if (appn && !/^[A-Za-z0-9_]{3,30}$/.test(appn)) { el("l48-app").setAttribute("aria-invalid", "true"); return say("l48-tg-cst", "Der Kurzname besteht aus 3 bis 30 Buchstaben, Ziffern oder _.", "err"); }
+      ["l48-bot", "l48-app"].forEach(id => el(id).removeAttribute("aria-invalid"));
+      const r = await l48SaveSettings({ bot, app: appn });
+      say("l48-tg-cst", r.err ? "Speichern fehlgeschlagen: {0}" : "Einstellungen gespeichert.", r.err ? "err" : "ok", r.err || "");
+    });
+    el("l48-tg-test").addEventListener("click", async () => {
+      if (Store.mode !== "remote") return say("l48-tg-cst", "Im Demo-Modus nicht verfügbar – die Verknüpfung braucht die Cloud (Supabase Frankfurt).", "err");
+      say("l48-tg-cst", "Verbindung wird geprüft …", "");
+      try { const me = await tgbApi("getMe"); say("l48-tg-cst", "Verbunden als {0}.", "ok", me && me.username ? "@" + me.username : "Bot"); if (me && me.username && !el("l48-bot").value) el("l48-bot").value = me.username; }
+      catch (err) { say("l48-tg-cst", "Verbindung fehlgeschlagen: {0}", "err", err.message); }
+    });
+    el("l48-tg-menu").addEventListener("click", async () => {
+      if (Store.mode !== "remote") return say("l48-tg-cst", "Im Demo-Modus nicht verfügbar – die Verknüpfung braucht die Cloud (Supabase Frankfurt).", "err");
+      const url = siteBase().split("#")[0].split("?")[0];
+      if (!/^https:\/\//.test(url)) return say("l48-tg-cst", "Die Mini App braucht eine HTTPS-Adresse.", "err");
+      try { await tgbApi("setChatMenuButton", { menu_button: { type: "web_app", text: "RAZOM", web_app: { url } } }); say("l48-tg-cst", "Menü-Button gesetzt: {0}", "ok", url); }
+      catch (err) { say("l48-tg-cst", "Verbindung fehlgeschlagen: {0}", "err", err.message); }
+    });
+    await l48InvLoad(); l48InvPaint();
+  }
+
+  /* --- Admin: Steuernummer bestätigen, Pilotzugang (Tabelle „Alle Nutzer“) --- */
+  function l48AdminCell(p) {
+    if (!p || p.role === "admin") return "";
+    let h = "";
+    if (p.role === "translator" && p.has_tax_number) {
+      const ok = p.tax_verified === true || ((p.tax_verified === undefined || p.tax_verified === null) && !!p.is_verified);
+      h += `<br><span class="sub-col">${esc(t(ok ? "Steuernummer bestätigt" : "Steuernummer nicht bestätigt"))}${ok ? " ✓" : ""}</span> <button type="button" class="mark-btn" data-l48-tax="${esc(p.id)}" data-to="${ok ? "0" : "1"}">${esc(t(ok ? "Bestätigung entziehen" : "Steuernummer bestätigen"))}</button>`;
+    }
+    if (l48IsPilotOn() || p.pilot_access) h += `<br><span class="sub-col">${esc(t("Pilot"))}: ${p.pilot_access ? "✓" + (p.pilot_invite_code ? " " + esc(p.pilot_invite_code) : "") : "–"}</span> <button type="button" class="mark-btn" data-l48-pa="${esc(p.id)}" data-to="${p.pilot_access ? "0" : "1"}">${esc(t(p.pilot_access ? "Pilotzugang entziehen" : "Pilotzugang geben"))}</button>`;
+    return h;
+  }
+  document.addEventListener("click", e => {
+    const b = e.target.closest && e.target.closest("[data-l48-tax], [data-l48-pa]"); if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    const id = b.dataset.l48Tax || b.dataset.l48Pa, on = b.dataset.to === "1", p0 = listProfiles().find(x => x.id === id), n = p0 ? p0.full_name : "";
+    const ok = b.dataset.l48Tax ? adminPatchProfile(id, { tax_verified: on }) : adminPatchProfile(id, { pilot_access: on });
+    if (!ok) return;
+    try { auditAdd(b.dataset.l48Tax ? "tax_verify" : "pilot_access", id, on ? "on" : "off"); } catch (err) { /* optional */ }
+    toast(b.dataset.l48Tax ? t(on ? "Steuernummer von {0} bestätigt." : "Bestätigung der Steuernummer von {0} entzogen.", n) : t(on ? "{0} hat jetzt Pilotzugang." : "Pilotzugang von {0} entzogen.", n), "ok");
+    if (refreshCurrent) refreshCurrent(); render();
+  }, true);
+
+  /* --- Nach dem Rendern einer Ansicht --- */
+  function l48After(view) {
+    try {
+      const head = document.querySelector("#app .view > header");
+      const role = getRole();
+      if (head && l48IsPilotOn() && ["anfragen", "gesuch", "meine", "boerse", "dashboard", "termine"].includes(view) && !document.getElementById("l48-pilot-hint"))
+        head.insertAdjacentHTML("beforeend", `<p class="hint" id="l48-pilot-hint"><span class="tag">${esc(t("Pilot"))}</span> ${esc(t("Pilotbetrieb: keine Online-Zahlung. Abgerechnet wird per Rechnung des Dolmetschers."))}</p>`);
+      if (head && role === "dolmetscher" && Store.me && Store.me.role === "translator" && hasAccess() && !l48TaxOk(Store.me) && ["boerse", "dashboard", "einstieg", "meine", "profil"].includes(view) && !document.getElementById("l48-tax-hint"))
+        head.insertAdjacentHTML("afterend", `<p class="warn-box" id="l48-tax-hint" role="status">${esc(t("Ihre Steuernummer wird noch von RAZOM bestätigt. Bis dahin können Sie Aufträge ansehen, aber keine kostenpflichtigen Angebote senden (Rechnungen nach § 14 UStG brauchen eine gültige Steuernummer)."))}</p>`);
+      if (view === "einstellungen" && head && !document.getElementById("l48-tg") && (Store.mode === "remote" || L48.tg)) { head.insertAdjacentHTML("afterend", l48TgCardHTML()); l48TgPaint(); }
+      if (view === "plattform" && Store.me && Store.me.role === "admin" && head && !document.getElementById("l48-adm")) { head.insertAdjacentHTML("afterend", l48AdmHTML()); l48InitAdm(); }
+      if (L48.tg) { l48TgColors(); l48TgBackSync(); if (L48.sawLogin) l48TgAutoLink(); }
+    } catch (e) { /* optional */ }
+  }
+
+  /* --- Start in Telegram (läuft vor initBackend) --- */
+  (function l48TgInit() {
+    try {
+      const w = window.Telegram && window.Telegram.WebApp;
+      if (!w || !w.initData) return;
+      L48.tg = w;
+      L48.tgUser = (w.initDataUnsafe && w.initDataUnsafe.user) || null;
+      L48.startParam = String((w.initDataUnsafe && w.initDataUnsafe.start_param) || "").slice(0, 64);
+      document.documentElement.classList.add("tg-app");
+      let route = "";
+      const sp = l48Norm(L48.startParam);
+      if (L48_CODE_RE.test(sp)) ssSet(L48_INVITE_SS, sp);
+      else if (/^(gesuch|katalog|anfragen|boerse|meine)$/.test(L48.startParam)) route = "#" + L48.startParam;
+      if (/tgWebApp/.test(location.hash) || /tgWebApp/.test(location.search)) {
+        const q = new URLSearchParams(location.search); [...q.keys()].filter(k => /^tgWebApp/.test(k)).forEach(k => q.delete(k));
+        const qs = q.toString();
+        history.replaceState(null, "", location.pathname + (qs ? "?" + qs : "") + route);
+      } else if (route && !location.hash) history.replaceState(null, "", location.pathname + location.search + route);
+      let saved = null; try { saved = localStorage.getItem("appLang"); } catch (e) { /* ohne Speicher */ }
+      const lc = String((L48.tgUser && L48.tgUser.language_code) || "").toLowerCase();
+      if (!saved && (lc === "uk" || lc === "ru" || lc === "de")) currentLang = lc;
+      w.ready(); w.expand();
+      if (l48TgVer("7.7") && w.disableVerticalSwipes) w.disableVerticalSwipes();
+      w.onEvent("themeChanged", l48TgTheme);
+      if (w.BackButton && l48TgVer("6.1")) w.BackButton.onClick(l48TgBackClick);
+      window.addEventListener("hashchange", l48TgBackSync);
+      try { new MutationObserver(l48TgBackSync).observe(document.body, { childList: true }); } catch (e) { /* optional */ }
+      document.addEventListener("click", e => {
+        const a = e.target.closest && e.target.closest("a[href]"); if (!a) return;
+        const href = a.getAttribute("href") || "";
+        if (/^https:\/\/t\.me\//i.test(href)) { e.preventDefault(); w.openTelegramLink(href); return; }
+        if (/^https?:\/\//i.test(href) && !href.startsWith(location.origin)) { e.preventDefault(); w.openLink(href); }
+      }, true);
+      l48TgTheme();
+    } catch (e) { /* außerhalb von Telegram ohne Wirkung */ }
+  })();
 
 
   /* ---------- Start ---------- */
