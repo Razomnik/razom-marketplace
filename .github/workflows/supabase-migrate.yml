@@ -17,6 +17,7 @@ on:
     branches: [main]
     paths:
       - "supabase/migrations/**"
+      - ".github/workflows/supabase-migrate.yml"
   workflow_dispatch:
 
 concurrency:
@@ -48,19 +49,20 @@ jobs:
             exit 1
           fi
 
+      # Feste CLI-Version: ab 3.x zielt "db push" standardmäßig auf die lokale DB (bricht mit "pass --remote" ab).
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 2.122.1
 
       - name: Projekt verknüpfen
-        run: supabase link --project-ref "$SUPABASE_PROJECT_ID" --password "$SUPABASE_DB_PASSWORD"
+        run: supabase link --project-ref "$SUPABASE_PROJECT_ID"
 
       - name: Ausstehende Migrationen anzeigen (Probelauf)
-        run: supabase db push --dry-run --password "$SUPABASE_DB_PASSWORD"
+        run: supabase db push --linked --dry-run --password "$SUPABASE_DB_PASSWORD"
 
       - name: Migrationen ausführen
-        run: supabase db push --password "$SUPABASE_DB_PASSWORD"
+        run: supabase db push --linked --password "$SUPABASE_DB_PASSWORD"
 
       - name: Stand der Migrationen
         if: always()
-        run: supabase migration list --password "$SUPABASE_DB_PASSWORD" || true
+        run: supabase migration list --linked --password "$SUPABASE_DB_PASSWORD" || true
