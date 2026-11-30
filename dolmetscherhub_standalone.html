@@ -1659,6 +1659,15 @@
   .l52-pd-list li:last-child { border-bottom: 0; }
   .l52-pd-list li > .min-w-0 { flex: 1 1 12rem; }
   .l52-pd-list .hint { display: block; overflow-wrap: anywhere; }
+  /* Teil 53: Finanzstatistik und Export für den Steuerberater */
+  .l53-bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 10px 12px; }
+  .l53-kpis { margin: 4px 0 6px; }
+  .l53-tbl { min-width: 720px; }
+  .l53-tbl th, .l53-tbl td { padding: 8px 10px; }
+  .l53-tbl tfoot th, .l53-tbl tfoot td { font-weight: 700; border-top: 2px solid var(--line); }
+  .l53-act { display: flex; flex-wrap: wrap; gap: 8px; }
+  .l53-notes { margin: 0; padding-left: 18px; color: var(--muted); font-size: .85rem; display: flex; flex-direction: column; gap: 4px; }
+  #prof-acc .l53 { margin-top: 16px; }
   /* Teil 48: Telegram Mini App, Pilot */
   .l48-tg-note { margin: 0; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--accent); background: var(--accent-soft); color: var(--fg); font-size: 0.95rem; line-height: 1.4; }
   .l48-pilot-note .tag, #l48-pilot-hint .tag { margin-right: 4px; }
@@ -4470,6 +4479,80 @@
     };
     Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = add[k]; });
   })();
+  /* Teil 53: Übersetzungen Finanzstatistik und Export für den Steuerberater (nur fehlende Schlüssel ergänzen) */
+  (() => {
+    const add = {
+      "Finanzstatistik für den Steuerberater": { uk: "Фінансова статистика для податкового консультанта", ru: "Финансовая статистика для налогового консультанта" },
+      "Finanzstatistik der Plattform": { uk: "Фінансова статистика платформи", ru: "Финансовая статистика платформы" },
+      "Steuerberater-Statistik": { uk: "Статистика для Steuerberater", ru: "Статистика для Steuerberater" },
+      "Umsatz brutto, Umsatzsteuer, einbehaltene Provision und Ihre Nettoeinnahmen nach Monaten oder Quartalen – zum Weitergeben an Ihren Steuerberater (USt-Voranmeldung, EÜR).": { uk: "Оборот брутто, ПДВ (USt), утримана комісія та ваш чистий дохід по місяцях або кварталах – для передачі податковому консультанту (USt-Voranmeldung, EÜR).", ru: "Оборот брутто, НДС (USt), удержанная комиссия и ваш чистый доход по месяцам или кварталам – для передачи налоговому консультанту (USt-Voranmeldung, EÜR)." },
+      "Vermittelter Umsatz, einbehaltene Provisionen, Auszahlungen und die Umsatzsteuer der RAZOM-Provisionsrechnungen nach Monaten, Quartalen oder Jahren. Export für die Buchhaltung als CSV oder PDF.": { uk: "Оборот через платформу, утримані комісії, виплати та ПДВ з рахунків-комісій RAZOM по місяцях, кварталах або роках. Експорт для бухгалтерії у CSV або PDF.", ru: "Оборот через платформу, удержанные комиссии, выплаты и НДС со счетов-комиссий RAZOM по месяцам, кварталам или годам. Экспорт для бухгалтерии в CSV или PDF." },
+      "Gliederung": { uk: "Групування", ru: "Группировка" },
+      "Monate": { uk: "Місяці", ru: "Месяцы" },
+      "Quartale": { uk: "Квартали", ru: "Кварталы" },
+      "Jahr": { uk: "Рік", ru: "Год" },
+      "Versteuerung": { uk: "Оподаткування", ru: "Налогообложение" },
+      "Soll (Rechnungsdatum)": { uk: "Soll (за датою рахунку)", ru: "Soll (по дате счёта)" },
+      "Ist (Zahlungseingang, § 20 UStG)": { uk: "Ist (за надходженням оплати, § 20 UStG)", ru: "Ist (по поступлению оплаты, § 20 UStG)" },
+      "Ansicht": { uk: "Перегляд", ru: "Просмотр" },
+      "Plattform (RAZOM)": { uk: "Платформа (RAZOM)", ru: "Платформа (RAZOM)" },
+      "Export CSV (Steuerberater)": { uk: "Експорт CSV (Steuerberater)", ru: "Экспорт CSV (Steuerberater)" },
+      "Export PDF": { uk: "Експорт PDF", ru: "Экспорт PDF" },
+      "Export wird erstellt …": { uk: "Створюється експорт …", ru: "Создаётся экспорт …" },
+      "Export erstellt: {0}": { uk: "Експорт створено: {0}", ru: "Экспорт создан: {0}" },
+      "Export fehlgeschlagen: {0}": { uk: "Помилка експорту: {0}", ru: "Ошибка экспорта: {0}" },
+      "Statistik konnte nicht geladen werden: {0}": { uk: "Не вдалося завантажити статистику: {0}", ru: "Не удалось загрузить статистику: {0}" },
+      "Wird aktualisiert …": { uk: "Оновлюється …", ru: "Обновляется …" },
+      "Umsatz brutto (Rechnungen)": { uk: "Оборот брутто (рахунки)", ru: "Оборот брутто (счета)" },
+      "Umsatz netto": { uk: "Оборот нетто", ru: "Оборот нетто" },
+      "Umsatzsteuer (USt)": { uk: "ПДВ (USt)", ru: "НДС (USt)" },
+      "Einbehaltene Provision RAZOM": { uk: "Утримана комісія RAZOM", ru: "Удержанная комиссия RAZOM" },
+      "Einbehaltene Provision": { uk: "Утримана комісія", ru: "Удержанная комиссия" },
+      "Nettoeinnahmen (Auszahlung)": { uk: "Чистий дохід (виплата)", ru: "Чистый доход (выплата)" },
+      "Vorsteuer aus Provisionsrechnungen": { uk: "Вхідний ПДВ з рахунків-комісій", ru: "Входящий НДС со счетов-комиссий" },
+      "USt-Zahllast (vorläufig)": { uk: "ПДВ до сплати (попередньо)", ru: "НДС к уплате (предварительно)" },
+      "USt minus Vorsteuer aus RAZOM-Rechnungen": { uk: "ПДВ мінус вхідний ПДВ з рахунків RAZOM", ru: "НДС минус входящий НДС со счетов RAZOM" },
+      "Vermittelter Umsatz (brutto)": { uk: "Оборот через платформу (брутто)", ru: "Оборот через платформу (брутто)" },
+      "Auszahlung an Dolmetscher": { uk: "Виплати перекладачам", ru: "Выплаты переводчикам" },
+      "Provisionsrechnungen netto": { uk: "Рахунки-комісії нетто", ru: "Счета-комиссии нетто" },
+      "Umsatzsteuer auf Provisionen": { uk: "ПДВ з комісій", ru: "НДС с комиссий" },
+      "Zahllast RAZOM (USt-Voranmeldung)": { uk: "До сплати RAZOM (USt-Voranmeldung)", ru: "К уплате RAZOM (USt-Voranmeldung)" },
+      "Provision ohne Rechnung": { uk: "Комісія без рахунку", ru: "Комиссия без счёта" },
+      "einbehalten, aber noch keine RZP-Rechnung": { uk: "утримано, але рахунку RZP ще немає", ru: "удержано, но счёта RZP ещё нет" },
+      "{0} bezahlte Aufträge": { uk: "{0} оплачених замовлень", ru: "{0} оплаченных заказов" },
+      "{0} Aufträge ohne Provision": { uk: "{0} замовлень без комісії", ru: "{0} заказов без комиссии" },
+      "{0} Rechnungen, {1} Stornos": { uk: "{0} рахунків, {1} сторно", ru: "{0} счетов, {1} сторно" },
+      "{0} RZP-Rechnungen, brutto {1}": { uk: "{0} рахунків RZP, брутто {1}", ru: "{0} счетов RZP, брутто {1}" },
+      "aus {0} Zahlungen über RAZOM ({1} brutto)": { uk: "з {0} оплат через RAZOM ({1} брутто)", ru: "из {0} оплат через RAZOM ({1} брутто)" },
+      "davon offen: {0}": { uk: "з них неоплачено: {0}", ru: "из них не оплачено: {0}" },
+      "noch nicht ausgezahlt: {0}": { uk: "ще не виплачено: {0}", ru: "ещё не выплачено: {0}" },
+      "19 %: {0} · 7 %: {1}": { uk: "19 %: {0} · 7 %: {1}", ru: "19 %: {0} · 7 %: {1}" },
+      "§ 19 UStG – keine USt": { uk: "§ 19 UStG – без ПДВ", ru: "§ 19 UStG – без НДС" },
+      "Kleinunternehmer (§ 19 UStG)": { uk: "Kleinunternehmer (§ 19 UStG)", ru: "Kleinunternehmer (§ 19 UStG)" },
+      "Nach Dolmetscher": { uk: "За перекладачами", ru: "По переводчикам" },
+      "Details": { uk: "Деталі", ru: "Подробнее" },
+      "Summe": { uk: "Разом", ru: "Итого" },
+      "RZP netto": { uk: "RZP нетто", ru: "RZP нетто" },
+      "RZP brutto": { uk: "RZP брутто", ru: "RZP брутто" },
+      "Netto 19 %": { uk: "Нетто 19 %", ru: "Нетто 19 %" },
+      "USt 19 %": { uk: "ПДВ 19 %", ru: "НДС 19 %" },
+      "Netto 7 %": { uk: "Нетто 7 %", ru: "Нетто 7 %" },
+      "USt 7 %": { uk: "ПДВ 7 %", ru: "НДС 7 %" },
+      "§ 19 / steuerfrei": { uk: "§ 19 / без податку", ru: "§ 19 / без налога" },
+      "Storno": { uk: "Сторно", ru: "Сторно" },
+      "Vorsteuer": { uk: "Вхідний ПДВ", ru: "Входящий НДС" },
+      "Zeitraum {0} bis {1} · Stand {2}": { uk: "Період {0} – {1} · станом на {2}", ru: "Период {0} – {1} · по состоянию на {2}" },
+      "Nur die ersten {0} von {1} Einträgen – vollständige Liste im CSV-Export.": { uk: "Лише перші {0} з {1} записів – повний список в експорті CSV.", ru: "Только первые {0} из {1} записей – полный список в экспорте CSV." },
+      "Kleinunternehmer nach § 19 UStG: Auf Ihren Rechnungen wird keine Umsatzsteuer ausgewiesen; Vorsteuer aus der RAZOM-Provision ist nicht abziehbar.": { uk: "Kleinunternehmer за § 19 UStG: у ваших рахунках ПДВ не вказується; вхідний ПДВ з комісії RAZOM не відшкодовується.", ru: "Kleinunternehmer по § 19 UStG: в ваших счетах НДС не указывается; входящий НДС с комиссии RAZOM не вычитается." },
+      "Achtung: Umsatzgrenze nach § 19 Abs. 1 UStG überschritten (Vorjahr {0}, laufendes Jahr {1}). Bitte mit dem Steuerberater klären.": { uk: "Увага: перевищено ліміт обороту за § 19 абз. 1 UStG (минулий рік {0}, поточний рік {1}). Уточніть у податкового консультанта.", ru: "Внимание: превышен лимит оборота по § 19 абз. 1 UStG (прошлый год {0}, текущий год {1}). Уточните у налогового консультанта." },
+      "Hinweis: Im laufenden Jahr über 25.000 € netto – im nächsten Jahr entfällt voraussichtlich die Kleinunternehmerregelung.": { uk: "Примітка: у поточному році понад 25 000 € нетто – наступного року режим Kleinunternehmer, імовірно, не застосовуватиметься.", ru: "Примечание: в текущем году более 25 000 € нетто – в следующем году режим Kleinunternehmer, вероятно, не будет применяться." },
+      "Ist-Versteuerung: Rechnungen zählen im Monat des Zahlungseingangs, offene Rechnungen sind nicht enthalten. Stornorechnungen zählen im Monat ihrer Ausstellung.": { uk: "Ist-оподаткування: рахунки враховуються в місяці надходження оплати, неоплачені не входять. Рахунки сторно – в місяці їх виставлення.", ru: "Ist-налогообложение: счета учитываются в месяце поступления оплаты, неоплаченные не входят. Счета сторно – в месяце их выставления." },
+      "Soll-Versteuerung: Rechnungen zählen im Monat des Rechnungsdatums. Stornorechnungen mindern den Monat ihrer Ausstellung (§ 17 UStG).": { uk: "Soll-оподаткування: рахунки враховуються в місяці дати рахунку. Рахунки сторно зменшують місяць їх виставлення (§ 17 UStG).", ru: "Soll-налогообложение: счета учитываются в месяце даты счёта. Счета сторно уменьшают месяц их выставления (§ 17 UStG)." },
+      "Berechnet aus den in diesem Browser gespeicherten Daten (ohne Server-Rechnungsablage). Für die Steuererklärung bitte die Rechnungsablage in Supabase verwenden.": { uk: "Розраховано з даних, збережених у цьому браузері (без серверного архіву рахунків). Для податкової декларації використовуйте архів рахунків у Supabase.", ru: "Рассчитано по данным, сохранённым в этом браузере (без серверного архива счетов). Для налоговой декларации используйте архив счетов в Supabase." },
+      "Keine Steuerberatung: Die Übersicht ersetzt nicht die Prüfung durch Ihren Steuerberater.": { uk: "Не є податковою консультацією: огляд не замінює перевірку податковим консультантом.", ru: "Не является налоговой консультацией: обзор не заменяет проверку налоговым консультантом." }
+    };
+    Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = add[k]; });
+  })();
   let currentLang = "de";
   try {
     const saved = localStorage.getItem("appLang");
@@ -5881,7 +5964,7 @@
       </section>
 
     </form></div>
-    <div id="prof-acc" hidden>${accountingHTML()}</div>`;
+    <div id="prof-acc" hidden>${accountingHTML()}${l53HTML("self")}</div>`;   /* Teil 53 */
   }
 
   function initProfil() {
@@ -11355,7 +11438,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     return "﻿" + L.join("\r\n") + "\r\n";
   }
   function plattformHTML() {
-    const tabs = [["fin", "Finanzen"], ["ver", "Verifizierung"], ["sos", "Support & Arbitrage"], ["live", "Produktion & Gateways (Live API)"], ["b2b", "B2B-Register"], ["sec", "Sicherheit & DSGVO"]];
+    const tabs = [["fin", "Finanzen"], ["ver", "Verifizierung"], ["sos", "Support & Arbitrage"], ["live", "Produktion & Gateways (Live API)"], ["b2b", "B2B-Register"], ["stb", "Steuerberater-Statistik"], ["sec", "Sicherheit & DSGVO"]];   // Teil 53
     return `<div class="flex flex-col gap-4">
       <div class="pf-tabs" role="tablist" aria-label="${esc(t("Plattform-Dashboard"))}">${tabs.map(([k, l]) => `<button type="button" role="tab" class="pf-tab" data-pftab="${k}" aria-selected="false"><span data-i18n="${esc(l)}">${esc(l)}</span> <span class="pf-count" id="pf-c-${k}" hidden></span></button>`).join("")}</div>
       <section class="card" id="pf-card"><div class="card-body" id="pf-body"></div></section>
@@ -11455,8 +11538,9 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     }
     function paint() {
       document.querySelectorAll("[data-pftab]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.pftab === pfTab)));
-      body.innerHTML = ({ fin: finHTML, ver: verHTML, sos: sosHTML, live: liveTabHTML, b2b: b2bHTML, sec: secAuditHTML })[pfTab]();
+      body.innerHTML = ({ fin: finHTML, ver: verHTML, sos: sosHTML, live: liveTabHTML, b2b: b2bHTML, stb: () => l53HTML("platform"), sec: secAuditHTML })[pfTab]();
       applyLang(body); counts();
+      if (pfTab === "stb") l53Mount();   // Teil 53
     }
     document.querySelectorAll("[data-pftab]").forEach(b => b.addEventListener("click", () => { pfTab = b.dataset.pftab; flashFn = null; pfClar = ""; paint(); }));
     body.addEventListener("change", e => {
@@ -14174,6 +14258,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       document.querySelectorAll("[data-ptab]").forEach(x => x.setAttribute("aria-selected", String(x === b)));
       el("prof-main").hidden = b.dataset.ptab !== "profile"; el("prof-acc").hidden = b.dataset.ptab !== "acc";
       if (b.dataset.ptab === "acc" && window.updateRpPreview) window.updateRpPreview();
+      if (b.dataset.ptab === "acc") l53Mount();   // Teil 53
     });
     const note = el("export-status"); let noteFn = null;
     const setNote = (fn, state) => { noteFn = fn; note.textContent = fn ? fn() : ""; note.dataset.state = state || ""; };
@@ -18932,6 +19017,311 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     if (v) { const d = (L52.cache.get(v.dataset.tid) || []).find(x => x.id === v.dataset.l52Pv); if (d) { e.preventDefault(); l47View(d, v); } return; }
     const dc = e.target.closest && e.target.closest("[data-l52-doc]");
     if (dc) { e.preventDefault(); openDoc(dc.dataset.l52Doc, dc, "sworn"); }
+  });
+
+  /* ===================== Teil 53: Finanzstatistik und Export für den Steuerberater =====================
+     Server: supabase/migrations/20261130150053_teil53_finanzstatistik.sql – RPC fin_stats (security definer, nur lesen):
+             Dolmetscher sehen nur die eigenen Zahlen, Admins die Plattform oder einen einzelnen Dolmetscher.
+     Quellen: Ausgangsrechnungen (Teil 44, unveränderbar; Stornorechnungen negativ im Monat ihrer Ausstellung, § 17 UStG),
+              Zahlungen über RAZOM (orders.gross_amount / platform_fee / net_payout, Teil 49/50),
+              Provisionsrechnungen von RAZOM (RZP-…, für den Dolmetscher Vorsteuer).
+     Soll-Versteuerung = Rechnungsdatum, Ist-Versteuerung (§ 20 UStG) = Zahlungseingang.
+     Ohne Migration bzw. im Demo-Modus rechnet die App mit den lokal vorhandenen Daten (Hinweis im Bericht). */
+  const L53 = { year: 0, group: "month", basis: "soll", view: "platform", data: null, key: "", at: 0, busy: false, err: "", noServer: false, msg: null, seq: 0 };
+  const L53_GROUPS = [["month", "Monate"], ["quarter", "Quartale"], ["year", "Jahr"]];
+  const L53_PAID_PS = ["escrow_held", "paid_out", "invoice_open", "invoice_paid"], L53_CANCEL = ["storniert", "abgesagt", "storno", "abgelehnt"];
+  const l53Admin = () => !!(Store.me && Store.me.role === "admin");
+  const l53Num = v => { const n = Number(v); return isFinite(n) ? n : 0; };
+  const l53Eur = v => eurFmt(round2(l53Num(v)));
+  const l53Csv = v => numCsv(l53Num(v));
+  const l53De = iso => /^\d{4}-\d{2}-\d{2}/.test(String(iso || "")) ? deDate(String(iso).slice(0, 10)) : "";
+  function l53Range() {
+    const y = L53.year || Number(berlinToday().slice(0, 4)), today = berlinToday(), end = `${y}-12-31`;
+    return { from: `${y}-01-01`, to: end < today ? end : (`${y}-01-01` > today ? end : today), year: y };
+  }
+  function l53PeriodOf(iso, g) {
+    const y = iso.slice(0, 4), m = Number(iso.slice(5, 7));
+    return g === "year" ? y : g === "quarter" ? `${y}-Q${Math.ceil(m / 3)}` : iso.slice(0, 7);
+  }
+  function l53PeriodLabel(p) {
+    if (/^\d{4}$/.test(p)) return p;
+    const q = /^(\d{4})-Q(\d)$/.exec(p); if (q) return `Q${q[2]} ${q[1]}`;
+    try { return new Date(p + "-01T12:00:00").toLocaleDateString(LOCALES[currentLang] || "de-DE", { month: "long", year: "numeric" }); } catch (e) { return p; }
+  }
+  const l53PeriodDe = p => { const q = /^(\d{4})-Q(\d)$/.exec(p); if (q) return `Q${q[2]}/${q[1]}`; const m = /^(\d{4})-(\d{2})$/.exec(p); return m ? `${m[2]}/${m[1]}` : p; };
+  function l53Periods(from, to, g) {
+    const out = [], seen = new Set(), d = new Date(from.slice(0, 7) + "-01T12:00:00");
+    while (isoOf(d) <= to) { const iso = isoOf(d), p = l53PeriodOf(iso, g); if (!seen.has(p)) { seen.add(p); out.push({ p, from: iso < from ? from : iso }); } d.setMonth(d.getMonth() + 1); }
+    return out;
+  }
+  /* ---------- lokale Berechnung (Demo-Modus oder ohne Migration Teil 53) – gleiche Struktur wie fin_stats ---------- */
+  function l53OrderPaid(o) { return !L53_CANCEL.includes(o.status) && (L53_PAID_PS.includes(o.paymentStatus) || o.status === "bezahlt"); }
+  function l53OrderRow(o) {
+    const d = String(o.paidAt || o.completedAt || o.datum || o.created || "").slice(0, 10);
+    const gross = round2(l53Num(o.grossAmount) || l53Num(o.price)), fee = round2(l53Num(o.platformFee) || l53Num(o.platformFeeAmount));
+    const net = round2(l53Num(o.netPayout) || l53Num(o.translatorPayoutAmount) || gross - fee);
+    return { id: o.id, date: d, translator: o.dolmetscher || "", translator_id: o.translatorId || "", client: o.kunde || "", case_number: o.aktenzeichen || "", gross, fee, net,
+      fee_percent: l53Num(o.feePercent) || null, payment_status: o.paymentStatus || "", payout_status: o.payoutStatus || "", fee_invoice: o.feeInvoiceNr || "", invoice: o.invoiceNr || "" };
+  }
+  function l53Local(from, to, scope, tid, detail) {
+    const g = L53.group, ist = L53.basis === "ist", me = myUid(), self = scope !== "platform", who = tid || me;
+    const ords = loadOrders().filter(o => l53OrderPaid(o) && (!self || o.translatorId === who)).map(l53OrderRow).filter(r => /^\d{4}-\d{2}-\d{2}$/.test(r.date) && r.date >= from && r.date <= to);
+    const prof = self && who === me ? loadProfile() : {}, kl = !!prof.kleinu;
+    const invs = !self || who !== me ? [] : loadHistory().filter(h => h.nr && ["offen", "bezahlt", "storno"].includes(h.status)).map(h => {
+      const sn = h.snap || {}, storno = h.status === "storno", gross = round2(sn.total !== undefined ? l53Num(sn.total) : rpGross(h));
+      const vat = round2(sn.vat !== undefined ? l53Num(sn.vat) : (kl ? 0 : gross - gross / (1 + VAT_RATE))), issue = String(h.rdatum || h.datum || "").slice(0, 10);
+      const paidOn = h.status === "bezahlt" ? String(h.paidOn || h.paid_on || h.rdatum || h.datum || "").slice(0, 10) : "";
+      return { number: h.nr, kind: storno ? "credit_note" : "invoice", type_code: storno ? "381" : "380", issue_date: issue, service_date: String(h.datum || "").slice(0, 10), paid_on: paidOn || null,
+        buyer: h.kunde || "", buyer_vat_id: "", vat_category: kl ? "E" : "S", vat_rate: kl ? 0 : VAT_RATE * 100, net: round2(gross - vat), vat, gross,
+        fee: round2(storno ? 0 : l53Num(h.fee)), payout: round2(storno ? gross : gross - l53Num(h.fee)), payment_status: storno ? "n/a" : h.status, storno_of: h.stornoOf || null, order_id: h.orderId || null, _x: !!h.storniert,
+        _d: ist && !storno ? paidOn : issue };
+    }).filter(r => /^\d{4}-\d{2}-\d{2}$/.test(r._d) && r._d >= from && r._d <= to);
+    const per = l53Periods(from, to, g).map(x => ({ ...x,
+      inv: { n: 0, n_storno: 0, net: 0, vat: 0, gross: 0, net19: 0, vat19: 0, net7: 0, vat7: 0, net_s_other: 0, vat_s_other: 0, net_e: 0, net_other: 0, storno: 0, open: 0, fee: 0, payout: 0 },
+      ord: { n: 0, n_free: 0, gross: 0, fee: 0, net: 0, n_paid_out: 0, net_open: 0 }, fee: { n: 0, net: 0, vat: 0, gross: 0 } }));
+    const at = d => per.find(x => x.p === l53PeriodOf(d, g));
+    invs.forEach(r => { const x = at(r._d); if (!x) return; const v = x.inv, cn = r.kind === "credit_note";
+      v[cn ? "n_storno" : "n"]++; v.net += r.net; v.vat += r.vat; v.gross += r.gross; v.fee += r.fee; v.payout += r.payout;
+      if (r.vat_category === "E") v.net_e += r.net; else if (r.vat_rate === 19) { v.net19 += r.net; v.vat19 += r.vat; } else if (r.vat_rate === 7) { v.net7 += r.net; v.vat7 += r.vat; } else { v.net_s_other += r.net; v.vat_s_other += r.vat; }
+      if (cn) v.storno += r.gross; else if (r.payment_status === "offen" && !r._x) v.open += r.gross; });
+    ords.forEach(r => { const x = at(r.date); if (!x) return; const v = x.ord; v.n++; if (!r.fee) v.n_free++; v.gross += r.gross; v.fee += r.fee; v.net += r.net;
+      if (["released", "simulated"].includes(r.payout_status) || r.payment_status === "paid_out") v.n_paid_out++; else if (["pending", "failed", "manual", "held"].includes(r.payout_status) || r.payment_status === "escrow_held") v.net_open += r.net; });
+    const tot = { inv: {}, ord: {}, fee: {} };
+    per.forEach(x => ["inv", "ord", "fee"].forEach(s => Object.keys(x[s]).forEach(k => { x[s][k] = round2(x[s][k]); tot[s][k] = round2((tot[s][k] || 0) + x[s][k]); })));
+    if (!per.length) ["inv", "ord", "fee"].forEach(s => { tot[s] = {}; });
+    let byTr = [];
+    if (!self) { const m = new Map(); ords.forEach(r => { const k = r.translator_id || r.translator; const e = m.get(k) || { id: r.translator_id, name: r.translator || "–", plan: "", n: 0, gross: 0, fee: 0, net: 0 }; e.n++; e.gross = round2(e.gross + r.gross); e.fee = round2(e.fee + r.fee); e.net = round2(e.net + r.net); m.set(k, e); }); byTr = [...m.values()].sort((a, b) => b.gross - a.gross); }
+    const yr = Number(to.slice(0, 4)), hist = self && who === me ? loadHistory().filter(h => h.nr && ["offen", "bezahlt", "storno"].includes(h.status)) : [];
+    const ySum = y => round2(hist.filter(h => String(h.rdatum || h.datum || "").slice(0, 4) === String(y)).reduce((a, h) => a + (h.snap && h.snap.net !== undefined ? l53Num(h.snap.net) : rpGross(h)), 0));
+    const pr = self ? (listProfiles().find(p => p.id === who) || (who === me ? Store.me : null) || {}) : null;
+    return { version: 53, src: "local", scope: self ? "translator" : "platform", from, to, group: g, basis: ist ? "ist" : "soll",
+      translator: self ? { id: who, name: (pr && (pr.company_name || pr.full_name)) || prof.name || "", kleinunternehmer: kl || !!(pr && pr.is_kleinunternehmer), plan: (pr && pr.subscription_plan) || "start" } : null,
+      kleinunternehmer_check: self ? { prev: ySum(yr - 1), cur: ySum(yr) } : null, periods: per, totals: tot, by_translator: byTr,
+      detail: detail ? { invoices: invs.map(r => { const c = { ...r }; delete c._d; delete c._x; return c; }), orders: ords.map(r => { const c = { ...r }; delete c.translator_id; if (self) delete c.translator; else delete c.client; return c; }), fee_invoices: [] } : null,
+      generated_at: new Date().toISOString() };
+  }
+  /* ---------- Laden (Server zuerst) ---------- */
+  function l53Args(scope) {
+    const tr = scope === "platform" && L53.view !== "platform" ? L53.view : null;
+    return { tr, sc: scope === "platform" && !tr ? "platform" : "self" };
+  }
+  async function l53Fetch(scope, detail) {
+    const { from, to } = l53Range(), { tr, sc } = l53Args(scope);
+    if (Store.mode === "remote" && Store.sb && !L53.noServer) {
+      let r;
+      try { r = await withTimeout(Promise.resolve(Store.sb.rpc("fin_stats", { p_from: from, p_to: to, p_group: L53.group, p_scope: sc, p_translator: tr, p_basis: L53.basis, p_detail: !!detail })), 20000); }
+      catch (e) { throw new Error(t("Statistik konnte nicht geladen werden: {0}", (e && e.message) || "")); }
+      if (r && !r.error && r.data) return { ...r.data, src: "server" };
+      const m = (r && r.error && r.error.message) || "";
+      if (/fin_stats|PGRST202|schema cache|does not exist|Could not find/i.test(m)) L53.noServer = true;
+      else throw new Error(t("Statistik konnte nicht geladen werden: {0}", m));
+    }
+    return l53Local(from, to, sc, tr, detail);
+  }
+  function l53Key(scope) { const { tr, sc } = l53Args(scope); return [scope, sc, tr || "", L53.year, L53.group, L53.basis].join("|"); }
+  async function l53Load(scope, force) {
+    const key = l53Key(scope);
+    if (!force && L53.data && L53.key === key && Date.now() - L53.at < 60000) return;
+    const seq = ++L53.seq; L53.busy = true; L53.err = ""; l53Paint();
+    try { const d = await l53Fetch(scope, false); if (seq !== L53.seq) return; L53.data = d; L53.key = key; L53.at = Date.now(); }
+    catch (e) { if (seq !== L53.seq) return; L53.err = (e && e.message) || String(e); L53.data = null; }
+    finally { if (seq === L53.seq) { L53.busy = false; l53Paint(); } }
+  }
+  /* ---------- Darstellung ---------- */
+  function l53HTML(scope) {
+    if (scope === "platform" ? !l53Admin() : !(Store.me && ["translator", "admin"].includes(Store.me.role))) return "";
+    return `<section class="${scope === "platform" ? "" : "card "}l53" id="l53" data-l53="${scope}" aria-labelledby="l53-h"><div class="${scope === "platform" ? "" : "card-body "}flex flex-col gap-3">
+      <h2 id="l53-h" class="city-h">${esc(t(scope === "platform" ? "Finanzstatistik der Plattform" : "Finanzstatistik für den Steuerberater"))}</h2>
+      <p class="hint">${esc(t(scope === "platform" ? "Vermittelter Umsatz, einbehaltene Provisionen, Auszahlungen und die Umsatzsteuer der RAZOM-Provisionsrechnungen nach Monaten, Quartalen oder Jahren. Export für die Buchhaltung als CSV oder PDF." : "Umsatz brutto, Umsatzsteuer, einbehaltene Provision und Ihre Nettoeinnahmen nach Monaten oder Quartalen – zum Weitergeben an Ihren Steuerberater (USt-Voranmeldung, EÜR)."))}</p>
+      <div id="l53-ctl"></div><div id="l53-body" aria-live="polite"></div>
+      <div class="l53-act"><button type="button" class="btn-primary" data-l53-exp="csv">${esc(t("Export CSV (Steuerberater)"))}</button><button type="button" class="mark-btn" data-l53-exp="pdf">${esc(t("Export PDF"))}</button></div>
+      <p class="status" id="l53-st" role="status" aria-live="polite"></p>
+    </div></section>`;
+  }
+  function l53CtlHTML(scope) {
+    const y0 = Number(berlinToday().slice(0, 4)), years = [0, 1, 2, 3, 4, 5].map(i => y0 - i);
+    const opt = (v, l, cur) => `<option value="${esc(v)}"${String(v) === String(cur) ? " selected" : ""}>${esc(l)}</option>`;
+    const trs = scope === "platform" ? listProfiles().filter(p => p.role === "translator").sort((a, b) => String(a.full_name || "").localeCompare(String(b.full_name || ""), "de")) : [];
+    if (scope === "platform" && L53.view !== "platform" && !trs.some(p => p.id === L53.view)) L53.view = "platform";
+    return `<div class="l53-bar">
+      <div class="field"><label class="label" for="l53-year">${esc(t("Jahr"))}</label><div class="select-wrap"><select id="l53-year" class="select" data-l53-set="year">${years.map(y => opt(y, String(y), L53.year)).join("")}</select></div></div>
+      <div class="field"><label class="label" for="l53-group">${esc(t("Gliederung"))}</label><div class="select-wrap"><select id="l53-group" class="select" data-l53-set="group">${L53_GROUPS.map(([v, l]) => opt(v, t(l), L53.group)).join("")}</select></div></div>
+      <div class="field"><label class="label" for="l53-basis">${esc(t("Versteuerung"))}</label><div class="select-wrap"><select id="l53-basis" class="select" data-l53-set="basis">${opt("soll", t("Soll (Rechnungsdatum)"), L53.basis)}${opt("ist", t("Ist (Zahlungseingang, § 20 UStG)"), L53.basis)}</select></div></div>
+      ${scope === "platform" ? `<div class="field"><label class="label" for="l53-view">${esc(t("Ansicht"))}</label><div class="select-wrap"><select id="l53-view" class="select" data-l53-set="view">${opt("platform", t("Plattform (RAZOM)"), L53.view)}${trs.map(p => opt(p.id, p.full_name || p.email || p.id, L53.view)).join("")}</select></div></div>` : ""}
+    </div>`;
+  }
+  const l53Kpi = (label, val, sub) => `<div class="pf-kpi"><span class="pf-kpi-l">${esc(label)}</span><b class="pf-kpi-v">${esc(val)}</b>${sub ? `<span class="pf-kpi-s">${esc(sub)}</span>` : ""}</div>`;
+  function l53Notes(d) {
+    const out = [], tr = d.translator || {}, kc = d.kleinunternehmer_check;
+    if (d.scope === "translator" && tr.kleinunternehmer) {
+      out.push(t("Kleinunternehmer nach § 19 UStG: Auf Ihren Rechnungen wird keine Umsatzsteuer ausgewiesen; Vorsteuer aus der RAZOM-Provision ist nicht abziehbar."));
+      if (kc && (l53Num(kc.prev) > 25000 || l53Num(kc.cur) > 100000)) out.push(t("Achtung: Umsatzgrenze nach § 19 Abs. 1 UStG überschritten (Vorjahr {0}, laufendes Jahr {1}). Bitte mit dem Steuerberater klären.", l53Eur(kc.prev), l53Eur(kc.cur)));
+      else if (kc && l53Num(kc.cur) > 25000) out.push(t("Hinweis: Im laufenden Jahr über 25.000 € netto – im nächsten Jahr entfällt voraussichtlich die Kleinunternehmerregelung."));
+    }
+    if (d.basis === "ist") out.push(t("Ist-Versteuerung: Rechnungen zählen im Monat des Zahlungseingangs, offene Rechnungen sind nicht enthalten. Stornorechnungen zählen im Monat ihrer Ausstellung."));
+    else out.push(t("Soll-Versteuerung: Rechnungen zählen im Monat des Rechnungsdatums. Stornorechnungen mindern den Monat ihrer Ausstellung (§ 17 UStG)."));
+    if (d.src === "local") out.push(t("Berechnet aus den in diesem Browser gespeicherten Daten (ohne Server-Rechnungsablage). Für die Steuererklärung bitte die Rechnungsablage in Supabase verwenden."));
+    out.push(t("Keine Steuerberatung: Die Übersicht ersetzt nicht die Prüfung durch Ihren Steuerberater."));
+    return out;
+  }
+  function l53BodyHTML(scope) {
+    if (L53.busy && !L53.data) return `<p class="hint" role="status">${esc(t("Wird geladen …"))}</p>`;
+    if (L53.err) return `<p class="status" data-state="err" role="alert">${esc(L53.err)}</p><p><button type="button" class="mark-btn" data-l53-reload>${esc(t("Erneut versuchen"))}</button></p>`;
+    const d = L53.data; if (!d) return "";
+    const T = d.totals || {}, I = T.inv || {}, O = T.ord || {}, F = T.fee || {}, plat = d.scope === "platform", kl = !!(d.translator && d.translator.kleinunternehmer);
+    const per = (d.periods || []).filter(x => L53.group === "year" || x.inv.n || x.inv.n_storno || x.ord.n || x.fee.n || (x.p <= l53PeriodOf(d.to, L53.group)));
+    const kpis = plat ? [
+      l53Kpi(t("Vermittelter Umsatz (brutto)"), l53Eur(O.gross), t("{0} bezahlte Aufträge", l53Num(O.n))),
+      l53Kpi(t("Einbehaltene Provision"), l53Eur(O.fee), t("{0} Aufträge ohne Provision", l53Num(O.n_free))),
+      l53Kpi(t("Auszahlung an Dolmetscher"), l53Eur(O.net), l53Num(O.net_open) ? t("noch nicht ausgezahlt: {0}", l53Eur(O.net_open)) : ""),
+      l53Kpi(t("Provisionsrechnungen netto"), l53Eur(I.net), t("{0} Rechnungen, {1} Stornos", l53Num(I.n), l53Num(I.n_storno))),
+      l53Kpi(t("Umsatzsteuer auf Provisionen"), l53Eur(I.vat), t("Zahllast RAZOM (USt-Voranmeldung)")),
+      l53Kpi(t("Provision ohne Rechnung"), l53Eur(Math.max(0, round2(l53Num(O.fee) - l53Num(I.gross)))), t("einbehalten, aber noch keine RZP-Rechnung"))
+    ] : [
+      l53Kpi(t("Umsatz brutto (Rechnungen)"), l53Eur(I.gross), t("{0} Rechnungen, {1} Stornos", l53Num(I.n), l53Num(I.n_storno))),
+      l53Kpi(t("Umsatz netto"), l53Eur(I.net), l53Num(I.open) ? t("davon offen: {0}", l53Eur(I.open)) : ""),
+      l53Kpi(t("Umsatzsteuer (USt)"), kl ? "0,00 €" : l53Eur(I.vat), kl ? t("§ 19 UStG – keine USt") : t("19 %: {0} · 7 %: {1}", l53Eur(I.vat19), l53Eur(I.vat7))),
+      l53Kpi(t("Einbehaltene Provision RAZOM"), l53Eur(O.fee), t("aus {0} Zahlungen über RAZOM ({1} brutto)", l53Num(O.n), l53Eur(O.gross))),
+      l53Kpi(t("Nettoeinnahmen (Auszahlung)"), l53Eur(O.net), l53Num(O.net_open) ? t("noch nicht ausgezahlt: {0}", l53Eur(O.net_open)) : ""),
+      l53Kpi(t("Vorsteuer aus Provisionsrechnungen"), kl ? "–" : l53Eur(F.vat), t("{0} RZP-Rechnungen, brutto {1}", l53Num(F.n), l53Eur(F.gross))),
+      ...(kl ? [] : [l53Kpi(t("USt-Zahllast (vorläufig)"), l53Eur(round2(l53Num(I.vat) - l53Num(F.vat))), t("USt minus Vorsteuer aus RAZOM-Rechnungen"))])
+    ];
+    const th = (l, r) => `<th${r ? ' class="r"' : ""}>${esc(t(l))}</th>`, td = v => `<td class="r">${esc(l53Eur(v))}</td>`;
+    const cols = plat
+      ? [["Aufträge", x => `<td class="r">${l53Num(x.ord.n)}</td>`], ["Brutto", x => td(x.ord.gross)], ["Provision", x => td(x.ord.fee)], ["Auszahlung", x => td(x.ord.net)], ["RZP netto", x => td(x.inv.net)], ["USt", x => td(x.inv.vat)], ["RZP brutto", x => td(x.inv.gross)]]
+      : [["Netto 19 %", x => td(x.inv.net19)], ["USt 19 %", x => td(x.inv.vat19)], ["Netto 7 %", x => td(x.inv.net7)], ["USt 7 %", x => td(x.inv.vat7)], ["§ 19 / steuerfrei", x => td(l53Num(x.inv.net_e) + l53Num(x.inv.net_other) + l53Num(x.inv.net_s_other))],
+         ["Brutto", x => td(x.inv.gross)], ["Storno", x => td(x.inv.storno)], ["Provision", x => td(x.ord.fee)], ["Auszahlung", x => td(x.ord.net)], ["Vorsteuer", x => td(x.fee.vat)]];
+    const sum = { inv: I, ord: O, fee: F };
+    const table = `<div class="tbl-wrap"><table class="tbl l53-tbl"><thead><tr>${th("Zeitraum")}${cols.map(c => th(c[0], 1)).join("")}</tr></thead>
+      <tbody>${per.map(x => `<tr><td>${esc(l53PeriodLabel(x.p))}</td>${cols.map(c => c[1](x)).join("")}</tr>`).join("")}</tbody>
+      <tfoot><tr><th>${esc(t("Summe"))}</th>${cols.map(c => c[1]({ inv: sum.inv, ord: sum.ord, fee: sum.fee }).replace("<td", "<td data-sum")).join("")}</tr></tfoot></table></div>`;
+    const by = plat && (d.by_translator || []).length ? `<h3 class="sub-h">${esc(t("Nach Dolmetscher"))}</h3><div class="tbl-wrap"><table class="tbl l53-tbl"><thead><tr>${th("Dolmetscher")}${th("Aufträge", 1)}${th("Brutto", 1)}${th("Provision", 1)}${th("Auszahlung", 1)}<th></th></tr></thead><tbody>${d.by_translator.slice(0, 50).map(r => `<tr><td>${esc(r.name || "–")}${r.plan ? ` <span class="tag">${esc(PLAN_NAME[r.plan] || r.plan)}</span>` : ""}</td><td class="r">${l53Num(r.n)}</td>${td(r.gross)}${td(r.fee)}${td(r.net)}<td class="r">${r.id ? `<button type="button" class="mark-btn" data-l53-tr="${esc(r.id)}">${esc(t("Details"))}</button>` : ""}</td></tr>`).join("")}</tbody></table></div>` : "";
+    const who = d.translator && d.scope === "translator" && scope === "platform" ? `<p class="hint"><b>${esc(d.translator.name || "–")}</b>${d.translator.kleinunternehmer ? " · " + esc(t("Kleinunternehmer (§ 19 UStG)")) : ""}</p>` : "";
+    return `${who}<div class="pf-kpis l53-kpis">${kpis.join("")}</div>${table}${by}
+      <ul class="l53-notes">${l53Notes(d).map(n => `<li>${esc(n)}</li>`).join("")}</ul>
+      <p class="hint">${esc(t("Zeitraum {0} bis {1} · Stand {2}", l53De(d.from), l53De(d.to), new Date(d.generated_at || Date.now()).toLocaleString(LOCALES[currentLang] || "de-DE")))}${L53.busy ? " · " + esc(t("Wird aktualisiert …")) : ""}</p>`;
+  }
+  function l53Paint() {
+    const root = document.getElementById("l53"); if (!root) return;
+    const scope = root.dataset.l53, ctl = root.querySelector("#l53-ctl"), body = root.querySelector("#l53-body");
+    const ae = document.activeElement, fid = ae && ae.id && root.contains(ae) ? ae.id : "";
+    ctl.innerHTML = l53CtlHTML(scope); body.innerHTML = l53BodyHTML(scope);
+    root.querySelectorAll("[data-l53-exp]").forEach(b => { b.disabled = L53.busy || !L53.data; });
+    const st = root.querySelector("#l53-st"), m = L53.msg; if (st) { st.textContent = m ? m.text : ""; st.dataset.state = m ? m.k : ""; }
+    if (fid) { const f = document.getElementById(fid); if (f) f.focus(); }
+  }
+  function l53Mount() {
+    const root = document.getElementById("l53"); if (!root) return;
+    if (!L53.year) L53.year = Number(berlinToday().slice(0, 4));
+    L53.msg = null; l53Paint(); l53Load(root.dataset.l53, false);
+  }
+  /* ---------- Export ---------- */
+  const L53_KIND = { invoice: "Rechnung", receipt: "Quittung", credit_note: "Stornorechnung" };
+  const L53_CAT = { S: "steuerpflichtig", E: "§ 19 UStG (Kleinunternehmer)", Z: "Nullsatz", AE: "Reverse Charge (§ 13b UStG)", O: "nicht steuerbar" };
+  function l53Meta(d) {
+    const tr = d.translator || {};
+    return [["Bericht", d.scope === "platform" ? "RAZOM Finanzstatistik Plattform" : "RAZOM Finanzstatistik Dolmetscher"],
+      ["Zeitraum", `${l53De(d.from)} bis ${l53De(d.to)}`], ["Gliederung", ({ month: "Monate", quarter: "Quartale", year: "Jahr" })[d.group] || d.group],
+      ["Versteuerung", d.basis === "ist" ? "Ist (Zahlungseingang, § 20 UStG)" : "Soll (Rechnungsdatum)"],
+      ...(d.scope === "translator" ? [["Dolmetscher", tr.name || ""], ["Kleinunternehmer § 19 UStG", tr.kleinunternehmer ? "ja" : "nein"], ["Tarif", PLAN_NAME[tr.plan] || tr.plan || ""]] : [["Plattform", (PS && PS.legal_name) || "RAZOM"]]),
+      ["Datenquelle", d.src === "local" ? "lokal im Browser (ohne Server-Rechnungsablage)" : "Supabase (Rechnungsablage GoBD, Aufträge)"],
+      ["Erstellt am", new Date(d.generated_at || Date.now()).toLocaleString("de-DE")]];
+  }
+  function l53SumCols(d) {
+    return d.scope === "platform"
+      ? [["Aufträge", x => x.ord.n, 1], ["Vermittelter Umsatz brutto EUR", x => x.ord.gross], ["Einbehaltene Provision EUR", x => x.ord.fee], ["Auszahlung an Dolmetscher EUR", x => x.ord.net], ["Noch nicht ausgezahlt EUR", x => x.ord.net_open],
+         ["Provisionsrechnungen Anzahl", x => x.inv.n, 1], ["Stornos Anzahl", x => x.inv.n_storno, 1], ["Provisionsrechnungen netto EUR", x => x.inv.net], ["USt auf Provisionen EUR", x => x.inv.vat], ["Provisionsrechnungen brutto EUR", x => x.inv.gross]]
+      : [["Rechnungen", x => x.inv.n, 1], ["Stornos", x => x.inv.n_storno, 1], ["Netto 19 % EUR", x => x.inv.net19], ["USt 19 % EUR", x => x.inv.vat19], ["Netto 7 % EUR", x => x.inv.net7], ["USt 7 % EUR", x => x.inv.vat7],
+         ["Steuerfrei § 19 UStG EUR", x => x.inv.net_e], ["Sonstige (Nullsatz, § 13b, nicht steuerbar) netto EUR", x => l53Num(x.inv.net_other) + l53Num(x.inv.net_s_other)], ["USt sonstige Sätze EUR", x => x.inv.vat_s_other],
+         ["Umsatz netto EUR", x => x.inv.net], ["Umsatzsteuer EUR", x => x.inv.vat], ["Umsatz brutto EUR", x => x.inv.gross], ["darin Storno brutto EUR", x => x.inv.storno], ["Offene Rechnungen EUR", x => x.inv.open],
+         ["Zahlungen über RAZOM brutto EUR", x => x.ord.gross], ["Einbehaltene Provision RAZOM EUR", x => x.ord.fee], ["Nettoauszahlung EUR", x => x.ord.net], ["Noch nicht ausgezahlt EUR", x => x.ord.net_open],
+         ["Provisionsrechnungen RAZOM netto EUR", x => x.fee.net], ["Vorsteuer aus Provisionsrechnungen EUR", x => x.fee.vat], ["Provisionsrechnungen RAZOM brutto EUR", x => x.fee.gross]];
+  }
+  function l53CSV(d) {
+    const cell = v => /^-?\d+(,\d+)?$/.test(String(v)) ? String(v) : csvCell(v);   // Beträge (auch negative Stornos) ohne Formelschutz-Apostroph
+    const L = [], row = a => L.push(a.map(cell).join(";")), det = d.detail || {}, plat = d.scope === "platform";
+    l53Meta(d).forEach(r => row(r)); L.push("");
+    const cols = l53SumCols(d), per = d.periods || [], tot = d.totals || {};
+    row(["Übersicht", ...cols.map(c => c[0])]);
+    per.forEach(x => row([l53PeriodDe(x.p), ...cols.map(c => c[2] ? String(l53Num(c[1](x))) : l53Csv(c[1](x)))]));
+    row(["Summe", ...cols.map(c => c[2] ? String(l53Num(c[1]({ inv: tot.inv || {}, ord: tot.ord || {}, fee: tot.fee || {} }))) : l53Csv(c[1]({ inv: tot.inv || {}, ord: tot.ord || {}, fee: tot.fee || {} })))]);
+    L.push("");
+    row([plat ? "Provisionsrechnungen RAZOM (Ausgangsrechnungen)" : "Ausgangsrechnungen"]);
+    row(["Rechnungsnummer", "Art", "Rechnungsdatum", "Leistungsdatum", "Bezahlt am", plat ? "Leistungsempfänger (Dolmetscher)" : "Kunde", "USt-IdNr. Kunde", "Steuerkategorie", "USt-Satz %", "Netto EUR", "USt EUR", "Brutto EUR", "Storno zu", "Zahlungsstatus", "Auftrag", ...(plat ? [] : ["Provision RAZOM EUR", "Auszahlung EUR"])]);
+    (det.invoices || []).forEach(r => row([r.number, L53_KIND[r.kind] || r.kind, l53De(r.issue_date), l53De(r.service_date), l53De(r.paid_on), r.buyer || "", r.buyer_vat_id || "", L53_CAT[r.vat_category] || r.vat_category || "", l53Csv(r.vat_rate),
+      l53Csv(r.net), l53Csv(r.vat), l53Csv(r.gross), r.storno_of || "", r.payment_status || "", r.order_id || "", ...(plat ? [] : [l53Csv(r.fee), l53Csv(r.payout)])]));
+    L.push("");
+    row(["Zahlungen über RAZOM (Stripe Connect)"]);
+    row(["Datum", "Auftrag", plat ? "Dolmetscher" : "Auftraggeber", "Aktenzeichen", "Brutto EUR", "Provision %", "Provision EUR", "Auszahlung EUR", "Zahlungsstatus", "Auszahlungsstatus", "Rechnung Dolmetscher", "Provisionsrechnung"]);
+    (det.orders || []).forEach(r => row([l53De(r.date), r.id, (plat ? r.translator : r.client) || "", r.case_number || "", l53Csv(r.gross), r.fee_percent === null || r.fee_percent === undefined ? "" : l53Csv(r.fee_percent), l53Csv(r.fee), l53Csv(r.net), r.payment_status || "", r.payout_status || "", r.invoice || "", r.fee_invoice || ""]));
+    if (!plat) {
+      L.push(""); row(["Provisionsrechnungen von RAZOM (Eingangsrechnungen, Betriebsausgabe / Vorsteuer)"]);
+      row(["Rechnungsnummer", "Art", "Rechnungsdatum", "Steuerkategorie", "USt-Satz %", "Netto EUR", "USt (Vorsteuer) EUR", "Brutto EUR", "Storno zu", "Auftrag"]);
+      (det.fee_invoices || []).forEach(r => row([r.number, L53_KIND[r.kind] || r.kind, l53De(r.issue_date), L53_CAT[r.vat_category] || r.vat_category || "", l53Csv(r.vat_rate), l53Csv(r.net), l53Csv(r.vat), l53Csv(r.gross), r.storno_of || "", r.order_id || ""]));
+    }
+    L.push(""); l53Notes({ ...d, src: d.src }).forEach(n => row(["Hinweis", n]));
+    return "﻿" + L.join("\r\n") + "\r\n";
+  }
+  function l53PdfHTML(d) {
+    const det = d.detail || {}, plat = d.scope === "platform", tot = d.totals || {}, per = d.periods || [];
+    const c = "padding:3px 4px;border-bottom:1px solid #d5dde3;font-size:8.5px;vertical-align:top;", r = c + "text-align:right;white-space:nowrap;";
+    const m = v => esc(numCsv(l53Num(v)));
+    const head = a => `<tr style="background:#eef3f6">${a.map((x, i) => `<th style="${i ? r : c}font-weight:700">${esc(x)}</th>`).join("")}</tr>`;
+    const tbl = (h, rows) => `<table style="width:100%;border-collapse:collapse;margin:0 0 12px">${head(h)}${rows.join("")}</table>`;
+    const sCols = plat
+      ? [["Aufträge", x => x.ord.n, 1], ["Brutto", x => x.ord.gross], ["Provision", x => x.ord.fee], ["Auszahlung", x => x.ord.net], ["RZP netto", x => x.inv.net], ["USt", x => x.inv.vat], ["RZP brutto", x => x.inv.gross]]
+      : [["Netto 19 %", x => x.inv.net19], ["USt 19 %", x => x.inv.vat19], ["Netto 7 %", x => x.inv.net7], ["USt 7 %", x => x.inv.vat7], ["§ 19 / frei", x => l53Num(x.inv.net_e) + l53Num(x.inv.net_other) + l53Num(x.inv.net_s_other)], ["Brutto", x => x.inv.gross], ["Storno", x => x.inv.storno], ["Provision", x => x.ord.fee], ["Auszahlung", x => x.ord.net], ["Vorsteuer", x => x.fee.vat]];
+    const cell = (col, x) => `<td style="${r}">${col[2] ? esc(String(l53Num(col[1](x)))) : m(col[1](x))}</td>`;
+    const sumX = { inv: tot.inv || {}, ord: tot.ord || {}, fee: tot.fee || {} };
+    const summary = tbl(["Zeitraum", ...sCols.map(x => x[0])], [...per.map(x => `<tr><td style="${c}">${esc(l53PeriodDe(x.p))}</td>${sCols.map(col => cell(col, x)).join("")}</tr>`),
+      `<tr style="font-weight:700;background:#f6f8fa"><td style="${c}">Summe</td>${sCols.map(col => cell(col, sumX)).join("")}</tr>`]);
+    const I = sumX.inv, O = sumX.ord, F = sumX.fee, kl = !!(d.translator && d.translator.kleinunternehmer);
+    const kv = plat
+      ? [["Vermittelter Umsatz brutto", O.gross], ["Einbehaltene Provision", O.fee], ["Auszahlung an Dolmetscher", O.net], ["Provisionsrechnungen netto", I.net], ["Umsatzsteuer auf Provisionen (Zahllast)", I.vat]]
+      : [["Umsatz netto (Rechnungen)", I.net], ["Umsatzsteuer", kl ? 0 : I.vat], ["Umsatz brutto (Rechnungen)", I.gross], ["Einbehaltene Provision RAZOM", O.fee], ["Nettoeinnahmen (Auszahlung)", O.net], ["Vorsteuer aus Provisionsrechnungen", kl ? 0 : F.vat], ...(kl ? [] : [["USt-Zahllast (vorläufig)", round2(l53Num(I.vat) - l53Num(F.vat))]])];
+    const LIM = 400, inv = (det.invoices || []).slice(0, LIM), ord = (det.orders || []).slice(0, LIM), fee = (det.fee_invoices || []).slice(0, LIM);
+    const more = (a, b) => b.length > LIM ? `<p style="font-size:9px;color:#5B6B78">${esc(t("Nur die ersten {0} von {1} Einträgen – vollständige Liste im CSV-Export.", LIM, b.length))}</p>` : "";
+    return `<div style="font-family:Arial,Helvetica,sans-serif;color:#14212B;width:688px">
+      <h1 style="font-size:17px;margin:0 0 6px">${esc(plat ? "Finanzstatistik Plattform RAZOM" : "Finanzstatistik für den Steuerberater")}</h1>
+      <table style="border-collapse:collapse;margin:0 0 12px">${l53Meta(d).slice(1).map(([k, v]) => `<tr><td style="${c}color:#5B6B78">${esc(k)}</td><td style="${c}">${esc(v)}</td></tr>`).join("")}</table>
+      <table style="border-collapse:collapse;margin:0 0 14px;min-width:60%">${kv.map(([k, v]) => `<tr><td style="${c}font-size:10px">${esc(k)}</td><td style="${r}font-size:10px;font-weight:700">${esc(eurFmt(round2(l53Num(v))))}</td></tr>`).join("")}</table>
+      <h2 style="font-size:12px;margin:0 0 4px">Übersicht nach ${esc(({ month: "Monaten", quarter: "Quartalen", year: "Jahren" })[d.group] || "Zeiträumen")} (EUR)</h2>${summary}
+      <h2 style="font-size:12px;margin:0 0 4px">${esc(plat ? "Provisionsrechnungen RAZOM" : "Ausgangsrechnungen")}</h2>
+      ${inv.length ? tbl(["Nr.", "Datum", "Art", plat ? "Dolmetscher" : "Kunde", "USt %", "Netto", "USt", "Brutto"], inv.map(x => `<tr><td style="${c}">${esc(x.number)}${x.storno_of ? `<br><span style="color:#5B6B78">Storno zu ${esc(x.storno_of)}</span>` : ""}</td><td style="${c}">${esc(l53De(x.issue_date))}</td><td style="${c}">${esc(L53_KIND[x.kind] || x.kind)}</td><td style="${c}">${esc(x.buyer || "")}</td><td style="${r}">${x.vat_category === "E" ? "§ 19" : m(x.vat_rate)}</td><td style="${r}">${m(x.net)}</td><td style="${r}">${m(x.vat)}</td><td style="${r}">${m(x.gross)}</td></tr>`)) : `<p style="font-size:9px">Keine Rechnungen im Zeitraum.</p>`}${more(inv, det.invoices || [])}
+      <h2 style="font-size:12px;margin:0 0 4px">Zahlungen über RAZOM</h2>
+      ${ord.length ? tbl(["Datum", "Auftrag", plat ? "Dolmetscher" : "Auftraggeber", "Brutto", "Provision", "Auszahlung", "Provisionsrechnung"], ord.map(x => `<tr><td style="${c}">${esc(l53De(x.date))}</td><td style="${c}">${esc(String(x.id || "").slice(0, 8))}</td><td style="${c}">${esc((plat ? x.translator : x.client) || "")}</td><td style="${r}">${m(x.gross)}</td><td style="${r}">${m(x.fee)}</td><td style="${r}">${m(x.net)}</td><td style="${c}">${esc(x.fee_invoice || "")}</td></tr>`)) : `<p style="font-size:9px">Keine Zahlungen im Zeitraum.</p>`}${more(ord, det.orders || [])}
+      ${plat ? "" : `<h2 style="font-size:12px;margin:0 0 4px">Provisionsrechnungen von RAZOM (Eingangsrechnungen)</h2>${fee.length ? tbl(["Nr.", "Datum", "Netto", "USt (Vorsteuer)", "Brutto"], fee.map(x => `<tr><td style="${c}">${esc(x.number)}${x.storno_of ? ` (Storno zu ${esc(x.storno_of)})` : ""}</td><td style="${c}">${esc(l53De(x.issue_date))}</td><td style="${r}">${m(x.net)}</td><td style="${r}">${m(x.vat)}</td><td style="${r}">${m(x.gross)}</td></tr>`)) : `<p style="font-size:9px">Keine Provisionsrechnungen im Zeitraum.</p>`}${more(fee, det.fee_invoices || [])}`}
+      <ul style="font-size:8.5px;color:#5B6B78;padding-left:14px;margin:8px 0 0">${l53Notes(d).map(n => `<li class="note">${esc(n)}</li>`).join("")}</ul>
+    </div>`;
+  }
+  async function l53Export(kind) {
+    const root = document.getElementById("l53"); if (!root || L53.busy) return;
+    const scope = root.dataset.l53;
+    root.querySelectorAll("[data-l53-exp]").forEach(b => { b.disabled = true; });
+    L53.msg = { k: "", text: t(kind === "pdf" ? "PDF wird erstellt …" : "Export wird erstellt …") }; const st = root.querySelector("#l53-st"); if (st) { st.textContent = L53.msg.text; st.dataset.state = ""; }
+    try {
+      const d = await l53Fetch(scope, true), { year } = l53Range();
+      const who = d.scope === "platform" ? "Plattform" : String((d.translator && d.translator.name) || "Dolmetscher").replace(/[^\p{L}\p{N}._-]+/gu, "_").replace(/^_+|_+$/g, "") || "Dolmetscher";
+      const name = `RAZOM_Finanzstatistik_${who}_${year}_${d.group}_${d.basis}.${kind}`;
+      const blob = kind === "pdf" ? await renderPdf(l53PdfHTML(d)) : new Blob([l53CSV(d)], { type: "text/csv;charset=utf-8" });
+      const res = await deliverFile(blob, name);
+      L53.msg = res === "declined" ? { k: "", text: t("Speichern abgebrochen. Sie können es erneut versuchen.") } : { k: "ok", text: t("Export erstellt: {0}", name) };
+      try { auditAdd("fin_export", d.scope, `${kind} ${d.from}–${d.to} ${d.group} ${d.basis}`); } catch (e) { /* optional */ }
+    } catch (e) { L53.msg = { k: "err", text: t("Export fehlgeschlagen: {0}", t((e && e.message) || "unbekannter Fehler")) }; }
+    l53Paint();
+  }
+  document.addEventListener("change", e => {
+    const s = e.target && e.target.closest && e.target.closest("[data-l53-set]"); if (!s) return;
+    const root = document.getElementById("l53"); if (!root) return;
+    const k = s.dataset.l53Set; L53[k] = k === "year" ? Number(s.value) : s.value; L53.msg = null;
+    l53Load(root.dataset.l53, false);
+  });
+  document.addEventListener("click", e => {
+    const b = e.target.closest && e.target.closest("[data-l53-exp],[data-l53-reload],[data-l53-tr]"); if (!b) return;
+    const root = document.getElementById("l53"); if (!root) return;
+    if (b.dataset.l53Exp) { l53Export(b.dataset.l53Exp); return; }
+    if (b.dataset.l53Tr) { L53.view = b.dataset.l53Tr; L53.msg = null; l53Load(root.dataset.l53, false); const v = document.getElementById("l53-view"); if (v) v.focus(); return; }
+    l53Load(root.dataset.l53, true);
   });
 
   /* ---------- Start ---------- */
