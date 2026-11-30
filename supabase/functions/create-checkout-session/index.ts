@@ -55,11 +55,14 @@ Deno.serve(async (req) => {
       const gross = num(o.gross_amount ?? o.agreed_price);
       const amount = Math.round(gross * 100);                                   // Betrag aus der Datenbank
       if (!(amount >= 50)) return json({ error: "Betrag ungültig" }, 400);
-      // Provision: vom Server berechnet (orders.platform_fee, Teil 49); Fallback für ältere Schemata
+      // Provision: vom Server berechnet (orders.platform_fee, Teil 49/50). Teil 50: Satz vor der Zahlung neu berechnen,
+      // weil sich das Freikontingent im Tarif Start (erste Aufträge im Monat 0 %) seit der Annahme geändert haben kann.
+      try { const { data: fr } = await admin.rpc("order_fee_refresh", { p_order_id: String(o.id) }); if (fr && fr.pct !== null && fr.pct !== undefined) { o.fee_percent = fr.pct; o.platform_fee = fr.fee; } } catch (_e) { /* ältere Datenbank */ }
       let pct = num(o.fee_percent), fee = Math.round(num(o.platform_fee) * 100);
       if (!Number.isFinite(fee) || !Number.isFinite(pct)) {
-        pct = ps?.launch_promo_zero_fee ? 0 : (tr.plan === "pro" ? num(ps?.commission_pro_pct ?? 2.9) : num(ps?.commission_basis_pct ?? 4.78));
-        if (!Number.isFinite(pct)) pct = tr.plan === "pro" ? 2.9 : 4.78;
+        const plan = tr.subscription_plan === "business" ? "business" : tr.subscription_plan === "pro" ? "pro" : "start";
+        pct = ps?.launch_promo_zero_fee ? 0 : plan === "business" ? num(ps?.commission_business_pct ?? 5) : plan === "pro" ? num(ps?.commission_pro_pct ?? 10) : num(ps?.commission_basis_pct ?? 15);
+        if (!Number.isFinite(pct)) pct = plan === "business" ? 5 : plan === "pro" ? 10 : 15;
         fee = Math.round(amount * pct / 100);
       }
       if (fee < 0 || fee > amount) return json({ error: "Provision ungültig" }, 400);
