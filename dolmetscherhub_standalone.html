@@ -4733,7 +4733,7 @@
   const vflag = (id, k) => lsGet(vflagKey(id, k)) === "1";
   const emailOk = me => !!(me && (me.email_verified || Store.authEmailOk || vflag(me.id, "email")));
   const phoneOk = me => !!(me && me.phone && (me.phone_verified || vflag(me.id, "phone:" + me.phone)));
-  const needsVerify = () => !!(Store.me && Store.me.role !== "admin" && !(emailOk(Store.me) && phoneOk(Store.me)));
+  const needsVerify = () => !!(Store.me && Store.me.role !== "admin" && Store.me.is_tg_guest !== true && !(emailOk(Store.me) && phoneOk(Store.me)));   // Teil 54: Gast aus Telegram
   /* Steuernummer: nur Ziffern und „/“, 10 bis 13 Ziffern (z. B. 12345/67890 oder 13-stellig im ELSTER-Format) */
   function validTaxNumber(s) {
     const x = String(s || "").replace(/\s+/g, "").toUpperCase();
@@ -5424,7 +5424,7 @@
     lsSet(modeKey(), clientMode() ? "translator" : "client");
     go("#" + homeFor(getRole()));
   });
-  const navFor = role => (role === "dolmetscher" && !hasAccess() ? ["einstieg", "profil", "einstellungen"] : (role === "kunde" && Store.me && Store.me.is_b2b_client ? ROLES.kunde.nav.flatMap(k => k === "katalog" ? ["katalog", "buchhaltung"] : [k]) : ROLES[role].nav));
+  const navFor = role => (role === "dolmetscher" && !hasAccess() ? (accessState() === "suspended" ? ["einstieg", "profil", "einstellungen"] : ["einstieg", ...ROLES.dolmetscher.nav]) : (role === "kunde" && Store.me && Store.me.is_b2b_client ? ROLES.kunde.nav.flatMap(k => k === "katalog" ? ["katalog", "buchhaltung"] : [k]) : ROLES[role].nav));   // Teil 54: eigene CRM ohne Steuernummer
   const homeFor = role => (role === "dolmetscher" && !hasAccess() ? "einstieg" : ROLES[role].home);
   function go(hash) { if (location.hash === hash) render(); else location.hash = hash; }
   async function logout() { offlineClear(); closeAi(); aiS = null; { const f = document.getElementById("ai-fab"); if (f) f.hidden = true; } await Auth.signOut(); go("#start"); }
@@ -10584,7 +10584,8 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     if (o.clientId === myUid()) return { err: "Eigene Anfragen können Sie nicht selbst annehmen." };
     if (isEvent(o) && (teamFull(o) || teamHas(o, myUid()))) return { err: teamFull(o) ? "Das Team für diese Veranstaltung ist bereits vollständig." : "Sie gehören bereits zum Team dieser Veranstaltung." };
     if (!visibleToMe(o)) return { err: "Dieser Auftrag ist für Sie noch nicht freigegeben (Basis: 15 Minuten später)." };
-    if (!hasAccess() || (o.requiresSworn && !(l52Sworn(Store.me)))) return { err: "Für diesen Auftrag sind Sie nicht freigeschaltet." };
+    if (!hasAccess()) return { err: L54_BID_ERR };                          // Teil 54: Angebote erst nach Bestätigung von Status und Steuernummer
+    if (o.requiresSworn && !(l52Sworn(Store.me))) return { err: "Für diesen Auftrag sind Sie nicht freigeschaltet." };
     if (!l48TaxOk(Store.me)) return { err: L48_TAX_ERR };                    // Teil 48: Angebote haben immer einen Preis
     let price, bd = { mode: "fixed" };
     if (opts && (opts.mode === "list" || opts.mode === "combo")) { const c = offerCalc(o, opts.rows, opts.km, opts.mode); if (c.err) return { err: c.err }; price = c.price; bd = c.bd; }
@@ -10973,6 +10974,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
   function acceptOrder(id) {
     const list = loadOrders();
     const o = list.find(x => x.id === id);
+    if (o && o.status === "offen" && !hasAccess() && Store.me && Store.me.role === "translator") { toast(t(L54_BID_ERR), "err"); return false; }   // Teil 54
     if (!o || o.status !== "offen" || !hasAccess() || !visibleToMe(o) || o.clientId === myUid()) return false;
     if (isCert(o)) return false;                                                   // beglaubigte Übersetzung: nur per Angebot
     if (isEvent(o)) return false;                                                  // Veranstaltung: nur per Angebot, Auftraggeber stellt das Team zusammen
@@ -14954,7 +14956,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       { h: { de: "8. Videodolmetschen: Jitsi Meet", uk: "8. Відеопереклад: Jitsi Meet", ru: "8. Видеоперевод: Jitsi Meet" },
         p: [{ de: "Für Videotermine im Komm-Raum binden wir den Dienst Jitsi Meet (meet.jit.si) der 8x8 Inc., Campbell, USA, ein. Beim Betreten des Raums werden Ihre IP-Adresse, der gewählte Anzeigename sowie Audio- und Videodaten an die Server von 8x8 übertragen; RAZOM zeichnet Gespräche nicht auf. Kamera und Mikrofon werden erst nach Ihrer Freigabe im Browser genutzt. Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO; Übermittlungen in die USA erfolgen auf Grundlage von Standardvertragsklauseln bzw. des EU-US Data Privacy Framework. Ohne Videotermin findet keine Übertragung an Jitsi statt.", uk: "Для відеозустрічей у кімнаті зв’язку ми використовуємо Jitsi Meet (meet.jit.si) компанії 8x8 Inc., Кемпбелл, США. Під час входу в кімнату ваша IP-адреса, обране ім’я, аудіо- та відеодані передаються на сервери 8x8; RAZOM не записує розмови. Камера й мікрофон використовуються лише після вашого дозволу в браузері. Підстава: ст. 6 абз. 1 літ. b DSGVO; передача до США — на підставі стандартних договірних положень або EU-US Data Privacy Framework. Без відеозустрічі передачі до Jitsi немає.", ru: "Для видеовстреч в комнате связи мы используем Jitsi Meet (meet.jit.si) компании 8x8 Inc., Кэмпбелл, США. При входе в комнату ваш IP-адрес, выбранное имя, аудио- и видеоданные передаются на серверы 8x8; RAZOM не записывает разговоры. Камера и микрофон используются только после вашего разрешения в браузере. Основание: ст. 6 абз. 1 лит. b DSGVO; передача в США — на основании стандартных договорных положений или EU-US Data Privacy Framework. Без видеовстречи передачи в Jitsi нет." }] },
       { h: { de: "9. Telegram-Bot", uk: "9. Telegram-бот", ru: "9. Telegram-бот" },
-        p: [{ de: "Neue Aufträge können über einen Bot in eine geschlossene Telegram-Gruppe geprüfter Dolmetscher gesendet und Anfragen aus Telegram importiert werden (Telegram Messenger Inc., Dubai, VAE). Übertragen werden nur Sprache, Leistungsart, Datum, Ort bzw. Stadt und eine Kurzbeschreibung – nie Name, Telefonnummer oder E-Mail des Auftraggebers und nie Beschreibungen medizinischer Aufträge. Bei importierten Anfragen verarbeiten wir die Nachricht und den Telegram-Anzeigenamen. Für die VAE besteht kein Angemessenheitsbeschluss; die Übermittlung beschränkt sich auf das für die Vermittlung Erforderliche (Art. 6 Abs. 1 lit. b und f DSGVO, Art. 49 Abs. 1 lit. b DSGVO). Sie können der Veröffentlichung Ihrer Anfrage in Telegram per E-Mail an {MAIL} widersprechen.", uk: "Нові замовлення можуть надсилатися ботом у закриту Telegram-групу перевірених перекладачів, а запити — імпортуватися з Telegram (Telegram Messenger Inc., Дубай, ОАЕ). Передаються лише мова, вид послуги, дата, місце чи місто та короткий опис — ніколи ім’я, телефон чи e-mail замовника й ніколи описи медичних замовлень. Для імпортованих запитів ми обробляємо повідомлення й ім’я в Telegram. Для ОАЕ немає рішення про адекватність; передача обмежена необхідним для посередництва (ст. 6 абз. 1 літ. b і f, ст. 49 абз. 1 літ. b DSGVO). Ви можете заперечити проти публікації запиту в Telegram e-mail на {MAIL}.", ru: "Новые заказы могут отправляться ботом в закрытую Telegram-группу проверенных переводчиков, а запросы — импортироваться из Telegram (Telegram Messenger Inc., Дубай, ОАЭ). Передаются только язык, вид услуги, дата, место или город и краткое описание — никогда имя, телефон или e-mail заказчика и никогда описания медицинских заказов. Для импортированных запросов мы обрабатываем сообщение и имя в Telegram. Для ОАЭ нет решения об адекватности; передача ограничена необходимым для посредничества (ст. 6 абз. 1 лит. b и f, ст. 49 абз. 1 лит. b DSGVO). Вы можете возразить против публикации запроса в Telegram по e-mail на {MAIL}." }, { de: "Telegram Mini App: Öffnen Sie RAZOM in Telegram, lädt die App das Skript telegram-web-app.js von telegram.org und erhält von Telegram Ihre Telegram-ID, Ihren Benutzernamen, Ihre Sprache und signierte Startdaten (initData). Die Signatur prüfen wir serverseitig in einer Edge Function (Supabase, Frankfurt am Main). Verknüpfen Sie Ihr Konto, speichern wir Telegram-ID, Benutzernamen sowie Zeitpunkt der Verknüpfung und der letzten Anmeldung, damit Sie in Telegram ohne Passwort angemeldet werden (Art. 6 Abs. 1 lit. b DSGVO). Außerhalb von Telegram wird das Skript nicht geladen. Die Verknüpfung können Sie jederzeit unter „Einstellungen“ aufheben; die Daten werden dann gelöscht.", uk: "Telegram Mini App: якщо ви відкриваєте RAZOM у Telegram, застосунок завантажує скрипт telegram-web-app.js з telegram.org і отримує від Telegram ваш Telegram-ID, ім’я користувача, мову та підписані стартові дані (initData). Підпис ми перевіряємо на сервері в Edge Function (Supabase, Франкфурт-на-Майні). Якщо ви прив’язуєте акаунт, ми зберігаємо Telegram-ID, ім’я користувача, час прив’язки та останнього входу, щоб ви входили в Telegram без пароля (ст. 6 абз. 1 літ. b DSGVO). Поза Telegram скрипт не завантажується. Прив’язку можна будь-коли скасувати в «Налаштуваннях»; тоді дані видаляються.", ru: "Telegram Mini App: если вы открываете RAZOM в Telegram, приложение загружает скрипт telegram-web-app.js с telegram.org и получает от Telegram ваш Telegram-ID, имя пользователя, язык и подписанные стартовые данные (initData). Подпись мы проверяем на сервере в Edge Function (Supabase, Франкфурт-на-Майне). Если вы привязываете аккаунт, мы храним Telegram-ID, имя пользователя, время привязки и последнего входа, чтобы вы входили в Telegram без пароля (ст. 6 абз. 1 лит. b DSGVO). Вне Telegram скрипт не загружается. Привязку можно в любое время отменить в «Настройках»; тогда данные удаляются." }] },
+        p: [{ de: "Neue Aufträge können über einen Bot in eine geschlossene Telegram-Gruppe geprüfter Dolmetscher gesendet und Anfragen aus Telegram importiert werden (Telegram Messenger Inc., Dubai, VAE). Übertragen werden nur Sprache, Leistungsart, Datum, Ort bzw. Stadt und eine Kurzbeschreibung – nie Name, Telefonnummer oder E-Mail des Auftraggebers und nie Beschreibungen medizinischer Aufträge. Bei importierten Anfragen verarbeiten wir die Nachricht und den Telegram-Anzeigenamen. Für die VAE besteht kein Angemessenheitsbeschluss; die Übermittlung beschränkt sich auf das für die Vermittlung Erforderliche (Art. 6 Abs. 1 lit. b und f DSGVO, Art. 49 Abs. 1 lit. b DSGVO). Sie können der Veröffentlichung Ihrer Anfrage in Telegram per E-Mail an {MAIL} widersprechen.", uk: "Нові замовлення можуть надсилатися ботом у закриту Telegram-групу перевірених перекладачів, а запити — імпортуватися з Telegram (Telegram Messenger Inc., Дубай, ОАЕ). Передаються лише мова, вид послуги, дата, місце чи місто та короткий опис — ніколи ім’я, телефон чи e-mail замовника й ніколи описи медичних замовлень. Для імпортованих запитів ми обробляємо повідомлення й ім’я в Telegram. Для ОАЕ немає рішення про адекватність; передача обмежена необхідним для посередництва (ст. 6 абз. 1 літ. b і f, ст. 49 абз. 1 літ. b DSGVO). Ви можете заперечити проти публікації запиту в Telegram e-mail на {MAIL}.", ru: "Новые заказы могут отправляться ботом в закрытую Telegram-группу проверенных переводчиков, а запросы — импортироваться из Telegram (Telegram Messenger Inc., Дубай, ОАЭ). Передаются только язык, вид услуги, дата, место или город и краткое описание — никогда имя, телефон или e-mail заказчика и никогда описания медицинских заказов. Для импортированных запросов мы обрабатываем сообщение и имя в Telegram. Для ОАЭ нет решения об адекватности; передача ограничена необходимым для посредничества (ст. 6 абз. 1 лит. b и f, ст. 49 абз. 1 лит. b DSGVO). Вы можете возразить против публикации запроса в Telegram по e-mail на {MAIL}." }, { de: "Telegram Mini App: Öffnen Sie RAZOM in Telegram, lädt die App das Skript telegram-web-app.js von telegram.org und erhält von Telegram Ihre Telegram-ID, Ihren Benutzernamen, Ihre Sprache und signierte Startdaten (initData). Die Signatur prüfen wir serverseitig in einer Edge Function (Supabase, Frankfurt am Main). Verknüpfen Sie Ihr Konto, speichern wir Telegram-ID, Benutzernamen sowie Zeitpunkt der Verknüpfung und der letzten Anmeldung, damit Sie in Telegram ohne Passwort angemeldet werden (Art. 6 Abs. 1 lit. b DSGVO). Außerhalb von Telegram wird das Skript nicht geladen. Die Verknüpfung können Sie jederzeit unter „Einstellungen“ aufheben; die Daten werden dann gelöscht.", uk: "Telegram Mini App: якщо ви відкриваєте RAZOM у Telegram, застосунок завантажує скрипт telegram-web-app.js з telegram.org і отримує від Telegram ваш Telegram-ID, ім’я користувача, мову та підписані стартові дані (initData). Підпис ми перевіряємо на сервері в Edge Function (Supabase, Франкфурт-на-Майні). Якщо ви прив’язуєте акаунт, ми зберігаємо Telegram-ID, ім’я користувача, час прив’язки та останнього входу, щоб ви входили в Telegram без пароля (ст. 6 абз. 1 літ. b DSGVO). Поза Telegram скрипт не завантажується. Прив’язку можна будь-коли скасувати в «Налаштуваннях»; тоді дані видаляються.", ru: "Telegram Mini App: если вы открываете RAZOM в Telegram, приложение загружает скрипт telegram-web-app.js с telegram.org и получает от Telegram ваш Telegram-ID, имя пользователя, язык и подписанные стартовые данные (initData). Подпись мы проверяем на сервере в Edge Function (Supabase, Франкфурт-на-Майне). Если вы привязываете аккаунт, мы храним Telegram-ID, имя пользователя, время привязки и последнего входа, чтобы вы входили в Telegram без пароля (ст. 6 абз. 1 лит. b DSGVO). Вне Telegram скрипт не загружается. Привязку можно в любое время отменить в «Настройках»; тогда данные удаляются." }, { de: "Anfrage ohne Registrierung (Telegram Mini App): Erst nach Ihrer ausdrücklichen Zustimmung legen wir ein Gastkonto an. Gespeichert werden nur Ihre Telegram-ID, Ihr Vorname aus Telegram, Zeitpunkt und Version Ihrer Zustimmung sowie die Angaben Ihrer Anfrage (Ort, Zeit, Sprache, Art des Termins); eine Telefonnummer ist freiwillig. Die Echtheit der Telegram-Daten prüfen wir serverseitig anhand der Signatur von Telegram. Gesundheitsdaten (Art. 9 DSGVO) dürfen nicht eingetragen werden und werden technisch abgewiesen. Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO (Vermittlung des Auftrags). Speicherdauer: bis zur Löschung des Kontos, für Rechnungen nach den gesetzlichen Fristen (§ 147 AO).", uk: "Заявка без реєстрації (Telegram Mini App): гостьовий акаунт створюється лише після вашої явної згоди. Зберігаються тільки ваш Telegram-ID, ім’я з Telegram, час і версія згоди та дані заявки (місце, час, мова, тип зустрічі); номер телефону – за бажанням. Справжність даних Telegram перевіряється на сервері за підписом Telegram. Дані про здоров’я (ст. 9 DSGVO) вносити не можна, вони технічно відхиляються. Правова підстава: ст. 6 абз. 1 літ. b DSGVO. Строк зберігання: до видалення акаунта, для рахунків – за законодавчими строками (§ 147 AO).", ru: "Заявка без регистрации (Telegram Mini App): гостевой аккаунт создаётся только после вашего явного согласия. Хранятся только ваш Telegram-ID, имя из Telegram, время и версия согласия и данные заявки (место, время, язык, тип встречи); номер телефона – по желанию. Подлинность данных Telegram проверяется на сервере по подписи Telegram. Данные о здоровье (ст. 9 DSGVO) вносить нельзя, они технически отклоняются. Правовое основание: ст. 6 абз. 1 лит. b DSGVO. Срок хранения: до удаления аккаунта, для счетов – по законным срокам (§ 147 AO)." }] },
       { h: { de: "10. KI-Vorprüfung von Nachweisen: OpenAI", uk: "10. ШІ-перевірка підтверджень: OpenAI", ru: "10. ИИ-проверка подтверждений: OpenAI" },
         p: [{ de: "Im Produktivbetrieb können von Dolmetschern hochgeladene Nachweise (z. B. Beeidigungsurkunde, Zertifikat) über eine Server-Funktion an OpenAI Ireland Ltd., 1st Floor, The Liffey Trust Centre, 117–126 Sheriff Street Upper, Dublin 1, Irland, übermittelt werden, um Name, Gericht und Gültigkeit vorab auszulesen. Das Ergebnis ist nur ein Hinweis; über die Freischaltung entscheidet immer ein Mensch (keine automatisierte Entscheidung nach Art. 22 DSGVO). OpenAI verarbeitet die Daten als Auftragsverarbeiter und nutzt API-Daten nicht zum Training; Zugriffe aus den USA erfolgen auf Grundlage des EU-US Data Privacy Framework bzw. von Standardvertragsklauseln. Rechtsgrundlage: Art. 6 Abs. 1 lit. b und f DSGVO. Der KI-Assistent im Chat-Fenster läuft regelbasiert im Browser und sendet keine Daten an KI-Anbieter.", uk: "У робочому режимі завантажені перекладачами підтвердження (напр. свідоцтво про присягу, сертифікат) можуть передаватися через серверну функцію до OpenAI Ireland Ltd., 1st Floor, The Liffey Trust Centre, 117–126 Sheriff Street Upper, Dublin 1, Ірландія, щоб попередньо зчитати ім’я, суд і чинність. Результат — лише підказка; про активацію завжди вирішує людина (без автоматизованого рішення за ст. 22 DSGVO). OpenAI обробляє дані як обробник і не використовує дані API для навчання; доступ зі США — на підставі EU-US Data Privacy Framework або стандартних договірних положень. Підстава: ст. 6 абз. 1 літ. b і f DSGVO. ШІ-помічник у вікні чату працює за правилами в браузері й не надсилає даних ШІ-провайдерам.", ru: "В рабочем режиме загруженные переводчиками подтверждения (напр. свидетельство о присяге, сертификат) могут передаваться через серверную функцию в OpenAI Ireland Ltd., 1st Floor, The Liffey Trust Centre, 117–126 Sheriff Street Upper, Dublin 1, Ирландия, чтобы предварительно считать имя, суд и действительность. Результат — лишь подсказка; об активации всегда решает человек (без автоматизированного решения по ст. 22 DSGVO). OpenAI обрабатывает данные как обработчик и не использует данные API для обучения; доступ из США — на основании EU-US Data Privacy Framework или стандартных договорных положений. Основание: ст. 6 абз. 1 лит. b и f DSGVO. ИИ-помощник в окне чата работает по правилам в браузере и не отправляет данные ИИ-провайдерам." }] },
       { h: { de: "11. Weitergabe von Daten", uk: "11. Передача даних", ru: "11. Передача данных" },
@@ -16425,7 +16427,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
   function l46FilterHTML(p, pre, opt) {
     pre = pre || {}; opt = opt || {};
     const lang = pre.lang || "", q = pre.q || "";
-    const pool = opt.pool || [], cities = l46TopCities(pool, 40);
+    const pool = opt.pool || [], cities = [L54_REGION, ...l46TopCities(pool, 40).filter(c => c !== L54_REGION)];   // Teil 54: Pilotregion zuerst
     const more = opt.catalog ? `
           <div class="l41-fgrid">
             <div class="field"><label class="label" for="${p}-bl" data-i18n="Bundesland">Bundesland</label><div class="select-wrap"><select id="${p}-bl" class="select">${blOptionsHTML("Alle Bundesländer", "")}</select></div></div>
@@ -16599,7 +16601,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     const pre = l41KatPreset || {};
     return `<form class="l41-search" id="${prefix}-search" role="search" novalidate data-i18n-aria-label="Dolmetscher schnell finden" aria-label="Dolmetscher schnell finden">
       <div class="field"><label class="label" for="${prefix}-lang" data-i18n="Sprachpaar">Sprachpaar</label><div class="select-wrap"><select id="${prefix}-lang" class="select">${REQ_LANGS.map(l => `<option value="${esc(l)}"${pre.lang === l ? " selected" : ""}>${esc(t(l))} ↔ ${esc(t("Deutsch"))}</option>`).join("")}</select></div></div>
-      <div class="field"><label class="label" for="${prefix}-q" data-i18n="Stadt oder PLZ">Stadt oder PLZ</label><input id="${prefix}-q" class="input" type="text" maxlength="60" pattern="(\d{5}|[^\d].*)" autocomplete="address-level2" data-i18n-placeholder="z. B. Berlin oder 70173" placeholder="z. B. Berlin oder 70173" value="${esc(pre.q || "")}"></div>
+      <div class="field"><label class="label" for="${prefix}-q" data-i18n="Stadt oder PLZ">Stadt oder PLZ</label><input id="${prefix}-q" class="input" type="text" maxlength="60" pattern="(\d{5}|[^\d].*)" autocomplete="address-level2" data-i18n-placeholder="z. B. Berlin oder 70173" placeholder="z. B. Berlin oder 70173" value="${esc(pre.q !== undefined ? pre.q : L54_REGION)}"></div>
       <div class="field"><label class="label" for="${prefix}-fmt" data-i18n="Art des Termins">Art des Termins</label><div class="select-wrap"><select id="${prefix}-fmt" class="select">${Object.keys(L41_FMT).map(k => `<option value="${k}"${pre.svc === k ? " selected" : ""} data-i18n="${esc(L41_FMT[k])}">${esc(t(L41_FMT[k]))}</option>`).join("")}</select></div></div>
       <button type="submit" class="btn-primary l41-go">${svgI(NAV_ICON.katalog, 18)}<span data-i18n="Dolmetscher finden">Dolmetscher finden</span></button>
     </form>`;
@@ -16638,8 +16640,10 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     </div>`;
   }
   function l41Filter(list, f) {
-    const q = String(f.q || "").trim(), plz = /^\d{5}$/.test(q) ? q : "", txt = plz || /^\d+$/.test(q) ? "" : cityNorm(q), pre = /^\d{2,4}$/.test(q) ? q : "";
-    return list.filter(x => (!f.lang || csvList(x.languages).includes(f.lang))
+    const q0 = String(f.q || "").trim(), region = l54IsRegion(q0), remoteOnly = f.svc === "oral_phone" || f.svc === "oral_video" || f.remote;
+    const q = region ? "" : q0, plz = /^\d{5}$/.test(q) ? q : "", txt = plz || /^\d+$/.test(q) ? "" : cityNorm(q), pre = /^\d{2,4}$/.test(q) ? q : "";
+    return list.filter(x => (!region || remoteOnly || l54InRegion(x))   // Teil 54: Stuttgart / Landkreis Ludwigsburg
+      && (!f.lang || csvList(x.languages).includes(f.lang))
       && (!txt || cityNorm(x.city).includes(txt) || cityNorm(zoneOf(x).bl).includes(txt) || csvList(x.service_cities).some(c => cityNorm(c).includes(txt)))   // Teil 46: auch weitere Einsatzstädte
       && (!(f.specs && f.specs.length) || (ks => f.specs.every(k => ks.includes(k)))(l46SpecKeys(x)))
       && (!f.bdue || l46BdueOk(x))
@@ -16733,7 +16737,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     return `<div class="flex flex-col gap-4">
       ${cityBoxHTML("city-box-k")}
       <section class="card l41-filters"><div class="card-body flex flex-col gap-3">
-        ${l46FilterHTML("cat", { ...pre, q: pre.q !== undefined ? pre.q : myPlz }, { catalog: true, pool })}
+        ${l46FilterHTML("cat", { ...pre, q: pre.q !== undefined ? pre.q : (myPlz || L54_REGION) }, { catalog: true, pool })}
       </div></section>
       <div id="cat-body"></div>
     </div>`;
@@ -16832,6 +16836,8 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     const myPlz = plzClean(me.postal_code || me.address || "");
     if (myPlz) el("w-plz").value = myPlz;
     if (me.city) el("w-city").value = me.city;
+    if (!el("w-city").value && !el("w-plz").value) el("w-city").value = L54_HOME_CITY;   // Teil 54: lokaler Pilot
+    if (me.is_tg_guest) { const ph = el("w-phone"); if (ph) { const lab = ph.closest(".field") && ph.closest(".field").querySelector(".label"); if (lab) lab.textContent = t("Kontakttelefon (optional – Antworten kommen auch über Telegram)"); } }
     /* Vorlage / Schnellsuche übernehmen */
     const lang0 = (tpl && tpl.lang) || (S.pref && S.pref.lang) || "";
     if (lang0 && REQ_LANGS.includes(lang0)) el("w-lang").value = lang0;
@@ -16913,7 +16919,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       for (const k of [1, 2]) if (!check(k)) { S.step = k; paint(); check(k); return; }
       const kunde = el("w-name").value.trim(), phone = normPhone(el("w-phone").value);
       if (!kunde) { el("w-contact").open = true; return fail("w-name", "Bitte Ihren Namen eintragen."); }
-      if (!phone) { el("w-contact").open = true; return fail("w-phone", "Bitte eine gültige Telefonnummer mit Ländervorwahl eingeben (z. B. +49 151 23456789)."); }
+      if (!phone && !(me.is_tg_guest && !el("w-phone").value.trim())) { el("w-contact").open = true; return fail("w-phone", "Bitte eine gültige Telefonnummer mit Ländervorwahl eingeben (z. B. +49 151 23456789)."); }
       if (l48DiagHit(el("w-desc").value)) { S.step = 2; paint(); return fail("w-desc", L48_DIAG_ERR); }   // Teil 48: Art. 9 DSGVO
       if (!el("w-health").checked && (S.cat === "arzt" || HEALTH_RE.test(el("w-desc").value))) { S.step = 2; paint(); return fail("w-health", HEALTH_ERR); }
       const direct = S.mode === "direct" && !!S.pref;
@@ -18063,7 +18069,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
              supabase/functions/telegram-auth (Prüfung der initData-Signatur, Anmeldung, Verknüpfung),
              supabase/functions/telegram-bot (Bot API nur serverseitig – der Bot-Token liegt nicht mehr im Browser).
      Das Telegram-SDK (telegram-web-app.js) wird nur geladen, wenn RAZOM in Telegram geöffnet wurde (Lader im <head>). */
-  const L48 = { pilot: false, bot: "", app: "", loaded: false, tg: null, tgUser: null, startParam: "", invite: "", link: null, linkLoaded: false, sawLogin: false, autoLinkTried: false, invites: null, admBusy: false };
+  const L48 = { pilot: false, bot: "", app: "", webapp: "", guest: true, wantReq: false, loaded: false, tg: null, tgUser: null, startParam: "", invite: "", link: null, linkLoaded: false, sawLogin: false, autoLinkTried: false, invites: null, admBusy: false };
   const L48_PS_KEY = "razom.l48.settings", L48_INV_KEY = "razom.l48.invites", L48_INVITE_SS = "razom.l48.invite";
   const L48_CODE_RE = /^PILOT-[A-Z0-9]{4}-[A-Z0-9]{4}$/;
   const L48_ALPHA = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";   // ohne 0/O, 1/I
@@ -18107,7 +18113,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     if (Store.mode === "remote" && Store.sb) {
       try {
         const r = await withTimeout(Promise.resolve(Store.sb.rpc("pilot_status")), 5000);
-        if (r && !r.error && r.data) { L48.pilot = r.data.pilot_mode === true; L48.bot = String(r.data.bot || ""); L48.app = String(r.data.app || ""); L48.loaded = true; }
+        if (r && !r.error && r.data) { L48.pilot = r.data.pilot_mode === true; L48.bot = String(r.data.bot || ""); L48.app = String(r.data.app || ""); L48.guest = r.data.guest !== false; L48.loaded = true; }
       } catch (e) { /* Migration Teil 48 fehlt oder offline: Pilot aus */ }
       return;
     }
@@ -18117,15 +18123,18 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     if (!s || typeof s.pilot_mode !== "boolean") return;
     const was = l48Blocked();
     L48.pilot = s.pilot_mode; if (typeof s.telegram_bot_username === "string") L48.bot = s.telegram_bot_username; if (typeof s.telegram_app_name === "string") L48.app = s.telegram_app_name;
+    if (typeof s.telegram_webapp_url === "string") L48.webapp = s.telegram_webapp_url; if (typeof s.tg_guest_requests === "boolean") L48.guest = s.tg_guest_requests;   // Teil 54
     if (was !== l48Blocked()) setTimeout(render, 0);
   }
   async function l48SaveSettings(patch) {
-    Object.assign(L48, patch.pilot !== undefined ? { pilot: !!patch.pilot } : {}, patch.bot !== undefined ? { bot: patch.bot } : {}, patch.app !== undefined ? { app: patch.app } : {});
+    Object.assign(L48, patch.pilot !== undefined ? { pilot: !!patch.pilot } : {}, patch.bot !== undefined ? { bot: patch.bot } : {}, patch.app !== undefined ? { app: patch.app } : {}, patch.webapp !== undefined ? { webapp: patch.webapp } : {}, patch.guest !== undefined ? { guest: !!patch.guest } : {});
     if (Store.mode === "remote" && Store.sb) {
       const row = { id: "main", updated_at: new Date().toISOString() };
       if (patch.pilot !== undefined) row.pilot_mode = !!patch.pilot;
       if (patch.bot !== undefined) row.telegram_bot_username = patch.bot;
       if (patch.app !== undefined) row.telegram_app_name = patch.app;
+      if (patch.webapp !== undefined) row.telegram_webapp_url = patch.webapp;   // Teil 54
+      if (patch.guest !== undefined) row.tg_guest_requests = !!patch.guest;
       try { const r = await Store.sb.from("platform_settings").upsert(row); if (r && r.error) return { err: r.error.message }; } catch (e) { return { err: L48_REASON.net }; }
     } else lsSet(L48_PS_KEY, JSON.stringify({ pilot: L48.pilot, bot: L48.bot, app: L48.app }));
     return { ok: true };
@@ -18210,6 +18219,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
 
   /* --- Registrierung: Einladungscode im Pilot Pflicht; Hinweise für Telegram --- */
   function l48AfterLogin() {
+    try { l54GuestMount(); } catch (e) { /* Teil 54 optional */ }
     const rf = document.getElementById("register-form"), sec = document.getElementById("auth-sec"); if (!rf || !sec) return;
     const head = sec.querySelector("header");
     if (L48.tg && head) {
@@ -18278,10 +18288,10 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
   function l48Haptic(kind) {
     try { const h = L48.tg && l48TgVer("6.1") && L48.tg.HapticFeedback; if (!h) return; if (kind === "ok") h.notificationOccurred("success"); else if (kind === "err") h.notificationOccurred("error"); } catch (e) { /* optional */ }
   }
-  async function l48TgInvoke(mode) {
+  async function l48TgInvoke(mode, extra) {
     if (!L48.tg || Store.mode !== "remote" || !Store.sb) return { err: "Nur in der Telegram Mini App verfügbar." };
     try {
-      const r = await withTimeout(Store.sb.functions.invoke("telegram-auth", { body: { mode, init_data: L48.tg.initData } }), 9000);
+      const r = await withTimeout(Store.sb.functions.invoke("telegram-auth", { body: { ...(extra || {}), mode, init_data: L48.tg.initData } }), 9000);
       let d = r && r.data;
       if (!d && r && r.error && r.error.context && typeof r.error.context.json === "function") { try { d = await r.error.context.json(); } catch (e) { d = null; } }
       if (!d) return { err: "Die Telegram-Anmeldung ist nicht erreichbar (Edge Function telegram-auth)." };
@@ -18336,6 +18346,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
   async function l48Boot() {
     await l48LoadStatus();
     if (L48.tg && Store.mode === "remote" && Store.sb && !Store.me) { try { await l48TgLogin(); } catch (e) { /* Anmeldung per Formular */ } }
+    if (L48.wantReq && Store.me && (Store.me.role === "client" || Store.me.is_tg_guest)) { try { lsSet(L41_FORM_KEY, "wizard"); } catch (e) { /* optional */ } }   // Teil 54
     l48TgBackSync();
   }
 
@@ -18390,9 +18401,11 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
         <form id="l48-tg-form" class="grid grid-cols-1 sm:grid-cols-2 gap-4" novalidate>
           ${fieldHTML("l48-bot", "Bot-Benutzername (ohne @)", `<input id="l48-bot" class="input" type="text" maxlength="40" autocomplete="off" spellcheck="false" placeholder="razom_bot" value="${esc(L48.bot)}">`)}
           ${fieldHTML("l48-app", "Kurzname der Mini App (optional)", `<input id="l48-app" class="input" type="text" maxlength="40" autocomplete="off" spellcheck="false" placeholder="app" value="${esc(L48.app)}">`)}
+          ${l54AdmFieldsHTML()}
           <div class="action-bar sm:col-span-2"><span class="status" id="l48-tg-cst" role="status" aria-live="polite"></span>
             <button type="button" class="mark-btn" id="l48-tg-test">${esc(t("Verbindung prüfen"))}</button>
             <button type="button" class="mark-btn" id="l48-tg-menu">${esc(t("Menü-Button im Bot setzen"))}</button>
+            <button type="button" class="mark-btn" id="l54-tg-hook">${esc(t("Webhook einrichten"))}</button>
             <button type="submit" class="btn-primary">${esc(t("Speichern"))}</button></div>
         </form>
         <details class="l48-howto"><summary>${esc(t("Einrichtung der Mini App (einmalig)"))}</summary>
@@ -18474,7 +18487,9 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       if (bot && !/^[A-Za-z][A-Za-z0-9_]{3,31}[Bb][Oo][Tt]$/.test(bot)) { el("l48-bot").setAttribute("aria-invalid", "true"); return say("l48-tg-cst", "Der Bot-Benutzername endet auf „bot“ (z. B. razom_bot).", "err"); }
       if (appn && !/^[A-Za-z0-9_]{3,30}$/.test(appn)) { el("l48-app").setAttribute("aria-invalid", "true"); return say("l48-tg-cst", "Der Kurzname besteht aus 3 bis 30 Buchstaben, Ziffern oder _.", "err"); }
       ["l48-bot", "l48-app"].forEach(id => el(id).removeAttribute("aria-invalid"));
-      const r = await l48SaveSettings({ bot, app: appn });
+      const x54 = l54AdmRead(); if (x54.err) { el("l54-webapp").setAttribute("aria-invalid", "true"); return say("l48-tg-cst", x54.err, "err"); }   // Teil 54
+      el("l54-webapp").removeAttribute("aria-invalid");
+      const r = await l48SaveSettings({ bot, app: appn, webapp: x54.webapp, guest: x54.guest });
       say("l48-tg-cst", r.err ? "Speichern fehlgeschlagen: {0}" : "Einstellungen gespeichert.", r.err ? "err" : "ok", r.err || "");
     });
     el("l48-tg-test").addEventListener("click", async () => {
@@ -18490,6 +18505,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       try { await tgbApi("setChatMenuButton", { menu_button: { type: "web_app", text: "RAZOM", web_app: { url } } }); say("l48-tg-cst", "Menü-Button gesetzt: {0}", "ok", url); }
       catch (err) { say("l48-tg-cst", "Verbindung fehlgeschlagen: {0}", "err", err.message); }
     });
+    try { l54InitAdm(say); } catch (err) { /* Teil 54 optional */ }
     await l48InvLoad(); l48InvPaint();
   }
 
@@ -18522,6 +18538,8 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       const role = getRole();
       if (head && l48IsPilotOn() && ["anfragen", "gesuch", "meine", "boerse", "dashboard", "termine"].includes(view) && !document.getElementById("l48-pilot-hint"))
         head.insertAdjacentHTML("beforeend", `<p class="hint" id="l48-pilot-hint"><span class="tag">${esc(t("Pilot"))}</span> ${esc(t("Pilotbetrieb: keine Online-Zahlung. Abgerechnet wird per Rechnung des Dolmetschers."))}</p>`);
+      if (head && role === "dolmetscher" && Store.me && Store.me.role === "translator" && !hasAccess() && accessState() !== "suspended" && ["boerse", "dashboard", "termine"].includes(view) && !document.getElementById("l54-bid-hint"))   // Teil 54
+        head.insertAdjacentHTML("afterend", `<p class="warn-box" id="l54-bid-hint" role="status">${esc(t(L54_BID_HINT))} <a class="linklike" href="#einstieg">${esc(t("So geht die Freischaltung"))}</a></p>`);
       if (head && role === "dolmetscher" && Store.me && Store.me.role === "translator" && hasAccess() && !l48TaxOk(Store.me) && ["boerse", "dashboard", "einstieg", "meine", "profil"].includes(view) && !document.getElementById("l48-tax-hint"))
         head.insertAdjacentHTML("afterend", `<p class="warn-box" id="l48-tax-hint" role="status">${esc(t("Ihre Steuernummer wird noch von RAZOM bestätigt. Bis dahin können Sie Aufträge ansehen, aber keine kostenpflichtigen Angebote senden (Rechnungen nach § 14 UStG brauchen eine gültige Steuernummer)."))}</p>`);
       if (view === "einstellungen" && head && !document.getElementById("l48-tg") && (Store.mode === "remote" || L48.tg)) { head.insertAdjacentHTML("afterend", l48TgCardHTML()); l48TgPaint(); }
@@ -18537,14 +18555,16 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       if (!w || !w.initData) return;
       L48.tg = w;
       L48.tgUser = (w.initDataUnsafe && w.initDataUnsafe.user) || null;
-      L48.startParam = String((w.initDataUnsafe && w.initDataUnsafe.start_param) || "").slice(0, 64);
+      let qsStart = ""; try { qsStart = new URLSearchParams(location.search).get("startapp") || ""; } catch (e) { /* ohne Parameter */ }   // Teil 54: Knöpfe des Bots
+      L48.startParam = String((w.initDataUnsafe && w.initDataUnsafe.start_param) || qsStart || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 64);
       document.documentElement.classList.add("tg-app");
       let route = "";
       const sp = l48Norm(L48.startParam);
       if (L48_CODE_RE.test(sp)) ssSet(L48_INVITE_SS, sp);
       else if (/^(gesuch|katalog|anfragen|boerse|meine)$/.test(L48.startParam)) route = "#" + L48.startParam;
-      if (/tgWebApp/.test(location.hash) || /tgWebApp/.test(location.search)) {
-        const q = new URLSearchParams(location.search); [...q.keys()].filter(k => /^tgWebApp/.test(k)).forEach(k => q.delete(k));
+      else if (L48.startParam === "anfrage") { route = "#gesuch"; L48.wantReq = true; }   // Teil 54: Anfrage in 3 Schritten
+      if (/tgWebApp/.test(location.hash) || /tgWebApp|startapp=/.test(location.search)) {
+        const q = new URLSearchParams(location.search); [...q.keys()].filter(k => /^tgWebApp|^startapp$/.test(k)).forEach(k => q.delete(k));
         const qs = q.toString();
         history.replaceState(null, "", location.pathname + (qs ? "?" + qs : "") + route);
       } else if (route && !location.hash) history.replaceState(null, "", location.pathname + location.search + route);
@@ -19323,6 +19343,134 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     if (b.dataset.l53Tr) { L53.view = b.dataset.l53Tr; L53.msg = null; l53Load(root.dataset.l53, false); const v = document.getElementById("l53-view"); if (v) v.focus(); return; }
     l53Load(root.dataset.l53, true);
   });
+
+  /* ===================== Teil 54: Lokaler Pilot Stuttgart / Landkreis Ludwigsburg =====================
+     * Suche: Standardregion „Stuttgart / Landkreis Ludwigsburg“ (Städte und Postleitzahlen unten), bei Telefon/Video ohne Ortsfilter
+     * Telegram: Anfrage in 3 Schritten ohne Registrierung – nach Zustimmung legt telegram-auth (mode "guest") ein schlankes
+       Gastkonto an (Telegram-ID, Vorname, Zustimmung); keine E-Mail, Telefon freiwillig, Art. 9-Sperre bleibt aktiv
+     * Dolmetscher: Registrierung und eigene CRM ohne Steuernummer; Angebote auf kostenpflichtige Aufträge erst nach
+       Bestätigung von Status und Steuernummer (zusätzlich serverseitig: offers_teil48_guard / orders_teil48_guard)
+     Server: supabase/migrations/20261201090054_teil54_lokaler_pilot.sql, supabase/functions/telegram-auth, telegram-bot (Webhook) */
+  const L54_REGION = "Stuttgart / Landkreis Ludwigsburg";
+  const L54_HOME_CITY = "Stuttgart";
+  const L54_CONSENT_VERSION = "2026-12-01";
+  const L54_BID_ERR = "Angebote auf kostenpflichtige Aufträge sind erst möglich, wenn RAZOM Ihren Status und Ihre Steuernummer bestätigt hat.";
+  const L54_BID_HINT = "Sie können RAZOM schon nutzen: Profil, eigene Kunden, Termine und Rechnungsentwürfe. Angebote auf kostenpflichtige Aufträge aus der Börse sind möglich, sobald RAZOM Ihren Status und Ihre Steuernummer bestätigt hat.";
+  /* Stuttgart und die Städte und Gemeinden des Landkreises Ludwigsburg */
+  const L54_TOWNS = ["Stuttgart", "Ludwigsburg", "Affalterbach", "Asperg", "Benningen am Neckar", "Besigheim", "Bietigheim-Bissingen", "Bönnigheim", "Ditzingen", "Eberdingen", "Erdmannhausen", "Erligheim", "Freiberg am Neckar", "Freudental", "Gemmrigheim", "Gerlingen", "Großbottwar", "Hemmingen", "Hessigheim", "Ingersheim", "Kirchheim am Neckar", "Korntal-Münchingen", "Kornwestheim", "Löchgau", "Marbach am Neckar", "Markgröningen", "Möglingen", "Mundelsheim", "Murr", "Oberriexingen", "Oberstenfeld", "Pleidelsheim", "Remseck am Neckar", "Sachsenheim", "Schwieberdingen", "Sersheim", "Steinheim an der Murr", "Tamm", "Vaihingen an der Enz", "Walheim"];
+  const L54_TOWN_SET = new Set(L54_TOWNS.map(c => cityNorm(c)));
+  const L54_PLZ = new Set(["70806", "70825", "70839", "71254", "71282", "71634", "71636", "71638", "71640", "71642", "71665", "71672", "71679", "71686", "71691", "71696", "71701", "71706", "71711", "71717", "71720", "71723", "71726", "71729", "71732", "71735", "71739", "74321", "74343", "74354", "74357", "74366", "74369", "74372", "74376", "74379", "74385", "74391", "74392", "74394", "74395", "74399"]);
+  const l54IsRegion = q => { const n = cityNorm(q); return !!n && (n === cityNorm(L54_REGION) || n === "region stuttgart" || n === "stuttgart / ludwigsburg"); };
+  const l54PlzIn = z => { const p = String(z || "").replace(/\D/g, "").slice(0, 5); return p.length === 5 && (/^70[1-6]\d\d$/.test(p) || L54_PLZ.has(p)); };
+  const l54CityIn = c => { const n = cityNorm(c).replace(/^\d{5}\s*/, ""); if (!n) return false; if (L54_TOWN_SET.has(n)) return true; return [...L54_TOWN_SET].some(t0 => n.startsWith(t0 + " ") || n.startsWith(t0 + "-")); };
+  function l54InRegion(x) {
+    if (!x) return false;
+    try {
+      if (l54CityIn(x.city) || l54PlzIn(x.postal_code) || csvList(x.service_cities).some(l54CityIn)) return true;
+      const z = zoneOf(x); return l54PlzIn(z && z.plz);
+    } catch (e) { return false; }
+  }
+
+  /* --- Telegram: Anfrage ohne Registrierung --- */
+  function l54GuestHTML() {
+    const n = L48.tgUser && L48.tgUser.first_name ? String(L48.tgUser.first_name).slice(0, 40) : "";
+    return `<section class="card l54-guest" id="l54-guest" aria-labelledby="l54-guest-h"><div class="card-body flex flex-col gap-3">
+      <h2 class="city-h" id="l54-guest-h">${esc(n ? t("Hallo {0}! Dolmetscher anfragen – ohne Registrierung", n) : t("Dolmetscher anfragen – ohne Registrierung"))}</h2>
+      <p class="hint">${esc(t("In 3 Schritten: Wo und wann? → Worum geht es? → Preis und Absenden. Geprüfte Dolmetscher aus Stuttgart und dem Landkreis Ludwigsburg antworten mit einem Preis, Sie wählen aus."))}</p>
+      <ul class="hint l54-guest-data">
+        <li>${esc(t("Wir speichern nur Ihre Telegram-ID, Ihren Vornamen und die Angaben Ihrer Anfrage. E-Mail und Telefon sind nicht nötig."))}</li>
+        <li>${esc(t("Bitte keine Diagnosen oder Gesundheitsdaten eintragen (Art. 9 DSGVO)."))}</li>
+      </ul>
+      ${checkHTML("l54-consent", "Ich akzeptiere die AGB und die Datenschutzerklärung und bin einverstanden, dass RAZOM dafür ein Gastkonto mit meiner Telegram-ID anlegt.")}
+      <p class="legal-links"><button type="button" class="linklike" data-legal="agb">${esc(t("AGB lesen"))}</button><button type="button" class="linklike" data-legal="datenschutz">${esc(t("Datenschutzerklärung lesen"))}</button><button type="button" class="linklike" data-legal="impressum">Impressum</button></p>
+      <div class="action-bar"><span class="status" id="l54-guest-st" role="alert"></span><button type="button" class="btn-primary" id="l54-guest-go">${esc(t("Weiter ohne Registrierung"))}</button></div>
+      <p class="hint">${esc(t("Sie haben schon ein Konto? Melden Sie sich unten an – danach öffnet RAZOM in Telegram Ihr Konto automatisch."))}</p>
+    </div></section>`;
+  }
+  function l54GuestMount() {
+    if (!L48.tg || L48.guest === false || Store.mode !== "remote" || !Store.sb || Store.me || document.getElementById("l54-guest")) return;
+    const host = document.querySelector("#app .view") || document.getElementById("app"); if (!host) return;
+    host.insertAdjacentHTML("afterbegin", l54GuestHTML());
+    applyLang(host);
+    const btn = document.getElementById("l54-guest-go"), st = document.getElementById("l54-guest-st"), cb = document.getElementById("l54-consent");
+    const say = (k, state, ...a) => { st.dataset.state = state || ""; st.textContent = k ? t(k, ...a) : ""; };
+    cb.addEventListener("change", () => { cb.removeAttribute("aria-invalid"); say(""); });
+    btn.addEventListener("click", async () => {
+      if (!cb.checked) { cb.setAttribute("aria-invalid", "true"); cb.focus(); return say("Bitte stimmen Sie zuerst AGB und Datenschutzerklärung zu.", "err"); }
+      btn.disabled = true; say("Einen Moment …", "");
+      const r = await l48TgInvoke("guest", { consent: true, consent_version: L54_CONSENT_VERSION });
+      if (!r.ok || !r.data || !r.data.token_hash) { btn.disabled = false; return say(r.err || "Anmeldung fehlgeschlagen", "err"); }
+      try {
+        const v = await Store.sb.auth.verifyOtp({ token_hash: r.data.token_hash, type: "magiclink" });
+        if (v.error) throw new Error(v.error.message);
+        await hydrate();
+      } catch (e) { btn.disabled = false; return say("Anmeldung fehlgeschlagen: {0}", "err", (e && e.message) || ""); }
+      L48.link = { linked: true, username: (L48.tgUser && L48.tgUser.username) || "" }; L48.linkLoaded = true;
+      try { lsSet(L41_FORM_KEY, "wizard"); } catch (e) { /* optional */ }
+      try { auditAdd("tg_guest_created", myUid(), L54_CONSENT_VERSION); } catch (e) { /* optional */ }
+      if (location.hash === "#gesuch") render(); else go("#gesuch");
+    });
+  }
+
+  /* --- Administration: Adresse der Mini App, Gast-Anfragen, Webhook --- */
+  const l54Base = () => { try { return siteBase().split("#")[0].split("?")[0]; } catch (e) { return ""; } };
+  function l54AdmFieldsHTML() {
+    const cur = L48.webapp || (/^https:\/\//.test(l54Base()) ? l54Base() : "");
+    return `${fieldHTML("l54-webapp", "Adresse der Mini App (HTTPS, für den Bot)", `<input id="l54-webapp" class="input" type="url" maxlength="500" autocomplete="off" spellcheck="false" placeholder="https://…" value="${esc(cur)}">`)}
+      <label class="ps-row sm:col-span-2"><input type="checkbox" id="l54-guest-on" role="switch"${L48.guest !== false ? " checked" : ""}><span>${esc(t("Anfragen aus Telegram ohne Registrierung erlauben (Gastkonto nach Zustimmung)"))}</span></label>`;
+  }
+  function l54AdmRead() {
+    const u = (document.getElementById("l54-webapp") || {}).value || "", g = document.getElementById("l54-guest-on");
+    const webapp = String(u).trim().split("#")[0];
+    if (webapp && !/^https:\/\/\S+$/.test(webapp)) return { err: "Die Mini App braucht eine HTTPS-Adresse." };
+    return { webapp, guest: g ? g.checked : true };
+  }
+  function l54InitAdm(say) {
+    const b = document.getElementById("l54-tg-hook"); if (!b) return;
+    b.addEventListener("click", async () => {
+      if (Store.mode !== "remote") return say("l48-tg-cst", "Im Demo-Modus nicht verfügbar – die Verknüpfung braucht die Cloud (Supabase Frankfurt).", "err");
+      b.disabled = true; say("l48-tg-cst", "Verbindung wird geprüft …", "");
+      try {
+        const x = l54AdmRead();
+        if (!x.err && x.webapp && x.webapp !== L48.webapp) await l48SaveSettings({ webapp: x.webapp });
+        const r = await tgbApi("setupWebhook");
+        if (r && r.webhook_ok) say("l48-tg-cst", "Webhook aktiv: Der Bot antwortet auf /start mit dem Knopf zur Mini App.", "ok");
+        else say("l48-tg-cst", "Verbindung fehlgeschlagen: {0}", "err", (r && r.error) || "");
+      } catch (err) { say("l48-tg-cst", "Verbindung fehlgeschlagen: {0}", "err", err.message); }
+      b.disabled = false;
+    });
+    /* Adresse einmalig automatisch speichern, damit der Bot die Mini App öffnen kann */
+    const base = l54Base();
+    if (Store.mode === "remote" && !L48.webapp && /^https:\/\//.test(base)) l48SaveSettings({ webapp: base }).catch(() => {});
+  }
+
+  /* Teil 54: Übersetzungen (nur fehlende Schlüssel ergänzen) */
+  (() => {
+    const add = {
+      "Stuttgart / Landkreis Ludwigsburg": { uk: "Штутгарт / округ Людвігсбург", ru: "Штутгарт / округ Людвигсбург" },
+      "Angebote auf kostenpflichtige Aufträge sind erst möglich, wenn RAZOM Ihren Status und Ihre Steuernummer bestätigt hat.": { uk: "Пропозиції на платні замовлення можливі лише після того, як RAZOM підтвердить ваш статус і Steuernummer.", ru: "Отклики на платные заказы возможны только после того, как RAZOM подтвердит ваш статус и Steuernummer." },
+      "Sie können RAZOM schon nutzen: Profil, eigene Kunden, Termine und Rechnungsentwürfe. Angebote auf kostenpflichtige Aufträge aus der Börse sind möglich, sobald RAZOM Ihren Status und Ihre Steuernummer bestätigt hat.": { uk: "Ви вже можете користуватися RAZOM: профіль, власні клієнти, зустрічі та чернетки рахунків. Пропозиції на платні замовлення з біржі стануть доступні після підтвердження вашого статусу та Steuernummer.", ru: "Вы уже можете пользоваться RAZOM: профиль, свои клиенты, встречи и черновики счетов. Отклики на платные заказы с биржи станут доступны после подтверждения вашего статуса и Steuernummer." },
+      "So geht die Freischaltung": { uk: "Як отримати доступ", ru: "Как получить доступ" },
+      "Kontakttelefon (optional – Antworten kommen auch über Telegram)": { uk: "Контактний телефон (необов’язково – відповіді надходять і в Telegram)", ru: "Контактный телефон (необязательно – ответы приходят и в Telegram)" },
+      "Hallo {0}! Dolmetscher anfragen – ohne Registrierung": { uk: "Вітаємо, {0}! Замовити перекладача – без реєстрації", ru: "Здравствуйте, {0}! Заказать переводчика – без регистрации" },
+      "Dolmetscher anfragen – ohne Registrierung": { uk: "Замовити перекладача – без реєстрації", ru: "Заказать переводчика – без регистрации" },
+      "In 3 Schritten: Wo und wann? → Worum geht es? → Preis und Absenden. Geprüfte Dolmetscher aus Stuttgart und dem Landkreis Ludwigsburg antworten mit einem Preis, Sie wählen aus.": { uk: "У 3 кроки: Де і коли? → Про що йдеться? → Ціна та надсилання. Перевірені перекладачі зі Штутгарта та округу Людвігсбург надішлють ціну, а ви оберете.", ru: "В 3 шага: Где и когда? → О чём речь? → Цена и отправка. Проверенные переводчики из Штутгарта и округа Людвигсбург пришлют цену, а вы выберете." },
+      "Wir speichern nur Ihre Telegram-ID, Ihren Vornamen und die Angaben Ihrer Anfrage. E-Mail und Telefon sind nicht nötig.": { uk: "Ми зберігаємо лише ваш Telegram-ID, ім’я та дані заявки. Email і телефон не потрібні.", ru: "Мы храним только ваш Telegram-ID, имя и данные заявки. Email и телефон не нужны." },
+      "Bitte keine Diagnosen oder Gesundheitsdaten eintragen (Art. 9 DSGVO).": { uk: "Будь ласка, не вказуйте діагнозів чи даних про здоров’я (ст. 9 DSGVO).", ru: "Пожалуйста, не указывайте диагнозы и данные о здоровье (ст. 9 DSGVO)." },
+      "Ich akzeptiere die AGB und die Datenschutzerklärung und bin einverstanden, dass RAZOM dafür ein Gastkonto mit meiner Telegram-ID anlegt.": { uk: "Я приймаю AGB та політику конфіденційності й погоджуюся, що RAZOM створить для цього гостьовий акаунт з моїм Telegram-ID.", ru: "Я принимаю AGB и политику конфиденциальности и согласен(на), что RAZOM создаст для этого гостевой аккаунт с моим Telegram-ID." },
+      "Weiter ohne Registrierung": { uk: "Далі без реєстрації", ru: "Далее без регистрации" },
+      "Sie haben schon ein Konto? Melden Sie sich unten an – danach öffnet RAZOM in Telegram Ihr Konto automatisch.": { uk: "Вже маєте акаунт? Увійдіть нижче – далі RAZOM у Telegram відкриватиме ваш акаунт автоматично.", ru: "Уже есть аккаунт? Войдите ниже – дальше RAZOM в Telegram будет открывать ваш аккаунт автоматически." },
+      "Bitte stimmen Sie zuerst AGB und Datenschutzerklärung zu.": { uk: "Спочатку погодьтеся з AGB та політикою конфіденційності.", ru: "Сначала согласитесь с AGB и политикой конфиденциальности." },
+      "Einen Moment …": { uk: "Хвилинку …", ru: "Минутку …" },
+      "Anmeldung fehlgeschlagen": { uk: "Не вдалося увійти", ru: "Не удалось войти" },
+      "Anmeldung fehlgeschlagen: {0}": { uk: "Не вдалося увійти: {0}", ru: "Не удалось войти: {0}" },
+      "Adresse der Mini App (HTTPS, für den Bot)": { uk: "Адреса Mini App (HTTPS, для бота)", ru: "Адрес Mini App (HTTPS, для бота)" },
+      "Anfragen aus Telegram ohne Registrierung erlauben (Gastkonto nach Zustimmung)": { uk: "Дозволити заявки з Telegram без реєстрації (гостьовий акаунт після згоди)", ru: "Разрешить заявки из Telegram без регистрации (гостевой аккаунт после согласия)" },
+      "Webhook einrichten": { uk: "Налаштувати вебхук", ru: "Настроить вебхук" },
+      "Webhook aktiv: Der Bot antwortet auf /start mit dem Knopf zur Mini App.": { uk: "Вебхук активний: бот відповідає на /start кнопкою Mini App.", ru: "Вебхук активен: бот отвечает на /start кнопкой Mini App." }
+    };
+    Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = add[k]; });
+  })();
 
   /* ---------- Start ---------- */
   document.querySelector(".lang").addEventListener("click", e => {
