@@ -8,7 +8,7 @@
 #
 # Wichtig:
 #   * Merges mit GITHUB_TOKEN lösen KEINE weiteren push-Workflows aus. Deshalb ruft dieser
-#     Workflow nach dem Merge supabase-migrate.yml selbst auf (Job "migrate").
+#     Workflow nach dem Merge supabase-migrate.yml (Job "migrate") und deploy-functions.yml (Job "functions") selbst auf.
 #   * GITHUB_TOKEN darf keine Dateien unter .github/workflows/ ändern. PRs, die Workflows
 #     ändern, werden hier übersprungen und müssen von Hand gemergt werden.
 name: Auto-merge Claude PRs
@@ -38,6 +38,7 @@ jobs:
     outputs:
       merged: ${{ steps.merge.outputs.merged }}
       migrations: ${{ steps.files.outputs.migrations }}
+      functions: ${{ steps.files.outputs.functions }}
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       PR_URL: ${{ github.event.pull_request.html_url }}
@@ -58,6 +59,11 @@ jobs:
           else
             echo "migrations=false" >> "$GITHUB_OUTPUT"
           fi
+          if echo "$files" | grep -qE '^supabase/(functions/|config\.toml$)'; then
+            echo "functions=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "functions=false" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Squash-Merge nach main
         id: merge
@@ -73,6 +79,22 @@ jobs:
     permissions:
       contents: read
     uses: ./.github/workflows/supabase-migrate.yml
+    with:
+      ref: main
+    secrets: inherit
+
+  # Edge Functions nach dem Merge deployen (gleicher Grund wie bei "migrate"). Läuft nach den Migrationen,
+  # damit neue Spalten/RPCs schon existieren, wenn der neue Funktionscode live geht.
+  functions:
+    needs: [merge, migrate]
+    if: >-
+      always() &&
+      needs.merge.outputs.merged == 'true' &&
+      needs.merge.outputs.functions == 'true' &&
+      needs.migrate.result != 'failure'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/deploy-functions.yml
     with:
       ref: main
     secrets: inherit
