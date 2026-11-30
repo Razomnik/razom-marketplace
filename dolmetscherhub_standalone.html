@@ -4952,6 +4952,7 @@
       phone: normPhone(f.phone), phone_verified: false, email_verified: false,
       referral_code: genRefCode(), bonus_credits: 0, referred_by_code: /^RAZOM-\d{4}$/.test(String(f.referred_by_code || "")) ? String(f.referred_by_code) : "",
       verified_diploma: false,
+      invited_by: role === "client" ? String(f.invited_by || "").slice(0, 64) : "",   // Teil 56
       is_b2b_client: false, b2b_verified: false, company_name: "", company_ust_id: "", billing_email: "", cost_center: "",
       suspended: false, verification_status: "", admin_note: "",
       onboarding_completed: role === "admin", client_type: ""
@@ -5036,6 +5037,7 @@
       const row = rowFromForm(uuid(), f);
       if (Store.mode === "remote") {
         const meta = { ...row }; delete meta.id; delete meta.email; delete meta.is_verified; delete meta.sworn_doc_base64; delete meta.phone_verified; delete meta.email_verified; meta.accepted_terms = true; meta.pilot_invite = l48SignupInvite();   // Teil 48
+        if (row.role === "client") { const inv = l56InviteTid(); if (inv) meta.invited_by = inv; }   // Teil 56
         const redirect = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : "";
         const { data, error } = await Store.sb.auth.signUp({ email, password: f.password, options: redirect ? { data: meta, emailRedirectTo: redirect } : { data: meta } });
         if (error) return { error: authMsg(error.message) };
@@ -5531,6 +5533,7 @@
     try { ptAfterRender(); } catch (e) { /* optional */ }
     try { radarRefresh(); aiDocAuto(); aiDocBoxPaint(); } catch (e) { /* optional */ }
     try { l48After(id); } catch (e) { /* Teil 48 optional */ }
+    try { l56After(id); } catch (e) { /* Teil 56 optional */ }
   }
 
   function durText(min, ui = true) {
@@ -5633,7 +5636,7 @@
     return { ref: it.ref, name: it.name, unit: it.unit, price: it.price, qty: it.fixed ? 1 : q, billed, min: it.min || 0, takt: it.ref === "base_hour" ? it.takt : 0, amount,
       ...(it.unit === "other" ? { ul: it.ul || "Einheit" } : {}), ...(it.fixed ? { fixed: true } : {}), ...(minA ? { minA } : {}) };
   }
-  function offerCalc(o, rows, kmRaw, mode) {
+  function offerCalc(o, rows, kmRaw, mode, x56) {
     const cat = tariffCatalog(o);
     if (!cat.length) return { err: "In Ihrem Profil ist noch keine Preisliste hinterlegt." };
     if (!rows || !rows.length) return { err: "Bitte einen Tarif aus Ihrer Preisliste wählen." };
@@ -5645,9 +5648,10 @@
       if (L.err) return L;
       lines.push(L);
     }
-    const kmr = parseFloat(loadProfile().km) || 0, km = isRemote(o) || isCert(o) ? 0 : Math.max(0, Number(String(kmRaw || 0).replace(",", ".")) || 0);
+    const kmr = l56KmRate(x56 && x56.kmRate, loadProfile().km), km = isRemote(o) || isCert(o) ? 0 : Math.max(0, Number(String(kmRaw || 0).replace(",", ".")) || 0);   // Teil 56: Standard 0,42 € (JVEG)
     if (km > 2000) return { err: "Bitte eine Strecke bis 2.000 km angeben." };
     if (km > 0 && kmr > 0) lines.push({ ref: "km", name: "Anfahrt", unit: "km", price: kmr, qty: km, billed: km, min: 0, takt: 0, amount: round2(km * kmr) });
+    { const wl = l56WaitLine(o, x56 && x56.wait); if (wl && wl.err) return wl; if (wl) lines.push(wl); }   // Teil 56: Wartezeit
     const price = round2(lines.reduce((a, l) => a + l.amount, 0));
     if (!(price >= 1 && price <= 99999)) return { err: "Bitte einen Preis zwischen 1 und 99.999 € eintragen." };
     return { price, bd: { mode: mode === "combo" ? "combo" : "list", lines, total: price } };
@@ -6251,18 +6255,20 @@
     const net = round2(lines.reduce((a, l) => a + (Number(l.amount) || 0), 0)), vat = p.kleinu ? 0 : round2(net * VAT_RATE);
     return { rate: 0, rateOk: true, perKm: 0, takt: parseInt(p.takt, 10) || 15, actual: 1, billed: 0, fee: net, travel: 0, net, vat, total: round2(net + vat), dist: 0, lines };
   }
-  function calcInvoice(p, h, m, dist) {
+  function calcInvoice(p, h, m, dist, wait, kmRate) {
     const rate = parseFloat(p.rate);
     const rateOk = rate >= 0;
-    const perKm = parseFloat(p.km) || 0;
+    const perKm = l56KmRate(kmRate, p.km);                // Teil 56: Satz je Rechnung, sonst Profil, sonst 0,42 € (JVEG)
     const takt = parseInt(p.takt, 10) || 15;
     const actual = h * 60 + m;
     const billed = actual > 0 ? Math.ceil(actual / takt) * takt : 0;
     const fee = round2((rateOk ? rate : 0) * billed / 60);
+    const waitActual = Math.max(0, Math.round(Number(wait) || 0)), waitBilled = waitActual > 0 ? Math.ceil(waitActual / takt) * takt : 0;   // Teil 56: Wartezeit
+    const waitFee = round2((rateOk ? rate : 0) * waitBilled / 60);
     const travel = round2(perKm * dist);
-    const net = round2(fee + travel);
+    const net = round2(fee + waitFee + travel);
     const vat = p.kleinu ? 0 : round2(net * VAT_RATE);
-    return { rate, rateOk, perKm, takt, actual, billed, fee, travel, net, vat, total: round2(net + vat), dist };
+    return { rate, rateOk, perKm, takt, actual, billed, fee, waitActual, waitBilled, waitFee, travel, net, vat, total: round2(net + vat), dist };
   }
 
   function missingProfile(p) {
@@ -6358,8 +6364,13 @@
                 <span class="hint" id="dur-hint"></span>
                 <div class="li-row li-fix"><div class="li-c li-name"><span class="li-l" data-i18n="Position">Position</span><b data-i18n="Fahrtkosten">Fahrtkosten</b></div>
                   <div class="li-c"><label class="li-l" for="f-dist" data-i18n="Fahrtstrecke">Fahrtstrecke</label><div class="affix"><input id="f-dist" class="input" type="number" inputmode="decimal" min="0" step="0.1" placeholder="0"><span class="suffix" data-i18n="km">km</span></div></div>
-                  <div class="li-c"><span class="li-l" data-i18n="Einzelpreis (€)">Einzelpreis (€)</span><b id="li-r-km" class="li-v">–</b></div>
+                  <div class="li-c"><label class="li-l" for="f-kmrate" data-i18n="Einzelpreis (€)">Einzelpreis (€)</label><div class="affix"><input id="f-kmrate" class="input" type="number" inputmode="decimal" min="0" max="5" step="0.01" placeholder="0,42"><span class="suffix">€/km</span></div><b id="li-r-km" class="li-v" hidden>–</b></div>
                   <div class="li-c li-amt"><span class="li-l" data-i18n="Betrag">Betrag</span><b id="li-a-km">0,00 €</b></div><span class="li-sp"></span></div>
+                <span class="hint" data-i18n="Leer = Satz aus dem Profil, sonst 0,42 € pro km (Richtwert nach § 5 JVEG).">Leer = Satz aus dem Profil, sonst 0,42 € pro km (Richtwert nach § 5 JVEG).</span>
+                <div class="li-row li-fix"><div class="li-c li-name"><span class="li-l" data-i18n="Position">Position</span><b data-i18n="Wartezeit">Wartezeit</b></div>
+                  <div class="li-c"><label class="li-l" for="f-wait" data-i18n="Dauer">Dauer</label><div class="affix"><input id="f-wait" class="input" type="number" inputmode="numeric" min="0" max="1440" step="5" placeholder="0"><span class="suffix" data-i18n="Min.">Min.</span></div></div>
+                  <div class="li-c"><span class="li-l" data-i18n="Einzelpreis (€)">Einzelpreis (€)</span><b id="li-r-wait" class="li-v">–</b></div>
+                  <div class="li-c li-amt"><span class="li-l" data-i18n="Betrag">Betrag</span><b id="li-a-wait">0,00 €</b></div><span class="li-sp"></span></div>
               </div>
               <div id="li-rows" class="li-rows"></div>
               <div class="li-add"><button type="button" class="mark-btn" id="li-add" data-i18n="+ Position / Leistung hinzufügen">+ Position / Leistung hinzufügen</button></div>
@@ -6600,7 +6611,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
       status.dataset.state = state || "";
     }
     let bdLines = null;                                 // Positionen des verknüpften Auftrags (Angebot mit Preisaufstellung)
-    const calcFor = (p, j) => bdLines && el("f-usebd").checked ? calcLines(p, bdLines) : calcInvoice(p, j.h, j.m, j.dist);
+    const calcFor = (p, j) => bdLines && el("f-usebd").checked ? calcLines(p, bdLines) : calcInvoice(p, j.h, j.m, j.dist, j.wait, j.kmRate);
     const job = () => ({
       kunde: el("f-kunde").value.trim(),
       kaddr: el("f-kaddr").value.trim(),
@@ -6616,6 +6627,8 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
       h: parseInt(el("f-h").value, 10) || 0,
       m: parseInt(el("f-min").value, 10) || 0,
       dist: parseFloat(el("f-dist").value) || 0,
+      wait: parseInt(el("f-wait").value, 10) || 0,          // Teil 56
+      kmRate: el("f-kmrate").value.trim(),
       nr: el("f-nr").value.trim(),
       doc: docType
     });
@@ -6633,7 +6646,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
       let html = `<p class="hint" style="margin-bottom:12px">${esc(head)}</p>
         <div class="preview"><dl>` + (c.lines ? c.lines.map(l => { const q = lineParts(l, true); return `<dt>${esc(q.name)} (${esc(lineFormula(l, true))})</dt><dd>${esc(q.amount)}</dd>`; }).join("") : `
           <dt>${esc(j.desc)} (${c.billed ? esc(durText(c.billed)) : "–"})</dt><dd>${eurFmt(c.fee)}</dd>
-          <dt>${esc(t("Fahrtkosten ({0} km)", kmFmt(c.dist)))}</dt><dd>${eurFmt(c.travel)}</dd>`);
+          <dt>${esc(t("Fahrtkosten ({0} km)", kmFmt(c.dist)))}</dt><dd>${eurFmt(c.travel)}</dd>` + (c.waitFee > 0 ? `<dt>${esc(t("Wartezeit"))} (${esc(durText(c.waitBilled))})</dt><dd>${eurFmt(c.waitFee)}</dd>` : ""));
       (c.extra || []).forEach(x => { html += `<dt>${esc(t(x.name))} (${esc(fmtQty(x.qty))} ${esc(x.unit)} × ${esc(fmtPrice(x.price))})</dt><dd>${eurFmt(x.amount)}</dd>`; });
       if (c.rabatt > 0) html += `<dt>${esc(t(osState === "free" ? "Kostenlose Leistung (100 % Rabatt)" : "Rabatt"))}</dt><dd>−${eurFmt(c.rabatt)}</dd>`;
       if (!p.kleinu) html += `<dt>${esc(t("Netto"))}</dt><dd>${eurFmt(c.net)}</dd><dt>${esc(t("USt {0} %", Math.round(VAT_RATE * 100)))}</dt><dd>${eurFmt(c.vat)}</dd>`;
@@ -6771,7 +6784,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
       try {
         c.rows = buildRowsFor(j, c);
         const link = linkedId ? loadHistory().find(h => h.id === linkedId) : null;
-        const entry = { id: link ? link.id : draftRef(), orderId: link ? link.orderId : "", zeit: (link && link.zeit) || j.zeit, ort: (link && link.ort) || (ae ? "" : composeOrt(j.ea)), sprache: link ? link.sprache : "", datum: j.datum, kunde: j.kunde, summe: c.total, status: j.ps === "bezahlt" ? "bezahlt" : "offen", ...(j.doc === "quittung" ? { doc: "quittung" } : {}), ostatus: j.ostatus, payMethod: j.pm, ...(j.ps === "bezahlt" ? { paidAt: /^\d{4}-\d{2}-\d{2}$/.test(j.paid) ? j.paid : todayISO() } : {}), ...(c.rabatt > 0 ? { rabatt: c.rabatt } : {}), ...(Number(c.actual) > 0 ? { dauer: Math.round((Number(c.actual) || 0) * 60) } : {}), payExplicit: true, snap: { kaddr: j.kaddr, desc: j.desc, h: j.h, m: j.m, dist: j.dist, extra: c.extra.map(x => ({ name: x.name, unit: x.unit, qty: x.qty, price: x.price })), rabatt: c.rabatt, rows: c.rows, net: c.net, vat: c.vat, total: c.total } };
+        const entry = { id: link ? link.id : draftRef(), orderId: link ? link.orderId : "", zeit: (link && link.zeit) || j.zeit, ort: (link && link.ort) || (ae ? "" : composeOrt(j.ea)), sprache: link ? link.sprache : "", datum: j.datum, kunde: j.kunde, summe: c.total, status: j.ps === "bezahlt" ? "bezahlt" : "offen", ...(j.doc === "quittung" ? { doc: "quittung" } : {}), ostatus: j.ostatus, payMethod: j.pm, ...(j.ps === "bezahlt" ? { paidAt: /^\d{4}-\d{2}-\d{2}$/.test(j.paid) ? j.paid : todayISO() } : {}), ...(c.rabatt > 0 ? { rabatt: c.rabatt } : {}), ...(Number(c.actual) > 0 ? { dauer: Math.round((Number(c.actual) || 0) * 60) } : {}), payExplicit: true, snap: { kaddr: j.kaddr, desc: j.desc, h: j.h, m: j.m, dist: j.dist, wait: j.wait, kmRate: j.kmRate, extra: c.extra.map(x => ({ name: x.name, unit: x.unit, qty: x.qty, price: x.price })), rabatt: c.rabatt, rows: c.rows, net: c.net, vat: c.vat, total: c.total } };
         let row = null;
         if (invRemote()) {                                    // Teil 44: Nummer + unveränderbare Ablage in Supabase, erst danach PDF
           setStatus(() => t("Rechnungsnummer wird vergeben …"), "");
@@ -6883,6 +6896,8 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
     function liPaint(c) {
       el("li-core").hidden = !!(bdLines && el("f-usebd").checked);
       el("li-a-dur").textContent = eurFmt(c.fee); el("li-a-km").textContent = eurFmt(c.travel);
+      el("li-a-wait").textContent = eurFmt(c.waitFee || 0); el("li-r-wait").textContent = c.rateOk ? `${eurFmt(c.rate)} / ${t("Std.")}` : "–";   // Teil 56
+      if (!el("f-kmrate").value) el("f-kmrate").placeholder = String(c.perKm).replace(".", ",");
       el("li-r-dur").textContent = c.rateOk ? `${eurFmt(c.rate)} / ${t("Std.")}` : "–"; el("li-r-km").textContent = `${eurFmt(c.perKm)} / km`;
       extra.forEach((x, i) => { const n = el("li-amt-" + i); if (n) n.textContent = eurFmt(liAmount(x)); });
       el("li-gross").textContent = eurFmt(c.gross); el("li-total").textContent = eurFmt(c.total);
@@ -6985,7 +7000,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
     }
     function builderReset() {
       el("f-kunde").value = ""; el("f-zeit").value = ""; fillAddr(el, "ev", { street: "", house_number: "", postal_code: "", city: "" }); setKaddr("");
-      el("f-desc").value = "Dolmetschleistung"; el("f-h").value = ""; el("f-min").value = ""; el("f-dist").value = ""; el("f-rabatt").value = "";
+      el("f-desc").value = "Dolmetschleistung"; el("f-h").value = ""; el("f-min").value = ""; el("f-dist").value = ""; el("f-wait").value = ""; el("f-kmrate").value = ""; el("f-rabatt").value = "";
       extra = []; osState = "done"; pmState = "ueberweisung"; psState = "offen"; el("f-paid").value = todayISO(); editing = null; linkedId = ""; bdLines = null; el("bd-box").hidden = true;
       segSet(el("job-doc"), "data-doc", "rechnung"); docType = "rechnung"; liRender(); payUi(); stornoUi();
       nrTouched = false; draftId = ""; nrMode(false); el("f-nr").value = nextInvoiceNo((el("f-datum").value || todayISO()).slice(0, 4));
@@ -7008,7 +7023,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
       builderReset(); linkedId = h.id; editing = h; nrTouched = true; const sn = h.snap || {};
       el("f-kunde").value = h.kunde; el("f-datum").value = h.datum; el("f-zeit").value = h.zeit || "";
       fillAddr(el, "ev", parseOrt(h.ort)); setKaddr(sn.kaddr || "");
-      el("f-desc").value = sn.desc || "Dolmetschleistung"; el("f-h").value = sn.h ? String(sn.h) : ""; el("f-min").value = sn.m ? String(sn.m) : ""; el("f-dist").value = sn.dist ? String(sn.dist) : "";
+      el("f-desc").value = sn.desc || "Dolmetschleistung"; el("f-h").value = sn.h ? String(sn.h) : ""; el("f-min").value = sn.m ? String(sn.m) : ""; el("f-dist").value = sn.dist ? String(sn.dist) : ""; el("f-wait").value = sn.wait ? String(sn.wait) : ""; el("f-kmrate").value = sn.kmRate || "";
       extra = (sn.extra || []).map(x => ({ name: x.name, unit: x.unit, qty: String(x.qty), price: String(x.price) }));
       el("f-rabatt").value = sn.rabatt ? String(sn.rabatt) : ""; el("f-nr").value = h.nr; nrMode(true);
       osState = h.status === "abgesagt" ? "cancelled" : h.ostatus === "free" ? "free" : "done";
@@ -9258,6 +9273,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       <div class="live-actions">
         <button type="button" class="mark-btn contact-btn" data-act="contact" data-order="${esc(o.id)}">${esc(t(client ? "Mit dem Dolmetscher Kontakt aufnehmen" : "Mit dem Auftraggeber Kontakt aufnehmen"))}${n ? ` (${n})` : ""}</button>
         ${gcalBtn(o)}
+        ${l56AbBtn(o)}
         ${client ? "" : `<button type="button" class="mark-btn" data-gloss-open>${esc(t("Glossar"))}</button>`}
         ${tkOrderBtn(o)}
         ${client && o.translatorId ? `<button type="button" class="mark-btn" data-act="specialist" data-order="${esc(o.id)}" data-tid="${esc(o.translatorId)}">${esc(t("Profil des Spezialisten ansehen"))}</button>` : ""}
@@ -10337,6 +10353,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
         applyLang(app); wirePub(null); return;
       }
       if (utm === "qr") qrScanCount(p.id);
+      if (utm === "invite") l56InviteRemember(p.id);   // Teil 56
       pubTitle = t("{0} – Dolmetscher{1} | RAZOM", p.full_name || "", p.city ? " " + t("in {0}", p.city) : ""); titleSync();
       app.innerHTML = pubPageHTML(p); applyLang(app); wirePub(p);
       refreshCurrent = () => { if (app.dataset.pt === key && !getRole()) { const open = !document.getElementById("pub-soft").hidden; app.innerHTML = pubPageHTML(p); applyLang(app); wirePub(p); if (open) document.getElementById("pub-soft").hidden = false; } };
@@ -10358,6 +10375,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     pubResolve(key).then(p => {
       if (!p || !getRole()) return;
       if (utm === "qr") qrScanCount(p.id);
+      if (utm === "invite") l56InviteRemember(p.id);   // Teil 56
       openTranslatorProfile(p.id, null, { book: true, p });
     });
   }
@@ -10591,7 +10609,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     if (o.requiresSworn && !(l52Sworn(Store.me))) return { err: "Für diesen Auftrag sind Sie nicht freigeschaltet." };
     if (!l48TaxOk(Store.me)) return { err: L48_TAX_ERR };                    // Teil 48: Angebote haben immer einen Preis
     let price, bd = { mode: "fixed" };
-    if (opts && (opts.mode === "list" || opts.mode === "combo")) { const c = offerCalc(o, opts.rows, opts.km, opts.mode); if (c.err) return { err: c.err }; price = c.price; bd = c.bd; }
+    if (opts && (opts.mode === "list" || opts.mode === "combo")) { const c = offerCalc(o, opts.rows, opts.km, opts.mode, { wait: opts.wait, kmRate: opts.kmRate }); if (c.err) return { err: c.err }; price = c.price; bd = c.bd; }
     else if (opts && opts.mode === "rate") { const c = l51RateCalc(opts); if (c.err) return { err: c.err }; price = c.price; bd = c.bd; }   // Teil 51: eigener Satz je Einheit
     else price = round2(parseFloat(String(priceRaw).replace(/\s/g, "").replace(",", ".")));
     if (!(price >= 1 && price <= 99999)) return { err: "Bitte einen Preis zwischen 1 und 99.999 € eintragen." };
@@ -11009,14 +11027,14 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     const o = loadOrders().find(x => x.id === orderId);
     if (!o || o.status !== "offen") return;
     const mine = myOffer(orderId), cert = isCert(o), cat = tariffCatalog(o), avail = cat.length > 0;
-    const showKm = !cert && !isRemote(o) && (parseFloat(loadProfile().km) || 0) > 0;
+    const showKm = !cert && !isRemote(o);   // Teil 56: Fahrtkosten immer möglich (Standard 0,42 € pro km nach JVEG)
     const pb = (mine && parseSnap(mine.data).bd) || {};
     const catItem = ref => cat.find(x => x.ref === ref) || cat[0];
     const defRow = ref => { const it = catItem(ref); return { ref: it.ref, qty: defQty(it, o) }; };
     let mode = "fixed", rows = [], km = 0;
     if (avail && Array.isArray(pb.lines)) {
       mode = pb.mode === "combo" ? "combo" : "list";
-      rows = pb.lines.filter(l => l.ref !== "km").map(l => ({ ref: catItem(l.ref).ref, qty: l.qty }));
+      rows = pb.lines.filter(l => l.ref !== "km" && l.ref !== "wait").map(l => ({ ref: catItem(l.ref).ref, qty: l.qty }));
       const kl = pb.lines.find(l => l.ref === "km"); km = kl ? kl.qty : 0;
     } else if (avail && pb.mode === "list") {
       rows = [pb.kind === "pages" ? { ref: "base_page", qty: pb.pages } : { ref: "base_hour", qty: pb.hours }]; rows[0].ref = catItem(rows[0].ref).ref; km = pb.km || 0; mode = "list";
@@ -11052,7 +11070,9 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
         <div id="o-list" class="flex flex-col gap-4" hidden>
           <div id="o-rows" class="flex flex-col gap-3"></div>
           <button type="button" class="mark-btn" id="o-addrow" hidden>${esc(t("+ Position hinzufügen"))}</button>
-          ${showKm ? `<div class="field"><label class="label" for="o-km">${esc(t("Anfahrt gesamt (km)"))}</label><input id="o-km" class="input" type="number" min="0" max="2000" step="1" value="${esc(km || 0)}"></div>` : ""}
+          ${showKm ? `<div class="grid grid-cols-2 gap-3"><div class="field"><label class="label" for="o-km">${esc(t("Anfahrt gesamt (km)"))}</label><input id="o-km" class="input" type="number" min="0" max="2000" step="1" value="${esc(km || 0)}"></div>
+            <div class="field"><label class="label" for="o-kmrate">${esc(t("€ pro km"))}</label><input id="o-kmrate" class="input" type="number" min="0" max="5" step="0.01" inputmode="decimal" value="${esc(String(pb.lines && pb.lines.find(l => l.ref === "km") ? pb.lines.find(l => l.ref === "km").price : l56KmRate("", loadProfile().km)))}"></div></div>` : ""}
+          ${cert ? "" : `<div class="field"><label class="label" for="o-wait">${esc(t("Wartezeit (Min., optional)"))}</label><input id="o-wait" class="input" type="number" min="0" max="1440" step="5" inputmode="numeric" value="${esc(String(pb.lines && pb.lines.find(l => l.ref === "wait") ? Math.round(pb.lines.find(l => l.ref === "wait").qty * 60) : ""))}" placeholder="0"><p class="hint">${esc(t("Berechnet mit Ihrem Stundensatz im Takt Ihres Profils."))}</p></div>`}
           <div class="calc-box" id="o-calc" role="status" aria-live="polite"></div>
         </div>
         <div class="field" id="o-fixed" hidden><label class="label" for="o-price">${esc(t("Ihr Preis (EUR, Gesamtpreis)"))}</label>
@@ -11069,6 +11089,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     </div>`, { kind: "offer", orderId, role: getRole(), opener: opener || document.activeElement });
     const form = back.querySelector("#offer-form"), status = back.querySelector("#o-status"), q1 = sel => back.querySelector(sel);
     const kv = () => q1("#o-km") ? q1("#o-km").value : 0;
+    const x56v = () => ({ wait: q1("#o-wait") ? q1("#o-wait").value : "", kmRate: q1("#o-kmrate") ? q1("#o-kmrate").value : "" });   // Teil 56
     function renderRows() {
       if (!avail) return;
       q1("#o-rows").innerHTML = rows.map((r, i) => {
@@ -11082,7 +11103,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     }
     function paintCalc() {
       const box = q1("#o-calc");
-      const c = offerCalc(o, rows, kv(), mode);
+      const c = offerCalc(o, rows, kv(), mode, x56v());
       box.innerHTML = c.err ? `<span class="hint">${esc(t(c.err))}</span>` : `<ul class="bd-list">${bdLinesHTML({ data: JSON.stringify({ bd: c.bd }) })}</ul><div class="calc-total"><span>${esc(t("Ihr Angebot (ca.)"))}</span><b>${esc(eurFmt(c.price))}</b></div>`;
     }
     function paintMode() {
@@ -11110,7 +11131,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     });
     form.addEventListener("submit", e => {
       e.preventDefault();
-      const r = submitOffer(orderId, q1("#o-price").value, q1("#o-note").value, mode !== "fixed" ? { mode, rows: rows.map(x => ({ ref: x.ref, qty: x.qty })), km: kv() } : null);
+      const r = submitOffer(orderId, q1("#o-price").value, q1("#o-note").value, mode !== "fixed" ? { mode, rows: rows.map(x => ({ ref: x.ref, qty: x.qty })), km: kv(), ...x56v() } : null);
       if (r.err) { status.textContent = t(r.err); status.dataset.state = "err"; const fld = mode !== "fixed" ? q1("#o-qty") : q1("#o-price"); if (fld) { fld.setAttribute("aria-invalid", "true"); fld.focus(); } return; }
       closeChat(); if (done) done("Angebot gesendet.");
     });
@@ -16038,6 +16059,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     if (c.lines) c.lines.forEach(l => { const q = lineParts(l, false); rows.push({ name: q.name, sub: `${j.desc} · Einsatz am ${deDate(j.datum)}${q.note ? " · " + q.note : ""}`, qty: q.qty, price: `${q.price} / ${l.unit === "km" ? "km" : q.unitShort}`, amount: Number(l.amount) || 0 }); });
     else {
       if (c.actual > 0 || !ex.length) rows.push({ name: j.desc, sub: `Einsatz am ${deDate(j.datum)} · tatsächliche Dauer ${durText(c.actual, false)}, berechnet ${durText(c.billed, false)} (Takt: ${TAKT[c.takt]})`, qty: durText(c.billed, false), price: `${eurFmt(c.rate)} / Std.`, amount: c.fee });
+      if (c.waitFee > 0) rows.push({ name: "Wartezeit", sub: `Wartezeit beim Einsatz am ${deDate(j.datum)} · tatsächlich ${durText(c.waitActual, false)}, berechnet ${durText(c.waitBilled, false)} (Takt: ${TAKT[c.takt]})`, qty: durText(c.waitBilled, false), price: `${eurFmt(c.rate)} / Std.`, amount: c.waitFee });   // Teil 56
       if (c.dist > 0) rows.push({ name: "Fahrtkosten", sub: `Fahrtstrecke zum Einsatz am ${deDate(j.datum)}`, qty: `${kmFmt(c.dist)} km`, price: `${eurFmt(c.perKm)} / km`, amount: c.travel });
     }
     ex.forEach(x => rows.push({ name: x.name, sub: "", qty: `${fmtQty(x.qty, "de-DE")} ${x.unit}`, price: `${fmtPrice(x.price)} / ${x.unit}`, amount: x.amount }));
@@ -18566,6 +18588,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       if (L48_CODE_RE.test(sp)) ssSet(L48_INVITE_SS, sp);
       else if (/^(gesuch|katalog|anfragen|boerse|meine)$/.test(L48.startParam)) route = "#" + L48.startParam;
       else if (L48.startParam === "anfrage") { route = "#gesuch"; L48.wantReq = true; }   // Teil 54: Anfrage in 3 Schritten
+      else if (/^tr-[a-z0-9-]{3,60}$/.test(L48.startParam)) { try { const q0 = new URLSearchParams(location.search); q0.set("translator", L48.startParam.slice(3)); q0.set("utm", "invite"); history.replaceState(null, "", location.pathname + "?" + q0.toString() + location.hash); } catch (e) { /* optional */ } }   // Teil 56
       if (/tgWebApp/.test(location.hash) || /tgWebApp|startapp=/.test(location.search)) {
         const q = new URLSearchParams(location.search); [...q.keys()].filter(k => /^tgWebApp|^startapp$/.test(k)).forEach(k => q.delete(k));
         const qs = q.toString();
@@ -19784,6 +19807,178 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       "Bitte überweisen Sie den Rechnungsbetrag.": { uk: "Будь ласка, перекажіть суму рахунку.", ru: "Пожалуйста, переведите сумму счёта." },
       "Rechnung bezahlen": { uk: "Оплатити рахунок", ru: "Оплатить счёт" },
       "Auftrag bezahlen": { uk: "Оплатити замовлення", ru: "Оплатить заказ" }
+    };
+    Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = add[k]; });
+  })();
+
+  /* ===================== Teil 56: Werkzeuge der Dolmetscher-CRM =====================
+     * Wartezeit in Angebot und Rechnung (Stundensatz im Takt des Profils), Fahrtkosten mit änderbarem Satz – Standard 0,42 € pro km
+       (Richtwert nach § 5 JVEG), solange im Profil nichts anderes steht
+     * Auftragsbestätigung als PDF (Dolmetscher und Auftraggeber, keine Rechnung im Sinne des § 14 UStG)
+     * Erinnerungen 24 Std. und 2 Std. vor dem Termin per Telegram-Bot und E-Mail – serverseitig (pg_cron → telegram-bot ?cron=reminders)
+     * Persönlicher Einladungslink für Stammkunden (Web, Telegram, QR); die Registrierung merkt sich den Dolmetscher (profiles.invited_by)
+     Server: supabase/migrations/20261201110056_teil56_crm_erinnerungen.sql, supabase/functions/telegram-bot */
+  const L56_KM_JVEG = 0.42;
+  const L56_INV_SS = "razom.l56.invite";
+  function l56KmRate(override, profileKm) {
+    const o = String(override === undefined || override === null ? "" : override).trim().replace(",", ".");
+    if (o !== "" && Number.isFinite(Number(o)) && Number(o) >= 0 && Number(o) <= 5) return round2(Number(o));
+    const p = String(profileKm === undefined || profileKm === null ? "" : profileKm).trim().replace(",", ".");
+    if (p !== "" && Number.isFinite(Number(p)) && Number(p) >= 0) return round2(Number(p));
+    return L56_KM_JVEG;
+  }
+  function l56WaitLine(o, waitRaw) {
+    const w = Math.round(Number(String(waitRaw || "").replace(",", ".")) || 0);
+    if (!(w > 0) || isCert(o)) return null;
+    if (w > 1440) return { err: "Bitte eine Wartezeit bis 1.440 Minuten angeben." };
+    const p = loadProfile(), rate = parseFloat(String(p.rate || "").replace(",", ".")), takt = parseInt(p.takt, 10) || 15;
+    if (!(rate > 0)) return { err: "Für die Wartezeit fehlt Ihr Stundensatz im Profil." };
+    const billedMin = Math.ceil(w / takt) * takt;
+    return { ref: "wait", name: "Wartezeit", unit: "hour", price: rate, qty: round2(w / 60), billed: round2(billedMin / 60), min: 0, takt, amount: round2(rate * billedMin / 60) };
+  }
+
+  /* --- Auftragsbestätigung (PDF) --- */
+  const l56AbOk = o => !!o && !!o.translatorId && ["angenommen", "abgeschlossen", "bezahlt"].includes(o.status) && !!Store.me && (o.translatorId === myUid() || o.clientId === myClientId() || Store.me.role === "admin");
+  const l56AbBtn = o => l56AbOk(o) ? `<button type="button" class="mark-btn" data-l56-ab="${esc(o.id)}">${esc(t("Auftragsbestätigung (PDF)"))}</button>` : "";
+  function l56AbHTML(o) {
+    const mine = o.translatorId === myUid(), p = mine ? loadProfile() : {}, tr = trRow(o.translatorId) || {};
+    const name = (mine && p.name) || tr.company_name || tr.full_name || o.dolmetscher || "Dolmetscher";
+    const addr = (mine && p.addr) || ocAddr(tr) || tr.city || "";
+    const kl = mine ? !!p.kleinu : !!tr.is_kleinunternehmer;
+    const taxNo = mine ? String(p.tax || "") : "";
+    const f = (typeof loadOffers === "function" ? loadOffers() : []).find(x => x.orderId === o.id && x.translatorId === o.translatorId);
+    const bd = f ? parseSnap(f.data).bd : null, price = round2(Number(o.price) || Number(f && f.price) || 0);
+    const c = "padding:5px 6px;border-bottom:1px solid #d5dde3;font-size:10px;vertical-align:top;", r = c + "text-align:right;white-space:nowrap;";
+    const rows = bd && Array.isArray(bd.lines) && bd.lines.length
+      ? bd.lines.map(l => { const q = lineParts(l, false); return `<tr><td style="${c}">${esc(q.name)}${q.note ? `<br><span style="color:#5b6770">${esc(q.note)}</span>` : ""}</td><td style="${r}">${esc(q.qty)}</td><td style="${r}">${esc(q.price)}</td><td style="${r}">${esc(q.amount)}</td></tr>`; }).join("")
+      : `<tr><td style="${c}">${esc(SVC_CHIP[svcOf(o)] || "Dolmetschleistung")}${o.sprache ? " " + esc(o.sprache) + "–Deutsch" : ""}</td><td style="${r}">1</td><td style="${r}">${esc(eurFmt(price))}</td><td style="${r}">${esc(eurFmt(price))}</td></tr>`;
+    const vatIn = kl ? 0 : round2(price - price / (1 + VAT_RATE));
+    const pay = isInvoice(o) ? "Zahlung per Rechnung des Dolmetschers, zahlbar innerhalb von 14 Tagen nach Leistung ohne Abzug."
+      : l48NoOnlinePay(o) ? "Abrechnung per Rechnung des Dolmetschers (Pilotbetrieb, keine Online-Zahlung)."
+      : "Vorkasse über Stripe (Karte, Apple Pay, Google Pay, PayPal oder SEPA). Der Betrag wird erst nach Bestätigung der Leistung an den Dolmetscher ausgezahlt.";
+    const consumer = o.payConsent ? o.payConsent.consumer !== false : !(o.isB2b || isInvoice(o));
+    const today = new Date().toLocaleDateString("de-DE"), ref = String(o.id).slice(0, 8).toUpperCase();
+    const kv = (k, v) => v ? `<tr><td style="${c}color:#5b6770;width:34%">${esc(k)}</td><td style="${c}">${esc(v)}</td></tr>` : "";
+    return `<div style="font-family:Arial,Helvetica,sans-serif;color:#1d2a33;width:660px;padding:6px">
+      <table style="width:100%;border-collapse:collapse;margin-bottom:14px"><tr>
+        <td style="font-size:10px;line-height:1.45;vertical-align:top"><b style="font-size:12px">${esc(name)}</b><br>${esc(addr)}${taxNo ? `<br>${/^DE\d{9}$/i.test(taxNo) ? "USt-IdNr." : "Steuernummer"}: ${esc(taxNo)}` : ""}</td>
+        <td style="font-size:10px;text-align:right;vertical-align:top">Datum: ${esc(today)}<br>Auftrag: ${esc(ref)}${o.aktenzeichen ? `<br>Aktenzeichen: ${esc(o.aktenzeichen)}` : ""}</td></tr></table>
+      <p style="font-size:10px;margin:0 0 10px">An: <b>${esc(o.kunde || "Auftraggeber")}</b></p>
+      <h1 style="font-size:17px;margin:0 0 4px">Auftragsbestätigung</h1>
+      <p style="font-size:10px;margin:0 0 12px">Vielen Dank für Ihren Auftrag. Hiermit bestätigen wir die folgende Leistung:</p>
+      <table style="width:100%;border-collapse:collapse;margin-bottom:12px">
+        ${kv("Leistung", SVC_CHIP[svcOf(o)] || "")}${kv("Sprachen", o.sprache ? o.sprache + " ↔ Deutsch" : "")}${kv(isCert(o) ? "Abgabefrist" : "Termin", isCert(o) ? deDate(o.datum) : `${o.datum ? deDate(o.datum) : "–"}${o.zeit ? ", " + o.zeit + " Uhr" : ""}`)}
+        ${kv("Ort", isCert(o) ? "" : (o.ort || ""))}${kv("Dauer (geplant)", o.durationMin ? durText(Number(o.durationMin), false) : "")}${kv("Dolmetscher", name + (o.dolmetscherSworn ? " (beeidigt / ermächtigt)" : ""))}
+      </table>
+      <table style="width:100%;border-collapse:collapse;margin-bottom:6px"><tr style="background:#eef3f6"><th style="${c}text-align:left">Position</th><th style="${r}">Menge</th><th style="${r}">Einzelpreis</th><th style="${r}">Betrag</th></tr>
+        ${rows}
+        <tr style="font-weight:700;background:#f6f8fa"><td style="${c}" colspan="3">Gesamtpreis</td><td style="${r}">${esc(eurFmt(price))}</td></tr></table>
+      <p style="font-size:9.5px;margin:0 0 10px;color:#5b6770">${kl ? "Gemäß § 19 UStG wird keine Umsatzsteuer berechnet (Kleinunternehmer)." : `Endpreis inkl. ${Math.round(VAT_RATE * 100)} % Umsatzsteuer (${esc(eurFmt(vatIn))}), soweit der Dolmetscher umsatzsteuerpflichtig ist.`} Tatsächliche Dauer, Wartezeit und Fahrtkosten werden nach Aufwand abgerechnet, soweit vereinbart.</p>
+      <p style="font-size:10px;margin:0 0 6px"><b>Zahlung:</b> ${esc(pay)}</p>
+      <p style="font-size:10px;margin:0 0 6px"><b>Stornierung:</b> ${isCert(o) ? "Vor Arbeitsbeginn kostenlos; begonnene Übersetzungen werden anteilig vergütet (AGB § 6)." : "Bis 24 Stunden vor Beginn kostenlos; danach ist ein Ausfallhonorar möglich (AGB § 6)."}</p>
+      ${consumer ? `<p style="font-size:10px;margin:0 0 6px"><b>Widerrufsrecht:</b> Verbraucher können den Vertrag innerhalb von 14 Tagen ohne Angabe von Gründen widerrufen (Widerrufsbelehrung unter „Widerrufsbelehrung“ in der App).${o.payConsent && o.payConsent.earlyStart ? " Sie haben ausdrücklich verlangt, dass die Leistung vor Ablauf der Widerrufsfrist beginnt; bei vollständiger Erbringung erlischt das Widerrufsrecht (§ 356 Abs. 4 BGB)." : ""}</p>` : ""}
+      <p style="font-size:9px;margin:14px 0 0;color:#5b6770">Vermittelt über RAZOM. Vertragspartner ist der oben genannte Dolmetscher. Diese Auftragsbestätigung ist keine Rechnung im Sinne des § 14 UStG; die Rechnung folgt nach der Leistung.</p>
+    </div>`;
+  }
+  async function l56AbPdf(orderId, btn) {
+    const o = loadOrders().find(x => x.id === orderId); if (!l56AbOk(o)) return;
+    if (btn) btn.disabled = true;
+    try {
+      const blob = await renderPdf(l56AbHTML(o));
+      const res = await deliverFile(blob, `Auftragsbestaetigung_${String(o.id).slice(0, 8).toUpperCase()}_${o.datum || isoOf(new Date())}.pdf`);
+      if (res !== "declined") toast(t("Auftragsbestätigung erstellt."), "ok");
+      try { auditAdd("order_confirmation_pdf", o.id, ""); } catch (e) { /* optional */ }
+    } catch (e) { toast(t("PDF konnte nicht erstellt werden: {0}", t((e && e.message) || "unbekannter Fehler")), "err"); }
+    if (btn) btn.disabled = false;
+  }
+  document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-l56-ab]"); if (b) { e.preventDefault(); l56AbPdf(b.dataset.l56Ab, b); } });
+
+  /* --- Persönlicher Einladungslink für Stammkunden --- */
+  function l56InviteRemember(tid) { try { if (tid && !(Store.me && Store.me.id === tid)) ssSet(L56_INV_SS, JSON.stringify({ tid, at: Date.now() })); } catch (e) { /* optional */ } }
+  function l56InviteTid() { try { const v = JSON.parse(ssGet(L56_INV_SS) || "null"); return v && v.tid && Date.now() - (v.at || 0) < 7 * 864e5 ? String(v.tid) : ""; } catch (e) { return ""; } }
+  const l56TgInvite = me => L48.bot ? `https://t.me/${L48.bot}?start=${encodeURIComponent("tr-" + trSlug(me))}` : "";
+  function l56InviteCardHTML() {
+    const me = Store.me; if (!me) return "";
+    const web = trLink(me, "invite"), tg = l56TgInvite(me);
+    let qr = ""; try { qr = qrSvg(tg || web, 168); } catch (e) { qr = ""; }
+    return `<section class="card" id="l56-inv" aria-labelledby="l56-inv-h"><header class="card-head"><span class="card-icon" aria-hidden="true">${svgI('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M19 8v6M16 11h6"/>')}</span>
+      <div class="min-w-0"><h2 id="l56-inv-h">${esc(t("Stammkunden einladen"))}</h2><p class="hint">${esc(t("Ihr persönlicher Link: Kunden sehen direkt Ihr Profil, buchen Sie mit einem Klick und werden Ihnen als Stammkunden zugeordnet."))}</p></div></header>
+      <div class="card-body flex flex-col gap-3">
+        ${hasAccess() ? "" : `<p class="warn-box">${esc(t("Der Link wird aktiv, sobald RAZOM Ihr Profil freigeschaltet hat."))}</p>`}
+        <label class="label" for="l56-inv-web">${esc(t("Link für Web und E-Mail"))}</label><input id="l56-inv-web" class="input" type="text" readonly value="${esc(web)}">
+        ${tg ? `<label class="label" for="l56-inv-tg">${esc(t("Link für Telegram"))}</label><input id="l56-inv-tg" class="input" type="text" readonly value="${esc(tg)}">` : ""}
+        <div class="l55-acts"><button type="button" class="btn-primary" data-l56-copy="${esc(tg || web)}">${esc(t("Link kopieren"))}</button>
+          ${navigator.share ? `<button type="button" class="mark-btn" data-l56-share="${esc(tg || web)}">${esc(t("Teilen …"))}</button>` : ""}
+          <a class="mark-btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(t("Sie können mich jetzt direkt über RAZOM buchen: {0}", web))}">WhatsApp</a></div>
+        ${qr ? `<figure class="l55-qr">${qr}<figcaption class="hint">${esc(t("QR-Code für Visitenkarte oder Termin vor Ort"))}</figcaption></figure>` : ""}
+        <p class="hint" id="l56-inv-n" role="status"></p>
+      </div></section>`;
+  }
+  async function l56InvitePaint() {
+    const n = document.getElementById("l56-inv-n"); if (!n || !Store.me) return;
+    let list = [];
+    if (Store.mode === "remote" && Store.sb) { try { const r = await Store.sb.rpc("my_invited_clients"); list = (r && !r.error && Array.isArray(r.data)) ? r.data : []; } catch (e) { list = []; } }
+    else list = localUsers().filter(u => u.role === "client" && u.invited_by === Store.me.id).map(u => ({ name: String(u.full_name || "").split(" ")[0] }));
+    n.textContent = list.length ? t("Über Ihren Link registriert: {0} ({1})", list.length, list.slice(0, 8).map(x => x.name).filter(Boolean).join(", ")) : t("Noch keine Stammkunden über Ihren Link registriert.");
+  }
+  document.addEventListener("click", async e => {
+    const c = e.target.closest && e.target.closest("[data-l56-copy]"), s = e.target.closest && e.target.closest("[data-l56-share]");
+    if (c) { const ok = await copyText(c.dataset.l56Copy); toast(t(ok ? "Link kopiert." : "Kopieren nicht möglich – bitte den Text markieren und selbst kopieren."), ok ? "ok" : "err"); }
+    if (s) navigator.share({ title: "RAZOM", url: s.dataset.l56Share }).catch(() => {});
+  });
+
+  /* --- Admin: Erinnerungen prüfen --- */
+  function l56AdmHTML() {
+    return `<section class="card" id="l56-adm" aria-labelledby="l56-adm-h"><div class="card-body flex flex-col gap-2">
+      <h2 class="city-h" id="l56-adm-h">${esc(t("Terminerinnerungen (24 Std. und 2 Std. vorher)"))}</h2>
+      <p class="hint">${esc(t("Der Server erinnert Auftraggeber und Dolmetscher automatisch per Telegram und – mit RESEND_API_KEY und RESEND_FROM – per E-Mail. Zeitplan: alle 10 Minuten (pg_cron)."))}</p>
+      <div class="action-bar"><span class="status" id="l56-adm-st" role="status" aria-live="polite"></span><button type="button" class="mark-btn" id="l56-adm-run">${esc(t("Jetzt prüfen"))}</button></div>
+    </div></section>`;
+  }
+  function l56After(view) {
+    if (view === "profil" && getRole() === "dolmetscher" && Store.me && Store.me.role === "translator" && !document.getElementById("l56-inv")) {
+      const anchor = document.getElementById("l47-docs") || document.getElementById("l43-sum") || document.querySelector("#app .view > header");
+      if (anchor) { anchor.insertAdjacentHTML("afterend", l56InviteCardHTML()); applyLang(document); l56InvitePaint(); }
+    }
+    if (view === "plattform" && Store.me && Store.me.role === "admin" && !document.getElementById("l56-adm")) {
+      const a = document.getElementById("l48-adm"); if (!a) return;
+      a.insertAdjacentHTML("afterend", l56AdmHTML());
+      document.getElementById("l56-adm-run").addEventListener("click", async ev => {
+        const st = document.getElementById("l56-adm-st"), b = ev.currentTarget; b.disabled = true; st.dataset.state = ""; st.textContent = t("Wird geprüft …");
+        try { const r = await tgbApi("reminderSweep"); st.dataset.state = r && r.ok ? "ok" : "err"; st.textContent = r && r.ok ? t("Geprüft: {0} Termine, gesendet: {1} Telegram, {2} E-Mail.", r.checked || 0, r.telegram || 0, r.email || 0) : t("Fehler: {0}", (r && r.error) || ""); }
+        catch (err) { st.dataset.state = "err"; st.textContent = t("Fehler: {0}", err.message); }
+        b.disabled = false;
+      });
+    }
+  }
+
+  /* Teil 56: Übersetzungen (nur fehlende Schlüssel ergänzen) */
+  (() => {
+    const add = {
+      "Leer = Satz aus dem Profil, sonst 0,42 € pro km (Richtwert nach § 5 JVEG).": { uk: "Порожньо = ставка з профілю, інакше 0,42 € за км (орієнтир за § 5 JVEG).", ru: "Пусто = ставка из профиля, иначе 0,42 € за км (ориентир по § 5 JVEG)." },
+      "€ pro km": { uk: "€ за км", ru: "€ за км" },
+      "Wartezeit (Min., optional)": { uk: "Час очікування (хв, необов’язково)", ru: "Время ожидания (мин, необязательно)" },
+      "Berechnet mit Ihrem Stundensatz im Takt Ihres Profils.": { uk: "Розраховується за вашою погодинною ставкою з тактом профілю.", ru: "Рассчитывается по вашей почасовой ставке с тактом профиля." },
+      "Bitte eine Wartezeit bis 1.440 Minuten angeben.": { uk: "Вкажіть час очікування до 1 440 хвилин.", ru: "Укажите время ожидания до 1 440 минут." },
+      "Für die Wartezeit fehlt Ihr Stundensatz im Profil.": { uk: "Для часу очікування в профілі бракує погодинної ставки.", ru: "Для времени ожидания в профиле не указана почасовая ставка." },
+      "Auftragsbestätigung (PDF)": { uk: "Підтвердження замовлення (PDF)", ru: "Подтверждение заказа (PDF)" },
+      "Auftragsbestätigung erstellt.": { uk: "Підтвердження замовлення створено.", ru: "Подтверждение заказа создано." },
+      "PDF konnte nicht erstellt werden: {0}": { uk: "Не вдалося створити PDF: {0}", ru: "Не удалось создать PDF: {0}" },
+      "Stammkunden einladen": { uk: "Запросити постійних клієнтів", ru: "Пригласить постоянных клиентов" },
+      "Ihr persönlicher Link: Kunden sehen direkt Ihr Profil, buchen Sie mit einem Klick und werden Ihnen als Stammkunden zugeordnet.": { uk: "Ваше персональне посилання: клієнти одразу бачать ваш профіль, бронюють вас в один клік і закріплюються за вами як постійні клієнти.", ru: "Ваша персональная ссылка: клиенты сразу видят ваш профиль, бронируют вас в один клик и закрепляются за вами как постоянные клиенты." },
+      "Der Link wird aktiv, sobald RAZOM Ihr Profil freigeschaltet hat.": { uk: "Посилання запрацює, щойно RAZOM активує ваш профіль.", ru: "Ссылка заработает, как только RAZOM активирует ваш профиль." },
+      "Link für Web und E-Mail": { uk: "Посилання для вебу та email", ru: "Ссылка для веба и email" },
+      "Link für Telegram": { uk: "Посилання для Telegram", ru: "Ссылка для Telegram" },
+      "Sie können mich jetzt direkt über RAZOM buchen: {0}": { uk: "Тепер мене можна забронювати напряму через RAZOM: {0}", ru: "Теперь меня можно забронировать напрямую через RAZOM: {0}" },
+      "QR-Code für Visitenkarte oder Termin vor Ort": { uk: "QR-код для візитки або зустрічі на місці", ru: "QR-код для визитки или встречи на месте" },
+      "Über Ihren Link registriert: {0} ({1})": { uk: "Зареєструвалися за вашим посиланням: {0} ({1})", ru: "Зарегистрировались по вашей ссылке: {0} ({1})" },
+      "Noch keine Stammkunden über Ihren Link registriert.": { uk: "За вашим посиланням ще ніхто не зареєструвався.", ru: "По вашей ссылке ещё никто не зарегистрировался." },
+      "Terminerinnerungen (24 Std. und 2 Std. vorher)": { uk: "Нагадування про зустрічі (за 24 год і 2 год)", ru: "Напоминания о встречах (за 24 ч и 2 ч)" },
+      "Der Server erinnert Auftraggeber und Dolmetscher automatisch per Telegram und – mit RESEND_API_KEY und RESEND_FROM – per E-Mail. Zeitplan: alle 10 Minuten (pg_cron).": { uk: "Сервер автоматично нагадує замовникам і перекладачам у Telegram та – з RESEND_API_KEY і RESEND_FROM – email. Розклад: кожні 10 хвилин (pg_cron).", ru: "Сервер автоматически напоминает заказчикам и переводчикам в Telegram и – с RESEND_API_KEY и RESEND_FROM – по email. Расписание: каждые 10 минут (pg_cron)." },
+      "Jetzt prüfen": { uk: "Перевірити зараз", ru: "Проверить сейчас" },
+      "Wird geprüft …": { uk: "Перевірка …", ru: "Проверка …" },
+      "Geprüft: {0} Termine, gesendet: {1} Telegram, {2} E-Mail.": { uk: "Перевірено: {0} зустрічей, надіслано: {1} Telegram, {2} email.", ru: "Проверено: {0} встреч, отправлено: {1} Telegram, {2} email." },
+      "Fehler: {0}": { uk: "Помилка: {0}", ru: "Ошибка: {0}" }
     };
     Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = add[k]; });
   })();
