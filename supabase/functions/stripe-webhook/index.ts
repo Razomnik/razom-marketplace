@@ -2,6 +2,7 @@
 // Secrets: STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET
 // Teil 49: speichert gross_amount, platform_fee, net_payout und die Stripe-Referenzen am Auftrag
 //          und stellt danach die Provisionsrechnung von RAZOM an den Dolmetscher aus (RPC issue_platform_fee_invoice).
+// Teil 51: payout_status = "held" – die Überweisung an den Dolmetscher folgt nach Bestätigung (release-payout).
 import Stripe from "https://esm.sh/stripe@14.21.0?target=denonext";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 
@@ -42,6 +43,8 @@ Deno.serve(async (req) => {
         ({ error } = await admin.from("orders").update(base).eq("id", m.order_id).or(OPEN));
       }
       if (error) return new Response("DB-Fehler: " + error.message, { status: 500 });   // Stripe wiederholt den Webhook
+      // Teil 51: Auszahlung erst nach Bestätigung der Leistung (release-payout); ohne Migration Teil 51 ohne Wirkung
+      await admin.from("orders").update({ payout_status: "held" }).eq("id", m.order_id).is("payout_status", null);
       if (feeCents > 0) {
         const { data: inv, error: ie } = await admin.rpc("issue_platform_fee_invoice", { p_order_id: String(m.order_id) });
         if (ie) console.warn("[RAZOM] Provisionsrechnung:", ie.message);

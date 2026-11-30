@@ -2,9 +2,10 @@
 // Secrets: STRIPE_SECRET_KEY, SITE_URL (SUPABASE_URL und SUPABASE_SERVICE_ROLE_KEY setzt Supabase automatisch)
 // Optional: STRIPE_ON_BEHALF_OF=true – der Dolmetscher erscheint als Händler (Abrechnungsbeleg, Kontoauszug);
 //           setzt die Fähigkeit card_payments am verbundenen Konto voraus.
-// Teil 49: Split Payment über Stripe Connect (Destination Charge): Der Auftraggeber zahlt den Bruttobetrag,
-//          Stripe überweist ihn auf das Konto des Dolmetschers und behält die Provision als application_fee_amount
-//          für RAZOM ein. Betrag und Provision kommen ausschließlich aus der Datenbank (orders, Trigger Teil 49).
+// Teil 49/51: Split Payment über Stripe Connect. Der Auftraggeber zahlt den Bruttobetrag; seit Teil 51 als
+//          „Separate Charges and Transfers“: Das Geld bleibt bis zur Bestätigung der Leistung im Stripe-Guthaben der
+//          Plattform, danach überweist release-payout den Nettobetrag (net_payout) an den Dolmetscher, die Provision
+//          bleibt bei RAZOM. Betrag und Provision kommen ausschließlich aus der Datenbank (orders, Trigger Teil 49/50).
 import Stripe from "https://esm.sh/stripe@14.21.0?target=denonext";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 
@@ -67,13 +68,13 @@ Deno.serve(async (req) => {
       }
       if (fee < 0 || fee > amount) return json({ error: "Provision ungültig" }, 400);
       const net = amount - fee;
-      const meta = { kind: "order", order_id: String(o.id), client_id: user.id, translator_id: String(o.translator_id), gross_cents: String(amount), fee_cents: String(fee), net_cents: String(net), fee_percent: String(pct) };
+      const meta = { kind: "order", order_id: String(o.id), client_id: user.id, translator_id: String(o.translator_id), destination: String(tr.stripe_account_id), gross_cents: String(amount), fee_cents: String(fee), net_cents: String(net), fee_percent: String(pct) };
       const s = await stripe.checkout.sessions.create({
         mode: "payment", customer_email: user.email ?? undefined, locale: "de",
         line_items: [{ quantity: 1, price_data: { currency: "eur", unit_amount: amount, product_data: { name: `Dolmetschen ${o.language ?? ""}`.trim(), description: `Auftrag ${String(o.id).slice(0, 8)} · Leistung von ${tr.full_name ?? "Dolmetscher"} (Vermittlung: RAZOM)` } } }],
+        // Teil 51: Separate Charges and Transfers – kein transfer_data/application_fee_amount mehr. Der Nettobetrag
+        // wird erst nach Bestätigung der Leistung von release-payout überwiesen (Auszahlung innerhalb von 24 Std.).
         payment_intent_data: {
-          ...(fee > 0 ? { application_fee_amount: fee } : {}),
-          transfer_data: { destination: tr.stripe_account_id },
           ...(Deno.env.get("STRIPE_ON_BEHALF_OF") === "true" ? { on_behalf_of: tr.stripe_account_id } : {}),
           transfer_group: `order_${o.id}`,
           metadata: meta,
