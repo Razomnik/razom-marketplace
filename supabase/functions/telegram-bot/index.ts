@@ -1,20 +1,173 @@
 // supabase/functions/telegram-bot/index.ts
-// RAZOM · Teil 48: Serverseitiger Proxy für die Telegram Bot API (Telegram-Brücke in der Administration)
-// Der Bot-Token liegt nur als Secret TELEGRAM_BOT_TOKEN in Supabase – nicht mehr im Browser (localStorage).
-// Nur angemeldete Admins (profiles.role = 'admin'), nur freigegebene Methoden.
+// RAZOM · Teil 48 + Teil 54: Telegram-Bot (Webhook) und serverseitiger Proxy für die Bot API
 //
-// Deploy: supabase functions deploy telegram-bot --no-verify-jwt   (Prüfung erfolgt hier im Code)
+// 1) Webhook (Teil 54): Telegram ruft diese Funktion bei neuen Nachrichten auf (Header X-Telegram-Bot-Api-Secret-Token).
+//    /start, /anfrage, /hilfe → Antwort mit Knopf zum Öffnen der RAZOM Mini App (Anfrage in 3 Schritten ohne Registrierung).
+//    Die Funktion trägt ihren Webhook selbst ein (setWebhook auf die eigene URL):
+//      * beim ersten Aufruf nach jedem Kaltstart (idempotent: nur wenn die URL bei Telegram abweicht) und
+//      * per GET …/functions/v1/telegram-bot?setup=1 (ruft deploy-functions.yml nach jedem Deploy auf).
+//    Das Webhook-Geheimnis wird aus dem Bot-Token abgeleitet – ein neuer Token ergibt automatisch ein neues Geheimnis.
+// 2) Admin-Proxy (Teil 48): angemeldete Admins (profiles.role = 'admin') rufen freigegebene Bot-API-Methoden auf.
+//    Der Bot-Token liegt nur als Secret TELEGRAM_BOT_TOKEN in Supabase – nie im Browser.
+//
+// Adresse der Mini App (erste gefundene): Secret MINI_APP_URL → platform_settings.telegram_webapp_url (speichert die
+// Administration automatisch) → Secret SITE_URL → Link t.me/<bot>/<app> (platform_settings.telegram_bot_username/_app_name).
+//
+// Deploy: supabase functions deploy telegram-bot --no-verify-jwt   (Prüfung erfolgt hier im Code; automatisch per GitHub Action)
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 
 const BOT = Deno.env.get("TELEGRAM_BOT_TOKEN") ?? "";
-const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
-const cors = { "Access-Control-Allow-Origin": Deno.env.get("SITE_URL") ?? "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info", "Access-Control-Allow-Methods": "POST, OPTIONS" };
+const SB_URL = (Deno.env.get("SUPABASE_URL") ?? "").replace(/\/+$/, "");
+const SELF_URL = `${SB_URL}/functions/v1/telegram-bot`;
+const admin = createClient(SB_URL, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+const cors = { "Access-Control-Allow-Origin": Deno.env.get("SITE_URL") ?? "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info", "Access-Control-Allow-Methods": "GET, POST, OPTIONS" };
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
 const ALLOWED = new Set(["getMe", "getUpdates", "sendMessage", "getChat", "getWebhookInfo", "setChatMenuButton", "getChatMenuButton"]);
+const UPDATES = ["message", "callback_query"];
+
+async function tg(method: string, payload: Record<string, unknown> = {}) {
+  const r = await fetch(`https://api.telegram.org/bot${BOT}/${method}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+  const j = await r.json().catch(() => ({ ok: false, description: "Keine gültige Antwort von Telegram" }));
+  if (j && typeof j.description === "string") j.description = j.description.split(BOT).join("***");
+  return j as { ok: boolean; result?: any; description?: string };
+}
+
+// Webhook-Geheimnis: SHA-256 über den Bot-Token (erlaubt sind A–Z, a–z, 0–9, _ und -)
+let secretP: Promise<string> | null = null;
+function webhookSecret() {
+  secretP ??= crypto.subtle.digest("SHA-256", new TextEncoder().encode("razom-webhook:" + BOT))
+    .then((b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("").slice(0, 48));
+  return secretP;
+}
+function safeEq(a: string, b: string) { if (a.length !== b.length) return false; let r = 0; for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i); return r === 0; }
+
+// ---------- Adresse der Mini App ----------
+type AppTarget = { web: string; tme: string };
+let appCache: { at: number; v: AppTarget } | null = null;
+const httpsUrl = (u: unknown) => { const s = String(u ?? "").trim().split("#")[0]; return /^https:\/\/[^\s]+$/i.test(s) ? s : ""; };
+async function appTarget(): Promise<AppTarget> {
+  if (appCache && Date.now() - appCache.at < 5 * 60_000) return appCache.v;
+  let web = httpsUrl(Deno.env.get("MINI_APP_URL")), tme = "";
+  try {
+    const { data } = await admin.from("platform_settings").select("*").limit(5);
+    for (const s of data ?? []) {
+      if (!web) web = httpsUrl((s as any).telegram_webapp_url);
+      const bot = String((s as any).telegram_bot_username ?? "").replace(/^@/, "").trim(), app = String((s as any).telegram_app_name ?? "").trim();
+      if (!tme && /^[A-Za-z0-9_]{5,64}$/.test(bot) && /^[A-Za-z0-9_]{3,64}$/.test(app)) tme = `https://t.me/${bot}/${app}`;
+    }
+  } catch { /* Tabelle fehlt: nur Secrets */ }
+  if (!web) web = httpsUrl(Deno.env.get("SITE_URL"));
+  const v = { web, tme };
+  appCache = { at: Date.now(), v };
+  return v;
+}
+const withParam = (url: string, key: string, val: string) => url + (url.includes("?") ? "&" : "?") + key + "=" + encodeURIComponent(val);
+
+// ---------- Webhook eintragen (idempotent) ----------
+let ensured: Promise<Record<string, unknown>> | null = null;
+async function ensureWebhook(force = false): Promise<Record<string, unknown>> {
+  if (!BOT) return { webhook_ok: false, error: "TELEGRAM_BOT_TOKEN ist nicht gesetzt" };
+  if (!SB_URL) return { webhook_ok: false, error: "SUPABASE_URL fehlt" };
+  const secret = await webhookSecret();
+  const info = await tg("getWebhookInfo");
+  const cur = info.ok ? info.result ?? {} : {};
+  const authErr = /40[13]|unauthori|forbidden|secret/i.test(String(cur.last_error_message ?? ""));
+  let changed = false;
+  if (force || cur.url !== SELF_URL || authErr) {
+    const r = await tg("setWebhook", { url: SELF_URL, secret_token: secret, allowed_updates: UPDATES, max_connections: 20 });
+    if (!r.ok) return { webhook_ok: false, error: r.description ?? "setWebhook fehlgeschlagen" };
+    changed = true;
+    // Befehle in drei Sprachen (einmal je Eintragung)
+    const cmds: Record<string, [string, string][]> = {
+      de: [["start", "RAZOM öffnen"], ["anfrage", "Dolmetscher anfragen (3 Schritte)"], ["hilfe", "Hilfe und Datenschutz"]],
+      uk: [["start", "Відкрити RAZOM"], ["anfrage", "Замовити перекладача (3 кроки)"], ["hilfe", "Допомога і захист даних"]],
+      ru: [["start", "Открыть RAZOM"], ["anfrage", "Заказать переводчика (3 шага)"], ["hilfe", "Помощь и защита данных"]],
+    };
+    await tg("setMyCommands", { commands: cmds.de.map(([command, description]) => ({ command, description })) });
+    for (const lc of ["uk", "ru"]) await tg("setMyCommands", { language_code: lc, commands: cmds[lc].map(([command, description]) => ({ command, description })) });
+  }
+  // Menü-Knopf neben dem Eingabefeld öffnet die Mini App
+  const app = await appTarget();
+  if (app.web && (changed || force)) await tg("setChatMenuButton", { menu_button: { type: "web_app", text: "RAZOM", web_app: { url: app.web } } });
+  return { webhook_ok: true, changed, url: SELF_URL, mini_app: app.web ? "web_app" : app.tme ? "t.me" : "fehlt", pending_update_count: cur.pending_update_count ?? 0, last_error: changed ? "" : String(cur.last_error_message ?? "") };
+}
+function ensureOnce() {
+  ensured ??= ensureWebhook().catch((e) => { ensured = null; return { webhook_ok: false, error: String(e?.message ?? e) }; });
+  return ensured;
+}
+
+// ---------- Antworten des Bots ----------
+type Lang = "de" | "uk" | "ru";
+const TXT: Record<Lang, Record<string, string>> = {
+  de: {
+    hello: "Willkommen bei RAZOM – geprüfte Dolmetscher in Stuttgart und im Landkreis Ludwigsburg (Ukrainisch, Russisch und weitere Sprachen).\n\nAnfrage in 3 Schritten, ohne Registrierung: Wo und wann? → Worum geht es? → Preis und Absenden.\n\nBitte schreiben Sie keine Diagnosen oder Gesundheitsdaten in die Anfrage.",
+    req: "📝 Dolmetscher anfragen (3 Schritte)", open: "RAZOM öffnen",
+    help: "RAZOM vermittelt Dolmetscher. In der Mini App stellen Sie eine Anfrage in 3 Schritten; Dolmetscher antworten mit Preis, Sie wählen aus.\n\nDatenschutz: Wir speichern nur Ihre Telegram-ID, Ihren Vornamen und die Angaben Ihrer Anfrage – erst nach Ihrer Zustimmung in der Mini App. Löschen können Sie Ihr Konto jederzeit unter „Mehr“ in der App.",
+    nourl: "Die Mini App ist noch nicht eingerichtet. Bitte versuchen Sie es später erneut.",
+    other: "Bitte nutzen Sie den Knopf unten – dort stellen Sie Ihre Anfrage in 3 Schritten.",
+  },
+  uk: {
+    hello: "Ласкаво просимо до RAZOM – перевірені перекладачі в Штутгарті та окрузі Людвігсбург (українська, російська та інші мови).\n\nЗаявка у 3 кроки без реєстрації: Де і коли? → Про що йдеться? → Ціна та надсилання.\n\nБудь ласка, не вказуйте діагнозів чи даних про здоров’я.",
+    req: "📝 Замовити перекладача (3 кроки)", open: "Відкрити RAZOM",
+    help: "RAZOM допомагає знайти перекладача. У Mini App ви подаєте заявку у 3 кроки; перекладачі надсилають ціну, ви обираєте.\n\nЗахист даних: ми зберігаємо лише ваш Telegram-ID, ім’я та дані заявки – і лише після вашої згоди в Mini App. Видалити акаунт можна будь-коли в розділі «Більше».",
+    nourl: "Mini App ще не налаштовано. Спробуйте, будь ласка, пізніше.",
+    other: "Скористайтеся кнопкою нижче – там можна подати заявку у 3 кроки.",
+  },
+  ru: {
+    hello: "Добро пожаловать в RAZOM – проверенные переводчики в Штутгарте и округе Людвигсбург (украинский, русский и другие языки).\n\nЗаявка в 3 шага без регистрации: Где и когда? → О чём речь? → Цена и отправка.\n\nПожалуйста, не указывайте диагнозы и данные о здоровье.",
+    req: "📝 Заказать переводчика (3 шага)", open: "Открыть RAZOM",
+    help: "RAZOM помогает найти переводчика. В Mini App вы подаёте заявку в 3 шага; переводчики присылают цену, вы выбираете.\n\nЗащита данных: мы храним только ваш Telegram-ID, имя и данные заявки – и только после вашего согласия в Mini App. Удалить аккаунт можно в любой момент в разделе «Ещё».",
+    nourl: "Mini App ещё не настроено. Пожалуйста, попробуйте позже.",
+    other: "Воспользуйтесь кнопкой ниже – там можно подать заявку в 3 шага.",
+  },
+};
+const langOf = (lc: unknown): Lang => { const s = String(lc ?? "").toLowerCase(); return s.startsWith("uk") ? "uk" : s.startsWith("ru") ? "ru" : "de"; };
+
+async function keyboard(L: Record<string, string>, param: string) {
+  const app = await appTarget();
+  const btn = (text: string, p: string) => app.web
+    ? { text, web_app: { url: withParam(app.web, "startapp", p) } }
+    : app.tme ? { text, url: withParam(app.tme, "startapp", p) } : null;
+  const rows = [[btn(L.req, param || "anfrage")], [btn(L.open, "start")]].filter((r) => r[0]);
+  return rows.length ? { inline_keyboard: rows } : null;
+}
+
+async function handleUpdate(u: any) {
+  const m = u?.message;
+  if (!m || m.chat?.type !== "private" || typeof m.text !== "string") return;
+  const L = TXT[langOf(m.from?.language_code)];
+  const [cmd0, arg0] = m.text.trim().split(/\s+/, 2);
+  const cmd = cmd0.toLowerCase().replace(/@.*$/, "");
+  // Deep-Link t.me/<bot>?start=<param>: nur harmlose Zeichen weitergeben (Einladungscode oder Bereich)
+  const arg = /^[A-Za-z0-9_-]{1,64}$/.test(arg0 ?? "") ? arg0 : "";
+  const kb = await keyboard(L, arg);
+  const text = cmd === "/hilfe" || cmd === "/help" ? L.help : cmd === "/start" || cmd === "/anfrage" ? L.hello : L.other;
+  await tg("sendMessage", { chat_id: m.chat.id, text: kb ? text : text + "\n\n" + L.nourl, ...(kb ? { reply_markup: kb } : {}), disable_web_page_preview: true });
+}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  const url = new URL(req.url);
+
+  // Einrichtung: GET ?setup=1 (öffentlich, idempotent – trägt nur die eigene URL ein, gibt kein Geheimnis preis)
+  if (req.method === "GET") {
+    if (url.searchParams.has("setup")) { ensured = null; const r = await ensureOnce(); return json({ ok: r.webhook_ok === true, ...r }); }
+    return json({ ok: true, service: "razom-telegram-bot" });
+  }
   if (req.method !== "POST") return json({ ok: false, description: "Nur POST" }, 405);
+
+  // Telegram-Webhook
+  const hdr = req.headers.get("x-telegram-bot-api-secret-token");
+  if (hdr !== null) {
+    if (!BOT || !safeEq(hdr, await webhookSecret())) return new Response("forbidden", { status: 403 });
+    try { await handleUpdate(await req.json()); } catch (e) { console.error("telegram update", e); }
+    return new Response("ok");   // immer 200, sonst wiederholt Telegram die Zustellung
+  }
+
+  // Erster Aufruf nach Kaltstart: Webhook sicherstellen (wartet nicht)
+  if (BOT) ensureOnce();
+
+  // Admin-Proxy
   const jwt = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
   const { data } = jwt && !jwt.startsWith("sb_") ? await admin.auth.getUser(jwt) : { data: null };
   const user = data?.user;
@@ -26,13 +179,8 @@ Deno.serve(async (req) => {
   const method = String(b?.method ?? "");
   if (method === "ping") return json({ ok: true, result: { configured: !!BOT } });
   if (!BOT) return json({ ok: false, description: "TELEGRAM_BOT_TOKEN ist nicht gesetzt" }, 500);
+  if (method === "setupWebhook") { appCache = null; ensured = null; return json({ ok: true, result: await ensureWebhook(true) }); }
   if (!ALLOWED.has(method)) return json({ ok: false, description: "Methode nicht erlaubt" }, 400);
-  try {
-    const r = await fetch(`https://api.telegram.org/bot${BOT}/${method}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b?.payload ?? {}) });
-    const j = await r.json().catch(() => ({ ok: false, description: "Keine gültige Antwort von Telegram" }));
-    if (j && typeof j.description === "string") j.description = j.description.split(BOT).join("***");
-    return json(j, 200);
-  } catch {
-    return json({ ok: false, description: "Telegram ist nicht erreichbar" }, 502);
-  }
+  try { return json(await tg(method, b?.payload ?? {}), 200); }
+  catch { return json({ ok: false, description: "Telegram ist nicht erreichbar" }, 502); }
 });
