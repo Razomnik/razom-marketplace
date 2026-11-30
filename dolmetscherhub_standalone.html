@@ -1642,6 +1642,23 @@
   .l51-po { list-style: none; margin: 0; padding: 0; }
   .l51-po li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px; padding: 8px 0; border-bottom: 1px solid var(--border, rgba(0,0,0,.1)); }
   .l51-po li .hint { display: block; }
+  /* Teil 52: Beeidigung / Ermächtigung, Sichtbarkeit der Nachweise */
+  .pf-facts .wide { grid-column: 1 / -1; }
+  .l52-sst { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+  .l52-adm { display: flex; flex-direction: column; gap: 6px; }
+  .l52-adm p { margin: 0; }
+  .l52-adm-act { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .l52-adm-act .input { flex: 1 1 14rem; min-width: 0; }
+  .l52-vis { flex-basis: 100%; display: flex; flex-direction: column; gap: 4px; }
+  .l52-vis .seg { align-self: stretch; max-width: 26rem; flex-wrap: nowrap; }
+  .l52-vis .seg button { flex: 1 1 0; min-height: 36px; padding: 6px 8px; font-size: .85rem; }
+  .l52-pd { margin-top: 10px; }
+  .l52-pd-h { margin: 0 0 6px; font-size: .95rem; }
+  .l52-pd-list { list-style: none; margin: 0; padding: 0; }
+  .l52-pd-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .l52-pd-list li:last-child { border-bottom: 0; }
+  .l52-pd-list li > .min-w-0 { flex: 1 1 12rem; }
+  .l52-pd-list .hint { display: block; overflow-wrap: anywhere; }
   /* Teil 48: Telegram Mini App, Pilot */
   .l48-tg-note { margin: 0; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--accent); background: var(--accent-soft); color: var(--fg); font-size: 0.95rem; line-height: 1.4; }
   .l48-pilot-note .tag, #l48-pilot-hint .tag { margin-right: 4px; }
@@ -4395,6 +4412,64 @@
     };
     Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = add[k]; });
   })();
+  /* Teil 52: Übersetzungen Beeidigung / Ermächtigung und Sichtbarkeit der Nachweise (nur fehlende Schlüssel ergänzen) */
+  (() => {
+    const add = {
+      "Art der Beeidigung": { uk: "Вид присяги", ru: "Вид присяги" },
+      "Landgericht / Behörde der Beeidigung": { uk: "Земельний суд (Landgericht) / орган, що привів до присяги", ru: "Земельный суд (Landgericht) / орган, приведший к присяге" },
+      "Beeidigter Dolmetscher (mündlich – Gericht, Polizei, Notar, Behörden)": { uk: "Присяжний усний перекладач (суд, поліція, нотаріус, установи)", ru: "Присяжный устный переводчик (суд, полиция, нотариус, ведомства)" },
+      "Ermächtigter Übersetzer (schriftlich – beglaubigte Übersetzungen)": { uk: "Уповноважений письмовий перекладач (засвідчені переклади)", ru: "Уполномоченный письменный переводчик (заверенные переводы)" },
+      "Beeidigter Dolmetscher und ermächtigter Übersetzer": { uk: "Присяжний усний і уповноважений письмовий перекладач", ru: "Присяжный устный и уполномоченный письменный переводчик" },
+      "Ermächtigt": { uk: "Уповноважений", ru: "Уполномоченный" },
+      "Beeidigt / Ermächtigt": { uk: "Присяжний / уповноважений", ru: "Присяжный / уполномоченный" },
+      "Ermächtigter Übersetzer": { uk: "Уповноважений перекладач", ru: "Уполномоченный переводчик" },
+      "Allgemein beeidigter Dolmetscher": { uk: "Загальноприсяжний перекладач", ru: "Общеприсяжный переводчик" },
+      "Allgemein beeidigt / ermächtigt": { uk: "Присяжний / уповноважений", ru: "Присяжный / уполномоченный" },
+      "Beeidigter Dolmetscher / Ermächtigter Übersetzer": { uk: "Присяжний перекладач / Уповноважений перекладач", ru: "Присяжный переводчик / Уполномоченный переводчик" },
+      "Von RAZOM bestätigt am {0}. Das Abzeichen „{1}“ ist in der Vitrine sichtbar.": { uk: "Підтверджено RAZOM {0}. Значок «{1}» видно у вітрині.", ru: "Подтверждено RAZOM {0}. Значок «{1}» виден в витрине." },
+      "Von RAZOM bestätigt. Das Abzeichen „{0}“ ist in der Vitrine sichtbar.": { uk: "Підтверджено RAZOM. Значок «{0}» видно у вітрині.", ru: "Подтверждено RAZOM. Значок «{0}» виден в витрине." },
+      "Nicht bestätigt. Bitte Angaben oder Urkunde korrigieren und erneut speichern.": { uk: "Не підтверджено. Виправте дані або документ і збережіть знову.", ru: "Не подтверждено. Исправьте данные или документ и сохраните снова." },
+      "In Prüfung durch RAZOM – das Abzeichen „{0}“ erscheint nach der Bestätigung. Beeidigte Aufträge sind bis dahin gesperrt.": { uk: "На перевірці в RAZOM – значок «{0}» з’явиться після підтвердження. До того присяжні замовлення недоступні.", ru: "На проверке в RAZOM – значок «{0}» появится после подтверждения. До этого присяжные заказы недоступны." },
+      "In Prüfung": { uk: "На перевірці", ru: "На проверке" },
+      "Bestätigt": { uk: "Підтверджено", ru: "Подтверждено" },
+      "Abgelehnt": { uk: "Відхилено", ru: "Отклонено" },
+      "Prüfvermerk": { uk: "Примітка перевірки", ru: "Примечание проверки" },
+      "Eigener Prüfstatus erst nach dem Datenbank-Update (Teil 52).": { uk: "Окремий статус перевірки – після оновлення бази даних (Teil 52).", ru: "Отдельный статус проверки – после обновления базы данных (Teil 52)." },
+      "Beeidigungsurkunde ansehen": { uk: "Переглянути документ про присягу", ru: "Посмотреть документ о присяге" },
+      "Keine Urkunde hochgeladen": { uk: "Документ не завантажено", ru: "Документ не загружен" },
+      "Prüfvermerk (optional, sieht der Dolmetscher)": { uk: "Примітка перевірки (необов’язково, її бачить перекладач)", ru: "Примечание проверки (необязательно, его видит переводчик)" },
+      "Beeidigung bestätigen": { uk: "Підтвердити присягу", ru: "Подтвердить присягу" },
+      "Bestätigung widerrufen": { uk: "Відкликати підтвердження", ru: "Отозвать подтверждение" },
+      "Ablehnen": { uk: "Відхилити", ru: "Отклонить" },
+      "Bitte einen kurzen Prüfvermerk angeben (Grund der Ablehnung).": { uk: "Вкажіть коротку примітку (причину відхилення).", ru: "Укажите краткое примечание (причину отклонения)." },
+      "Beeidigung von {0} bestätigt.": { uk: "Присягу {0} підтверджено.", ru: "Присяга {0} подтверждена." },
+      "Beeidigung von {0} abgelehnt.": { uk: "Присягу {0} відхилено.", ru: "Присяга {0} отклонена." },
+      "Beeidigung / Ermächtigung prüfen": { uk: "Перевірити присягу / повноваження", ru: "Проверить присягу / полномочия" },
+      "Beeidigung / Ermächtigung": { uk: "Присяга / повноваження", ru: "Присяга / полномочия" },
+      "Allen in der Vitrine zeigen": { uk: "Показувати всім у вітрині", ru: "Показывать всем в витрине" },
+      "Nur dem Auftraggeber nach meinem Angebot": { uk: "Лише замовнику після мого відгуку", ru: "Только клиенту после моего отклика" },
+      "Versteckt (nur Prüf-Abzeichen)": { uk: "Приховано (лише значок перевірки)", ru: "Скрыто (только бейдж проверки)" },
+      "Alle": { uk: "Усі", ru: "Все" },
+      "Nach Angebot": { uk: "Після відгуку", ru: "После отклика" },
+      "Versteckt": { uk: "Приховано", ru: "Скрыто" },
+      "Alle sehen dieses Dokument in Ihrem Profil.": { uk: "Усі бачать цей документ у вашому профілі.", ru: "Все видят этот документ в вашем профиле." },
+      "Nur Auftraggeber, denen Sie ein Angebot gemacht haben, sehen dieses Dokument.": { uk: "Цей документ бачать лише замовники, яким ви надіслали відгук.", ru: "Этот документ видят только клиенты, которым вы отправили отклик." },
+      "Nur RAZOM sieht die Datei – im Profil erscheint lediglich das Abzeichen „Nachweise geprüft“.": { uk: "Файл бачить лише RAZOM – у профілі з’являється тільки значок «Документи перевірено».", ru: "Файл видит только RAZOM – в профиле отображается только значок «Документы проверены»." },
+      "Sichtbar erst nach Bestätigung durch RAZOM.": { uk: "Стане видимим після підтвердження RAZOM.", ru: "Станет видимым после подтверждения RAZOM." },
+      "Die Sichtbarkeit ist erst nach dem Datenbank-Update (Teil 52) verfügbar.": { uk: "Налаштування видимості доступне після оновлення бази даних (Teil 52).", ru: "Настройка видимости доступна после обновления базы данных (Teil 52)." },
+      "Dokument nicht gefunden.": { uk: "Документ не знайдено.", ru: "Документ не найден." },
+      "Sichtbarkeit": { uk: "Видимість", ru: "Видимость" },
+      "Sichtbarkeit gespeichert.": { uk: "Видимість збережено.", ru: "Видимость сохранена." },
+      "Öffentlich bzw. nach Angebot sichtbar sind nur Dokumente, die RAZOM bestätigt hat. Bei „Versteckt“ sehen Auftraggeber nur das Prüf-Abzeichen. Sie können die Sichtbarkeit jederzeit ändern.": { uk: "Публічно або після відгуку показуються лише документи, підтверджені RAZOM. При «Приховано» замовники бачать тільки значок перевірки. Видимість можна змінити будь-коли.", ru: "Публично или после отклика показываются только документы, подтверждённые RAZOM. При «Скрыто» клиенты видят только бейдж проверки. Видимость можно изменить в любой момент." },
+      "Zertifikate, Diplome, BDÜ-Ausweis, Fortbildungen. Die Dateien liegen in einem privaten Speicher in Frankfurt am Main (DSGVO). Standardmäßig sehen nur Sie und die Prüfer von RAZOM sie – pro Dokument können Sie wählen, ob es allen in der Vitrine oder nur dem Auftraggeber nach Ihrem Angebot gezeigt wird.": { uk: "Сертифікати, дипломи, посвідчення BDÜ, курси підвищення кваліфікації. Файли зберігаються в приватному сховищі у Франкфурті-на-Майні (DSGVO). За замовчуванням їх бачите лише ви та перевіряльники RAZOM – для кожного документа можна вибрати, чи показувати його всім у вітрині або лише замовнику після вашого відгуку.", ru: "Сертификаты, дипломы, удостоверение BDÜ, курсы повышения квалификации. Файлы хранятся в приватном хранилище во Франкфурте-на-Майне (DSGVO). По умолчанию их видите только вы и проверяющие RAZOM – для каждого документа можно выбрать, показывать ли его всем в витрине или только клиенту после вашего отклика." },
+      "Zertifikate und Diplome": { uk: "Сертифікати та дипломи", ru: "Сертификаты и дипломы" },
+      "sichtbar nach Angebot": { uk: "видно після відгуку", ru: "видно после отклика" },
+      "Von RAZOM geprüft": { uk: "Перевірено RAZOM", ru: "Проверено RAZOM" },
+      "Nachweise geprüft: {0}": { uk: "Документи перевірено: {0}", ru: "Документы проверены: {0}" },
+      "Nachweise von RAZOM geprüft: {0}": { uk: "Документів перевірено RAZOM: {0}", ru: "Документов проверено RAZOM: {0}" }
+    };
+    Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = add[k]; });
+  })();
   let currentLang = "de";
   try {
     const saved = localStorage.getItem("appLang");
@@ -4785,6 +4860,7 @@
       sworn_court: sworn ? String(f.sworn_court || "").trim().slice(0, 200) : "",
       sworn_reg_number: sworn ? String(f.sworn_reg_number || "").trim().slice(0, 100) : "",
       sworn_doc_base64: sworn ? String(f.sworn_doc_base64 || "").slice(0, DOC_B64_MAX + 100) : "",
+      sworn_kind: sworn ? l52KindOk(f.sworn_kind) : null, sworn_status: sworn ? "pending" : "none",   // Teil 52
       offers_doc_translation: sworn,                      // beglaubigte Übersetzung wird bei Beeidigung automatisch aktiv
       has_tax_number: hasTax,
       tax_number: hasTax ? String(f.tax_number || "").replace(/\s+/g, "") : "",
@@ -4930,7 +5006,10 @@
     if (!old) return { error: "Nicht angemeldet." };
     const next = { ...old, ...patch };
     if (old.role === "translator" && (old.tax_number !== next.tax_number || old.has_tax_number !== next.has_tax_number)) next.is_verified = false;
-    if (old.role === "translator" && ["is_sworn", "sworn_court", "sworn_reg_number", "sworn_doc_base64"].some(k => (old[k] || "") !== (next[k] || ""))) next.is_verified = false;
+    if (old.role === "translator" && ["is_sworn", "sworn_kind", "sworn_court", "sworn_reg_number", "sworn_doc_base64"].some(k => (old[k] || "") !== (next[k] || ""))) {
+      if ("sworn_status" in old) { next.sworn_status = next.is_sworn ? "pending" : "none"; next.sworn_review_note = ""; if (!next.is_sworn) next.sworn_kind = null; }   // Teil 52: eigene Prüfung der Beeidigung, Profil bleibt freigeschaltet
+      else next.is_verified = false;                                                                                                                                       // ohne Datenbank-Update Teil 52: wie bisher
+    }
     if (old.role === "translator" && ["bdue_member", "bdue_number"].some(k => k in patch && (old[k] || "") !== (next[k] || ""))) next.bdue_verified = false;   // Teil 46
     if (old.role === "translator" && "diploma_doc_base64" in patch && (old.diploma_doc_base64 || "") !== (next.diploma_doc_base64 || "")) next.verified_diploma = false;
     if (old.role === "translator" && ["sworn_doc_base64", "diploma_doc_base64", "is_sworn"].some(k => k in patch && (old[k] || "") !== (next[k] || "")) && !("ai_doc_check_status" in patch)) { next.ai_doc_check_status = ""; next.ai_doc_check_notes = ""; next.ai_doc_checked_at = null; next.ai_doc_check_engine = ""; }
@@ -5148,7 +5227,9 @@
       /* Teil 46: Fachgebiete, Einsatzstädte, Preisliste, BDÜ und USt-Status für Filter und Preisrechner (fällt ohne Migration zurück) */
       const t46 = () => q(CAT_COLS + ",postal_code,bundesland,free_travel_km,max_travel_km,online_only,specializations,service_cities,custom_tariffs,is_kleinunternehmer,bdue_member,bdue_verified").then(r => r.error ? geo() : r, () => geo());
       /* Teil 47: öffentliche Preise (Stunde, km, Seite, Takt) und Verfügbarkeit */
-      return q(CAT_COLS + ",postal_code,bundesland,free_travel_km,max_travel_km,online_only,specializations,service_cities,custom_tariffs,is_kleinunternehmer,bdue_member,bdue_verified," + L47_PUB_COLS).then(r => r.error ? t46() : r, () => t46());
+      const t47 = () => q(CAT_COLS + ",postal_code,bundesland,free_travel_km,max_travel_km,online_only,specializations,service_cities,custom_tariffs,is_kleinunternehmer,bdue_member,bdue_verified," + L47_PUB_COLS).then(r => r.error ? t46() : r, () => t46());
+      /* Teil 52: Art und Prüfstatus der Beeidigung, Zahl der bestätigten Nachweise */
+      return q(CAT_COLS + ",postal_code,bundesland,free_travel_km,max_travel_km,online_only,specializations,service_cities,custom_tariffs,is_kleinunternehmer,bdue_member,bdue_verified," + L47_PUB_COLS + "," + L52_PUB_COLS).then(r => r.error ? t47() : r, () => t47());
     } catch (e) { return Promise.resolve({ data: [] }); }
   }
   async function pullData() {
@@ -5512,7 +5593,7 @@
   function saveProfile(data) {
     const me = Store.me;
     if (!me) return false;
-    const { services, languages, name, addr, tax, kleinu, avatar_base64, street, house_number, postal_code, city, is_sworn, sworn_court, sworn_reg_number, sworn_doc_base64, diploma_doc_base64, tariffs: tarIn, ...rest } = data;
+    const { services, languages, name, addr, tax, kleinu, avatar_base64, street, house_number, postal_code, city, is_sworn, sworn_kind, sworn_court, sworn_reg_number, sworn_doc_base64, diploma_doc_base64, tariffs: tarIn, ...rest } = data;
     const tarList = normTariffs(tarIn === undefined ? loadProfile().tariffs : tarIn);
     { const old = loadProfile(); if (String(old.iban || "").replace(/\s+/g, "") !== String(rest.iban || "").replace(/\s+/g, "") || (me.has_tax_number && String(old.tax || "") !== String(tax || ""))) auditAdd("bank_changed", me.id, "IBAN / Steuernummer geändert"); }
     const ok = lsSet(STORE_KEY + ":" + me.id, JSON.stringify({ ...rest, tariffs: tarList }));
@@ -5524,6 +5605,7 @@
       tax_number: me.has_tax_number ? tax : me.tax_number, is_kleinunternehmer: !!kleinu,
       is_sworn: !!is_sworn, offers_doc_translation: !!is_sworn,
       sworn_court: is_sworn ? sworn_court : "", sworn_reg_number: is_sworn ? sworn_reg_number : "", sworn_doc_base64: is_sworn ? sworn_doc_base64 : "",
+      ...(sworn_kind !== undefined ? { sworn_kind: is_sworn ? l52KindOk(sworn_kind) : null } : {}),   // Teil 52
       ...(diploma_doc_base64 !== undefined ? { diploma_doc_base64 } : {})
     });
     return ok;
@@ -5776,7 +5858,9 @@
         <div class="card-body">
           ${checkHTML("f-sworn", "Beeidigter Dolmetscher / Ermächtigter Übersetzer")}
           <div id="f-sworn-extra" class="flex flex-col gap-4" hidden>
-            ${fieldHTML("f-court", "Gericht / Behörde der Beeidigung", `<input id="f-court" class="input" type="text" autocomplete="off" data-i18n-placeholder="z. B. Landgericht Berlin" placeholder="z. B. Landgericht Berlin">`)}
+            <div id="f-sworn-st">${l52SwornStateHTML(Store.me)}</div>
+            ${fieldHTML("f-swkind", "Art der Beeidigung", `<div class="select-wrap"><select id="f-swkind" class="select">${L52_KINDS.map(([k, l]) => `<option value="${k}" data-i18n="${esc(l)}">${esc(t(l))}</option>`).join("")}</select></div>`)}
+            ${fieldHTML("f-court", "Landgericht / Behörde der Beeidigung", `<input id="f-court" class="input" type="text" autocomplete="off" list="l52-lg" maxlength="200" data-i18n-placeholder="z. B. Landgericht Berlin" placeholder="z. B. Landgericht Berlin">${l52LgDatalist()}`)}
             ${fieldHTML("f-regnr", "Registrierungsnummer im Register (Justiz-Dolmetscher) oder Beschlussnummer", `<input id="f-regnr" class="input" type="text" autocomplete="off" maxlength="100">`)}
             ${docPickerHTML("f")}${aiBoxHTML()}
           </div>
@@ -5825,7 +5909,7 @@
       name: el("f-name").value.trim(),
       ...readAddr(el, "f"),
       addr: composeAddress(el("f-street").value, el("f-hno").value, el("f-plz").value, el("f-city").value),
-      is_sworn: el("f-sworn").checked, sworn_court: el("f-court").value.trim(), sworn_reg_number: el("f-regnr").value.trim(), sworn_doc_base64: doc.get(), diploma_doc_base64: dipDoc.get(),
+      is_sworn: el("f-sworn").checked, sworn_kind: el("f-swkind").value, sworn_court: el("f-court").value.trim(), sworn_reg_number: el("f-regnr").value.trim(), sworn_doc_base64: doc.get(), diploma_doc_base64: dipDoc.get(),
       tax: el("f-tax").value.trim(),
       iban: el("f-iban").value.trim(),
       finanzamt: el("f-finanzamt").value.trim(),
@@ -5921,6 +6005,7 @@
     }
     el("f-sworn").checked = !!Store.me.is_sworn;
     el("f-court").value = Store.me.sworn_court || "";
+    el("f-swkind").value = l52KindOk(Store.me.sworn_kind) || "beeidigt";   // Teil 52
     el("f-regnr").value = Store.me.sworn_reg_number || "";
     doc = bindDocPicker("f", Store.me.sworn_doc_base64 || "", key => { if (key) setStatus(() => t(key), "err"); else setStatus(null); });
     dipDoc = bindDocPicker("d", Store.me.diploma_doc_base64 || "", key => { if (key) setStatus(() => t(key), "err"); else setStatus(null); }, true);
@@ -8159,7 +8244,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
   const UNITS = ["Seiten", "Zeilen"];
   const isCert = o => !!o && svcOf(o) === "written_doc";
   const ICON_DOC = '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>';
-  const swornBadge = () => `<span class="badge-sworn">${svgI('<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/>', 13)}${esc(t("Beeidigt"))}</span>`;
+  const swornBadge = p => `<span class="badge-sworn"${p && p.sworn_court ? ` title="${esc(p.sworn_court)}"` : ""}>${svgI('<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/>', 13)}${esc(t(p ? l52KindShort(p) : "Beeidigt"))}</span>`;   // Teil 52: Beeidigt / Ermächtigt
   const umfangText = o => `${o.umfang || "–"} ${t(o.umfangEinheit || "Seiten")}`;
   const serviceChip = o => `<span class="tag">${esc(t(SVC_CHIP[svcOf(o)]))}</span>`;
   const whenLine = o => (isCert(o) ? t("Abgabefrist: {0}", dateOrDash(o.datum)) : whenText(o));
@@ -8599,7 +8684,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
   const gen4 = () => { const b = new Uint32Array(1); crypto.getRandomValues(b); return String(b[0] % 9000 + 1000); };
   const snapOf = bd => {
     const me = Store.me || {}, p = loadProfile();
-    return JSON.stringify({ name: p.name || me.full_name || "", phone: me.phone || "", addr: me.address || "", tax: p.tax || "", kleinu: !!p.kleinu, sworn: !!me.is_sworn, pro: hasPrio(me), plan: planOf(me), rate: parseFloat(p.rate) || 0, takt: parseInt(p.takt, 10) || 15, km: parseFloat(p.km) || 0, page: parseFloat(p.page) || 0, bio: String(p.bio || "").slice(0, 400), bioUa: String(p.bioUa || "").slice(0, 400), bioRu: String(p.bioRu || "").slice(0, 400), svc: me.services || "", langs: me.languages || "", tar: normTariffs(p.tariffs), strict: privStrict(me), ...(bd ? { bd } : {}) });
+    return JSON.stringify({ name: p.name || me.full_name || "", phone: me.phone || "", addr: me.address || "", tax: p.tax || "", kleinu: !!p.kleinu, sworn: l52Sworn(me), swk: l52Sworn(me) ? l52KindOk(me.sworn_kind) : null, pro: hasPrio(me), plan: planOf(me), rate: parseFloat(p.rate) || 0, takt: parseInt(p.takt, 10) || 15, km: parseFloat(p.km) || 0, page: parseFloat(p.page) || 0, bio: String(p.bio || "").slice(0, 400), bioUa: String(p.bioUa || "").slice(0, 400), bioRu: String(p.bioRu || "").slice(0, 400), svc: me.services || "", langs: me.languages || "", tar: normTariffs(p.tariffs), strict: privStrict(me), ...(bd ? { bd } : {}) });
   };
   const parseSnap = v => { try { const x = JSON.parse(v || "{}"); return x && typeof x === "object" ? x : {}; } catch (e) { return {}; } };
   /* ---------- Teil 16: Zahlung (Stripe Connect, Testmodus), Provision, Auszahlung ---------- */
@@ -9609,7 +9694,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     const uid = me.id, ev = [];
     const orders = loadOrders(), offers = loadOffers(), chats = loadChats();
     if (role === "dolmetscher") {
-      const sworn = !!me.is_sworn;
+      const sworn = l52Sworn(me);
       orders.filter(o => o.status === "offen" && o.clientId !== uid && visibleToMe(o) && (!o.requiresSworn || sworn) && matchesPrefs(o, me))
         .forEach(o => ev.push({ id: "o:" + o.id, type: "order", ts: tsOf(o.created), orderId: o.id, urgent: !!o.urgent, title: o.urgent ? t("DRINGEND – Neuer Auftrag: {0}", t(SVC_CHIP[svcOf(o)])) : t("Neuer Auftrag: {0}", t(SVC_CHIP[svcOf(o)])), sub: [t(o.sprache), dateOrDash(o.datum)].filter(Boolean).join(" · ") }));
     }
@@ -9773,13 +9858,14 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
   }
   /* Vertrauensabzeichen */
   const jobsDone = tid => loadOrders().filter(o => o.translatorId === tid && o.status === "bezahlt").length;
-  const TRUST_ICON = { sworn: '<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/>', dip: '<path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/>', tax: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h4"/>', jobs: '<circle cx="12" cy="9" r="6"/><path d="M8.5 14 7 21l5-3 5 3-1.5-7"/>' };
+  const TRUST_ICON = { docs: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 14l2 2 4-4"/>', sworn: '<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/>', dip: '<path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/>', tax: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h4"/>', jobs: '<circle cx="12" cy="9" r="6"/><path d="M8.5 14 7 21l5-3 5 3-1.5-7"/>' };
   function trustList(p, tid, o) {
     if (!p) return [];
     const L = [];
-    if (p.is_sworn && p.is_verified && !(o && o.skipSworn)) L.push(["sworn", "Beeidigt"]);
+    if (l52Sworn(p) && !(o && o.skipSworn)) L.push(["sworn", l52KindShort(p)]);
     if (p.verified_diploma) L.push(["dip", "Diplom bestätigt"]);
     if (p.has_tax_number && p.is_verified) L.push(["tax", "Steuernummer geprüft"]);
+    if (l52DocCount(p, tid) > 0) L.push(["docs", t("Nachweise geprüft: {0}", l52DocCount(p, tid))]);   // Teil 52 (auch bei versteckten Dokumenten)
     if (jobsDone(tid) >= 10) L.push(["jobs", "10+ erfolgreiche Termine"]);
     return L;
   }
@@ -10020,7 +10106,8 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     if (!Store.sb) return null;
     const cols = CAT_COLS + ",postal_code,bundesland,bio_de,bio_ua,bio_ru,custom_tariffs,promo_tagline";
     try {
-      let r = await withTimeout(Promise.resolve(Store.sb.from("profiles").select(cols + "," + L47_PUB_COLS).eq("id", id).eq("is_verified", true)), 6000);   // Teil 47
+      let r = await withTimeout(Promise.resolve(Store.sb.from("profiles").select(cols + "," + L47_PUB_COLS + "," + L52_PUB_COLS).eq("id", id).eq("is_verified", true)), 6000);   // Teil 47/52
+      if (r && r.error) r = await withTimeout(Promise.resolve(Store.sb.from("profiles").select(cols + "," + L47_PUB_COLS).eq("id", id).eq("is_verified", true)), 6000);
       if (r && r.error) r = await withTimeout(Promise.resolve(Store.sb.from("profiles").select(cols).eq("id", id).eq("is_verified", true)), 6000);
       if (r && r.error) r = await withTimeout(Promise.resolve(Store.sb.from("profiles").select(CAT_COLS).eq("id", id).eq("is_verified", true)), 6000);
       const x = r && r.data && r.data[0]; return x && pubFilter({ role: "translator", ...x }) ? x : null;
@@ -10199,7 +10286,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
   const qcL2 = p => { const l = csvList(p.languages); return l.includes("Ukrainisch") ? "uk" : l.includes("Russisch") ? "ru" : (currentLang === "uk" || currentLang === "ru") ? currentLang : "none"; };
   function qcCardHTML(p, o) {
     const L = csvList(p.languages), codes = ["DE", ...L.map(qcCode)].filter((v, i, a) => a.indexOf(v) === i).join(" · "), custom = String(o.tag || "").trim(), l2 = o.l2 !== "none" && QC[o.l2] ? o.l2 : "";
-    const tag1 = custom || QC.de.tag, tag2 = l2 && !custom ? QC[l2].tag : "", sworn = !!(p.is_sworn && p.is_verified);
+    const tag1 = custom || QC.de.tag, tag2 = l2 && !custom ? QC[l2].tag : "", sworn = l52Sworn(p);
     const link = trLink(p, "qr"), short = /^https?:/.test(link) ? link.replace(/^https?:\/\//, "").replace(/&utm=qr$/, "") : "";
     return `<div class="qc-card" data-fmt="${esc(o.fmt)}"><div class="qc-l">
       <p class="qc-brand">RAZOM · ${esc(QC.de.role)}${l2 ? " · " + esc(QC[l2].role) : ""}</p>
@@ -10414,7 +10501,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     if (o.clientId === myUid()) return { err: "Eigene Anfragen können Sie nicht selbst annehmen." };
     if (isEvent(o) && (teamFull(o) || teamHas(o, myUid()))) return { err: teamFull(o) ? "Das Team für diese Veranstaltung ist bereits vollständig." : "Sie gehören bereits zum Team dieser Veranstaltung." };
     if (!visibleToMe(o)) return { err: "Dieser Auftrag ist für Sie noch nicht freigegeben (Basis: 15 Minuten später)." };
-    if (!hasAccess() || (o.requiresSworn && !(Store.me && Store.me.is_sworn))) return { err: "Für diesen Auftrag sind Sie nicht freigeschaltet." };
+    if (!hasAccess() || (o.requiresSworn && !(l52Sworn(Store.me)))) return { err: "Für diesen Auftrag sind Sie nicht freigeschaltet." };
     if (!l48TaxOk(Store.me)) return { err: L48_TAX_ERR };                    // Teil 48: Angebote haben immer einen Preis
     let price, bd = { mode: "fixed" };
     if (opts && (opts.mode === "list" || opts.mode === "combo")) { const c = offerCalc(o, opts.rows, opts.km, opts.mode); if (c.err) return { err: c.err }; price = c.price; bd = c.bd; }
@@ -10429,8 +10516,8 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       const openMine = loadOffers().filter(f => f.translatorId === myUid() && f.status === "offen" && (loadOrders().find(x => x.id === f.orderId) || {}).status === "offen").length;
       if (openMine >= BASIS_OFFER_LIMIT) return { err: "Im Tarif Start sind höchstens 5 offene Angebote gleichzeitig möglich. Mit Pro oder Business unbegrenzt." };
     }
-    if (mine) { mine.price = price; mine.note = note; mine.translatorName = name; mine.sworn = !!(Store.me && Store.me.is_sworn); mine.pro = pro; mine.data = snapOf(bd); }
-    else offers.push({ id: uuid(), orderId, translatorId: myUid(), translatorName: name, sworn: !!(Store.me && Store.me.is_sworn), pro, price, note, status: "offen", created: new Date().toISOString(), data: snapOf(bd) });
+    if (mine) { mine.price = price; mine.note = note; mine.translatorName = name; mine.sworn = !!(l52Sworn(Store.me)); mine.pro = pro; mine.data = snapOf(bd); }
+    else offers.push({ id: uuid(), orderId, translatorId: myUid(), translatorName: name, sworn: !!(l52Sworn(Store.me)), pro, price, note, status: "offen", created: new Date().toISOString(), data: snapOf(bd) });
     if (!saveOffers(offers)) return { err: "Speichern nicht möglich: Der Browser blockiert den lokalen Speicher." };
     notifyClient(o, "offer", { name: l51Short(name), price });
     return { ok: true };
@@ -10504,7 +10591,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     if (Store.mode === "remote") {
       try { const r = await Store.sb.from("profiles").select("*").eq("role", "translator"); people = r.data || []; } catch (e) { people = []; }
     } else people = localUsers();
-    const list = people.filter(x => (!o.preferredTranslatorId || x.id === o.preferredTranslatorId) && x.role === "translator" && x.is_verified && x.has_tax_number && x.email && x.id !== myUid() && (!o.requiresSworn || x.is_sworn) && matchesPrefs(o, x) && x.notify_email !== false && (launchActive() || x.subscription_plan === "pro")).slice(0, MAIL_MAX_RECIPIENTS);
+    const list = people.filter(x => (!o.preferredTranslatorId || x.id === o.preferredTranslatorId) && x.role === "translator" && x.is_verified && x.has_tax_number && x.email && x.id !== myUid() && (!o.requiresSworn || l52Sworn(x)) && matchesPrefs(o, x) && x.notify_email !== false && (launchActive() || x.subscription_plan === "pro")).slice(0, MAIL_MAX_RECIPIENTS);
     for (const x of list) {
       await sendMail({
         to_email: x.email, to_name: x.full_name || "", order_ref: String(o.id).slice(0, 8),
@@ -10806,14 +10893,14 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     if (!o || o.status !== "offen" || !hasAccess() || !visibleToMe(o) || o.clientId === myUid()) return false;
     if (isCert(o)) return false;                                                   // beglaubigte Übersetzung: nur per Angebot
     if (isEvent(o)) return false;                                                  // Veranstaltung: nur per Angebot, Auftraggeber stellt das Team zusammen
-    if (o.requiresSworn && !(Store.me && Store.me.is_sworn)) return false;       // nur für Beeidigte
+    if (o.requiresSworn && !(l52Sworn(Store.me))) return false;       // nur für Beeidigte
     if (Number(o.price) > 0 && !l48TaxOk(Store.me)) { toast(t(L48_TAX_ERR), "err"); return false; }   // Teil 48
     o.status = "angenommen";
     o.acceptedAt = new Date().toISOString();
     const prof = loadProfile();
     o.dolmetscher = prof.name || "Dolmetscher";
     o.translatorId = myUid();
-    o.dolmetscherSworn = !!(Store.me && Store.me.is_sworn);
+    o.dolmetscherSworn = !!(l52Sworn(Store.me));
     o.dolmetscherInfo = String(prof.bio || prof.bioUa || prof.bioRu || "").trim().slice(0, 400);
     o.completionCode = gen4(); o.translatorData = snapOf();
     saveOrders(list);
@@ -10977,7 +11064,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     { const me = Store.me || {}, ci = document.getElementById("bx-city"); if (ci) { ci.value = me.city || me.postal_code || ""; bx.city = ci.value; } }
     const say = key => { flashKey = key; refresh(); };
     function refresh() {
-      const sworn = !!(Store.me && Store.me.is_sworn);
+      const sworn = !!(l52Sworn(Store.me));
       document.getElementById("boerse-note").hidden = sworn;
       document.getElementById("my-rating").innerHTML = myRatingHTML();
       document.getElementById("boerse-delay").hidden = !delayedForMe();
@@ -11284,7 +11371,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     const supBadgeN = () => { const ids = new Set(urgentList().map(o => o.id)); tkAll().filter(x => x.status !== "resolved").forEach(x => ids.add(x.order_id || x.id)); return ids.size; };
     const b2bList = () => listProfiles().filter(p => p.role === "client" && p.is_b2b_client);
     function counts() {
-      [["ver", pending().length], ["sos", supBadgeN()], ["b2b", b2bList().filter(p => !p.b2b_verified).length]].forEach(([k, n]) => { const c = document.getElementById("pf-c-" + k); if (c) { c.textContent = String(n); c.hidden = !n; } });
+      [["ver", new Set([...pending(), ...l52SwornQueue()].map(p => p.id)).size], ["sos", supBadgeN()], ["b2b", b2bList().filter(p => !p.b2b_verified).length]].forEach(([k, n]) => { const c = document.getElementById("pf-c-" + k); if (c) { c.textContent = String(n); c.hidden = !n; } });
     }
     function finHTML() {
       const months = [...new Set(loadOrders().filter(o => o.status === "bezahlt").map(o => String(o.datum || "").slice(0, 7)).filter(Boolean))].sort().reverse();
@@ -11311,9 +11398,9 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     };
     function verHTML() {
       const all = listProfiles().filter(p => p.role === "translator").sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")));
-      const F = { ai: aiReady, pending: p => !p.is_verified && !p.suspended, clarify: p => !p.is_verified && p.verification_status === "clarify" && !p.suspended, approved: p => p.is_verified && !p.suspended, suspended: p => !!p.suspended, all: () => true };
+      const F = { ai: aiReady, pending: p => !p.is_verified && !p.suspended, clarify: p => !p.is_verified && p.verification_status === "clarify" && !p.suspended, approved: p => p.is_verified && !p.suspended, suspended: p => !!p.suspended, sworn: p => l52SwornQueue().some(x => x.id === p.id), all: () => true };   // Teil 52
       const list = all.filter(F[pfFilter] || F.pending);
-      const opts = [["pending", "Ausstehende Prüfung"], ["ai", "Von KI geprüft (bereit zur Freigabe)"], ["clarify", "Rückfrage gesendet"], ["approved", "Freigeschaltet"], ["suspended", "Gesperrt"], ["all", "Alle"]];
+      const opts = [["pending", "Ausstehende Prüfung"], ["ai", "Von KI geprüft (bereit zur Freigabe)"], ["clarify", "Rückfrage gesendet"], ["sworn", "Beeidigung / Ermächtigung prüfen"], ["approved", "Freigeschaltet"], ["suspended", "Gesperrt"], ["all", "Alle"]];
       const tax = p => p.has_tax_number ? `<b>${/^DE\d{9}$/.test(p.tax_number || "") ? esc(t("USt-IdNr.")) : esc(t("Steuernummer"))}:</b> ${esc(p.tax_number)}` : `<span class="hint">${esc(t("Steuernummer fehlt"))}</span>`;
       const dip = p => p.verified_diploma ? `<span class="tag ok">${esc(t("Diplom bestätigt"))}</span>` : (p.diploma_doc_base64 ? `<span class="tag">${esc(t("Diplom hochgeladen – nicht bestätigt"))}</span>` : `<span class="hint">${esc(t("Kein Diplom"))}</span>`);
       return `<div class="pf-bar"><div class="field"><label class="label" for="pf-filter">${esc(t("Filter"))}</label><div class="select-wrap"><select id="pf-filter" class="select">${opts.map(([v, l]) => `<option value="${v}"${v === pfFilter ? " selected" : ""}>${esc(t(l))}</option>`).join("")}</select></div></div></div>${aiBarHTML()}${flash()}
@@ -11322,7 +11409,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
             <span class="pf-state">${aiHasDocs(p) && !p.is_verified ? aiVerdictTag(p) : ""}${p.suspended ? `<span class="tag urgent">${esc(t("Gesperrt"))}</span>` : (p.is_verified ? `<span class="tag ok">${esc(t("Freigeschaltet"))}</span>` : (p.verification_status === "clarify" ? `<span class="tag">${esc(t("Rückfrage gesendet"))}</span>` : `<span class="tag">${esc(t("Wartet auf Freischaltung"))}</span>`))}</span></header>
           <dl class="pf-facts">
             <div><dt>${esc(t("Steuernummer / USt-IdNr."))}</dt><dd>${tax(p)}</dd></div>
-            <div><dt>${esc(t("Beeidigt"))}</dt><dd>${p.is_sworn ? swornBadge() + (p.sworn_court ? ` <span class="sub-col">${esc(p.sworn_court)}</span>` : "") : "–"}</dd></div>
+            <div class="wide"><dt>${esc(t("Beeidigung / Ermächtigung"))}</dt><dd>${l52AdminSwornHTML(p)}</dd></div>
             <div><dt>${esc(t("Diplom"))}</dt><dd>${dip(p)}</dd></div>
             ${aiFactHTML(p)}<div><dt>${esc(t("Telefon"))}</dt><dd>${p.phone ? esc(p.phone) + (p.phone_verified ? ` <span class="tag ok">${esc(t("verifiziert"))}</span>` : ` <span class="hint">${esc(t("nicht verifiziert"))}</span>`) : "–"}</dd></div>
           </dl>
@@ -11402,6 +11489,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       else if (q("[data-pf-aiall-yes]")) { pfAiAsk = false; const r = adminApproveAllAI(); flashFn = () => r.skip ? t("{0} Profile freigeschaltet, {1} übersprungen (Steuernummer fehlt).", r.ok, r.skip) : t("{0} Profile freigeschaltet.", r.ok); }
       else if ((b = q("[data-pf-airun]"))) { const id = b.dataset.pfAirun; adminPatchProfile(id, { ai_doc_check_status: "pending" }); paint(); aiDocRunFor(id).then(() => paint()); return; }
       else if (q("#pf-ai-runall")) { const ids = listProfiles().filter(p => p.role === "translator" && aiHasDocs(p) && !p.ai_doc_check_status).map(p => p.id); ids.forEach(id => adminPatchProfile(id, { ai_doc_check_status: "pending" })); paint(); Promise.all(ids.map(aiDocRunFor)).then(() => paint()); return; }
+      else if ((b = q("[data-l52-sw]"))) { const r = l52AdminSworn(b.dataset.l52Sw, b.dataset.to); if (!r) return; flashFn = r; }   // Teil 52
       else if ((b = q("[data-pf-reassign]"))) { if (adminReassign(b.dataset.pfReassign)) flashFn = () => t("Auftrag zurück in die Börse gegeben (DRINGEND)."); }
       else if ((b = q("[data-pf-dispute]"))) { if (adminSetDispute(b.dataset.pfDispute, b.dataset.to === "1")) flashFn = () => t(b.dataset.to === "1" ? "Streitfall eröffnet." : "Streitfall gelöst."); }
       else if ((b = q("[data-sup-sel],[data-sup-reply],[data-sup-take],[data-sup-res],[data-sup-pctq],[data-sup-calc]"))) { flashFn = supAdmin(b) || null; }
@@ -15181,7 +15269,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     if (!Store.me || getRole() !== "dolmetscher") return 0;
     try {
       if (!hasAccess()) return 0;
-      const seen = Number(lsGet(SEEN_KEY + ":" + myUid())) || 0, sworn = !!Store.me.is_sworn;
+      const seen = Number(lsGet(SEEN_KEY + ":" + myUid())) || 0, sworn = l52Sworn(Store.me);
       return loadOrders().filter(o => o.status === "offen" && o.clientId !== myUid() && visibleToMe(o) && (!o.requiresSworn || sworn) && matchesPrefs(o, Store.me) && (!isEvent(o) || !teamFull(o)) && (new Date(o.created || 0).getTime() || 0) > seen).length;
     } catch (e) { return 0; }
   }
@@ -15306,7 +15394,9 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
   async function radarPoolLoad() {
     if (Store.mode !== "remote" || !Store.sb) return;
     try {
-      const r = await Store.sb.from("profiles").select("id,role,is_verified,suspended,languages,services,postal_code,address,bundesland,free_travel_km,max_travel_km,online_only,is_online_radar,radar_since,is_sworn").eq("role", "translator").eq("is_verified", true).eq("is_online_radar", true);
+      const rq = c => Store.sb.from("profiles").select("id,role,is_verified,suspended,languages,services,postal_code,address,bundesland,free_travel_km,max_travel_km,online_only,is_online_radar,radar_since,is_sworn" + c).eq("role", "translator").eq("is_verified", true).eq("is_online_radar", true);
+      let r = await rq(",sworn_status");   // Teil 52
+      if (r.error) r = await rq("");
       if (!r.error && Array.isArray(r.data)) radarRemotePool = r.data;
     } catch (e) { /* Pool nicht lesbar (RLS): Server-Funktion dispatch_urgent_order übernimmt */ }
   }
@@ -15324,7 +15414,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
   function radarCandidates(o, w) {
     const prev = new Set(idList(o.dispatchPrevIds)), onsite = isOnsiteOrder(o), oplz = orderPlz(o), rad = RADAR_WAVES[Math.min(Math.max(w, 1), RADAR_WAVES.length) - 1];
     return radarPool()
-      .filter(p => p && p.role === "translator" && p.is_verified && !p.suspended && radarOn(p) && p.id !== o.clientId && !prev.has(p.id) && matchesPrefs(o, p) && (!o.requiresSworn || p.is_sworn) && !radarSlotBusy(p.id, o))
+      .filter(p => p && p.role === "translator" && p.is_verified && !p.suspended && radarOn(p) && p.id !== o.clientId && !prev.has(p.id) && matchesPrefs(o, p) && (!o.requiresSworn || l52Sworn(p)) && !radarSlotBusy(p.id, o))
       .map(p => ({ p, km: onsite ? geoKm(p.postal_code || plzClean(p.address), oplz) : null }))
       .filter(x => !onsite || (!x.p.online_only && x.km !== null && x.km <= rad))
       .sort((a, b) => (a.km ?? 0) - (b.km ?? 0) || String(a.p.id).localeCompare(String(b.p.id)))
@@ -16124,7 +16214,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     const out = [], ex = csvList(p.specializations || (p.id && p.id === myUid() ? l43Local(p.id).specializations : ""));
     if (ex.includes("med") || L41_SPEC_RE.med.test(txt) || done.some(o => o.l41Cat === "arzt")) out.push("Medizin");
     if (ex.includes("beh") || L41_SPEC_RE.beh.test(txt) || done.some(o => o.l41Cat === "behoerde") || tagList(done.map(o => o.reviewTags).join(",")).includes("docs")) out.push("Behörden");
-    if (ex.includes("law") || (p.is_sworn && p.is_verified) || L41_SPEC_RE.law.test(txt) || done.some(o => o.l41Cat === "gericht")) out.push("Recht");
+    if (ex.includes("law") || l52Sworn(p) || L41_SPEC_RE.law.test(txt) || done.some(o => o.l41Cat === "gericht")) out.push("Recht");
     out.push("Alltag");
     return out;
   }
@@ -16145,11 +16235,11 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
   }
   function l41CardHTML(x, ctx, d) {
     const z = zoneOf(x), place = [x.city, z.bl].filter(Boolean).join(" · "), r = ratingOf(x.id), jobs = jobsDone(x.id), pr = l41Price(x);
-    const sworn = x.is_sworn && x.is_verified;
+    const sworn = l52Sworn(x);
     const other = trustList(x, x.id).filter(([k]) => k !== "sworn");
     return `<article class="card l41-card" data-tid="${esc(x.id)}">
       <div class="l41-card-top">${l41AvatarHTML(x, "l41-av")}<div class="min-w-0 flex-1"><h3 class="l41-name">${esc(x.full_name || "–")}</h3>${place ? `<p class="hint l41-place">${svgI(ICON_PIN, 14)}<span>${esc(place)}</span></p>` : ""}</div>${ctx === "client" ? heartBtn(x.id).replace('class="mark-btn fav-btn"', 'class="mark-btn fav-btn l41-fav"') : ""}</div>
-      <p class="l41-badges">${x.is_verified ? `<span class="l41-b ok">${svgI('<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/>', 13)}${esc(t("Geprüft von RAZOM"))}</span>` : ""}${sworn ? swornBadge() : ""}${l46BdueOk(x) ? l46BdueBadge() : ""}${l47AvBadge(x)}${other.map(([k, l]) => `<span class="tbadge" data-trust="${k}">${svgI(TRUST_ICON[k], 13)}${esc(t(l))}</span>`).join("")}</p>
+      <p class="l41-badges">${x.is_verified ? `<span class="l41-b ok">${svgI('<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/>', 13)}${esc(t("Geprüft von RAZOM"))}</span>` : ""}${sworn ? swornBadge(x) : ""}${l46BdueOk(x) ? l46BdueBadge() : ""}${l47AvBadge(x)}${other.map(([k, l]) => `<span class="tbadge" data-trust="${k}">${svgI(TRUST_ICON[k], 13)}${esc(t(l))}</span>`).join("")}</p>
       <p class="l41-specs">${l41Specs(x).map(s => `<span class="l41-spec">${esc(t(s))}</span>`).join("")}</p>
       <p class="req-meta">${csvList(x.languages).map(l => langChip(l)).join(" ")}</p>
       <div class="l41-stats"><span>${r.n ? `<b>★ ${esc(avgFmt(r.avg))}</b> <span class="hint">(${esc(reviewsLabel(r.n))})</span>` : `<span class="hint">${esc(t("Neu (noch keine Bewertung)"))}</span>`}</span><span class="hint">${esc(t("Aufträge: {0}", jobs))}</span><b class="l41-price">${esc(l41PriceTxt(pr))}${l47KmRate(x) > 0 && l41CanOnsite(x) ? `<span class="hint l47-kmp">${esc(t("Anfahrt {0} / km", eurFmt(l47KmRate(x))))}</span>` : ""}</b></div>
@@ -16160,11 +16250,12 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
   function l41QualHTML(p) {
     if (!p) return "";
     const L = [];
-    if (p.is_sworn && p.is_verified) L.push(p.sworn_court ? t("Allgemein beeidigt bei: {0}", p.sworn_court) : t("Allgemein beeidigt / ermächtigt"));
+    if (l52Sworn(p)) L.push(l52QualLine(p));   // Teil 52
+    if (l52DocCount(p) > 0) L.push(t("Nachweise von RAZOM geprüft: {0}", l52DocCount(p)));
     if (p.verified_diploma) L.push(t("Ausbildung / Diplom von RAZOM bestätigt"));
     if (p.has_tax_number && p.is_verified) L.push(t("Identität und Steuernummer geprüft"));
     const sp = l41Specs(p).map(s => t(s)).join(", ");
-    return `<section class="who l41-qual"><h3>${esc(t("Qualifikation & Nachweise"))}</h3>${L.length ? `<ul class="l41-ql">${L.map(x => `<li>${svgI('<path d="M5 12l4 4 10-10"/>', 14)}<span>${esc(x)}</span></li>`).join("")}</ul>` : ""}<p class="hint"><b>${esc(t("Fachgebiete"))}:</b> ${esc(sp)}</p><p class="hint"><b>${esc(l41PriceTxt(l41Price(p)))}</b></p></section>`;
+    return `<section class="who l41-qual"><h3>${esc(t("Qualifikation & Nachweise"))}</h3>${L.length ? `<ul class="l41-ql">${L.map(x => `<li>${svgI('<path d="M5 12l4 4 10-10"/>', 14)}<span>${esc(x)}</span></li>`).join("")}</ul>` : ""}<p class="hint"><b>${esc(t("Fachgebiete"))}:</b> ${esc(sp)}</p><p class="hint"><b>${esc(l41PriceTxt(l41Price(p)))}</b></p>${l52DocsSlot(p.id)}</section>`;
   }
 
   /* ===================== Teil 46: Mobile Vitrine – Filter (Sprache DE/UA/RU, Stadt, Fachgebiet, Beeidigt, BDÜ) und Preisrechner =====================
@@ -16352,7 +16443,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     let pool = [];
     try { pool = getRole() === "kunde" ? catalogProfiles() : pubPool(); } catch (e) { pool = []; }
     const remote = o.svc !== "oral_onsite";
-    const rates = pool.filter(x => (!o.lang || csvList(x.languages).includes(o.lang)) && (remote ? l46SvcOk(x, o.svc) : l41CanOnsite(x)) && (!o.sworn || (x.is_sworn && x.is_verified)))
+    const rates = pool.filter(x => (!o.lang || csvList(x.languages).includes(o.lang)) && (remote ? l46SvcOk(x, o.svc) : l41CanOnsite(x)) && (!o.sworn || l52Sworn(x)))
       .map(x => l41Price(x)).filter(pr => pr && pr.kind === "hour" && pr.v >= 15 && pr.v <= 300).map(pr => pr.v);
     if (rates.length < 3) return null;
     return { lo: Math.round(l46Pct(rates, 0.25)), hi: Math.round(l46Pct(rates, 0.75)), n: rates.length };
@@ -16469,7 +16560,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       && (!f.bdue || l46BdueOk(x))
       && (!pre || String(zoneOf(x).plz || "").startsWith(pre))
       && (!f.svc || (f.svc === "oral_onsite" ? l41CanOnsite(x) : l41Svcs(x).includes(f.svc)))
-      && (!f.sworn || (x.is_sworn && x.is_verified))
+      && (!f.sworn || l52Sworn(x))
       && (!f.onsite || l41CanOnsite(x))
       && (!f.remote || l41CanRemote(x)))
       .map(x => { const z = zoneOf(x), d = plz ? geoKm(plz, z.plz) : null; return { x, d, r: ratingOf(x.id), j: jobsDone(x.id), p: l41Price(x) }; })
@@ -16696,7 +16787,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
           [t("Sprachpaar"), `${t(el("w-lang").value)} ↔ ${t("Deutsch")}`], [t("Kategorie"), S.cat ? t(L41_CATS[S.cat]) : "–"]
         ].concat(el("w-sworn").checked ? [[t("Beeidigt"), "✓"]] : []).map(([k, v]) => `<li><span>${esc(k)}:</span> <b>${esc(v)}</b></li>`).join("");
         const w = el("w-warn"), pt = e.pt;
-        const bad = S.mode === "direct" && el("w-sworn").checked && pt && !(pt.is_sworn && pt.is_verified);
+        const bad = S.mode === "direct" && el("w-sworn").checked && pt && !l52Sworn(pt);
         w.hidden = !bad; if (bad) w.textContent = t("Achtung: {0} ist nicht als beeidigt hinterlegt. Wählen Sie die Börse oder einen beeidigten Dolmetscher.", pt.full_name || S.pref.name || "");
       }
       if (statusFn) status.textContent = statusFn();
@@ -16961,7 +17052,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     ];
   }
   function l43DocState(me, kind) {
-    if (kind === "sworn") { if (!me.is_sworn) return "na"; if (!me.sworn_doc_base64) return "missing"; return me.is_verified ? "ok" : "review"; }
+    if (kind === "sworn") { if (!me.is_sworn) return "na"; if (!me.sworn_doc_base64) return "missing"; return l52Sworn(me) ? "ok" : me.sworn_status === "rejected" ? "missing" : "review"; }   // Teil 52
     if (!me.diploma_doc_base64) return "missing";
     return me.verified_diploma ? "ok" : "review";
   }
@@ -17212,7 +17303,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     return null;
   }
   function l43Feed() {
-    const me = Store.me || {}, sworn = !!me.is_sworn, Z = myZone(), x = l43Get(me);
+    const me = Store.me || {}, sworn = l52Sworn(me), Z = myZone(), x = l43Get(me);
     const ctx = { Z, cities: [me.city, ...x.cities].map(cityNorm).filter(Boolean) };
     return loadOrders().filter(o => o.status === "offen" && o.clientId !== myUid() && visibleToMe(o) && (!o.requiresSworn || sworn) && (!isEvent(o) || (!teamFull(o) && !teamHas(o, myUid()))))
       .map(o => ({ o, m: l43Match(o, me, ctx) })).filter(e => e.m)
@@ -17623,18 +17714,19 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     const blob = dataUrlBlob(r.data);
     return Store.mode === "remote" ? { blob, mime: "image/jpeg", size: blob.size } : { data: r.data, mime: "image/jpeg", size: blob.size };
   }
-  async function l47Upload(kind, title, validUntil, file) {
+  async function l47Upload(kind, title, validUntil, file, vis) {
     const me = Store.me; if (!me || me.role !== "translator") return { err: "Nicht angemeldet." };
     const list = await l47Load(me.id);
     if (list.length >= L47_MAX) return { err: t("Höchstens {0} Dokumente. Bitte zuerst ein altes löschen.", L47_MAX), raw: true };
     const f = await l47Prepare(file); if (f.err) return f;
     const id = uuid(), path = `${me.id}/${id}.${l47Ext(f.mime)}`;
-    const row = { id, translator_id: me.id, kind: L47_KINDS.some(k => k[0] === kind) ? kind : "other", title: String(title || "").trim().slice(0, 120), storage_path: path, mime: f.mime, size_bytes: f.size, status: "pending", valid_until: /^\d{4}-\d{2}-\d{2}$/.test(validUntil || "") ? validUntil : null };
+    const row = { id, translator_id: me.id, kind: L47_KINDS.some(k => k[0] === kind) ? kind : "other", title: String(title || "").trim().slice(0, 120), storage_path: path, mime: f.mime, size_bytes: f.size, status: "pending", valid_until: /^\d{4}-\d{2}-\d{2}$/.test(validUntil || "") ? validUntil : null, visibility: l52VisOk(vis) };   // Teil 52: Sichtbarkeit
     if (Store.mode === "remote" && Store.sb) {
       const st = Store.sb.storage.from(L47_BUCKET);
       const up = await st.upload(path, f.blob, { contentType: f.mime, upsert: false, cacheControl: "0" }).then(x => x, e => ({ error: e }));
       if (up.error) return l47Missing(up.error) ? { err: "Dokumentenablage noch nicht eingerichtet (SQL Teil 47). Bitte später erneut versuchen." } : { err: t("Hochladen fehlgeschlagen: {0}", up.error.message || String(up.error)), raw: true };
-      const ins = await Promise.resolve(Store.sb.from("translator_documents").insert(row).select()).then(x => x, e => ({ error: e }));
+      let ins = await Promise.resolve(Store.sb.from("translator_documents").insert(row).select()).then(x => x, e => ({ error: e }));
+      if (ins.error && /visibility/i.test(String(ins.error.message || ""))) { const r2 = { ...row }; delete r2.visibility; ins = await Promise.resolve(Store.sb.from("translator_documents").insert(r2).select()).then(x => x, e => ({ error: e })); }   // ohne Datenbank-Update Teil 52
       if (ins.error) { try { await st.remove([path]); } catch (e) { /* aufräumen */ } return l47Missing(ins.error) ? { err: "Dokumentenablage noch nicht eingerichtet (SQL Teil 47). Bitte später erneut versuchen." } : { err: t("Hochladen fehlgeschlagen: {0}", ins.error.message), raw: true }; }
     } else {
       const all = l47LocalDocs(me.id); all.push({ ...row, data: f.data, created_at: new Date().toISOString() });
@@ -17679,14 +17771,15 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       <div class="min-w-0 flex-1"><b>${esc(d.title || l47KindLab(d.kind))}</b>
         <span class="hint">${esc(l47KindLab(d.kind))} · ${esc(dateOrDash(String(d.created_at || "").slice(0, 10)))} · ${esc(l47Size(Number(d.size_bytes) || 0))}${vu ? " · " + esc(expired ? t("abgelaufen") : t("gültig bis {0}", dateOrDash(vu))) : ""}</span>
         ${d.review_note ? `<span class="hint">${esc(d.review_note)}</span>` : ""}</div>
-      <span class="l43-ds" data-st="${s[1]}">${esc(t(s[0]))}</span>
+      <span class="l43-ds" data-st="${s[1]}">${esc(t(s[0]))}</span>${admin ? l52VisTag(d) : ""}
       <span class="l47-doc-act"><button type="button" class="mark-btn" data-l47-view="${esc(d.id)}">${esc(t("Ansehen"))}</button>${admin ? `<button type="button" class="mark-btn" data-l47-rev="approved" data-id="${esc(d.id)}">${esc(t("Bestätigen"))}</button><button type="button" class="mark-btn danger" data-l47-rev="rejected" data-id="${esc(d.id)}">${esc(t("Ablehnen"))}</button>` : `<button type="button" class="mark-btn danger" data-l47-del="${esc(d.id)}">${esc(t(L47D.del === d.id ? "Wirklich löschen?" : "Löschen"))}</button>`}</span>
+      ${admin ? "" : l52VisCtlHTML(d)}
     </li>`;
   }
   function l47DocsCardHTML() {
     const me = Store.me; if (!me || me.role !== "translator") return "";
     return `<section class="card" id="l47-docs" aria-labelledby="l47-docs-h"><div class="card-body flex flex-col gap-3">
-      <div><h2 id="l47-docs-h" class="city-h">${esc(t("Nachweise & Zertifikate"))}</h2><p class="hint">${esc(t("Zusätzliche Nachweise (z. B. Zertifikate, BDÜ-Ausweis, Fortbildungen). Nur Sie und die Prüfer von RAZOM sehen die Dateien – sie liegen verschlüsselt in einem privaten Speicher in Frankfurt am Main (DSGVO)."))}</p></div>
+      <div><h2 id="l47-docs-h" class="city-h">${esc(t("Nachweise & Zertifikate"))}</h2><p class="hint">${esc(t("Zertifikate, Diplome, BDÜ-Ausweis, Fortbildungen. Die Dateien liegen in einem privaten Speicher in Frankfurt am Main (DSGVO). Standardmäßig sehen nur Sie und die Prüfer von RAZOM sie – pro Dokument können Sie wählen, ob es allen in der Vitrine oder nur dem Auftraggeber nach Ihrem Angebot gezeigt wird."))}</p></div>
       <div id="l47-docs-list"><p class="hint" role="status">${esc(t("Wird geladen …"))}</p></div>
       <form class="l47-up" id="l47-up" novalidate>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -17694,6 +17787,8 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
           ${fieldHTML("l47-title", "Bezeichnung", `<input id="l47-title" class="input" type="text" maxlength="120" placeholder="${esc(t("z. B. Zertifikat Medizinisches Dolmetschen 2025"))}">`)}
           ${fieldHTML("l47-valid", "Gültig bis (optional)", `<input id="l47-valid" class="input" type="date">`)}
         </div>
+        ${fieldHTML("l47-vis", "Sichtbarkeit", `<div class="select-wrap"><select id="l47-vis" class="select">${L52_VIS.map(([k, l]) => `<option value="${k}"${k === "hidden" ? " selected" : ""}>${esc(t(l))}</option>`).join("")}</select></div>`)}
+        <p class="hint">${esc(t("Öffentlich bzw. nach Angebot sichtbar sind nur Dokumente, die RAZOM bestätigt hat. Bei „Versteckt“ sehen Auftraggeber nur das Prüf-Abzeichen. Sie können die Sichtbarkeit jederzeit ändern."))}</p>
         <div class="l47-up-act">
           <input id="l47-file" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" hidden>
           <button type="button" class="mark-btn" id="l47-pick">${esc(t("Datei wählen (PDF/JPG/PNG, max. 5 MB)"))}</button>
@@ -17723,7 +17818,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       e.preventDefault(); if (L47D.busy) return;
       if (!L47D.file) { L47D.msg = "Bitte zuerst eine Datei wählen."; L47D.st = "err"; l47DocsPaint(); return; }
       L47D.busy = true; L47D.msg = ""; l47DocsPaint();
-      const r = await l47Upload(card.querySelector("#l47-kind").value, card.querySelector("#l47-title").value, card.querySelector("#l47-valid").value, L47D.file);
+      const r = await l47Upload(card.querySelector("#l47-kind").value, card.querySelector("#l47-title").value, card.querySelector("#l47-valid").value, L47D.file, card.querySelector("#l47-vis").value);
       L47D.busy = false;
       if (r.err) { L47D.msg = r.err; L47D.st = "err"; l47DocsPaint(); return; }
       L47D.file = null; card.querySelector("#l47-title").value = ""; card.querySelector("#l47-valid").value = "";
@@ -17731,6 +17826,8 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     });
     card.addEventListener("click", async e => {
       const v = e.target.closest("[data-l47-view]"); if (v) { l47View(L47D.list.find(d => d.id === v.dataset.l47View), v); return; }
+      const vb = e.target.closest("[data-l52-vis]");   // Teil 52: Sichtbarkeit umschalten
+      if (vb) { const dd = L47D.list.find(x => x.id === vb.dataset.id); if (dd && dd.visibility !== vb.dataset.l52Vis) { const r = await l52SetVis(dd, vb.dataset.l52Vis); L47D.msg = r.err || "Sichtbarkeit gespeichert."; L47D.st = r.err ? "err" : "ok"; l47DocsPaint(); } return; }
       const d = e.target.closest("[data-l47-del]"); if (!d) return;
       const id = d.dataset.l47Del;
       if (L47D.del !== id) { L47D.del = id; l47DocsPaint(); const b = card.querySelector(`[data-l47-del="${CSS.escape(id)}"]`); if (b) b.focus(); return; }
@@ -17781,7 +17878,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
   let l47Decl = "";
   function l47Declined() { try { const a = JSON.parse(lsGet(L47_DECL_KEY()) || "[]"); return new Set(Array.isArray(a) ? a : []); } catch (e) { return new Set(); } }
   function l47Incoming() {
-    const me = myUid(), dec = l47Declined(), sworn = !!(Store.me && Store.me.is_sworn);
+    const me = myUid(), dec = l47Declined(), sworn = !!(l52Sworn(Store.me));
     return loadOrders().filter(o => o.status === "offen" && o.clientId !== me && !dec.has(o.id) && (!o.requiresSworn || sworn)
       && (o.preferredTranslatorId === me || idList(o.dispatchedToIds).includes(me)))
       .sort((a, b) => (!!b.urgent) - (!!a.urgent) || String(a.datum || "9").localeCompare(String(b.datum || "9")) || String(a.zeit || "").localeCompare(String(b.zeit || "")));
@@ -18685,6 +18782,156 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       if (r.err) toast(t(r.err), "err"); else toast(t(l51Live() ? "Leistung bestätigt. Die Auszahlung an den Dolmetscher wird ausgelöst." : "Leistung bestätigt. Auszahlung im Testmodus simuliert."), "ok");
       rerender();
     }
+  });
+
+  /* ===================== Teil 52: Beeidigte Dolmetscher / ermächtigte Übersetzer (Landgericht, Prüfung im Admin),
+     „Über mich“ ohne Kontaktdaten, Zertifikate und Diplome mit Sichtbarkeit =====================
+     Server: supabase/migrations/20261130140052_teil52_beeidigung_nachweise.sql
+             (profiles.sworn_kind / sworn_status / sworn_review_note / verified_docs, Trigger profiles_teil52_guard,
+              translator_documents.visibility, RLS „td public read“ / „td client read“, Storage „translator-docs shared read“).
+     Sichtbarkeit je Dokument: public = alle in der Vitrine · after_offer = nur Auftraggeber, denen der Dolmetscher ein Angebot
+     gemacht hat (Teil 51) bzw. deren Auftrag er übernommen hat · hidden = Datei bleibt privat, sichtbar ist nur das Abzeichen
+     „Nachweise geprüft“. Öffentlich gezeigt werden ausschließlich von RAZOM bestätigte Dokumente. */
+  const L52 = { tm: 0, cache: new Map() };
+  const L52_PUB_COLS = "sworn_kind,sworn_status,verified_docs";
+  const L52_KINDS = [
+    ["beeidigt", "Beeidigter Dolmetscher (mündlich – Gericht, Polizei, Notar, Behörden)"],
+    ["ermaechtigt", "Ermächtigter Übersetzer (schriftlich – beglaubigte Übersetzungen)"],
+    ["both", "Beeidigter Dolmetscher und ermächtigter Übersetzer"]
+  ];
+  const L52_LG = ["Aachen", "Amberg", "Ansbach", "Arnsberg", "Aschaffenburg", "Augsburg", "Aurich", "Bad Kreuznach", "Baden-Baden", "Bamberg", "Bayreuth", "Berlin", "Bielefeld", "Bochum", "Bonn",
+    "Braunschweig", "Bremen", "Chemnitz", "Coburg", "Cottbus", "Darmstadt", "Deggendorf", "Dessau-Roßlau", "Detmold", "Dortmund", "Dresden", "Duisburg", "Düsseldorf", "Ellwangen", "Erfurt", "Essen",
+    "Flensburg", "Frankenthal (Pfalz)", "Frankfurt am Main", "Frankfurt (Oder)", "Freiburg im Breisgau", "Fulda", "Gera", "Gießen", "Görlitz", "Göttingen", "Hagen", "Halle", "Hamburg", "Hanau", "Hannover",
+    "Hechingen", "Heidelberg", "Heilbronn", "Hildesheim", "Hof", "Ingolstadt", "Itzehoe", "Kaiserslautern", "Karlsruhe", "Kassel", "Kempten (Allgäu)", "Kiel", "Kleve", "Koblenz", "Köln", "Konstanz",
+    "Krefeld", "Landau in der Pfalz", "Landshut", "Leipzig", "Limburg an der Lahn", "Lübeck", "Lüneburg", "Magdeburg", "Mainz", "Mannheim", "Marburg", "Meiningen", "Memmingen", "Mönchengladbach",
+    "Mosbach", "Mühlhausen", "München I", "München II", "Münster", "Neubrandenburg", "Neuruppin", "Nürnberg-Fürth", "Offenburg", "Oldenburg", "Osnabrück", "Paderborn", "Passau", "Potsdam",
+    "Ravensburg", "Regensburg", "Rostock", "Rottweil", "Saarbrücken", "Schweinfurt", "Schwerin", "Siegen", "Stade", "Stendal", "Stralsund", "Stuttgart", "Traunstein", "Trier", "Tübingen", "Ulm",
+    "Verden", "Waldshut-Tiengen", "Weiden in der Oberpfalz", "Wiesbaden", "Wuppertal", "Würzburg", "Zweibrücken", "Zwickau"];
+  function l52KindOk(k) { return ["beeidigt", "ermaechtigt", "both"].includes(k) ? k : null; }
+  function l52KindShort(p) { const k = p && p.sworn_kind; return k === "ermaechtigt" ? "Ermächtigt" : k === "both" ? "Beeidigt / Ermächtigt" : "Beeidigt"; }
+  function l52KindLong(p) { const k = l52KindOk(p && p.sworn_kind); return k ? (L52_KINDS.find(x => x[0] === k) || L52_KINDS[0])[1] : "Beeidigter Dolmetscher / Ermächtigter Übersetzer"; }
+  /* Beeidigung gilt erst nach Bestätigung durch RAZOM. Ohne Datenbank-Update Teil 52 (kein sworn_status): wie bisher mit der Profilfreigabe. */
+  function l52Sworn(p) {
+    if (!p || !p.is_sworn || p.is_verified === false) return false;
+    const s = p.sworn_status;
+    if (s === undefined || s === null || s === "") return true;
+    return s === "approved";
+  }
+  /* Zahl der bestätigten Nachweise (Cloud: profiles.verified_docs per Trigger; Demo: lokal gezählt) */
+  function l52DocCount(p, tid) {
+    const id = (p && p.id) || tid;
+    if (Store.mode !== "remote" && id) { try { return l47LocalDocs(id).filter(d => d.status === "approved").length; } catch (e) { return 0; } }
+    return Number(p && p.verified_docs) || 0;
+  }
+  function l52QualLine(p) {
+    const k = l52KindOk(p.sworn_kind), c = String(p.sworn_court || "").trim();
+    const lab = k === "ermaechtigt" ? "Ermächtigter Übersetzer" : k === "both" ? "Beeidigter Dolmetscher und ermächtigter Übersetzer" : k === "beeidigt" ? "Allgemein beeidigter Dolmetscher" : "Allgemein beeidigt / ermächtigt";
+    return c ? `${t(lab)} · ${c}` : t(lab);
+  }
+  function l52LgDatalist() { return `<datalist id="l52-lg">${L52_LG.map(n => `<option value="Landgericht ${esc(n)}"></option>`).join("")}</datalist>`; }
+  function l52SwornStateHTML(me) {
+    if (!me || !me.is_sworn || !me.sworn_status || me.sworn_status === "none") return "";
+    const st = me.sworn_status, when = me.sworn_reviewed_at ? dateOrDash(String(me.sworn_reviewed_at).slice(0, 10)) : "";
+    const txt = st === "approved" ? (when ? t("Von RAZOM bestätigt am {0}. Das Abzeichen „{1}“ ist in der Vitrine sichtbar.", when, t(l52KindShort(me))) : t("Von RAZOM bestätigt. Das Abzeichen „{0}“ ist in der Vitrine sichtbar.", t(l52KindShort(me))))
+      : st === "rejected" ? t("Nicht bestätigt. Bitte Angaben oder Urkunde korrigieren und erneut speichern.")
+      : t("In Prüfung durch RAZOM – das Abzeichen „{0}“ erscheint nach der Bestätigung. Beeidigte Aufträge sind bis dahin gesperrt.", t(l52KindShort(me)));
+    const S = { pending: ["In Prüfung", "review"], approved: ["Bestätigt", "ok"], rejected: ["Abgelehnt", "miss"] }[st] || ["In Prüfung", "review"];
+    return `<div class="l52-sst" role="status"><span class="l43-ds" data-st="${S[1]}">${esc(t(S[0]))}</span><span class="hint">${esc(txt)}${me.sworn_review_note ? " " + esc(t("Prüfvermerk")) + ": " + esc(me.sworn_review_note) : ""}</span></div>`;
+  }
+
+  /* --- Super-Admin: Beeidigung prüfen --- */
+  function l52SwornQueue() { return listProfiles().filter(p => p.role === "translator" && p.is_sworn && p.sworn_status === "pending" && !p.suspended); }
+  function l52AdminSwornHTML(p) {
+    if (!p || !p.is_sworn) return "–";
+    const st = p.sworn_status, S = { pending: ["In Prüfung", "review"], approved: ["Bestätigt", "ok"], rejected: ["Abgelehnt", "miss"] }[st], id = esc(p.id);
+    return `<div class="l52-adm">
+      <p>${swornBadge(p)} ${S ? `<span class="l43-ds" data-st="${S[1]}">${esc(t(S[0]))}</span>` : `<span class="hint">${esc(t("Eigener Prüfstatus erst nach dem Datenbank-Update (Teil 52)."))}</span>`}</p>
+      <p class="sub-col">${esc(t(l52KindLong(p)))}${p.sworn_court ? " · " + esc(p.sworn_court) : ""}${p.sworn_reg_number ? " · " + esc(t("Reg.-Nr.: {0}", p.sworn_reg_number)) : ""}</p>
+      ${p.sworn_review_note ? `<p class="hint">${esc(t("Prüfvermerk"))}: ${esc(p.sworn_review_note)}</p>` : ""}
+      <div class="pf-actions">${p.sworn_doc_base64 ? `<button type="button" class="mark-btn" data-l52-doc="${id}">${esc(t("Beeidigungsurkunde ansehen"))}</button>` : `<span class="hint">${esc(t("Keine Urkunde hochgeladen"))}</span>`}${l47AdminBtn(p).replace("<br>", "")}</div>
+      ${S ? `<div class="l52-adm-act"><input class="input" type="text" maxlength="300" data-l52-note="${id}" placeholder="${esc(t("Prüfvermerk (optional, sieht der Dolmetscher)"))}" aria-label="${esc(t("Prüfvermerk (optional, sieht der Dolmetscher)"))}">
+        ${st !== "approved" ? `<button type="button" class="btn-primary" data-l52-sw="${id}" data-to="approved"${p.sworn_court ? "" : " disabled"}>${esc(t("Beeidigung bestätigen"))}</button>` : ""}
+        ${st !== "rejected" ? `<button type="button" class="mark-btn danger" data-l52-sw="${id}" data-to="rejected">${esc(t(st === "approved" ? "Bestätigung widerrufen" : "Ablehnen"))}</button>` : ""}</div>` : ""}
+    </div>`;
+  }
+  function l52AdminSworn(id, to) {
+    if (!Store.me || Store.me.role !== "admin" || !["approved", "rejected"].includes(to)) return null;
+    const p = listProfiles().find(x => x.id === id); if (!p || !p.is_sworn) return null;
+    const inp = document.querySelector(`[data-l52-note="${CSS.escape(id)}"]`), note = String(inp ? inp.value : "").trim().slice(0, 300);
+    if (to === "rejected" && note.length < 3) { if (inp) { inp.setAttribute("aria-invalid", "true"); inp.focus(); } toast(t("Bitte einen kurzen Prüfvermerk angeben (Grund der Ablehnung)."), "err"); return null; }
+    if (!adminPatchProfile(id, { sworn_status: to, sworn_review_note: note, sworn_reviewed_at: new Date().toISOString() })) return null;
+    try { auditAdd(to === "approved" ? "sworn_approved" : "sworn_rejected", id, (p.sworn_court || "") + (note ? " · " + note : "")); } catch (e) { /* optional */ }
+    return () => t(to === "approved" ? "Beeidigung von {0} bestätigt." : "Beeidigung von {0} abgelehnt.", p.full_name || "");
+  }
+
+  /* --- Sichtbarkeit der Nachweise (Kabinett) --- */
+  const L52_VIS = [["public", "Allen in der Vitrine zeigen"], ["after_offer", "Nur dem Auftraggeber nach meinem Angebot"], ["hidden", "Versteckt (nur Prüf-Abzeichen)"]];
+  const L52_VIS_SHORT = { public: "Alle", after_offer: "Nach Angebot", hidden: "Versteckt" };
+  function l52VisOk(v) { return L52_VIS.some(x => x[0] === v) ? v : "hidden"; }
+  function l52VisTag(d) { return `<span class="tag">${esc(t(L52_VIS_SHORT[l52VisOk(d && d.visibility)]))}</span>`; }
+  function l52VisCtlHTML(d) {
+    const v = l52VisOk(d.visibility), info = { public: "Alle sehen dieses Dokument in Ihrem Profil.", after_offer: "Nur Auftraggeber, denen Sie ein Angebot gemacht haben, sehen dieses Dokument.", hidden: "Nur RAZOM sieht die Datei – im Profil erscheint lediglich das Abzeichen „Nachweise geprüft“." }[v];
+    return `<div class="l52-vis"><div class="seg" role="radiogroup" aria-label="${esc(t("Sichtbarkeit"))}">${L52_VIS.map(([k, l]) => `<button type="button" role="radio" data-l52-vis="${k}" data-id="${esc(d.id)}" aria-checked="${v === k}" title="${esc(t(l))}">${esc(t(L52_VIS_SHORT[k]))}</button>`).join("")}</div>
+      <span class="hint">${esc(t(info))}${v !== "hidden" && d.status !== "approved" ? " " + esc(t("Sichtbar erst nach Bestätigung durch RAZOM.")) : ""}</span></div>`;
+  }
+  async function l52SetVis(d, v) {
+    v = l52VisOk(v);
+    if (Store.mode === "remote" && Store.sb) {
+      const r = await Promise.resolve(Store.sb.from("translator_documents").update({ visibility: v }).eq("id", d.id).select()).then(x => x, e => ({ error: e }));
+      if (r.error) return { err: /visibility/i.test(String(r.error.message || "")) ? "Die Sichtbarkeit ist erst nach dem Datenbank-Update (Teil 52) verfügbar." : t("Speichern fehlgeschlagen: {0}", r.error.message || String(r.error)) };
+      if (!(r.data || []).length) return { err: t("Speichern fehlgeschlagen: {0}", "RLS") };
+    } else {
+      const all = l47LocalDocs(d.translator_id), x = all.find(y => y.id === d.id);
+      if (!x) return { err: "Dokument nicht gefunden." };
+      x.visibility = v;
+      if (!lsSet(L47_LKEY(d.translator_id), JSON.stringify(all))) return { err: "Speichern nicht möglich: Der Browser blockiert den lokalen Speicher." };
+    }
+    try { auditAdd("doc_visibility", d.translator_id, v + " " + d.id); } catch (e) { /* optional */ }
+    await l47Load(d.translator_id, true);
+    return { ok: true };
+  }
+
+  /* --- Vitrine / Profil des Spezialisten: freigegebene Nachweise --- */
+  function l52DocsSlot(tid) { return tid ? `<div class="l52-pd" data-l52-pd="${esc(tid)}" hidden></div>` : ""; }
+  function l52LocalClientOk(tid) {
+    const me = myUid(); if (!me) return false;
+    if (me === tid || (Store.me && Store.me.role === "admin")) return true;
+    const cid = myClientId(), mine = loadOrders().filter(o => o.clientId === cid), ids = new Set(mine.map(o => o.id));
+    return mine.some(o => o.translatorId === tid) || loadOffers().some(f => f.translatorId === tid && ids.has(f.orderId));
+  }
+  async function l52SharedDocs(tid) {
+    let list = [];
+    if (Store.mode === "remote" && Store.sb) {
+      const r = await Promise.resolve(Store.sb.from("translator_documents").select("id,translator_id,kind,title,mime,size_bytes,status,visibility,valid_until,storage_path,created_at")
+        .eq("translator_id", tid).eq("status", "approved").in("visibility", ["public", "after_offer"]).order("created_at", { ascending: false })).then(x => x, e => ({ error: e }));
+      list = r.error ? [] : (r.data || []);
+    } else {
+      const ok = l52LocalClientOk(tid);
+      list = l47LocalDocs(tid).filter(d => d.status === "approved" && (d.visibility === "public" || (d.visibility === "after_offer" && ok)));
+    }
+    const today = todayISO();
+    return list.filter(d => !d.valid_until || String(d.valid_until).slice(0, 10) >= today);
+  }
+  async function l52FillSlot(el) {
+    el.dataset.l52Done = "1";
+    const tid = el.dataset.l52Pd;
+    let list = [];
+    try { list = await l52SharedDocs(tid); } catch (e) { list = []; }
+    L52.cache.set(tid, list);
+    if (!list.length || !document.body.contains(el)) return;
+    el.innerHTML = `<h4 class="l52-pd-h">${esc(t("Zertifikate und Diplome"))}</h4><ul class="l52-pd-list">${list.slice(0, 12).map(d => `<li>
+      <span class="min-w-0"><b>${esc(d.title || l47KindLab(d.kind))}</b><span class="hint">${esc(l47KindLab(d.kind))}${d.visibility === "after_offer" ? " · " + esc(t("sichtbar nach Angebot")) : ""}</span></span>
+      <span class="l43-ds" data-st="ok">${svgI('<path d="M5 12l4 4 10-10"/>', 13)}${esc(t("Von RAZOM geprüft"))}</span>
+      <button type="button" class="mark-btn" data-l52-pv="${esc(d.id)}" data-tid="${esc(tid)}">${esc(t("Ansehen"))}</button></li>`).join("")}</ul>`;
+    el.hidden = false;
+  }
+  function l52Scan() { document.querySelectorAll("[data-l52-pd]:not([data-l52-done])").forEach(el => { l52FillSlot(el); }); }
+  try { new MutationObserver(() => { clearTimeout(L52.tm); L52.tm = setTimeout(l52Scan, 80); }).observe(document.body, { childList: true, subtree: true }); } catch (e) { /* ältere Browser: ohne Nachweisliste */ }
+  document.addEventListener("click", e => {
+    const v = e.target.closest && e.target.closest("[data-l52-pv]");
+    if (v) { const d = (L52.cache.get(v.dataset.tid) || []).find(x => x.id === v.dataset.l52Pv); if (d) { e.preventDefault(); l47View(d, v); } return; }
+    const dc = e.target.closest && e.target.closest("[data-l52-doc]");
+    if (dc) { e.preventDefault(); openDoc(dc.dataset.l52Doc, dc, "sworn"); }
   });
 
   /* ---------- Start ---------- */
