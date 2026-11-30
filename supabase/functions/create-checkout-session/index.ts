@@ -2,6 +2,10 @@
 // Secrets: STRIPE_SECRET_KEY, SITE_URL (SUPABASE_URL und SUPABASE_SERVICE_ROLE_KEY setzt Supabase automatisch)
 // Optional: STRIPE_ON_BEHALF_OF=true – der Dolmetscher erscheint als Händler (Abrechnungsbeleg, Kontoauszug);
 //           setzt die Fähigkeit card_payments am verbundenen Konto voraus.
+// Teil 55: Zahlungslink ohne Konto des Zahlers (?pay=<token>): kind "paylink_create" (angemeldet: Auftraggeber, Dolmetscher, Admin),
+//          "paylink_info" und "paylink" (ohne Anmeldung, nur mit dem geheimen Token). Deshalb verify_jwt = false (config.toml);
+//          alle übrigen Arten prüfen die Anmeldung weiterhin hier im Code. Zahlarten (Karte, Apple Pay, Google Pay, PayPal,
+//          SEPA-Lastschrift …) kommen aus den im Stripe-Dashboard aktivierten Methoden (keine payment_method_types).
 // Teil 49/51: Split Payment über Stripe Connect. Der Auftraggeber zahlt den Bruttobetrag; seit Teil 51 als
 //          „Separate Charges and Transfers“: Das Geld bleibt bis zur Bestätigung der Leistung im Stripe-Guthaben der
 //          Plattform, danach überweist release-payout den Nettobetrag (net_payout) an den Dolmetscher, die Provision
@@ -22,68 +26,168 @@ const PLANS: Record<string, { name: string; minutes: number; price: number; mont
   b2b: { name: "Corporate B2B", minutes: 1500, price: 1275, months: 12, saving: 15 },
 };
 
+const WD_DAYS = 14;
+const b64url = (u: Uint8Array) => btoa(String.fromCharCode(...u)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const TOKEN_RE = /^[A-Za-z0-9_-]{20,64}$/;
+const isoDay = (d: Date) => d.toISOString().slice(0, 10);
+const linkMode = (o: any) => (o?.b2b_payment_method === "invoice" ? "invoice" : "prepay");
+const PAID_STATES = ["escrow_held", "paid_out", "refunded", "invoice_paid"];
+
+// Ort ohne Straße: nur PLZ/Stadt (Datensparsamkeit auf der öffentlichen Zahlseite)
+function cityOnly(addr: unknown) {
+  const s = String(addr ?? "").trim(); if (!s) return "";
+  const parts = s.split(",").map((x) => x.trim()).filter(Boolean);
+  return (parts[parts.length - 1] ?? "").slice(0, 80);
+}
+
+// Checkout-Sitzung für einen Auftrag (gemeinsam für eingeloggte Zahlung und Zahlungslink)
+async function orderSession(o: any, ps: any, payer: { email?: string; clientId: string }, urls: { success: string; cancel: string }, extraMeta: Record<string, string> = {}) {
+  if (o.is_pilot) return { error: "Geschlossener Pilot: keine Online-Zahlung", status: 403 };
+  const { data: tr } = await admin.from("profiles").select("*").eq("id", o.translator_id).single();
+  if (!tr?.stripe_account_id) return { error: "Der Dolmetscher hat noch kein Auszahlungskonto", status: 400 };
+  if (tr.tax_verified === false) return { error: "Der Dolmetscher hat noch keine bestätigte Steuernummer", status: 400 };
+  // Verbundenes Konto muss Zahlungen empfangen dürfen (KYC bei Stripe abgeschlossen)
+  try {
+    const acct = await stripe.accounts.retrieve(tr.stripe_account_id);
+    if (!acct.charges_enabled && acct.capabilities?.transfers !== "active") return { error: "Das Stripe-Konto des Dolmetschers ist noch nicht freigeschaltet", status: 400 };
+  } catch (_e) {
+    return { error: "Das Stripe-Konto des Dolmetschers wurde nicht gefunden", status: 400 };
+  }
+  const gross = num(o.gross_amount ?? o.agreed_price);
+  const amount = Math.round(gross * 100);                                   // Betrag aus der Datenbank
+  if (!(amount >= 50)) return { error: "Betrag ungültig", status: 400 };
+  // Provision: vom Server berechnet (orders.platform_fee, Teil 49/50). Teil 50: Satz vor der Zahlung neu berechnen,
+  // weil sich das Freikontingent im Tarif Start (erste Aufträge im Monat 0 %) seit der Annahme geändert haben kann.
+  try { const { data: fr } = await admin.rpc("order_fee_refresh", { p_order_id: String(o.id) }); if (fr && fr.pct !== null && fr.pct !== undefined) { o.fee_percent = fr.pct; o.platform_fee = fr.fee; } } catch (_e) { /* ältere Datenbank */ }
+  let pct = num(o.fee_percent), fee = Math.round(num(o.platform_fee) * 100);
+  if (!Number.isFinite(fee) || !Number.isFinite(pct)) {
+    const plan = tr.subscription_plan === "business" ? "business" : tr.subscription_plan === "pro" ? "pro" : "start";
+    pct = ps?.launch_promo_zero_fee ? 0 : plan === "business" ? num(ps?.commission_business_pct ?? 5) : plan === "pro" ? num(ps?.commission_pro_pct ?? 10) : num(ps?.commission_basis_pct ?? 15);
+    if (!Number.isFinite(pct)) pct = plan === "business" ? 5 : plan === "pro" ? 10 : 15;
+    fee = Math.round(amount * pct / 100);
+  }
+  if (fee < 0 || fee > amount) return { error: "Provision ungültig", status: 400 };
+  const net = amount - fee;
+  const meta = { kind: "order", order_id: String(o.id), client_id: payer.clientId, translator_id: String(o.translator_id), destination: String(tr.stripe_account_id), gross_cents: String(amount), fee_cents: String(fee), net_cents: String(net), fee_percent: String(pct), ...extraMeta };
+  const s = await stripe.checkout.sessions.create({
+    mode: "payment", customer_email: payer.email || undefined, locale: extraMeta.via === "paylink" ? "auto" : "de",
+    line_items: [{ quantity: 1, price_data: { currency: "eur", unit_amount: amount, product_data: { name: `Dolmetschen ${o.language ?? ""}`.trim(), description: `Auftrag ${String(o.id).slice(0, 8)} · Leistung von ${tr.full_name ?? "Dolmetscher"} (Vermittlung: RAZOM)` } } }],
+    // Teil 51: Separate Charges and Transfers – kein transfer_data/application_fee_amount mehr. Der Nettobetrag
+    // wird erst nach Bestätigung der Leistung von release-payout überwiesen (Auszahlung innerhalb von 24 Std.).
+    payment_intent_data: {
+      ...(Deno.env.get("STRIPE_ON_BEHALF_OF") === "true" ? { on_behalf_of: tr.stripe_account_id } : {}),
+      transfer_group: `order_${o.id}`,
+      metadata: meta,
+    },
+    metadata: meta,
+    success_url: urls.success, cancel_url: urls.cancel,
+  });
+  await admin.from("orders").update({ stripe_session_id: s.id }).eq("id", o.id);   // ohne Migration Teil 49: wird ignoriert
+  return { url: s.url, id: s.id, gross_cents: amount, fee_cents: fee, net_cents: net, fee_percent: pct };
+}
+
+async function tokenOrder(token: unknown) {
+  const tk = String(token ?? "");
+  if (!TOKEN_RE.test(tk)) return null;
+  const { data } = await admin.from("orders").select("*").eq("pay_token", tk).maybeSingle();
+  return data ?? null;
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
-    const jwt = (req.headers.get("Authorization") ?? "").replace("Bearer ", "");
-    const { data: { user } } = await admin.auth.getUser(jwt);
-    if (!user) return json({ error: "Nicht angemeldet" }, 401);
-    const b = await req.json();
-    if (b.ping) return json({ ok: true });
+    const b = await req.json().catch(() => ({}));
     const { data: ps } = await admin.from("platform_settings").select("*").limit(1).maybeSingle();
+    const site = (Deno.env.get("SITE_URL") ?? "").replace(/[?#].*$/, "");
+
+    // ---------- Teil 55: Zahlungslink (ohne Anmeldung, nur mit Token) ----------
+    if (b.kind === "paylink_info") {
+      const o = await tokenOrder(b.token);
+      if (!o) return json({ error: "Zahlungslink ungültig oder abgelaufen" }, 404);
+      const { data: tr } = await admin.from("profiles").select("full_name, city, is_sworn, is_kleinunternehmer, company_name").eq("id", o.translator_id).maybeSingle();
+      const { data: cl } = await admin.from("profiles").select("is_b2b_client, client_type").eq("id", o.client_id).maybeSingle();
+      const mode = linkMode(o), ps0 = String(o.payment_status ?? "");
+      const state = ["escrow_held", "paid_out", "invoice_paid"].includes(ps0) ? "paid" : ps0 === "refunded" ? "refunded"
+        : o.status === "storniert" ? "cancelled" : mode === "invoice" ? "invoice" : (o.status !== "angenommen" ? "not_payable" : o.is_pilot || ps?.pilot_mode ? "pilot" : "open");
+      const base = o.completed_at || o.paid_at || o.order_date;
+      const due = base ? isoDay(new Date(new Date(base).getTime() + 14 * 864e5)) : "";
+      return json({
+        ok: true, mode, state, amount: num(o.gross_amount ?? o.agreed_price), currency: "EUR",
+        order_ref: String(o.id).slice(0, 8).toUpperCase(), language: o.language ?? "", service_type: o.service_type ?? "", date: o.order_date ?? "", time: o.event_time ?? "",
+        place: /remote|telefon|video/i.test(String(o.event_address ?? "")) ? String(o.event_address) : cityOnly(o.event_address),
+        translator: { name: tr?.company_name || tr?.full_name || "", city: tr?.city ?? "", sworn: !!tr?.is_sworn, kleinunternehmer: !!tr?.is_kleinunternehmer },
+        consumer_default: !(cl?.is_b2b_client || cl?.client_type === "b2b"),
+        consent_given: !!o.pay_consent, invoice_number: o.invoice_number ?? "", due,
+        bank: mode === "invoice" && o.pay_link_bank ? o.pay_link_bank : null,
+        test: !String(KEY).startsWith("sk_live_"),
+      });
+    }
+    if (b.kind === "paylink") {
+      const o = await tokenOrder(b.token);
+      if (!o) return json({ error: "Zahlungslink ungültig oder abgelaufen" }, 404);
+      if (ps?.pilot_mode) return json({ error: "Geschlossener Pilot: keine Online-Zahlung" }, 403);
+      if (KEY.startsWith("sk_live_") && ps && ps.production_mode !== true) return json({ error: "Live-Zahlungen sind erst im Produktionsmodus freigeschaltet" }, 403);
+      if (o.status !== "angenommen" || PAID_STATES.includes(String(o.payment_status ?? ""))) return json({ error: "Auftrag nicht zahlbar" }, 400);
+      if (!site) return json({ error: "SITE_URL ist nicht gesetzt" }, 500);
+      const c = b.consent ?? {};
+      if (c.accepted !== true) return json({ error: "Bitte bestätigen Sie die Bestellung." }, 400);
+      const consumer = c.consumer !== false;
+      const soon = !/^\d{4}-\d{2}-\d{2}$/.test(String(o.order_date ?? "")) || String(o.order_date) <= isoDay(new Date(Date.now() + WD_DAYS * 864e5));
+      if (consumer && soon && c.early !== true) return json({ error: "Bitte bestätigen Sie den Beginn vor Ablauf der Widerrufsfrist." }, 400);
+      const consent = { at: new Date().toISOString(), via: "paylink", button: "Zahlungspflichtig bestellen", consumer, earlyStart: consumer && soon ? true : null, terms: String(c.terms ?? "").slice(0, 40) };
+      await admin.from("orders").update({ pay_consent: consent }).eq("id", o.id);
+      const back = (r: string) => `${site}?pay=${encodeURIComponent(String(b.token))}&razom_pay=${r}`;
+      const r = await orderSession(o, ps, { clientId: String(o.client_id ?? "") }, { success: back("success"), cancel: back("cancel") }, { via: "paylink" });
+      if ("error" in r) return json({ error: r.error }, r.status);
+      return json(r);
+    }
+
+    const jwt = (req.headers.get("Authorization") ?? "").replace("Bearer ", "");
+    const { data: { user } } = jwt && !jwt.startsWith("sb_") ? await admin.auth.getUser(jwt) : { data: { user: null } };
+    if (!user) return json({ error: "Nicht angemeldet" }, 401);
+    if (b.ping) return json({ ok: true });
+
+    // Zahlungslink erzeugen (Auftraggeber, Dolmetscher oder Admin des Auftrags)
+    if (b.kind === "paylink_create") {
+      const { data: o } = await admin.from("orders").select("*").eq("id", String(b.order_id ?? "")).maybeSingle();
+      if (!o) return json({ error: "Auftrag nicht gefunden" }, 404);
+      const { data: me } = await admin.from("profiles").select("role").eq("id", user.id).maybeSingle();
+      const isTr = o.translator_id === user.id, isAdmin = me?.role === "admin";
+      if (!isAdmin && !isTr && o.client_id !== user.id) return json({ error: "Keine Berechtigung" }, 403);
+      if (!(num(o.gross_amount ?? o.agreed_price) > 0) || !["angenommen", "abgeschlossen", "bezahlt"].includes(o.status)) return json({ error: "Für diesen Auftrag ist noch kein Preis vereinbart." }, 400);
+      const mode = linkMode(o);
+      const patch: Record<string, unknown> = {};
+      let token = String(o.pay_token ?? "");
+      if (!TOKEN_RE.test(token)) {
+        token = b64url(crypto.getRandomValues(new Uint8Array(18)));
+        Object.assign(patch, { pay_token: token, pay_link_created_at: new Date().toISOString(), pay_link_by: user.id });
+      }
+      // Bankverbindung für die Rechnung (nur vom Dolmetscher, nur bei Kauf auf Rechnung)
+      const bk = b.bank ?? null, iban = String(bk?.iban ?? "").replace(/\s+/g, "").toUpperCase();
+      if (mode === "invoice" && isTr && /^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/.test(iban)) {
+        patch.pay_link_bank = { holder: String(bk.holder ?? "").trim().slice(0, 70), iban, bic: String(bk.bic ?? "").replace(/\s+/g, "").toUpperCase().slice(0, 11) };
+      }
+      if (Object.keys(patch).length) {
+        const { error } = await admin.from("orders").update(patch).eq("id", o.id);
+        if (error) return json({ error: error.message }, 500);
+      }
+      return json({ ok: true, token, mode });
+    }
+
     // Teil 48: geschlossener Pilot – keine Online-Zahlung
     if (ps?.pilot_mode) return json({ error: "Geschlossener Pilot: keine Online-Zahlung" }, 403);
     // Live-Schlüssel nur im Produktionsmodus (Schutz vor echten Abbuchungen im Testbetrieb)
     if (KEY.startsWith("sk_live_") && ps && ps.production_mode !== true) return json({ error: "Live-Zahlungen sind erst im Produktionsmodus freigeschaltet" }, 403);
-    const site = Deno.env.get("SITE_URL")!;
-    const success = String(b.success_url ?? site).startsWith(site) ? b.success_url : site;
-    const cancel = String(b.cancel_url ?? site).startsWith(site) ? b.cancel_url : site;
+    const site0 = Deno.env.get("SITE_URL")!;
+    const success = String(b.success_url ?? site0).startsWith(site0) ? b.success_url : site0;
+    const cancel = String(b.cancel_url ?? site0).startsWith(site0) ? b.cancel_url : site0;
 
     if (b.kind === "order") {
       const { data: o } = await admin.from("orders").select("*").eq("id", b.order_id).single();
       if (!o || o.client_id !== user.id || o.status !== "angenommen" || ["escrow_held", "paid_out", "refunded"].includes(o.payment_status)) return json({ error: "Auftrag nicht zahlbar" }, 400);
-      if (o.is_pilot) return json({ error: "Geschlossener Pilot: keine Online-Zahlung" }, 403);
-      const { data: tr } = await admin.from("profiles").select("*").eq("id", o.translator_id).single();
-      if (!tr?.stripe_account_id) return json({ error: "Der Dolmetscher hat noch kein Auszahlungskonto" }, 400);
-      if (tr.tax_verified === false) return json({ error: "Der Dolmetscher hat noch keine bestätigte Steuernummer" }, 400);
-      // Verbundenes Konto muss Zahlungen empfangen dürfen (KYC bei Stripe abgeschlossen)
-      try {
-        const acct = await stripe.accounts.retrieve(tr.stripe_account_id);
-        if (!acct.charges_enabled && acct.capabilities?.transfers !== "active") return json({ error: "Das Stripe-Konto des Dolmetschers ist noch nicht freigeschaltet" }, 400);
-      } catch (_e) {
-        return json({ error: "Das Stripe-Konto des Dolmetschers wurde nicht gefunden" }, 400);
-      }
-      const gross = num(o.gross_amount ?? o.agreed_price);
-      const amount = Math.round(gross * 100);                                   // Betrag aus der Datenbank
-      if (!(amount >= 50)) return json({ error: "Betrag ungültig" }, 400);
-      // Provision: vom Server berechnet (orders.platform_fee, Teil 49/50). Teil 50: Satz vor der Zahlung neu berechnen,
-      // weil sich das Freikontingent im Tarif Start (erste Aufträge im Monat 0 %) seit der Annahme geändert haben kann.
-      try { const { data: fr } = await admin.rpc("order_fee_refresh", { p_order_id: String(o.id) }); if (fr && fr.pct !== null && fr.pct !== undefined) { o.fee_percent = fr.pct; o.platform_fee = fr.fee; } } catch (_e) { /* ältere Datenbank */ }
-      let pct = num(o.fee_percent), fee = Math.round(num(o.platform_fee) * 100);
-      if (!Number.isFinite(fee) || !Number.isFinite(pct)) {
-        const plan = tr.subscription_plan === "business" ? "business" : tr.subscription_plan === "pro" ? "pro" : "start";
-        pct = ps?.launch_promo_zero_fee ? 0 : plan === "business" ? num(ps?.commission_business_pct ?? 5) : plan === "pro" ? num(ps?.commission_pro_pct ?? 10) : num(ps?.commission_basis_pct ?? 15);
-        if (!Number.isFinite(pct)) pct = plan === "business" ? 5 : plan === "pro" ? 10 : 15;
-        fee = Math.round(amount * pct / 100);
-      }
-      if (fee < 0 || fee > amount) return json({ error: "Provision ungültig" }, 400);
-      const net = amount - fee;
-      const meta = { kind: "order", order_id: String(o.id), client_id: user.id, translator_id: String(o.translator_id), destination: String(tr.stripe_account_id), gross_cents: String(amount), fee_cents: String(fee), net_cents: String(net), fee_percent: String(pct) };
-      const s = await stripe.checkout.sessions.create({
-        mode: "payment", customer_email: user.email ?? undefined, locale: "de",
-        line_items: [{ quantity: 1, price_data: { currency: "eur", unit_amount: amount, product_data: { name: `Dolmetschen ${o.language ?? ""}`.trim(), description: `Auftrag ${String(o.id).slice(0, 8)} · Leistung von ${tr.full_name ?? "Dolmetscher"} (Vermittlung: RAZOM)` } } }],
-        // Teil 51: Separate Charges and Transfers – kein transfer_data/application_fee_amount mehr. Der Nettobetrag
-        // wird erst nach Bestätigung der Leistung von release-payout überwiesen (Auszahlung innerhalb von 24 Std.).
-        payment_intent_data: {
-          ...(Deno.env.get("STRIPE_ON_BEHALF_OF") === "true" ? { on_behalf_of: tr.stripe_account_id } : {}),
-          transfer_group: `order_${o.id}`,
-          metadata: meta,
-        },
-        metadata: meta,
-        success_url: success, cancel_url: cancel,
-      });
-      await admin.from("orders").update({ stripe_session_id: s.id }).eq("id", o.id);   // ohne Migration Teil 49: wird ignoriert
-      return json({ url: s.url, id: s.id, gross_cents: amount, fee_cents: fee, net_cents: net, fee_percent: pct });
+      const r = await orderSession(o, ps, { email: user.email ?? undefined, clientId: user.id }, { success, cancel });
+      if ("error" in r) return json({ error: r.error }, r.status);
+      return json(r);
     }
 
     if (b.kind === "package") {
