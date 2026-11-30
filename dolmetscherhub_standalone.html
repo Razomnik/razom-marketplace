@@ -5173,6 +5173,7 @@
     serviceType: "service_type", umfang: "pages_count", umfangEinheit: "count_unit", requiresSworn: "requires_sworn",
     clientEmail: "client_email", contactPhone: "contact_phone", completionCode: "completion_code", completionConfirmedAt: "completion_confirmed_at", onlineConfirmedAt: "online_confirmed_at", urgent: "is_urgent", sosAt: "sos_at", translatorData: "translator_data", price: "agreed_price", rating: "rating",
     isPilot: "is_pilot",   // Teil 48
+    payToken: "pay_token",   // Teil 55 (setzt nur der Server)
     grossAmount: "gross_amount", platformFee: "platform_fee", netPayout: "net_payout", feePercent: "fee_percent", feeLockedAt: "fee_locked_at", feeInvoiceNr: "fee_invoice_number",   // Teil 49 (fee_locked_at, fee_invoice_number setzt nur der Server)
     review: "review_text", reviewedAt: "reviewed_at", cancelReason: "cancel_reason", cancelNote: "cancel_note", lateCancel: "late_cancel",
     paymentStatus: "payment_status", platformFeeAmount: "platform_fee_amount", translatorPayoutAmount: "translator_payout_amount", source: "source",
@@ -5484,6 +5485,7 @@
     if (upInt) { clearInterval(upInt); upInt = null; }
 
     renderBanner();
+    if (l55PayParam()) { renderNav(gate ? null : role); l55PayRender(); applyLang(document); return; }   // Teil 55: Zahlseite ohne Konto
     if (!role) {
       if (Store.pendingEmail) { app.innerHTML = pendingHTML(); initPending(); }
       else if (ptParam()) { pubPageRender(ptParam()); }
@@ -9218,6 +9220,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     let h = payBoxCore(o, client);
     if (h && o.payMethod === "package" && Number(o.packageMinutes) > 0 && payState(o) !== "unpaid") h = h.replace(/<\/div>$/, `<p class="hint pkg-note">${esc(client ? t("Bezahlt mit Paket-Guthaben ({0} Min. abgebucht).", o.packageMinutes) : t("Bezahlt mit Paket-Guthaben ({0} Min.). Ihre Auszahlung in EUR bleibt unverändert.", o.packageMinutes))}</p></div>`);
     if (h) h = h.replace(/<\/div>$/, l51PayoutLine(o, client) + "</div>");   // Teil 51: Auszahlung innerhalb von 24 Std.
+    if (h) { const lk = l55LinkRow(o); if (lk) h = h.replace(/<\/div>$/, lk + "</div>"); }   // Teil 55: Zahlungslink ohne Konto
     return h && promoZero() ? promoRowHTML() + h : h;
   }
   function payBoxCore(o, client) {
@@ -19468,6 +19471,319 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       "Anfragen aus Telegram ohne Registrierung erlauben (Gastkonto nach Zustimmung)": { uk: "Дозволити заявки з Telegram без реєстрації (гостьовий акаунт після згоди)", ru: "Разрешить заявки из Telegram без регистрации (гостевой аккаунт после согласия)" },
       "Webhook einrichten": { uk: "Налаштувати вебхук", ru: "Настроить вебхук" },
       "Webhook aktiv: Der Bot antwortet auf /start mit dem Knopf zur Mini App.": { uk: "Вебхук активний: бот відповідає на /start кнопкою Mini App.", ru: "Вебхук активен: бот отвечает на /start кнопкой Mini App." }
+    };
+    Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = add[k]; });
+  })();
+
+  /* ===================== Teil 55: Zahlung in einem Klick ohne Konto des Zahlers (Zahlungslink ?pay=<token>) =====================
+     * Dolmetscher, Auftraggeber oder Admin erzeugen am Auftrag einen geheimen Link (auch als QR-Code zum Scannen vor Ort).
+     * Privatkunden (B2C): Vorkasse über Stripe Checkout – Karte, Apple Pay, Google Pay, PayPal, SEPA-Lastschrift (je nach
+       Freischaltung im Stripe-Dashboard); der Betrag wird erst nach Bestätigung der Leistung an den Dolmetscher ausgezahlt (Teil 51).
+       Vorher: Bestellübersicht, „Zahlungspflichtig bestellen“ (§ 312j Abs. 3 BGB), Widerrufsbelehrung und – bei Beginn innerhalb
+       der Widerrufsfrist – ausdrückliches Verlangen des vorzeitigen Beginns (§ 356 Abs. 4 BGB), wie in Teil 45.
+     * Geprüfte B2B-Kunden (Kauf auf Rechnung): Rechnung mit 14 Tagen Zahlungsziel, Bankverbindung des Dolmetschers und GiroCode.
+     Server: supabase/functions/create-checkout-session (paylink_create / paylink_info / paylink),
+             supabase/migrations/20261201100055_teil55_zahlungslink.sql */
+  /* Kompakter QR-Code-Generator (Byte-Modus, Fehlerkorrektur M, Version 1–40), nach dem öffentlichen Verfahren ISO/IEC 18004
+     (Aufbau angelehnt an Project Nayuki, MIT). Gibt eine Matrix aus true/false zurück. Keine externen Bibliotheken / CDNs. */
+  function qrMatrix(text) {
+    const ECC = [-1, 10, 16, 26, 18, 24, 16, 18, 22, 22, 26, 30, 22, 22, 24, 24, 28, 28, 26, 26, 26, 26, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28];
+    const BLK = [-1, 1, 1, 1, 2, 2, 4, 4, 4, 5, 5, 5, 8, 9, 9, 10, 10, 11, 13, 14, 16, 17, 17, 18, 20, 21, 23, 25, 26, 28, 29, 31, 33, 35, 37, 38, 40, 43, 45, 47, 49];
+    const rawMods = v => { let r = (16 * v + 128) * v + 64; if (v >= 2) { const n = Math.floor(v / 7) + 2; r -= (25 * n - 10) * n - 55; if (v >= 7) r -= 36; } return r; };
+    const dataCw = v => Math.floor(rawMods(v) / 8) - ECC[v] * BLK[v];
+    const bytes = [...new TextEncoder().encode(String(text))];
+    let ver = 1;
+    for (; ver <= 40; ver++) { const cc = ver <= 9 ? 8 : 16; if (4 + cc + bytes.length * 8 <= dataCw(ver) * 8) break; }
+    if (ver > 40) throw new Error("QR: Text zu lang");
+    const bits = []; const put = (val, len) => { for (let i = len - 1; i >= 0; i--) bits.push((val >>> i) & 1); };
+    put(4, 4); put(bytes.length, ver <= 9 ? 8 : 16); bytes.forEach(b => put(b, 8));
+    const cap = dataCw(ver) * 8;
+    put(0, Math.min(4, cap - bits.length)); put(0, (8 - bits.length % 8) % 8);
+    for (let pad = 0xEC; bits.length < cap; pad ^= 0xEC ^ 0x11) put(pad, 8);
+    const data = []; for (let i = 0; i < bits.length; i += 8) { let b = 0; for (let j = 0; j < 8; j++) b = (b << 1) | bits[i + j]; data.push(b); }
+    /* Reed-Solomon über GF(256), Polynom 0x11D */
+    const mul = (x, y) => { let z = 0; for (let i = 7; i >= 0; i--) { z = (z << 1) ^ ((z >>> 7) * 0x11D); z ^= ((y >>> i) & 1) * x; } return z; };
+    const deg = ECC[ver], div = new Array(deg).fill(0); div[deg - 1] = 1;
+    for (let i = 0, root = 1; i < deg; i++) { for (let j = 0; j < deg; j++) { div[j] = mul(div[j], root); if (j + 1 < deg) div[j] ^= div[j + 1]; } root = mul(root, 0x02); }
+    const rem = d => { const r = new Array(deg).fill(0); d.forEach(b => { const f = b ^ r.shift(); r.push(0); div.forEach((c, i) => { r[i] ^= mul(c, f); }); }); return r; };
+    const nb = BLK[ver], raw = Math.floor(rawMods(ver) / 8), nShort = nb - raw % nb, shortLen = Math.floor(raw / nb);
+    const blocks = [];
+    for (let i = 0, k = 0; i < nb; i++) { const d = data.slice(k, k + shortLen - deg + (i < nShort ? 0 : 1)); k += d.length; const e = rem(d); if (i < nShort) d.push(0); blocks.push(d.concat(e)); }
+    const cw = [];
+    for (let i = 0; i < blocks[0].length; i++) blocks.forEach((b, j) => { if (i !== shortLen - deg || j >= nShort) cw.push(b[i]); });
+    /* Matrix und Funktionsmuster */
+    const size = ver * 4 + 17, M = [...Array(size)].map(() => new Array(size).fill(false)), F = [...Array(size)].map(() => new Array(size).fill(false));
+    const set = (x, y, d) => { M[y][x] = d; F[y][x] = true; };
+    for (let i = 0; i < size; i++) { set(6, i, i % 2 === 0); set(i, 6, i % 2 === 0); }
+    const finder = (cx, cy) => { for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) { const d = Math.max(Math.abs(dx), Math.abs(dy)), x = cx + dx, y = cy + dy; if (x >= 0 && x < size && y >= 0 && y < size) set(x, y, d !== 2 && d !== 4); } };
+    finder(3, 3); finder(size - 4, 3); finder(3, size - 4);
+    const al = []; if (ver > 1) { const n = Math.floor(ver / 7) + 2, step = ver === 32 ? 26 : Math.ceil((ver * 4 + 4) / (n * 2 - 2)) * 2; al.push(6); for (let p = size - 7; al.length < n; p -= step) al.splice(1, 0, p); }
+    al.forEach((ax, i) => al.forEach((ay, j) => { if ((i === 0 && j === 0) || (i === 0 && j === al.length - 1) || (i === al.length - 1 && j === 0)) return; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) set(ax + dx, ay + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1); }));
+    const fmt = mask => {
+      const d = (0 << 3) | mask;   // Fehlerkorrektur M = 00
+      let r = d; for (let i = 0; i < 10; i++) r = (r << 1) ^ ((r >>> 9) * 0x537);
+      const b = ((d << 10) | r) ^ 0x5412;
+      for (let i = 0; i <= 5; i++) set(8, i, ((b >>> i) & 1) !== 0);
+      set(8, 7, ((b >>> 6) & 1) !== 0); set(8, 8, ((b >>> 7) & 1) !== 0); set(7, 8, ((b >>> 8) & 1) !== 0);
+      for (let i = 9; i < 15; i++) set(14 - i, 8, ((b >>> i) & 1) !== 0);
+      for (let i = 0; i < 8; i++) set(size - 1 - i, 8, ((b >>> i) & 1) !== 0);
+      for (let i = 8; i < 15; i++) set(8, size - 15 + i, ((b >>> i) & 1) !== 0);
+      set(8, size - 8, true);
+    };
+    fmt(0);
+    if (ver >= 7) {
+      let r = ver; for (let i = 0; i < 12; i++) r = (r << 1) ^ ((r >>> 11) * 0x1F25);
+      const b = (ver << 12) | r;
+      for (let i = 0; i < 18; i++) { const bit = ((b >>> i) & 1) !== 0, a = size - 11 + i % 3, c = Math.floor(i / 3); set(a, c, bit); set(c, a, bit); }
+    }
+    /* Daten im Zickzack */
+    let k = 0;
+    for (let right = size - 1; right >= 1; right -= 2) {
+      if (right === 6) right = 5;
+      for (let v = 0; v < size; v++) for (let j = 0; j < 2; j++) {
+        const x = right - j, up = ((right + 1) & 2) === 0, y = up ? size - 1 - v : v;
+        if (!F[y][x] && k < cw.length * 8) { M[y][x] = ((cw[k >>> 3] >>> (7 - (k & 7))) & 1) !== 0; k++; }
+      }
+    }
+    const MASKS = [(x, y) => (x + y) % 2 === 0, (x, y) => y % 2 === 0, x => x % 3 === 0, (x, y) => (x + y) % 3 === 0, (x, y) => (Math.floor(x / 3) + Math.floor(y / 2)) % 2 === 0, (x, y) => x * y % 2 + x * y % 3 === 0, (x, y) => (x * y % 2 + x * y % 3) % 2 === 0, (x, y) => ((x + y) % 2 + x * y % 3) % 2 === 0];
+    const applyMask = m => { for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (!F[y][x] && MASKS[m](x, y)) M[y][x] = !M[y][x]; };
+    const penalty = () => {
+      let p = 0;
+      const line = get => { for (let a = 0; a < size; a++) { let run = 1; for (let b = 1; b <= size; b++) { if (b < size && get(a, b) === get(a, b - 1)) run++; else { if (run >= 5) p += run - 2; run = 1; } } } };
+      line((a, b) => M[a][b]); line((a, b) => M[b][a]);
+      for (let y = 0; y < size - 1; y++) for (let x = 0; x < size - 1; x++) { const c = M[y][x]; if (c === M[y][x + 1] && c === M[y + 1][x] && c === M[y + 1][x + 1]) p += 3; }
+      const pat = [true, false, true, true, true, false, true];
+      const finderLike = get => { for (let a = 0; a < size; a++) for (let b = 0; b + 7 <= size; b++) { if (!pat.every((v, i) => get(a, b + i) === v)) continue; const before = b >= 4 && [1, 2, 3, 4].every(i => !get(a, b - i)), after = b + 11 <= size && [7, 8, 9, 10].every(i => !get(a, b + i)); if (before || after) p += 40; } };
+      finderLike((a, b) => M[a][b]); finderLike((a, b) => M[b][a]);
+      let dark = 0; M.forEach(r => r.forEach(c => { if (c) dark++; }));
+      p += Math.floor(Math.abs(dark * 20 - size * size * 10) / (size * size)) * 10;
+      return p;
+    };
+    let best = 0, bestP = Infinity;
+    for (let m = 0; m < 8; m++) { applyMask(m); fmt(m); const pp = penalty(); if (pp < bestP) { bestP = pp; best = m; } applyMask(m); }
+    applyMask(best); fmt(best);
+    return M;
+  }
+  /* SVG mit Ruhezone (4 Module) */
+  function qrSvg(text, px) {
+    const M = qrMatrix(text), n = M.length, q = 4, s = n + q * 2;
+    let d = ""; M.forEach((r, y) => r.forEach((c, x) => { if (c) d += `M${x + q} ${y + q}h1v1h-1z`; }));
+    return `<svg class="qr-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${s} ${s}" width="${px || 200}" height="${px || 200}" shape-rendering="crispEdges" role="img"><rect width="${s}" height="${s}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
+  }
+  const L55 = { info: null, busy: false, token: "" };
+  const l55PayParam = () => { try { const v = new URLSearchParams(location.search).get("pay") || ""; return /^[A-Za-z0-9_-]{20,64}$/.test(v) ? v : ""; } catch (e) { return ""; } };
+  const l55Url = token => siteBase().split("#")[0].split("?")[0] + "?pay=" + encodeURIComponent(token);
+  const l55Token = () => { const b = new Uint8Array(18); crypto.getRandomValues(b); return btoa(String.fromCharCode(...b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
+  const l55Payable = o => !!o && Number(o.price) > 0 && ["angenommen", "abgeschlossen", "bezahlt"].includes(o.status) && (isInvoice(o) || (needsPayment(o) && payState(o) === "unpaid"));
+  const l55Mine = o => !!(o && Store.me && (o.clientId === myClientId() || o.translatorId === myUid() || Store.me.role === "admin"));
+  function l55LinkRow(o) {
+    if (!l55Payable(o) || !l55Mine(o)) return "";
+    return `<p class="l55-row"><button type="button" class="mark-btn" data-l55-link="${esc(o.id)}">${svgI('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>', 15)}<span>${esc(t(isInvoice(o) ? "Rechnungslink mit GiroCode teilen" : "Zahlungslink teilen (ohne Konto)"))}</span></button></p>`;
+  }
+  /* EPC-QR (GiroCode) nach EPC069-12, Version 002, UTF-8 */
+  function l55Epc(bank, amount, text) {
+    const iban = String(bank && bank.iban || "").replace(/\s+/g, "").toUpperCase();
+    if (!/^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/.test(iban) || !(amount > 0 && amount <= 999999999.99)) return "";
+    const clean = s => String(s || "").replace(/[\r\n]+/g, " ").trim();
+    return ["BCD", "002", "1", "SCT", clean(bank.bic).slice(0, 11), clean(bank.holder || "").slice(0, 70) || "Empfaenger", iban, "EUR" + amount.toFixed(2), "", "", clean(text).slice(0, 140)].join("\n");
+  }
+  async function l55Create(o) {
+    if (Store.mode === "remote") {
+      const p = loadProfile(), isTr = o.translatorId === myUid();
+      const body = { kind: "paylink_create", order_id: o.id, ...(isTr && isInvoice(o) && p.iban ? { bank: { holder: p.name || (Store.me && Store.me.full_name) || "", iban: p.iban, bic: p.bic || "" } } : {}) };
+      const r = await edgeCall("create-checkout-session", body);
+      if (r.err || !r.data || !r.data.token) return { err: r.err || "ungültige Antwort" };
+      const list = loadOrders(), x = list.find(y => y.id === o.id); if (x) { x.payToken = r.data.token; saveOrders(list); }
+      return { token: r.data.token };
+    }
+    const list = loadOrders(), x = list.find(y => y.id === o.id); if (!x) return { err: "Auftrag nicht gefunden" };
+    if (!x.payToken) { x.payToken = l55Token(); x.payLinkCreatedAt = new Date().toISOString(); }
+    if (x.translatorId === myUid() && isInvoice(x)) { const p = loadProfile(); if (p.iban) x.payLinkBank = { holder: p.name || (Store.me && Store.me.full_name) || "", iban: String(p.iban).replace(/\s+/g, "").toUpperCase(), bic: p.bic || "" }; }
+    if (!saveOrders(list)) return { err: "Speichern nicht möglich: Der Browser blockiert den lokalen Speicher." };
+    return { token: x.payToken };
+  }
+  async function l55Share(orderId, opener) {
+    const o = loadOrders().find(x => x.id === orderId); if (!o || !l55Mine(o)) return;
+    if (opener) opener.disabled = true;
+    const r = await l55Create(o);
+    if (opener) opener.disabled = false;
+    if (r.err) { toast(t("Zahlungslink konnte nicht erstellt werden: {0}", t(r.err)), "err"); return; }
+    const url = l55Url(r.token), inv = isInvoice(o);
+    const msg = t(inv ? "Rechnung über {0} für den Termin am {1}. Bankverbindung und GiroCode: {2}" : "Bitte bezahlen Sie {0} für den Termin am {1} hier – ohne Konto, mit Karte, Apple Pay, Google Pay, PayPal oder SEPA: {2}", eurFmt(Number(o.price) || 0), dateOrDash(o.datum), url);
+    let qr = ""; try { qr = qrSvg(url, 220); } catch (e) { qr = ""; }
+    const m = ocMount(`<div class="modal modal-sm oc-modal" role="dialog" aria-modal="true" aria-labelledby="oc-title">
+      ${ocHead(t(inv ? "Rechnungslink" : "Zahlungslink"), t(inv ? "Der Kunde sieht Betrag, Zahlungsziel, Bankverbindung und GiroCode – ohne Konto bei RAZOM." : "Der Kunde zahlt ohne Konto bei RAZOM. Der Betrag wird erst nach Bestätigung der Leistung an Sie ausgezahlt."))}
+      <div class="oc-body flex flex-col gap-3">
+        <label class="label" for="l55-url">${esc(t("Link"))}</label>
+        <input id="l55-url" class="input" type="text" readonly value="${esc(url)}">
+        <div class="l55-acts"><button type="button" class="btn-primary" id="l55-copy">${esc(t("Link kopieren"))}</button>
+          ${navigator.share ? `<button type="button" class="mark-btn" id="l55-share">${esc(t("Teilen …"))}</button>` : ""}
+          <a class="mark-btn" target="_blank" rel="noopener" href="https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(msg.replace(url, "").trim())}">Telegram</a>
+          <a class="mark-btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(msg)}">WhatsApp</a></div>
+        <p class="status" id="l55-st" role="status" aria-live="polite"></p>
+        ${qr ? `<figure class="l55-qr">${qr}<figcaption class="hint">${esc(t("Vor Ort scannen lassen: Der Kunde öffnet die Zahlseite auf seinem Handy."))}</figcaption></figure>` : ""}
+        ${inv && o.translatorId === myUid() && !loadProfile().iban ? `<p class="warn-box">${esc(t("Hinterlegen Sie Ihre IBAN im Profil, damit der Kunde Bankverbindung und GiroCode sieht."))}</p>` : ""}
+      </div><footer class="modal-foot"><button type="button" class="mark-btn" data-oc-close>${esc(t("Schließen"))}</button></footer></div>`, opener);
+    const st = m.querySelector("#l55-st");
+    m.querySelector("#l55-copy").addEventListener("click", async () => { const ok = await copyText(url, m.querySelector("#l55-url")); st.dataset.state = ok ? "ok" : "err"; st.textContent = t(ok ? "Link kopiert." : "Kopieren nicht möglich – bitte den Text markieren und selbst kopieren."); });
+    const sh = m.querySelector("#l55-share"); if (sh) sh.addEventListener("click", () => { navigator.share({ title: "RAZOM", text: msg.replace(url, "").trim(), url }).catch(() => {}); });
+    try { auditAdd("paylink_shared", o.id, inv ? "invoice" : "prepay"); } catch (e) { /* optional */ }
+  }
+  document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-l55-link]"); if (b) { e.preventDefault(); l55Share(b.dataset.l55Link, b); } });
+
+  /* --- Öffentliche Zahlseite --- */
+  function l55LocalInfo(token) {
+    const o = loadOrders().find(x => x.payToken === token); if (!o) return null;
+    const tr = trRow(o.translatorId) || {}, inv = isInvoice(o), ps0 = payState(o);
+    const state = ["escrow_held", "paid_out", "invoice_paid"].includes(ps0) ? "paid" : ps0 === "refunded" ? "refunded" : o.status === "storniert" ? "cancelled" : inv ? "invoice" : o.status !== "angenommen" ? "not_payable" : l48NoOnlinePay(o) ? "pilot" : "open";
+    const cu = localUsers().find(u => u.id === o.clientId) || {};
+    return { ok: true, local: true, mode: inv ? "invoice" : "prepay", state, amount: Number(o.price) || 0, order_ref: String(o.id).slice(0, 8).toUpperCase(), language: o.sprache || "", service_type: o.serviceType || "", date: o.datum || "", time: o.zeit || "", place: o.ort || "",
+      translator: { name: tr.company_name || tr.full_name || o.dolmetscher || "", city: tr.city || "", sworn: !!tr.is_sworn, kleinunternehmer: !!tr.is_kleinunternehmer }, consumer_default: !(cu.is_b2b_client || cu.client_type === "b2b"),
+      consent_given: !!o.payConsent, invoice_number: o.invoiceNr || "", due: invDue(o) || "", bank: inv ? (o.payLinkBank || null) : null, test: true };
+  }
+  async function l55Load(token) {
+    if (Store.mode === "remote") { const r = await edgeCall("create-checkout-session", { kind: "paylink_info", token }); return r.err ? { err: r.err } : r.data; }
+    return l55LocalInfo(token) || { err: "Zahlungslink ungültig oder abgelaufen" };
+  }
+  function l55Strip() { try { const q = new URLSearchParams(location.search); q.delete("pay"); q.delete("razom_pay"); const qs = q.toString(); history.replaceState(null, "", location.pathname + (qs ? "?" + qs : "") + location.hash); } catch (e) { /* optional */ } }
+  function l55PayRender() {
+    const token = l55PayParam(); L55.token = token;
+    app.dataset.pt = "pay";
+    pubTitle = t("Zahlung – RAZOM"); titleSync();
+    app.innerHTML = `<section class="view flex flex-col gap-4 l55-pay"><div class="card"><div class="card-body"><p class="hint" role="status">${esc(t("Wird geladen …"))}</p></div></div></section>`;
+    l55Load(token).then(d => { if (L55.token !== token) return; L55.info = d; l55Paint(); }, () => { L55.info = { err: "Keine Verbindung. Bitte später erneut versuchen." }; l55Paint(); });
+  }
+  function l55Paint() {
+    const d = L55.info || {}, back = `<p><button type="button" class="linklike" id="l55-home">${esc(t(getRole() ? "Zurück zu RAZOM" : "Zur Startseite von RAZOM"))}</button></p>`;
+    let ret = ""; try { ret = new URLSearchParams(location.search).get("razom_pay") || ""; } catch (e) { ret = ""; }
+    const wrap = inner => `<section class="view flex flex-col gap-4 l55-pay" aria-labelledby="view-title">${inner}${back}</section>`;
+    if (d.err || !d.ok) { app.innerHTML = wrap(`<div class="card empty"><h1 class="title" id="view-title">${esc(t("Zahlungslink nicht verfügbar"))}</h1><p class="hint">${esc(t(d.err || "Zahlungslink ungültig oder abgelaufen"))}</p></div>`); return l55Wire(); }
+    const row = (k, v) => v ? `<li><span>${esc(t(k))}:</span> <b>${esc(v)}</b></li>` : "";
+    const svc = SVC_CHIP[normSvc(d.service_type)] || "";
+    const sum = `<ul class="bd-list l55-sum">${row("Leistung", t(svc))}${row("Sprache", d.language ? `${t(d.language)} ↔ ${t("Deutsch")}` : "")}${row("Termin", `${dateOrDash(d.date)} ${d.time || ""}`.trim())}${row("Ort", d.place)}
+      ${row("Vertragspartner", (d.translator.name || t("Dolmetscher")) + (d.translator.sworn ? " · " + t("beeidigt") : "") + (d.translator.city ? " · " + d.translator.city : ""))}${row("Auftrag", d.order_ref)}</ul>`;
+    const total = `<p class="oc-total"><span>${esc(t("Gesamtpreis"))}</span><b>${esc(eurFmt(Number(d.amount) || 0))}</b></p>
+      <p class="hint">${esc(t(d.translator.kleinunternehmer ? "Endpreis. Keine Umsatzsteuer gemäß § 19 UStG (Kleinunternehmer)." : "Endpreis inkl. gesetzlicher Umsatzsteuer, soweit der Dolmetscher umsatzsteuerpflichtig ist. Keine weiteren Gebühren."))}</p>`;
+    const head = (h, sub) => `<header class="flex flex-col gap-2"><p class="eyebrow">RAZOM${d.test ? ` <span class="tag test-tag">TEST</span>` : ""}</p><h1 class="title" id="view-title">${esc(t(h))}</h1>${sub ? `<p class="lead">${esc(t(sub))}</p>` : ""}</header>`;
+    let body = "";
+    if (ret === "success" && d.state !== "paid") body = `<div class="ok-box" role="status">${esc(t("Zahlung bei Stripe abgeschlossen. Die Bestätigung kann einige Sekunden dauern …"))}</div>`;
+    if (d.state === "paid") body = `<div class="ok-box" role="status"><b>${esc(t("Bereits bezahlt – vielen Dank!"))}</b> ${esc(t("Der Betrag wird erst nach Bestätigung der Leistung an den Dolmetscher ausgezahlt."))}</div>`;
+    else if (d.state === "refunded") body = `<div class="ok-box" role="status">${esc(t("Dieser Auftrag wurde erstattet."))}</div>`;
+    else if (d.state === "cancelled") body = `<div class="warn-box" role="status">${esc(t("Dieser Auftrag wurde storniert. Eine Zahlung ist nicht nötig."))}</div>`;
+    else if (d.state === "not_payable") body = `<div class="warn-box" role="status">${esc(t("Dieser Auftrag kann derzeit nicht online bezahlt werden."))}</div>`;
+    else if (d.state === "pilot") body = `<div class="warn-box" role="status">${esc(t("Pilotbetrieb: keine Online-Zahlung. Abgerechnet wird per Rechnung des Dolmetschers."))}</div>`;
+    else if (d.state === "invoice") {
+      const ref = `RAZOM ${d.order_ref}${d.invoice_number ? " " + d.invoice_number : ""}`;
+      const epc = d.bank ? l55Epc(d.bank, Number(d.amount) || 0, ref) : "";
+      let qr = ""; try { qr = epc ? qrSvg(epc, 220) : ""; } catch (e) { qr = ""; }
+      body = `<div class="card"><div class="card-body flex flex-col gap-3">
+        <p><b>${esc(t("Kauf auf Rechnung"))}</b> · ${esc(t("Zahlbar innerhalb von 14 Tagen nach Leistung ohne Abzug."))}${d.due ? " " + esc(t("Fällig am {0}.", dateOrDash(d.due))) : ""}</p>
+        ${d.bank ? `<ul class="bd-list">${row("Kontoinhaber", d.bank.holder)}${row("IBAN", String(d.bank.iban).replace(/(.{4})/g, "$1 ").trim())}${row("BIC", d.bank.bic)}${row("Verwendungszweck", ref)}${row("Betrag", eurFmt(Number(d.amount) || 0))}</ul>
+          <p class="l55-acts"><button type="button" class="mark-btn" data-l55-cp="${esc(d.bank.iban)}">${esc(t("IBAN kopieren"))}</button><button type="button" class="mark-btn" data-l55-cp="${esc(ref)}">${esc(t("Verwendungszweck kopieren"))}</button></p>
+          ${qr ? `<figure class="l55-qr">${qr}<figcaption class="hint">${esc(t("GiroCode: In der Banking-App „Scannen“ wählen – Empfänger, IBAN, Betrag und Verwendungszweck sind ausgefüllt."))}</figcaption></figure>` : ""}`
+          : `<p class="hint">${esc(t("Die Bankverbindung steht auf der Rechnung des Dolmetschers."))}</p>`}
+      </div></div>`;
+    } else {
+      const consumer = d.consumer_default !== false;
+      const soon = !/^\d{4}-\d{2}-\d{2}$/.test(d.date || "") || d.date <= isoOf(new Date(Date.now() + WD_DAYS * 86400000));
+      body = `<form class="card" id="l55-form" novalidate><div class="card-body flex flex-col gap-3">
+        <div class="svc-grid" role="radiogroup" aria-label="${esc(t("Ich bestelle als"))}">
+          <button type="button" role="radio" class="svc-opt" data-l55-who="c" aria-checked="${consumer}"><b>${esc(t("Privatperson (Verbraucher)"))}</b></button>
+          <button type="button" role="radio" class="svc-opt" data-l55-who="b" aria-checked="${!consumer}"><b>${esc(t("Unternehmen / Behörde"))}</b></button>
+        </div>
+        <div class="oc-wd" id="l55-wd"${consumer ? "" : " hidden"}><p><b>${esc(t("Widerrufsrecht"))}:</b> ${esc(t("Als Verbraucher können Sie diesen Vertrag 14 Tage lang ohne Angabe von Gründen widerrufen – jederzeit über „Vertrag widerrufen“ unten auf jeder Seite."))}</p>
+          ${soon ? `<label class="check" for="l55-early"><input id="l55-early" type="checkbox"><span>${esc(t("Ich verlange ausdrücklich, dass der Dolmetscher vor Ablauf der Widerrufsfrist mit der Leistung beginnt. Mir ist bekannt, dass ich bei Widerruf nach Beginn einen anteiligen Betrag zahle und mein Widerrufsrecht bei vollständiger Erbringung erlischt."))}</span></label>` : ""}</div>
+        <p class="hint">${esc(t("Zahlarten: Karte, Apple Pay, Google Pay, PayPal oder SEPA-Lastschrift – sichere Zahlung bei Stripe, ohne Konto bei RAZOM. Der Betrag wird erst nach Bestätigung der Leistung an den Dolmetscher ausgezahlt."))}</p>
+        <p class="hint">${esc(t("Stornierung bis 24 Stunden vor Beginn kostenlos; danach ist ein Ausfallhonorar möglich (AGB § 6)."))}</p>
+        ${ocLegalLinks()}
+        <div class="action-bar"><span class="status" id="l55-st" role="alert"></span><button type="submit" class="btn-primary" id="l55-buy">${esc(t("Zahlungspflichtig bestellen ({0})", eurFmt(Number(d.amount) || 0)))}</button></div>
+      </div></form>`;
+    }
+    const lead = d.state === "invoice" ? "Bitte überweisen Sie den Rechnungsbetrag." : d.state === "open" ? "Bitte prüfen Sie die Angaben. Mit dem Klick auf die Schaltfläche unten schließen Sie einen kostenpflichtigen Vertrag." : "";
+    app.innerHTML = wrap(`${head(d.state === "invoice" ? "Rechnung bezahlen" : "Auftrag bezahlen", lead)}<div class="card"><div class="card-body flex flex-col gap-3">${sum}${total}</div></div>${body}`);
+    l55Wire();
+  }
+  function l55Wire() {
+    applyLang(app);
+    const home = document.getElementById("l55-home");
+    if (home) home.addEventListener("click", () => { l55Strip(); delete app.dataset.pt; L55.info = null; render(); window.scrollTo({ top: 0 }); });
+    app.querySelectorAll("[data-l55-cp]").forEach(b => b.addEventListener("click", async () => { const ok = await copyText(b.dataset.l55Cp); toast(t(ok ? "Kopiert." : "Kopieren nicht möglich – bitte den Text markieren und selbst kopieren."), ok ? "ok" : "err"); }));
+    const f = document.getElementById("l55-form"); if (!f) return;
+    let consumer = (L55.info || {}).consumer_default !== false;
+    f.addEventListener("click", e => {
+      const b = e.target.closest("[data-l55-who]"); if (!b) return;
+      consumer = b.dataset.l55Who === "c";
+      f.querySelectorAll("[data-l55-who]").forEach(x => x.setAttribute("aria-checked", String(x === b)));
+      document.getElementById("l55-wd").hidden = !consumer;
+    });
+    f.addEventListener("submit", async e => {
+      e.preventDefault(); if (L55.busy) return;
+      const st = document.getElementById("l55-st"), btn = document.getElementById("l55-buy"), early = document.getElementById("l55-early");
+      if (consumer && early && !early.checked) { st.dataset.state = "err"; st.textContent = t("Bitte bestätigen Sie den Beginn vor Ablauf der Widerrufsfrist – sonst kann der Termin nicht stattfinden."); early.focus(); return; }
+      const consent = { accepted: true, consumer, early: consumer && early ? true : null, terms: LEGAL.stand };
+      L55.busy = true; btn.disabled = true; st.dataset.state = ""; st.textContent = t("Weiterleitung zu Stripe …");
+      if (Store.mode !== "remote") {   // Demo: Zahlung wird wie im Testmodus reserviert
+        const list = loadOrders(), o = list.find(x => x.payToken === L55.token);
+        if (o && o.status === "angenommen" && payState(o) === "unpaid") {
+          const fc = feeCalc(Number(o.price), translatorPlan(o), o);
+          Object.assign(o, { paymentStatus: "escrow_held", platformFeeAmount: fc.fee, translatorPayoutAmount: fc.payout, payMethod: "paylink", escrowAt: new Date().toISOString(), completionCode: gen4(), payConsent: { ...consent, at: new Date().toISOString(), via: "paylink" } });
+          saveOrders(list);
+        }
+        L55.busy = false; L55.info = l55LocalInfo(L55.token); l55Paint(); toast(t("Zahlung bestätigt."), "ok"); return;
+      }
+      const r = await edgeCall("create-checkout-session", { kind: "paylink", token: L55.token, consent });
+      L55.busy = false;
+      if (r.err || !r.data || !stripeUrlOk(r.data.url)) { btn.disabled = false; st.dataset.state = "err"; st.textContent = t("Die Weiterleitung zu Stripe ist fehlgeschlagen: {0}", r.err ? t(r.err) : t("ungültige Antwort")); return; }
+      goExternal(r.data.url);
+    });
+  }
+
+  /* Teil 55: Übersetzungen (nur fehlende Schlüssel ergänzen) */
+  (() => {
+    const add = {
+      "Zahlungslink teilen (ohne Konto)": { uk: "Поділитися посиланням на оплату (без акаунта)", ru: "Поделиться ссылкой на оплату (без аккаунта)" },
+      "Rechnungslink mit GiroCode teilen": { uk: "Поділитися рахунком з GiroCode", ru: "Поделиться счётом с GiroCode" },
+      "Zahlungslink konnte nicht erstellt werden: {0}": { uk: "Не вдалося створити посилання на оплату: {0}", ru: "Не удалось создать ссылку на оплату: {0}" },
+      "Rechnung über {0} für den Termin am {1}. Bankverbindung und GiroCode: {2}": { uk: "Рахунок на {0} за зустріч {1}. Банківські реквізити та GiroCode: {2}", ru: "Счёт на {0} за встречу {1}. Банковские реквизиты и GiroCode: {2}" },
+      "Bitte bezahlen Sie {0} für den Termin am {1} hier – ohne Konto, mit Karte, Apple Pay, Google Pay, PayPal oder SEPA: {2}": { uk: "Будь ласка, оплатіть {0} за зустріч {1} тут – без акаунта, карткою, Apple Pay, Google Pay, PayPal або SEPA: {2}", ru: "Пожалуйста, оплатите {0} за встречу {1} здесь – без аккаунта, картой, Apple Pay, Google Pay, PayPal или SEPA: {2}" },
+      "Rechnungslink": { uk: "Посилання на рахунок", ru: "Ссылка на счёт" },
+      "Zahlungslink": { uk: "Посилання на оплату", ru: "Ссылка на оплату" },
+      "Der Kunde sieht Betrag, Zahlungsziel, Bankverbindung und GiroCode – ohne Konto bei RAZOM.": { uk: "Клієнт бачить суму, строк оплати, реквізити та GiroCode – без акаунта в RAZOM.", ru: "Клиент видит сумму, срок оплаты, реквизиты и GiroCode – без аккаунта в RAZOM." },
+      "Der Kunde zahlt ohne Konto bei RAZOM. Der Betrag wird erst nach Bestätigung der Leistung an Sie ausgezahlt.": { uk: "Клієнт платить без акаунта в RAZOM. Сума виплачується вам лише після підтвердження послуги.", ru: "Клиент платит без аккаунта в RAZOM. Сумма выплачивается вам только после подтверждения услуги." },
+      "Link": { uk: "Посилання", ru: "Ссылка" },
+      "Teilen …": { uk: "Поділитися …", ru: "Поделиться …" },
+      "Link kopiert.": { uk: "Посилання скопійовано.", ru: "Ссылка скопирована." },
+      "Kopiert.": { uk: "Скопійовано.", ru: "Скопировано." },
+      "Vor Ort scannen lassen: Der Kunde öffnet die Zahlseite auf seinem Handy.": { uk: "Дайте відсканувати на місці: клієнт відкриє сторінку оплати на своєму телефоні.", ru: "Дайте отсканировать на месте: клиент откроет страницу оплаты на своём телефоне." },
+      "Hinterlegen Sie Ihre IBAN im Profil, damit der Kunde Bankverbindung und GiroCode sieht.": { uk: "Вкажіть IBAN у профілі, щоб клієнт бачив реквізити та GiroCode.", ru: "Укажите IBAN в профиле, чтобы клиент видел реквизиты и GiroCode." },
+      "Zahlung – RAZOM": { uk: "Оплата – RAZOM", ru: "Оплата – RAZOM" },
+      "Zurück zu RAZOM": { uk: "Назад до RAZOM", ru: "Назад в RAZOM" },
+      "Zur Startseite von RAZOM": { uk: "На головну RAZOM", ru: "На главную RAZOM" },
+      "Zahlungslink nicht verfügbar": { uk: "Посилання на оплату недоступне", ru: "Ссылка на оплату недоступна" },
+      "Zahlungslink ungültig oder abgelaufen": { uk: "Посилання на оплату недійсне або застаріле", ru: "Ссылка на оплату недействительна или устарела" },
+      "Auftrag": { uk: "Замовлення", ru: "Заказ" },
+      "Bereits bezahlt – vielen Dank!": { uk: "Уже оплачено – дякуємо!", ru: "Уже оплачено – спасибо!" },
+      "Der Betrag wird erst nach Bestätigung der Leistung an den Dolmetscher ausgezahlt.": { uk: "Сума виплачується перекладачеві лише після підтвердження послуги.", ru: "Сумма выплачивается переводчику только после подтверждения услуги." },
+      "Dieser Auftrag wurde erstattet.": { uk: "Кошти за це замовлення повернено.", ru: "Средства за этот заказ возвращены." },
+      "Dieser Auftrag wurde storniert. Eine Zahlung ist nicht nötig.": { uk: "Це замовлення скасовано. Оплата не потрібна.", ru: "Этот заказ отменён. Оплата не нужна." },
+      "Dieser Auftrag kann derzeit nicht online bezahlt werden.": { uk: "Це замовлення зараз не можна оплатити онлайн.", ru: "Этот заказ сейчас нельзя оплатить онлайн." },
+      "Kauf auf Rechnung": { uk: "Оплата за рахунком", ru: "Оплата по счёту" },
+      "Zahlbar innerhalb von 14 Tagen nach Leistung ohne Abzug.": { uk: "Сплатити протягом 14 днів після надання послуги без вирахувань.", ru: "Оплатить в течение 14 дней после оказания услуги без вычетов." },
+      "Fällig am {0}.": { uk: "Строк оплати: {0}.", ru: "Срок оплаты: {0}." },
+      "Kontoinhaber": { uk: "Власник рахунку", ru: "Владелец счёта" },
+      "Verwendungszweck": { uk: "Призначення платежу", ru: "Назначение платежа" },
+      "Betrag": { uk: "Сума", ru: "Сумма" },
+      "IBAN kopieren": { uk: "Скопіювати IBAN", ru: "Скопировать IBAN" },
+      "Verwendungszweck kopieren": { uk: "Скопіювати призначення", ru: "Скопировать назначение" },
+      "GiroCode: In der Banking-App „Scannen“ wählen – Empfänger, IBAN, Betrag und Verwendungszweck sind ausgefüllt.": { uk: "GiroCode: у банківському застосунку оберіть «Сканувати» – отримувач, IBAN, сума та призначення заповняться самі.", ru: "GiroCode: в банковском приложении выберите «Сканировать» – получатель, IBAN, сумма и назначение заполнятся сами." },
+      "Die Bankverbindung steht auf der Rechnung des Dolmetschers.": { uk: "Банківські реквізити вказано в рахунку перекладача.", ru: "Банковские реквизиты указаны в счёте переводчика." },
+      "Ich bestelle als": { uk: "Я замовляю як", ru: "Я заказываю как" },
+      "Privatperson (Verbraucher)": { uk: "Приватна особа (споживач)", ru: "Частное лицо (потребитель)" },
+      "Unternehmen / Behörde": { uk: "Підприємство / установа", ru: "Компания / учреждение" },
+      "Zahlarten: Karte, Apple Pay, Google Pay, PayPal oder SEPA-Lastschrift – sichere Zahlung bei Stripe, ohne Konto bei RAZOM. Der Betrag wird erst nach Bestätigung der Leistung an den Dolmetscher ausgezahlt.": { uk: "Способи оплати: картка, Apple Pay, Google Pay, PayPal або SEPA – безпечна оплата через Stripe, без акаунта в RAZOM. Сума виплачується перекладачеві лише після підтвердження послуги.", ru: "Способы оплаты: карта, Apple Pay, Google Pay, PayPal или SEPA – безопасная оплата через Stripe, без аккаунта в RAZOM. Сумма выплачивается переводчику только после подтверждения услуги." },
+      "Bitte überweisen Sie den Rechnungsbetrag.": { uk: "Будь ласка, перекажіть суму рахунку.", ru: "Пожалуйста, переведите сумму счёта." },
+      "Rechnung bezahlen": { uk: "Оплатити рахунок", ru: "Оплатить счёт" },
+      "Auftrag bezahlen": { uk: "Оплатити замовлення", ru: "Оплатить заказ" }
     };
     Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = add[k]; });
   })();
