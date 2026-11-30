@@ -999,6 +999,18 @@
   .pf-count { min-width: 22px; padding: 1px 7px; border-radius: 999px; background: var(--accent); color: var(--bg); font-size: 0.75rem; text-align: center; }
   .pf-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-bottom: 12px; }
   .pf-bar .field { flex: 1 1 14rem; min-width: 0; }
+  .l57 { display: flex; flex-direction: column; gap: 22px; }
+  .l57-sec { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .l57-sec h3 { margin: 0; font-size: 1.05rem; display: flex; align-items: center; gap: 8px; }
+  .l57-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 10px; align-items: end; }
+  .l57-wide { grid-column: 1 / -1; }
+  .l57-live-h { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .l57-live-h h3 { flex: 1 1 auto; }
+  .l57-rt { font-size: 0.8rem; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
+  .l57-rt::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+  .l57-rt[data-on="1"]::before { background: #1f9d55; box-shadow: 0 0 0 3px rgba(31,157,85,.18); }
+  .l57-h4 { margin: 14px 0 4px; font-size: 0.95rem; }
+  .l57-tbl td, .l57-tbl th { font-size: 0.85rem; vertical-align: top; }
   .pf-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px; }
   .pf-kpi { display: flex; flex-direction: column; gap: 4px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); min-width: 0; }
   .pf-kpi-l { font-size: 0.8rem; color: var(--muted); overflow-wrap: anywhere; }
@@ -5534,6 +5546,7 @@
     try { radarRefresh(); aiDocAuto(); aiDocBoxPaint(); } catch (e) { /* optional */ }
     try { l48After(id); } catch (e) { /* Teil 48 optional */ }
     try { l56After(id); } catch (e) { /* Teil 56 optional */ }
+    try { l57After(id); } catch (e) { /* Teil 57 optional */ }
   }
 
   function durText(min, ui = true) {
@@ -9023,6 +9036,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     if (feeLocked(o)) return Number(o.feePercent);
     if ((o && o.isPilot === true) || promoZero()) return 0;
     if (feeHasServerPct(o)) return Number(o.feePercent);                        // Vorschau des Servers (zählt alle Aufträge des Dolmetschers)
+    { const ov = l57FeeOverride(o ? o.translatorId : (Store.me && Store.me.role === "translator" ? Store.me.id : null)); if (ov !== null) return ov; }   // Teil 57
     const pl = o ? translatorPlan(o) : planNorm(plan);
     if (pl === "start" && o && o.translatorId && FEE.free > 0 && feeStartUsed(o.translatorId, o.id) < FEE.free) return 0;
     return planPct(pl);
@@ -11464,13 +11478,13 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     return "﻿" + L.join("\r\n") + "\r\n";
   }
   function plattformHTML() {
-    const tabs = [["fin", "Finanzen"], ["ver", "Verifizierung"], ["sos", "Support & Arbitrage"], ["live", "Produktion & Gateways (Live API)"], ["b2b", "B2B-Register"], ["stb", "Steuerberater-Statistik"], ["sec", "Sicherheit & DSGVO"]];   // Teil 53
+    const tabs = [["ctl", "Pult"], ["fin", "Finanzen"], ["ver", "Verifizierung"], ["sos", "Support & Arbitrage"], ["live", "Produktion & Gateways (Live API)"], ["b2b", "B2B-Register"], ["stb", "Steuerberater-Statistik"], ["sec", "Sicherheit & DSGVO"]];   // Teil 53
     return `<div class="flex flex-col gap-4">
       <div class="pf-tabs" role="tablist" aria-label="${esc(t("Plattform-Dashboard"))}">${tabs.map(([k, l]) => `<button type="button" role="tab" class="pf-tab" data-pftab="${k}" aria-selected="false"><span data-i18n="${esc(l)}">${esc(l)}</span> <span class="pf-count" id="pf-c-${k}" hidden></span></button>`).join("")}</div>
       <section class="card" id="pf-card"><div class="card-body" id="pf-body"></div></section>
     </div>`;
   }
-  let pfTab = "fin", pfFilter = "pending", pfMonth = "", pfClar = "", pfAiAsk = false;
+  let pfTab = "ctl", pfFilter = "pending", pfMonth = "", pfClar = "", pfAiAsk = false;
   function initPlattform() {
     const body = document.getElementById("pf-body");
     let flashFn = null;
@@ -11507,9 +11521,9 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     };
     function verHTML() {
       const all = listProfiles().filter(p => p.role === "translator").sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")));
-      const F = { ai: aiReady, pending: p => !p.is_verified && !p.suspended, clarify: p => !p.is_verified && p.verification_status === "clarify" && !p.suspended, approved: p => p.is_verified && !p.suspended, suspended: p => !!p.suspended, sworn: p => l52SwornQueue().some(x => x.id === p.id), all: () => true };   // Teil 52
+      const F = { ai: aiReady, pending: p => !p.is_verified && !p.suspended, clarify: p => !p.is_verified && p.verification_status === "clarify" && !p.suspended, approved: p => p.is_verified && !p.suspended, suspended: p => !!p.suspended, sworn: p => l52SwornQueue().some(x => x.id === p.id), diploma: p => l57DipQueue().some(x => x.id === p.id), all: () => true };   // Teil 52
       const list = all.filter(F[pfFilter] || F.pending);
-      const opts = [["pending", "Ausstehende Prüfung"], ["ai", "Von KI geprüft (bereit zur Freigabe)"], ["clarify", "Rückfrage gesendet"], ["sworn", "Beeidigung / Ermächtigung prüfen"], ["approved", "Freigeschaltet"], ["suspended", "Gesperrt"], ["all", "Alle"]];
+      const opts = [["pending", "Ausstehende Prüfung"], ["ai", "Von KI geprüft (bereit zur Freigabe)"], ["clarify", "Rückfrage gesendet"], ["sworn", "Beeidigung / Ermächtigung prüfen"], ["diploma", "Diplome prüfen"], ["approved", "Freigeschaltet"], ["suspended", "Gesperrt"], ["all", "Alle"]];
       const tax = p => p.has_tax_number ? `<b>${/^DE\d{9}$/.test(p.tax_number || "") ? esc(t("USt-IdNr.")) : esc(t("Steuernummer"))}:</b> ${esc(p.tax_number)}` : `<span class="hint">${esc(t("Steuernummer fehlt"))}</span>`;
       const dip = p => p.verified_diploma ? `<span class="tag ok">${esc(t("Diplom bestätigt"))}</span>` : (p.diploma_doc_base64 ? `<span class="tag">${esc(t("Diplom hochgeladen – nicht bestätigt"))}</span>` : `<span class="hint">${esc(t("Kein Diplom"))}</span>`);
       return `<div class="pf-bar"><div class="field"><label class="label" for="pf-filter">${esc(t("Filter"))}</label><div class="select-wrap"><select id="pf-filter" class="select">${opts.map(([v, l]) => `<option value="${v}"${v === pfFilter ? " selected" : ""}>${esc(t(l))}</option>`).join("")}</select></div></div></div>${aiBarHTML()}${flash()}
@@ -11564,9 +11578,10 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     }
     function paint() {
       document.querySelectorAll("[data-pftab]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.pftab === pfTab)));
-      body.innerHTML = ({ fin: finHTML, ver: verHTML, sos: sosHTML, live: liveTabHTML, b2b: b2bHTML, stb: () => l53HTML("platform"), sec: secAuditHTML })[pfTab]();
+      body.innerHTML = ({ ctl: l57CtlHTML, fin: finHTML, ver: verHTML, sos: sosHTML, live: liveTabHTML, b2b: b2bHTML, stb: () => l53HTML("platform"), sec: secAuditHTML })[pfTab]();
       applyLang(body); counts();
       if (pfTab === "stb") l53Mount();   // Teil 53
+      if (pfTab === "ctl") l57Mount(paint);   // Teil 57
     }
     document.querySelectorAll("[data-pftab]").forEach(b => b.addEventListener("click", () => { pfTab = b.dataset.pftab; flashFn = null; pfClar = ""; paint(); }));
     body.addEventListener("change", e => {
@@ -11599,6 +11614,8 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       else if (q("[data-pf-aiall-yes]")) { pfAiAsk = false; const r = adminApproveAllAI(); flashFn = () => r.skip ? t("{0} Profile freigeschaltet, {1} übersprungen (Steuernummer fehlt).", r.ok, r.skip) : t("{0} Profile freigeschaltet.", r.ok); }
       else if ((b = q("[data-pf-airun]"))) { const id = b.dataset.pfAirun; adminPatchProfile(id, { ai_doc_check_status: "pending" }); paint(); aiDocRunFor(id).then(() => paint()); return; }
       else if (q("#pf-ai-runall")) { const ids = listProfiles().filter(p => p.role === "translator" && aiHasDocs(p) && !p.ai_doc_check_status).map(p => p.id); ids.forEach(id => adminPatchProfile(id, { ai_doc_check_status: "pending" })); paint(); Promise.all(ids.map(aiDocRunFor)).then(() => paint()); return; }
+      else if ((b = q("[data-doc]"))) { openDoc(b.dataset.doc, b, b.dataset.kind); return; }   // Teil 57
+      else if ((b = q("[data-dipset]"))) { const p0 = listProfiles().find(x => x.id === b.dataset.dipset), on = b.dataset.to === "1"; if (adminSetDiploma(b.dataset.dipset, on)) flashFn = () => t(on ? "Diplom von {0} bestätigt." : "Diplom-Bestätigung von {0} entzogen.", p0 ? p0.full_name : ""); }
       else if ((b = q("[data-l52-sw]"))) { const r = l52AdminSworn(b.dataset.l52Sw, b.dataset.to); if (!r) return; flashFn = r; }   // Teil 52
       else if ((b = q("[data-pf-reassign]"))) { if (adminReassign(b.dataset.pfReassign)) flashFn = () => t("Auftrag zurück in die Börse gegeben (DRINGEND)."); }
       else if ((b = q("[data-pf-dispute]"))) { if (adminSetDispute(b.dataset.pfDispute, b.dataset.to === "1")) flashFn = () => t(b.dataset.to === "1" ? "Streitfall eröffnet." : "Streitfall gelöst."); }
@@ -19979,6 +19996,250 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       "Wird geprüft …": { uk: "Перевірка …", ru: "Проверка …" },
       "Geprüft: {0} Termine, gesendet: {1} Telegram, {2} E-Mail.": { uk: "Перевірено: {0} зустрічей, надіслано: {1} Telegram, {2} email.", ru: "Проверено: {0} встреч, отправлено: {1} Telegram, {2} email." },
       "Fehler: {0}": { uk: "Помилка: {0}", ru: "Ошибка: {0}" }
+    };
+    Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = add[k]; });
+  })();
+
+  /* ===================== Teil 57: Pult des Super-Admins =====================
+     * Basisprovisionen Start / Pro / Business (vorhandener Block aus Teil 49/50) und individuelle Sätze je Dolmetscher
+       (z. B. 0 % für einen Test, optional befristet) – Server: translator_fee_overrides, razom_fee_pct_order()
+     * Moderation: Beeidigung / Ermächtigung (Teil 52) und hochgeladene Diplome in einer Warteschlange
+     * Geschlossener Pilot ein/aus (Teil 48)
+     * Echtzeit-Übersicht aller Aufträge, Rechnungen und Auszahlungen: RPC admin_live() + Supabase Realtime, Abfrage alle 20 s als Rückfall
+     Server: supabase/migrations/20261201120057_teil57_superadmin.sql */
+  const L57_KEY = "razom.l57.fee", L57_POLL = 20000;
+  const L57 = { ov: null, own: undefined, ownLoading: false, live: null, liveErr: "", rt: "off", ch: null, timer: 0, deb: 0, busy: false };
+  function l57Today() { try { return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()); } catch (e) { return isoOf(new Date()); } }
+  const l57Valid = r => !!r && r.fee_pct !== null && r.fee_pct !== undefined && r.fee_pct !== "" && Number.isFinite(Number(r.fee_pct)) && (!r.valid_until || String(r.valid_until).slice(0, 10) >= l57Today());
+  function l57LocalMap() { try { const m = JSON.parse(lsGet(L57_KEY) || "{}"); return m && typeof m === "object" ? m : {}; } catch (e) { return {}; } }
+  function l57Map() { return Store.mode === "remote" ? (L57.ov || {}) : l57LocalMap(); }
+  /* gültiger individueller Satz oder null (Vorschau im Browser; führend ist der Server-Trigger) */
+  function l57FeeOverride(tid) {
+    if (!tid) return null;
+    let r = null;
+    if (Store.mode === "remote") r = Store.me && Store.me.id === tid && L57.own ? L57.own : (L57.ov ? L57.ov[tid] : null);
+    else r = l57LocalMap()[tid];
+    return l57Valid(r) ? round2(Number(r.fee_pct)) : null;
+  }
+  async function l57LoadOwn() {
+    if (Store.mode !== "remote" || !Store.sb || !Store.me || Store.me.role !== "translator" || L57.own !== undefined || L57.ownLoading) return;
+    L57.ownLoading = true;
+    try {
+      const r = await withTimeout(Promise.resolve(Store.sb.from("translator_fee_overrides").select("fee_pct,valid_until,note").eq("translator_id", Store.me.id).limit(1)), 15000);
+      L57.own = !r.error && r.data && r.data[0] ? r.data[0] : null;
+    } catch (e) { L57.own = null; }
+    L57.ownLoading = false;
+  }
+  async function l57LoadAll() {
+    if (Store.mode !== "remote" || !Store.sb) return { ok: true };
+    try {
+      const r = await withTimeout(Promise.resolve(Store.sb.from("translator_fee_overrides").select("*")), 15000);
+      if (r.error) return { err: r.error.message };
+      L57.ov = {}; (r.data || []).forEach(x => { L57.ov[x.translator_id] = x; });
+      return { ok: true };
+    } catch (e) { return { err: (e && e.message) || "Netzwerkfehler" }; }
+  }
+  async function l57SetOverride(tid, pct, until, note) {
+    if (!Store.me || Store.me.role !== "admin") return { err: "Nur für Admins." };
+    const p = listProfiles().find(x => x.id === tid && x.role === "translator"); if (!p) return { err: "Bitte einen Dolmetscher wählen." };
+    let v = null;
+    if (pct !== null) { v = Number(String(pct).replace(",", ".")); if (String(pct).trim() === "" || !Number.isFinite(v) || v < 0 || v > 30) return { err: "Bitte einen Satz zwischen 0 und 30 % eingeben." }; v = round2(v); }
+    const u = /^\d{4}-\d{2}-\d{2}$/.test(String(until || "")) ? String(until) : null;
+    if (u && u < l57Today()) return { err: "Das Enddatum liegt in der Vergangenheit." };
+    const n = String(note || "").trim().slice(0, 300);
+    if (Store.mode === "remote" && Store.sb) {
+      try {
+        const r = await withTimeout(Promise.resolve(Store.sb.rpc("admin_set_fee_override", { p_translator: tid, p_pct: v, p_until: u, p_note: n })), 15000);
+        if (r.error) return { err: /admin_set_fee_override|function/i.test(r.error.message) ? "Datenbank-Update (Teil 57) fehlt noch." : r.error.message };
+      } catch (e) { return { err: (e && e.message) || "Netzwerkfehler" }; }
+      await l57LoadAll();
+    } else {
+      const m = l57LocalMap();
+      if (v === null) delete m[tid]; else m[tid] = { translator_id: tid, fee_pct: v, valid_until: u, note: n, updated_at: new Date().toISOString() };
+      lsSet(L57_KEY, JSON.stringify(m));
+    }
+    try { auditAdd("fee_override", tid, v === null ? "entfernt" : `${v} %${u ? " bis " + u : ""}${n ? " · " + n : ""}`); } catch (e) { /* optional */ }
+    return { ok: true, name: p.full_name || p.email || "", v };
+  }
+
+  /* --- Live-Daten --- */
+  function l57LocalInvoices() {
+    const out = [];
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i); if (!k || k.indexOf(HISTORY_KEY + ":") !== 0) continue;
+        const uid = k.slice(HISTORY_KEY.length + 1), pr = listProfiles().find(x => x.id === uid);
+        let a = []; try { a = JSON.parse(localStorage.getItem(k)) || []; } catch (e) { a = []; }
+        (Array.isArray(a) ? a : []).map(normEntry).filter(Boolean).filter(h => h.nr).forEach(h => out.push({ id: h.id, number: h.nr, kind: h.status === "storno" ? "credit_note" : "invoice", issue_date: h.datum, gross_total: h.summe, order_id: h.orderId, created_at: h.datum, issuer: pr ? pr.full_name : "", buyer: h.kunde, status: h.status }));
+      }
+    } catch (e) { /* optional */ }
+    return out.sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || ""))).slice(0, 40);
+  }
+  function l57LocalLive() {
+    const os = loadOrders().slice().sort((a, b) => String(b.created || "").localeCompare(String(a.created || "")));
+    const today = l57Today();
+    const ord = os.slice(0, 40).map(o => ({ id: o.id, status: o.status, payment_status: o.paymentStatus || "", created_at: o.created, order_date: o.datum, event_time: o.zeit, language: o.sprache, client_name: o.kunde, translator_name: o.dolmetscher, price: o.price, gross_amount: o.grossAmount, platform_fee: o.platformFee, fee_percent: o.feePercent, payout_status: o.payoutStatus, is_pilot: o.isPilot }));
+    const pay = os.filter(o => o.payoutStatus).slice(0, 40).map(o => ({ id: o.id, translator_name: o.dolmetscher, net_payout: o.netPayout, gross_amount: o.grossAmount || o.price, payout_status: o.payoutStatus, payout_due_at: o.payoutDueAt, payout_released_at: o.payoutReleasedAt, payout_error: o.payoutError }));
+    return { at: new Date().toISOString(), pilot_mode: l48IsPilotOn(), orders: ord, payouts: pay, invoices: l57LocalInvoices(), kpi: {
+      orders_today: os.filter(o => o.created && l57DayOf(o.created) === today).length, open: os.filter(o => o.status === "offen").length, active: os.filter(o => o.status === "angenommen").length,
+      held_sum: round2(os.filter(o => o.paymentStatus === "escrow_held").reduce((s, o) => s + (Number(o.grossAmount || o.price) || 0), 0)),
+      payout_pending: os.filter(o => ["pending", "held"].includes(o.payoutStatus)).length, payout_failed: os.filter(o => o.payoutStatus === "failed").length } };
+  }
+  function l57DayOf(iso) { try { return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(iso)); } catch (e) { return String(iso).slice(0, 10); } }
+  async function l57Fetch() {
+    if (L57.busy) return; L57.busy = true;
+    try {
+      if (Store.mode === "remote" && Store.sb) {
+        const r = await withTimeout(Promise.resolve(Store.sb.rpc("admin_live", { p_limit: 40 })), 20000);
+        if (r.error) { L57.liveErr = /admin_live|function/i.test(r.error.message) ? "Datenbank-Update (Teil 57) fehlt noch – Anzeige aus den geladenen Aufträgen." : r.error.message; L57.live = l57LocalLive(); }
+        else { L57.live = r.data; L57.liveErr = ""; }
+      } else { L57.live = l57LocalLive(); L57.liveErr = ""; }
+    } catch (e) { L57.liveErr = (e && e.message) || "Netzwerkfehler"; if (!L57.live) L57.live = l57LocalLive(); }
+    L57.busy = false;
+    l57PaintLive();
+  }
+  function l57Stop() {
+    if (L57.timer) { clearInterval(L57.timer); L57.timer = 0; }
+    if (L57.ch && Store.sb) { try { Store.sb.removeChannel(L57.ch); } catch (e) { /* optional */ } }
+    L57.ch = null; L57.rt = "off";
+  }
+  function l57Start() {
+    if (L57.timer) return;
+    L57.timer = setInterval(() => { if (!document.getElementById("l57-live")) { l57Stop(); return; } if (!document.hidden) l57Fetch(); }, L57_POLL);
+    if (Store.mode === "remote" && Store.sb && typeof Store.sb.channel === "function") {
+      try {
+        const kick = () => { clearTimeout(L57.deb); L57.deb = setTimeout(l57Fetch, 700); };
+        L57.ch = Store.sb.channel("razom-admin-live")
+          .on("postgres_changes", { event: "*", schema: "public", table: "orders" }, kick)
+          .on("postgres_changes", { event: "*", schema: "public", table: "invoices" }, kick)
+          .subscribe(st => { L57.rt = st === "SUBSCRIBED" ? "on" : (st === "CHANNEL_ERROR" || st === "TIMED_OUT" || st === "CLOSED") ? "off" : L57.rt; l57PaintRt(); });
+      } catch (e) { L57.rt = "off"; }
+    }
+  }
+  function l57PaintRt() {
+    const n = document.getElementById("l57-rt"); if (!n) return;
+    const on = L57.rt === "on", at = L57.live && L57.live.at ? new Date(L57.live.at).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit", second: "2-digit" }) : "–";
+    n.dataset.on = on ? "1" : "0";
+    n.textContent = t(on ? "Live (Realtime) · Stand {0}" : "Abfrage alle 20 Sekunden · Stand {0}", at);
+  }
+  const l57Eur = v => v === null || v === undefined || v === "" || !Number.isFinite(Number(v)) ? "–" : eurFmt(Number(v));
+  const l57Dt = v => { if (!v) return "–"; const d = new Date(v); return isNaN(d) ? esc(String(v)) : esc(d.toLocaleString("de-DE", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })); };
+  const L57_PAY = { held: "Reserviert", pending: "Auszahlung geplant", released: "Ausgezahlt", failed: "Fehlgeschlagen", simulated: "Simuliert (Demo)", manual: "Manuell" };
+  const L57_PS = { escrow_held: "Bezahlt (Escrow)", paid_out: "Ausgezahlt", invoice_open: "Rechnung offen", invoice_paid: "Rechnung bezahlt", refunded: "Erstattet", pending: "Zahlung offen" };
+  function l57PaintLive() {
+    const box = document.getElementById("l57-live"); if (!box) return;
+    const d = L57.live; l57PaintRt();
+    if (!d) { box.innerHTML = `<p class="hint">${esc(t("Wird geladen …"))}</p>`; return; }
+    const k = d.kpi || {}, kp = (l, v, id) => `<div class="pf-kpi" id="${id}"><span class="pf-kpi-l">${esc(t(l))}</span><b class="pf-kpi-v">${esc(String(v))}</b></div>`;
+    const tbl = (head, rows, empty) => rows.length ? `<div class="table-wrap"><table class="table l57-tbl"><thead><tr>${head.map(h => `<th${h[1] ? ' class="r"' : ""}>${esc(t(h[0]))}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div>` : `<p class="hint">${esc(t(empty))}</p>`;
+    const orders = (d.orders || []).map(o => `<tr data-l57-o="${esc(o.id)}"><td>${l57Dt(o.updated_at || o.created_at)}</td><td><code>${esc(String(o.id || "").slice(0, 8))}</code>${o.is_pilot === true || o.is_pilot === "true" ? ` <span class="tag">${esc(t("Pilot"))}</span>` : ""}</td><td>${esc(t(STATUS_LABEL[o.status] || o.status || "–"))}${o.payment_status ? `<br><span class="sub-col">${esc(t(L57_PS[o.payment_status] || o.payment_status))}</span>` : ""}</td><td>${esc(o.client_name || "–")} → ${esc(o.translator_name || "–")}<br><span class="sub-col">${esc(o.language || "")}${o.order_date ? " · " + esc(deDate(o.order_date)) : ""}</span></td><td class="r">${esc(l57Eur(o.gross_amount || o.price))}</td><td class="r">${esc(l57Eur(o.platform_fee))}${o.fee_percent !== null && o.fee_percent !== undefined && o.fee_percent !== "" ? `<br><span class="sub-col">${esc(pctTxt(Number(o.fee_percent)))} %</span>` : ""}</td></tr>`);
+    const invs = (d.invoices || []).map(i => `<tr><td>${esc(i.issue_date ? deDate(String(i.issue_date).slice(0, 10)) : "–")}</td><td><b>${esc(i.number || "–")}</b>${i.kind === "credit_note" || i.cancels_invoice_id ? ` <span class="tag">${esc(t("Storno"))}</span>` : ""}</td><td>${esc(i.issuer || "–")} → ${esc(i.buyer || "–")}</td><td class="r">${esc(l57Eur(i.gross_total))}</td></tr>`);
+    const pays = (d.payouts || []).map(p => `<tr><td>${esc(p.translator_name || "–")}<br><span class="sub-col"><code>${esc(String(p.id || "").slice(0, 8))}</code></span></td><td><span class="tag${p.payout_status === "released" ? " ok" : p.payout_status === "failed" ? " urgent" : ""}">${esc(t(L57_PAY[p.payout_status] || p.payout_status || "–"))}</span>${p.payout_error ? `<br><span class="sub-col">${esc(String(p.payout_error).slice(0, 120))}</span>` : ""}</td><td>${p.payout_released_at ? l57Dt(p.payout_released_at) : (p.payout_due_at ? esc(t("fällig")) + " " + l57Dt(p.payout_due_at) : "–")}</td><td class="r">${esc(l57Eur(p.net_payout))}<br><span class="sub-col">${esc(t("brutto"))} ${esc(l57Eur(p.gross_amount))}</span></td></tr>`);
+    box.innerHTML = `${L57.liveErr ? `<p class="warn-box" role="status">${esc(t(L57.liveErr))}</p>` : ""}
+      <div class="pf-kpis">${kp("Aufträge heute", k.orders_today || 0, "l57-k-today")}${kp("Offen (Börse)", k.open || 0, "l57-k-open")}${kp("Angenommen", k.active || 0, "l57-k-active")}${kp("Im Escrow", l57Eur(k.held_sum || 0), "l57-k-held")}${kp("Auszahlungen ausstehend", k.payout_pending || 0, "l57-k-pp")}${kp("Auszahlungen fehlgeschlagen", k.payout_failed || 0, "l57-k-pf")}</div>
+      <h4 class="l57-h4">${esc(t("Aufträge"))}</h4>${tbl([["Zeit"], ["Auftrag"], ["Status"], ["Auftraggeber → Dolmetscher"], ["Brutto", 1], ["Provision", 1]], orders, "Noch keine Aufträge.")}
+      <h4 class="l57-h4">${esc(t("Rechnungen (alle Aussteller)"))}</h4>${tbl([["Datum"], ["Nummer"], ["Aussteller → Empfänger"], ["Brutto", 1]], invs, "Noch keine Rechnungen.")}
+      <h4 class="l57-h4">${esc(t("Auszahlungen"))}</h4>${tbl([["Dolmetscher"], ["Status"], ["Zeitpunkt"], ["Netto", 1]], pays, "Noch keine Auszahlungen.")}`;
+    applyLang(box);
+  }
+
+  /* --- Tab „Pult“ im Plattform-Dashboard --- */
+  const l57DipQueue = () => listProfiles().filter(p => p.role === "translator" && p.diploma_doc_base64 && !p.verified_diploma && !p.suspended);
+  function l57CtlHTML() {
+    const trs = listProfiles().filter(p => p.role === "translator").sort((a, b) => String(a.full_name || a.email || "").localeCompare(String(b.full_name || b.email || ""), "de"));
+    const m = l57Map(), ovs = Object.values(m).filter(Boolean).map(r => ({ r, p: trs.find(x => x.id === r.translator_id) })).sort((a, b) => String((a.p && a.p.full_name) || "").localeCompare(String((b.p && b.p.full_name) || ""), "de"));
+    const sw = l52SwornQueue(), dq = l57DipQueue();
+    const swHTML = sw.map(p => `<article class="pf-item"><header class="pf-item-h"><div class="min-w-0"><b>${esc(p.full_name || "–")}</b><br><span class="sub-col">${esc(p.email || "")}</span></div></header>${l52AdminSwornHTML(p)}</article>`).join("");
+    const dqHTML = dq.map(p => `<article class="pf-item"><header class="pf-item-h"><div class="min-w-0"><b>${esc(p.full_name || "–")}</b><br><span class="sub-col">${esc(p.email || "")}</span></div><span class="tag">${esc(t("Diplom hochgeladen – nicht bestätigt"))}</span></header>
+      <div class="pf-actions"><button type="button" class="mark-btn" data-doc="${esc(p.id)}" data-kind="dip">${esc(t("Diplom ansehen"))}</button> <button type="button" class="btn-primary" data-dipset="${esc(p.id)}" data-to="1">${esc(t("Diplom bestätigen"))}</button></div></article>`).join("");
+    return `<div class="l57" id="l57">
+      <section class="l57-sec" aria-labelledby="l57-h-ctl"><h3 id="l57-h-ctl">${esc(t("Steuerung"))}</h3>
+        <label class="ps-row"><input type="checkbox" id="l57-pilot" role="switch"${l48IsPilotOn() ? " checked" : ""}><span>${esc(t("Geschlossener Pilot aktiv"))}</span></label>
+        <p class="hint" id="l57-pilot-st" role="status" aria-live="polite">${esc(t(l48IsPilotOn() ? "Aktiv: Nur Konten mit Pilotzugang können Aufträge und Angebote anlegen. Online-Zahlung und Stundenpakete sind ausgeschaltet." : "Aus: RAZOM ist für alle registrierten Konten offen."))}</p>
+        <p class="hint">${esc(t("Einladungscodes, Telegram-Bot und Mini-App stehen oberhalb der Tabs im Block „Pilot & Telegram“."))}</p>
+      </section>
+      ${psBlockHTML()}
+      <section class="l57-sec" aria-labelledby="l57-h-ov"><h3 id="l57-h-ov">${esc(t("Individuelle Provisionssätze"))}</h3>
+        <p class="hint">${esc(t("Hat Vorrang vor Tarif und Freikontingent (nicht vor Pilot und Start-Phase). Gilt für neue Zahlungen; bereits festgeschriebene Provisionen bleiben unverändert."))}</p>
+        <div class="l57-form">
+          <div class="field"><label class="label" for="l57-tr">${esc(t("Dolmetscher"))}</label><div class="select-wrap"><select id="l57-tr" class="select"><option value="">${esc(t("Bitte wählen"))}</option>${trs.map(p => `<option value="${esc(p.id)}">${esc((p.full_name || "–") + (p.email ? " · " + p.email : ""))}</option>`).join("")}</select></div></div>
+          <div class="field"><label class="label" for="l57-pct">${esc(t("Satz in %"))}</label><input id="l57-pct" class="input" type="text" inputmode="decimal" maxlength="5" placeholder="0"></div>
+          <div class="field"><label class="label" for="l57-until">${esc(t("Gültig bis (optional)"))}</label><input id="l57-until" class="input" type="date" min="${esc(l57Today())}"></div>
+          <div class="field l57-wide"><label class="label" for="l57-note">${esc(t("Notiz (intern)"))}</label><input id="l57-note" class="input" type="text" maxlength="300" placeholder="${esc(t("z. B. Testphase Pilot Ludwigsburg"))}"></div>
+          <div class="l57-wide"><button type="button" class="btn-primary" id="l57-save">${esc(t("Satz speichern"))}</button></div>
+        </div>
+        <p class="status" id="l57-ov-st" role="status" aria-live="polite"></p>
+        ${ovs.length ? `<div class="table-wrap"><table class="table l57-tbl"><thead><tr><th>${esc(t("Dolmetscher"))}</th><th class="r">${esc(t("Satz"))}</th><th>${esc(t("Gültig bis"))}</th><th>${esc(t("Notiz"))}</th><th></th></tr></thead><tbody>${ovs.map(({ r, p }) => `<tr><td>${esc(p ? p.full_name || p.email || "–" : String(r.translator_id).slice(0, 8))}</td><td class="r"><b>${esc(pctTxt(Number(r.fee_pct)))} %</b></td><td>${r.valid_until ? esc(deDate(String(r.valid_until).slice(0, 10))) : esc(t("unbefristet"))}${l57Valid(r) ? "" : ` <span class="tag urgent">${esc(t("abgelaufen"))}</span>`}</td><td>${esc(r.note || "")}</td><td class="r"><button type="button" class="mark-btn" data-l57-edit="${esc(r.translator_id)}">${esc(t("Ändern"))}</button> <button type="button" class="mark-btn danger" data-l57-del="${esc(r.translator_id)}">${esc(t("Entfernen"))}</button></td></tr>`).join("")}</tbody></table></div>` : `<p class="hint">${esc(t("Keine individuellen Sätze – es gelten die Basisprovisionen."))}</p>`}
+      </section>
+      <section class="l57-sec" aria-labelledby="l57-h-mod"><h3 id="l57-h-mod">${esc(t("Moderation: Beeidigung und Diplome"))} <span class="pf-count">${sw.length + dq.length}</span></h3>
+        ${sw.length || dq.length ? `<div class="pf-list">${swHTML}${dqHTML}</div>` : `<p class="hint">${esc(t("Keine offenen Prüfungen."))}</p>`}
+      </section>
+      <section class="l57-sec" aria-labelledby="l57-h-live"><div class="l57-live-h"><h3 id="l57-h-live">${esc(t("Echtzeit: Aufträge, Rechnungen, Auszahlungen"))}</h3><span class="l57-rt" id="l57-rt" data-on="0"></span><button type="button" class="mark-btn" id="l57-refresh">${esc(t("Aktualisieren"))}</button></div>
+        <div id="l57-live"></div>
+      </section>
+    </div>`;
+  }
+  function l57Mount(repaint) {
+    const root = document.getElementById("l57"); if (!root) return;
+    const st = (id, key, state, ...a) => { const n = document.getElementById(id); if (n) { n.dataset.state = state || ""; n.textContent = key ? t(key, ...a) : ""; } };
+    if (Store.mode === "remote" && L57.ov === null) l57LoadAll().then(r => { if (r.ok && document.getElementById("l57") && repaint) repaint(); });
+    document.getElementById("l57-pilot").addEventListener("change", async e => {
+      const on = e.target.checked; e.target.disabled = true;
+      const r = await l48SaveSettings({ pilot: on }); e.target.disabled = false;
+      if (r && r.err) { e.target.checked = !on; L48.pilot = !on; return st("l57-pilot-st", "Speichern fehlgeschlagen: {0}", "err", r.err); }
+      try { auditAdd("platform_settings", "pilot_mode", on ? "on" : "off"); } catch (err) { /* optional */ }
+      const x = document.getElementById("l48-pilot"); if (x) x.checked = on;
+      st("l57-pilot-st", on ? "Aktiv: Nur Konten mit Pilotzugang können Aufträge und Angebote anlegen. Online-Zahlung und Stundenpakete sind ausgeschaltet." : "Aus: RAZOM ist für alle registrierten Konten offen.", "ok");
+    });
+    root.addEventListener("click", async e => {
+      const b = e.target.closest("#l57-save,[data-l57-del],[data-l57-edit],#l57-refresh"); if (!b) return;
+      if (b.id === "l57-refresh") { l57Fetch(); return; }
+      if (b.dataset.l57Edit) {
+        const r = l57Map()[b.dataset.l57Edit] || {};
+        document.getElementById("l57-tr").value = b.dataset.l57Edit; document.getElementById("l57-pct").value = r.fee_pct !== undefined ? String(r.fee_pct).replace(".", ",") : "";
+        document.getElementById("l57-until").value = r.valid_until ? String(r.valid_until).slice(0, 10) : ""; document.getElementById("l57-note").value = r.note || "";
+        document.getElementById("l57-pct").focus(); return;
+      }
+      b.disabled = true;
+      const del = b.dataset.l57Del;
+      const r = del ? await l57SetOverride(del, null, null, "")
+        : await l57SetOverride(document.getElementById("l57-tr").value, document.getElementById("l57-pct").value, document.getElementById("l57-until").value, document.getElementById("l57-note").value);
+      b.disabled = false;
+      if (r.err) return st("l57-ov-st", r.err, "err");
+      if (repaint) repaint();
+      st("l57-ov-st", r.v === null ? "Individueller Satz von {0} entfernt." : "{0}: {1} % gespeichert.", "ok", r.name, r.v === null ? "" : pctTxt(r.v));
+    });
+    l57PaintLive(); l57Fetch(); l57Start();
+  }
+  /* Dolmetscher: Hinweis auf den eigenen individuellen Satz */
+  function l57After(view) {
+    if (Store.me && Store.me.role === "translator") {
+      if (L57.own === undefined && Store.mode === "remote") { l57LoadOwn(); return; }
+      const v = l57FeeOverride(Store.me.id), head = document.querySelector("#app .view > header");
+      if (v !== null && head && ["dashboard", "profil", "einstellungen"].includes(view) && !document.getElementById("l57-own")) {
+        const r = Store.mode === "remote" ? L57.own : l57LocalMap()[Store.me.id];
+        head.insertAdjacentHTML("beforeend", `<p class="hint" id="l57-own"><span class="tag ok">${esc(t("Individueller Satz"))}</span> ${esc(t("Für Ihre neuen Aufträge gilt eine Provision von {0} %{1}.", pctTxt(v), r && r.valid_until ? t(" bis {0}", deDate(String(r.valid_until).slice(0, 10))) : ""))}</p>`);
+      }
+    }
+  }
+
+  /* Teil 57: Übersetzungen (nur fehlende Schlüssel ergänzen) */
+  (() => {
+    const add = {
+      "Pult": { uk: "Пульт", ru: "Пульт" },
+      "Steuerung": { uk: "Керування", ru: "Управление" },
+      "Individuelle Provisionssätze": { uk: "Індивідуальні ставки комісії", ru: "Индивидуальные ставки комиссии" },
+      "Individueller Satz": { uk: "Індивідуальна ставка", ru: "Индивидуальная ставка" },
+      "Für Ihre neuen Aufträge gilt eine Provision von {0} %{1}.": { uk: "Для ваших нових замовлень діє комісія {0} %{1}.", ru: "Для ваших новых заказов действует комиссия {0} %{1}." },
+      " bis {0}": { uk: " до {0}", ru: " до {0}" },
+      "Moderation: Beeidigung und Diplome": { uk: "Модерація: присяга та дипломи", ru: "Модерация: присяга и дипломы" },
+      "Echtzeit: Aufträge, Rechnungen, Auszahlungen": { uk: "У реальному часі: замовлення, рахунки, виплати", ru: "В реальном времени: заказы, счета, выплаты" },
+      "Live (Realtime) · Stand {0}": { uk: "Наживо · станом на {0}", ru: "В реальном времени · на {0}" },
+      "Abfrage alle 20 Sekunden · Stand {0}": { uk: "Оновлення кожні 20 секунд · станом на {0}", ru: "Обновление каждые 20 секунд · на {0}" },
+      "Aktualisieren": { uk: "Оновити", ru: "Обновить" },
+      "Satz speichern": { uk: "Зберегти ставку", ru: "Сохранить ставку" },
+      "Diplome prüfen": { uk: "Перевірити дипломи", ru: "Проверить дипломы" },
+      "Keine offenen Prüfungen.": { uk: "Відкритих перевірок немає.", ru: "Открытых проверок нет." }
     };
     Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = add[k]; });
   })();
