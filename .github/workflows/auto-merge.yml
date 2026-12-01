@@ -105,14 +105,18 @@ jobs:
       ref: main
     secrets: inherit
 
-  # Frontend nach dem Merge auf GitHub Pages veröffentlichen (gleicher Grund wie bei "migrate").
+  # Frontend nach dem Merge auf GitHub Pages veröffentlichen. Nicht per workflow_call: Die Umgebung „github-pages“
+  # erlaubt nur Deployments von main, ein Aufruf aus pull_request läuft aber mit refs/pull/N/merge.
+  # workflow_dispatch auf main ist die Ausnahme, die auch mit GITHUB_TOKEN einen neuen Lauf startet.
   pages:
     needs: merge
     if: needs.merge.outputs.merged == 'true' && needs.merge.outputs.pages == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
-      contents: read
-      pages: write
-      id-token: write
-    uses: ./.github/workflows/deploy-pages.yml
-    with:
-      ref: main
+      actions: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Deploy GitHub Pages auf main starten
+        run: gh workflow run deploy-pages.yml --repo "${{ github.repository }}" --ref main
