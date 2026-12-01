@@ -327,6 +327,12 @@ begin
   if typ = 'ARRAY' then
     execute $q$update public.profiles set languages = array(select x from unnest(languages) x where x !~* '^\s*(rumänisch|rumaenisch|romanian|ro)\s*$')
       where full_name ilike '%fedorinsk%' and array_to_string(languages, ',') ~* 'rum|roman|(^|,)\s*ro\s*(,|$)'$q$;
+  elsif typ = 'jsonb' then
+    execute $q$update public.profiles set languages = case jsonb_typeof(languages::jsonb)
+        when 'array' then (select coalesce(jsonb_agg(x), '[]'::jsonb) from jsonb_array_elements(languages::jsonb) x where (x #>> '{}') !~* '^\s*(rumänisch|rumaenisch|romanian|ro)\s*$')
+        when 'string' then to_jsonb(array_to_string(array(select trim(y) from unnest(string_to_array(languages::jsonb #>> '{}', ',')) y where trim(y) !~* '^(rumänisch|rumaenisch|romanian|ro)$'), ','))
+        else languages::jsonb end
+      where full_name ilike '%fedorinsk%' and languages::text ~* 'rum|roman|"ro"'$q$;
   elsif typ is not null then
     execute $q$update public.profiles set languages = array_to_string(array(select trim(x) from unnest(string_to_array(languages, ',')) x where trim(x) !~* '^(rumänisch|rumaenisch|romanian|ro)$'), ',')
       where full_name ilike '%fedorinsk%' and languages ~* 'rum|roman|(^|,)\s*ro\s*(,|$)'$q$;
