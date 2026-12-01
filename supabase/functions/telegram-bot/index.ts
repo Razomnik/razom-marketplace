@@ -14,6 +14,10 @@
 // 5) Gruppen (Teil 65): Nachrichten in platform_settings.news_group_id werden klassifiziert; Übersetzungsanfragen werden gelöscht,
 //    anonymisiert in translators_group_id angekündigt (Knopf „Übernehmen“), der Autor bekommt einen Hinweis. /chatid nennt die Gruppen-ID.
 // 4) Geburtstag (Teil 64): POST ?cron=birthday (pg_cron täglich 07:00 UTC) – Gutschein + Glückwunsch.
+// 6) Teil 66: /start bietet „📱 Telefonnummer teilen“ (request_contact) – der geteilte EIGENE Kontakt wird normalisiert in
+//    telegram_phone_verifications vermerkt, die Mini App meldet den Kunden damit an (telegram-auth mode "phone").
+//    Änderungsanträge (Name/Telefon): Admins bekommen eine Nachricht mit „✅ Bestätigen“ / „❌ Ablehnen“ (callback pcr:ok|no:<id>).
+//    Gutschein-Geschenk: Proxy-Methode couponNotify schickt dem Kunden die Nachricht über @RazomApp.
 // 2) Admin-Proxy (Teil 48): angemeldete Admins (profiles.role = 'admin') rufen freigegebene Bot-API-Methoden auf.
 //    Der Bot-Token liegt nur als Secret TELEGRAM_BOT_TOKEN in Supabase – nie im Browser.
 //
@@ -244,6 +248,8 @@ async function adminChats(extraUid = ""): Promise<number[]> {
     const { data: admins } = await admin.from("profiles").select("id").eq("role", "admin");
     const uids = [...(admins ?? []).map((a: any) => String(a.id)), ...(extraUid ? [extraUid] : [])];
     if (uids.length) { const { data } = await admin.from("telegram_links").select("telegram_id").in("user_id", uids); for (const r of data ?? []) if (r.telegram_id) ids.add(Number(r.telegram_id)); }
+    const { data: at } = await admin.from("admin_telegram").select("telegram_id");   // Teil 66
+    for (const r of at ?? []) if (r.telegram_id) ids.add(Number(r.telegram_id));
   } catch { /* optional */ }
   return [...ids];
 }
@@ -323,6 +329,7 @@ async function groupForward(uid: string, role: string, orderId: string) {
 
 async function handleGroupUpdate(u: any) {
   if (u?.callback_query && String(u.callback_query.data ?? "").startsWith("gtake:")) { await handleTake(u.callback_query); return true; }
+  if (u?.callback_query && /^pcr:(ok|no):/.test(String(u.callback_query.data ?? ""))) { await handlePcrButton(u.callback_query); return true; }   // Teil 66
   const m = u?.message;
   if (!m || (m.chat?.type !== "group" && m.chat?.type !== "supergroup")) return false;
   const cmd = String(m.text ?? "").trim().toLowerCase();
@@ -335,6 +342,7 @@ async function handleGroupUpdate(u: any) {
 async function handleUpdate(u: any) {
   if (await handleGroupUpdate(u)) return;
   const m = u?.message;
+  if (m && m.chat?.type === "private" && m.contact) { await handleContact(m); return; }   // Teil 66
   if (!m || m.chat?.type !== "private" || typeof m.text !== "string") return;
   const L = TXT[langOf(m.from?.language_code)];
   const [cmd0, arg0] = m.text.trim().split(/\s+/, 2);
@@ -344,6 +352,119 @@ async function handleUpdate(u: any) {
   const kb = await keyboard(L, arg);
   const text = cmd === "/hilfe" || cmd === "/help" ? L.help : cmd === "/start" || cmd === "/anfrage" ? L.hello : L.other;
   await tg("sendMessage", { chat_id: m.chat.id, text: kb ? text : text + "\n\n" + L.nourl, ...(kb ? { reply_markup: kb } : {}), disable_web_page_preview: true });
+  if (cmd === "/start" && m.from?.id) {   // Teil 66: noch nicht verknüpft → Nummer teilen anbieten
+    const { data: had } = await admin.from("telegram_links").select("user_id").eq("telegram_id", m.from.id).maybeSingle();
+    if (!had) { const P = PH[langOf(m.from?.language_code)]; await tg("sendMessage", { chat_id: m.chat.id, text: P.ask, reply_markup: { keyboard: [[{ text: P.btn, request_contact: true }]], resize_keyboard: true, one_time_keyboard: true } }); }
+  }
+}
+
+// ---------- Teil 66: Telefonnummer teilen, Änderungsanträge, Gutschein-Geschenk ----------
+const PH: Record<Lang, Record<string, string>> = {
+  ru: { ask: "Чтобы мы узнали вас (тариф, бонусы, купоны), нажмите кнопку ниже и поделитесь номером телефона. E-mail не нужен.", btn: "📱 Поделиться номером телефона",
+        ok: "✅ Номер подтверждён. Откройте RAZOM – вход выполнится автоматически.", known: "✅ Номер подтверждён – мы нашли вашу карточку клиента. Откройте RAZOM, чтобы увидеть тариф и купоны.",
+        own: "Пожалуйста, поделитесь своим собственным номером (кнопка ниже).", open: "📱 Открыть RAZOM" },
+  uk: { ask: "Щоб ми впізнали вас (тариф, бонуси, купони), натисніть кнопку нижче та поділіться номером телефону. E-mail не потрібен.", btn: "📱 Поділитися номером телефону",
+        ok: "✅ Номер підтверджено. Відкрийте RAZOM – вхід відбудеться автоматично.", known: "✅ Номер підтверджено – ми знайшли вашу картку клієнта. Відкрийте RAZOM, щоб побачити тариф і купони.",
+        own: "Будь ласка, поділіться власним номером (кнопка нижче).", open: "📱 Відкрити RAZOM" },
+  de: { ask: "Damit wir Sie erkennen (Tarif, Boni, Gutscheine), tippen Sie unten und teilen Sie Ihre Telefonnummer. Eine E-Mail ist nicht nötig.", btn: "📱 Telefonnummer teilen",
+        ok: "✅ Nummer bestätigt. Öffnen Sie RAZOM – die Anmeldung erfolgt automatisch.", known: "✅ Nummer bestätigt – wir haben Ihre Kundenkarte gefunden. Öffnen Sie RAZOM für Tarif und Gutscheine.",
+        own: "Bitte teilen Sie Ihre eigene Nummer (Knopf unten).", open: "📱 RAZOM öffnen" },
+};
+async function appKb(text: string, param: string) {
+  const app = await appTarget();
+  const b = app.web ? { text, web_app: { url: withParam(app.web, "startapp", param) } } : app.tme ? { text, url: withParam(app.tme, "startapp", param) } : null;
+  return b ? { inline_keyboard: [[b]] } : undefined;
+}
+async function handleContact(m: any) {
+  const P = PH[langOf(m.from?.language_code)], c = m.contact;
+  if (!m.from?.id || Number(c?.user_id) !== Number(m.from.id) || !c?.phone_number) {
+    await tg("sendMessage", { chat_id: m.chat.id, text: P.own, reply_markup: { keyboard: [[{ text: P.btn, request_contact: true }]], resize_keyboard: true, one_time_keyboard: true } });
+    return;
+  }
+  const { data: norm } = await admin.rpc("razom_phone_norm", { p: String(c.phone_number) });
+  if (!norm) return;
+  await admin.from("telegram_phone_verifications").upsert({ telegram_id: m.from.id, phone: norm, first_name: String(c.first_name ?? "").slice(0, 60), last_name: String(c.last_name ?? "").slice(0, 60), verified_at: new Date().toISOString() }, { onConflict: "telegram_id" });
+  const { data: cands } = await admin.rpc("razom_phone_candidates", { p_phone: norm });
+  const known = ((cands ?? []) as any[]).some((x) => !x.linked && !x.blocked);
+  await tg("sendMessage", { chat_id: m.chat.id, text: known ? P.known : P.ok, reply_markup: { remove_keyboard: true } });
+  const kb = await appKb(P.open, "kabinett");
+  if (kb) await tg("sendMessage", { chat_id: m.chat.id, text: "👇", reply_markup: kb });
+}
+
+const PCR_FIELD: Record<string, string> = { full_name: "Имя / Name", phone: "Телефон / Telefon" };
+async function pcrNotify(uid: string, id: string) {
+  const { data: r } = await admin.from("profile_change_requests").select("*").eq("id", id).maybeSingle();
+  if (!r || String(r.profile_id) !== uid) return { ok: false, description: "Antrag nicht gefunden." };
+  if (r.status !== "pending") return { ok: true, result: { sent: 0 } };
+  const { data: c } = await admin.from("clients").select("full_name,phone,legacy_crm_id").eq("id", r.client_id).maybeSingle();
+  const text = [
+    "✏️ Запрос на изменение данных / Änderungsantrag",
+    `👤 ${c?.full_name ?? ""}${c?.legacy_crm_id ? " · " + c.legacy_crm_id : ""}`,
+    `📝 ${PCR_FIELD[r.field_name] ?? r.field_name}`,
+    `было / alt: ${r.old_value || "–"}`,
+    `стало / neu: ${r.new_value}`,
+  ].join("\n");
+  const kb = { inline_keyboard: [[{ text: "✅ Подтвердить", callback_data: "pcr:ok:" + r.id }, { text: "❌ Отклонить", callback_data: "pcr:no:" + r.id }]] };
+  const msgs: { chat: number; msg: number }[] = [];
+  for (const chat of await adminChats()) { const x = await tg("sendMessage", { chat_id: chat, text, reply_markup: kb }); if (x.ok) msgs.push({ chat, msg: Number(x.result?.message_id) }); }
+  await admin.from("profile_change_requests").update({ admin_msgs: msgs }).eq("id", r.id);
+  return { ok: true, result: { sent: msgs.length } };
+}
+async function pcrAfter(res: any, who: string) {
+  if (!res?.ok) return;
+  const ok = res.status === "approved", mark = ok ? "✅ Подтверждено / bestätigt" : "❌ Отклонено / abgelehnt";
+  for (const x of (res.admin_msgs ?? []) as { chat: number; msg: number }[]) {
+    await tg("editMessageText", { chat_id: x.chat, message_id: x.msg, text: `✏️ ${res.name}: ${PCR_FIELD[res.field] ?? res.field} → ${res.new_value}\n\n${mark}${who ? " · " + who : ""}` });
+  }
+  if (res.profile_id) {
+    const { data: link } = await admin.from("telegram_links").select("telegram_id").eq("user_id", res.profile_id).maybeSingle();
+    if (link?.telegram_id) {
+      const f = res.field === "phone" ? "номер телефона / Telefonnummer" : "имя / Name";
+      const text = ok ? `✅ Ваш запрос одобрен: ${f} теперь «${res.new_value}».\n✅ Ihr Antrag wurde bestätigt.` : `❌ Запрос на изменение (${f}) отклонён. Если это ошибка – напишите нам.\n❌ Ihr Änderungsantrag wurde abgelehnt.`;
+      await tg("sendMessage", { chat_id: link.telegram_id, text });
+    }
+  }
+}
+async function adminByTg(tgId: number) {
+  const { data: at } = await admin.from("admin_telegram").select("profile_id").eq("telegram_id", tgId).maybeSingle();
+  const { data: tl } = await admin.from("telegram_links").select("user_id").eq("telegram_id", tgId).maybeSingle();
+  for (const pid of [at?.profile_id, tl?.user_id].filter(Boolean)) {
+    const { data: p } = await admin.from("profiles").select("role").eq("id", pid).maybeSingle();
+    if (p?.role === "admin") return String(pid);
+  }
+  return "";
+}
+async function handlePcrButton(cq: any) {
+  const [, act, id] = String(cq.data).split(":");
+  const actor = await adminByTg(Number(cq.from?.id));
+  if (!actor) return tg("answerCallbackQuery", { callback_query_id: cq.id, text: "Nur für Administratoren", show_alert: true });
+  if (!/^[0-9a-f-]{36}$/i.test(id ?? "")) return tg("answerCallbackQuery", { callback_query_id: cq.id });
+  const { data: res, error } = await admin.rpc("razom_pcr_decide", { p_id: id, p_approve: act === "ok", p_actor: actor, p_via: "telegram" });
+  if (error || !res?.ok) return tg("answerCallbackQuery", { callback_query_id: cq.id, text: res?.reason === "decided" ? "Уже решено / bereits entschieden" : "Fehler", show_alert: true });
+  await tg("answerCallbackQuery", { callback_query_id: cq.id, text: act === "ok" ? "✅" : "❌" });
+  await pcrAfter(res, cq.from?.username ? "@" + cq.from.username : String(cq.from?.first_name ?? ""));
+}
+async function couponNotify(id: string) {
+  const { data: k } = await admin.from("client_coupons").select("*").eq("id", id).maybeSingle();
+  if (!k?.client_id) return { ok: false, description: "Gutschein nicht gefunden." };
+  const { data: c } = await admin.from("clients").select("full_name,profile_id").eq("id", k.client_id).maybeSingle();
+  if (!c?.profile_id) return { ok: true, result: { sent: false, reason: "no_app" } };
+  const { data: link } = await admin.from("telegram_links").select("telegram_id").eq("user_id", c.profile_id).maybeSingle();
+  if (!link?.telegram_id) return { ok: true, result: { sent: false, reason: "no_telegram" } };
+  const val = Number(k.amount_eur) > 0 ? eur(k.amount_eur) : `${String(k.discount_percent).replace(".", ",")} %`;
+  const until = k.expires_at ? deDay(String(k.expires_at)) : "";
+  const name = String(c.full_name ?? "").split(" ")[0];
+  const text = [
+    `🎁 ${name ? name + ", д" : "Д"}ля вас подарок от RAZOM: «${k.title}» – ${val}${until ? `, действует до ${until}` : ""}.`,
+    "Купон уже в разделе «Мои бонусы» – выберите его при следующей заявке.",
+    "",
+    `🎁 Подарунок від RAZOM: «${k.title}» – ${val}${until ? `, до ${until}` : ""}.`,
+    `🎁 Geschenk von RAZOM: „${k.title}“ – ${val}${until ? `, gültig bis ${until}` : ""}.`,
+  ].join("\n");
+  const kb = await appKb("🎁 Мои бонусы / Gutscheine", "kabinett");
+  const r = await tg("sendMessage", { chat_id: link.telegram_id, text, ...(kb ? { reply_markup: kb } : {}) });
+  if (r.ok) await admin.from("client_coupons").update({ notified_at: new Date().toISOString() }).eq("id", id);
+  return { ok: true, result: { sent: !!r.ok, reason: r.ok ? "" : (r.description ?? "") } };
 }
 
 // ---------- Teil 56: Erinnerungen 24 Std. / 2 Std. vor dem Termin ----------
@@ -443,12 +564,13 @@ async function birthdaySweep() {
   const out = { ok: true, date: data?.date, granted: (data?.granted ?? []).length, expired: data?.expired ?? 0, telegram: 0 };
   const app = await appTarget();
   for (const g of data?.granted ?? []) {
+    if (!g.id) continue;                                                                 // Teil 66: Karte ohne App-Konto
     const { data: link } = await admin.from("telegram_links").select("telegram_id").eq("user_id", g.id).maybeSingle();
     if (!link?.telegram_id || !BOT) continue;
     const name = String(g.name ?? "").trim(), until = deDay(String(g.until ?? "")), amount = eur(g.amount);
     const text = [
       `🎉 ${name ? name + ", с" : "С"} днём рождения! Команда RAZOM желает вам здоровья, радости и лёгких встреч без языковых барьеров.`,
-      `🎁 Ваш подарок: купон на ${amount} – действует до ${until} и автоматически применяется к следующей заявке.`,
+      `🎁 Ваш подарок: купон на ${amount} – действует до ${until}. Он ждёт вас в разделе «Мои бонусы» – выберите его при следующей заявке.`,
       "",
       `🎉 ${name ? name + ", з" : "З"} днем народження! Ваш подарунок: купон на ${amount} до ${until}.`,
       `🎉 Alles Gute zum Geburtstag${name ? ", " + name : ""}! Ihr Geschenk: Gutschein über ${amount}, gültig bis ${until}.`,
@@ -509,7 +631,18 @@ Deno.serve(async (req) => {
     if (!BOT) return json({ ok: false, description: "TELEGRAM_BOT_TOKEN ist nicht gesetzt" }, 500);
     return json(await groupForward(user.id, String(p?.role ?? ""), String(b?.payload?.orderId ?? "")));
   }
+  if (method === "pcrNotify") {   // Teil 66: Kunde meldet seinen eigenen Änderungsantrag an die Admins
+    if (!BOT) return json({ ok: true, result: { sent: 0 } });
+    return json(await pcrNotify(user.id, String(b?.payload?.id ?? "")));
+  }
   if (p?.role !== "admin") return json({ ok: false, description: "Nur für Administratoren" }, 403);
+  if (method === "pcrDecide") {   // Teil 66: Entscheidung aus der Admin-App (Bot benachrichtigt Kunde und aktualisiert Admin-Nachrichten)
+    const { data: res, error } = await admin.rpc("razom_pcr_decide", { p_id: String(b?.payload?.id ?? ""), p_approve: b?.payload?.approve === true, p_actor: user.id, p_via: "app" });
+    if (error) return json({ ok: false, description: error.message }, 400);
+    if (BOT) await pcrAfter(res, "App");
+    return json({ ok: !!res?.ok, result: res, description: res?.ok ? "" : String(res?.reason ?? "") });
+  }
+  if (method === "couponNotify") { if (!BOT) return json({ ok: true, result: { sent: false, reason: "no_bot" } }); return json(await couponNotify(String(b?.payload?.id ?? ""))); }   // Teil 66
   if (method === "ping") return json({ ok: true, result: { configured: !!BOT } });
   if (!BOT) return json({ ok: false, description: "TELEGRAM_BOT_TOKEN ist nicht gesetzt" }, 500);
   if (method === "reminderSweep") return json({ ok: true, result: await reminderSweep() });   // Teil 56: Admin-Testlauf
