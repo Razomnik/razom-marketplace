@@ -92,10 +92,34 @@ async function ensureWebhook(force = false): Promise<Record<string, unknown>> {
   }
   // Teil 56: eigene URL für den Erinnerungs-Cron (pg_cron → pg_net) hinterlegen
   try { await admin.from("razom_cron_cfg").update({ url: SELF_URL, updated_at: new Date().toISOString() }).eq("id", 1); } catch { /* Migration Teil 56 fehlt */ }
-  // Menü-Knopf neben dem Eingabefeld öffnet die Mini App
+  // Teil 60: Benutzername des Bots (getMe) und Mini-App-Adresse in platform_settings übernehmen, falls dort etwas anderes steht
+  let botName = "";
+  try {
+    const me = await tg("getMe");
+    botName = me.ok ? String(me.result?.username ?? "") : "";
+    if (botName) {
+      const { data } = await admin.from("platform_settings").select("*").limit(5);
+      for (const row of data ?? []) {
+        const r = row as Record<string, unknown>, patch: Record<string, unknown> = {};
+        if (String(r.telegram_bot_username ?? "").replace(/^@/, "") !== botName) patch.telegram_bot_username = botName;
+        const envApp = httpsUrl(Deno.env.get("MINI_APP_URL"));
+        if (envApp && httpsUrl(r.telegram_webapp_url) !== envApp) patch.telegram_webapp_url = envApp;
+        if (Object.keys(patch).length) { await admin.from("platform_settings").update({ ...patch, updated_at: new Date().toISOString() }).eq("id", r.id); appCache = null; }
+      }
+    }
+  } catch { /* optional */ }
+  // Menü-Knopf neben dem Eingabefeld öffnet die Mini App – neu setzen, sobald sich die Adresse geändert hat
   const app = await appTarget();
-  if (app.web && (changed || force)) await tg("setChatMenuButton", { menu_button: { type: "web_app", text: "RAZOM", web_app: { url: app.web } } });
-  return { webhook_ok: true, changed, url: SELF_URL, mini_app: app.web ? "web_app" : app.tme ? "t.me" : "fehlt", pending_update_count: cur.pending_update_count ?? 0, last_error: changed ? "" : String(cur.last_error_message ?? "") };
+  let menu = "";
+  if (app.web) {
+    const cm = await tg("getChatMenuButton");
+    const curUrl = cm.ok ? String(cm.result?.web_app?.url ?? "") : "";
+    if (changed || force || curUrl !== app.web) {
+      const r = await tg("setChatMenuButton", { menu_button: { type: "web_app", text: "RAZOM", web_app: { url: app.web } } });
+      menu = r.ok ? "gesetzt" : String(r.description ?? "Fehler");
+    } else menu = "aktuell";
+  }
+  return { webhook_ok: true, changed, url: SELF_URL, bot: botName, mini_app: app.web ? "web_app" : app.tme ? "t.me" : "fehlt", mini_app_url: app.web, menu_button: menu, pending_update_count: cur.pending_update_count ?? 0, last_error: changed ? "" : String(cur.last_error_message ?? "") };
 }
 function ensureOnce() {
   ensured ??= ensureWebhook().catch((e) => { ensured = null; return { webhook_ok: false, error: String(e?.message ?? e) }; });
