@@ -1715,6 +1715,11 @@
     .ai-modal .modal-head .hint { display: none; }
     .tg-app .modal-back > .modal.ai-modal { height: min(92dvh, var(--tg-viewport-stable-height, 92dvh)) !important; max-height: min(92dvh, var(--tg-viewport-stable-height, 92dvh)) !important; }
   }
+  .l63-pick { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+  .l63-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .l63-card { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0; }
+  .l63-chip { border: 1px solid var(--line); background: var(--surface); color: var(--muted); border-radius: 999px; padding: 4px 10px; font: inherit; font-size: .8rem; cursor: pointer; min-height: 32px; }
+  .l63-chip[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
 </style>
 </head>
 <body>
@@ -5237,7 +5242,8 @@
     l41Cat: "category_key", durationMin: "duration_minutes", estimateMin: "estimate_min", estimateMax: "estimate_max", estimateBreakdown: "estimate_breakdown",   // Teil 46
     serviceDoneAt: "service_done_at", payoutStatus: "payout_status", payoutDueAt: "payout_due_at", payoutReleasedAt: "payout_released_at", confirmedBy: "confirmed_by",   // Teil 51 (Trigger orders_teil51_payout entscheidet)
     stripeTransferId: "stripe_transfer_id", payoutError: "payout_error", autoConfirmed: "auto_confirmed",   // Teil 51: nur lesen
-    creditApplied: "credit_applied_eur", creditCoupon: "credit_coupon_eur"   // Teil 62: nur lesen (RPC apply_client_credit)
+    creditApplied: "credit_applied_eur", creditCoupon: "credit_coupon_eur",   // Teil 62: nur lesen (RPC apply_client_credit)
+    reminderOffsets: "reminder_offsets"   // Teil 63: Erinnerungen 1w / 24h / 2h / 1h (text[])
   };
   /* Angebote: eigene Tabelle `offers`. Spaltennamen anpassen, falls sie bei Ihnen anders heißen. */
   const OFFER_COLS = { id: "id", orderId: "order_id", translatorId: "translator_id", translatorName: "translator_name", sworn: "translator_is_sworn", pro: "translator_is_pro", price: "price", note: "note", status: "status", created: "created_at", data: "translator_data" };
@@ -5267,6 +5273,7 @@
       if (k === "feeLockedAt" || k === "feeInvoiceNr") return;   // Teil 49: nur lesen
       if (k === "stripeTransferId" || k === "payoutError" || k === "autoConfirmed") return;   // Teil 51: setzt nur der Server
       if (k === "creditApplied" || k === "creditCoupon") return;   // Teil 62: setzt nur der Server
+      if (k === "reminderOffsets") { if (Array.isArray(v)) r[col] = l63Norm(v); return; }   // Teil 63
       if (k === "grossAmount" || k === "platformFee" || k === "netPayout" || k === "feePercent") { r[col] = v === "" || v == null || !Number.isFinite(Number(v)) ? null : Number(v); return; }
       if (k === "refundPercent" || k === "umfang" || k === "price" || k === "rating" || k === "platformFeeAmount" || k === "translatorPayoutAmount" || k === "actualDurationMinutes" || k === "billedMinutes" || k === "timerTakt" || k === "teamCount" || k === "dispatchWave" || k === "estChars" || k === "estNormzeilen" || k === "packageMinutes") v = v === "" || v == null ? null : Number(v);
       if (NULLABLE.has(k) && v === "") v = null;
@@ -8313,6 +8320,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
       </div>
       ${l41TrackHTML(o)}
       <p class="req-line">${svgI(ICON_CAL, 16)}<span>${esc(whenLine(o))}</span></p>
+      ${l63CardHTML(o)}
       <p class="req-line">${svgI(cert ? ICON_DOC : ICON_PIN, 16)}<span>${esc(cert ? umfangText(o) : placeOf(o))}</span></p>
       ${o.aktenzeichen ? `<p class="req-line">${svgI('<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/>', 16)}<span>${esc(t("Aktenzeichen / Fallnummer"))}: <b>${esc(o.aktenzeichen)}</b></span></p>` : ""}
       ${promoRowHTML()}
@@ -16930,6 +16938,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
           <div class="field"><span class="label" data-i18n="Ihre Zusammenfassung">Ihre Zusammenfassung</span><ul class="bd-list" id="w-sum"></ul></div>
           <p class="hint ok-hint" id="w-mode62" hidden>${esc(t("Ihre Anfrage geht direkt an Ihren RAZOM-Dolmetscher. Er meldet sich mit einem verbindlichen Preis."))}</p>
           <div id="w-credit-box">${l62CreditHTML()}</div>
+          ${l63PickHTML("w-rem", L63_DEFAULT)}
           <div class="svc-grid" role="radiogroup" id="w-mode">
             <button type="button" role="radio" class="svc-opt" data-wmode="boerse" aria-checked="true"><b data-i18n="In der Auftragsbörse veröffentlichen">In der Auftragsbörse veröffentlichen</b><span data-i18n="Angebote meist in 5–15 Minuten – Sie wählen nach Preis und Bewertung.">Angebote meist in 5–15 Minuten – Sie wählen nach Preis und Bewertung.</span></button>
             <button type="button" role="radio" class="svc-opt" data-wmode="direct" aria-checked="false"><b data-i18n="An ausgewählten Dolmetscher senden">An ausgewählten Dolmetscher senden</b><span id="w-direct-sub"></span></button>
@@ -17072,7 +17081,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
         healthConsentAt: el("w-health").checked ? new Date().toISOString() : ""
       };
       const list = loadOrders();
-      const created = { id: uuid(), created: new Date().toISOString(), clientId: myClientId(), clientEmail: me.email || "", status: "offen", translatorId: "", dolmetscher: "", dolmetscherInfo: "", dolmetscherSworn: false, acceptedAt: "", cancelledAt: "", completedAt: "", paidAt: "", price: "", rating: "", preferredTranslatorId: direct ? S.pref.tid : (!l62Market() && L62.defTid && L62.defTid !== myClientId() ? L62.defTid : ""), privacyStrict: privStrict(Store.me), ...o };
+      const created = { id: uuid(), created: new Date().toISOString(), clientId: myClientId(), clientEmail: me.email || "", status: "offen", translatorId: "", dolmetscher: "", dolmetscherInfo: "", dolmetscherSworn: false, acceptedAt: "", cancelledAt: "", completedAt: "", paidAt: "", price: "", rating: "", preferredTranslatorId: direct ? S.pref.tid : (!l62Market() && L62.defTid && L62.defTid !== myClientId() ? L62.defTid : ""), privacyStrict: privStrict(Store.me), reminderOffsets: l63Read("w-rem"), ...o };
       list.push(created);
       if (!saveOrders(list)) return setStatus(() => t("Speichern nicht möglich: Der Browser blockiert den lokalen Speicher."), "err");
       try { notifyNewOrder(created); } catch (er) { /* Benachrichtigung optional */ }
@@ -21128,6 +21137,45 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       "Grundlage: Startwert von RAZOM pro Stunde (unverbindlich).": { uk: "Основа: стартовий орієнтир RAZOM за годину (необов’язковий).", ru: "Основа: стартовый ориентир RAZOM за час (необязательный)." },
       "Ihre Anfrage geht direkt an Ihren RAZOM-Dolmetscher. Er meldet sich mit einem verbindlichen Preis.": { uk: "Ваша заявка надходить напряму вашому перекладачу RAZOM. Він надішле точну ціну.", ru: "Ваша заявка поступает напрямую вашему переводчику RAZOM. Он пришлёт точную цену." },
       "Anfrage gesendet – Ihr Dolmetscher meldet sich in Kürze.": { uk: "Заявку надіслано – перекладач незабаром зв’яжеться з вами.", ru: "Заявка отправлена – переводчик скоро свяжется с вами." }
+    };
+    Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = add[k]; });
+  })();
+
+  /* ===================== Teil 63: Flexible Termin-Erinnerungen (Auftraggeber wählt 1 Woche / 24 Std. / 2 Std. / 1 Std.) =====================
+     Server: supabase/migrations/20261201170063_teil63_erinnerungen_flexibel.sql (orders.reminder_offsets), telegram-bot reminderSweep() */
+  const L63_KEYS = ["1w", "24h", "2h", "1h"], L63_DEFAULT = ["24h", "2h"];
+  const L63_LABEL = { "1w": "1 Woche vorher", "24h": "24 Stunden vorher", "2h": "2 Stunden vorher", "1h": "1 Stunde vorher" };
+  const l63Norm = a => L63_KEYS.filter(k => (Array.isArray(a) ? a : []).includes(k));
+  const l63Of = o => (Array.isArray(o && o.reminderOffsets) ? l63Norm(o.reminderOffsets) : L63_DEFAULT.slice());
+  function l63PickHTML(id, cur) {
+    return `<fieldset class="l63-pick" id="${id}"><legend class="label">${esc(t("Erinnern Sie mich per Telegram"))}</legend>
+      <div class="l63-row">${L63_KEYS.map(k => `<label class="chip-check"><input type="checkbox" value="${k}"${cur.includes(k) ? " checked" : ""}><span>${esc(t(L63_LABEL[k]))}</span></label>`).join("")}</div></fieldset>`;
+  }
+  const l63Read = id => { const f = document.getElementById(id); return f ? l63Norm([...f.querySelectorAll("input:checked")].map(x => x.value)) : L63_DEFAULT.slice(); };
+  function l63CardHTML(o) {
+    if (!o || !isActive(o) || isCert(o) || o.clientId !== myClientId()) return "";
+    const cur = l63Of(o);
+    return `<div class="l63-card" data-l63-order="${esc(o.id)}"><span class="hint">${esc(t("Erinnerung:"))}</span>${L63_KEYS.map(k => `<button type="button" class="l63-chip" data-l63-k="${k}" aria-pressed="${cur.includes(k)}">${esc(t(L63_LABEL[k]))}</button>`).join("")}</div>`;
+  }
+  document.addEventListener("click", e => {
+    const b = e.target.closest && e.target.closest("[data-l63-k]"); if (!b) return;
+    const box = b.closest("[data-l63-order]"), list = loadOrders(), o = list.find(x => x.id === box.dataset.l63Order);
+    if (!o || o.clientId !== myClientId() || !isActive(o)) return;
+    const cur = new Set(l63Of(o)), k = b.dataset.l63K;
+    if (cur.has(k)) cur.delete(k); else cur.add(k);
+    o.reminderOffsets = l63Norm([...cur]);
+    if (!saveOrders(list)) { toast(t("Speichern nicht möglich."), "err"); return; }
+    box.querySelectorAll("[data-l63-k]").forEach(x => x.setAttribute("aria-pressed", String(o.reminderOffsets.includes(x.dataset.l63K))));
+    toast(o.reminderOffsets.length ? t("Erinnerungen gespeichert.") : t("Keine Erinnerungen für diesen Termin."), "ok");
+  });
+  (() => {
+    const add = {
+      "Erinnern Sie mich per Telegram": { uk: "Нагадати мені в Telegram", ru: "Напомнить мне в Telegram" },
+      "1 Woche vorher": { uk: "За 1 тиждень", ru: "За 1 неделю" }, "24 Stunden vorher": { uk: "За 24 години", ru: "За 24 часа" },
+      "2 Stunden vorher": { uk: "За 2 години", ru: "За 2 часа" }, "1 Stunde vorher": { uk: "За 1 годину", ru: "За 1 час" },
+      "Erinnerung:": { uk: "Нагадування:", ru: "Напоминание:" }, "Erinnerungen gespeichert.": { uk: "Нагадування збережено.", ru: "Напоминания сохранены." },
+      "Keine Erinnerungen für diesen Termin.": { uk: "Для цієї зустрічі нагадувань немає.", ru: "Для этой встречи напоминаний нет." },
+      "Speichern nicht möglich.": { uk: "Не вдалося зберегти.", ru: "Не удалось сохранить." }
     };
     Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = add[k]; });
   })();
