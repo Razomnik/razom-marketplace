@@ -170,17 +170,19 @@ async function keyboard(L: Record<string, string>, param: string) {
 }
 
 // ---------- Teil 65: Nachrichtengruppe moderieren, Anfragen an die Dolmetscher-Gruppe weitergeben ----------
-type GroupCfg = { news: string; tr: string; defTid: string; bot: string };
+type GroupCfg = { news: string; tr: string; defTid: string; bot: string; contact: string };
 let grpCache: { at: number; v: GroupCfg } | null = null;
 async function groupCfg(): Promise<GroupCfg> {
   if (grpCache && Date.now() - grpCache.at < 60_000) return grpCache.v;
-  const v: GroupCfg = { news: "", tr: "", defTid: "", bot: "" };
+  const v: GroupCfg = { news: "", tr: "", defTid: "", bot: "", contact: "" };
   try {
     const { data } = await admin.from("platform_settings").select("*").limit(5);
     for (const r of (data ?? []) as Record<string, unknown>[]) {
       v.news ||= String(r.news_group_id ?? "").trim(); v.tr ||= String(r.translators_group_id ?? "").trim();
       v.defTid ||= String(r.default_translator_id ?? "").trim(); v.bot ||= String(r.telegram_bot_username ?? "").replace(/^@/, "").trim();
+      v.contact ||= String(r.group_contact ?? "").trim();   // Teil 67
     }
+    v.contact ||= "@razom_hilfe";
   } catch { /* Migration fehlt */ }
   grpCache = { at: Date.now(), v };
   return v;
@@ -299,6 +301,25 @@ async function handleTake(cq: any) {
   for (const chat of await adminChats(cfg.defTid)) await tg("sendMessage", { chat_id: chat, text: msg, disable_web_page_preview: true });
 }
 
+// Teil 67: Arbeitsvorlage von Razom Hilfe – ohne Telefonnummer, Straße oder Namen des Kunden:
+//   📅 {Datum} {Zeit} — {Behörde / Ort}, {PLZ} {Stadt}
+//   🗣 Язык: {Sprache} ({Format})
+//   💶 Оплата: {Satz laut Preisliste}
+//   📩 Контакт через меня: @razom_hilfe
+const LANG_RU: Record<string, string> = { Ukrainisch: "Украинский", Russisch: "Русский", Englisch: "Английский", Arabisch: "Арабский", "Türkisch": "Турецкий", Polnisch: "Польский", "Rumänisch": "Румынский", Persisch: "Персидский" };
+const CAT_RU: Record<string, string> = { arzt: "Врач", behoerde: "Ведомство", schule: "Школа", gericht: "Суд / нотариус", bank: "Банк / страховая" };
+function razomGroupText(o: any, contact: string) {
+  const bd = (o?.estimate_breakdown && typeof o.estimate_breakdown === "object") ? o.estimate_breakdown : {};
+  const addr = String(o?.event_address ?? ""), remote = isRemoteAddr(addr) || /^nach absprache/i.test(addr);
+  const m = /\b(\d{5})\s+([^,]+)$/.exec(addr), where = remote ? "" : m ? `${m[1]} ${m[2].trim()}` : "";
+  const place = String(bd.place ?? "").trim().slice(0, 100) || CAT_RU[String(o?.category_key ?? "")] || "";
+  const fmt = String(o?.service_type) === "oral_phone" ? "по телефону" : String(o?.service_type) === "oral_video" ? "видео" : (bd.svc === "formular" || bd.svc === "beratung") ? "лично" : "на месте";
+  const head = [o?.order_date ? deDay(String(o.order_date)) : "", o?.event_time ? String(o.event_time).slice(0, 5) : ""].filter(Boolean).join(" ");
+  const loc = [place, where].filter(Boolean).join(", ");
+  const rate = String(bd.rate ?? "").trim().slice(0, 40) || "30€/час";
+  return [`📅 ${head}${loc ? " — " + loc : ""}`, `🗣 Язык: ${LANG_RU[String(o?.language ?? "")] ?? String(o?.language ?? "–")} (${fmt})`, `💶 Оплата: ${rate}`, `📩 Контакт через меня: ${contact || "@razom_hilfe"}`].join("\n");
+}
+
 // Auftrag aus der App an die Dolmetscher-Gruppe (Knopf „Передать заказ в группу переводчиков“)
 const DE_CAT: Record<string, string> = { arzt: "Arzt / Krankenhaus", behoerde: "Behörde", schule: "Schule / Kita", gericht: "Gericht / Notar", bank: "Bank / Versicherung", sonst: "Sonstiges" };
 async function groupForward(uid: string, role: string, orderId: string) {
@@ -320,7 +341,7 @@ async function groupForward(uid: string, role: string, orderId: string) {
   };
   const { data: row, error } = await admin.from("group_requests").insert({ source: "app", order_id: String(o.id), parsed, announce_chat: cfg.tr }).select("id").single();
   if (error || !row) return { ok: false, description: error?.message ?? "Speichern fehlgeschlagen" };
-  const a = await tg("sendMessage", { chat_id: cfg.tr, text: announceText(parsed, "📣 Auftrag von RAZOM / Заказ от RAZOM"), reply_markup: takeKb(String(row.id)), disable_web_page_preview: true });
+  const a = await tg("sendMessage", { chat_id: cfg.tr, text: razomGroupText(o, cfg.contact), reply_markup: takeKb(String(row.id)), disable_web_page_preview: true });
   if (!a.ok) return { ok: false, description: a.description ?? "Telegram hat die Nachricht abgelehnt (ist der Bot Mitglied der Gruppe?)." };
   await admin.from("group_requests").update({ announce_msg_id: a.result?.message_id ?? null }).eq("id", row.id);
   await admin.from("orders").update({ group_forwarded_at: new Date().toISOString() }).eq("id", orderId);
