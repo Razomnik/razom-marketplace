@@ -14,6 +14,7 @@
 //                  (public.clients) abgeglichen: Tarif, Empfehlungen, DSGVO-Status werden übernommen. Mehrere Karten mit
 //                  derselben Nummer (Familie) → Auswahl (choose). Gesperrte Karten (Hausverbot) werden nicht angemeldet.
 //   mode "admin":  Teil 66 – Knopf „Admin-Panel“: meldet das Admin-Konto an, das dieser Telegram-ID zugeordnet ist (admin_telegram).
+//                  Teil 69: auch über verknüpftes Admin-Konto; Benutzername/Telefon nur einmalig als Start-Kennung (admin_bootstrap).
 //   mode "admin_bind": angemeldeter Admin ordnet die eigene Telegram-ID seinem Admin-Konto zu.
 // Der Bot-Token verlässt nie den Server.
 //
@@ -149,13 +150,44 @@ async function tokenFor(uid: string, tg: { id: number; username: string }, extra
   if (ge || !tokenHash) return json({ error: "Anmeldung fehlgeschlagen" }, 500);
   return json({ ok: true, linked: true, token_hash: tokenHash, ...extra });
 }
-async function isAdminTg(tgId: number) {
-  try { const { data } = await admin.from("admin_telegram").select("profile_id").eq("telegram_id", tgId).maybeSingle(); return data?.profile_id ? String(data.profile_id) : ""; } catch { return ""; }
+// Teil 69: Admin-Zuordnung – maßgeblich ist allein die numerische Telegram-ID (admin_telegram) bzw. ein verknüpftes
+// Konto mit Rolle admin. Benutzername (aus der SIGNIERTEN initData) oder per Telegram bestätigte Telefonnummer
+// (telegram_phone_verifications: nur eigener, signierter Kontakt) dienen NUR einmalig als Start-Kennung (admin_bootstrap):
+// Beim ersten Treffer wird die ID festgelegt; danach gibt ein (neu vergebener) Benutzername keinen Zugang mehr.
+async function isAdminProfile(pid: unknown) {
+  if (!pid) return false;
+  const { data } = await admin.from("profiles").select("role").eq("id", String(pid)).maybeSingle();
+  return data?.role === "admin";
+}
+async function pinAdminTg(tgId: number, pid: string) {
+  await admin.from("admin_telegram").upsert({ telegram_id: tgId, profile_id: pid }, { onConflict: "telegram_id" });
+  await admin.from("admin_bootstrap").update({ pinned_tg_id: tgId, pinned_at: new Date().toISOString() }).is("pinned_tg_id", null);
+}
+async function isAdminTg(tg: { id: number; username?: string }) {
+  try {
+    const { data: at } = await admin.from("admin_telegram").select("profile_id").eq("telegram_id", tg.id).maybeSingle();
+    if (await isAdminProfile(at?.profile_id)) return String(at!.profile_id);
+    const { data: tl } = await admin.from("telegram_links").select("user_id").eq("telegram_id", tg.id).maybeSingle();
+    if (await isAdminProfile(tl?.user_id)) { await pinAdminTg(tg.id, String(tl!.user_id)); return String(tl!.user_id); }
+    const { data: boot } = await admin.from("admin_bootstrap").select("kind,value").is("pinned_tg_id", null);
+    if (!boot?.length) return "";
+    const un = String(tg.username ?? "").toLowerCase();
+    let hit = !!un && boot.some((r: any) => r.kind === "tg_username" && String(r.value).toLowerCase() === un);
+    if (!hit && boot.some((r: any) => r.kind === "phone")) {
+      const { data: v } = await admin.from("telegram_phone_verifications").select("phone").eq("telegram_id", tg.id).maybeSingle();
+      hit = !!v?.phone && boot.some((r: any) => r.kind === "phone" && r.value === v.phone);
+    }
+    if (!hit) return "";
+    const { data: ad } = await admin.from("profiles").select("id").eq("role", "admin").order("created_at", { ascending: true, nullsFirst: false }).limit(1).maybeSingle();
+    if (!ad?.id) return "";
+    await pinAdminTg(tg.id, String(ad.id));
+    return String(ad.id);
+  } catch { return ""; }
 }
 
 async function phoneLogin(tg: { id: number; username: string; firstName: string; startParam: string }, b: Record<string, unknown>, now: string) {
   const { data: had } = await admin.from("telegram_links").select("user_id").eq("telegram_id", tg.id).maybeSingle();
-  if (had?.user_id) return tokenFor(String(had.user_id), tg, { start_param: tg.startParam, admin: !!(await isAdminTg(tg.id)) });
+  if (had?.user_id) return tokenFor(String(had.user_id), tg, { start_param: tg.startParam, admin: !!(await isAdminTg(tg)) });
   // 1. Nummer: signierter Kontakt aus der Mini App, sonst vom Bot bestätigt (Kontakt im Chat geteilt, max. 2 Std. alt)
   let phone = "", first = tg.firstName, last = "";
   if (b.contact) { const c = await verifyContact(String(b.contact), tg.id); if (c) { phone = c.phone; first = c.first || first; last = c.last; } }
@@ -192,7 +224,7 @@ async function phoneLogin(tg: { id: number; username: string; firstName: string;
   if (le) return json({ error: "Verknüpfung fehlgeschlagen: " + le.message }, 500);
   const { error: te } = await admin.from("telegram_links").upsert({ user_id: made.uid, telegram_id: tg.id, telegram_username: tg.username, linked_at: now, last_login_at: now }, { onConflict: "user_id" });
   if (te) return json({ error: te.message }, 500);
-  return tokenFor(made.uid, tg, { start_param: tg.startParam, known: !!chosen, admin: !!(await isAdminTg(tg.id)) });
+  return tokenFor(made.uid, tg, { start_param: tg.startParam, known: !!chosen, admin: !!(await isAdminTg(tg)) });
 }
 
 Deno.serve(async (req) => {
@@ -207,11 +239,9 @@ Deno.serve(async (req) => {
   const now = new Date().toISOString();
 
   if (b.mode === "phone") return phoneLogin(tg, b as Record<string, unknown>, now);   // Teil 66
-  if (b.mode === "admin") {                                                          // Teil 66: Knopf „Admin-Panel“
-    const pid = await isAdminTg(tg.id);
-    if (!pid) return json({ error: "Kein Admin-Zugang für dieses Telegram-Konto." }, 403);
-    const { data: ap } = await admin.from("profiles").select("role").eq("id", pid).maybeSingle();
-    if (ap?.role !== "admin") return json({ error: "Kein Admin-Zugang für dieses Telegram-Konto." }, 403);
+  if (b.mode === "admin") {                                                          // Teil 66/69: Knopf „Admin-Panel“
+    const pid = await isAdminTg(tg);                                                // prüft die Rolle admin selbst
+    if (!pid) return json({ error: "Kein Admin-Zugang für dieses Telegram-Konto. / Нет доступа администратора для этого Telegram-аккаунта." }, 403);
     return tokenFor(pid, tg, { admin: true });
   }
   if (b.mode === "admin_bind") {                                                     // Teil 66: eigene Telegram-ID zuordnen
@@ -245,7 +275,7 @@ Deno.serve(async (req) => {
     if ("error" in made) return json({ error: made.error }, made.status);
     link = { user_id: made.uid };
   }
-  if (!link) return json({ ok: true, linked: false, start_param: tg.startParam, admin: !!(await isAdminTg(tg.id)) });
+  if (!link) return json({ ok: true, linked: false, start_param: tg.startParam, admin: !!(await isAdminTg(tg)) });
   const { data: u } = await admin.auth.admin.getUserById(link.user_id);
   const email = u?.user?.email;
   if (!email || u?.user?.banned_until) return json({ ok: true, linked: false, start_param: tg.startParam });
@@ -253,5 +283,5 @@ Deno.serve(async (req) => {
   const tokenHash = gl?.properties?.hashed_token;
   if (ge || !tokenHash) return json({ error: "Anmeldung fehlgeschlagen" }, 500);
   await admin.from("telegram_links").update({ last_login_at: now, telegram_username: tg.username }).eq("user_id", link.user_id);
-  return json({ ok: true, linked: true, token_hash: tokenHash, start_param: tg.startParam, admin: !!(await isAdminTg(tg.id)) });
+  return json({ ok: true, linked: true, token_hash: tokenHash, start_param: tg.startParam, admin: !!(await isAdminTg(tg)) });
 });

@@ -1793,6 +1793,43 @@
   .l63-card { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0; }
   .l63-chip { border: 1px solid var(--line); background: var(--surface); color: var(--muted); border-radius: 999px; padding: 4px 10px; font: inherit; font-size: .8rem; cursor: pointer; min-height: 32px; }
   .l63-chip[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
+  /* Teil 69: Erstregistrierung, Konfetti, AppSheet-Warteschlange, Adresssuche, Foto */
+  .l69-subs .svc-opt { flex-direction: column; align-items: flex-start; gap: 2px; }
+  .l69-subs .svc-opt span { font-size: .85rem; color: var(--muted); }
+  .l69-rem { display: flex; flex-direction: column; gap: 6px; }
+  .l69-agb { align-items: flex-start; }
+  .l69-photo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .l69-photo-btn { cursor: pointer; }
+  .l69-photo input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; clip: rect(0 0 0 0); }
+  .l69-photo:focus-within .l69-photo-btn { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .l69-acw { position: relative; }
+  .l69-ac { position: absolute; z-index: 60; left: 0; right: 0; top: 100%; margin: 4px 0 0; padding: 4px; list-style: none; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 28px rgba(0,0,0,.18); max-height: 260px; overflow-y: auto; }
+  .l69-ac li[role=option] { padding: 10px 10px; border-radius: 8px; cursor: pointer; font-size: .95rem; }
+  .l69-ac li[role=option]:hover, .l69-ac li[aria-selected="true"] { background: var(--accent-soft); }
+  .l69-ac .l69-osm { font-size: .7rem; color: var(--muted); text-align: right; padding: 2px 8px; }
+  body.l69-gated { overflow: hidden; }
+  .l69-gate, .l69-cel { position: fixed; inset: 0; z-index: 9000; background: rgba(8,16,22,.55); display: flex; align-items: center; justify-content: center; padding: 16px; overflow-y: auto; }
+  .l69-gatef, .l69-celc { width: 100%; max-width: 480px; margin: auto; }
+  .l69-celc { text-align: center; }
+  .l69-celi { font-size: 3.2rem; margin: 0; line-height: 1; }
+  .l69-confetti { position: fixed; inset: 0; z-index: 9100; pointer-events: none; width: 100vw; height: 100vh; }
+  .l69-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .l69-sc { transition: opacity .2s, transform .2s; }
+  .l69-sc.l69-gone { opacity: 0; transform: translateX(24px); }
+  .l69-sch { margin: 0; font-size: 1rem; }
+  .l69-sech { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+  .l69-dl { margin: 0; display: grid; grid-template-columns: 1fr; gap: 4px; }
+  @media (min-width: 640px) { .l69-dl { grid-template-columns: 1fr 1fr; } }
+  .l69-dl > div { display: flex; flex-direction: column; min-width: 0; padding: 4px 0; border-bottom: 1px dashed var(--line); }
+  .l69-dl dt { font-size: .75rem; color: var(--muted); }
+  .l69-dl dd { margin: 0; display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .l69-dl dd span { overflow-wrap: anywhere; }
+  .l69-cp { flex: 0 0 auto; border: 1px solid var(--line); background: var(--surface); border-radius: 8px; min-width: 36px; min-height: 32px; cursor: pointer; }
+  .l69-cp[data-done], .l69-scb [data-done] { outline: 2px solid var(--ok, #0a7d3b); }
+  .l69-scb { display: grid; grid-template-columns: 1fr; gap: 8px; }
+  @media (min-width: 560px) { .l69-scb { grid-template-columns: 1fr 1fr; } }
+  .l69-scb button { min-height: 48px; justify-content: center; }
+  .l69-faq summary { padding: 12px 14px; cursor: pointer; font-weight: 600; }
   /* Teil 67: Concierge-Kunden-App – Startseite, 3 Reiter, Formular mit Preisliste */
   body[data-l67="1"] #onb-box, body[data-l67="1"] #pkg-card-box, body[data-l67="1"] #pkg-chip, body[data-l67="1"] .l67-home .action-bar > a.btn-primary { display: none !important; }
   .l67-home .action-bar { min-height: 0; padding: 0; border: 0; }
@@ -5698,6 +5735,7 @@
     try { l62After(id); } catch (e) { /* Teil 62 optional */ }
     try { l66After(id); } catch (e) { /* Teil 66 optional */ }
     try { l67After(id); } catch (e) { /* Teil 67 optional */ }
+    try { l69After(id); } catch (e) { /* Teil 69 optional */ }
   }
 
   function durText(min, ui = true) {
@@ -14212,7 +14250,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       return `<div class="msg other"><div class="bubble ai-bubble">${esc(aiBotText(m, t, LOCALES[currentLang])).replace(/\n/g, "<br>")}${all.length ? `<div class="ai-btns">${all.map(b => `<button type="button" class="mark-btn${b === "confirm" ? " ai-primary" : ""}" data-ai-btn="${b}">${esc(t(AI_BTN_LABEL[b]))}</button>`).join("")}</div>` : ""}</div></div>`;
     }).join("") + (st.busy ? `<div class="msg other"><div class="bubble ai-typing" aria-label="…"><span></span><span></span><span></span></div></div>` : "");
     const log = modal.querySelector("#ai-log");
-    modal.querySelector("#ai-chips").innerHTML = ["Was kostet ein Dolmetscher?", "Wer zahlt beim Jobcenter?", "Brauche ich einen beeidigten Übersetzer für das Standesamt?"].map(q => `<button type="button" class="ai-q" data-ai-q="${esc(t(q))}">${esc(t(q))}</button>`).join("");
+    modal.querySelector("#ai-chips").innerHTML = l69AiChips().map(q => `<button type="button" class="ai-q" data-ai-q="${esc(q)}">${esc(q)}</button>`).join("");   // Teil 69: Schnellfragen aus der Wissensbasis
     applyLang(modal);
     /* Teil 62: erst nach dem Aufbau der Schnellfragen nach unten scrollen (Antwort wird sonst abgeschnitten) */
     log.scrollTop = log.scrollHeight; requestAnimationFrame(() => { log.scrollTop = log.scrollHeight; });
@@ -21507,7 +21545,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       b.addEventListener("click", l66AdminSwitch);
     }
     b.hidden = false;
-    b.textContent = isAdm ? "👤 " + t("Mein Konto") : "🛠 " + t("Admin-Panel");
+    b.textContent = isAdm ? "👤 " + t("Mein Konto") : "🛠 " + t("Admin / AppSheet");
   }
   async function l66AdminSwitch() {
     const toAdmin = !(Store.me && Store.me.role === "admin"), b = document.getElementById("l66-adm-btn");
@@ -21539,7 +21577,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   }
   function l66CouponHTML(k) {
     const until = k.expires_at ? t("gültig bis {0}", deDate(String(k.expires_at).slice(0, 10))) : t("unbefristet");
-    const icon = k.kind === "birthday" ? "🎂" : "🎁";
+    const icon = k.kind === "birthday" ? "🎂" : k.kind === "gift" ? "🎉" : "🎁";
     const act = !k.valid ? `<span class="tag">${esc(t(k.is_used ? "eingelöst" : "abgelaufen"))}</span>`
       : !k.activated_at ? `<button type="button" class="btn-primary" data-l66-act="${esc(k.id)}">${esc(t("Gutschein aktivieren"))}</button>`
       : `<button type="button" class="mark-btn" data-l66-use>${esc(t("Bei neuer Anfrage einlösen"))}</button>`;
@@ -21560,7 +21598,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       ${old.length ? `<details class="l66-old"><summary>${esc(t("Eingelöst / abgelaufen ({0})", old.length))}</summary><ul class="l66-coupons">${old.map(l66CouponHTML).join("")}</ul></details>` : ""}
     </div></section>`;
   }
-  const L66_FIELD = { full_name: "Name", phone: "Telefonnummer" };
+  const L66_FIELD = { full_name: "Name", phone: "Telefonnummer", birth_date: "Geburtsdatum" };
   function l66MeHTML(c) {
     const me = Store.me || {}, pend = (c.requests || []).filter(r => r.status === "pending"), done = (c.requests || []).filter(r => r.status !== "pending");
     const rem = Array.isArray(me.reminder_defaults) ? l63Norm(me.reminder_defaults) : L63_DEFAULT.slice();
@@ -21570,11 +21608,13 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       ${lockRow("full_name", c.full_name)}
       ${lockRow("phone", c.phone)}
       <div id="l66-req-box" hidden></div>
-      ${pend.map(r => `<p class="warn-box">⏳ ${esc(t("Antrag „{0}“ → „{1}“ wartet auf Bestätigung durch RAZOM.", t(L66_FIELD[r.field]), r.new_value))}</p>`).join("")}
+      ${c.birth_date ? lockRow("birth_date", deDate(String(c.birth_date).slice(0, 10))) : ""}
+      ${pend.map(r => `<p class="warn-box">⏳ ${esc(t("Antrag „{0}“ → „{1}“ wartet auf Bestätigung durch RAZOM.", t(L66_FIELD[r.field]), r.field === "birth_date" ? deDate(r.new_value) : r.new_value))}</p>`).join("")}
       ${done.map(r => `<p class="hint">${r.status === "approved" ? "✅" : "❌"} ${esc(t(r.status === "approved" ? "Änderung „{0}“ bestätigt." : "Änderung „{0}“ abgelehnt.", t(L66_FIELD[r.field])))}</p>`).join("")}
       <p class="hint">${esc(t("Name und Telefonnummer ändert RAZOM nach kurzer Prüfung (Schutz vor Verwechslungen bei Rechnungen). Alles Übrige ändern Sie sofort."))}</p>
       ${fieldHTML("l66-email", "E-Mail (freiwillig, für Rechnungen per E-Mail)", `<input id="l66-email" class="input" type="email" inputmode="email" autocomplete="email" maxlength="160" value="${esc(c.email || "")}">`)}
-      ${fieldHTML("l62-bd", "Geburtsdatum (freiwillig)", `<input id="l62-bd" class="input" type="date" min="1900-01-01" max="${esc(berlinToday())}" value="${esc(c.birth_date ? String(c.birth_date).slice(0, 10) : "")}"><span class="hint">${esc(t("Nur für Ihren Geburtstagsgutschein und die Glückwünsche per Telegram. Sie können das Datum jederzeit löschen (Einwilligung, Art. 6 Abs. 1 lit. a DSGVO)."))}</span>`)}
+      ${c.birth_date ? "" : fieldHTML("l62-bd", "Geburtsdatum (freiwillig)", `<input id="l62-bd" class="input" type="date" min="1900-01-01" max="${esc(berlinToday())}" value=""><span class="hint">${esc(t("Einmal selbst eintragen – danach nur per Änderungsantrag (Schutz vor Missbrauch des Geburtstagsgutscheins). Nur für Ihren Geburtstagsgutschein und die Glückwünsche per Telegram (Einwilligung, Art. 6 Abs. 1 lit. a DSGVO)."))}</span>`)}
+      ${fieldHTML("l69-extra", "Zusätzliche Kontakte (WhatsApp, Ersatznummer, E-Mail)", `<textarea id="l69-extra" class="textarea" rows="2" maxlength="300" placeholder="WhatsApp +49 151 …, ${esc(t("Ersatznummer"))} …">${esc(c.extra_contacts || "")}</textarea>`)}
       <div class="flex flex-col gap-2"><span class="label">${esc(t("Rechnungsanschrift"))}</span>${addrFieldsHTML("l66")}</div>
       ${l63PickHTML("l66-rem", rem)}
       <p class="hint">${esc(t("Diese Erinnerungen sind bei jeder neuen Anfrage vorausgewählt."))}</p>
@@ -21595,20 +21635,23 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   function l66InitMe(c) {
     const el = id => document.getElementById(id), f = el("l62-me"); if (!f) return;
     try { fillAddr(el, "l66", { street: c.street || "", house_number: c.house_number || "", postal_code: c.postal_code || "", city: c.city || "" }); } catch (e) { /* optional */ }
+    try { l69Photon("l66"); } catch (e) { /* Teil 69: Adresssuche optional */ }
     f.addEventListener("submit", async e => {
       e.preventDefault();
       const st = el("l62-me-st"), say = (m, k) => { st.textContent = m; st.dataset.state = k || ""; };
-      const bd = el("l62-bd").value, a = readAddr(el, "l66"), em = el("l66-email").value.trim();
+      const bd = el("l62-bd") ? el("l62-bd").value : "", a = readAddr(el, "l66"), em = el("l66-email").value.trim(), ex = el("l69-extra") ? el("l69-extra").value.trim() : "";
       if (bd && (!/^\d{4}-\d{2}-\d{2}$/.test(bd) || bd < "1900-01-01" || bd > berlinToday())) { el("l62-bd").focus(); return say(t("Bitte ein gültiges Geburtsdatum eingeben."), "err"); }
       if (em && !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(em)) { el("l66-email").focus(); return say(t(L66_REASON.email), "err"); }
       if (a.street || a.house_number || a.postal_code) { const ae = addrError(a); if (ae) { const n = el("l66-" + ae.field); if (n) n.focus(); return say(t(ae.key), "err"); } }
       say(t("Wird gespeichert …"));
       try {
-        const r = await l66Rpc("my_client_save", { p: { email: em, birth_date: bd || "", ...a, reminder_defaults: l63Read("l66-rem") } });
+        const r = await l66Rpc("my_client_save", { p: { email: em, ...(c.birth_date ? {} : { birth_date: bd || "" }), extra_contacts: ex, ...a, reminder_defaults: l63Read("l66-rem") } });
         if (!r || !r.ok) return say(l66Reason(r), "err");
-        Object.assign(Store.me, { birth_date: bd || null, ...a, address: a.street && a.postal_code ? composeOrt(a) : Store.me.address, reminder_defaults: l63Read("l66-rem") });
-        Object.assign(c, { email: em, birth_date: bd || null, ...a });
+        const nbd = c.birth_date || bd || null;
+        Object.assign(Store.me, { birth_date: nbd, ...a, address: a.street && a.postal_code ? composeOrt(a) : Store.me.address, reminder_defaults: l63Read("l66-rem") });
+        Object.assign(c, { email: em, birth_date: nbd, extra_contacts: ex, ...a });
         say(t("Gespeichert."), "ok");
+        if (bd && nbd) l66KabInit();                                                   // Geburtsdatum ist jetzt gesperrt
       } catch (x) { say(t("Speichern fehlgeschlagen: {0}", (x && x.message) || ""), "err"); }
     });
   }
@@ -21618,8 +21661,8 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     if (rq) {
       const f = rq.dataset.l66Req, box = document.getElementById("l66-req-box"); if (!box) return;
       box.hidden = false;
-      box.innerHTML = `<div class="l66-reqf"><label class="label" for="l66-req-v">${esc(t(f === "phone" ? "Neue Telefonnummer (mit Ländervorwahl)" : "Neuer Vor- und Nachname"))}</label>
-        <div class="l66-inline"><input id="l66-req-v" class="input" maxlength="120" ${f === "phone" ? 'type="tel" inputmode="tel" placeholder="+49 151 …"' : 'autocomplete="name"'}><button type="button" class="btn-primary" data-l66-req-send="${f}">${esc(t("Antrag senden"))}</button></div>
+      box.innerHTML = `<div class="l66-reqf"><label class="label" for="l66-req-v">${esc(t(f === "phone" ? "Neue Telefonnummer (mit Ländervorwahl)" : f === "birth_date" ? "Richtiges Geburtsdatum" : "Neuer Vor- und Nachname"))}</label>
+        <div class="l66-inline"><input id="l66-req-v" class="input" maxlength="120" ${f === "phone" ? 'type="tel" inputmode="tel" placeholder="+49 151 …"' : f === "birth_date" ? `type="date" min="1900-01-01" max="${esc(berlinToday())}"` : 'autocomplete="name"'}><button type="button" class="btn-primary" data-l66-req-send="${f}">${esc(t("Antrag senden"))}</button></div>
         <span class="status" id="l66-req-st" role="status" aria-live="polite"></span></div>`;
       applyLang(box); document.getElementById("l66-req-v").focus();
     }
@@ -21727,7 +21770,9 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     else if (L66.tab === "orders") { pane.innerHTML = l66OrdersHTML(); try { l67OrdersAfter(); } catch (e) { /* Teil 67 */ } }
     else if (L66.tab === "pcr") pane.innerHTML = l66PcrHTML();
     else if (L66.tab === "more") { pane.innerHTML = l66MoreHTML(); l66MoreLoad(); try { l67TarAfter(); } catch (e) { /* Teil 67 */ } }
-    else if (L66.tab === "prices") { pane.innerHTML = `<p class="hint">${esc(t("Wird geladen …"))}</p>`; l67PricesInit(); return; }   // Teil 67
+    else if (L66.tab === "prices") { pane.innerHTML = `<p class="hint">${esc(t("Wird geladen …"))}</p>`; Promise.resolve(l67PricesInit()).then(() => { try { l69CalAdminAfter(); } catch (e) { /* Teil 69 */ } }); return; }   // Teil 67
+    else if (L66.tab === "appsheet") { pane.innerHTML = `<p class="hint">${esc(t("Wird geladen …"))}</p>`; l69SheetInit(); return; }   // Teil 69
+    else if (L66.tab === "faq") { pane.innerHTML = `<p class="hint">${esc(t("Wird geladen …"))}</p>`; l69FaqInit(); return; }   // Teil 69
     else { pane.innerHTML = l66ClientsHTML(); const q = document.getElementById("l66-q"); if (q) q.addEventListener("input", () => { L66.q = q.value; l66ListPaint(); }); l66ListPaint(); }
     applyLang(pane);
   }
@@ -21786,7 +21831,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         ${isNew ? "" : `<div class="l66-head"><div class="l66-badges">${l66Badge(c.tariff_key) || `<span class="l66-badge">${esc(t("ohne Tarif"))}</span>`}${c.is_blocked ? `<span class="l66-badge l66-bl">⛔️ ${esc(t("gesperrt"))}</span>` : ""}</div>
           <div class="l66-kpis"><span><b>${esc(eurFmt(Number(c.balance) || 0))}</b>${esc(t("Guthaben"))}</span><span><b>${Number(c.orders_count) || 0}</b>${esc(t("Anfragen"))}</span><span><b>${Math.max(Number(c.referrals_count) || 0, Number(c.referrals_actual) || 0)}</b>${esc(t("empfohlen"))}</span><span><b>${Number(c.coupons_active) || 0}</b>${esc(t("Gutscheine"))}</span></div></div>
         <div class="l66-qas">
-          ${qa("bal", "💶", "Guthaben / Überzahlung")}${qa("tar", "🏷", "Tarif / Rabatt")}${qa("cpn", "🎁", "Einmal-Gutschein")}${qa("gdpr", c.gdpr_consent ? "✅" : "📝", c.gdpr_consent ? "DSGVO erteilt" : "DSGVO bestätigen", c.gdpr_consent ? "is-ok" : "is-warn")}
+          ${qa("bal", "💶", "Guthaben / Überzahlung")}${qa("tar", "🏷", "Tarif / Rabatt")}${qa("gift", "🎉", "Gutschein 20 € schenken", "is-ok")}${qa("cpn", "🎁", "Einmal-Gutschein")}${qa("gdpr", c.gdpr_consent ? "✅" : "📝", c.gdpr_consent ? "DSGVO erteilt" : "DSGVO bestätigen", c.gdpr_consent ? "is-ok" : "is-warn")}
           ${tel ? `<a class="l66-qa" href="tel:${esc(tel)}"><span aria-hidden="true">📞</span>${esc(t("Anrufen"))}</a><a class="l66-qa" href="https://wa.me/${esc(l66Digits(tel))}" target="_blank" rel="noopener"><span aria-hidden="true">🟢</span>WhatsApp</a>` : ""}
           ${tgu ? `<a class="l66-qa" href="https://t.me/${esc(tgu)}" target="_blank" rel="noopener"><span aria-hidden="true">✈️</span>Telegram</a>` : ""}
         </div>
@@ -21797,6 +21842,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
             ${inp("l66c-phone", "Telefon", c.phone_norm || c.phone, ' type="tel" inputmode="tel" placeholder="+49 …"')}
             ${inp("l66c-email", "E-Mail", c.email, ' type="email" inputmode="email"')}
             ${inp("l66c-tg", "Telegram / WhatsApp", c.telegram_username, ' placeholder="@name"')}
+            ${isNew ? "" : inp("l69c-extra", "Zusätzliche Kontakte", c.extra_contacts || "", ' maxlength="300" placeholder="WhatsApp, Ersatznummer, E-Mail"')}
             ${fieldHTML("l66c-bd", "Geburtsdatum", `<input id="l66c-bd" class="input" type="date" value="${esc(c.birth_date ? String(c.birth_date).slice(0, 10) : "")}">`)}
             ${fieldHTML("l66c-tar", "Tarif", `<div class="select-wrap"><select id="l66c-tar" class="select"><option value="">${esc(t("– ohne Tarif –"))}</option>${L66.tariffs.map(x => `<option value="${esc(x.key)}"${x.key === c.tariff_key ? " selected" : ""}>${esc(x.name)}</option>`).join("")}</select></div>`)}
           </div>
@@ -21834,6 +21880,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       try {
         const r = await l66Rpc("crm_client_save", { p });
         if (!r || !r.ok) { el("l66c-save").disabled = false; return say(l66Reason(r), "err"); }
+        if (el("l69c-extra") && el("l69c-extra").value.trim() !== String(c.extra_contacts || "")) { try { await l66Rpc("crm_client_extra", { p_client: r.id, p_text: el("l69c-extra").value.trim() }); } catch (e) { /* Teil 69 */ } }
         try { auditAdd("crm_client", r.id, p.full_name); } catch (e) { /* optional */ }
         await l66LoadCrm(true); l66Paint();
         if (!c.id) { ocClose(); l66OpenCard(r.id); toast(t("Kunde angelegt."), "ok"); return; }
@@ -21866,6 +21913,11 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     else if (k === "tar") box.innerHTML = `<h3>🏷 ${esc(t("Tarif / Rabatt zuweisen"))}</h3><div class="l66-tarlist">
       ${[{ key: "", name: t("– ohne Tarif –"), discount_percent: 0, includes: "" }, ...L66.tariffs.filter(x => x.active !== false)].map(x => `<label class="l66-tarpick"><input type="radio" name="l66a-tar" value="${esc(x.key)}"${(c.tariff_key || "") === x.key ? " checked" : ""}><span><b>${esc(x.name)}</b>${Number(x.discount_percent) > 0 ? ` −${esc(String(x.discount_percent).replace(".", ","))} %` : ""}${x.includes ? `<br><span class="hint">${esc(x.includes)}</span>` : ""}</span></label>`).join("")}</div>
       <button type="button" class="btn-primary" data-l66-go="tar">${esc(t("Zuweisen"))}</button>`;
+    else if (k === "gift") box.innerHTML = `<h3>🎉 ${esc(t("Geschenk-Gutschein (Konfetti in der App)"))}</h3>
+      <div class="l66-acts">${[10, 20, 30, 50].map(v => `<button type="button" class="l66-chip" data-l66-cv="${v}">${v} €</button>`).join("")}</div>
+      ${fieldHTML("l66a-val", "Betrag in €", `<input id="l66a-val" class="input" inputmode="decimal" value="20">`)}
+      <p class="hint">${esc(c.profile_id ? t("@RazomApp gratuliert sofort; beim Öffnen der App sieht der Kunde Konfetti. Gültig 12 Monate, deckt auch einen ganzen Termin (bis 0 €).") : t("Der Kunde nutzt die App noch nicht – der Gutschein wartet auf seiner Karte."))}</p>
+      <button type="button" class="btn-primary" data-l66-go="gift">🎉 ${esc(t("Jetzt schenken"))}</button>`;
     else if (k === "cpn") box.innerHTML = `<h3>🎁 ${esc(t("Einmal-Gutschein schenken"))}</h3>
       <div class="l66-acts" role="radiogroup"><label class="l66-chip"><input type="radio" name="l66a-kind" value="eur" checked> €</label><label class="l66-chip"><input type="radio" name="l66a-kind" value="pct"> %</label>${[10, 15, 20].map(v => `<button type="button" class="l66-chip" data-l66-cv="${v}">${v}</button>`).join("")}</div>
       <div class="fee-grid">${fieldHTML("l66a-val", "Wert", `<input id="l66a-val" class="input" inputmode="decimal" value="20">`)}${fieldHTML("l66a-title", "Bezeichnung (sieht der Kunde)", `<input id="l66a-title" class="input" maxlength="80" value="${esc(t("Geschenk von RAZOM"))}">`)}${fieldHTML("l66a-exp", "Gültig bis", `<input id="l66a-exp" class="input" type="date" min="${esc(berlinToday())}" value="${plus}">`)}</div>
@@ -21896,6 +21948,14 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
           const s = box.querySelector('input[name="l66a-tar"]:checked');
           r = await l66Rpc("crm_set_tariff", { p_client: c.id, p_tariff: s ? s.value : "" });
           msg = t("Tarif gespeichert.");
+        } else if (go0.dataset.l66Go === "gift") {                                      // Teil 69
+          const v = num("l66a-val");
+          if (!Number.isFinite(v) || v <= 0 || v > 1000) { go0.disabled = false; return say(t("Bitte einen gültigen Wert eingeben."), "err"); }
+          r = await l66Rpc("crm_gift_coupon", { p_client: c.id, p_amount: round2(v) });
+          if (r && r.ok) {
+            let sent = null; try { sent = await tgbApi("couponNotify", { id: r.id }); } catch (x) { sent = null; }
+            msg = sent && sent.sent ? t("{0} geschenkt – @RazomApp hat gratuliert.", eurFmt(round2(v))) : t("{0} geschenkt. Keine Telegram-Nachricht (Kunde ohne verknüpftes Telegram).", eurFmt(round2(v)));
+          }
         } else if (go0.dataset.l66Go === "cpn") {
           const pct = box.querySelector('input[name="l66a-kind"]:checked').value === "pct", v = num("l66a-val"), title = box.querySelector("#l66a-title").value.trim(), exp = box.querySelector("#l66a-exp").value;
           if (!Number.isFinite(v) || v <= 0 || (pct ? v > 100 : v > 1000)) { go0.disabled = false; return say(t("Bitte einen gültigen Wert eingeben."), "err"); }
@@ -22227,7 +22287,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     ["senioren", "begleitung", "Seniorentarif", "Тариф для пожилых (Seniorentarif)", "Тариф для літніх (Seniorentarif)", "hour", 20, 0, false, 0, 30],
     ["fahrt_km", "zuschlag", "Fahrtkosten", "Проезд", "Проїзд", "km", 0.3, 0, false, 10, 40],
     ["telefon", "telefon", "Telefonat (Hilfe per Telefon)", "Телефонный звонок (помощь по телефону)", "Телефонний дзвінок (допомога телефоном)", "minute", 0.5, 5, false, 0, 50],
-    ["termin", "termin", "Terminvereinbarung (Arzt / Behörde)", "Запись на термин (врач / ведомство)", "Запис на термін (лікар / установа)", "fixed", 10, 0, false, 0, 60],
+    ["termin", "termin", "Terminvereinbarung (Arzt / Behörde)", "Запись на термин (врач / ведомство)", "Запис на термін (лікар / установа)", "fixed", 5, 0, false, 0, 60],
     ["formular_einfach", "formular", "Einfaches Formular", "Простой бланк", "Простий бланк", "page", 1, 5, false, 0, 70],
     ["wba", "formular", "WBA (Weiterbewilligungsantrag)", "WBA (заявление на продление)", "WBA (заява на продовження)", "piece", 30, 0, false, 0, 80],
     ["ha", "formular", "HA (Hauptantrag)", "HA (основное заявление)", "HA (основна заява)", "piece", 40, 0, false, 0, 90],
@@ -22251,7 +22311,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     ["umschlag", "extra", "Briefumschlag", "Конверт", "Конверт", "piece", 2, 0, false, 0, 216],
     ["mahngebuehr", "sonst", "Mahngebühr", "Плата за напоминание о просрочке", "Плата за нагадування про прострочення", "piece", 3, 0, false, 0, 300],
     ["ausfallgebuehr", "sonst", "Ausfallgebühr (Terminversäumnis)", "Плата за неявку на термин", "Плата за неявку на термін", "piece", 10, 0, false, 0, 310]
-  ].map(([key, grp, name_de, name_ru, name_uk, unit, price, min_eur, from_price, free_qty, sort]) => ({ key, grp, name_de, name_ru, name_uk, unit, price, min_eur, from_price, free_qty, note_de: "", note_ru: "", note_uk: "", sort, active: true }));
+  ].map(([key, grp, name_de, name_ru, name_uk, unit, price, min_eur, from_price, free_qty, sort]) => ({ key, grp, name_de, name_ru, name_uk, unit, price, min_eur, from_price, free_qty, note_de: "", note_ru: "", note_uk: "", sort, active: true, client_visible: !["senioren", "brief_komplex", "brief_premium", "lebenslauf"].includes(key) }));
   const L67_DEF_TIERS = { familie: [{ from: 40, off: 20 }, { from: 30, off: 10 }, { from: 25, off: 5 }], freunde: [{ from: 30, off: 10 }, { from: 25, off: 5 }], standart: [{ from: 25, off: 5 }] };
   const L67_SVC = [
     { k: "vorort", ic: "🤝", t: "Persönliche Begleitung", s: "vor Ort / zum Termin", grp: "begleitung" },
@@ -22305,6 +22365,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   }
   const l67P = key => (L67.prices || L67_DEF).find(p => p.key === key && p.active !== false) || null;
   const l67Grp = grp => (L67.prices || L67_DEF).filter(p => p.grp === grp && p.active !== false).sort((a, b) => (a.sort || 0) - (b.sort || 0));
+  const l67GrpC = grp => l67Grp(grp).filter(p => p.client_visible !== false);   // Teil 69: im Kundenformular sichtbar
   const l67Loc = (p, f) => { const L = currentLang === "ru" ? "ru" : currentLang === "uk" ? "uk" : "de"; return String((p && (p[f + "_" + L] || p[f + "_de"])) || ""); };
   const l67Name = p => l67Loc(p, "name");
   const l67Eur = n => eurFmt(round2(Number(n) || 0));
@@ -22418,9 +22479,12 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       off = cap(off);
       if (off > 0) out.push({ kind: "tariff", id: tf.key, label: tf.name, eur: off });
     }
-    if (total >= th) coupons.forEach(k => {
-      const off = cap(Number(k.amount_eur) > 0 ? Number(k.amount_eur) : round2(total * (Number(k.discount_percent) || 0) / 100));
-      if (off > 0) out.push({ kind: "coupon", id: k.id, label: (k.kind === "birthday" ? "🎂 " : "🎁 ") + k.title, eur: off });
+    coupons.forEach(k => {
+      const full = k.kind === "birthday" || k.kind === "gift";                       // Teil 69: Geburtstag/Geschenk bis 0 €, ohne Schwelle
+      if (!full && total < th) return;
+      const raw = Number(k.amount_eur) > 0 ? Number(k.amount_eur) : round2(total * (Number(k.discount_percent) || 0) / 100);
+      const off = full ? round2(Math.max(0, Math.min(raw, total))) : cap(raw);
+      if (off > 0) out.push({ kind: "coupon", id: k.id, label: (k.kind === "birthday" ? "🎂 " : k.kind === "gift" ? "🎉 " : "🎁 ") + k.title, eur: off, full });
     });
     const first = !(Number(L66.card && L66.card.orders_count) > 0) && !(Number(Store.me && Store.me.orders_count) > 0) && !loadOrders().some(o => o.clientId === myClientId() && o.status !== "storniert");
     if (!tf && !coupons.length && total >= th && L67.cfg.welcome > 0 && (!L67.cfg.firstOnly || first)) {
@@ -22445,8 +22509,8 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   function l67HowHTML() {
     const S = [["Anfrage senden", "Hier im Formular oder einfach dem KI-Assistenten schreiben."], ["Termin bestätigen", "Wir bestätigen die Zeit und erinnern Sie an Ihren Termin."], ["Termin oder Anruf", "Wir begleiten Sie oder rufen an – Ihre Boni werden berücksichtigt."]];
     return `<section class="card l67-how" aria-labelledby="l67-how-h"><div class="card-body flex flex-col gap-3">
-      <h2 class="city-h" id="l67-how-h">${esc(t("So funktioniert es – 3 einfache Schritte"))}</h2>
-      <ol>${S.map(([h, p], i) => `<li><span class="l41-num" aria-hidden="true">${i + 1}</span><div><b>${esc(t(h))}</b><p class="hint">${esc(t(p))}</p></div></li>`).join("")}</ol>
+      <h2 class="city-h" id="l67-how-h" data-i18n="So funktioniert es – 3 einfache Schritte">${esc(t("So funktioniert es – 3 einfache Schritte"))}</h2>
+      <ol>${S.map(([h, p], i) => `<li><span class="l41-num" aria-hidden="true">${i + 1}</span><div><b data-i18n="${esc(h)}">${esc(t(h))}</b><p class="hint" data-i18n="${esc(p)}">${esc(t(p))}</p></div></li>`).join("")}</ol>
     </div></section>`;
   }
   function l67HomeHTML() {
@@ -22467,7 +22531,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       <section class="card"><div class="card-body flex flex-col gap-3">
         <h2 class="city-h">1. ${esc(t("Was brauchen Sie?"))}</h2>
         <div class="l67-svcs" role="radiogroup" aria-label="${esc(t("Leistung"))}">${L67_SVC.map(s => `<button type="button" role="radio" class="svc-opt" data-l67-svc="${s.k}" aria-checked="${s.k === "vorort"}"><span class="l67-ic" aria-hidden="true">${s.ic}</span><span class="l67-t"><b>${esc(t(s.t))}</b><span data-l67-from="${s.k}">${esc(t(s.s))}</span></span></button>`).join("")}</div>
-        <div id="l67-sub-f" class="field"><label class="label" for="l67-sub">${esc(t("Genauer"))}</label><div class="select-wrap"><select id="l67-sub" class="select"></select></div></div>
+        <div id="l67-sub-f" class="field"><span class="label" id="l67-sub-l">${esc(t("Genauer"))}</span><div class="l67-chips l69-subs" role="radiogroup" aria-labelledby="l67-sub-l" id="l69-subs"></div><select id="l67-sub" class="select" hidden aria-hidden="true" tabindex="-1"></select></div>
         <div id="l67-dur-f" class="field"><span class="label">${esc(t("Dauer"))}</span><div class="l67-chips" role="radiogroup" id="l67-durs"></div></div>
         <div id="l67-pages-f" class="field" hidden><label class="label" for="l67-pages">${esc(t("Anzahl Seiten"))}</label><input id="l67-pages" class="input" type="number" min="1" max="200" inputmode="numeric" value="1"></div>
         <details id="l67-extra-f" hidden><summary>${esc(t("Extras: Scannen, Ausdrucke, Porto, Einschreiben …"))}</summary>
@@ -22476,13 +22540,15 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       </div></section>
       <section class="card"><div class="card-body flex flex-col gap-3">
         <h2 class="city-h">2. ${esc(t("Wann und wo?"))}</h2>
+        ${l69PhotoHTML()}
         <div class="grid grid-cols-2 gap-3">
           ${fieldHTML("l67-datum", "Datum", `<input id="l67-datum" class="input" type="date">`)}
           ${fieldHTML("l67-zeit", "Uhrzeit", `<input id="l67-zeit" class="input" type="time">`)}
         </div>
         ${fieldHTML("l67-place", "Wohin? (Behörde, Praxis, Ort)", `<input id="l67-place" class="input" maxlength="100" placeholder="${esc(t("z. B. Jobcenter Ludwigsburg"))}">`)}
         <div id="l67-addr" class="flex flex-col gap-2"><span class="label">${esc(t("Adresse des Termins"))}</span>${addrFieldsHTML("l67")}
-          ${fieldHTML("l67-km", "Entfernung ab Ludwigsburg (km, einfache Strecke – berechnet wird hin und zurück)", `<input id="l67-km" class="input" type="number" min="0" max="500" inputmode="numeric"><span class="hint" id="l67-km-h"></span>`)}</div>
+          ${fieldHTML("l67-km", "Entfernung ab Ludwigsburg (km, einfache Strecke – berechnet wird hin und zurück)", `<input id="l67-km" class="input" type="number" min="0" max="500" inputmode="numeric"><span class="hint" id="l67-km-h"></span><span class="hint l69-kmfree" id="l69-kmfree"></span>`)}</div>
+        <p class="warn-box" id="l69-cal" role="status" aria-live="polite" hidden></p>
         ${fieldHTML("l67-lang", "Sprache", `<div class="select-wrap"><select id="l67-lang" class="select">${REQ_LANGS.map(l => `<option value="${esc(l)}">${esc(t(l))} ↔ ${esc(t("Deutsch"))}</option>`).join("")}</select></div>`)}
         ${fieldHTML("l67-desc", "Kommentar (optional)", `<textarea id="l67-desc" class="textarea" rows="2" maxlength="400" placeholder="${esc(t("z. B. Termin beim Jobcenter, Unterlagen bringe ich mit"))}"></textarea>`)}
         <div id="l67-health-f" hidden>${checkHTML("l67-health", HEALTH_TXT)}</div>
@@ -22492,13 +22558,15 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         <div class="l67-sum" id="l67-sum" role="status" aria-live="polite"></div>
         <div id="l67-disc-f" class="field" hidden><label class="label" for="l67-disc">${esc(t("Ihre Vergünstigung (eine pro Anfrage)"))}</label><div class="select-wrap"><select id="l67-disc" class="select"></select></div></div>
         <div id="l67-credit">${l62CreditHTML()}</div>
-        <details><summary>🔔 ${esc(t("Erinnerungen an den Termin"))}</summary><div class="pt-3">${l63PickHTML("w-rem", l66RemDefault())}</div></details>
+        <div class="l69-rem"><span class="label">🔔 ${esc(t("Erinnerungen an den Termin"))}</span>${l63PickHTML("w-rem", l66RemDefault())}</div>
         <details id="l67-contact"><summary>${esc(t("Kontakt für Rückfragen"))}</summary>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3">
             ${fieldHTML("l67-name", "Ihr Name", `<input id="l67-name" class="input" type="text" autocomplete="name" maxlength="120">`)}
             ${fieldHTML("l67-phone", "Kontakttelefon", `<input id="l67-phone" class="input" type="tel" inputmode="tel" autocomplete="tel" maxlength="24" placeholder="+49 151 23456789">`)}
           </div></details>
+        ${l69BillHTML()}
         <p class="hint">${esc(t("Die Anfrage ist kostenlos und unverbindlich. RAZOM bestätigt Termin und Preis; abgerechnet wird nach der Leistung laut Preisliste (Endpreise)."))}</p>
+        ${l69AgbHTML()}
         <div class="action-bar"><span class="status" id="l67-st" role="status" aria-live="polite"></span><button type="submit" class="btn-primary l67-big">📨 ${esc(t("Anfrage senden"))}</button></div>
       </div></section>
     </form>`;
@@ -22522,10 +22590,11 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const remote = () => S.svc === "telefon" || S.svc === "termin" || ((S.svc === "formular" || S.svc === "beratung") && S.how === "phone");
     const needAddr = () => S.svc === "vorort";
     function subPaint() {
-      const g = svcDef().grp, list = l67Grp(g), sel = el("l67-sub");
-      el("l67-sub-f").hidden = list.length < 2;
+      const g = svcDef().grp, list = S.svc === "vorort" ? l67Grp(g).filter(p => p.key === "begleitung").concat(l67GrpC(g)).slice(0, 1) : l67GrpC(g), sel = el("l67-sub");
+      el("l67-sub-f").hidden = list.length < 2 || S.svc === "vorort";                 // Teil 69: kein Unterauswahl bei „Persönlich“
       if (!list.some(p => p.key === S.sub)) S.sub = (list[0] || {}).key || "";
       sel.innerHTML = list.map(p => `<option value="${esc(p.key)}"${p.key === S.sub ? " selected" : ""}>${esc(l67Name(p))} – ${esc(l67PriceTxt(p))}</option>`).join("");
+      el("l69-subs").innerHTML = list.map(p => `<button type="button" role="radio" class="svc-opt" data-l69-sub="${esc(p.key)}" aria-checked="${p.key === S.sub}"><b>${esc(l67Name(p))}</b><span>${esc(l67PriceTxt(p))}</span></button>`).join("");
       const durs = L67_FMT_DUR[S.svc] || [];
       if (hasDur() && !durs.some(d => d[0] === S.dur)) S.dur = S.svc === "telefon" ? 20 : 60;
       const ex = el("l67-extras");
@@ -22535,7 +22604,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     function kmAuto() {
       const plz = plzClean(el("l67-plz").value);
       const base = (() => { try { const tr = L62.defTid ? trRow(L62.defTid) : null; return (tr && zoneOf(tr).plz) || L67_BASE_PLZ; } catch (e) { return L67_BASE_PLZ; } })();
-      const d = /^\d{5}$/.test(plz) ? geoKm(base, plz) : null;
+      const d = S.kmGeo != null ? S.kmGeo : /^\d{5}$/.test(plz) ? geoKm(base, plz) : null;   // Teil 69: genauer per Adresssuche
       S.kmAuto = d === null || d === undefined ? null : d;
       const k = el("l67-km");
       if (S.kmAuto !== null && (!k.value || k.dataset.auto === "1")) { k.value = String(S.kmAuto); k.dataset.auto = "1"; }
@@ -22549,6 +22618,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       form.querySelectorAll("[data-l67-svc]").forEach(b => b.setAttribute("aria-checked", String(b.dataset.l67Svc === S.svc)));
       form.querySelectorAll("[data-l67-dur]").forEach(b => b.setAttribute("aria-checked", String(Number(b.dataset.l67Dur) === S.dur)));
       form.querySelectorAll("[data-l67-how]").forEach(b => b.setAttribute("aria-checked", String(b.dataset.l67How === S.how)));
+      form.querySelectorAll("[data-l69-sub]").forEach(b => b.setAttribute("aria-checked", String(b.dataset.l69Sub === S.sub)));
       const p0 = l67P(S.sub);
       el("l67-dur-f").hidden = !hasDur();
       el("l67-pages-f").hidden = !(p0 && p0.unit === "page" && (S.svc === "formular" || S.svc === "beratung"));
@@ -22561,7 +22631,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       lab("l67-place", S.svc === "termin" ? "Wo sollen wir den Termin vereinbaren? (Praxis, Behörde)" : S.svc === "vorort" ? "Wohin? (Behörde, Praxis, Ort)" : "Worum geht es? (Behörde, Brief, Thema)");
       const txt = el("l67-place").value + " " + el("l67-desc").value;
       el("l67-health-f").hidden = !HEALTH_RE.test(txt);
-      L67_SVC.forEach(s => { const x = form.querySelector(`[data-l67-from="${s.k}"]`); const ps = l67Grp(s.grp); if (x && ps.length) { const c = ps.slice().sort((a, b) => a.price - b.price)[0]; x.textContent = (ps.length > 1 || c.from_price ? t("ab") + " " : "") + l67PriceTxt(c, true); } });
+      L67_SVC.forEach(s => { const x = form.querySelector(`[data-l67-from="${s.k}"]`); const ps = s.k === "vorort" ? l67Grp(s.grp).filter(p => p.key === "begleitung") : l67GrpC(s.grp); if (x && ps.length) { const c = ps.slice().sort((a, b) => a.price - b.price)[0]; x.textContent = (ps.length > 1 || c.from_price ? t("ab") + " " : "") + l67PriceTxt(c, true); } });
       const q = l67Calc(state()), opts = l67Discounts(q, state());
       if (!opts.some(o => o.kind + ":" + o.id === S.disc)) S.disc = opts.length ? opts[0].kind + ":" + opts[0].id : "";
       const ds = el("l67-disc");
@@ -22571,16 +22641,18 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       const fin = round2(q.total - (d ? d.eur : 0));
       S.q = q; S.d = d; S.fin = fin;
       const ab = q.from ? t("ab") + " " : "";
-      const minNote = q.total >= L67.cfg.min ? t("Mindestbetrag nach Vergünstigung: {0}.", l67Eur(L67.cfg.min)) : "";
+      const minNote = d && d.full ? t("Geburtstags- und Geschenkgutscheine dürfen den Termin vollständig abdecken (bis 0,00 €).") : q.total >= L67.cfg.min ? t("Mindestbetrag nach Vergünstigung: {0}.", l67Eur(L67.cfg.min)) : "";
       const why = !d && q.total > 0 && q.total < L67.cfg.from ? t("Vergünstigungen gelten ab einem Auftragswert von {0}.", l67Eur(L67.cfg.from)) : "";
       el("l67-sum").innerHTML = `<table class="l46-qt"><tbody>${q.lines.map(l => `<tr><th scope="row">${esc(l.k)}<span class="hint">${esc(l.f)}</span></th><td>${esc(l67Eur(l.a))}</td></tr>`).join("")}
         <tr><th scope="row"><b>${esc(t("Kosten laut Preisliste"))}</b></th><td>${esc(ab + l67Eur(q.total))}</td></tr>
         <tr class="l67-disc"><th scope="row">${esc(t("Ihre Vergünstigung"))}<span class="hint">${esc(d ? d.label : (why || t("keine")))}</span></th><td>${d ? "−" + esc(l67Eur(d.eur)) : "–"}</td></tr></tbody>
         <tfoot><tr><th scope="row">${esc(t("Gesamt zu zahlen"))}</th><td>${esc(ab + l67Eur(fin))}</td></tr></tfoot></table>
         <p class="hint">${esc([minNote, why && d ? why : "", ...q.notes].filter(Boolean).join(" "))}</p>`;
+      try { l69FormPaint(form, S); } catch (e) { /* Teil 69 */ }
     }
     form.addEventListener("click", e => {
-      const b = e.target.closest("[data-l67-svc],[data-l67-dur],[data-l67-how]"); if (!b) return;
+      const b = e.target.closest("[data-l67-svc],[data-l67-dur],[data-l67-how],[data-l69-sub]"); if (!b) return;
+      if (b.dataset.l69Sub) S.sub = b.dataset.l69Sub;
       if (b.dataset.l67Svc) { S.svc = b.dataset.l67Svc; S.sub = ""; subPaint(); }
       if (b.dataset.l67Dur) S.dur = Number(b.dataset.l67Dur);
       if (b.dataset.l67How) S.how = b.dataset.l67How;
@@ -22595,6 +22667,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       if (e.target.removeAttribute) e.target.removeAttribute("aria-invalid");
       if (e.target.id === "l67-km") e.target.dataset.auto = "";
       if (e.target.id === "l67-plz") kmAuto();
+      if (e.target.id === "l67-datum" || e.target.id === "l67-zeit") l69CalCheck(form);
       say(""); paint();
     });
     const fail = (id, key) => { const n = el(id); if (n) { n.setAttribute("aria-invalid", "true"); n.focus(); } say(t(key), "err"); return false; };
@@ -22617,6 +22690,8 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       const kunde = el("l67-name").value.trim(), phone = normPhone(el("l67-phone").value);
       if (!kunde) { el("l67-contact").open = true; return fail("l67-name", "Bitte Ihren Namen eintragen."); }
       if (!phone && !(me.is_tg_guest && !el("l67-phone").value.trim())) { el("l67-contact").open = true; return fail("l67-phone", "Bitte eine gültige Telefonnummer mit Ländervorwahl eingeben (z. B. +49 151 23456789)."); }
+      const bill = l69BillCheck(S, fail); if (bill === false) return;                  // Teil 69: § 14 UStG ab 250 €
+      if (!el("l69-agb").checked) { el("l69-agb").setAttribute("aria-invalid", "true"); el("l69-agb").focus(); return say(t("Bitte die AGB (inkl. Regeln zur Verlegung/Absage des Termins) akzeptieren."), "err"); }
       const q = S.q, disc = S.d, p = l67P(S.sub) || l67Grp(svcDef().grp)[0] || null;
       const svcType = remote() ? "oral_phone" : "oral_onsite";
       const ort = S.svc === "vorort" ? l41Ort(a) : remote() ? REMOTE_PLACE.oral_phone : "Nach Absprache (persönlich)";
@@ -22624,7 +22699,8 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       const svcLbl = p ? p.name_de : svcDef().t;
       const descr = [svcLbl, hasDur() ? "Dauer " + durText(S.dur, false) : "", place, desc0].filter(Boolean).join(" · ").slice(0, 500);
       const bd = { src: "l67", svc: S.svc, sub: S.sub, how: (S.svc === "formular" || S.svc === "beratung") ? S.how : "", place, rate: l67RateRu(p), dur: hasDur() ? S.dur : 0, km: S.svc === "vorort" && el("l67-km").value !== "" ? Number(el("l67-km").value) : null,
-        items: q.lines.map(l => ({ key: l.key, name: l.k, info: l.f, eur: l.a })), list: q.total, from: q.from, discount: disc ? { kind: disc.kind, id: disc.id, label: disc.label, eur: disc.eur } : null, total: S.fin, min: L67.cfg.min, at: new Date().toISOString() };
+        items: q.lines.map(l => ({ key: l.key, name: l.k, info: l.f, eur: l.a })), list: q.total, from: q.from, discount: disc ? { kind: disc.kind, id: disc.id, label: disc.label, eur: disc.eur } : null, total: S.fin, min: L67.cfg.min, at: new Date().toISOString(),
+        agb_at: new Date().toISOString(), ...(bill ? { billing: bill } : {}), ...(S.calBusy ? { cal_busy: true } : {}) };
       const created = {
         id: uuid(), created: new Date().toISOString(), clientId: myClientId(), clientEmail: me.email || "", status: "offen", translatorId: "", dolmetscher: "", dolmetscherInfo: "", dolmetscherSworn: false,
         acceptedAt: "", cancelledAt: "", completedAt: "", paidAt: "", price: "", rating: "", preferredTranslatorId: L62.defTid && L62.defTid !== myClientId() ? L62.defTid : "",
@@ -22643,22 +22719,24 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         L66.cardLoaded = false;
         const o = (Store.orders || []).find(x => x.id === created.id); if (o) { o.couponTitle = r.data.title; o.couponEur = Number(r.data.eur) || 0; o.couponPercent = Number(r.data.percent) || 0; }
       });
+      try { lsSet("razom.l69.agb", "1"); } catch (er) { /* optional */ }
       flashFn = () => t("Anfrage gesendet – wir bestätigen den Termin in Kürze.");
       go("#anfragen");
     });
     subPaint(); kmAuto(); paint();
+    try { l69FormInit(form, S, { paint, kmAuto }); } catch (e) { /* Teil 69 */ }
     Promise.all([l67LoadPrices(), l67LoadTariffs(), l66LoadCard ? l66LoadCard() : null]).then(() => { if (document.contains(form)) { const ex = el("l67-extras"); if (ex && [...ex.querySelectorAll("input")].every(i => !Number(i.value))) ex.dataset.done = ""; subPaint(); paint(); } }, () => {});
     refreshCurrent = () => { if (document.contains(form)) paint(); };
   }
 
   /* ---------- „Meine Karte“: Tarif mit Euro-Stufen, Idee, Einstellungen, CRM-Knopf für den Admin ---------- */
-  const l67IsAdminTg = () => !!(L66.adminTg || (L48.tgUser && /^razom_hilfe$/i.test(String(L48.tgUser.username || ""))));
+  const l67IsAdminTg = () => !!L66.adminTg;   // Teil 69: nur serverseitig bestätigt (festgelegte Telegram-ID)
   function l67KabExtrasHTML() {
     return `<section class="card" id="l67-kab"><div class="card-body flex flex-col gap-3">
       <div class="l67-kab-acts">
         <button type="button" class="mark-btn" id="l67-idea">💡 ${esc(t("Idee vorschlagen"))}</button>
         <a class="mark-btn" href="#einstellungen">⚙️ ${esc(t("Einstellungen und Datenschutz"))}</a>
-        ${l67IsAdminTg() && L48.tg && l66Remote() ? `<button type="button" class="btn-primary" id="l67-crm">🛠 ${esc(t("CRM / Admin"))}</button>` : ""}
+        ${l67IsAdminTg() && L48.tg && l66Remote() ? `<button type="button" class="btn-primary" id="l67-crm">🛠 ${esc(t("Admin / AppSheet"))}</button>` : ""}
       </div>
     </div></section>`;
   }
@@ -22707,7 +22785,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     return keys.length ? keys : ["*"];
   }
   function l67AiText(raw) {
-    const keys = l67AiMatch(raw), all = (L67.prices || L67_DEF).filter(p => p.active !== false).sort((a, b) => (a.sort || 0) - (b.sort || 0));
+    const keys = l67AiMatch(raw), all = (L67.prices || L67_DEF).filter(p => p.active !== false && (p.client_visible !== false || (Store.me && Store.me.role === "admin"))).sort((a, b) => (a.sort || 0) - (b.sort || 0));
     const pick = keys[0] === "*" || !keys.length ? all : keys.map(k => all.find(p => p.key === k)).filter(Boolean);
     const L = [t(pick.length === all.length ? "Unsere Preisliste (Endpreise):" : "Laut unserer Preisliste:")];
     pick.forEach(p => L.push(`• ${l67Name(p)}: ${l67PriceTxt(p)}${l67Loc(p, "note") ? " (" + l67Loc(p, "note") + ")" : ""}`));
@@ -22739,7 +22817,8 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         <div class="flex flex-col gap-2">${fieldHTML("l67p-min-" + p.key, "Mindestbetrag (€)", inp("l67p-min-" + p.key, String(p.min_eur || 0).replace(".", ","), ' inputmode="decimal"'))}${fieldHTML("l67p-fq-" + p.key, "Frei (z. B. km)", inp("l67p-fq-" + p.key, String(p.free_qty || 0).replace(".", ","), ' inputmode="decimal"'))}</div>
         <div class="flex flex-col gap-2">${fieldHTML("l67p-g-" + p.key, "Gruppe", `<div class="select-wrap"><select id="l67p-g-${esc(p.key)}" class="select">${grps.map(g => `<option value="${g}"${g === p.grp ? " selected" : ""}>${esc(t(L67_GRP[g]))}</option>`).join("")}</select></div>`)}
           <label class="check" for="l67p-ab-${esc(p.key)}"><input id="l67p-ab-${esc(p.key)}" type="checkbox"${p.from_price ? " checked" : ""}><span>${esc(t("„ab“-Preis"))}</span></label>
-          <label class="check" for="l67p-on-${esc(p.key)}"><input id="l67p-on-${esc(p.key)}" type="checkbox"${p.active !== false ? " checked" : ""}><span>${esc(t("Aktiv"))}</span></label></div>
+          <label class="check" for="l67p-on-${esc(p.key)}"><input id="l67p-on-${esc(p.key)}" type="checkbox"${p.active !== false ? " checked" : ""}><span>${esc(t("Aktiv"))}</span></label>
+          <label class="check" for="l67p-cv-${esc(p.key)}"><input id="l67p-cv-${esc(p.key)}" type="checkbox"${p.client_visible !== false ? " checked" : ""}><span>${esc(t("Im Kundenformular"))}</span></label></div>
       </div>`;
     return `<section class="card"><div class="card-body flex flex-col gap-3">
         <h2 class="city-h">💶 ${esc(t("Vergünstigungen und Mindestbetrag"))}</h2>
@@ -22792,8 +22871,8 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         const pr = num("l67p-pr-" + p.key), mn = num("l67p-min-" + p.key), fq = num("l67p-fq-" + p.key);
         if (![pr, mn, fq].every(x => Number.isFinite(x) && x >= 0 && x <= 10000)) { g("l67p-pr-").focus(); return say(t("Bitte gültige Beträge eingeben."), "err"); }
         const row = { key: p.key, grp: g("l67p-g-").value, name_de: g("l67p-nde-").value.trim() || p.name_de, name_ru: g("l67p-nru-").value.trim(), name_uk: g("l67p-nuk-").value.trim(), unit: g("l67p-un-").value,
-          price: round2(pr), min_eur: round2(mn), free_qty: round2(fq), from_price: g("l67p-ab-").checked, active: g("l67p-on-").checked };
-        if (["grp", "name_de", "name_ru", "name_uk", "unit", "price", "min_eur", "free_qty", "from_price"].some(k => String(row[k]) !== String(p[k])) || row.active !== (p.active !== false)) ups.push({ ...row, sort: p.sort || 0, updated_at: new Date().toISOString() });
+          price: round2(pr), min_eur: round2(mn), free_qty: round2(fq), from_price: g("l67p-ab-").checked, active: g("l67p-on-").checked, client_visible: g("l67p-cv-") ? g("l67p-cv-").checked : p.client_visible !== false };
+        if (["grp", "name_de", "name_ru", "name_uk", "unit", "price", "min_eur", "free_qty", "from_price"].some(k => String(row[k]) !== String(p[k])) || row.active !== (p.active !== false) || row.client_visible !== (p.client_visible !== false)) ups.push({ ...row, sort: p.sort || 0, updated_at: new Date().toISOString() });
       }
       if (!ups.length) return say(t("Keine Änderungen."), "ok");
       say(t("Wird gespeichert …"));
@@ -23042,6 +23121,658 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = add[k]; });
     if (translations["Neue Anfrage erstellen"]) Object.assign(translations["Neue Anfrage erstellen"], { uk: "Створити нову заявку", ru: "Создать новую заявку" });
   })();
+
+  /* =====================================================================================================
+     Teil 69: Admin-Zugang (@razom_hilfe), AppSheet-Warteschlange, Erstregistrierung (Name in Latein, DSGVO),
+     AGB-Haken und § 14 UStG ab 250 €, Geburtsdatum einmalig, zusätzliche Kontakte, Adresssuche (Photon / OSM),
+     Foto des Briefs (Texterkennung auf dem Gerät), privater Kalender (nur belegt ja/nein), KI-Wissensbasis,
+     Geschenk-Gutschein mit Konfetti, russische Texte beim Sprachwechsel.
+     ===================================================================================================== */
+  const L69 = { faq: null, faqLoading: null, sheet: null, sheetArch: false, sheetBusy: false, gateOpen: false, confettiShown: {}, admTried: false, ocr: null, calSeq: 0 };
+  const L69_BASE = { lat: 48.8975, lon: 9.1919 };   // Ludwigsburg (Fahrtkosten ab hier)
+  const L69_BILL_FROM = 250;                         // § 14 UStG: Anschrift auf Rechnungen ab 250 € (Kleinbetragsrechnung § 33 UStDV darunter)
+  const l69Latin = s => { const v = String(s || "").trim().replace(/\s+/g, " "); return v.length >= 4 && v.includes(" ") && /^[A-Za-zÀ-ÖØ-öø-ÿĀ-žẞ' .-]+$/.test(v); };
+  const l69Km = (a, b) => { const R = 6371, r = x => x * Math.PI / 180, dLa = r(b.lat - a.lat), dLo = r(b.lon - a.lon); const h = Math.sin(dLa / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
+  Object.assign(L66_REASON, {
+    latin: "Bitte Vor- und Nachnamen in lateinischer Schrift eingeben – wie im Ausweis (z. B. Olena Petrenko).", consent: "Bitte der Datenschutzerklärung zustimmen.", done: "Die Registrierung ist bereits abgeschlossen.",
+    birth_locked: "Das Geburtsdatum ist bereits gespeichert. Änderungen bitte über „Änderung beantragen“."
+  });
+
+  /* ---------- 1. Admin: Knopf nur für die festgelegte Telegram-ID, Start aus dem Bot (startapp=appsheet / admin) ---------- */
+  function l69AdminStart() {
+    if (L69.admTried || !L48.tg || !l66Remote() || !L66.adminTg) return;
+    const sp = String(L48.startParam || "");
+    if (sp !== "appsheet" && sp !== "admin") return;
+    L69.admTried = true;
+    L66.tab = sp === "appsheet" ? "appsheet" : L66.tab;
+    if (Store.me && Store.me.role === "admin") { go("#crm"); return; }
+    try { l66AdminSwitch(); } catch (e) { /* optional */ }
+  }
+  (function l69Path() {                                  // eigener Bildschirm /admin/appsheet (gleiche Seite, Reiter „AppSheet“)
+    try { if (/\/admin\/appsheet\/?$/i.test(location.pathname)) { L66.tab = "appsheet"; history.replaceState(null, "", location.pathname.replace(/admin\/appsheet\/?$/i, "") + location.search + "#crm"); } } catch (e) { /* optional */ }
+  })();
+  if (!L66_TABS.some(x => x[0] === "appsheet")) L66_TABS.unshift(["appsheet", "📋 AppSheet"]);
+  if (!L66_TABS.some(x => x[0] === "faq")) L66_TABS.push(["faq", "🧠 KI-Wissen"]);
+
+  /* ---------- 2. AppSheet-Warteschlange ---------- */
+  const l69Num = n => (Number(n) || 0).toFixed(2).replace(".", ",");
+  const l69Day = d => d ? deDate(String(d).slice(0, 10)) : "";
+  const L69_REM = { "1w": "1 Woche", "24h": "24 Std.", "2h": "2 Std.", "1h": "1 Std." };
+  const L69_SVC = { vorort: "Persönliche Begleitung", telefon: "Telefonat", termin: "Terminvereinbarung", formular: "Formular / Brief", beratung: "Beratung" };
+  function l69ClientRow(c) {
+    return [c.full_name || "", c.phone || "", c.email || "", c.street || "", c.plz_city || "", l69Day(c.birth_date), c.tariff || "",
+      (c.gdpr ? t("Ja") : t("Nein")) + (c.gdpr && c.gdpr_at ? " " + l69Day(c.gdpr_at) : ""), c.referred_by || ""];
+  }
+  const L69_CLIENT_COLS = ["Vor- und Nachname", "Telefon", "E-Mail", "Straße und Hausnummer", "PLZ und Ort", "Geburtsdatum", "Tarif", "DSGVO-Einwilligung", "Empfohlen von"];
+  function l69OrderRow(o) {
+    const bd = o.breakdown && typeof o.breakdown === "object" ? o.breakdown : {};
+    const items = Array.isArray(bd.items) ? bd.items : [];
+    const s0 = t(L69_SVC[bd.svc] || ""), s1 = String((items[0] && items[0].name) || "");
+    const svc = bd.src === "l67" ? (s1 && s1.toLowerCase().indexOf(s0.toLowerCase()) === 0 ? s1 : [s0, s1].filter(Boolean).join(" – ")) : String(o.description || "").slice(0, 120);
+    const disc = bd.discount ? `${bd.discount.label} −${l69Num(bd.discount.eur)}` : o.coupon_title ? `${o.coupon_title} −${l69Num(o.coupon_eur)}` : "";
+    const list = bd.list != null ? bd.list : o.estimate_max, total = bd.total != null ? bd.total : (o.estimate_min != null ? o.estimate_min : o.estimate_max);
+    return [`${l69Day(o.order_date)}${o.event_time ? " " + String(o.event_time).slice(0, 5) : ""}`, svc, o.event_address || "", bd.km != null ? String(bd.km) : "",
+      list != null ? l69Num(list) : "", disc, total != null ? l69Num(total) : "", (Array.isArray(o.reminders) ? o.reminders : []).map(x => t(L69_REM[x] || x)).join(", ")];
+  }
+  const L69_ORDER_COLS = ["Datum und Uhrzeit", "Leistung", "Adresse des Termins", "Entfernung (km)", "Preis laut Preisliste", "Rabatt / Gutschein", "Gesamt zu zahlen", "Erinnerungen"];
+  const l69Tsv = row => row.map(v => String(v == null ? "" : v).replace(/[\t\r\n]+/g, " ").trim()).join("\t");
+  async function l69Copy(txt, btn) {
+    let ok = false;
+    try { ok = await copyText(txt); } catch (e) { ok = false; }
+    if (!ok) { try { const ta = document.createElement("textarea"); ta.value = txt; ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select(); ok = document.execCommand("copy"); ta.remove(); } catch (e) { ok = false; } }
+    toast(ok ? t("Kopiert.") : t("Kopieren nicht möglich – bitte markieren und manuell kopieren."), ok ? "ok" : "err");
+    if (ok && btn) { btn.dataset.done = "1"; setTimeout(() => { delete btn.dataset.done; }, 1500); }
+    return ok;
+  }
+  const l69CopyBtn = (v, lbl) => v ? `<button type="button" class="l69-cp" data-l69-cp="${esc(v)}" aria-label="${esc(t("{0} kopieren", t(lbl)))}" title="${esc(t("Kopieren"))}">📋</button>` : "";
+  function l69FieldRows(cols, row, copyIdx) {
+    return `<dl class="l69-dl">${cols.map((c, i) => `<div><dt>${esc(t(c))}</dt><dd><span>${esc(row[i] || "–")}</span>${copyIdx.includes(i) ? l69CopyBtn(row[i], c) : ""}</dd></div>`).join("")}</dl>`;
+  }
+  function l69SheetCardHTML(kind, x) {
+    const isC = kind === "client", row = isC ? l69ClientRow(x) : l69OrderRow(x), cols = isC ? L69_CLIENT_COLS : L69_ORDER_COLS;
+    const head = isC ? `👤 ${esc(x.full_name || "–")}${x.is_new ? ` <span class="tag ok">${esc(t("neu"))}</span>` : ` <span class="tag">${esc(t("geändert"))}</span>`}`
+      : `🧾 ${esc(l69Day(x.order_date))} · ${esc((x.client && x.client.full_name) || x.client_name || "–")}${x.client && x.client.phone ? ` · ${esc(x.client.phone)}` : ""}`;
+    return `<li class="l69-sc card" data-l69-kind="${kind}" data-l69-id="${esc(x.id)}"><div class="card-body flex flex-col gap-2">
+      <h3 class="l69-sch">${head}</h3>
+      ${l69FieldRows(cols, row, isC ? [0, 1, 3, 4] : [2, 6])}
+      ${isC && x.extra_contacts ? `<p class="hint">☎️ ${esc(x.extra_contacts)}</p>` : ""}
+      <div class="l69-scb"><button type="button" class="btn-primary" data-l69-tsv="${esc(l69Tsv(row))}">📋 ${esc(t("Zeile für die Tabelle kopieren (TSV)"))}</button>
+        ${L69.sheetArch ? `<button type="button" class="mark-btn" data-l69-mark="0">↩️ ${esc(t("Zurück in „Neu“"))}</button>` : `<button type="button" class="mark-btn l69-done" data-l69-mark="1">✅ ${esc(t("Erledigt: in AppSheet eingetragen"))}</button>`}</div>
+    </div></li>`;
+  }
+  function l69SheetHTML() {
+    const d = L69.sheet || { clients: [], orders: [] }, arch = L69.sheetArch;
+    return `<div class="flex flex-col gap-3" id="l69-sheet">
+      <div class="l66-chips" role="tablist">
+        <button type="button" class="l66-chip" role="tab" data-l69-arch="0" aria-pressed="${!arch}">🆕 ${esc(t("Neu / wartet auf Übertragung"))}</button>
+        <button type="button" class="l66-chip" role="tab" data-l69-arch="1" aria-pressed="${arch}">🗂 ${esc(t("In AppSheet übertragen"))}</button>
+      </div>
+      <p class="hint">${esc(t("Reihenfolge der Felder wie in Ihrer AppSheet-Tabelle. „Zeile kopieren (TSV)“ und in Google Sheets / AppSheet mit Strg+V einfügen – jeder Wert landet in seiner Spalte."))}</p>
+      <section class="flex flex-col gap-2"><div class="l69-sech"><h2 class="city-h">🧾 ${esc(t("Anfragen"))} <span class="tag">${d.orders.length}</span></h2>${!arch && d.orders.length ? `<button type="button" class="mark-btn" data-l69-csv="orders">📥 ${esc(t("CSV herunterladen (alle neuen)"))}</button>` : ""}</div>
+        ${d.orders.length ? `<ul class="l69-list">${d.orders.map(o => l69SheetCardHTML("order", o)).join("")}</ul>` : `<p class="hint">${esc(t(arch ? "Noch nichts übertragen." : "Keine neuen Anfragen."))}</p>`}</section>
+      <section class="flex flex-col gap-2"><div class="l69-sech"><h2 class="city-h">👤 ${esc(t("Kunden (neu oder geändert)"))} <span class="tag">${d.clients.length}</span></h2>${!arch && d.clients.length ? `<button type="button" class="mark-btn" data-l69-csv="clients">📥 ${esc(t("CSV herunterladen (alle neuen)"))}</button>` : ""}</div>
+        ${d.clients.length ? `<ul class="l69-list">${d.clients.map(c => l69SheetCardHTML("client", c)).join("")}</ul>` : `<p class="hint">${esc(t(arch ? "Noch nichts übertragen." : "Keine neuen oder geänderten Kunden."))}</p>`}</section>
+    </div>`;
+  }
+  async function l69SheetLoad() {
+    const r = await l66Rpc("crm_appsheet_queue", { p_archive: L69.sheetArch });
+    L69.sheet = { clients: (r && r.clients) || [], orders: (r && r.orders) || [] };
+    const x = document.querySelector('[data-l66-cnt="appsheet"]'); if (x && !L69.sheetArch) x.textContent = L69.sheet.clients.length + L69.sheet.orders.length ? " " + (L69.sheet.clients.length + L69.sheet.orders.length) : "";
+  }
+  async function l69SheetInit() {
+    const pane = document.getElementById("l66-pane"); if (!pane) return;
+    if (!l66Remote()) { pane.innerHTML = `<p class="hint">${esc(t("Die Kundenkartei braucht die Cloud (Supabase Frankfurt)."))}</p>`; return; }
+    try { await l69SheetLoad(); } catch (e) { pane.innerHTML = `<p class="warn-box">${esc(t("Warteschlange nicht geladen: {0}", (e && e.message) || ""))}</p>`; return; }
+    if (L66.tab !== "appsheet") return;
+    pane.innerHTML = l69SheetHTML(); applyLang(pane);
+    if (pane.dataset.l69 === "1") return;
+    pane.dataset.l69 = "1";
+    pane.addEventListener("click", async e => {
+      if (L66.tab !== "appsheet") return;
+      const cp = e.target.closest("[data-l69-cp]"), tsv = e.target.closest("[data-l69-tsv]"), mk = e.target.closest("[data-l69-mark]"), ar = e.target.closest("[data-l69-arch]"), csv = e.target.closest("[data-l69-csv]");
+      if (cp) return l69Copy(cp.dataset.l69Cp, cp);
+      if (tsv) return l69Copy(tsv.dataset.l69Tsv, tsv);
+      if (ar) { L69.sheetArch = ar.dataset.l69Arch === "1"; return l69SheetInit(); }
+      if (csv) {
+        const d = L69.sheet || { clients: [], orders: [] }, isC = csv.dataset.l69Csv === "clients";
+        const rows = [(isC ? L69_CLIENT_COLS : L69_ORDER_COLS).map(c => t(c)), ...(isC ? d.clients.map(l69ClientRow) : d.orders.map(l69OrderRow))];
+        try { await deliverFile(new Blob([l68Csv(rows)], { type: "text/csv;charset=utf-8" }), `razom-appsheet-${isC ? "kunden" : "anfragen"}-${berlinToday()}.csv`); } catch (x) { toast((x && x.message) || String(x), "err"); }
+        return;
+      }
+      if (mk) {
+        const li = mk.closest("[data-l69-id]"); if (!li) return;
+        mk.disabled = true;
+        try {
+          const r = await l66Rpc("crm_appsheet_mark", { p_kind: li.dataset.l69Kind, p_ids: [li.dataset.l69Id], p_done: mk.dataset.l69Mark === "1" });
+          if (!r || !r.ok) throw new Error(l66Reason(r));
+          li.classList.add("l69-gone"); setTimeout(() => l69SheetInit(), 220);
+          toast(t(mk.dataset.l69Mark === "1" ? "Ins Archiv „In AppSheet übertragen“ verschoben." : "Wieder unter „Neu“."), "ok");
+        } catch (x) { mk.disabled = false; toast((x && x.message) || String(x), "err"); }
+      }
+    });
+  }
+
+  /* ---------- 3. Erstregistrierung: Name in lateinischer Schrift + DSGVO (nur wenn noch nicht erfolgt) ---------- */
+  function l69GateNeeded(c) { return !!(c && !c.onboarded_at && (!c.gdpr_consent || !l69Latin(c.full_name))); }
+  function l69Gate() {
+    if (L69.gateOpen || !l67Mode() || !l66Remote() || !L66.cardLoaded) return;
+    const c = L66.card; if (!l69GateNeeded(c)) return;
+    L69.gateOpen = true;
+    const wrap = document.createElement("div");
+    wrap.className = "l69-gate"; wrap.id = "l69-gate";
+    wrap.innerHTML = `<form class="card l69-gatef" id="l69-gatef" role="dialog" aria-modal="true" aria-labelledby="l69-gh" novalidate><div class="card-body flex flex-col gap-3">
+      <h2 class="city-h" id="l69-gh">👋 ${esc(t("Willkommen bei RAZOM Hilfe"))}</h2>
+      <p class="hint">${esc(t("Ein Schritt noch – dann können Sie Anfragen senden. Ihre Telefonnummer ist bereits über Telegram bestätigt."))}${c.phone ? ` <b>${esc(c.phone)}</b>` : ""}</p>
+      ${fieldHTML("l69-gname", "Vor- und Nachname auf Deutsch (lateinische Schrift, wie im Ausweis)", `<input id="l69-gname" class="input" autocomplete="name" autocapitalize="words" maxlength="120" placeholder="Olena Petrenko" value="${esc(l69Latin(c.full_name) ? c.full_name : "")}"><span class="hint">${esc(t("Für korrekte Quittungen und Rechnungen."))}</span>`)}
+      <label class="check" for="l69-gdpr"><input id="l69-gdpr" type="checkbox"><span>${esc(t("Ich bin mit der Verarbeitung meiner personenbezogenen Daten gemäß der Datenschutzerklärung (DSGVO) einverstanden."))} <button type="button" class="linklike" data-legal="datenschutz">${esc(t("Datenschutzerklärung"))}</button></span></label>
+      <div class="action-bar"><span class="status" id="l69-gst" role="status" aria-live="polite"></span><button type="submit" class="btn-primary l67-big">✅ ${esc(t("Speichern und weiter"))}</button></div>
+    </div></form>`;
+    document.body.appendChild(wrap);
+    applyLang(wrap);
+    document.body.classList.add("l69-gated");
+    const f = wrap.querySelector("form"), st = wrap.querySelector("#l69-gst"), say = (m, k) => { st.textContent = m; st.dataset.state = k || ""; };
+    setTimeout(() => { const n = wrap.querySelector("#l69-gname"); if (n && !n.value) n.focus(); }, 60);
+    f.addEventListener("submit", async e => {
+      e.preventDefault();
+      const nm = wrap.querySelector("#l69-gname"), cb = wrap.querySelector("#l69-gdpr"), v = nm.value.trim().replace(/\s+/g, " ");
+      if (!l69Latin(v)) { nm.setAttribute("aria-invalid", "true"); nm.focus(); return say(t(L66_REASON.latin), "err"); }
+      if (!cb.checked) { cb.setAttribute("aria-invalid", "true"); cb.focus(); return say(t(L66_REASON.consent), "err"); }
+      say(t("Wird gespeichert …"));
+      try {
+        const r = await l66Rpc("my_client_onboard", { p_name: v, p_consent: true });
+        if (!r || (!r.ok && r.reason !== "done")) return say(l66Reason(r), "err");
+        Object.assign(c, { full_name: r.full_name || v, gdpr_consent: true, onboarded_at: new Date().toISOString() });
+        if (Store.me) Store.me.full_name = r.full_name || v;
+        wrap.remove(); document.body.classList.remove("l69-gated"); L69.gateOpen = false;
+        toast(t("Danke! Ihre Angaben sind gespeichert."), "ok");
+        try { render(); } catch (x) { /* optional */ }
+      } catch (x) { say(t("Speichern fehlgeschlagen: {0}", (x && x.message) || ""), "err"); }
+    });
+    f.addEventListener("input", e => { if (e.target.removeAttribute) e.target.removeAttribute("aria-invalid"); say(""); });
+  }
+
+  /* ---------- 4. Formular: AGB, § 14 UStG ab 250 €, Fahrt-Hinweis, Kalender, Foto, Adresssuche ---------- */
+  function l69AgbHTML() {
+    let pre = false;
+    try { pre = lsGet("razom.l69.agb") === "1" || Number(L66.card && L66.card.orders_count) > 0; } catch (e) { pre = false; }
+    return `<label class="check l69-agb" for="l69-agb"><input id="l69-agb" type="checkbox"${pre ? " checked" : ""}><span>${esc(t("Ich akzeptiere die AGB (inkl. der Regeln zur Verlegung/Absage des Termins)."))} <button type="button" class="linklike" data-legal="agb">${esc(t("AGB lesen"))}</button></span></label>`;
+  }
+  function l69BillHTML() {
+    return `<div id="l69-bill" class="flex flex-col gap-2" hidden>
+      <p class="warn-box">🧾 ${esc(t("Gemäß § 14 UStG ist für Rechnungen ab 250 € Ihre Anschrift erforderlich."))}</p>
+      <span class="label">${esc(t("Rechnungsanschrift"))}</span>${addrFieldsHTML("l69b")}</div>`;
+  }
+  function l69PhotoHTML() {
+    return `<div class="l69-photo"><label class="mark-btn l69-photo-btn" for="l69-photo">📷 ${esc(t("Foto des Briefs / der Einladung hochladen"))}</label>
+      <input id="l69-photo" type="file" accept="image/*" class="sr-only">
+      <span class="hint" id="l69-photo-st">${esc(t("Wir lesen Adresse, Datum und Uhrzeit aus – direkt auf Ihrem Gerät, das Foto wird nicht hochgeladen."))}</span></div>`;
+  }
+  function l69FormPaint(form, S) {
+    const el = id => document.getElementById(id);
+    const kp = l67P("fahrt_km"), fr = el("l69-kmfree");
+    if (fr) fr.textContent = kp ? t("Die ersten {0} km sind im Preis des Termins enthalten (kostenlos), über {0} km – {1}/km.", String(kp.free_qty || 0).replace(".", ","), fmtPrice(kp.price)) : "";
+    const b = el("l69-bill"); if (b) b.hidden = !(Number(S.fin) >= L69_BILL_FROM);
+  }
+  function l69BillCheck(S, fail) {
+    if (!(Number(S.fin) >= L69_BILL_FROM)) return null;
+    const el = id => document.getElementById(id), a = readAddr(el, "l69b");
+    el("l69-bill").hidden = false;
+    const e = addrError(a); if (e) return fail("l69b-" + e.field, e.key) && false;
+    const c = L66.card;                                                                   // Karte ohne Anschrift: übernehmen
+    if (c && l66Remote() && !(c.street && c.postal_code && c.city)) queue(async () => { try { await l66Rpc("my_client_save", { p: { ...a } }); Object.assign(c, a); } catch (x) { /* optional */ } });
+    return { ...a };
+  }
+  async function l69CalCheck(form) {
+    const el = id => document.getElementById(id), box = el("l69-cal"); if (!box || !form) return;
+    const d = el("l67-datum").value, z = el("l67-zeit").value, my = ++L69.calSeq;
+    const S = form.__l69S; if (S) S.calBusy = false;
+    box.hidden = true;
+    if (!l66Remote() || !/^\d{4}-\d{2}-\d{2}$/.test(d) || !/^\d{2}:\d{2}$/.test(z)) return;
+    let res = null;
+    try { const r = await Store.sb.functions.invoke("telegram-bot", { body: { method: "calBusy", payload: { date: d } } }); res = r && r.data && r.data.ok ? r.data.result : null; } catch (e) { res = null; }
+    if (my !== L69.calSeq || !res || !Array.isArray(res.busy)) return;
+    const S2 = form.__l69S, dur = S2 && (S2.svc === "vorort" || S2.svc === "telefon") ? Number(S2.dur) || 60 : 30;
+    const m = x => { const [h, mi] = String(x).split(":").map(Number); return h * 60 + mi; };
+    const a = m(z), b = a + dur;
+    const hit = res.busy.some(x => m(x.from) < b && m(x.to) > a);
+    if (S2) S2.calBusy = hit;
+    box.hidden = !hit;
+    box.textContent = hit ? "⚠️ " + t("Diese Zeit ist im Kalender vorläufig belegt – Sie können die Anfrage trotzdem senden.") : "";
+  }
+  function l69FormInit(form, S, api) {
+    const el = id => document.getElementById(id);
+    form.__l69S = S;
+    const c = L66.card || {}, me = Store.me || {};                                        // Rechnungsanschrift vorbelegen
+    const src = c.street || c.postal_code ? c : me;
+    try { fillAddr(el, "l69b", { street: src.street || "", house_number: src.house_number || "", postal_code: src.postal_code || "", city: src.city || "" }); } catch (e) { /* optional */ }
+    l69Photon("l69b");
+    l69Photon("l67", f => {
+      if (f.lat != null && f.lon != null) {
+        const base = (() => { try { const tr = L62.defTid ? trRow(L62.defTid) : null, g = tr ? geoOf(zoneOf(tr).plz) : null; return g && plzClean(zoneOf(tr).plz) !== L67_BASE_PLZ ? g : L69_BASE; } catch (e) { return L69_BASE; } })();
+        S.kmGeo = Math.round(l69Km(base, { lat: f.lat, lon: f.lon }) * ROAD_FACTOR);
+        const k = el("l67-km"); if (k) k.dataset.auto = "1";
+      }
+      api.kmAuto(); api.paint();
+    });
+    const plz = el("l67-plz"); if (plz) plz.addEventListener("input", () => { S.kmGeo = null; });
+    const st = el("l67-street"); if (st) st.addEventListener("input", () => { S.kmGeo = null; });
+    const ph = el("l69-photo");
+    if (ph) ph.addEventListener("change", () => { const fl = ph.files && ph.files[0]; ph.value = ""; if (fl) l69Ocr(fl, S, api); });
+    l69CalCheck(form);
+  }
+
+  /* Adresssuche Deutschland (Photon / OpenStreetMap, komoot) – nur der getippte Straßenname wird gesendet */
+  function l69PhotonItem(f) {
+    const p = (f && f.properties) || {}, g = f && f.geometry && f.geometry.coordinates;
+    if (p.countrycode && p.countrycode !== "DE") return null;
+    const street = p.street || (p.osm_key === "highway" ? p.name : "");
+    if (!street) return null;
+    const city = p.city || p.town || p.village || p.locality || p.district || p.county || "";
+    const hno = p.housenumber || "";
+    return { street, hno, plz: p.postcode || "", city, lat: g ? Number(g[1]) : null, lon: g ? Number(g[0]) : null,
+      label: `${street}${hno ? " " + hno : ""}, ${[p.postcode, city].filter(Boolean).join(" ")}`.replace(/,\s*$/, "") };
+  }
+  function l69Photon(pre, onPick) {
+    const inp = document.getElementById(pre + "-street"); if (!inp || inp.dataset.l69ac) return;
+    inp.dataset.l69ac = "1"; inp.setAttribute("autocomplete", "off"); inp.setAttribute("aria-autocomplete", "list");
+    const list = document.createElement("ul"); list.className = "l69-ac"; list.id = pre + "-ac"; list.hidden = true; list.setAttribute("role", "listbox");
+    inp.setAttribute("aria-controls", list.id); inp.insertAdjacentElement("afterend", list);
+    if (inp.parentElement) inp.parentElement.classList.add("l69-acw");
+    let timer = 0, seq = 0, items = [], cur = -1;
+    const val = id => { const n = document.getElementById(pre + "-" + id); return n ? n.value.trim() : ""; };
+    const close = () => { list.hidden = true; cur = -1; inp.setAttribute("aria-expanded", "false"); };
+    const paintList = () => {
+      if (!items.length) return close();
+      list.innerHTML = items.map((x, i) => `<li role="option" id="${pre}-ac-${i}" data-i="${i}" aria-selected="${i === cur}">📍 ${esc(x.label)}</li>`).join("") + `<li class="l69-osm" aria-hidden="true">© OpenStreetMap</li>`;
+      list.hidden = false; inp.setAttribute("aria-expanded", "true");
+      if (cur >= 0) inp.setAttribute("aria-activedescendant", `${pre}-ac-${cur}`); else inp.removeAttribute("aria-activedescendant");
+    };
+    const pick = x => {
+      const set = (id, v) => { const n = document.getElementById(pre + "-" + id); if (n && v) { n.value = v; n.removeAttribute("aria-invalid"); } };
+      set("street", x.street); set("hno", x.hno); set("plz", x.plz); set("city", x.city);
+      close();
+      const pl = document.getElementById(pre + "-plz"); if (pl) pl.dispatchEvent(new Event("input", { bubbles: true }));
+      if (onPick) try { onPick(x); } catch (e) { /* optional */ }
+      const h = document.getElementById(pre + "-hno"); if (h && !x.hno) h.focus();
+    };
+    const run = () => {
+      const v = inp.value.trim();
+      if (v.length < 3 || (typeof navigator !== "undefined" && navigator.onLine === false)) return close();
+      const q = [v, val("hno"), val("plz") || val("city")].filter(Boolean).join(" "), my = ++seq;
+      fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lang=de&limit=7&lat=${L69_BASE.lat}&lon=${L69_BASE.lon}&bbox=5.87,47.27,15.04,55.06`)
+        .then(r => r.ok ? r.json() : null).then(j => {
+          if (my !== seq || document.activeElement !== inp) return;
+          const seen = new Set(); items = ((j && j.features) || []).map(l69PhotonItem).filter(x => x && !seen.has(x.label) && seen.add(x.label)).slice(0, 6); cur = -1; paintList();
+        }).catch(() => close());
+    };
+    inp.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(run, 320); });
+    inp.addEventListener("keydown", e => {
+      if (list.hidden || !items.length) return;
+      if (e.key === "ArrowDown") { e.preventDefault(); cur = (cur + 1) % items.length; paintList(); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); cur = (cur - 1 + items.length) % items.length; paintList(); }
+      else if (e.key === "Enter" && cur >= 0) { e.preventDefault(); pick(items[cur]); }
+      else if (e.key === "Escape") close();
+    });
+    inp.addEventListener("blur", () => setTimeout(close, 180));
+    list.addEventListener("mousedown", e => e.preventDefault());
+    list.addEventListener("click", e => { const li = e.target.closest("[data-i]"); if (li) pick(items[Number(li.dataset.i)]); });
+  }
+
+  /* Foto des Briefs: Texterkennung im Browser (Tesseract.js), danach Datum, Uhrzeit, Adresse und Behörde übernehmen */
+  const L69_MON = { januar: 1, jänner: 1, februar: 2, märz: 3, maerz: 3, april: 4, mai: 5, juni: 6, juli: 7, august: 8, september: 9, oktober: 10, november: 11, dezember: 12 };
+  const L69_STREET_RE = /([A-ZÄÖÜ][A-Za-zÄÖÜäöüß.\- ]{1,40}?(?:straße|strasse|str\.|weg|platz|allee|gasse|ring|damm|ufer|steig|pfad|markt|chaussee|hof))\s+(\d{1,4}\s?[a-zA-Z]?(?:\s?[-–\/]\s?\d{1,4}[a-zA-Z]?)?)\b/;
+  const L69_PLZ_RE = /\b(\d{5})\s+([A-ZÄÖÜ][a-zäöüß]+(?:[ -](?:am|an|der|bei|im|ob)?\s?[A-ZÄÖÜa-zäöüß]+){0,3})/;
+  const L69_PLACE_RE = /(Jobcenter[^\n,]{0,40}|Agentur für Arbeit[^\n,]{0,30}|Ausländerbehörde[^\n,]{0,30}|Landratsamt[^\n,]{0,30}|Bürgerbüro[^\n,]{0,30}|Rathaus[^\n,]{0,30}|Familienkasse[^\n,]{0,30}|Sozialamt[^\n,]{0,30}|Standesamt[^\n,]{0,30}|Finanzamt[^\n,]{0,30}|Klinikum[^\n,]{0,40}|Krankenhaus[^\n,]{0,40}|(?:Arzt|Zahnarzt)praxis[^\n,]{0,40}|Praxis\s+Dr\.[^\n,]{0,40}|Gericht[^\n,]{0,30}|Schule[^\n,]{0,30})/i;
+  function l69ParseLetter(text, ownPlz, today) {
+    const txt = String(text || "").replace(/\r/g, ""), out = { datum: "", zeit: "", addr: null, place: "" };
+    const td = today || todayISO(), dates = [];
+    const pad = n => String(n).padStart(2, "0");
+    txt.replace(/\b(\d{1,2})\.\s?(\d{1,2})\.\s?(20\d{2}|\d{2})\b/g, (m, d, mo, y) => { y = y.length === 2 ? "20" + y : y; if (+mo >= 1 && +mo <= 12 && +d >= 1 && +d <= 31) dates.push({ iso: `${y}-${pad(mo)}-${pad(d)}`, at: txt.indexOf(m) }); return m; });
+    txt.replace(/\b(\d{1,2})\.\s*(Januar|Jänner|Februar|März|Maerz|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember)\s+(20\d{2})/gi, (m, d, mo, y) => { dates.push({ iso: `${y}-${pad(L69_MON[mo.toLowerCase()])}-${pad(d)}`, at: txt.indexOf(m) }); return m; });
+    const fut = dates.filter(x => x.iso >= td).sort((a, b) => a.iso.localeCompare(b.iso));
+    if (fut.length) out.datum = fut[0].iso;
+    const tm = /\b(?:um\s*)?([01]?\d|2[0-3])[:.]([0-5]\d)\s*Uhr/i.exec(txt) || /\bum\s+([01]?\d|2[0-3])\s*Uhr/i.exec(txt);
+    if (tm) out.zeit = `${pad(tm[1])}:${tm[2] && /^\d{2}$/.test(tm[2]) ? tm[2] : "00"}`;
+    const lines = txt.split("\n").map(x => x.trim()).filter(Boolean), cands = [];
+    lines.forEach((ln, i) => {
+      const sm = L69_STREET_RE.exec(ln); if (!sm) return;
+      let pm = L69_PLZ_RE.exec(ln.slice(sm.index + sm[0].length)); for (let k = 1; !pm && k <= 2 && lines[i + k]; k++) pm = L69_PLZ_RE.exec(lines[i + k]);
+      if (!pm) return;
+      const near = lines.slice(Math.max(0, i - 3), i + 1).join(" ");
+      cands.push({ street: sm[1].replace(/\s+/g, " ").trim(), house_number: sm[2].replace(/\s+/g, ""), postal_code: pm[1], city: pm[2].trim(), score: (pm[1] !== ownPlz ? 2 : -3) + (/(Ort|Raum|Zimmer|Termin|Besucher|Dienstgebäude|Hausanschrift|Adresse|Eingang|bei uns)/i.test(near) ? 2 : 0) });
+    });
+    cands.sort((a, b) => b.score - a.score);
+    if (cands.length && cands[0].score > -3) { const { score, ...a } = cands[0]; out.addr = a; }
+    const pl = L69_PLACE_RE.exec(txt); if (pl) out.place = pl[1].replace(/\s+/g, " ").trim().slice(0, 60);
+    return out;
+  }
+  function l69LoadTesseract() {
+    if (window.Tesseract) return Promise.resolve(window.Tesseract);
+    if (L69.ocr) return L69.ocr;
+    L69.ocr = new Promise((res, rej) => {
+      const s = document.createElement("script");
+      s.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"; s.async = true; s.crossOrigin = "anonymous";
+      s.onload = () => window.Tesseract ? res(window.Tesseract) : rej(new Error("Tesseract"));
+      s.onerror = () => { L69.ocr = null; rej(new Error("Texterkennung nicht erreichbar")); };
+      document.head.appendChild(s);
+    });
+    return L69.ocr;
+  }
+  async function l69Ocr(file, S, api) {
+    const el = id => document.getElementById(id), st = el("l69-photo-st"), say = m => { if (st) st.textContent = m; };
+    if (!/^image\//.test(file.type || "") || file.size > 15e6) return say(t("Bitte ein Foto (JPG/PNG, bis 15 MB) wählen."));
+    say("⏳ " + t("Texterkennung läuft – das dauert beim ersten Mal etwas …"));
+    try {
+      const T = await l69LoadTesseract();
+      const r = await T.recognize(file, "deu");
+      const own = plzClean((L66.card && L66.card.postal_code) || (Store.me && Store.me.postal_code) || "");
+      const x = l69ParseLetter((r && r.data && r.data.text) || "", own);
+      const got = [];
+      const set = (id, v) => { const n = el(id); if (n && v) { n.value = v; n.removeAttribute("aria-invalid"); n.dispatchEvent(new Event("input", { bubbles: true })); } };
+      if (x.datum) { set("l67-datum", x.datum); got.push(t("Datum") + " " + deDate(x.datum)); }
+      if (x.zeit) { set("l67-zeit", x.zeit); got.push(t("Uhrzeit") + " " + x.zeit); }
+      if (x.place && !el("l67-place").value.trim()) { set("l67-place", x.place); got.push(x.place); }
+      if (x.addr) { S.kmGeo = null; fillAddr(el, "l67", x.addr); el("l67-plz").dispatchEvent(new Event("input", { bubbles: true })); got.push(composeOrt(x.addr)); }
+      api.kmAuto(); api.paint();
+      say(got.length ? "✅ " + t("Erkannt: {0}. Bitte prüfen.", got.join(" · ")) : t("Leider nichts Eindeutiges erkannt – bitte die Angaben eintragen."));
+    } catch (e) { say(t("Texterkennung nicht möglich: {0}", (e && e.message) || "")); }
+  }
+
+  /* ---------- 5. Gutscheine: Konfetti und Karte beim Öffnen der App (einmal je Gutschein) ---------- */
+  function l69Confetti() {
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const cv = document.createElement("canvas"); cv.className = "l69-confetti"; cv.setAttribute("aria-hidden", "true");
+    document.body.appendChild(cv);
+    const ctx = cv.getContext("2d"); if (!ctx) { cv.remove(); return; }
+    const dpr = Math.min(2, window.devicePixelRatio || 1), W = innerWidth, H = innerHeight;
+    cv.width = W * dpr; cv.height = H * dpr; ctx.scale(dpr, dpr);
+    const col = ["#f43f5e", "#f59e0b", "#10b981", "#3b82f6", "#a855f7", "#facc15"];
+    const ps = Array.from({ length: 140 }, () => ({ x: W / 2 + (Math.random() - .5) * W * .3, y: H * .35, vx: (Math.random() - .5) * 9, vy: -Math.random() * 11 - 4, r: Math.random() * 6 + 4, a: Math.random() * 6, va: (Math.random() - .5) * .3, c: col[Math.floor(Math.random() * col.length)] }));
+    const t0 = performance.now();
+    (function frame(now) {
+      const el = now - t0; ctx.clearRect(0, 0, W, H);
+      ps.forEach(p => { p.vy += .28; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.a += p.va; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a); ctx.globalAlpha = Math.max(0, 1 - el / 3200); ctx.fillStyle = p.c; ctx.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2); ctx.restore(); });
+      if (el < 3200) requestAnimationFrame(frame); else cv.remove();
+    })(t0);
+  }
+  function l69CouponCelebrate() {
+    if (!l66Remote() || !L66.cardLoaded || L69.gateOpen || document.getElementById("l69-cel")) return;
+    const ks = ((L66.card && L66.card.coupons) || []).filter(k => k.valid && !k.seen_at && !L69.confettiShown[k.id]);
+    if (!ks.length) return;
+    ks.forEach(k => { L69.confettiShown[k.id] = true; });
+    const sum = round2(ks.reduce((a, k) => a + (Number(k.amount_eur) || 0), 0)), k0 = ks[0];
+    const val = sum > 0 ? eurFmt(sum) : l66Val(k0);
+    const box = document.createElement("div"); box.className = "l69-cel"; box.id = "l69-cel";
+    box.innerHTML = `<div class="card l69-celc" role="dialog" aria-modal="true" aria-labelledby="l69-celh"><div class="card-body flex flex-col gap-3">
+      <p class="l69-celi" aria-hidden="true">${k0.kind === "birthday" ? "🎂" : "🎉"}</p>
+      <h2 class="city-h" id="l69-celh">${esc(t("🎉 Ihnen wurden {0} gutgeschrieben!", val))}</h2>
+      <p class="hint">${esc(t("Der Betrag steht in Ihren Boni bereit – wählen Sie ihn bei der nächsten Anfrage."))}${ks.length > 1 ? " " + esc(t("({0} Gutscheine)", ks.length)) : ""}</p>
+      <div class="l67-cta"><button type="button" class="btn-primary l67-big" data-l69-cel="go">🎁 ${esc(t("Zu meinen Boni"))}</button><button type="button" class="mark-btn l67-big" data-l69-cel="x">${esc(t("Schließen"))}</button></div>
+    </div></div>`;
+    document.body.appendChild(box);
+    l69Confetti();
+    const done = go2 => { box.remove(); l66Rpc("coupon_seen", { p_ids: ks.map(k => k.id) }).then(() => { ks.forEach(k => { k.seen_at = new Date().toISOString(); }); }, () => {}); if (go2) go("#kabinett"); };
+    box.addEventListener("click", e => { const b = e.target.closest("[data-l69-cel]"); if (b) done(b.dataset.l69Cel === "go"); else if (e.target === box) done(false); });
+    setTimeout(() => { const b = box.querySelector("[data-l69-cel='go']"); if (b) b.focus(); }, 50);
+  }
+
+  /* ---------- 6. KI-Wissensbasis (ai_faq): zuerst beantworten, Schnellfragen ---------- */
+  const l69FaqLang = () => currentLang === "ru" ? "ru" : currentLang === "uk" ? "ua" : "de";
+  const l69FaqQ = f => String(f["question_" + l69FaqLang()] || f.question_de || f.question_ru || "");
+  const l69FaqA = f => String(f["answer_" + l69FaqLang()] || f.answer_de || f.answer_ru || "");
+  async function l69FaqLoad(force) {
+    if (L69.faq && !force) return L69.faq;
+    if (L69.faqLoading && !force) return L69.faqLoading;
+    L69.faqLoading = (async () => {
+      try { if (Store.sb) { const r = await Store.sb.from("ai_faq").select("*").order("sort_order").order("updated_at"); if (!r.error) L69.faq = (r.data || []); } } catch (e) { /* offline */ }
+      if (!L69.faq) L69.faq = [];
+      L69.faqLoading = null; return L69.faq;
+    })();
+    return L69.faqLoading;
+  }
+  const l69Norm = s => String(s || "").toLowerCase().replace(/ё/g, "е").replace(/[^\p{L}\p{N} ]+/gu, " ").replace(/\s+/g, " ").trim();
+  function l69FaqMatch(raw) {
+    const s = l69Norm(raw); if (!s || !L69.faq) return null;
+    let best = null, bestScore = 0;
+    L69.faq.filter(f => f.active !== false).forEach(f => {
+      const qs = [f.question_ru, f.question_ua, f.question_de].map(l69Norm).filter(Boolean);
+      if (qs.includes(s)) { best = f; bestScore = 99; return; }
+      const kws = String(f.keywords || "").split(",").map(l69Norm).filter(x => x.length >= 3);
+      let sc = kws.some(k => s.includes(k)) ? 2 : 0;
+      const words = new Set(s.split(" ").filter(w => w.length >= 4));
+      qs.forEach(q => { const qw = q.split(" ").filter(w => w.length >= 4); const hit = qw.filter(w => words.has(w)).length; if (qw.length) sc = Math.max(sc, sc + hit / qw.length * 2); });
+      if (sc > bestScore) { bestScore = sc; best = f; }
+    });
+    return bestScore >= 2 ? best : null;
+  }
+  function l69AiChips() {
+    const quick = (L69.faq || []).filter(f => f.active !== false && f.is_quick_chip).sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0)).map(l69FaqQ).filter(Boolean);
+    const base = ["Was kostet ein Dolmetscher?"].concat(l67Mode() ? [] : ["Brauche ich einen beeidigten Übersetzer für das Standesamt?"]).map(q => t(q));
+    return quick.concat(base.filter(q => !quick.includes(q))).slice(0, 4);
+  }
+  (function l69AiPatch() {
+    try {
+      let lastF = null;
+      const ent = [null, { test: s => { const f = l69FaqMatch(s); lastF = f; if (f) AI_FAQ_TEXT["aifaq_" + f.id] = () => l69FaqA(f); return !!f; } }];
+      Object.defineProperty(ent, 0, { get: () => "aifaq_" + (lastF ? lastF.id : "") });   // je Frage eigene Antwort (auch beim Neuzeichnen)
+      AI_FAQ.unshift(ent);
+      AI_FAQ_TEXT.aifaq_ = () => "";
+      l69FaqLoad().then(() => { const m = document.getElementById("ai-modal"); if (m && !m.hidden) try { aiRender(); } catch (e) { /* optional */ } });
+    } catch (e) { /* KI optional */ }
+  })();
+  // Admin-Editor „🧠 KI-Wissen“
+  function l69FaqRowHTML(f) {
+    const id = f.id || "new", inp = (k, lbl, ta) => fieldHTML(`l69f-${k}-${id}`, lbl, ta
+      ? `<textarea id="l69f-${k}-${id}" class="textarea" rows="3" maxlength="2000" data-k="${k}">${esc(f[k] || "")}</textarea>`
+      : `<input id="l69f-${k}-${id}" class="input" maxlength="300" data-k="${k}" value="${esc(f[k] == null ? "" : String(f[k]))}">`);
+    return `<li class="card l69-faq" data-l69-faq="${esc(id)}"><details${id === "new" ? " open" : ""}><summary>${f.is_quick_chip ? "⚡ " : ""}${esc(f.question_ru || f.question_de || t("Neue Frage"))}${f.active === false ? ` <span class="tag">${esc(t("aus"))}</span>` : ""}</summary>
+      <div class="card-body flex flex-col gap-2">
+        ${inp("question_ru", "Frage (RU)")}${inp("answer_ru", "Antwort (RU)", 1)}
+        ${inp("question_ua", "Frage (UA)")}${inp("answer_ua", "Antwort (UA)", 1)}
+        ${inp("question_de", "Frage (DE)")}${inp("answer_de", "Antwort (DE)", 1)}
+        ${inp("keywords", "Stichwörter (durch Komma), z. B. jobcenter, джобцентр")}
+        <div class="fee-grid">${fieldHTML(`l69f-sort_order-${id}`, "Reihenfolge", `<input id="l69f-sort_order-${id}" class="input" type="number" data-k="sort_order" value="${esc(String(f.sort_order || 0))}">`)}</div>
+        <label class="check"><input type="checkbox" data-k="is_quick_chip"${f.is_quick_chip ? " checked" : ""}><span>${esc(t("Als Schnellfrage-Knopf im Chat zeigen"))}</span></label>
+        <label class="check"><input type="checkbox" data-k="active"${f.active !== false ? " checked" : ""}><span>${esc(t("Aktiv"))}</span></label>
+        <div class="action-bar"><span class="status" role="status" aria-live="polite"></span>${id !== "new" ? `<button type="button" class="mark-btn" data-l69-fdel>🗑 ${esc(t("Löschen"))}</button>` : ""}<button type="button" class="btn-primary" data-l69-fsave>${esc(t("Speichern"))}</button></div>
+      </div></details></li>`;
+  }
+  async function l69FaqInit() {
+    const pane = document.getElementById("l66-pane"); if (!pane) return;
+    const list = await l69FaqLoad(true);
+    if (L66.tab !== "faq") return;
+    pane.innerHTML = `<div class="flex flex-col gap-3" id="l69-faqed"><h2 class="city-h">🧠 ${esc(t("KI-Wissensbasis (häufige Fragen)"))}</h2>
+      <p class="hint">${esc(t("Der KI-Assistent antwortet zuerst aus dieser Liste. Mit „Schnellfrage“ erscheint die Frage als Knopf im Chat."))}</p>
+      <ul class="l69-list">${l69FaqRowHTML({ id: "new", active: true, sort_order: (list.length + 1) * 10 })}${list.map(l69FaqRowHTML).join("")}</ul></div>`;
+    applyLang(pane);
+    if (pane.dataset.l69f === "1") return;
+    pane.dataset.l69f = "1";
+    pane.addEventListener("click", async e => {
+      if (L66.tab !== "faq") return;
+      const sv = e.target.closest("[data-l69-fsave]"), dl = e.target.closest("[data-l69-fdel]"); if (!sv && !dl) return;
+      const li = e.target.closest("[data-l69-faq]"), id = li.dataset.l69Faq, st = li.querySelector(".status"), say = (m, k) => { st.textContent = m; st.dataset.state = k || ""; };
+      (sv || dl).disabled = true;
+      try {
+        if (dl) { const r = await Store.sb.from("ai_faq").delete().eq("id", id); if (r.error) throw new Error(r.error.message); toast(t("Gelöscht."), "ok"); }
+        else {
+          const row = {}; li.querySelectorAll("[data-k]").forEach(n => { row[n.dataset.k] = n.type === "checkbox" ? n.checked : n.dataset.k === "sort_order" ? (parseInt(n.value, 10) || 0) : n.value.trim(); });
+          if (!row.question_ru && !row.question_de && !row.question_ua) { (sv || dl).disabled = false; return say(t("Bitte mindestens eine Frage eintragen."), "err"); }
+          if (!row.answer_ru && !row.answer_de && !row.answer_ua) { (sv || dl).disabled = false; return say(t("Bitte mindestens eine Antwort eintragen."), "err"); }
+          row.updated_at = new Date().toISOString();
+          const r = id === "new" ? await Store.sb.from("ai_faq").insert(row) : await Store.sb.from("ai_faq").update(row).eq("id", id);
+          if (r.error) throw new Error(r.error.message);
+          toast(t("Gespeichert."), "ok");
+        }
+        l69FaqInit();
+      } catch (x) { (sv || dl).disabled = false; say((x && x.message) || String(x), "err"); }
+    });
+  }
+
+  /* ---------- 7. Admin: privater Kalender (.ics) – Adresse nur in admin_secrets (für Kunden nicht lesbar) ---------- */
+  async function l69CalAdminAfter() {
+    const pane = document.getElementById("l66-pane"); if (!pane || L66.tab !== "prices" || document.getElementById("l69-ics") || !l66Remote()) return;
+    let cur = "";
+    try { const r = await Store.sb.from("admin_secrets").select("value").eq("key", "calendar_ics_url").maybeSingle(); cur = (r && r.data && r.data.value) || ""; } catch (e) { cur = ""; }
+    if (document.getElementById("l69-ics") || L66.tab !== "prices") return;
+    pane.insertAdjacentHTML("afterbegin", `<section class="card" id="l69-ics"><div class="card-body flex flex-col gap-2">
+      <h3>📅 ${esc(t("Privater Google-Kalender (.ics) – belegte Zeiten"))}</h3>
+      <p class="hint">${esc(t("Google Kalender → Einstellungen → „Privatadresse im iCal-Format“. Die Adresse bleibt auf dem Server; Kunden sehen nur den Hinweis „Zeit vorläufig belegt“, nie Titel oder Details."))}</p>
+      <div class="l66-inline"><input id="l69-ics-url" class="input" type="url" inputmode="url" maxlength="2000" placeholder="https://calendar.google.com/calendar/ical/…/basic.ics" value="${esc(cur ? cur.slice(0, 48) + "…" : "")}" data-set="${cur ? "1" : ""}"><button type="button" class="btn-primary" id="l69-ics-save">${esc(t("Speichern"))}</button></div>
+      <span class="status" id="l69-ics-st" role="status" aria-live="polite">${cur ? esc(t("Kalender verbunden.")) : ""}</span></div></section>`);
+    const inp = document.getElementById("l69-ics-url");
+    inp.addEventListener("focus", () => { if (inp.dataset.set === "1") { inp.value = ""; inp.dataset.set = ""; } });
+    document.getElementById("l69-ics-save").addEventListener("click", async () => {
+      const v = inp.value.trim(), st = document.getElementById("l69-ics-st");
+      if (v && !/^https:\/\/\S+$/i.test(v)) { st.dataset.state = "err"; st.textContent = t("Bitte eine https-Adresse eintragen (oder leer lassen zum Entfernen)."); return; }
+      try {
+        const r = await Store.sb.from("admin_secrets").upsert({ key: "calendar_ics_url", value: v, updated_at: new Date().toISOString() }, { onConflict: "key" });
+        if (r.error) throw new Error(r.error.message);
+        st.dataset.state = "ok"; st.textContent = t(v ? "Kalender verbunden." : "Kalender entfernt.");
+        if (v) { inp.value = v.slice(0, 48) + "…"; inp.dataset.set = "1"; }
+      } catch (x) { st.dataset.state = "err"; st.textContent = (x && x.message) || String(x); }
+    });
+  }
+
+  /* ---------- 8. Sprachwechsel: Concierge-Seiten neu aufbauen (keine ukrainischen Reste unter RU) ---------- */
+  (function l69LangPatch() {
+    const cl0 = changeLanguage;
+    changeLanguage = function (lang) {
+      cl0(lang);
+      try { const h = location.hash || "#anfragen"; if (l67Mode() && /^#(anfragen|kabinett)?$/.test(h)) render(); } catch (e) { /* optional */ }
+      try { const m = document.getElementById("ai-modal"); if (m && !m.hidden) aiRender(); } catch (e) { /* optional */ }
+    };
+  })();
+
+  /* ---------- 9. Datenschutzerklärung: Adresssuche und Texterkennung ---------- */
+  (function l69Legal() {
+    try {
+      const ds = LEGAL_DOCS.datenschutz; if (!ds || ds.some(s => /Photon/.test(s.h.de))) return;
+      const i = ds.findIndex(s => /^11\./.test(s.h.de));
+      ds.splice(i < 0 ? ds.length - 1 : i, 0, { h: { de: "10a. Adresssuche (Photon / OpenStreetMap) und Texterkennung auf dem Gerät", uk: "10a. Пошук адреси (Photon / OpenStreetMap) і розпізнавання тексту на пристрої", ru: "10a. Поиск адреса (Photon / OpenStreetMap) и распознавание текста на устройстве" },
+        p: [{ de: "Wenn Sie in ein Adressfeld tippen, schlagen wir passende Adressen vor. Dazu werden nur der eingegebene Straßenname (ggf. mit Hausnummer, PLZ oder Ort) und Ihre IP-Adresse an den Dienst Photon der komoot GmbH, Friedrich-Engels-Str. 24, 14473 Potsdam, übermittelt; die Daten stammen von OpenStreetMap (© OpenStreetMap-Mitwirkende, ODbL). Name, Telefonnummer und Auftragsangaben werden nicht übermittelt. Rechtsgrundlage: Art. 6 Abs. 1 lit. b und f DSGVO (Erleichterung der Eingabe, korrekte Adresse für Termin und Rechnung). Sie können die Adresse jederzeit auch ohne Vorschläge eintragen.",
+              uk: "Коли ви вводите адресу, ми пропонуємо варіанти. Для цього лише введена назва вулиці (за потреби з номером будинку, індексом чи містом) та ваша IP-адреса передаються сервісу Photon компанії komoot GmbH (Потсдам); дані – з OpenStreetMap. Ім’я, телефон і дані заявки не передаються. Підстава: ст. 6 ч. 1 п. b і f DSGVO.",
+              ru: "Когда вы вводите адрес, мы предлагаем варианты. Для этого только введённое название улицы (при необходимости с номером дома, индексом или городом) и ваш IP-адрес передаются сервису Photon компании komoot GmbH (Потсдам); данные – из OpenStreetMap. Имя, телефон и данные заявки не передаются. Основание: ст. 6 ч. 1 п. b и f DSGVO." },
+          { de: "Fotos von Briefen oder Einladungen werden ausschließlich auf Ihrem Gerät ausgewertet (Texterkennung Tesseract.js; Programm und Sprachdaten werden von jsDelivr bzw. tessdata geladen, dabei wird Ihre IP-Adresse übermittelt). Das Foto selbst wird nicht hochgeladen und nicht gespeichert; übernommen werden nur die von Ihnen geprüften Angaben (Datum, Uhrzeit, Adresse).",
+            uk: "Фото листів або запрошень обробляються лише на вашому пристрої (Tesseract.js). Саме фото не завантажується і не зберігається; переносяться лише перевірені вами дані (дата, час, адреса).",
+            ru: "Фото писем или приглашений обрабатываются только на вашем устройстве (Tesseract.js). Само фото не загружается и не сохраняется; переносятся только проверенные вами данные (дата, время, адрес)." }] });
+    } catch (e) { /* optional */ }
+  })();
+
+  /* ---------- 10. Nach jedem Rendern ---------- */
+  function l69After(view) {
+    try { l69AdminStart(); } catch (e) { /* optional */ }
+    if (!l67Mode() || !l66Remote()) return;
+    const run = () => { try { l69Gate(); } catch (e) { /* optional */ } try { l69CouponCelebrate(); } catch (e) { /* optional */ } };
+    if (L66.cardLoaded) run(); else l66LoadCard().then(run, () => {});
+    l69FaqLoad();
+  }
+
+  {
+    const add = {
+      "Admin / AppSheet": { uk: "Адмінка / AppSheet", ru: "Админка / AppSheet" },
+      "📋 AppSheet": { uk: "📋 Черга AppSheet", ru: "📋 Очередь в AppSheet" },
+      "🧠 KI-Wissen": { uk: "🧠 База знань ШІ", ru: "🧠 База знаний ИИ" },
+      "Vor- und Nachname": { uk: "Ім’я та прізвище", ru: "Имя и фамилия" },
+      "Straße und Hausnummer": { uk: "Вулиця і будинок", ru: "Улица и дом" },
+      "PLZ und Ort": { uk: "Індекс і місто", ru: "Индекс и город" },
+      "DSGVO-Einwilligung": { uk: "Згода DSGVO", ru: "Согласие DSGVO" },
+      "Empfohlen von": { uk: "Хто привів", ru: "Кто привёл" },
+      "Datum und Uhrzeit": { uk: "Дата і час", ru: "Дата и время" },
+      "Adresse des Termins": { uk: "Адреса терміну", ru: "Адрес термина" },
+      "Entfernung (km)": { uk: "Відстань (км)", ru: "Расстояние (км)" },
+      "Preis laut Preisliste": { uk: "Вартість за прайсом", ru: "Стоимость по прайсу" },
+      "Rabatt / Gutschein": { uk: "Знижка / купон", ru: "Скидка / купон" },
+      "Erinnerungen": { uk: "Нагадування", ru: "Напоминания" },
+      "1 Woche": { uk: "1 тиждень", ru: "1 неделя" }, "24 Std.": { uk: "24 год", ru: "24 часа" }, "2 Std.": { uk: "2 год", ru: "2 часа" }, "1 Std.": { uk: "1 год", ru: "1 час" },
+      "Ja": { uk: "Так", ru: "Да" }, "Nein": { uk: "Ні", ru: "Нет" },
+      "neu": { uk: "новий", ru: "новый" }, "geändert": { uk: "змінено", ru: "изменён" },
+      "{0} kopieren": { uk: "Копіювати: {0}", ru: "Копировать: {0}" }, "Kopieren": { uk: "Копіювати", ru: "Копировать" },
+      "Kopiert.": { uk: "Скопійовано.", ru: "Скопировано." },
+      "Kopieren nicht möglich – bitte markieren und manuell kopieren.": { uk: "Не вдалося скопіювати – виділіть і скопіюйте вручну.", ru: "Не удалось скопировать – выделите и скопируйте вручную." },
+      "Zeile für die Tabelle kopieren (TSV)": { uk: "Скопіювати рядок для таблиці (TSV)", ru: "Скопировать строку для таблицы (TSV)" },
+      "Erledigt: in AppSheet eingetragen": { uk: "Відмітити: внесено в AppSheet", ru: "Отметить: внесено в AppSheet" },
+      "Zurück in „Neu“": { uk: "Повернути в «Нові»", ru: "Вернуть в «Новые»" },
+      "Neu / wartet auf Übertragung": { uk: "Нові / чекають перенесення", ru: "Новые / ожидают переноса" },
+      "In AppSheet übertragen": { uk: "Перенесено в AppSheet", ru: "Перенесено в AppSheet" },
+      "Reihenfolge der Felder wie in Ihrer AppSheet-Tabelle. „Zeile kopieren (TSV)“ und in Google Sheets / AppSheet mit Strg+V einfügen – jeder Wert landet in seiner Spalte.": { uk: "Порядок полів як у вашій таблиці AppSheet. «Скопіювати рядок (TSV)» і вставте в Google Sheets / AppSheet через Ctrl+V – кожне значення ляже у свій стовпець.", ru: "Порядок полей как в вашей таблице AppSheet. «Скопировать строку (TSV)» и вставьте в Google Sheets / AppSheet через Ctrl+V – каждое значение само ляжет в свой столбец." },
+      "CSV herunterladen (alle neuen)": { uk: "Завантажити CSV (усі нові)", ru: "Скачать CSV (все новые)" },
+      "Kunden (neu oder geändert)": { uk: "Клієнти (нові або змінені)", ru: "Клиенты (новые или изменённые)" },
+      "Noch nichts übertragen.": { uk: "Ще нічого не перенесено.", ru: "Пока ничего не перенесено." },
+      "Keine neuen Anfragen.": { uk: "Нових заявок немає.", ru: "Новых заявок нет." },
+      "Keine neuen oder geänderten Kunden.": { uk: "Нових або змінених клієнтів немає.", ru: "Новых или изменённых клиентов нет." },
+      "Warteschlange nicht geladen: {0}": { uk: "Черга не завантажилась: {0}", ru: "Очередь не загрузилась: {0}" },
+      "Ins Archiv „In AppSheet übertragen“ verschoben.": { uk: "Перенесено в архів «Перенесено в AppSheet».", ru: "Перенесено в архив «Перенесено в AppSheet»." },
+      "Wieder unter „Neu“.": { uk: "Знову в «Нових».", ru: "Снова в «Новых»." },
+      "Willkommen bei RAZOM Hilfe": { uk: "Ласкаво просимо до RAZOM Hilfe", ru: "Добро пожаловать в RAZOM Hilfe" },
+      "Ein Schritt noch – dann können Sie Anfragen senden. Ihre Telefonnummer ist bereits über Telegram bestätigt.": { uk: "Ще один крок – і можна надсилати заявки. Ваш номер уже підтверджено через Telegram.", ru: "Ещё один шаг – и можно отправлять заявки. Ваш номер уже подтверждён через Telegram." },
+      "Vor- und Nachname auf Deutsch (lateinische Schrift, wie im Ausweis)": { uk: "Ім’я та прізвище німецькою (латиницею, wie im Ausweis)", ru: "Имя и фамилия на немецком (латиницей, wie im Ausweis)" },
+      "Für korrekte Quittungen und Rechnungen.": { uk: "Для коректного оформлення квитанцій і рахунків.", ru: "Для корректного выставления квитанций и счетов." },
+      "Ich bin mit der Verarbeitung meiner personenbezogenen Daten gemäß der Datenschutzerklärung (DSGVO) einverstanden.": { uk: "Я згоден(на) на обробку персональних даних згідно з Datenschutzerklärung (DSGVO).", ru: "Согласен(а) на обработку персональных данных согласно Datenschutzerklärung (DSGVO)." },
+      "Datenschutzerklärung": { uk: "Datenschutzerklärung", ru: "Datenschutzerklärung" },
+      "Speichern und weiter": { uk: "Зберегти і продовжити", ru: "Сохранить и продолжить" },
+      "Danke! Ihre Angaben sind gespeichert.": { uk: "Дякуємо! Дані збережено.", ru: "Спасибо! Данные сохранены." },
+      "Bitte Vor- und Nachnamen in lateinischer Schrift eingeben – wie im Ausweis (z. B. Olena Petrenko).": { uk: "Введіть ім’я та прізвище латиницею – як у документі (напр. Olena Petrenko).", ru: "Введите имя и фамилию латиницей – как в документе (напр. Olena Petrenko)." },
+      "Bitte der Datenschutzerklärung zustimmen.": { uk: "Підтвердіть згоду з Datenschutzerklärung.", ru: "Подтвердите согласие с Datenschutzerklärung." },
+      "Die Registrierung ist bereits abgeschlossen.": { uk: "Реєстрацію вже завершено.", ru: "Регистрация уже завершена." },
+      "Das Geburtsdatum ist bereits gespeichert. Änderungen bitte über „Änderung beantragen“.": { uk: "Дату народження вже збережено. Змінити – через «Запросити зміну».", ru: "Дата рождения уже сохранена. Изменить – через «Запросить изменение»." },
+      "Ich akzeptiere die AGB (inkl. der Regeln zur Verlegung/Absage des Termins).": { uk: "Приймаю умови AGB (включно з правилами перенесення/скасування терміну).", ru: "Принимаю условия AGB (включая правила переноса/отмены термина)." },
+      "AGB lesen": { uk: "Читати AGB", ru: "Читать AGB" },
+      "Bitte die AGB (inkl. Regeln zur Verlegung/Absage des Termins) akzeptieren.": { uk: "Будь ласка, прийміть AGB (включно з правилами перенесення/скасування).", ru: "Пожалуйста, примите AGB (включая правила переноса/отмены термина)." },
+      "Gemäß § 14 UStG ist für Rechnungen ab 250 € Ihre Anschrift erforderlich.": { uk: "Згідно з § 14 UStG для рахунків від 250 € потрібно вказати вашу адресу.", ru: "Согласно § 14 UStG для счетов от 250 € необходимо указать ваш адрес." },
+      "Rechnungsanschrift": { uk: "Адреса для рахунку", ru: "Адрес для счёта" },
+      "Foto des Briefs / der Einladung hochladen": { uk: "Завантажити фото листа / запрошення", ru: "Загрузить фото письма / приглашения" },
+      "Wir lesen Adresse, Datum und Uhrzeit aus – direkt auf Ihrem Gerät, das Foto wird nicht hochgeladen.": { uk: "Ми розпізнаємо адресу, дату й час – прямо на вашому пристрої, фото не завантажується.", ru: "Мы распознаем адрес, дату и время – прямо на вашем устройстве, фото не загружается." },
+      "Bitte ein Foto (JPG/PNG, bis 15 MB) wählen.": { uk: "Оберіть фото (JPG/PNG, до 15 МБ).", ru: "Выберите фото (JPG/PNG, до 15 МБ)." },
+      "Texterkennung läuft – das dauert beim ersten Mal etwas …": { uk: "Розпізнавання тексту – першого разу це трохи довше …", ru: "Распознавание текста – в первый раз это занимает немного больше времени …" },
+      "Erkannt: {0}. Bitte prüfen.": { uk: "Розпізнано: {0}. Перевірте, будь ласка.", ru: "Распознано: {0}. Пожалуйста, проверьте." },
+      "Leider nichts Eindeutiges erkannt – bitte die Angaben eintragen.": { uk: "Нічого однозначного не розпізнано – введіть дані вручну.", ru: "Ничего однозначного не распознано – введите данные вручную." },
+      "Texterkennung nicht möglich: {0}": { uk: "Розпізнавання неможливе: {0}", ru: "Распознавание невозможно: {0}" },
+      "Die ersten {0} km sind im Preis des Termins enthalten (kostenlos), über {0} km – {1}/km.": { uk: "Перші {0} км входять у вартість терміну (безкоштовно), понад {0} км – {1}/км.", ru: "Первые {0} км входят в стоимость термина (бесплатно), свыше {0} км – {1}/км." },
+      "Diese Zeit ist im Kalender vorläufig belegt – Sie können die Anfrage trotzdem senden.": { uk: "Цей час попередньо зайнятий у розкладі, але ви все одно можете надіслати заявку.", ru: "Это время предварительно занято в расписании, но вы всё равно можете отправить заявку." },
+      "Geburtstags- und Geschenkgutscheine dürfen den Termin vollständig abdecken (bis 0,00 €).": { uk: "Купон на день народження чи подарунковий купон може покрити термін повністю (до 0,00 €).", ru: "Купон на день рождения или подарочный купон может покрыть термин полностью (до 0,00 €)." },
+      "Einmal selbst eintragen – danach nur per Änderungsantrag (Schutz vor Missbrauch des Geburtstagsgutscheins). Nur für Ihren Geburtstagsgutschein und die Glückwünsche per Telegram (Einwilligung, Art. 6 Abs. 1 lit. a DSGVO).": { uk: "Вказати можна один раз – далі лише через запит на зміну (захист купона на день народження). Лише для купона й привітань у Telegram (згода, ст. 6 ч. 1 п. a DSGVO).", ru: "Указать можно один раз – дальше только через запрос на изменение (защита купона на день рождения). Только для купона и поздравлений в Telegram (согласие, ст. 6 ч. 1 п. a DSGVO)." },
+      "Geburtsdatum": { uk: "Дата народження", ru: "Дата рождения" },
+      "Richtiges Geburtsdatum": { uk: "Правильна дата народження", ru: "Правильная дата рождения" },
+      "Zusätzliche Kontakte (WhatsApp, Ersatznummer, E-Mail)": { uk: "Додаткові контакти (WhatsApp, запасний номер, e-mail)", ru: "Дополнительные контакты (WhatsApp, запасной телефон, e-mail)" },
+      "Zusätzliche Kontakte": { uk: "Додаткові контакти", ru: "Дополнительные контакты" },
+      "Ersatznummer": { uk: "запасний номер", ru: "запасной телефон" },
+      "Gutschein 20 € schenken": { uk: "Подарувати купон 20 €", ru: "Подарить купон 20 €" },
+      "Geschenk-Gutschein (Konfetti in der App)": { uk: "Подарунковий купон (конфеті в застосунку)", ru: "Подарочный купон (конфетти в приложении)" },
+      "Betrag in €": { uk: "Сума в €", ru: "Сумма в €" },
+      "@RazomApp gratuliert sofort; beim Öffnen der App sieht der Kunde Konfetti. Gültig 12 Monate, deckt auch einen ganzen Termin (bis 0 €).": { uk: "@RazomApp одразу привітає; відкривши застосунок, клієнт побачить конфеті. Діє 12 місяців, може покрити весь термін (до 0 €).", ru: "@RazomApp сразу поздравит; открыв приложение, клиент увидит конфетти. Действует 12 месяцев, может покрыть весь термин (до 0 €)." },
+      "Jetzt schenken": { uk: "Подарувати", ru: "Подарить" },
+      "{0} geschenkt – @RazomApp hat gratuliert.": { uk: "{0} подаровано – @RazomApp привітав клієнта.", ru: "{0} подарено – @RazomApp поздравил клиента." },
+      "{0} geschenkt. Keine Telegram-Nachricht (Kunde ohne verknüpftes Telegram).": { uk: "{0} подаровано. Без повідомлення в Telegram (клієнт без прив’язаного Telegram).", ru: "{0} подарено. Без сообщения в Telegram (у клиента не привязан Telegram)." },
+      "🎉 Ihnen wurden {0} gutgeschrieben!": { uk: "🎉 Вам нараховано {0}!", ru: "🎉 Вам начислено {0}!" },
+      "Der Betrag steht in Ihren Boni bereit – wählen Sie ihn bei der nächsten Anfrage.": { uk: "Сума доступна у ваших бонусах – оберіть її в наступній заявці.", ru: "Сумма доступна в ваших бонусах – выберите её при следующей заявке." },
+      "({0} Gutscheine)": { uk: "({0} купони)", ru: "({0} купона)" },
+      "Zu meinen Boni": { uk: "До моїх бонусів", ru: "К моим бонусам" },
+      "Schließen": { uk: "Закрити", ru: "Закрыть" },
+      "KI-Wissensbasis (häufige Fragen)": { uk: "База знань ШІ (часті питання)", ru: "База знаний ИИ (частые вопросы)" },
+      "Der KI-Assistent antwortet zuerst aus dieser Liste. Mit „Schnellfrage“ erscheint die Frage als Knopf im Chat.": { uk: "ШІ-помічник спершу відповідає з цього списку. З позначкою «швидке питання» питання з’являється кнопкою в чаті.", ru: "ИИ-помощник сначала отвечает из этого списка. С отметкой «быстрый вопрос» вопрос появляется кнопкой в чате." },
+      "Neue Frage": { uk: "Нове питання", ru: "Новый вопрос" }, "aus": { uk: "вимк.", ru: "выкл." },
+      "Frage (RU)": { uk: "Питання (RU)", ru: "Вопрос (RU)" }, "Antwort (RU)": { uk: "Відповідь (RU)", ru: "Ответ (RU)" },
+      "Frage (UA)": { uk: "Питання (UA)", ru: "Вопрос (UA)" }, "Antwort (UA)": { uk: "Відповідь (UA)", ru: "Ответ (UA)" },
+      "Frage (DE)": { uk: "Питання (DE)", ru: "Вопрос (DE)" }, "Antwort (DE)": { uk: "Відповідь (DE)", ru: "Ответ (DE)" },
+      "Stichwörter (durch Komma), z. B. jobcenter, джобцентр": { uk: "Ключові слова (через кому), напр. jobcenter, джобцентр", ru: "Ключевые слова (через запятую), напр. jobcenter, джобцентр" },
+      "Reihenfolge": { uk: "Порядок", ru: "Порядок" },
+      "Als Schnellfrage-Knopf im Chat zeigen": { uk: "Показувати кнопкою швидкого питання в чаті", ru: "Показывать кнопкой быстрого вопроса в чате" },
+      "Aktiv": { uk: "Активне", ru: "Активен" }, "Löschen": { uk: "Видалити", ru: "Удалить" }, "Gelöscht.": { uk: "Видалено.", ru: "Удалено." },
+      "Bitte mindestens eine Frage eintragen.": { uk: "Введіть хоча б одне питання.", ru: "Введите хотя бы один вопрос." },
+      "Bitte mindestens eine Antwort eintragen.": { uk: "Введіть хоча б одну відповідь.", ru: "Введите хотя бы один ответ." },
+      "Privater Google-Kalender (.ics) – belegte Zeiten": { uk: "Приватний Google Календар (.ics) – зайняті години", ru: "Приватный Google Календарь (.ics) – занятые часы" },
+      "Google Kalender → Einstellungen → „Privatadresse im iCal-Format“. Die Adresse bleibt auf dem Server; Kunden sehen nur den Hinweis „Zeit vorläufig belegt“, nie Titel oder Details.": { uk: "Google Календар → Налаштування → «Закрита адреса у форматі iCal». Адреса лишається на сервері; клієнти бачать лише «час попередньо зайнятий», без назв і деталей.", ru: "Google Календарь → Настройки → «Закрытый адрес в формате iCal». Ссылка хранится только на сервере; клиенты видят лишь «время предварительно занято», без названий и деталей." },
+      "Kalender verbunden.": { uk: "Календар підключено.", ru: "Календарь подключён." }, "Kalender entfernt.": { uk: "Календар відключено.", ru: "Календарь отключён." },
+      "Bitte eine https-Adresse eintragen (oder leer lassen zum Entfernen).": { uk: "Вкажіть адресу https (або залиште порожнім, щоб видалити).", ru: "Укажите адрес https (или оставьте пустым, чтобы удалить)." },
+      "Persönliche Begleitung": { uk: "Особистий супровід", ru: "Личный перевод" },
+      "Im Kundenformular": { uk: "У формі клієнта", ru: "В форме клиента" },
+      "Formular / Brief": { uk: "Формуляр / лист", ru: "Формуляр / письмо" }
+    };
+    Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = add[k]; });
+    // Teil 69: saubere russische/ukrainische Texte im Concierge-Startbildschirm (überschreibt ältere Einträge)
+    Object.assign(translations["So funktioniert es – 3 einfache Schritte"] = translations["So funktioniert es – 3 einfache Schritte"] || {}, { uk: "Як це працює – 3 прості кроки", ru: "Как это работает – 3 простых шага" });
+    Object.assign(translations["Anfrage senden"] = translations["Anfrage senden"] || {}, { uk: "Надіслати заявку", ru: "Отправить заявку" });
+  }
 
   /* ---------- Start ---------- */
   document.querySelector(".lang").addEventListener("click", e => {

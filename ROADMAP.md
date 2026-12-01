@@ -109,6 +109,18 @@ Alles Frontend liegt weiter in `dolmetscherhub_standalone.html`, Datenbank-Ände
 
 ---
 
+## 8. Admin-Bindung, AppSheet-Warteschlange, Erstregistrierung, KI-Wissen, Geschenk-Gutschein (Teil 69)
+- [x] Admin-Zugang: maßgeblich ist die numerische Telegram-ID (admin_telegram). @razom_hilfe bzw. +49 176 26819653 dienen nur einmalig als Start-Kennung (admin_bootstrap), danach zählt allein die festgelegte ID; Migration bindet bekannte IDs sofort.
+- [x] „📋 AppSheet“ in der CRM (auch unter /admin/appsheet – über die 404-Kopie der App): neue Anfragen und neue/geänderte Kunden in der Spaltenfolge der AppSheet-Tabelle, 📋 je Feld, „Zeile kopieren (TSV)“, „Erledigt: in AppSheet eingetragen“ (Archiv), CSV aller neuen. Kunden kommen bei Änderung der Tabellenfelder automatisch zurück (Prüfsumme).
+- [x] Bot: Karte jeder neuen Anfrage mit „📤 In die Gruppe“ und „🛠 Открыть в Админке“.
+- [x] Erstregistrierung (ohne DSGVO-Einwilligung oder ohne Namen in Latein): Name wie im Ausweis + Einwilligung, gespeichert mit Datum; Bestandskunden mit Einwilligung sehen den Schirm nicht.
+- [x] Formular: AGB-Haken (inkl. Verlegung/Absage) Pflicht; Rechnungsanschrift Pflicht ab 250 € (§ 14 UStG); keine Unterauswahl bei „Persönlich“; Seniorentarif und Sonder-Briefe nicht im Kundenformular (Schalter „Im Kundenformular“ in den Preisen); Terminvereinbarung 5 €; Erinnerungen immer offen; Hinweis „erste 10 km frei, danach 0,30 €/km“; Foto des Briefs (Texterkennung auf dem Gerät, Tesseract.js); Adresssuche Photon/OSM mit Entfernung nach Koordinaten.
+- [x] Privater Google-Kalender (.ics): Adresse nur in admin_secrets, Edge Function liefert nur „belegt“-Zeiten; weicher Hinweis, Senden bleibt möglich.
+- [x] Profil: Geburtsdatum einmal selbst, danach Änderungsantrag (Bot-Knöpfe wie bei Name/Telefon); zusätzliche Kontakte.
+- [x] Geburtstags- und Geschenkgutscheine dürfen einen Termin bis 0,00 € abdecken; „🎉 Gutschein 20 € schenken“ in der Kundenkarte; Konfetti und Karte beim nächsten Öffnen (einmal je Gutschein, coupon_seen).
+- [x] KI-Wissensbasis ai_faq (Editor „🧠 KI-Wissen“), Antwort zuerst aus der Liste, Schnellfragen; „Wer zahlt beim Jobcenter?“ entfernt; Sprachwechsel baut die Concierge-Seiten neu auf (keine ukrainischen Reste unter RU).
+- [ ] Offen: Serienereignisse (RRULE) im Kalender werden noch nicht ausgewertet.
+
 ### Rechtliches (laufend)
 
 - Geburtsdatum ist freiwillig, wird nur für den Geburtstagsgutschein genutzt und kann jederzeit gelöscht werden.
