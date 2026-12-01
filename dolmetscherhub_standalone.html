@@ -4811,6 +4811,10 @@
     const out = { street: "", house_number: "", postal_code: "", city: "" };
     const parts = String(a || "").split(/\r?\n|,/).map(x => x.trim()).filter(Boolean);
     if (!parts.length) return out;
+    if (parts.length === 1) {                      // einzeilig ohne Komma, z. B. „Königstraße 1 70173 Stuttgart“ (Server-Rechnungen)
+      const m0 = /^(.*?)\s+(\d+\s*[a-zA-Z]?(?:\s*[-–\/]\s*\d+\s*[a-zA-Z]?)?)\s+(\d{5})\s+(.+)$/.exec(parts[0]);
+      if (m0) { out.street = m0[1].trim(); out.house_number = m0[2].replace(/\s+/g, ""); out.postal_code = m0[3]; out.city = m0[4].trim(); return out; }
+    }
     const l1 = parts[0], l2 = parts.slice(1).join(" ");
     const m1 = /^(.*?)[\s]+(\d+\s*[a-zA-Z]?(?:\s*[-–\/]\s*\d+\s*[a-zA-Z]?)?)$/.exec(l1);
     if (m1) { out.street = m1[1].trim(); out.house_number = m1[2].replace(/\s+/g, ""); } else out.street = l1;
