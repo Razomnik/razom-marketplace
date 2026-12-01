@@ -8,6 +8,13 @@
 //   mode "guest":  Teil 54 – Anfrage ohne Registrierung: legt nach ausdrücklicher Zustimmung (consent: true) ein schlankes
 //                  Auftraggeber-Konto an (nur Telegram-ID, Vorname, Zeitpunkt und Version der Zustimmung; keine E-Mail,
 //                  kein Telefon) und meldet es an. Bereits verknüpfte Konten werden nur angemeldet.
+//   mode "phone":  Teil 66 – Anmeldung per Telefonnummer. Die Nummer kommt signiert aus Telegram.WebApp.requestContact
+//                  (contact = signierte Antwort, Prüfung wie initData) oder aus dem Bot-Chat (Kontakt geteilt →
+//                  telegram_phone_verifications). Die Nummer wird normalisiert (+49…/+380…) und mit der Kundenkartei
+//                  (public.clients) abgeglichen: Tarif, Empfehlungen, DSGVO-Status werden übernommen. Mehrere Karten mit
+//                  derselben Nummer (Familie) → Auswahl (choose). Gesperrte Karten (Hausverbot) werden nicht angemeldet.
+//   mode "admin":  Teil 66 – Knopf „Admin-Panel“: meldet das Admin-Konto an, das dieser Telegram-ID zugeordnet ist (admin_telegram).
+//   mode "admin_bind": angemeldeter Admin ordnet die eigene Telegram-ID seinem Admin-Konto zu.
 // Der Bot-Token verlässt nie den Server.
 //
 // Secrets (Supabase → Edge Functions → Secrets): TELEGRAM_BOT_TOKEN (von @BotFather), optional SITE_URL (für CORS)
@@ -30,9 +37,9 @@ const hex = (b: Uint8Array) => [...b].map((x) => x.toString(16).padStart(2, "0")
 function safeEq(a: string, b: string) { if (a.length !== b.length) return false; let r = 0; for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i); return r === 0; }
 
 // https://core.telegram.org/bots/webapps#validating-data-received-via-the-mini-app
-async function verifyInitData(initData: string) {
-  if (!initData || initData.length > 8192) return null;
-  const p = new URLSearchParams(initData);
+async function checkSigned(raw: string, maxAge: number) {
+  if (!raw || raw.length > 8192) return null;
+  const p = new URLSearchParams(raw);
   const hash = p.get("hash") ?? "";
   if (!/^[0-9a-f]{64}$/.test(hash)) return null;
   p.delete("hash");
@@ -40,7 +47,12 @@ async function verifyInitData(initData: string) {
   const secret = await hmac(enc.encode("WebAppData"), BOT);
   if (!safeEq(hex(await hmac(secret, dcs)), hash)) return null;
   const authDate = Number(p.get("auth_date") ?? 0);
-  if (!authDate || Date.now() / 1000 - authDate > MAX_AGE_S) return null;
+  if (!authDate || Date.now() / 1000 - authDate > maxAge) return null;
+  return p;
+}
+async function verifyInitData(initData: string) {
+  const p = await checkSigned(initData, MAX_AGE_S);
+  if (!p) return null;
   let user: { id?: number; username?: string; first_name?: string; language_code?: string } | null = null;
   try { user = JSON.parse(p.get("user") ?? "null"); } catch { user = null; }
   if (!user || !Number.isSafeInteger(user.id)) return null;
@@ -91,16 +103,126 @@ async function createGuest(tg: { id: number; username: string; firstName: string
   return { uid };
 }
 
+
+// ---------- Teil 66: Anmeldung per Telefonnummer ----------
+const BLOCKED_MSG = "Die Anmeldung ist für diese Nummer nicht möglich. Bitte wenden Sie sich direkt an RAZOM. / Вход для этого номера невозможен. Пожалуйста, свяжитесь с RAZOM напрямую.";
+// Signierte Antwort von Telegram.WebApp.requestContact (gleiches Verfahren wie initData) – nur der eigene Kontakt zählt
+async function verifyContact(raw: string, tgId: number) {
+  const p = await checkSigned(String(raw ?? ""), 3600);
+  if (!p) return null;
+  let c: { user_id?: number; phone_number?: string; first_name?: string; last_name?: string } | null = null;
+  try { c = JSON.parse(p.get("contact") ?? "null"); } catch { c = null; }
+  if (!c || Number(c.user_id) !== tgId || !c.phone_number) return null;
+  return { phone: String(c.phone_number), first: String(c.first_name ?? ""), last: String(c.last_name ?? "") };
+}
+const clean = (s: unknown, n: number) => String(s ?? "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, n);
+const shortName = (s: string) => { const [a, ...r] = String(s).trim().split(/\s+/); return a + (r.length ? " " + r[r.length - 1].charAt(0) + "." : ""); };
+
+// Schlankes Kundenkonto für eine Telegram-ID (ohne echte E-Mail, RFC 2606 .invalid)
+async function ensureTgAccount(tg: { id: number; username: string }, name: string, extra: Record<string, unknown>): Promise<{ uid: string } | { error: string; status: number }> {
+  const email = `tg-${tg.id}@telegram.razom.invalid`;
+  let uid = "";
+  const { data: cu, error: ce } = await admin.auth.admin.createUser({ email, email_confirm: true, user_metadata: { role: "client", full_name: name, tg_guest: true } });
+  if (cu?.user?.id) uid = cu.user.id;
+  else {
+    const { data: ex } = await admin.from("profiles").select("id").eq("email", email).maybeSingle();
+    if (!ex?.id) return { error: "Konto konnte nicht angelegt werden" + (ce?.message ? `: ${ce.message}` : ""), status: 500 };
+    uid = ex.id;
+  }
+  const { data: ps } = await admin.from("platform_settings").select("*").limit(5);
+  const set = (ps ?? [])[0] as Record<string, unknown> | undefined;
+  const pilot = (ps ?? []).some((r: any) => r.pilot_mode === true);
+  const pilotOk = !pilot || !set || set.tg_guest_pilot !== false;
+  const { error: pe } = await admin.from("profiles").upsert({ id: uid, email, role: "client", full_name: name, is_verified: true, is_tg_guest: true, ...(pilotOk ? { pilot_access: true } : {}), ...extra }, { onConflict: "id" });
+  if (pe) {
+    if (cu?.user?.id) await admin.auth.admin.deleteUser(uid).catch(() => {});
+    return { error: "Konto konnte nicht angelegt werden: " + pe.message, status: 500 };
+  }
+  return { uid };
+}
+async function tokenFor(uid: string, tg: { id: number; username: string }, extra: Record<string, unknown> = {}) {
+  const { data: u } = await admin.auth.admin.getUserById(uid);
+  const email = u?.user?.email;
+  if (!email || u?.user?.banned_until) return json({ ok: true, linked: false });
+  const { data: gl, error: ge } = await admin.auth.admin.generateLink({ type: "magiclink", email });
+  const tokenHash = gl?.properties?.hashed_token;
+  if (ge || !tokenHash) return json({ error: "Anmeldung fehlgeschlagen" }, 500);
+  return json({ ok: true, linked: true, token_hash: tokenHash, ...extra });
+}
+async function isAdminTg(tgId: number) {
+  try { const { data } = await admin.from("admin_telegram").select("profile_id").eq("telegram_id", tgId).maybeSingle(); return data?.profile_id ? String(data.profile_id) : ""; } catch { return ""; }
+}
+
+async function phoneLogin(tg: { id: number; username: string; firstName: string; startParam: string }, b: Record<string, unknown>, now: string) {
+  const { data: had } = await admin.from("telegram_links").select("user_id").eq("telegram_id", tg.id).maybeSingle();
+  if (had?.user_id) return tokenFor(String(had.user_id), tg, { start_param: tg.startParam, admin: !!(await isAdminTg(tg.id)) });
+  // 1. Nummer: signierter Kontakt aus der Mini App, sonst vom Bot bestätigt (Kontakt im Chat geteilt, max. 2 Std. alt)
+  let phone = "", first = tg.firstName, last = "";
+  if (b.contact) { const c = await verifyContact(String(b.contact), tg.id); if (c) { phone = c.phone; first = c.first || first; last = c.last; } }
+  if (!phone) {
+    const { data: v } = await admin.from("telegram_phone_verifications").select("*").eq("telegram_id", tg.id).gte("verified_at", new Date(Date.now() - 2 * 3600e3).toISOString()).maybeSingle();
+    if (v?.phone) { phone = String(v.phone); first = String(v.first_name || first); last = String(v.last_name || ""); }
+  }
+  if (!phone) return json({ ok: true, need_phone: true });
+  const { data: norm } = await admin.rpc("razom_phone_norm", { p: phone });
+  if (!norm) return json({ error: "Telefonnummer ungültig / Номер телефона некорректен" }, 400);
+  await admin.from("telegram_phone_verifications").upsert({ telegram_id: tg.id, phone: norm, first_name: clean(first, 60), last_name: clean(last, 60), verified_at: now }, { onConflict: "telegram_id" });
+  // 2. Kundenkartei
+  const { data: cands } = await admin.rpc("razom_phone_candidates", { p_phone: norm });
+  const all = (cands ?? []) as { id: string; full_name: string; linked: boolean; blocked: boolean; gdpr: boolean }[];
+  const open = all.filter((c) => !c.linked);
+  let chosen: typeof all[number] | null = null;
+  if (b.choose) { chosen = open.find((c) => c.id === String(b.choose)) ?? null; if (!chosen) return json({ error: "Auswahl ungültig / Неверный выбор" }, 400); }
+  else if (open.length === 1) chosen = open[0];
+  else if (open.length > 1) {
+    const sel = open.filter((c) => !c.blocked);
+    if (!sel.length) return json({ error: BLOCKED_MSG, blocked: true }, 403);
+    if (sel.length === 1) chosen = sel[0];
+    else return json({ ok: true, choose: sel.map((c) => ({ id: c.id, label: shortName(c.full_name) })) });
+  } else if (all.length) {
+    return json({ error: "Diese Nummer ist bereits mit einem anderen Telegram-Konto verbunden. Bitte schreiben Sie uns. / Этот номер уже привязан к другому Telegram-аккаунту. Напишите нам, пожалуйста." }, 409);
+  }
+  if (chosen?.blocked) return json({ error: BLOCKED_MSG, blocked: true }, 403);
+  if (b.consent !== true && !(chosen && chosen.gdpr)) return json({ ok: true, need_consent: true, known: !!chosen });
+  // 3. Konto + Verknüpfung
+  const name = chosen?.full_name || clean([first, last].filter(Boolean).join(" "), 120) || "Telegram";
+  const made = await ensureTgAccount(tg, name, { phone: norm, ...(b.consent === true ? { guest_consent_at: now, guest_consent_version: String(b.consent_version || CONSENT_VERSION).slice(0, 20) } : {}) });
+  if ("error" in made) return json({ error: made.error }, made.status);
+  const { error: le } = await admin.rpc("razom_client_link", { p_client: chosen?.id ?? null, p_profile: made.uid, p_phone: norm, p_name: name, p_consent: b.consent === true });
+  if (le) return json({ error: "Verknüpfung fehlgeschlagen: " + le.message }, 500);
+  const { error: te } = await admin.from("telegram_links").upsert({ user_id: made.uid, telegram_id: tg.id, telegram_username: tg.username, linked_at: now, last_login_at: now }, { onConflict: "user_id" });
+  if (te) return json({ error: te.message }, 500);
+  return tokenFor(made.uid, tg, { start_param: tg.startParam, known: !!chosen, admin: !!(await isAdminTg(tg.id)) });
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "Nur POST" }, 405);
-  let b: { mode?: string; init_data?: string; ping?: boolean; consent?: boolean; consent_version?: string };
+  let b: { mode?: string; init_data?: string; ping?: boolean; consent?: boolean; consent_version?: string; contact?: string; choose?: string };
   try { b = await req.json(); } catch { return json({ error: "Ungültige Anfrage" }, 400); }
   if (b?.ping) return json({ ok: true, configured: !!BOT });
   if (!BOT) return json({ error: "TELEGRAM_BOT_TOKEN ist nicht gesetzt" }, 500);
   const tg = await verifyInitData(String(b?.init_data ?? ""));
   if (!tg) return json({ error: "Telegram-Daten ungültig oder abgelaufen" }, 401);
   const now = new Date().toISOString();
+
+  if (b.mode === "phone") return phoneLogin(tg, b as Record<string, unknown>, now);   // Teil 66
+  if (b.mode === "admin") {                                                          // Teil 66: Knopf „Admin-Panel“
+    const pid = await isAdminTg(tg.id);
+    if (!pid) return json({ error: "Kein Admin-Zugang für dieses Telegram-Konto." }, 403);
+    const { data: ap } = await admin.from("profiles").select("role").eq("id", pid).maybeSingle();
+    if (ap?.role !== "admin") return json({ error: "Kein Admin-Zugang für dieses Telegram-Konto." }, 403);
+    return tokenFor(pid, tg, { admin: true });
+  }
+  if (b.mode === "admin_bind") {                                                     // Teil 66: eigene Telegram-ID zuordnen
+    const user = await sessionUser(req);
+    if (!user) return json({ error: "Nicht angemeldet" }, 401);
+    const { data: ap } = await admin.from("profiles").select("role").eq("id", user.id).maybeSingle();
+    if (ap?.role !== "admin") return json({ error: "Nur für Administratoren" }, 403);
+    const { error } = await admin.from("admin_telegram").upsert({ telegram_id: tg.id, profile_id: user.id }, { onConflict: "telegram_id" });
+    if (error) return json({ error: error.message }, 500);
+    return json({ ok: true, telegram_id: tg.id });
+  }
 
   if (b.mode === "link" || b.mode === "unlink") {
     const user = await sessionUser(req);
@@ -123,7 +245,7 @@ Deno.serve(async (req) => {
     if ("error" in made) return json({ error: made.error }, made.status);
     link = { user_id: made.uid };
   }
-  if (!link) return json({ ok: true, linked: false, start_param: tg.startParam });
+  if (!link) return json({ ok: true, linked: false, start_param: tg.startParam, admin: !!(await isAdminTg(tg.id)) });
   const { data: u } = await admin.auth.admin.getUserById(link.user_id);
   const email = u?.user?.email;
   if (!email || u?.user?.banned_until) return json({ ok: true, linked: false, start_param: tg.startParam });
@@ -131,5 +253,5 @@ Deno.serve(async (req) => {
   const tokenHash = gl?.properties?.hashed_token;
   if (ge || !tokenHash) return json({ error: "Anmeldung fehlgeschlagen" }, 500);
   await admin.from("telegram_links").update({ last_login_at: now, telegram_username: tg.username }).eq("user_id", link.user_id);
-  return json({ ok: true, linked: true, token_hash: tokenHash, start_param: tg.startParam });
+  return json({ ok: true, linked: true, token_hash: tokenHash, start_param: tg.startParam, admin: !!(await isAdminTg(tg.id)) });
 });

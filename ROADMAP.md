@@ -64,6 +64,22 @@ Alles Frontend liegt weiter in `dolmetscherhub_standalone.html`, Datenbank-Ände
 - [x] Knopf „An die Dolmetscher-Gruppe weitergeben“ in der Auftragskarte des Dolmetschers (Teil 65).
 - [x] Datenschutz: Abschnitt 9 ergänzt (Gruppen-Moderation, 30 Tage Speicherdauer, Geburtsdatum).
 
+## 5. Telefon-Login, Kundenkartei, Gutscheine, Concierge-CRM (Teil 66)
+
+- [x] Mini App: „📱 Telefonnummer teilen“ (`Telegram.WebApp.requestContact`, signiert) statt E-Mail; Bot `/start` bietet denselben Knopf
+      (`request_contact`). Nummer wird normalisiert (`razom_phone_norm`: +49… / +380…) und mit `clients` abgeglichen.
+      Gemeinsame Nummer (Familie) → Auswahl „Wer sind Sie?“; gesperrte Karten werden nicht angemeldet.
+- [x] `clients` (Kundenkartei, auch ohne App-Konto): `legacy_crm_id`, `referred_by`, Zähler, Tarif, DSGVO-Einwilligung, Sperre, Kommentar.
+      Kunden lesen nur über `my_client()` (Kommentar bleibt intern). Bestandsdaten-Seed NICHT im Repository (öffentlich).
+- [x] Kunde ändert sofort Anschrift, E-Mail, Geburtsdatum, Standard-Erinnerungen; Name/Telefon nur per `profile_change_requests`
+      (Bot-Nachricht an Admin mit ✅/❌, Liste in der CRM, Kunde wird benachrichtigt).
+- [x] `client_coupons`: persönliche Einmal-Gutscheine, Promo-Codes (je Kunde einmal), Geburtstag (Teil 64 läuft jetzt darüber, nur mit Einwilligung).
+      Ein Gutschein pro Anfrage (`apply_client_coupon`), Rückgabe bei Storno; Geschenk-Nachricht über `@RazomApp`.
+- [x] Admin „Kunden & Aufträge“ (mobil, Startseite des Admins): Suche, Filter, Badges (Tarif, ✅/⏳, ⛔️, Guthaben), Karte mit
+      Schnellaktionen (Guthaben ±, Tarif, Gutschein, DSGVO), offene Anfragen „Selbst übernehmen“ / „An die Dolmetscher-Gruppe“.
+- [x] Knopf „Admin-Panel“ in der Mini App für zugeordnete Telegram-IDs (`admin_telegram`, Zuordnung unter CRM → Gutscheine & Tarife).
+- [ ] Prozentwerte der Tarife eintragen (CRM → Gutscheine & Tarife; Standard 0 %).
+
 ---
 
 ### Rechtliches (laufend)
