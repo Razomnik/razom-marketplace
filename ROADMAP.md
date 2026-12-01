@@ -33,8 +33,8 @@ Alles Frontend liegt weiter in `dolmetscherhub_standalone.html`, Datenbank-Ände
       Empfehlungen, Anzahl Anfragen, Rechnungsanschrift und Geburtsdatum (freiwillig, Art. 6 Abs. 1 lit. b/a DSGVO).
 - [x] Guthaben/Gutschein bei einer neuen Anfrage anrechnen (RPC `apply_client_credit`), bei Storno automatisch zurück.
 - [x] Admin: Kundenkarte in „Alle Nutzer“ (Rabatt, Guthaben, interne Notiz, Stammdaten).
-- [ ] Geburtstag: täglicher Job (pg_cron → `telegram-bot?cron=birthday`) – Glückwunsch per Bot und 20,00 € Gutschein
-      (30 Tage gültig, Betrag/Laufzeit im Admin einstellbar). → **Schritt 3**
+- [x] Geburtstag (Teil 64): täglicher Job (pg_cron 07:00 UTC → `telegram-bot?cron=birthday`, SQL `razom_birthday_run`) –
+      Glückwunsch per Bot (RU/UA/DE) und 20,00 € Gutschein, 30 Tage gültig, einmal pro Jahr; Betrag/Laufzeit im Admin, Testlauf-Knopf.
 
 ## 2. Flexible Termin-Erinnerungen (Teil 63)
 
@@ -53,7 +53,7 @@ Alles Frontend liegt weiter in `dolmetscherhub_standalone.html`, Datenbank-Ände
       vorbelegt mit Mykola Fedorinskyi).
 - [ ] Knopf „An Dolmetscher-Gruppe weitergeben“ in der Auftragskarte (Telegram, anonymisierte Ankündigung). → **Schritt 4**
 
-## 4. Auto-Moderation der Nachrichtengruppe (Teil 64)
+## 4. Auto-Moderation der Nachrichtengruppe (Teil 65)
 
 - [ ] Admin → Telegram: Felder `news_group_id` und `translators_group_id`.
 - [ ] `telegram-bot`: Nachricht in der Nachrichtengruppe → Klassifikator (Heuristik DE/UA/RU; optional KI, falls ein

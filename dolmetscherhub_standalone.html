@@ -18711,7 +18711,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       const sp = l48Norm(L48.startParam);
       if (/^ref-RAZOM-\d{4,5}$/i.test(L48.startParam)) ssSet("razom.ref.claim", L48.startParam.slice(4).toUpperCase());   // Teil 62: Empfehlungslink
       else if (L48_CODE_RE.test(sp)) ssSet(L48_INVITE_SS, sp);
-      else if (/^(gesuch|katalog|anfragen|boerse|meine)$/.test(L48.startParam)) route = "#" + L48.startParam;
+      else if (/^(gesuch|katalog|anfragen|boerse|meine|kabinett)$/.test(L48.startParam)) route = "#" + L48.startParam;   // Teil 64: kabinett (Geburtstagsgutschein)
       else if (L48.startParam === "anfrage") { route = "#gesuch"; L48.wantReq = true; }   // Teil 54: Anfrage in 3 Schritten
       else if (/^tr-[a-z0-9-]{3,60}$/.test(L48.startParam)) { try { const q0 = new URLSearchParams(location.search); q0.set("translator", L48.startParam.slice(3)); q0.set("utm", "invite"); history.replaceState(null, "", location.pathname + "?" + q0.toString() + location.hash); } catch (e) { /* optional */ } }   // Teil 56
       if (/tgWebApp/.test(location.hash) || /tgWebApp|startapp=/.test(location.search)) {
@@ -20862,12 +20862,20 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       </div>
       <div class="field"><label class="label" for="l62-def">${esc(t("Standard-Dolmetscher: alle neuen Anfragen gehen zuerst an"))}</label>
         <div class="select-wrap"><select id="l62-def" class="select"><option value="">${esc(t("– niemand (Auftragsbörse) –"))}</option>${tr.map(p => `<option value="${esc(p.id)}"${p.id === L62.defTid ? " selected" : ""}>${esc(p.full_name || p.email || p.id)}</option>`).join("")}</select></div></div>
-      <div class="fee-actions"><button type="button" class="btn-primary" id="l62-adm-save">${esc(t("Speichern"))}</button></div>
+      <div class="fee-actions"><button type="button" class="btn-primary" id="l62-adm-save">${esc(t("Speichern"))}</button><button type="button" class="mark-btn" id="l64-bday">${esc(t("Geburtstage jetzt prüfen"))}</button></div>
+      <p class="hint">${esc(t("Täglich um 8 Uhr (Winterzeit) bzw. 9 Uhr (Sommerzeit) erhalten Kunden mit Geburtstag einen Glückwunsch von @RazomApp und den Gutschein. Jeder Kunde höchstens einmal pro Jahr."))}</p>
       <p class="status" id="l62-adm-st" role="status" aria-live="polite"></p>
     </div></section>`;
   }
   function l62InitAdm() {
     const b = document.getElementById("l62-adm-save"); if (!b) return;
+    const bd = document.getElementById("l64-bday");
+    if (bd) bd.addEventListener("click", async () => {   // Teil 64: Testlauf
+      const st = document.getElementById("l62-adm-st"); bd.disabled = true; st.dataset.state = ""; st.textContent = t("Wird geprüft …");
+      try { const r = await tgbApi("birthdaySweep"); st.dataset.state = r && r.ok ? "ok" : "err"; st.textContent = r && r.ok ? t("Geburtstage heute: {0} Gutscheine, {1} Glückwünsche per Telegram, {2} abgelaufen.", r.granted || 0, r.telegram || 0, r.expired || 0) : t("Fehler: {0}", (r && r.error) || "–"); }
+      catch (e) { st.dataset.state = "err"; st.textContent = (e && e.message) || String(e); }
+      bd.disabled = false;
+    });
     b.addEventListener("click", async () => {
       const st = document.getElementById("l62-adm-st"), say = (m, k) => { st.textContent = m; st.dataset.state = k || ""; };
       const num = id => Number(String(document.getElementById(id).value).replace(",", ".").trim());
@@ -21175,7 +21183,12 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       "2 Stunden vorher": { uk: "За 2 години", ru: "За 2 часа" }, "1 Stunde vorher": { uk: "За 1 годину", ru: "За 1 час" },
       "Erinnerung:": { uk: "Нагадування:", ru: "Напоминание:" }, "Erinnerungen gespeichert.": { uk: "Нагадування збережено.", ru: "Напоминания сохранены." },
       "Keine Erinnerungen für diesen Termin.": { uk: "Для цієї зустрічі нагадувань немає.", ru: "Для этой встречи напоминаний нет." },
-      "Speichern nicht möglich.": { uk: "Не вдалося зберегти.", ru: "Не удалось сохранить." }
+      "Speichern nicht möglich.": { uk: "Не вдалося зберегти.", ru: "Не удалось сохранить." },
+      "Geburtstage jetzt prüfen": { uk: "Перевірити дні народження", ru: "Проверить дни рождения" },
+      "Täglich um 8 Uhr (Winterzeit) bzw. 9 Uhr (Sommerzeit) erhalten Kunden mit Geburtstag einen Glückwunsch von @RazomApp und den Gutschein. Jeder Kunde höchstens einmal pro Jahr.": { uk: "Щодня о 8:00 (зимовий час) / 9:00 (літній) іменинники отримують привітання від @RazomApp і купон. Кожен клієнт – не частіше разу на рік.", ru: "Ежедневно в 8:00 (зимнее время) / 9:00 (летнее) именинники получают поздравление от @RazomApp и купон. Каждый клиент – не чаще раза в год." },
+      "Wird geprüft …": { uk: "Перевірка …", ru: "Проверка …" },
+      "Geburtstage heute: {0} Gutscheine, {1} Glückwünsche per Telegram, {2} abgelaufen.": { uk: "Сьогодні: купонів {0}, привітань у Telegram {1}, прострочено {2}.", ru: "Сегодня: купонов {0}, поздравлений в Telegram {1}, истекло {2}." },
+      "Fehler: {0}": { uk: "Помилка: {0}", ru: "Ошибка: {0}" }
     };
     Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = add[k]; });
   })();

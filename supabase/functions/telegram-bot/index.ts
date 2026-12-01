@@ -11,6 +11,7 @@
 //    alle 10 Minuten über pg_net auf). Auftraggeber und Dolmetscher erhalten 24 Std. und 2 Std. vor dem Termin eine Nachricht
 //    per Telegram (verknüpftes Konto) und – wenn RESEND_API_KEY und RESEND_FROM gesetzt sind – per E-Mail. Jede Erinnerung
 //    wird in public.order_reminders vermerkt und nur einmal gesendet.
+// 4) Geburtstag (Teil 64): POST ?cron=birthday (pg_cron täglich 07:00 UTC) – Gutschein + Glückwunsch.
 // 2) Admin-Proxy (Teil 48): angemeldete Admins (profiles.role = 'admin') rufen freigegebene Bot-API-Methoden auf.
 //    Der Bot-Token liegt nur als Secret TELEGRAM_BOT_TOKEN in Supabase – nie im Browser.
 //
@@ -264,6 +265,31 @@ async function reminderSweep() {
   return { ok: true, ...out };
 }
 
+// ---------- Teil 64: Geburtstag – Gutschein (SQL razom_birthday_run) und Glückwunsch per Telegram ----------
+const eur = (n: unknown) => new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR" }).format(Number(n) || 0);
+async function birthdaySweep() {
+  const { data, error } = await admin.rpc("razom_birthday_run");
+  if (error) return { ok: false, error: error.message };
+  const out = { ok: true, date: data?.date, granted: (data?.granted ?? []).length, expired: data?.expired ?? 0, telegram: 0 };
+  const app = await appTarget();
+  for (const g of data?.granted ?? []) {
+    const { data: link } = await admin.from("telegram_links").select("telegram_id").eq("user_id", g.id).maybeSingle();
+    if (!link?.telegram_id || !BOT) continue;
+    const name = String(g.name ?? "").trim(), until = deDay(String(g.until ?? "")), amount = eur(g.amount);
+    const text = [
+      `🎉 ${name ? name + ", с" : "С"} днём рождения! Команда RAZOM желает вам здоровья, радости и лёгких встреч без языковых барьеров.`,
+      `🎁 Ваш подарок: купон на ${amount} – действует до ${until} и автоматически применяется к следующей заявке.`,
+      "",
+      `🎉 ${name ? name + ", з" : "З"} днем народження! Ваш подарунок: купон на ${amount} до ${until}.`,
+      `🎉 Alles Gute zum Geburtstag${name ? ", " + name : ""}! Ihr Geschenk: Gutschein über ${amount}, gültig bis ${until}.`,
+    ].join("\n");
+    const kb = app.web ? { inline_keyboard: [[{ text: "🎁 Купон / Gutschein", web_app: { url: withParam(app.web, "startapp", "kabinett") } }], [{ text: "📝 Заявка / Anfrage", web_app: { url: withParam(app.web, "startapp", "anfrage") } }]] } : undefined;
+    const r = await tg("sendMessage", { chat_id: link.telegram_id, text, ...(kb ? { reply_markup: kb } : {}), disable_web_page_preview: true });
+    if (r.ok) out.telegram++;
+  }
+  return out;
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const url = new URL(req.url);
@@ -281,6 +307,12 @@ Deno.serve(async (req) => {
     const { data: cfg } = await admin.from("razom_cron_cfg").select("secret").eq("id", 1).maybeSingle();
     if (!cfg?.secret || !sec || !safeEq(sec, String(cfg.secret))) return json({ ok: false }, 403);
     return json(await reminderSweep());
+  }
+  if (url.searchParams.get("cron") === "birthday") {   // Teil 64
+    const sec = req.headers.get("x-razom-cron") ?? "";
+    const { data: cfg } = await admin.from("razom_cron_cfg").select("secret").eq("id", 1).maybeSingle();
+    if (!cfg?.secret || !sec || !safeEq(sec, String(cfg.secret))) return json({ ok: false }, 403);
+    return json(await birthdaySweep());
   }
 
   // Telegram-Webhook
@@ -307,6 +339,7 @@ Deno.serve(async (req) => {
   if (method === "ping") return json({ ok: true, result: { configured: !!BOT } });
   if (!BOT) return json({ ok: false, description: "TELEGRAM_BOT_TOKEN ist nicht gesetzt" }, 500);
   if (method === "reminderSweep") return json({ ok: true, result: await reminderSweep() });   // Teil 56: Admin-Testlauf
+  if (method === "birthdaySweep") return json({ ok: true, result: await birthdaySweep() });   // Teil 64: Admin-Testlauf
   if (method === "setupWebhook") { appCache = null; ensured = null; return json({ ok: true, result: await ensureWebhook(true) }); }
   if (!ALLOWED.has(method)) return json({ ok: false, description: "Methode nicht erlaubt" }, 400);
   try { return json(await tg(method, b?.payload ?? {}), 200); }
