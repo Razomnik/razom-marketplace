@@ -999,6 +999,11 @@
   .pf-count { min-width: 22px; padding: 1px 7px; border-radius: 999px; background: var(--accent); color: var(--bg); font-size: 0.75rem; text-align: center; }
   .pf-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-bottom: 12px; }
   .pf-bar .field { flex: 1 1 14rem; min-width: 0; }
+  .er-box > summary { cursor: pointer; }
+  .er-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 10px; margin: 10px 0 6px; }
+  .er-list { margin: 0; padding-left: 18px; font-size: .88rem; display: flex; flex-direction: column; gap: 4px; }
+  .er-list.er-err { color: var(--danger, #b42318); }
+  .er-list.er-warn { color: var(--muted); }
   .l57 { display: flex; flex-direction: column; gap: 22px; }
   .l57-sec { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
   .l57-sec h3 { margin: 0; font-size: 1.05rem; display: flex; align-items: center; gap: 8px; }
@@ -6358,6 +6363,16 @@
               <textarea id="f-kaddr" class="vh" tabindex="-1" aria-hidden="true" rows="2"></textarea>
               <span class="hint" data-i18n="Pflichtangabe bei Rechnungen ab 50 € und für Ämter / Behörden.">Pflichtangabe bei Rechnungen ab 50 € und für Ämter / Behörden.</span>
             </div>
+            <details class="field sm:col-span-2 er-box" id="er-box"><summary class="label" data-i18n="E-Rechnung (B2B, Behörden, Gerichte)">E-Rechnung (B2B, Behörden, Gerichte)</summary>
+              <div class="er-grid">
+                <label class="ps-row sm:col-span-2"><input type="checkbox" id="f-erech"><span data-i18n="Als E-Rechnung ausstellen (XRechnung / ZUGFeRD) – Pflichtangaben vorher prüfen">Als E-Rechnung ausstellen (XRechnung / ZUGFeRD) – Pflichtangaben vorher prüfen</span></label>
+                <div class="field"><label class="label" for="f-leitweg" data-i18n="Leitweg-ID / Käuferreferenz">Leitweg-ID / Käuferreferenz</label><input id="f-leitweg" class="input" type="text" maxlength="46" autocomplete="off" placeholder="z. B. 08111-0815-10"></div>
+                <div class="field"><label class="label" for="f-az" data-i18n="Aktenzeichen / Bestellnummer">Aktenzeichen / Bestellnummer</label><input id="f-az" class="input" type="text" maxlength="60" autocomplete="off"></div>
+                <div class="field"><label class="label" for="f-kmail" data-i18n="E-Mail-Adresse des Kunden für E-Rechnungen">E-Mail-Adresse des Kunden für E-Rechnungen</label><input id="f-kmail" class="input" type="email" maxlength="120" autocomplete="off"></div>
+                <div class="field"><label class="label" for="f-kvat" data-i18n="USt-IdNr. des Kunden">USt-IdNr. des Kunden</label><input id="f-kvat" class="input" type="text" maxlength="20" autocomplete="off" placeholder="DE…"></div>
+              </div>
+              <span class="hint" data-i18n="Ab 2027 Pflicht im B2B (§ 14 UStG). Behörden und Gerichte verlangen die Leitweg-ID. Kleinunternehmer (§ 19 UStG) sind von der Ausstellungspflicht ausgenommen.">Ab 2027 Pflicht im B2B (§ 14 UStG). Behörden und Gerichte verlangen die Leitweg-ID. Kleinunternehmer (§ 19 UStG) sind von der Ausstellungspflicht ausgenommen.</span>
+            </details>
             <div class="field sm:col-span-2">
               <label class="label" for="f-desc" data-i18n="Leistung">Leistung</label>
               <input id="f-desc" class="input" type="text" data-i18n-placeholder="z. B. Dolmetschen Ukrainisch–Deutsch" placeholder="z. B. Dolmetschen Ukrainisch–Deutsch">
@@ -6641,6 +6656,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
       m: parseInt(el("f-min").value, 10) || 0,
       dist: parseFloat(el("f-dist").value) || 0,
       wait: parseInt(el("f-wait").value, 10) || 0,          // Teil 56
+      az: el("f-az").value.trim(), leitweg: el("f-leitweg").value.trim().toUpperCase(), kmail: el("f-kmail").value.trim(), kvat: el("f-kvat").value.replace(/\s+/g, "").toUpperCase(), erech: el("f-erech").checked,   // Teil 58
       kmRate: el("f-kmrate").value.trim(),
       nr: el("f-nr").value.trim(),
       doc: docType
@@ -6787,6 +6803,10 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
       if (!c.actual && !(c.extra || []).length) return fail("f-h", "Bitte die Dauer eintragen oder eine Position hinzufügen.");
       if (j.m > 59) return fail("f-min", "Minuten bitte zwischen 0 und 59 eintragen.");
       if (j.doc === "rechnung" && !j.kaddr && (c.total >= 50 || AUTH_RE.test(j.kunde))) return fail("f-kaddr", c.total < 50 ? "Für Ämter und Behörden ist die Anschrift des Kunden Pflicht." : "Bei Rechnungen ab 50 € ist die Anschrift des Kunden Pflicht.");
+      if (j.erech && j.doc === "rechnung") {                   // Teil 58: E-Rechnung – Pflichtangaben nach EN 16931 / XRechnung
+        const chk = erPreCheck(p, j, c, j.nr || INV.peek || "");
+        if (!chk.ok) { const f0 = chk.errors[0].f, fid = { "b.email": "f-kmail", "b.ref": "f-leitweg", "b.vat": "f-kvat", "b.addr": "f-kaddr", "b.name": "f-kunde" }[f0] || null; if (fid && fid !== "f-kaddr") el("er-box").open = true; return fail(fid, "E-Rechnung – bitte ergänzen: {0}", () => chk.errors.map(x => t(x.k)).join(" ")); }
+      }
       if (!invRemote()) {                                     // Server-Modus: Nummer vergibt issue_invoice
         if (!j.nr) return fail("f-nr", "Bitte eine Rechnungsnummer eintragen.");
         if (loadHistory().some(h => h.nr === j.nr && h.status !== "geplant" && h.id !== linkedId)) return fail("f-nr", "Diese Rechnungsnummer ist bereits vergeben. Rechnungsnummern müssen eindeutig sein.");
@@ -6797,7 +6817,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
       try {
         c.rows = buildRowsFor(j, c);
         const link = linkedId ? loadHistory().find(h => h.id === linkedId) : null;
-        const entry = { id: link ? link.id : draftRef(), orderId: link ? link.orderId : "", zeit: (link && link.zeit) || j.zeit, ort: (link && link.ort) || (ae ? "" : composeOrt(j.ea)), sprache: link ? link.sprache : "", datum: j.datum, kunde: j.kunde, summe: c.total, status: j.ps === "bezahlt" ? "bezahlt" : "offen", ...(j.doc === "quittung" ? { doc: "quittung" } : {}), ostatus: j.ostatus, payMethod: j.pm, ...(j.ps === "bezahlt" ? { paidAt: /^\d{4}-\d{2}-\d{2}$/.test(j.paid) ? j.paid : todayISO() } : {}), ...(c.rabatt > 0 ? { rabatt: c.rabatt } : {}), ...(Number(c.actual) > 0 ? { dauer: Math.round((Number(c.actual) || 0) * 60) } : {}), payExplicit: true, snap: { kaddr: j.kaddr, desc: j.desc, h: j.h, m: j.m, dist: j.dist, wait: j.wait, kmRate: j.kmRate, extra: c.extra.map(x => ({ name: x.name, unit: x.unit, qty: x.qty, price: x.price })), rabatt: c.rabatt, rows: c.rows, net: c.net, vat: c.vat, total: c.total } };
+        const entry = { id: link ? link.id : draftRef(), orderId: link ? link.orderId : "", zeit: (link && link.zeit) || j.zeit, ort: (link && link.ort) || (ae ? "" : composeOrt(j.ea)), sprache: link ? link.sprache : "", datum: j.datum, kunde: j.kunde, summe: c.total, status: j.ps === "bezahlt" ? "bezahlt" : "offen", ...(j.doc === "quittung" ? { doc: "quittung" } : {}), ostatus: j.ostatus, payMethod: j.pm, ...(j.ps === "bezahlt" ? { paidAt: /^\d{4}-\d{2}-\d{2}$/.test(j.paid) ? j.paid : todayISO() } : {}), ...(c.rabatt > 0 ? { rabatt: c.rabatt } : {}), ...(Number(c.actual) > 0 ? { dauer: Math.round((Number(c.actual) || 0) * 60) } : {}), payExplicit: true, snap: { kaddr: j.kaddr, desc: j.desc, h: j.h, m: j.m, dist: j.dist, wait: j.wait, kmRate: j.kmRate, az: j.az, leitweg: j.leitweg, kmail: j.kmail, kvat: j.kvat, erech: j.erech, extra: c.extra.map(x => ({ name: x.name, unit: x.unit, qty: x.qty, price: x.price })), rabatt: c.rabatt, rows: c.rows, net: c.net, vat: c.vat, total: c.total } };
         let row = null;
         if (invRemote()) {                                    // Teil 44: Nummer + unveränderbare Ablage in Supabase, erst danach PDF
           setStatus(() => t("Rechnungsnummer wird vergeben …"), "");
@@ -7014,6 +7034,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
     function builderReset() {
       el("f-kunde").value = ""; el("f-zeit").value = ""; fillAddr(el, "ev", { street: "", house_number: "", postal_code: "", city: "" }); setKaddr("");
       el("f-desc").value = "Dolmetschleistung"; el("f-h").value = ""; el("f-min").value = ""; el("f-dist").value = ""; el("f-wait").value = ""; el("f-kmrate").value = ""; el("f-rabatt").value = "";
+      ["f-az", "f-leitweg", "f-kmail", "f-kvat"].forEach(i => { el(i).value = ""; }); el("f-erech").checked = false; el("er-box").open = false;   // Teil 58
       extra = []; osState = "done"; pmState = "ueberweisung"; psState = "offen"; el("f-paid").value = todayISO(); editing = null; linkedId = ""; bdLines = null; el("bd-box").hidden = true;
       segSet(el("job-doc"), "data-doc", "rechnung"); docType = "rechnung"; liRender(); payUi(); stornoUi();
       nrTouched = false; draftId = ""; nrMode(false); el("f-nr").value = nextInvoiceNo((el("f-datum").value || todayISO()).slice(0, 4));
@@ -7034,6 +7055,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
       if (h.status === "geplant") { pendingPrefill = id; applyPrefill(); return; }
       if (h.status === "storno") return;
       builderReset(); linkedId = h.id; editing = h; nrTouched = true; const sn = h.snap || {};
+      el("f-az").value = sn.az || ""; el("f-leitweg").value = sn.leitweg || ""; el("f-kmail").value = sn.kmail || ""; el("f-kvat").value = sn.kvat || ""; el("f-erech").checked = !!sn.erech; el("er-box").open = !!(sn.erech || sn.leitweg);   // Teil 58
       el("f-kunde").value = h.kunde; el("f-datum").value = h.datum; el("f-zeit").value = h.zeit || "";
       fillAddr(el, "ev", parseOrt(h.ort)); setKaddr(sn.kaddr || "");
       el("f-desc").value = sn.desc || "Dolmetschleistung"; el("f-h").value = sn.h ? String(sn.h) : ""; el("f-min").value = sn.m ? String(sn.m) : ""; el("f-dist").value = sn.dist ? String(sn.dist) : ""; el("f-wait").value = sn.wait ? String(sn.wait) : ""; el("f-kmrate").value = sn.kmRate || "";
@@ -7113,6 +7135,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
       el("f-zeit").value = /^\d{2}:\d{2}$/.test(h.zeit || "") ? h.zeit : "";
       fillAddr(el, "ev", parseOrt(h.ort));
       el("f-kunde").value = h.kunde;
+      if (ordL) { el("f-az").value = ordL.aktenzeichen || ""; if (ordL.isB2b) { el("f-erech").checked = true; el("er-box").open = true; } }   // Teil 58
       el("f-datum").value = /^\d{4}-\d{2}-\d{2}$/.test(h.datum) ? h.datum : todayISO();
       el("f-desc").value = isCert(h)
         ? `Beglaubigte Übersetzung ${h.sprache ? h.sprache + "–Deutsch" : ""}, ${h.umfang || ""} ${h.umfangEinheit || ""}`.replace(/\s+,/g, ",").replace(/,\s*$/, "").trim()
@@ -7275,7 +7298,8 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
     const rows = c.rows || buildRowsFor(j, c);
     const pm = (entry && entry.payMethod) || j.pm || "";
     const seller = { name: p.name, address_text: p.addr, address: { ...parseAddress(p.addr), country: "DE" }, tax_number: isVat ? "" : p.tax, vat_id: isVat ? taxNo.toUpperCase() : "", finanzamt: p.finanzamt || "", iban: String(p.iban || "").replace(/\s+/g, "").toUpperCase(), kleinunternehmer: kl };
-    const buyer = { name: j.kunde || "", address_text: j.kaddr || "", address: { ...parseAddress(j.kaddr || ""), country: "DE" }, order_reference: j.az || "", cost_center: j.cc || "", reference: "", vat_id: "", email: "" };
+    try { const me58 = erMe(); if (me58.email) seller.email = me58.email; if (me58.phone) seller.phone = me58.phone; } catch (e) { /* Teil 58 optional */ }
+    const buyer = { name: j.kunde || "", address_text: j.kaddr || "", address: { ...parseAddress(j.kaddr || ""), country: "DE" }, order_reference: j.az || "", cost_center: j.cc || "", reference: String(j.leitweg || "").trim().toUpperCase(), vat_id: String(j.kvat || "").replace(/\s+/g, "").toUpperCase(), email: String(j.kmail || "").trim() };   // Teil 58: BT-10, BT-48, BT-49
     const render = { p: { name: p.name, addr: p.addr, tax: p.tax, finanzamt: p.finanzamt || "", iban: p.iban, kleinu: kl }, j: { ...j }, c: { ...c, rows }, date: berlinToday() };
     return {
       kind, client_ref: ref, source: source || "app", order_id: orderId || null, cancels_invoice_id: cancelsId || null, service_date: /^\d{4}-\d{2}-\d{2}$/.test(j.datum || "") ? j.datum : null,
@@ -7399,10 +7423,10 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
       .map(h => {
         const planned = h.status === "geplant", fin = h.status === "storno" || h.status === "abgesagt";
         const sub = h.status === "storno" ? t("Storno zu {0}", h.stornoOf) : h.nr || (planned ? [h.sprache && t(h.sprache), placeOf(h)].filter(Boolean).join(" · ") : "");
-        const action = planned
+        const action = (planned
           ? `<button type="button" class="mark-btn" data-act="prep" data-id="${esc(h.id)}">${esc(t("Rechnung vorbereiten"))}</button>`
           : fin ? "" : `<button type="button" class="mark-btn" data-act="toggle" data-id="${esc(h.id)}">${esc(t(h.status === "bezahlt" ? "Als offen markieren" : "Als bezahlt markieren"))}</button>`
-            + `<button type="button" class="mark-btn" data-act="open" data-id="${esc(h.id)}">${esc(t("Öffnen"))}</button>`;
+            + `<button type="button" class="mark-btn" data-act="open" data-id="${esc(h.id)}">${esc(t("Öffnen"))}</button>`) + (erIsDoc(h) ? erBtns("data-er-h", h.id) : "");   // Teil 58
         const stLabel = planned ? t(OS_LABEL[h.ostatus] || "Geplant") : h.status === "storno" ? t("Stornorechnung") : h.status === "abgesagt" ? t("Abgesagt") : t(h.status);
         return `<tr>
           <td>${/^\d{4}-\d{2}-\d{2}$/.test(h.datum) ? deDate(h.datum) : "–"}${h.zeit ? `<br><span class="sub-col">${esc(h.zeit)}</span>` : ""}</td>
@@ -8965,7 +8989,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
     if (FEEINV.rows === null) return head + `<p class="hint">${esc(FEEINV.err || t("Wird geladen …"))}</p>`;
     if (!FEEINV.rows.length) return head + `<p class="hint">${esc(t("Noch keine Provisionsrechnungen. Sie entstehen automatisch, sobald ein Auftrag über Stripe bezahlt wurde."))}</p>`;
     return head + `<ul class="fee-inv-list">${FEEINV.rows.map(r => `<li><span><b>${esc(r.number)}</b> · ${esc(deDate(String(r.issue_date)))}${r.kind === "credit_note" ? ` · ${esc(t("Storno"))}` : ""}</span>
-      <span>${esc(eurFmt(Number(r.gross_total) || 0))} <button type="button" class="mark-btn" data-fee-inv="${esc(r.id)}">${esc(t("Anzeigen / Drucken"))}</button></span></li>`).join("")}</ul>`;
+      <span>${esc(eurFmt(Number(r.gross_total) || 0))} <button type="button" class="mark-btn" data-fee-inv="${esc(r.id)}">${esc(t("Anzeigen / Drucken"))}</button>${erBtns("data-er-fee", r.id)}</span></li>`).join("")}</ul>`;
   }
   async function feeInvLoad(draw) {
     const me = Store.me;
@@ -12437,6 +12461,8 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
             <button type="button" class="mark-btn big" id="rp-eur-pdf" data-i18n="EÜR / Anlage EKS (PDF)">EÜR / Anlage EKS (PDF)</button>
             <button type="button" class="mark-btn big" id="rp-book-csv" data-i18n="Rechnungsausgangsbuch (CSV)">Rechnungsausgangsbuch (CSV)</button>
             <button type="button" class="btn-primary" id="rp-sammel" data-i18n="Alle Rechnungen als Sammel-PDF">Alle Rechnungen als Sammel-PDF</button>
+            <button type="button" class="mark-btn big" id="rp-er-xml" data-i18n="E-Rechnungen (XRechnung, ZIP)">E-Rechnungen (XRechnung, ZIP)</button>
+            <button type="button" class="mark-btn big" id="rp-er-pdf" data-i18n="E-Rechnungen (ZUGFeRD-PDF, ZIP)">E-Rechnungen (ZUGFeRD-PDF, ZIP)</button>
           </div></div>
       </div></section>`;
   }
@@ -12476,6 +12502,14 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     el("rp-eur-csv").addEventListener("click", () => run("eur-csv")); el("rp-eur-pdf").addEventListener("click", () => run("eur-pdf"));
     el("rp-export").addEventListener("click", () => run(el("rp-fmt").value === "pdf" ? "eur-pdf" : "eur-csv"));
     el("rp-book-csv").addEventListener("click", () => run("book-csv")); el("rp-sammel").addEventListener("click", () => run("book-pdf"));
+    ["xml", "pdf"].forEach(fmt => { const b = el("rp-er-" + fmt); if (b) b.addEventListener("click", async () => {   // Teil 58: E-Rechnungen für die Steuerberatung
+      const r = range(), rows = rpIssued(r.from, r.to).concat(loadHistory().filter(h => h.status === "storno" && h.nr && h.datum >= r.from && h.datum <= r.to)).filter(erIsDoc);
+      if (!rows.length) return setNote(() => t("Keine Einträge im gewählten Zeitraum."), "");
+      b.disabled = true;
+      try { const x = await erBatch(rows, fmt, r.label, msg => setNote(() => msg, "")); setNote(() => x.res === "declined" ? t("Export abgebrochen. Sie können es erneut versuchen.") : t("{0} von {1} E-Rechnungen erstellt (Details im Prüfprotokoll).", x.ok, x.total), x.ok === x.total ? "ok" : "err"); }
+      catch (err) { setNote(() => t("Export fehlgeschlagen: {0}", t((err && err.message) || "unbekannter Fehler")), "err"); }
+      b.disabled = false;
+    }); });
     preview();
   }
 
@@ -14206,6 +14240,8 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
               <button type="button" class="mark-btn big" id="rp-eur-pdf" data-i18n="EÜR / Anlage EKS (PDF)">EÜR / Anlage EKS (PDF)</button>
               <button type="button" class="mark-btn big" id="rp-book-csv" data-i18n="Rechnungsausgangsbuch (CSV)">Rechnungsausgangsbuch (CSV)</button>
               <button type="button" class="mark-btn big" id="rp-sammel" data-i18n="Alle Rechnungen als Sammel-PDF">Alle Rechnungen als Sammel-PDF</button>
+              <button type="button" class="mark-btn big" id="rp-er-xml" data-i18n="E-Rechnungen (XRechnung, ZIP)">E-Rechnungen (XRechnung, ZIP)</button>
+              <button type="button" class="mark-btn big" id="rp-er-pdf" data-i18n="E-Rechnungen (ZUGFeRD-PDF, ZIP)">E-Rechnungen (ZUGFeRD-PDF, ZIP)</button>
               <button type="button" class="mark-btn big" id="export-btn" data-i18n="EKS Export herunterladen (CSV)">EKS Export herunterladen (CSV)</button>
             </div>
             <span class="status" id="export-status" role="status" aria-live="polite"></span>
@@ -20240,6 +20276,397 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       "Satz speichern": { uk: "Зберегти ставку", ru: "Сохранить ставку" },
       "Diplome prüfen": { uk: "Перевірити дипломи", ru: "Проверить дипломы" },
       "Keine offenen Prüfungen.": { uk: "Відкритих перевірок немає.", ru: "Открытых проверок нет." }
+    };
+    Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = add[k]; });
+  })();
+
+  /* ===================== Teil 58: E-Rechnung (EN 16931) – XRechnung 3.0 (UBL 2.1) und ZUGFeRD / Factur-X (CII, Profil EN 16931) =====================
+     Pflicht zum Empfang seit 01.01.2025, zur Ausstellung im B2B ab 01.01.2027 (Übergang bis Ende 2027 / 2028, § 14 UStG n. F., Wachstumschancengesetz).
+     * erModel(): einheitliches Datenmodell aus der Rechnungsablage (invoices + invoice_lines) oder aus dem Verlauf (snap/render)
+     * erUbl(): XRechnung 3.0.2 (UBL Invoice / CreditNote), erCii(): Factur-X 1.0 / ZUGFeRD 2.x, Profil EN 16931 (factur-x.xml)
+     * erCheck(): Pflichtfelder nach EN 16931 und den Geschäftsregeln BR-DE (KoSIT) vor dem Ausstellen und vor dem Export
+     * erZugferd(): hybrides PDF (PDF/A-3-Kennzeichnung, eingebettete factur-x.xml mit AFRelationship „Alternative“) per pdf-lib
+     Geprüft mit den offiziellen Schematron-Regeln EN 16931 1.3.x, XRechnung 3.0.2 und Factur-X 1.0 (EN 16931). */
+  const ER_XR = "urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0";
+  const ER_PEPPOL = "urn:fdc:peppol.eu:2017:poacc:billing:01:1.0";
+  const ER_FX = "urn:cen.eu:en16931:2017";
+  const ER_PDFLIB = "https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js";
+  const ER_ICC = "AAACTGxjbXMEQAAAbW50clJHQiBYWVogB+oADAABAAAAGwAeYWNzcEFQUEwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPbWAAEAAAAA0y1sY21zAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAALZGVzYwAAAQgAAAA2Y3BydAAAAUAAAABMd3RwdAAAAYwAAAAUY2hhZAAAAaAAAAAsclhZWgAAAcwAAAAUYlhZWgAAAeAAAAAUZ1hZWgAAAfQAAAAUclRSQwAAAggAAAAgZ1RSQwAAAggAAAAgYlRSQwAAAggAAAAgY2hybQAAAigAAAAkbWx1YwAAAAAAAAABAAAADGVuVVMAAAAaAAAAHABzAFIARwBCACAAYgB1AGkAbAB0AC0AaQBuAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAADAAAAAcAE4AbwAgAGMAbwBwAHkAcgBpAGcAaAB0ACwAIAB1AHMAZQAgAGYAcgBlAGUAbAB5WFlaIAAAAAAAAPbWAAEAAAAA0y1zZjMyAAAAAAABDEIAAAXe///zJQAAB5MAAP2Q///7of///aIAAAPcAADAblhZWiAAAAAAAABvoAAAOPUAAAOQWFlaIAAAAAAAACSfAAAPhAAAtsNYWVogAAAAAAAAYpcAALeHAAAY2XBhcmEAAAAAAAMAAAACZmYAAPKnAAANWQAAE9AAAApbY2hybQAAAAAAAwAAAACj1wAAVHsAAEzNAACZmgAAJmYAAA9c";
+  const ER_KU = "Kein Ausweis der Umsatzsteuer, da Kleinunternehmer gemäß § 19 UStG";
+  const erX = s => String(s === undefined || s === null ? "" : s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  const erA = n => (Math.round((Number(n) || 0) * 100) / 100).toFixed(2);
+  const erQ = n => { const v = Math.round((Number(n) || 0) * 10000) / 10000; return String(v); };
+  const erD = d => String(d || "").slice(0, 10);
+  const erD102 = d => erD(d).replace(/-/g, "");
+  const erMail = s => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(s || "").trim());
+  function erIbanOk(iban) {
+    const s = String(iban || "").replace(/\s+/g, "").toUpperCase();
+    if (!/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/.test(s)) return false;
+    const r = (s.slice(4) + s.slice(0, 4)).replace(/[A-Z]/g, c => String(c.charCodeAt(0) - 55));
+    let m = 0; for (const ch of r) m = (m * 10 + Number(ch)) % 97; return m === 1;
+  }
+  /* Leitweg-ID: Grobadressierung (2–12 Ziffern) [-Feinadressierung (bis 30 Zeichen)] -Prüfziffer (2 Ziffern, ISO/IEC 7064 MOD 97-10) */
+  function erLeitwegOk(id) {
+    const s = String(id || "").trim().toUpperCase();
+    if (!/^\d{2,12}(-[0-9A-Z]{1,30})?-\d{2}$/.test(s)) return false;
+    const r = s.replace(/-/g, "").replace(/[A-Z]/g, c => String(c.charCodeAt(0) - 55));
+    let m = 0; for (const ch of r) m = (m * 10 + Number(ch)) % 97; return m === 1;
+  }
+  function erAddr(a, text) {
+    const p = a && typeof a === "object" ? a : {}, q = parseAddress(text || "");
+    const street = [p.street || q.street, p.house_number || q.house_number].filter(Boolean).join(" ").trim();
+    return { line: street, zip: String(p.postal_code || q.postal_code || "").trim(), city: String(p.city || q.city || "").trim(), country: String(p.country || "DE").toUpperCase().slice(0, 2) || "DE" };
+  }
+  /* Einheitliches Modell. inv: Zeile im Format der Rechnungsablage (seller/buyer jsonb, Summen), lines: invoice_lines */
+  function erModel(inv, lines, opt) {
+    const o = opt || {}, credit = inv.kind === "credit_note" || String(inv.type_code) === "381";
+    const sg = Number(inv.gross_total) < 0 || (credit && Number(inv.net_total) < 0) ? -1 : 1;
+    const kl = inv.vat_category === "E", cat = kl ? "E" : (inv.vat_category || "S"), rate = kl ? 0 : Number(inv.vat_rate) || 0;
+    const sl = inv.seller || {}, by = inv.buyer || {};
+    const net = round2(sg * Number(inv.net_total || 0)), vat = round2(sg * Number(inv.vat_total || 0)), gross = round2(sg * Number(inv.gross_total || 0));
+    const ls = (lines || []).map((l, i) => {
+      const amt = round2(sg * Number(l.line_net || 0));
+      let q = Number(l.quantity), pr = Number(l.unit_price), u = l.unit_code || "C62";
+      if (!(q > 0) || !(pr >= 0) || Math.abs(round2(q * pr) - Math.abs(amt)) > 0.01) { q = 1; pr = Math.abs(amt); u = "C62"; }
+      if (amt < 0) q = -q;
+      return { no: i + 1, name: String(l.name || "Leistung").slice(0, 300), desc: String(l.description || "").slice(0, 500), qty: q, unit: u, price: Math.round(pr * 10000) / 10000, net: amt };
+    }).filter(l => l.net !== 0 || l.name);
+    const lineSum = round2(ls.reduce((a, l) => a + l.net, 0)), diff = round2(net - lineSum);
+    const sellerEmail = String(o.sellerEmail || sl.email || "").trim(), sellerPhone = String(o.sellerPhone || sl.phone || "").trim();
+    const paid = inv.payment_status === "bezahlt" || !!inv.paid_on || o.prepaid === true;
+    const pm = String(inv.payment_means_code || o.pm || (sl.iban ? "58" : "1"));
+    const issue = erD(inv.issue_date) || berlinToday();
+    let due = erD(inv.due_date);
+    if (!due && !credit && !paid) { const d = new Date(issue + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + (Number(o.payDays) > 0 ? Number(o.payDays) : 14)); due = d.toISOString().slice(0, 10); }
+    return {
+      credit, type: credit ? "381" : "380", number: String(inv.number || ""), issue, due, service: erD(inv.service_date), currency: inv.currency || "EUR",
+      note: String(o.note || "").trim(), cancels: String(o.cancelsNumber || "").trim(),
+      buyerRef: String(by.reference || "").trim(), orderRef: String(by.order_reference || "").trim(), costCenter: String(by.cost_center || "").trim(),
+      seller: { name: String(sl.name || "").trim(), addr: erAddr(sl.address, sl.address_text), vatId: String(sl.vat_id || "").replace(/\s+/g, "").toUpperCase(), taxNo: String(sl.tax_number || "").trim(),
+        email: sellerEmail, phone: sellerPhone, contact: String(o.sellerContact || sl.contact || sl.name || "").trim(), iban: String(sl.iban || "").replace(/\s+/g, "").toUpperCase(), bic: String(sl.bic || "").trim(), accountName: String(sl.account_name || sl.name || "").trim() },
+      buyer: { name: String(by.name || "").trim(), addr: erAddr(by.address, by.address_text), vatId: String(by.vat_id || "").replace(/\s+/g, "").toUpperCase(), email: String(by.email || "").trim() },
+      cat, rate, exemption: kl ? (inv.vat_exemption_reason || ER_KU) : "", kl,
+      lines: ls, lineSum, allowance: diff < 0 ? -diff : 0, charge: diff > 0 ? diff : 0, net, vat, gross, prepaid: paid && !credit ? gross : 0,
+      pm, paymentTerms: String(o.paymentTerms || "").trim()
+    };
+  }
+  /* Pflichtfelder (EN 16931 + BR-DE). Liefert Fehler (blockieren) und Hinweise */
+  function erCheck(m) {
+    const E = [], W = [], e = (k, f) => E.push({ k, f }), w = (k, f) => W.push({ k, f });
+    if (!m.number) e("Rechnungsnummer fehlt (BT-1).", "number");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(m.issue)) e("Rechnungsdatum fehlt (BT-2).", "issue");
+    if (!m.seller.name) e("Name des Verkäufers fehlt (BT-27).", "s.name");
+    if (!m.seller.addr.line) e("Straße und Hausnummer des Verkäufers fehlen (BT-35).", "s.addr");
+    if (!/^\d{5}$/.test(m.seller.addr.zip) && m.seller.addr.country === "DE") e("Postleitzahl des Verkäufers fehlt oder ist ungültig (BT-38, BR-DE-4).", "s.addr");
+    if (!m.seller.addr.city) e("Ort des Verkäufers fehlt (BT-37, BR-DE-3).", "s.addr");
+    if (!m.seller.vatId && !m.seller.taxNo) e("Steuernummer oder USt-IdNr. des Verkäufers fehlt (BT-31/BT-32, BR-DE-16).", "s.tax");
+    if (m.seller.vatId && !/^DE\d{9}$/.test(m.seller.vatId) && m.seller.addr.country === "DE") e("USt-IdNr. des Verkäufers hat nicht das Format DE + 9 Ziffern.", "s.tax");
+    if (!erMail(m.seller.email)) e("E-Mail-Adresse des Verkäufers fehlt (BT-34 / BT-43, BR-DE-7).", "s.email");
+    if (String(m.seller.phone).replace(/\D/g, "").length < 3) e("Telefonnummer des Verkäufers fehlt (BT-42, BR-DE-6).", "s.phone");
+    if (!m.buyer.name) e("Name des Käufers fehlt (BT-44).", "b.name");
+    if (!m.buyer.addr.city) e("Ort des Käufers fehlt (BT-52, BR-DE-8).", "b.addr");
+    if (!/^\d{5}$/.test(m.buyer.addr.zip) && m.buyer.addr.country === "DE") e("Postleitzahl des Käufers fehlt oder ist ungültig (BT-53, BR-DE-9).", "b.addr");
+    if (!m.buyer.addr.line) w("Straße des Käufers fehlt (BT-50) – für Behörden in der Regel erforderlich.", "b.addr");
+    if (m.buyerRef && /^\d/.test(m.buyerRef) && /-\d{2}$/.test(m.buyerRef) && !erLeitwegOk(m.buyerRef)) e("Die Leitweg-ID ist ungültig (Prüfziffer stimmt nicht).", "b.ref");
+    if (!m.buyerRef) w("Keine Käuferreferenz / Leitweg-ID (BT-10, BR-DE-15). Für Behörden und Gerichte ist die Leitweg-ID Pflicht; sonst wird die Rechnungsnummer verwendet.", "b.ref");
+    if (!erMail(m.buyer.email) && !erLeitwegOk(m.buyerRef)) e("E-Mail-Adresse des Käufers fehlt (elektronische Adresse BT-49) – oder eine gültige Leitweg-ID angeben.", "b.email");
+    if (m.buyer.vatId && !/^[A-Z]{2}[A-Z0-9]{2,13}$/.test(m.buyer.vatId)) e("USt-IdNr. des Käufers ist ungültig (BT-48).", "b.vat");
+    if (!m.lines.length) e("Die Rechnung hat keine Positionen (BG-25).", "lines");
+    if (Math.abs(round2(m.net + m.vat) - m.gross) > 0.01) e("Summen stimmen nicht: netto + USt ≠ brutto (BR-CO-15).", "sum");
+    if (m.kl && m.vat !== 0) e("Kleinunternehmer (§ 19 UStG): Die Umsatzsteuer muss 0 sein.", "sum");
+    if (!m.kl && Math.abs(round2(m.net * m.rate / 100) - m.vat) > 0.02) w("Die Umsatzsteuer weicht von netto × Steuersatz ab; bitte prüfen.", "sum");
+    if (m.pm === "58" && !erIbanOk(m.seller.iban)) e("Für Überweisung fehlt eine gültige IBAN des Verkäufers (BT-84, BR-DE-19).", "s.iban");
+    if (m.credit && !m.cancels) w("Stornorechnung ohne Bezug auf die ursprüngliche Rechnung (BT-25).", "cancels");
+    if (m.allowance || m.charge) w("Positionssumme und Nettobetrag weichen ab; die Differenz wird als Nachlass bzw. Zuschlag auf Belegebene ausgewiesen.", "sum");
+    return { ok: !E.length, errors: E, warnings: W };
+  }
+  /* --- XRechnung 3.0 (UBL 2.1) --- */
+  function erUbl(m) {
+    const C = m.credit, D = C ? "CreditNote" : "Invoice", cur = m.currency, am = v => `currencyID="${cur}">${erA(v)}`;
+    const tax = (tag, rate) => `<cac:${tag}><cbc:ID>${m.cat}</cbc:ID><cbc:Percent>${erQ(rate)}</cbc:Percent><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:${tag}>`;
+    const addr = a => `<cac:PostalAddress>${a.line ? `<cbc:StreetName>${erX(a.line)}</cbc:StreetName>` : ""}<cbc:CityName>${erX(a.city)}</cbc:CityName><cbc:PostalZone>${erX(a.zip)}</cbc:PostalZone><cac:Country><cbc:IdentificationCode>${erX(a.country)}</cbc:IdentificationCode></cac:Country></cac:PostalAddress>`;
+    const s = m.seller, b = m.buyer, ref = m.buyerRef || m.number;
+    const bEnd = erLeitwegOk(m.buyerRef) && !erMail(b.email) ? `<cbc:EndpointID schemeID="0204">${erX(m.buyerRef.toUpperCase())}</cbc:EndpointID>` : `<cbc:EndpointID schemeID="EM">${erX(b.email)}</cbc:EndpointID>`;
+    const notes = [m.note, m.kl ? ER_KU : ""].filter(Boolean);
+    const lines = m.lines.map(l => `<cac:${D}Line><cbc:ID>${l.no}</cbc:ID><cbc:${C ? "Credited" : "Invoiced"}Quantity unitCode="${erX(l.unit)}">${erQ(l.qty)}</cbc:${C ? "Credited" : "Invoiced"}Quantity><cbc:LineExtensionAmount ${am(l.net)}</cbc:LineExtensionAmount><cac:Item>${l.desc ? `<cbc:Description>${erX(l.desc)}</cbc:Description>` : ""}<cbc:Name>${erX(l.name)}</cbc:Name>${tax("ClassifiedTaxCategory", m.rate)}</cac:Item><cac:Price><cbc:PriceAmount currencyID="${cur}">${erQ(l.price)}</cbc:PriceAmount></cac:Price></cac:${D}Line>`).join("");
+    const ac = (chg, v) => v ? `<cac:AllowanceCharge><cbc:ChargeIndicator>${chg}</cbc:ChargeIndicator><cbc:AllowanceChargeReason>${chg ? "Zuschlag" : "Nachlass"}</cbc:AllowanceChargeReason><cbc:Amount ${am(v)}</cbc:Amount>${tax("TaxCategory", m.rate)}</cac:AllowanceCharge>` : "";
+    return `<?xml version="1.0" encoding="UTF-8"?>
+<ubl:${D} xmlns:ubl="urn:oasis:names:specification:ubl:schema:xsd:${D}-2" xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2" xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
+<cbc:CustomizationID>${ER_XR}</cbc:CustomizationID><cbc:ProfileID>${ER_PEPPOL}</cbc:ProfileID>
+<cbc:ID>${erX(m.number)}</cbc:ID><cbc:IssueDate>${m.issue}</cbc:IssueDate>${!C && m.due ? `<cbc:DueDate>${m.due}</cbc:DueDate>` : ""}<cbc:${D}TypeCode>${m.type}</cbc:${D}TypeCode>${notes.map(n => `<cbc:Note>${erX(n)}</cbc:Note>`).join("")}
+<cbc:DocumentCurrencyCode>${cur}</cbc:DocumentCurrencyCode>${m.costCenter ? `<cbc:AccountingCost>${erX(m.costCenter)}</cbc:AccountingCost>` : ""}<cbc:BuyerReference>${erX(ref)}</cbc:BuyerReference>
+${m.orderRef ? `<cac:OrderReference><cbc:ID>${erX(m.orderRef)}</cbc:ID></cac:OrderReference>` : ""}${m.cancels ? `<cac:BillingReference><cac:InvoiceDocumentReference><cbc:ID>${erX(m.cancels)}</cbc:ID></cac:InvoiceDocumentReference></cac:BillingReference>` : ""}
+<cac:AccountingSupplierParty><cac:Party><cbc:EndpointID schemeID="EM">${erX(s.email)}</cbc:EndpointID>${!s.vatId && s.taxNo ? `<cac:PartyIdentification><cbc:ID>${erX(s.taxNo)}</cbc:ID></cac:PartyIdentification>` : ""}${addr(s.addr)}${s.vatId ? `<cac:PartyTaxScheme><cbc:CompanyID>${erX(s.vatId)}</cbc:CompanyID><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:PartyTaxScheme>` : ""}${s.taxNo ? `<cac:PartyTaxScheme><cbc:CompanyID>${erX(s.taxNo)}</cbc:CompanyID><cac:TaxScheme><cbc:ID>FC</cbc:ID></cac:TaxScheme></cac:PartyTaxScheme>` : ""}<cac:PartyLegalEntity><cbc:RegistrationName>${erX(s.name)}</cbc:RegistrationName></cac:PartyLegalEntity><cac:Contact><cbc:Name>${erX(s.contact || s.name)}</cbc:Name><cbc:Telephone>${erX(s.phone)}</cbc:Telephone><cbc:ElectronicMail>${erX(s.email)}</cbc:ElectronicMail></cac:Contact></cac:Party></cac:AccountingSupplierParty>
+<cac:AccountingCustomerParty><cac:Party>${bEnd}${addr(b.addr)}${b.vatId ? `<cac:PartyTaxScheme><cbc:CompanyID>${erX(b.vatId)}</cbc:CompanyID><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:PartyTaxScheme>` : ""}<cac:PartyLegalEntity><cbc:RegistrationName>${erX(b.name)}</cbc:RegistrationName></cac:PartyLegalEntity>${erMail(b.email) ? `<cac:Contact><cbc:ElectronicMail>${erX(b.email)}</cbc:ElectronicMail></cac:Contact>` : ""}</cac:Party></cac:AccountingCustomerParty>
+${m.service ? `<cac:Delivery><cbc:ActualDeliveryDate>${m.service}</cbc:ActualDeliveryDate></cac:Delivery>` : ""}
+<cac:PaymentMeans><cbc:PaymentMeansCode>${erX(m.pm)}</cbc:PaymentMeansCode><cbc:PaymentID>${erX(m.number)}</cbc:PaymentID>${(m.pm === "58" || m.pm === "30") && s.iban ? `<cac:PayeeFinancialAccount><cbc:ID>${erX(s.iban)}</cbc:ID>${s.accountName ? `<cbc:Name>${erX(s.accountName)}</cbc:Name>` : ""}${s.bic ? `<cac:FinancialInstitutionBranch><cbc:ID>${erX(s.bic)}</cbc:ID></cac:FinancialInstitutionBranch>` : ""}</cac:PayeeFinancialAccount>` : ""}</cac:PaymentMeans>
+${m.paymentTerms || m.due ? `<cac:PaymentTerms><cbc:Note>${erX(m.paymentTerms || ("Zahlbar ohne Abzug bis " + deDate(m.due) + "."))}</cbc:Note></cac:PaymentTerms>` : ""}
+${ac(false, m.allowance)}${ac(true, m.charge)}
+<cac:TaxTotal><cbc:TaxAmount ${am(m.vat)}</cbc:TaxAmount><cac:TaxSubtotal><cbc:TaxableAmount ${am(m.net)}</cbc:TaxableAmount><cbc:TaxAmount ${am(m.vat)}</cbc:TaxAmount><cac:TaxCategory><cbc:ID>${m.cat}</cbc:ID><cbc:Percent>${erQ(m.rate)}</cbc:Percent>${m.exemption ? `<cbc:TaxExemptionReason>${erX(m.exemption)}</cbc:TaxExemptionReason>` : ""}<cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:TaxCategory></cac:TaxSubtotal></cac:TaxTotal>
+<cac:LegalMonetaryTotal><cbc:LineExtensionAmount ${am(m.lineSum)}</cbc:LineExtensionAmount><cbc:TaxExclusiveAmount ${am(m.net)}</cbc:TaxExclusiveAmount><cbc:TaxInclusiveAmount ${am(m.gross)}</cbc:TaxInclusiveAmount>${m.allowance ? `<cbc:AllowanceTotalAmount ${am(m.allowance)}</cbc:AllowanceTotalAmount>` : ""}${m.charge ? `<cbc:ChargeTotalAmount ${am(m.charge)}</cbc:ChargeTotalAmount>` : ""}${m.prepaid ? `<cbc:PrepaidAmount ${am(m.prepaid)}</cbc:PrepaidAmount>` : ""}<cbc:PayableAmount ${am(round2(m.gross - m.prepaid))}</cbc:PayableAmount></cac:LegalMonetaryTotal>
+${lines}
+</ubl:${D}>
+`;
+  }
+  /* --- Factur-X / ZUGFeRD (CII D16B, Profil EN 16931) --- */
+  function erCii(m) {
+    const cur = m.currency, dt = d => `<udt:DateTimeString format="102">${erD102(d)}</udt:DateTimeString>`, s = m.seller, b = m.buyer;
+    const tt = (rate, extra) => `<ram:TypeCode>VAT</ram:TypeCode>${extra || ""}<ram:CategoryCode>${m.cat}</ram:CategoryCode><ram:RateApplicablePercent>${erQ(rate)}</ram:RateApplicablePercent>`;
+    const addr = a => `<ram:PostalTradeAddress><ram:PostcodeCode>${erX(a.zip)}</ram:PostcodeCode>${a.line ? `<ram:LineOne>${erX(a.line)}</ram:LineOne>` : ""}<ram:CityName>${erX(a.city)}</ram:CityName><ram:CountryID>${erX(a.country)}</ram:CountryID></ram:PostalTradeAddress>`;
+    const notes = [m.note, m.kl ? ER_KU : ""].filter(Boolean);
+    const lines = m.lines.map(l => `<ram:IncludedSupplyChainTradeLineItem><ram:AssociatedDocumentLineDocument><ram:LineID>${l.no}</ram:LineID></ram:AssociatedDocumentLineDocument><ram:SpecifiedTradeProduct><ram:Name>${erX(l.name)}</ram:Name>${l.desc ? `<ram:Description>${erX(l.desc)}</ram:Description>` : ""}</ram:SpecifiedTradeProduct><ram:SpecifiedLineTradeAgreement><ram:NetPriceProductTradePrice><ram:ChargeAmount>${erQ(l.price)}</ram:ChargeAmount></ram:NetPriceProductTradePrice></ram:SpecifiedLineTradeAgreement><ram:SpecifiedLineTradeDelivery><ram:BilledQuantity unitCode="${erX(l.unit)}">${erQ(l.qty)}</ram:BilledQuantity></ram:SpecifiedLineTradeDelivery><ram:SpecifiedLineTradeSettlement><ram:ApplicableTradeTax>${tt(m.rate)}</ram:ApplicableTradeTax><ram:SpecifiedTradeSettlementLineMonetarySummation><ram:LineTotalAmount>${erA(l.net)}</ram:LineTotalAmount></ram:SpecifiedTradeSettlementLineMonetarySummation></ram:SpecifiedLineTradeSettlement></ram:IncludedSupplyChainTradeLineItem>`).join("");
+    const ac = (chg, v) => v ? `<ram:SpecifiedTradeAllowanceCharge><ram:ChargeIndicator><udt:Indicator>${chg}</udt:Indicator></ram:ChargeIndicator><ram:ActualAmount>${erA(v)}</ram:ActualAmount><ram:Reason>${chg ? "Zuschlag" : "Nachlass"}</ram:Reason><ram:CategoryTradeTax>${tt(m.rate)}</ram:CategoryTradeTax></ram:SpecifiedTradeAllowanceCharge>` : "";
+    const bUri = erMail(b.email) ? `<ram:URIUniversalCommunication><ram:URIID schemeID="EM">${erX(b.email)}</ram:URIID></ram:URIUniversalCommunication>` : (erLeitwegOk(m.buyerRef) ? `<ram:URIUniversalCommunication><ram:URIID schemeID="0204">${erX(m.buyerRef.toUpperCase())}</ram:URIID></ram:URIUniversalCommunication>` : "");
+    return `<?xml version="1.0" encoding="UTF-8"?>
+<rsm:CrossIndustryInvoice xmlns:rsm="urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100" xmlns:qdt="urn:un:unece:uncefact:data:standard:QualifiedDataType:100" xmlns:ram="urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100" xmlns:udt="urn:un:unece:uncefact:data:standard:UnqualifiedDataType:100">
+<rsm:ExchangedDocumentContext><ram:BusinessProcessSpecifiedDocumentContextParameter><ram:ID>${ER_PEPPOL}</ram:ID></ram:BusinessProcessSpecifiedDocumentContextParameter><ram:GuidelineSpecifiedDocumentContextParameter><ram:ID>${ER_FX}</ram:ID></ram:GuidelineSpecifiedDocumentContextParameter></rsm:ExchangedDocumentContext>
+<rsm:ExchangedDocument><ram:ID>${erX(m.number)}</ram:ID><ram:TypeCode>${m.type}</ram:TypeCode><ram:IssueDateTime>${dt(m.issue)}</ram:IssueDateTime>${notes.map(n => `<ram:IncludedNote><ram:Content>${erX(n)}</ram:Content></ram:IncludedNote>`).join("")}</rsm:ExchangedDocument>
+<rsm:SupplyChainTradeTransaction>${lines}
+<ram:ApplicableHeaderTradeAgreement><ram:BuyerReference>${erX(m.buyerRef || m.number)}</ram:BuyerReference>
+<ram:SellerTradeParty>${!s.vatId && s.taxNo ? `<ram:ID>${erX(s.taxNo)}</ram:ID>` : ""}<ram:Name>${erX(s.name)}</ram:Name><ram:DefinedTradeContact><ram:PersonName>${erX(s.contact || s.name)}</ram:PersonName><ram:TelephoneUniversalCommunication><ram:CompleteNumber>${erX(s.phone)}</ram:CompleteNumber></ram:TelephoneUniversalCommunication><ram:EmailURIUniversalCommunication><ram:URIID>${erX(s.email)}</ram:URIID></ram:EmailURIUniversalCommunication></ram:DefinedTradeContact>${addr(s.addr)}<ram:URIUniversalCommunication><ram:URIID schemeID="EM">${erX(s.email)}</ram:URIID></ram:URIUniversalCommunication>${s.taxNo ? `<ram:SpecifiedTaxRegistration><ram:ID schemeID="FC">${erX(s.taxNo)}</ram:ID></ram:SpecifiedTaxRegistration>` : ""}${s.vatId ? `<ram:SpecifiedTaxRegistration><ram:ID schemeID="VA">${erX(s.vatId)}</ram:ID></ram:SpecifiedTaxRegistration>` : ""}</ram:SellerTradeParty>
+<ram:BuyerTradeParty><ram:Name>${erX(b.name)}</ram:Name>${addr(b.addr)}${bUri}${b.vatId ? `<ram:SpecifiedTaxRegistration><ram:ID schemeID="VA">${erX(b.vatId)}</ram:ID></ram:SpecifiedTaxRegistration>` : ""}</ram:BuyerTradeParty>
+${m.orderRef ? `<ram:BuyerOrderReferencedDocument><ram:IssuerAssignedID>${erX(m.orderRef)}</ram:IssuerAssignedID></ram:BuyerOrderReferencedDocument>` : ""}</ram:ApplicableHeaderTradeAgreement>
+<ram:ApplicableHeaderTradeDelivery>${m.service ? `<ram:ActualDeliverySupplyChainEvent><ram:OccurrenceDateTime>${dt(m.service)}</ram:OccurrenceDateTime></ram:ActualDeliverySupplyChainEvent>` : ""}</ram:ApplicableHeaderTradeDelivery>
+<ram:ApplicableHeaderTradeSettlement><ram:PaymentReference>${erX(m.number)}</ram:PaymentReference><ram:InvoiceCurrencyCode>${cur}</ram:InvoiceCurrencyCode>
+<ram:SpecifiedTradeSettlementPaymentMeans><ram:TypeCode>${erX(m.pm)}</ram:TypeCode>${(m.pm === "58" || m.pm === "30") && s.iban ? `<ram:PayeePartyCreditorFinancialAccount><ram:IBANID>${erX(s.iban)}</ram:IBANID>${s.accountName ? `<ram:AccountName>${erX(s.accountName)}</ram:AccountName>` : ""}</ram:PayeePartyCreditorFinancialAccount>` : ""}${(m.pm === "58" || m.pm === "30") && s.bic ? `<ram:PayeeSpecifiedCreditorFinancialInstitution><ram:BICID>${erX(s.bic)}</ram:BICID></ram:PayeeSpecifiedCreditorFinancialInstitution>` : ""}</ram:SpecifiedTradeSettlementPaymentMeans>
+<ram:ApplicableTradeTax><ram:CalculatedAmount>${erA(m.vat)}</ram:CalculatedAmount><ram:TypeCode>VAT</ram:TypeCode>${m.exemption ? `<ram:ExemptionReason>${erX(m.exemption)}</ram:ExemptionReason>` : ""}<ram:BasisAmount>${erA(m.net)}</ram:BasisAmount><ram:CategoryCode>${m.cat}</ram:CategoryCode><ram:RateApplicablePercent>${erQ(m.rate)}</ram:RateApplicablePercent></ram:ApplicableTradeTax>
+${ac(false, m.allowance)}${ac(true, m.charge)}
+${m.paymentTerms || m.due ? `<ram:SpecifiedTradePaymentTerms><ram:Description>${erX(m.paymentTerms || ("Zahlbar ohne Abzug bis " + deDate(m.due) + "."))}</ram:Description>${m.due ? `<ram:DueDateDateTime>${dt(m.due)}</ram:DueDateDateTime>` : ""}</ram:SpecifiedTradePaymentTerms>` : ""}
+<ram:SpecifiedTradeSettlementHeaderMonetarySummation><ram:LineTotalAmount>${erA(m.lineSum)}</ram:LineTotalAmount>${m.charge ? `<ram:ChargeTotalAmount>${erA(m.charge)}</ram:ChargeTotalAmount>` : ""}${m.allowance ? `<ram:AllowanceTotalAmount>${erA(m.allowance)}</ram:AllowanceTotalAmount>` : ""}<ram:TaxBasisTotalAmount>${erA(m.net)}</ram:TaxBasisTotalAmount><ram:TaxTotalAmount currencyID="${cur}">${erA(m.vat)}</ram:TaxTotalAmount><ram:GrandTotalAmount>${erA(m.gross)}</ram:GrandTotalAmount>${m.prepaid ? `<ram:TotalPrepaidAmount>${erA(m.prepaid)}</ram:TotalPrepaidAmount>` : ""}<ram:DuePayableAmount>${erA(round2(m.gross - m.prepaid))}</ram:DuePayableAmount></ram:SpecifiedTradeSettlementHeaderMonetarySummation>
+${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.cancels)}</ram:IssuerAssignedID></ram:InvoiceReferencedDocument>` : ""}${m.costCenter ? `<ram:ReceivableSpecifiedTradeAccountingAccount><ram:ID>${erX(m.costCenter)}</ram:ID></ram:ReceivableSpecifiedTradeAccountingAccount>` : ""}
+</ram:ApplicableHeaderTradeSettlement></rsm:SupplyChainTradeTransaction></rsm:CrossIndustryInvoice>
+`;
+  }
+  /* --- pdf-lib nur bei Bedarf laden (ZUGFeRD) --- */
+  let erLibP = null;
+  function erLib() {
+    if (window.PDFLib) return Promise.resolve(window.PDFLib);
+    if (!erLibP) erLibP = new Promise((res, rej) => {
+      const s = document.createElement("script"); s.src = ER_PDFLIB; s.async = true; s.crossOrigin = "anonymous";
+      s.onload = () => window.PDFLib ? res(window.PDFLib) : rej(new Error("Die PDF-Bibliothek (pdf-lib) konnte nicht geladen werden."));
+      s.onerror = () => { erLibP = null; rej(new Error("Die PDF-Bibliothek (pdf-lib) konnte nicht geladen werden.")); };
+      document.head.appendChild(s);
+    });
+    return erLibP;
+  }
+  const erB64 = b => Uint8Array.from(atob(b), ch => ch.charCodeAt(0));
+  const erIso = d => d.toISOString().replace(/\.\d{3}Z$/, "Z");
+  function erXmp(m, now, title) {
+    return `<?xpacket begin="﻿" id="W5M0MpCehiHzreSzNTczkc9d"?>
+<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+<rdf:Description rdf:about="" xmlns:pdfaid="http://www.aiim.org/pdfa/ns/id/"><pdfaid:part>3</pdfaid:part><pdfaid:conformance>B</pdfaid:conformance></rdf:Description>
+<rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:format>application/pdf</dc:format><dc:title><rdf:Alt><rdf:li xml:lang="x-default">${erX(title)}</rdf:li></rdf:Alt></dc:title><dc:creator><rdf:Seq><rdf:li>${erX(m.seller.name)}</rdf:li></rdf:Seq></dc:creator></rdf:Description>
+<rdf:Description rdf:about="" xmlns:xmp="http://ns.adobe.com/xap/1.0/"><xmp:CreatorTool>RAZOM</xmp:CreatorTool><xmp:CreateDate>${erIso(now)}</xmp:CreateDate><xmp:ModifyDate>${erIso(now)}</xmp:ModifyDate></rdf:Description>
+<rdf:Description rdf:about="" xmlns:pdf="http://ns.adobe.com/pdf/1.3/"><pdf:Producer>RAZOM (pdf-lib)</pdf:Producer></rdf:Description>
+<rdf:Description rdf:about="" xmlns:pdfaExtension="http://www.aiim.org/pdfa/ns/extension/" xmlns:pdfaSchema="http://www.aiim.org/pdfa/ns/schema#" xmlns:pdfaProperty="http://www.aiim.org/pdfa/ns/property#">
+<pdfaExtension:schemas><rdf:Bag><rdf:li rdf:parseType="Resource">
+<pdfaSchema:schema>Factur-X PDFA Extension Schema</pdfaSchema:schema><pdfaSchema:namespaceURI>urn:factur-x:pdfa:CrossIndustryDocument:invoice:1p0#</pdfaSchema:namespaceURI><pdfaSchema:prefix>fx</pdfaSchema:prefix>
+<pdfaSchema:property><rdf:Seq>
+<rdf:li rdf:parseType="Resource"><pdfaProperty:name>DocumentFileName</pdfaProperty:name><pdfaProperty:valueType>Text</pdfaProperty:valueType><pdfaProperty:category>external</pdfaProperty:category><pdfaProperty:description>The name of the embedded XML document</pdfaProperty:description></rdf:li>
+<rdf:li rdf:parseType="Resource"><pdfaProperty:name>DocumentType</pdfaProperty:name><pdfaProperty:valueType>Text</pdfaProperty:valueType><pdfaProperty:category>external</pdfaProperty:category><pdfaProperty:description>The type of the hybrid document in capital letters, e.g. INVOICE or ORDER</pdfaProperty:description></rdf:li>
+<rdf:li rdf:parseType="Resource"><pdfaProperty:name>Version</pdfaProperty:name><pdfaProperty:valueType>Text</pdfaProperty:valueType><pdfaProperty:category>external</pdfaProperty:category><pdfaProperty:description>The actual version of the standard applying to the embedded XML document</pdfaProperty:description></rdf:li>
+<rdf:li rdf:parseType="Resource"><pdfaProperty:name>ConformanceLevel</pdfaProperty:name><pdfaProperty:valueType>Text</pdfaProperty:valueType><pdfaProperty:category>external</pdfaProperty:category><pdfaProperty:description>The conformance level of the embedded XML document</pdfaProperty:description></rdf:li>
+</rdf:Seq></pdfaSchema:property></rdf:li></rdf:Bag></pdfaExtension:schemas></rdf:Description>
+<rdf:Description rdf:about="" xmlns:fx="urn:factur-x:pdfa:CrossIndustryDocument:invoice:1p0#"><fx:DocumentType>INVOICE</fx:DocumentType><fx:DocumentFileName>factur-x.xml</fx:DocumentFileName><fx:Version>1.0</fx:Version><fx:ConformanceLevel>EN 16931</fx:ConformanceLevel></rdf:Description>
+</rdf:RDF></x:xmpmeta>
+<?xpacket end="w"?>`;
+  }
+  /* Hybrid-PDF: sichtbares PDF + eingebettete factur-x.xml (AFRelationship Alternative), XMP mit PDF/A-3B- und Factur-X-Kennung, sRGB-OutputIntent */
+  async function erZugferd(pdfBlob, xml, m) {
+    const L = await erLib(), { PDFDocument, PDFName, PDFHexString, PDFString, AFRelationship } = L;
+    const doc = await PDFDocument.load(await pdfBlob.arrayBuffer(), { updateMetadata: false });
+    const now = new Date(), title = `${m.credit ? "Stornorechnung" : "Rechnung"} ${m.number}`;
+    doc.setTitle(title); doc.setAuthor(m.seller.name || "RAZOM"); doc.setSubject("E-Rechnung (ZUGFeRD / Factur-X, Profil EN 16931)");
+    doc.setCreator("RAZOM"); doc.setProducer("RAZOM (pdf-lib)"); doc.setCreationDate(now); doc.setModificationDate(now);
+    await doc.attach(new TextEncoder().encode(xml), "factur-x.xml", { mimeType: "text/xml", description: "Factur-X / ZUGFeRD Rechnungsdaten (EN 16931)", creationDate: now, modificationDate: now, afRelationship: AFRelationship.Alternative });
+    await doc.flush();
+    const ctx = doc.context, cat = doc.catalog;
+    // AF-Verweis im Katalog (PDF/A-3: zugeordnete Dateien)
+    const names = cat.lookup(PDFName.of("Names")), ef = names && names.lookup(PDFName.of("EmbeddedFiles")), arr = ef && ef.lookup(PDFName.of("Names"));
+    const specs = []; if (arr) for (let i = 1; i < arr.size(); i += 2) specs.push(arr.get(i));
+    if (specs.length) cat.set(PDFName.of("AF"), ctx.obj(specs));
+    // XMP-Metadaten
+    const xmpBytes = new TextEncoder().encode(erXmp(m, now, title));
+    const meta = ctx.stream(xmpBytes, { Type: "Metadata", Subtype: "XML", Length: xmpBytes.length });
+    cat.set(PDFName.of("Metadata"), ctx.register(meta));
+    // OutputIntent sRGB
+    const icc = erB64(ER_ICC), iccStream = ctx.stream(icc, { N: 3, Length: icc.length });
+    const oi = ctx.obj({ Type: "OutputIntent", S: "GTS_PDFA1", OutputConditionIdentifier: PDFString.of("sRGB"), Info: PDFString.of("sRGB IEC61966-2.1"), DestOutputProfile: ctx.register(iccStream) });
+    cat.set(PDFName.of("OutputIntents"), ctx.obj([ctx.register(oi)]));
+    cat.set(PDFName.of("MarkInfo"), ctx.obj({ Marked: true }));
+    // Dokument-ID im Trailer
+    const hex = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, "0")).join("");
+    ctx.trailerInfo.ID = ctx.obj([PDFHexString.of(hex), PDFHexString.of(hex)]);
+    const bytes = await doc.save({ useObjectStreams: false });
+    return new Blob([bytes], { type: "application/pdf" });
+  }
+
+  /* --- Quellen --- */
+  const erMe = () => ({ email: String((Store.me && (Store.me.billing_email || Store.me.email)) || "").trim(), phone: String((Store.me && Store.me.phone) || loadProfile().phone || "").trim() });
+  const erIsDoc = h => !!h && !!h.nr && ["offen", "bezahlt", "storno"].includes(h.status) && h.doc !== "quittung";
+  function erSnapJ(h) {
+    const sn = h.snap || {};
+    return { kunde: h.kunde, kaddr: sn.kaddr || "", datum: h.datum, desc: sn.desc || "Dolmetschleistung", nr: h.nr, az: sn.az || rpOrderAz(h) || "", cc: sn.cc || "", leitweg: sn.leitweg || "", kvat: sn.kvat || "", kmail: sn.kmail || "", pm: h.payMethod || "", doc: h.status === "storno" ? "storno" : "rechnung", stornoOf: h.stornoOf || "" };
+  }
+  async function erServerInv(id) {
+    const [a, b] = await Promise.all([
+      withTimeout(Promise.resolve(Store.sb.from("invoices").select("*").eq("id", id).limit(1)), 15000),
+      withTimeout(Promise.resolve(Store.sb.from("invoice_lines").select("*").eq("invoice_id", id).order("line_no", { ascending: true })), 15000)
+    ]);
+    const inv = a && !a.error && a.data && a.data[0];
+    if (!inv) throw new Error((a && a.error && a.error.message) || "Rechnung nicht gefunden.");
+    return { inv, lines: (b && !b.error && b.data) || [] };
+  }
+  /* Rechnung des Dolmetschers aus dem Verlauf (Server-Ablage hat Vorrang) */
+  async function erFromHistory(h) {
+    const me = erMe(), sn = h.snap || {}, j = erSnapJ(h);
+    if (invRemote() && h.invoiceId) {
+      const { inv, lines } = await erServerInv(h.invoiceId);
+      const by = { ...(inv.buyer || {}) };
+      if (!by.reference && j.leitweg) by.reference = j.leitweg; if (!by.vat_id && j.kvat) by.vat_id = j.kvat; if (!by.email && j.kmail) by.email = j.kmail; if (!by.order_reference && j.az) by.order_reference = j.az;
+      const m = erModel({ ...inv, buyer: by }, lines, { sellerEmail: (inv.seller && inv.seller.email) || me.email, sellerPhone: (inv.seller && inv.seller.phone) || me.phone, cancelsNumber: h.stornoOf || "" });
+      return { m, pdf: async () => { const ren = await invRenderOf(h); return buildPdf(ren && ren.j ? { ...ren, j: { ...ren.j, copy: true } } : { p: loadProfile(), j: { ...j, copy: true }, c: { rows: sn.rows || [], net: sn.net, vat: sn.vat, total: sn.total }, date: inv.issue_date }); } };
+    }
+    const p = loadProfile(), c = { rows: Array.isArray(sn.rows) ? sn.rows : [], net: Number(sn.net) || 0, vat: Number(sn.vat) || 0, total: Number(sn.total) || Number(h.summe) || 0, lines: [] };
+    const pay = invPayload({ kind: h.status === "storno" ? "credit_note" : "invoice", ref: h.id, p, j, c, entry: h });
+    const m = erModel({ ...pay, number: h.nr, issue_date: h.rdatum || h.datum, type_code: h.status === "storno" ? "381" : "380" }, pay.lines, { sellerEmail: me.email, sellerPhone: me.phone, cancelsNumber: h.stornoOf || "" });
+    return { m, pdf: () => buildPdf({ p, j: { ...j, copy: true }, c, date: h.rdatum || h.datum }) };
+  }
+  /* Provisionsrechnung von RAZOM (RZP-…) */
+  async function erFromFee(id) {
+    const { inv, lines } = await erServerInv(id), sl = inv.seller || {};
+    const ph = /\[/.test(String(LEGAL.phone || "")) ? "" : String(LEGAL.phone || ""), ml = sl.email || (/\[/.test(String(LEGAL.email || "")) ? "" : LEGAL.email);
+    const m = erModel({ ...inv, payment_means_code: inv.payment_means_code || "97" }, lines, { sellerEmail: ml, sellerPhone: sl.phone || ph, prepaid: inv.kind !== "credit_note", pm: "97", note: inv.kind === "credit_note" ? "" : "Die Provision wurde bei Zahlung des Auftrags über Stripe Connect einbehalten (Verrechnung)." });
+    return { m, pdf: () => renderPdf(erDocFragment(feeInvDoc(inv, lines))) };
+  }
+  function erDocFragment(html) {
+    const d = new DOMParser().parseFromString(html, "text/html"), css = [...d.querySelectorAll("style")].map(s => s.textContent).join("\n").replace(/(^|\})\s*body\s*\{/g, "$1 .er-doc{");
+    return `<div class="er-doc" style="background:#fff;color:#111;font:12px/1.45 Arial,Helvetica,sans-serif"><style>${css}</style>${d.body.innerHTML}</div>`;
+  }
+
+  /* --- Export mit Prüfung --- */
+  const ER_FIX = { "s.email": ["er-s-email", "Ihre E-Mail-Adresse (Absender)", "email"], "s.phone": ["er-s-phone", "Ihre Telefonnummer", "tel"], "b.email": ["er-b-email", "E-Mail-Adresse des Kunden für E-Rechnungen", "email"], "b.ref": ["er-b-ref", "Leitweg-ID / Käuferreferenz", "text"], "b.vat": ["er-b-vat", "USt-IdNr. des Kunden", "text"] };
+  function erPatch(m, f) {
+    if (f["s.email"]) m.seller.email = f["s.email"]; if (f["s.phone"]) m.seller.phone = f["s.phone"];
+    if (f["b.email"]) m.buyer.email = f["b.email"]; if (f["b.ref"] !== undefined && f["b.ref"] !== "") m.buyerRef = f["b.ref"].toUpperCase();
+    if (f["b.vat"] !== undefined) m.buyer.vatId = f["b.vat"].replace(/\s+/g, "").toUpperCase();
+    return m;
+  }
+  async function erDeliver(src, m, fmt) {
+    const safe = String(m.number).replace(/[^\w-]+/g, "_");
+    if (fmt === "xml") return deliverFile(new Blob([erUbl(m)], { type: "application/xml;charset=utf-8" }), `XRechnung_${safe}.xml`);
+    const pdf = await src.pdf(), z = await erZugferd(pdf, erCii(m), m);
+    return deliverFile(z, `ZUGFeRD_${safe}.pdf`);
+  }
+  async function erExport(load, fmt, opener) {
+    if (opener) opener.disabled = true;
+    let src = null;
+    try { src = await load(); } catch (e) { toast(t("E-Rechnung konnte nicht erstellt werden: {0}", t((e && e.message) || "unbekannter Fehler")), "err"); if (opener) opener.disabled = false; return; }
+    if (opener) opener.disabled = false;
+    const chk = erCheck(src.m);
+    if (!chk.ok) return erFixModal(src, fmt, chk, opener);
+    try {
+      const res = await erDeliver(src, src.m, fmt);
+      if (res !== "declined") toast(t(fmt === "xml" ? "XRechnung erstellt: {0}" : "ZUGFeRD-PDF erstellt: {0}", src.m.number), "ok");
+      try { auditAdd("e_invoice_export", src.m.number, fmt); } catch (e) { /* optional */ }
+    } catch (e) { toast(t("E-Rechnung konnte nicht erstellt werden: {0}", t((e && e.message) || "unbekannter Fehler")), "err"); }
+  }
+  function erChecklistHTML(chk) {
+    return `${chk.errors.length ? `<ul class="er-list er-err">${chk.errors.map(x => `<li>${esc(t(x.k))}</li>`).join("")}</ul>` : ""}${chk.warnings.length ? `<ul class="er-list er-warn">${chk.warnings.map(x => `<li>${esc(t(x.k))}</li>`).join("")}</ul>` : ""}`;
+  }
+  function erFixModal(src, fmt, chk, opener) {
+    const fix = [...new Set(chk.errors.map(x => x.f).filter(f => ER_FIX[f]))];
+    const val = f => ({ "s.email": src.m.seller.email, "s.phone": src.m.seller.phone, "b.email": src.m.buyer.email, "b.ref": src.m.buyerRef, "b.vat": src.m.buyer.vatId })[f] || "";
+    const other = chk.errors.filter(x => !ER_FIX[x.f]);
+    const m = ocMount(`<div class="modal modal-sm oc-modal" role="dialog" aria-modal="true" aria-labelledby="oc-title">
+      ${ocHead(t("E-Rechnung prüfen"), t("Vor dem Export werden die Pflichtangaben nach EN 16931 und XRechnung (BR-DE) geprüft."))}
+      <div class="oc-body flex flex-col gap-3" id="er-fix">
+        ${erChecklistHTML(chk)}
+        ${fix.map(f => `<div class="field"><label class="label" for="${ER_FIX[f][0]}">${esc(t(ER_FIX[f][1]))}</label><input id="${ER_FIX[f][0]}" class="input" type="${ER_FIX[f][2]}" maxlength="120" value="${esc(val(f))}"${f === "b.ref" ? ' placeholder="z. B. 08111-0815-10"' : ""}></div>`).join("")}
+        ${other.length ? `<p class="hint">${esc(t("Die übrigen Angaben bitte im Profil bzw. in der Rechnung ergänzen (ausgestellte Rechnungen sind unveränderbar – dann Storno und neue Rechnung)."))}</p>` : ""}
+        ${fix.length ? `<p class="hint">${esc(t("Die Ergänzungen gelten nur für diese E-Rechnung; die ausgestellte Rechnung bleibt unverändert."))}</p>` : ""}
+        <p class="status" id="er-st" role="status" aria-live="polite"></p>
+      </div><footer class="modal-foot"><button type="button" class="mark-btn" data-oc-close>${esc(t("Schließen"))}</button>${fix.length ? `<button type="button" class="btn-primary" id="er-go">${esc(t(fmt === "xml" ? "Prüfen und XRechnung laden" : "Prüfen und ZUGFeRD laden"))}</button>` : ""}</footer></div>`, opener);
+    const go = m.querySelector("#er-go"); if (!go) return;
+    go.addEventListener("click", async () => {
+      const f = {}; fix.forEach(k => { f[k] = m.querySelector("#" + ER_FIX[k][0]).value.trim(); });
+      const mm = erPatch(JSON.parse(JSON.stringify(src.m)), f), c2 = erCheck(mm), st = m.querySelector("#er-st");
+      if (!c2.ok) { st.dataset.state = "err"; st.innerHTML = erChecklistHTML({ errors: c2.errors, warnings: [] }); return; }
+      go.disabled = true; st.dataset.state = ""; st.textContent = t("Wird erstellt …");
+      try {
+        const res = await erDeliver(src, mm, fmt);
+        st.dataset.state = "ok"; st.textContent = res === "declined" ? t("Export abgebrochen.") : t(fmt === "xml" ? "XRechnung erstellt: {0}" : "ZUGFeRD-PDF erstellt: {0}", mm.number);
+        try { auditAdd("e_invoice_export", mm.number, fmt); } catch (e) { /* optional */ }
+      } catch (e) { st.dataset.state = "err"; st.textContent = t("E-Rechnung konnte nicht erstellt werden: {0}", t((e && e.message) || "unbekannter Fehler")); }
+      go.disabled = false;
+    });
+  }
+  const erBtns = (attr, id) => `<button type="button" class="mark-btn" ${attr}="${esc(id)}" data-er-fmt="xml" title="${esc(t("E-Rechnung nach EN 16931 / XRechnung 3.0"))}">${esc(t("XRechnung (.xml)"))}</button><button type="button" class="mark-btn" ${attr}="${esc(id)}" data-er-fmt="pdf" title="${esc(t("PDF mit eingebetteter factur-x.xml"))}">${esc(t("ZUGFeRD (.pdf)"))}</button>`;
+  document.addEventListener("click", e => {
+    const b = e.target.closest && e.target.closest("[data-er-h],[data-er-fee]"); if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    if (b.dataset.erH) { const h = loadHistory().find(x => x.id === b.dataset.erH); if (h) erExport(() => erFromHistory(h), b.dataset.erFmt, b); }
+    else if (Store.sb) erExport(() => erFromFee(b.dataset.erFee), b.dataset.erFmt, b);
+  }, true);
+
+  /* --- ZIP (ohne Kompression) für die Steuerberater-Ausgabe --- */
+  const ER_CRC = (() => { const t0 = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t0[n] = c >>> 0; } return t0; })();
+  const erCrc = u => { let c = 0xFFFFFFFF; for (let i = 0; i < u.length; i++) c = ER_CRC[(c ^ u[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+  async function erZip(files) {
+    const enc = new TextEncoder(), parts = [], cen = []; let off = 0;
+    const d = new Date(), dt = ((d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1)) & 0xFFFF, dd = (((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate()) & 0xFFFF;
+    for (const f of files) {
+      const name = enc.encode(f.name), data = f.data instanceof Uint8Array ? f.data : new Uint8Array(await f.data.arrayBuffer()), crc = erCrc(data);
+      const h = new DataView(new ArrayBuffer(30)); h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true); h.setUint16(10, dt, true); h.setUint16(12, dd, true); h.setUint32(14, crc, true); h.setUint32(18, data.length, true); h.setUint32(22, data.length, true); h.setUint16(26, name.length, true); h.setUint16(28, 0, true);
+      parts.push(new Uint8Array(h.buffer), name, data);
+      const c = new DataView(new ArrayBuffer(46)); c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(10, 0, true); c.setUint16(12, dt, true); c.setUint16(14, dd, true); c.setUint32(16, crc, true); c.setUint32(20, data.length, true); c.setUint32(24, data.length, true); c.setUint16(28, name.length, true); c.setUint32(42, off, true);
+      cen.push(new Uint8Array(c.buffer), name); off += 30 + name.length + data.length;
+    }
+    const cs = cen.reduce((a, x) => a + x.length, 0), e = new DataView(new ArrayBuffer(22));
+    e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, cs, true); e.setUint32(16, off, true);
+    return new Blob([...parts, ...cen, new Uint8Array(e.buffer)], { type: "application/zip" });
+  }
+  /* Sammelausgabe: alle Rechnungen des Zeitraums als XRechnung (XML) oder ZUGFeRD (PDF) + Prüfprotokoll */
+  async function erBatch(rows, fmt, label, note) {
+    const files = [], log = ["Rechnungsnummer;Kunde;Brutto;Ergebnis"]; let ok = 0;
+    for (let i = 0; i < rows.length; i++) {
+      const h = rows[i]; if (!erIsDoc(h)) continue;
+      if (note) note(t("E-Rechnungen werden erstellt … {0} von {1}", i + 1, rows.length));
+      try {
+        const src = await erFromHistory(h), chk = erCheck(src.m), safe = String(h.nr).replace(/[^\w-]+/g, "_");
+        if (!chk.ok) { log.push([h.nr, h.kunde, eurFmt(h.summe), "fehlt: " + chk.errors.map(x => t(x.k)).join(" | ")].map(csvCell).join(";")); continue; }
+        if (fmt === "xml") files.push({ name: `XRechnung_${safe}.xml`, data: new TextEncoder().encode(erUbl(src.m)) });
+        else files.push({ name: `ZUGFeRD_${safe}.pdf`, data: await erZugferd(await src.pdf(), erCii(src.m), src.m) });
+        ok++; log.push([h.nr, h.kunde, eurFmt(h.summe), "ok"].map(csvCell).join(";"));
+      } catch (e) { log.push([h.nr, h.kunde, eurFmt(h.summe), "Fehler: " + ((e && e.message) || "")].map(csvCell).join(";")); }
+    }
+    files.push({ name: "Pruefprotokoll.csv", data: new TextEncoder().encode("﻿" + log.join("\r\n") + "\r\n") });
+    const res = await deliverFile(await erZip(files), `E-Rechnungen_${fmt === "xml" ? "XRechnung" : "ZUGFeRD"}_${label}.zip`);
+    return { res, ok, total: rows.filter(erIsDoc).length };
+  }
+
+  /* --- Prüfung vor dem Ausstellen (Rechnungs-Builder) --- */
+  function erPreCheck(p, j, c, nrPreview) {
+    const me = erMe(), pay = invPayload({ kind: "invoice", ref: "check", p, j, c: { ...c, rows: c.rows || buildRowsFor(j, c) }, entry: null });
+    const m = erModel({ ...pay, number: nrPreview || j.nr || "VORSCHAU", issue_date: berlinToday() }, pay.lines, { sellerEmail: me.email, sellerPhone: me.phone });
+    return erCheck(m);
+  }
+  /* Teil 58: Übersetzungen (nur fehlende Schlüssel ergänzen) */
+  (() => {
+    const add = {
+      "E-Rechnung (B2B, Behörden, Gerichte)": { uk: "Електронний рахунок (B2B, установи, суди)", ru: "Электронный счёт (B2B, ведомства, суды)" },
+      "Als E-Rechnung ausstellen (XRechnung / ZUGFeRD) – Pflichtangaben vorher prüfen": { uk: "Виставити як E-Rechnung (XRechnung / ZUGFeRD) – спершу перевірити обов’язкові дані", ru: "Выставить как E-Rechnung (XRechnung / ZUGFeRD) – сначала проверить обязательные данные" },
+      "Leitweg-ID / Käuferreferenz": { uk: "Leitweg-ID / референс покупця", ru: "Leitweg-ID / референс покупателя" },
+      "E-Mail-Adresse des Kunden für E-Rechnungen": { uk: "E-mail клієнта для електронних рахунків", ru: "E-mail клиента для электронных счетов" },
+      "USt-IdNr. des Kunden": { uk: "USt-IdNr. клієнта", ru: "USt-IdNr. клиента" },
+      "Aktenzeichen / Bestellnummer": { uk: "Номер справи / замовлення", ru: "Номер дела / заказа" },
+      "E-Rechnung prüfen": { uk: "Перевірка E-Rechnung", ru: "Проверка E-Rechnung" },
+      "XRechnung erstellt: {0}": { uk: "XRechnung створено: {0}", ru: "XRechnung создан: {0}" },
+      "ZUGFeRD-PDF erstellt: {0}": { uk: "ZUGFeRD-PDF створено: {0}", ru: "ZUGFeRD-PDF создан: {0}" },
+      "E-Rechnung konnte nicht erstellt werden: {0}": { uk: "Не вдалося створити E-Rechnung: {0}", ru: "Не удалось создать E-Rechnung: {0}" },
+      "E-Rechnungen (XRechnung, ZIP)": { uk: "E-Rechnung (XRechnung, ZIP)", ru: "E-Rechnung (XRechnung, ZIP)" },
+      "E-Rechnungen (ZUGFeRD-PDF, ZIP)": { uk: "E-Rechnung (ZUGFeRD-PDF, ZIP)", ru: "E-Rechnung (ZUGFeRD-PDF, ZIP)" },
+      "E-Rechnung – bitte ergänzen: {0}": { uk: "E-Rechnung – доповніть: {0}", ru: "E-Rechnung – дополните: {0}" }
     };
     Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = add[k]; });
   })();
