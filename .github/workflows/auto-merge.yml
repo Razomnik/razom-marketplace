@@ -8,7 +8,7 @@
 #
 # Wichtig:
 #   * Merges mit GITHUB_TOKEN lösen KEINE weiteren push-Workflows aus. Deshalb ruft dieser
-#     Workflow nach dem Merge supabase-migrate.yml (Job "migrate") und deploy-functions.yml (Job "functions") selbst auf.
+#     Workflow nach dem Merge supabase-migrate.yml (Job "migrate") und deploy-functions.yml (Job "functions") und deploy-pages.yml (Job "pages") selbst auf.
 #   * GITHUB_TOKEN darf keine Dateien unter .github/workflows/ ändern. PRs, die Workflows
 #     ändern, werden hier übersprungen und müssen von Hand gemergt werden.
 name: Auto-merge Claude PRs
@@ -39,6 +39,7 @@ jobs:
       merged: ${{ steps.merge.outputs.merged }}
       migrations: ${{ steps.files.outputs.migrations }}
       functions: ${{ steps.files.outputs.functions }}
+      pages: ${{ steps.files.outputs.pages }}
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       PR_URL: ${{ github.event.pull_request.html_url }}
@@ -63,6 +64,11 @@ jobs:
             echo "functions=true" >> "$GITHUB_OUTPUT"
           else
             echo "functions=false" >> "$GITHUB_OUTPUT"
+          fi
+          if echo "$files" | grep -q '^dolmetscherhub_standalone\.html$'; then
+            echo "pages=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "pages=false" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Squash-Merge nach main
@@ -98,3 +104,15 @@ jobs:
     with:
       ref: main
     secrets: inherit
+
+  # Frontend nach dem Merge auf GitHub Pages veröffentlichen (gleicher Grund wie bei "migrate").
+  pages:
+    needs: merge
+    if: needs.merge.outputs.merged == 'true' && needs.merge.outputs.pages == 'true'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/deploy-pages.yml
+    with:
+      ref: main

@@ -1,0 +1,84 @@
+# RAZOM · Frontend auf GitHub Pages veröffentlichen
+#
+# Veröffentlicht dolmetscherhub_standalone.html als index.html unter
+#   https://razomnik.github.io/razom-marketplace/
+#
+# Einmalig im Repository einstellen: Settings → Pages → Build and deployment → Source: „GitHub Actions“.
+# Hinweis: Pages für private Repositories setzt einen kostenpflichtigen GitHub-Plan (Pro/Team) voraus;
+#          die veröffentlichte Seite ist trotzdem öffentlich erreichbar.
+#
+# Auslöser: push nach main (Frontend oder dieser Workflow), von Hand, oder aus auto-merge.yml
+# (Merges mit GITHUB_TOKEN lösen keinen push-Workflow aus).
+name: Deploy GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - dolmetscherhub_standalone.html
+      - .github/workflows/deploy-pages.yml
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      ref:
+        type: string
+        default: main
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+
+      - name: Seite zusammenstellen
+        run: |
+          set -euo pipefail
+          mkdir -p _site
+          cp dolmetscherhub_standalone.html _site/index.html
+          # alter Dateiname bleibt erreichbar (bestehende Links)
+          cp dolmetscherhub_standalone.html _site/dolmetscherhub_standalone.html
+          # unbekannte Pfade landen in der App statt auf einer GitHub-Fehlerseite
+          cp dolmetscherhub_standalone.html _site/404.html
+          touch _site/.nojekyll
+          ls -la _site
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
+
+      - name: Erreichbarkeit prüfen
+        env:
+          URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          for i in 1 2 3 4 5 6; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "$URL" || true)
+            echo "Versuch $i: HTTP $code ($URL)"
+            [ "$code" = "200" ] && exit 0
+            sleep 10
+          done
+          echo "::warning::Seite antwortet noch nicht mit 200 – GitHub Pages braucht manchmal einige Minuten."
