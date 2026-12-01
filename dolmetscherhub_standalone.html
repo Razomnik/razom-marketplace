@@ -1692,6 +1692,29 @@
   .l48-howto summary { cursor: pointer; font-weight: 600; }
   .l48-howto ol { margin: 8px 0 0 18px; list-style: decimal; display: flex; flex-direction: column; gap: 6px; overflow-wrap: anywhere; }
   .tg-app #install-banner { display: none !important; }
+  /* Teil 62: Kunden-App – Kabinett, Hub, KI-Assistent in der Mini App */
+  .l62-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); gap: 10px; }
+  .l62-tile { display: flex; flex-direction: column; gap: 2px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); min-width: 0; }
+  .l62-k { font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  .l62-v { font-family: var(--font-display); font-size: 1.35rem; line-height: 1.2; overflow-wrap: anywhere; }
+  .l62-inc { margin: 0; line-height: 1.5; overflow-wrap: anywhere; }
+  .l62-code b { font-family: var(--font-display); font-size: 1.3rem; letter-spacing: .08em; }
+  .l62-credit { margin-top: 2px; }
+  #w-mode[hidden], #w-mode62[hidden] { display: none !important; }
+  .ai-modal .modal-head, .ai-modal .ai-draft, .ai-modal .ai-chips, .ai-modal .ai-form { flex: none; }
+  .ai-modal .chat-log { flex: 1 1 auto; min-height: 96px; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding-bottom: 28px; scroll-padding-bottom: 28px; }
+  .ai-modal .ai-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 6px; border-top: 1px solid var(--line); background: var(--surface); }
+  .ai-modal .ai-chips::-webkit-scrollbar { display: none; }
+  .ai-modal .ai-q { flex: none; white-space: nowrap; }
+  .ai-modal .ai-form { background: var(--surface); padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
+  .ai-modal .ai-draft[open] dl { max-height: 28vh; overflow-y: auto; }
+  .ai-modal .ai-form .textarea { min-height: 48px; max-height: 120px; }
+  @media (max-width: 768px) {
+    #main-nav .tab[data-view="kabinett"] { order: 5; }
+    #main-nav .tab[data-view="hub"] { order: 7; }
+    .ai-modal .modal-head .hint { display: none; }
+    .tg-app .modal-back > .modal.ai-modal { height: min(92dvh, var(--tg-viewport-stable-height, 92dvh)) !important; max-height: min(92dvh, var(--tg-viewport-stable-height, 92dvh)) !important; }
+  }
 </style>
 </head>
 <body>
@@ -5213,7 +5236,8 @@
     orderConsent: "order_consent", healthConsentAt: "health_consent_at", withdrawnAt: "withdrawn_at",   // Teil 45
     l41Cat: "category_key", durationMin: "duration_minutes", estimateMin: "estimate_min", estimateMax: "estimate_max", estimateBreakdown: "estimate_breakdown",   // Teil 46
     serviceDoneAt: "service_done_at", payoutStatus: "payout_status", payoutDueAt: "payout_due_at", payoutReleasedAt: "payout_released_at", confirmedBy: "confirmed_by",   // Teil 51 (Trigger orders_teil51_payout entscheidet)
-    stripeTransferId: "stripe_transfer_id", payoutError: "payout_error", autoConfirmed: "auto_confirmed"   // Teil 51: nur lesen
+    stripeTransferId: "stripe_transfer_id", payoutError: "payout_error", autoConfirmed: "auto_confirmed",   // Teil 51: nur lesen
+    creditApplied: "credit_applied_eur", creditCoupon: "credit_coupon_eur"   // Teil 62: nur lesen (RPC apply_client_credit)
   };
   /* Angebote: eigene Tabelle `offers`. Spaltennamen anpassen, falls sie bei Ihnen anders heißen. */
   const OFFER_COLS = { id: "id", orderId: "order_id", translatorId: "translator_id", translatorName: "translator_name", sworn: "translator_is_sworn", pro: "translator_is_pro", price: "price", note: "note", status: "status", created: "created_at", data: "translator_data" };
@@ -5242,6 +5266,7 @@
       if (k === "serviceType") v = normSvc(v);
       if (k === "feeLockedAt" || k === "feeInvoiceNr") return;   // Teil 49: nur lesen
       if (k === "stripeTransferId" || k === "payoutError" || k === "autoConfirmed") return;   // Teil 51: setzt nur der Server
+      if (k === "creditApplied" || k === "creditCoupon") return;   // Teil 62: setzt nur der Server
       if (k === "grossAmount" || k === "platformFee" || k === "netPayout" || k === "feePercent") { r[col] = v === "" || v == null || !Number.isFinite(Number(v)) ? null : Number(v); return; }
       if (k === "refundPercent" || k === "umfang" || k === "price" || k === "rating" || k === "platformFeeAmount" || k === "translatorPayoutAmount" || k === "actualDurationMinutes" || k === "billedMinutes" || k === "timerTakt" || k === "teamCount" || k === "dispatchWave" || k === "estChars" || k === "estNormzeilen" || k === "packageMinutes") v = v === "" || v == null ? null : Number(v);
       if (NULLABLE.has(k) && v === "") v = null;
@@ -5369,6 +5394,7 @@
     try { psPullLive(d.settings); pkgPullRemote(); } catch (e) { /* optional */ }
     try { l48PullSettings(d.settings); } catch (e) { /* Teil 48 optional */ }
     try { feePull(d.settings); } catch (e) { /* Teil 49 optional */ }
+    try { l62Pull(d.settings); } catch (e) { /* Teil 62 optional */ }
     try { invPull(false); } catch (e) { /* Teil 44 optional */ }
     try { mtabPaint(); } catch (e) { /* optional */ }
     try { radarRefresh(); } catch (e) { /* optional */ }
@@ -5448,7 +5474,7 @@
     lsSet(modeKey(), clientMode() ? "translator" : "client");
     go("#" + homeFor(getRole()));
   });
-  const navFor = role => (role === "dolmetscher" && !hasAccess() ? (accessState() === "suspended" ? ["einstieg", "profil", "einstellungen"] : ["einstieg", ...ROLES.dolmetscher.nav]) : (role === "kunde" && Store.me && Store.me.is_b2b_client ? ROLES.kunde.nav.flatMap(k => k === "katalog" ? ["katalog", "buchhaltung"] : [k]) : ROLES[role].nav));   // Teil 54: eigene CRM ohne Steuernummer
+  const navFor = role => l62Nav(role, (role === "dolmetscher" && !hasAccess() ? (accessState() === "suspended" ? ["einstieg", "profil", "einstellungen"] : ["einstieg", ...ROLES.dolmetscher.nav]) : (role === "kunde" && Store.me && Store.me.is_b2b_client ? ROLES.kunde.nav.flatMap(k => k === "katalog" ? ["katalog", "buchhaltung"] : [k]) : ROLES[role].nav)));   // Teil 54: eigene CRM ohne Steuernummer
   const homeFor = role => (role === "dolmetscher" && !hasAccess() ? "einstieg" : ROLES[role].home);
   function go(hash) { if (location.hash === hash) render(); else location.hash = hash; }
   async function logout() { offlineClear(); closeAi(); aiS = null; { const f = document.getElementById("ai-fab"); if (f) f.hidden = true; } await Auth.signOut(); go("#start"); }
@@ -5487,8 +5513,8 @@
     </div>`;
   }
 
-  const BODY = () => ({ einstieg: einstiegHTML, dashboard: dashboardHTML, boerse: boerseHTML, meine: l43MeineHTML, termine: termineHTML, profil: profilHTML, anfragen: l41AnfragenHTML, gesuch: l41GesuchHTML, nutzer: nutzerHTML, auftraege: auftraegeHTML, telegram: telegramHTML, katalog: l41KatalogHTML, buchhaltung: buchhaltungHTML, plattform: plattformHTML, einstellungen: einstellungenHTML });
-  const INIT = () => ({ einstieg: () => { initEinstieg(); l43After("einstieg"); l47After("einstieg"); }, dashboard: () => { initDashboard(); l43After("dashboard"); l47After("dashboard"); }, boerse: l43InitBoerse, meine: l43InitMeine, termine: initTermine, profil: () => { initProfil(); l43After("profil"); l47After("profil"); }, anfragen: l41InitAnfragen, gesuch: l41InitGesuch, nutzer: initNutzer, auftraege: initAuftraege, telegram: initTelegram, katalog: l41InitKatalog, buchhaltung: initBuchhaltung, plattform: initPlattform, einstellungen: initEinstellungen });
+  const BODY = () => ({ einstieg: einstiegHTML, dashboard: dashboardHTML, boerse: boerseHTML, meine: l43MeineHTML, termine: termineHTML, profil: profilHTML, anfragen: l41AnfragenHTML, gesuch: l41GesuchHTML, nutzer: nutzerHTML, auftraege: auftraegeHTML, telegram: telegramHTML, katalog: l41KatalogHTML, buchhaltung: buchhaltungHTML, plattform: plattformHTML, einstellungen: einstellungenHTML, kabinett: l62KabinettHTML, hub: l62HubHTML });
+  const INIT = () => ({ einstieg: () => { initEinstieg(); l43After("einstieg"); l47After("einstieg"); }, dashboard: () => { initDashboard(); l43After("dashboard"); l47After("dashboard"); }, boerse: l43InitBoerse, meine: l43InitMeine, termine: initTermine, profil: () => { initProfil(); l43After("profil"); l47After("profil"); }, anfragen: l41InitAnfragen, gesuch: l41InitGesuch, nutzer: initNutzer, auftraege: initAuftraege, telegram: initTelegram, katalog: l41InitKatalog, buchhaltung: initBuchhaltung, plattform: initPlattform, einstellungen: initEinstellungen, kabinett: l62InitKabinett, hub: l62InitHub });
 
   function render() {
     if (!Store.ready) return;
@@ -5510,6 +5536,7 @@
     renderBanner();
     if (l55PayParam()) { renderNav(gate ? null : role); l55PayRender(); applyLang(document); return; }   // Teil 55: Zahlseite ohne Konto
     if (!role) {
+      try { l62SyncMarket(); l62Route(); } catch (e) { /* Teil 62 optional */ }
       if (Store.pendingEmail) { app.innerHTML = pendingHTML(); initPending(); }
       else if (ptParam()) { pubPageRender(ptParam()); }
       else { app.innerHTML = loginHTML(); initLogin(); try { l48AfterLogin(); } catch (e) { /* Teil 48 optional */ } }
@@ -5529,6 +5556,7 @@
     }
     try { if (prefConsume()) return; } catch (e) { /* optional */ }
     try { if (l41Consume()) return; } catch (e) { /* optional */ }
+    try { l62SyncMarket(); if (l62Route()) return; } catch (e) { /* Teil 62 optional */ }
     reconcileHistory();
     const key = (location.hash || "").replace("#", "");
     const id = navFor(role).includes(key) ? key : homeFor(role);
@@ -5556,6 +5584,7 @@
     try { l48After(id); } catch (e) { /* Teil 48 optional */ }
     try { l56After(id); } catch (e) { /* Teil 56 optional */ }
     try { l57After(id); } catch (e) { /* Teil 57 optional */ }
+    try { l62After(id); } catch (e) { /* Teil 62 optional */ }
   }
 
   function durText(min, ui = true) {
@@ -7631,7 +7660,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
 
   function initLogin() {
     const el = id => document.getElementById(id);
-    const st = { role: "translator", tax: "no" };
+    const st = { role: l62Market() ? "translator" : "client", tax: "no" };   // Teil 62: ohne Marktplatz nur Kunden-Registrierung
     const lf = el("login-form"), rf = el("register-form");
     const regDoc = bindDocPicker("a", "", key => { if (key) setStatus("a", () => t(key), "err"); else setStatus("a", null, ""); });
     let statusFns = { l: null, a: null };
@@ -7649,7 +7678,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
     const isAdminEmail = () => el("a-email").value.trim().toLowerCase() === ADMIN_EMAIL;
     function syncForm() {
       const admin = isAdminEmail(), tr = !admin && st.role === "translator";
-      el("role-field").hidden = admin;
+      el("role-field").hidden = admin || !l62Market();
       el("a-name").closest(".field").hidden = admin;
       el("a-phone").closest(".field").hidden = admin;
       el("sec-translator").hidden = !tr;
@@ -8091,7 +8120,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
   /* ---------- Globale Aufträge (globalOrders) ----------
      Auftrag: { id, created, clientId, kunde, datum, zeit, ort, sprache, beschreibung, status: "offen" | "angenommen", dolmetscher, acceptedAt } */
   const ORDERS_KEY = "globalOrders";
-  const REQ_LANGS = ["Ukrainisch", "Russisch", "Englisch", "Arabisch", "Türkisch", "Polnisch", "Rumänisch", "Persisch"];
+  const REQ_LANGS = ["Ukrainisch", "Russisch"];   // Teil 62: Kunden-App nur DE ↔ UA / RU; im Hub (Marktplatz) alle Sprachen, siehe l62SyncMarket()
   let flashFn = null, memOrders = null, memClient = "";
 
   function loadOrders() {
@@ -12164,7 +12193,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
             : (trl && !p.has_tax_number ? `<span class="hint">${esc(t("Steuernummer fehlt"))}</span>` : "–");
           const bdueAct = trl && p.bdue_member ? `<br><span class="sub-col">${esc(t("BDÜ: {0}", p.bdue_number || "–"))}${p.bdue_verified ? " ✓" : ""}</span> <button type="button" class="mark-btn" data-bdueset="${esc(p.id)}" data-to="${p.bdue_verified ? "0" : "1"}">${esc(t(p.bdue_verified ? "BDÜ-Bestätigung entziehen" : "BDÜ bestätigen"))}</button>` : "";   // Teil 46
           const b2bAct = p.role === "client" && p.is_b2b_client ? `<br><button type="button" class="mark-btn" data-b2bset="${esc(p.id)}" data-to="${p.b2b_verified ? "0" : "1"}">${esc(t(p.b2b_verified ? "Rechnungskauf entziehen" : "Rechnungskauf freischalten"))}</button>` : "";
-          const docAct = l47AdminBtn(p);   // Teil 47
+          const docAct = l47AdminBtn(p) + l62AdminBtn(p);   // Teil 47, Teil 62: Kundenkarte
           const action = action0 === "–" && (dipAct || b2bAct || bdueAct || docAct) ? (dipAct + bdueAct + docAct + b2bAct).replace(/^<br>/, "") : action0 + dipAct + bdueAct + docAct + b2bAct;
           return `<tr>
           <td><b>${esc(p.full_name || "–")}</b><br><span class="sub-col">${esc(p.email || "")}</span></td>
@@ -14068,9 +14097,11 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       const all = ex.concat(btns).filter(b => !(b === "estimate" && m.id !== "jobcenter" && m.id !== "estimate"));
       return `<div class="msg other"><div class="bubble ai-bubble">${esc(aiBotText(m, t, LOCALES[currentLang])).replace(/\n/g, "<br>")}${all.length ? `<div class="ai-btns">${all.map(b => `<button type="button" class="mark-btn${b === "confirm" ? " ai-primary" : ""}" data-ai-btn="${b}">${esc(t(AI_BTN_LABEL[b]))}</button>`).join("")}</div>` : ""}</div></div>`;
     }).join("") + (st.busy ? `<div class="msg other"><div class="bubble ai-typing" aria-label="…"><span></span><span></span><span></span></div></div>` : "");
-    const log = modal.querySelector("#ai-log"); log.scrollTop = log.scrollHeight;
+    const log = modal.querySelector("#ai-log");
     modal.querySelector("#ai-chips").innerHTML = ["Was kostet ein Dolmetscher?", "Wer zahlt beim Jobcenter?", "Brauche ich einen beeidigten Übersetzer für das Standesamt?"].map(q => `<button type="button" class="ai-q" data-ai-q="${esc(t(q))}">${esc(t(q))}</button>`).join("");
     applyLang(modal);
+    /* Teil 62: erst nach dem Aufbau der Schnellfragen nach unten scrollen (Antwort wird sonst abgeschnitten) */
+    log.scrollTop = log.scrollHeight; requestAnimationFrame(() => { log.scrollTop = log.scrollHeight; });
   }
   function aiPush(m) { const st = aiState(); st.msgs.push(Object.assign({ at: new Date().toISOString() }, m)); }
   function aiReply(fn) { const st = aiState(); st.busy = true; aiRender(); setTimeout(() => { st.busy = false; try { fn(); } catch (e) { aiPush({ r: "bot", kind: "unknown" }); } aiRender(); { const i = document.getElementById("ai-in"); if (i && document.activeElement === document.body) i.focus(); } }, 260); }
@@ -14278,7 +14309,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
   /* ---------- Teil 29: Business-Analytik (reines SVG/CSS) ---------- */
   /* Orientierungswerte für Stundensätze (€/Std.) je Bundesland – keine amtliche Statistik; ersetzt durch Plattform-Mittelwert, sobald ≥ 3 Vergleichsprofile existieren */
   const RATE_REF = { default: [45, 70], "Baden-Württemberg": [50, 80], Bayern: [50, 80], Berlin: [45, 75], Hamburg: [50, 80], Hessen: [50, 80], "Nordrhein-Westfalen": [48, 78], Bremen: [45, 70] };
-  const rateRef = bl => RATE_REF[bl] || RATE_REF.default;
+  const rateRef = bl => (l62Market() ? RATE_REF[bl] || RATE_REF.default : [L62.rateMin, L62.rateMax]);   // Teil 62: Startwert aus dem Admin
   function peerRates(bl, selfId) {
     if (Store.mode !== "local" || !bl) return [];
     return localUsers().filter(x => x.role === "translator" && x.id !== selfId && (x.bundesland || blOf(x.postal_code)) === bl).map(x => { try { return parseFloat(JSON.parse(lsGet(STORE_KEY + ":" + x.id) || "{}").rate) || 0; } catch (e) { return 0; } }).filter(r => r > 0);
@@ -16647,8 +16678,9 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     if (o.direct && pt && pr && pr.kind === "call" && o.svc === "oral_phone" && (o.dur || 60) <= 30) { lo = hi = pr.v; src = "tr"; call = true; }
     else if (o.direct && pt && pr && pr.kind === "hour") { lo = hi = pr.v; src = "tr"; }
     else {
-      const m = l46Market(o);
-      if (m) { lo = m.lo; hi = Math.max(m.hi, m.lo); n = m.n; src = "market"; }
+      const m = l62Market() ? l46Market(o) : null;
+      if (!l62Market()) { lo = L62.rateMin; hi = Math.max(L62.rateMax, L62.rateMin); src = "start"; }   // Teil 62: Startwert der Kunden-App (Admin)
+      else if (m) { lo = m.lo; hi = Math.max(m.hi, m.lo); n = m.n; src = "market"; }
       else {
         const bl = blOf(o.plz) || "", base = L41_REF[bl] || L41_REF.default;
         lo = remote ? Math.max(35, base[0] - 10) : base[0]; hi = remote ? Math.max(55, base[1] - 10) : base[1];
@@ -16671,7 +16703,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       } else lines.push({ k: t("Anfahrt"), f: l47KmRate(pt) ? t("je nach Entfernung, {0} pro km", fmtPrice(l47KmRate(pt))) : t("je nach Entfernung, Richtwert {0} pro km", fmtPrice(L46_KM_REF)), a: "" });
     }
     const min = round2(honMin + kmCost), max = round2(honMax + kmCost);
-    const basis = src === "tr" ? t("Grundlage: Satz von {0}.", (pt && pt.full_name) || t("Dolmetscher")) : src === "market" ? t("Grundlage: Preise von {0} passenden Dolmetschern im Katalog.", n) : src === "ref-bl" ? t("Grundlage: übliche Stundensätze in {0}.", o.bl) : t("Grundlage: übliche Stundensätze in Deutschland.");
+    const basis = src === "tr" ? t("Grundlage: Satz von {0}.", (pt && pt.full_name) || t("Dolmetscher")) : src === "start" ? t("Grundlage: Startwert von RAZOM pro Stunde (unverbindlich).") : src === "market" ? t("Grundlage: Preise von {0} passenden Dolmetschern im Katalog.", n) : src === "ref-bl" ? t("Grundlage: übliche Stundensätze in {0}.", o.bl) : t("Grundlage: übliche Stundensätze in Deutschland.");
     const vat = src === "tr" && pt ? t(pt.is_kleinunternehmer ? "Endpreis – keine Umsatzsteuer nach § 19 UStG (Kleinunternehmer)." : "Endpreis inkl. 19 % Umsatzsteuer.") : t("Alle Angebote sind Endpreise (inkl. Umsatzsteuer, soweit der Dolmetscher umsatzsteuerpflichtig ist). Für Auftraggeber fallen bei RAZOM keine zusätzlichen Gebühren an.");
     return { lo, hi, h, min, max, pr, pt, lines, notes, src, n, km, kmCost, kmRate, basis, vat, total: min === max ? eurFmt(min) : t("ca. {0} – {1}", eurFmt(min), eurFmt(max)), short: min === max ? t("ca. {0}", eurFmt(min)) : t("ca. {0} – {1}", eurFmt(min), eurFmt(max)) };
   }
@@ -16896,6 +16928,8 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
         <section data-wstep="3" class="flex flex-col gap-4" hidden>
           <div class="calc-box l41-est" id="w-est" role="status" aria-live="polite"></div>
           <div class="field"><span class="label" data-i18n="Ihre Zusammenfassung">Ihre Zusammenfassung</span><ul class="bd-list" id="w-sum"></ul></div>
+          <p class="hint ok-hint" id="w-mode62" hidden>${esc(t("Ihre Anfrage geht direkt an Ihren RAZOM-Dolmetscher. Er meldet sich mit einem verbindlichen Preis."))}</p>
+          <div id="w-credit-box">${l62CreditHTML()}</div>
           <div class="svc-grid" role="radiogroup" id="w-mode">
             <button type="button" role="radio" class="svc-opt" data-wmode="boerse" aria-checked="true"><b data-i18n="In der Auftragsbörse veröffentlichen">In der Auftragsbörse veröffentlichen</b><span data-i18n="Angebote meist in 5–15 Minuten – Sie wählen nach Preis und Bewertung.">Angebote meist in 5–15 Minuten – Sie wählen nach Preis und Bewertung.</span></button>
             <button type="button" role="radio" class="svc-opt" data-wmode="direct" aria-checked="false"><b data-i18n="An ausgewählten Dolmetscher senden">An ausgewählten Dolmetscher senden</b><span id="w-direct-sub"></span></button>
@@ -16971,6 +17005,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       el("w-sworn-hint").hidden = !el("w-sworn").checked;
       el("w-pref").hidden = !S.pref; if (S.pref) el("w-pref-name").textContent = t("Wunsch-Dolmetscher: {0}", S.pref.name || t("Dolmetscher"));
       const dBtn = form.querySelector('[data-wmode="direct"]'); dBtn.disabled = !S.pref;
+      { const cm = !l62Market() && !S.pref; el("w-mode").hidden = cm; el("w-mode62").hidden = !cm; }   // Teil 62: ohne Marktplatz geht alles an den Standard-Dolmetscher
       el("w-direct-sub").innerHTML = S.pref ? esc(t("{0} sieht die Anfrage 30 Minuten exklusiv; danach geht sie automatisch in die Börse.", S.pref.name || t("Dolmetscher"))) : `${esc(t("Zuerst im Katalog einen Dolmetscher wählen."))} <a class="linklike" href="#katalog">${esc(t("Zum Katalog"))}</a>`;
       if (n === 3) {
         const e = estimate(), durLab = (L41_DUR.find(d => d[0] === S.dur) || [0, "1 Std."])[1];
@@ -17037,12 +17072,13 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
         healthConsentAt: el("w-health").checked ? new Date().toISOString() : ""
       };
       const list = loadOrders();
-      const created = { id: uuid(), created: new Date().toISOString(), clientId: myClientId(), clientEmail: me.email || "", status: "offen", translatorId: "", dolmetscher: "", dolmetscherInfo: "", dolmetscherSworn: false, acceptedAt: "", cancelledAt: "", completedAt: "", paidAt: "", price: "", rating: "", preferredTranslatorId: direct ? S.pref.tid : "", privacyStrict: privStrict(Store.me), ...o };
+      const created = { id: uuid(), created: new Date().toISOString(), clientId: myClientId(), clientEmail: me.email || "", status: "offen", translatorId: "", dolmetscher: "", dolmetscherInfo: "", dolmetscherSworn: false, acceptedAt: "", cancelledAt: "", completedAt: "", paidAt: "", price: "", rating: "", preferredTranslatorId: direct ? S.pref.tid : (!l62Market() && L62.defTid && L62.defTid !== myClientId() ? L62.defTid : ""), privacyStrict: privStrict(Store.me), ...o };
       list.push(created);
       if (!saveOrders(list)) return setStatus(() => t("Speichern nicht möglich: Der Browser blockiert den lokalen Speicher."), "err");
       try { notifyNewOrder(created); } catch (er) { /* Benachrichtigung optional */ }
+      try { if (el("w-credit") && el("w-credit").checked) l62ApplyCredit(created.id); } catch (er) { /* Teil 62 optional */ }
       const nm = direct ? (S.pref.name || t("Dolmetscher")) : "";
-      flashFn = () => direct ? t("Anfrage an {0} gesendet.", nm) : t("Anfrage veröffentlicht – Angebote kommen meist in 5–15 Minuten.");
+      flashFn = () => direct ? t("Anfrage an {0} gesendet.", nm) : !l62Market() ? t("Anfrage gesendet – Ihr Dolmetscher meldet sich in Kürze.") : t("Anfrage veröffentlicht – Angebote kommen meist in 5–15 Minuten.");
       go("#anfragen");
     });
     refreshCurrent = () => { if (classicRefresh) classicRefresh(); paint(); };
@@ -18088,7 +18124,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       <p class="req-line">${svgI(ICON_CAL, 16)}<span>${esc(whenLine(o))}${Number(o.durationMin) > 0 ? " · " + esc(t("Dauer ca. {0} Min.", o.durationMin)) : ""}</span></p>
       <p class="req-line">${svgI(ICON_PIN, 16)}<span>${esc(isOnsiteOrder(o) ? l43OrtShort(o) : placeOf(o))}</span></p>
       <div class="req-meta">${langChip(o.sprache)}${serviceChip(o)}${o.requiresSworn ? swornBadge() : ""}</div>
-      ${desc ? `<p class="job-desc">${esc(desc.length > 220 ? desc.slice(0, 217) + " …" : desc)}</p>` : ""}${est}
+      ${desc ? `<p class="job-desc">${esc(desc.length > 220 ? desc.slice(0, 217) + " …" : desc)}</p>` : ""}${est}${l62CreditLine(o)}
       ${left > 0 ? `<p class="hint ok-hint">${esc(t("Exklusiv für Sie noch {0} Min.", left))}</p>` : ""}
       ${mine ? `<p class="hint ok-hint" role="status">${esc(t("Ihr Angebot: {0}", eurFmt(Number(mine.price))))}</p>` : ""}
       ${l47Decl === o.id ? `<form class="l47-decl" data-l47-decl-form="${id}" novalidate>
@@ -18216,11 +18252,12 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     if (Store.mode === "remote" && Store.sb) {
       try {
         const r = await withTimeout(Promise.resolve(Store.sb.rpc("pilot_status")), 5000);
-        if (r && !r.error && r.data) { L48.pilot = r.data.pilot_mode === true; L48.bot = String(r.data.bot || ""); L48.app = String(r.data.app || ""); L48.guest = r.data.guest !== false; L48.loaded = true; }
+        if (r && !r.error && r.data) { L48.pilot = r.data.pilot_mode === true; L48.bot = String(r.data.bot || ""); L48.app = String(r.data.app || ""); L48.guest = r.data.guest !== false; L48.loaded = true; try { l62FromStatus(r.data); } catch (e) { /* Teil 62 */ } }
       } catch (e) { /* Migration Teil 48 fehlt oder offline: Pilot aus */ }
       return;
     }
     const s = l48LocalSettings(); L48.pilot = s.pilot === true; L48.bot = String(s.bot || ""); L48.app = String(s.app || ""); L48.loaded = true;
+    try { l62LocalLoad(); } catch (e) { /* Teil 62 */ }
   }
   function l48PullSettings(s) {
     if (!s || typeof s.pilot_mode !== "boolean") return;
@@ -18663,7 +18700,8 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       document.documentElement.classList.add("tg-app");
       let route = "";
       const sp = l48Norm(L48.startParam);
-      if (L48_CODE_RE.test(sp)) ssSet(L48_INVITE_SS, sp);
+      if (/^ref-RAZOM-\d{4,5}$/i.test(L48.startParam)) ssSet("razom.ref.claim", L48.startParam.slice(4).toUpperCase());   // Teil 62: Empfehlungslink
+      else if (L48_CODE_RE.test(sp)) ssSet(L48_INVITE_SS, sp);
       else if (/^(gesuch|katalog|anfragen|boerse|meine)$/.test(L48.startParam)) route = "#" + L48.startParam;
       else if (L48.startParam === "anfrage") { route = "#gesuch"; L48.wantReq = true; }   // Teil 54: Anfrage in 3 Schritten
       else if (/^tr-[a-z0-9-]{3,60}$/.test(L48.startParam)) { try { const q0 = new URLSearchParams(location.search); q0.set("translator", L48.startParam.slice(3)); q0.set("utm", "invite"); history.replaceState(null, "", location.pathname + "?" + q0.toString() + location.hash); } catch (e) { /* optional */ } }   // Teil 56
@@ -20692,6 +20730,404 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       "E-Rechnungen (XRechnung, ZIP)": { uk: "E-Rechnung (XRechnung, ZIP)", ru: "E-Rechnung (XRechnung, ZIP)" },
       "E-Rechnungen (ZUGFeRD-PDF, ZIP)": { uk: "E-Rechnung (ZUGFeRD-PDF, ZIP)", ru: "E-Rechnung (ZUGFeRD-PDF, ZIP)" },
       "E-Rechnung – bitte ergänzen: {0}": { uk: "E-Rechnung – доповніть: {0}", ru: "E-Rechnung – дополните: {0}" }
+    };
+    Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = add[k]; });
+  })();
+
+  /* ===================== Teil 62: Kunden-App im Fokus – Hub (/hub), Kundenkarte, Treueprogramm, Standard-Dolmetscher =====================
+     Server: supabase/migrations/20261201160062_teil62_kundenkarte.sql
+     * Marktplatz (Katalog, Auftragsbörse, Tarife, Registrierung neuer Dolmetscher) nur, wenn platform_settings.marketplace_public
+       an ist oder der Admin im Hub die Vorschau für seinen Browser einschaltet (sessionStorage).
+     * /hub (GitHub Pages liefert /hub über 404.html) bzw. #/hub → Hub-Seite, nur Rolle admin.
+     * Kabinett des Kunden: Rabatt-Stufe, Guthaben, Geburtstagsgutschein, Empfehlungen, Stammdaten (Geburtsdatum freiwillig). */
+  const L62 = { market: false, rateMin: 25, rateMax: 35, defTid: "", couponAmt: 20, couponDays: 30, log: null, note: {}, loaded: false };
+  const L62_HUB_SS = "razom.hub.preview", L62_REF_SS = "razom.ref.claim", L62_WANT_HUB = "razom.hub.want";
+  const L62_LANGS_ALL = ["Ukrainisch", "Russisch", "Englisch", "Arabisch", "Türkisch", "Polnisch", "Rumänisch", "Persisch"];
+  const L62_LANGS_CLIENT = ["Ukrainisch", "Russisch"];   // Kunden-App: nur DE ↔ UA / RU
+  const l62Hub = () => ssGet(L62_HUB_SS) === "1";
+  function l62Market() { try { return L62.market === true || l62Hub(); } catch (e) { return false; } }
+  function l62SyncMarket() {
+    const want = l62Market() ? L62_LANGS_ALL : L62_LANGS_CLIENT;
+    if (REQ_LANGS.join() !== want.join()) REQ_LANGS.splice(0, REQ_LANGS.length, ...want);
+    document.body.dataset.market = l62Market() ? "1" : "0";
+  }
+  const l62Num = (v, d) => { const n = Number(v); return Number.isFinite(n) ? n : d; };
+  function l62FromStatus(s) {
+    if (!s) return;
+    const was = l62Market();
+    if (typeof s.market === "boolean") L62.market = s.market;
+    if (s.rate_min !== undefined) L62.rateMin = l62Num(s.rate_min, 25);
+    if (s.rate_max !== undefined) L62.rateMax = l62Num(s.rate_max, 35);
+    if (typeof s.default_tid === "string") L62.defTid = s.default_tid;
+    L62.loaded = true; l62SyncMarket();
+    if (was !== l62Market() && Store.ready) setTimeout(render, 0);
+  }
+  function l62Pull(st) {
+    if (!st || st.quick_rate_min === undefined) return;
+    l62FromStatus({ market: st.marketplace_public === true, rate_min: st.quick_rate_min, rate_max: st.quick_rate_max, default_tid: String(st.default_translator_id || "") });
+    L62.couponAmt = l62Num(st.birthday_coupon_amount, 20); L62.couponDays = l62Num(st.birthday_coupon_days, 30);
+    L62.newsGroup = String(st.news_group_id || ""); L62.trGroup = String(st.translators_group_id || "");
+  }
+  function l62LocalLoad() {   // Demo-Modus ohne Datenbank
+    try { const o = JSON.parse(lsGet("razom.l62.settings") || "{}") || {}; l62FromStatus({ market: o.market === true, rate_min: o.rateMin ?? 25, rate_max: o.rateMax ?? 35, default_tid: o.defTid || "" }); } catch (e) { l62SyncMarket(); }
+  }
+  /* Navigation: Kunden ohne Katalog (dafür „Mein Konto“), Dolmetscher ohne Börse, Admin mit Hub */
+  function l62Nav(role, ids) {
+    let out = ids.slice();
+    if (role === "admin") return out.includes("hub") ? out : out.concat("hub");
+    if (role === "kunde") { if (!l62Market()) out = out.filter(k => k !== "katalog"); if (!out.includes("kabinett")) out.splice(Math.max(out.indexOf("gesuch") + 1, 1), 0, "kabinett"); }
+    if (role === "dolmetscher" && !l62Market()) out = out.filter(k => k !== "boerse");
+    return out;
+  }
+  /* Route /hub: Pfad (über 404.html) oder #/hub → Ansicht „hub“ für Admins */
+  (function l62PathInit() {
+    try {
+      if (/\/hub\/?$/i.test(location.pathname)) history.replaceState(null, "", location.pathname.replace(/hub\/?$/i, "") + location.search + "#/hub");
+      const q = new URLSearchParams(location.search), r = String(q.get("ref") || "").toUpperCase();
+      if (/^RAZOM-\d{4,5}$/.test(r)) ssSet(L62_REF_SS, r);
+    } catch (e) { /* optional */ }
+  })();
+  function l62Route() {   // true = render() bricht ab (Weiterleitung)
+    const h = location.hash || "";
+    if (h !== "#/hub" && h !== "#/hub/") return false;
+    if (!Store.me) { ssSet(L62_WANT_HUB, "1"); return false; }
+    if (Store.me.role === "admin") { ssSet(L62_WANT_HUB, null); history.replaceState(null, "", location.pathname + location.search + "#hub"); render(); return true; }
+    go("#" + homeFor(getRole())); return true;
+  }
+
+  /* ---------- Hub-Seite (nur Admin) ---------- */
+  function l62HubHTML() {
+    return `<div class="flex flex-col gap-4" id="l62-hub">
+      <section class="card"><div class="card-body flex flex-col gap-3">
+        <h2 class="city-h">${esc(t("Marktplatz-Funktionen"))}</h2>
+        <p class="hint">${esc(t("Katalog aller Dolmetscher, Auftragsbörse, Tarife Start/Pro/Business mit Provisionen und die Registrierung neuer Dolmetscher sind von der Kunden-App getrennt. Kunden sehen sie erst, wenn Sie sie hier für alle freischalten."))}</p>
+        <label class="ps-row"><input type="checkbox" id="l62-market" role="switch"${L62.market ? " checked" : ""}><span>${esc(t("Marktplatz für alle freischalten (Katalog, Börse, Dolmetscher-Registrierung, weitere Sprachen)"))}</span></label>
+        <label class="ps-row"><input type="checkbox" id="l62-preview" role="switch"${l62Hub() ? " checked" : ""}><span>${esc(t("Vorschau nur in diesem Browser (bis zum Schließen des Tabs)"))}</span></label>
+        <p class="status" id="l62-hub-st" role="status" aria-live="polite"></p>
+      </div></section>
+      <section class="card"><div class="card-body flex flex-col gap-2">
+        <h2 class="city-h">${esc(t("Konfiguration des Marktplatzes"))}</h2>
+        <p class="hint">${esc(t("Provisionen, Tarife, Auszahlungen und Moderation finden Sie wie bisher im Plattform-Dashboard."))}</p>
+        <p><a class="mark-btn" href="#plattform">${esc(t("Zum Plattform-Dashboard"))}</a></p>
+      </div></section>
+    </div>`;
+  }
+  function l62InitHub() {
+    const st = document.getElementById("l62-hub-st"), say = (m, k) => { if (st) { st.textContent = m; st.dataset.state = k || ""; } };
+    const mk = document.getElementById("l62-market"), pv = document.getElementById("l62-preview");
+    if (pv) pv.addEventListener("change", () => { ssSet(L62_HUB_SS, pv.checked ? "1" : null); l62SyncMarket(); say(t(pv.checked ? "Vorschau an." : "Vorschau aus."), "ok"); renderNav(getRole()); });
+    if (mk) mk.addEventListener("change", async () => {
+      const on = mk.checked; mk.disabled = true;
+      const r = await l62SaveSettings({ marketplace_public: on });
+      mk.disabled = false;
+      if (r && r.error) { mk.checked = !on; say(t("Speichern fehlgeschlagen: {0}", r.error), "err"); return; }
+      L62.market = on; l62SyncMarket(); renderNav(getRole());
+      say(t(on ? "Marktplatz ist für alle sichtbar." : "Marktplatz ist ausgeblendet – nur die Kunden-App ist sichtbar."), "ok");
+      try { auditAdd("platform_settings", "marketplace_public", on ? "on" : "off"); } catch (e) { /* optional */ }
+    });
+  }
+  async function l62SaveSettings(patch) {
+    if (!Store.me || Store.me.role !== "admin") return { error: t("Keine Berechtigung.") };
+    if (Store.mode !== "remote" || !Store.sb) {
+      let o = {}; try { o = JSON.parse(lsGet("razom.l62.settings") || "{}") || {}; } catch (e) { /* leer */ }
+      if ("marketplace_public" in patch) o.market = !!patch.marketplace_public;
+      if ("quick_rate_min" in patch) o.rateMin = patch.quick_rate_min;
+      if ("quick_rate_max" in patch) o.rateMax = patch.quick_rate_max;
+      if ("default_translator_id" in patch) o.defTid = patch.default_translator_id;
+      lsSet("razom.l62.settings", JSON.stringify(o)); return {};
+    }
+    try { const r = await psUpsert({ ...patch, updated_at: new Date().toISOString() }); return r && r.error ? { error: r.error.message } : {}; }
+    catch (e) { return { error: (e && e.message) || String(e) }; }
+  }
+
+  /* ---------- Admin: Einstellungen der Kunden-App (Plattform-Dashboard) ---------- */
+  function l62AdmHTML() {
+    const tr = listProfiles().filter(p => p.role === "translator").sort((a, b) => String(a.full_name || "").localeCompare(String(b.full_name || "")));
+    return `<section class="card" id="l62-adm" aria-labelledby="l62-adm-h"><div class="card-body flex flex-col gap-4">
+      <h2 class="city-h" id="l62-adm-h">${esc(t("Kunden-App: Preise und Zuordnung"))}</h2>
+      <div class="fee-grid">
+        <div class="field"><label class="label" for="l62-rmin">${esc(t("Schnell-Preisrechner: Startwert von (€ / Std.)"))}</label><input id="l62-rmin" class="input" inputmode="decimal" value="${esc(String(L62.rateMin).replace(".", ","))}"></div>
+        <div class="field"><label class="label" for="l62-rmax">${esc(t("Schnell-Preisrechner: Startwert bis (€ / Std.)"))}</label><input id="l62-rmax" class="input" inputmode="decimal" value="${esc(String(L62.rateMax).replace(".", ","))}"></div>
+        <div class="field"><label class="label" for="l62-coup">${esc(t("Geburtstagsgutschein (€)"))}</label><input id="l62-coup" class="input" inputmode="decimal" value="${esc(String(L62.couponAmt).replace(".", ","))}"></div>
+        <div class="field"><label class="label" for="l62-cdays">${esc(t("Gutschein gültig (Tage)"))}</label><input id="l62-cdays" class="input" inputmode="numeric" value="${esc(String(L62.couponDays))}"></div>
+      </div>
+      <div class="field"><label class="label" for="l62-def">${esc(t("Standard-Dolmetscher: alle neuen Anfragen gehen zuerst an"))}</label>
+        <div class="select-wrap"><select id="l62-def" class="select"><option value="">${esc(t("– niemand (Auftragsbörse) –"))}</option>${tr.map(p => `<option value="${esc(p.id)}"${p.id === L62.defTid ? " selected" : ""}>${esc(p.full_name || p.email || p.id)}</option>`).join("")}</select></div></div>
+      <div class="fee-actions"><button type="button" class="btn-primary" id="l62-adm-save">${esc(t("Speichern"))}</button></div>
+      <p class="status" id="l62-adm-st" role="status" aria-live="polite"></p>
+    </div></section>`;
+  }
+  function l62InitAdm() {
+    const b = document.getElementById("l62-adm-save"); if (!b) return;
+    b.addEventListener("click", async () => {
+      const st = document.getElementById("l62-adm-st"), say = (m, k) => { st.textContent = m; st.dataset.state = k || ""; };
+      const num = id => Number(String(document.getElementById(id).value).replace(",", ".").trim());
+      const lo = num("l62-rmin"), hi = num("l62-rmax"), cp = num("l62-coup"), cd = num("l62-cdays"), def = document.getElementById("l62-def").value;
+      if (![lo, hi].every(n => Number.isFinite(n) && n >= 0 && n <= 500) || hi < lo) return say(t("Bitte einen gültigen Bereich eingeben (0 bis 500 €, „bis“ nicht kleiner als „von“)."), "err");
+      if (!Number.isFinite(cp) || cp < 0 || cp > 200 || !Number.isInteger(cd) || cd < 1 || cd > 365) return say(t("Gutschein: 0 bis 200 €, Laufzeit 1 bis 365 Tage."), "err");
+      b.disabled = true; say(t("Wird gespeichert …"));
+      const r = await l62SaveSettings({ quick_rate_min: lo, quick_rate_max: hi, birthday_coupon_amount: cp, birthday_coupon_days: cd, default_translator_id: def });
+      b.disabled = false;
+      if (r.error) return say(t("Speichern fehlgeschlagen: {0}", r.error), "err");
+      Object.assign(L62, { rateMin: lo, rateMax: hi, couponAmt: cp, couponDays: cd, defTid: def });
+      say(t("Gespeichert."), "ok");
+      try { auditAdd("platform_settings", "teil62", `${lo}-${hi} € · ${def || "–"}`); } catch (e) { /* optional */ }
+    });
+  }
+
+  /* ---------- Kabinett des Kunden ---------- */
+  const l62CouponOk = me => Number(me && me.birthday_coupon_eur) > 0 && !!(me.birthday_coupon_until) && String(me.birthday_coupon_until).slice(0, 10) >= berlinToday();
+  const l62Credit = me => round2((l62CouponOk(me) ? Number(me.birthday_coupon_eur) : 0) + Math.max(0, Number(me && me.balance_eur) || 0));
+  function l62RefLinks(me) {
+    const code = (me && me.referral_code) || "";
+    if (!code) return { code: "", web: "", tg: "" };
+    return { code, web: siteBase() + "?ref=" + encodeURIComponent(code), tg: L48.bot ? `https://t.me/${L48.bot}${L48.app ? "/" + L48.app : ""}?startapp=${encodeURIComponent("ref-" + code)}` : "" };
+  }
+  function l62KabinettHTML() {
+    const me = Store.me || {}, a = addrParts(me), bal = Number(me.balance_eur) || 0, cpOk = l62CouponOk(me), pct = Number(me.discount_percent) || 0, L = l62RefLinks(me);
+    const tile = (k, v, sub) => `<div class="l62-tile"><span class="l62-k">${esc(k)}</span><b class="l62-v">${esc(v)}</b>${sub ? `<span class="hint">${esc(sub)}</span>` : ""}</div>`;
+    return `<div class="flex flex-col gap-4" id="l62-kab">
+      <section class="card"><div class="card-body"><div class="l62-tiles">
+        ${tile(t("Guthaben"), eurFmt(bal), bal > 0 ? t("wird auf Ihre nächste Anfrage angerechnet") : bal < 0 ? t("offener Betrag") : "")}
+        ${tile(t("Geburtstagsgutschein"), cpOk ? eurFmt(Number(me.birthday_coupon_eur)) : "–", cpOk ? t("gültig bis {0}", deDate(String(me.birthday_coupon_until).slice(0, 10))) : (me.birth_date ? t("kommt automatisch zu Ihrem Geburtstag") : t("Geburtsdatum eintragen und {0} erhalten", eurFmt(L62.couponAmt))))}
+        ${tile(t("Ihr Rabatt"), pct > 0 ? `${String(pct).replace(".", ",")} %` : "–", me.discount_name || "")}
+        ${tile(t("Anfragen"), String(Number(me.orders_count) || loadOrders().filter(o => o.clientId === myClientId()).length))}
+      </div></div></section>
+      ${pct > 0 || me.discount_name ? `<section class="card l62-disc"><div class="card-body flex flex-col gap-2">
+        <h2 class="city-h">${esc(me.discount_name || t("Ihre Rabatt-Stufe"))}${pct > 0 ? ` <span class="tag ok">−${esc(String(pct).replace(".", ","))} %</span>` : ""}</h2>
+        ${me.discount_includes ? `<p class="l62-inc">${escBr(me.discount_includes)}</p>` : ""}
+        <p class="hint">${esc(t("Der Rabatt wird vom Dolmetscher im Angebot und auf der Rechnung abgezogen."))}</p></div></section>` : ""}
+      <section class="card"><div class="card-body flex flex-col gap-3">
+        <h2 class="city-h">${esc(t("Freunde einladen"))} <span class="tag">${esc(t("{0} eingeladen", Number(me.referrals_count) || 0))}</span></h2>
+        ${L.code ? `<p class="hint">${esc(t("Teilen Sie Ihren persönlichen Link. Wer sich darüber anmeldet, wird Ihnen zugeordnet."))}</p>
+          <p class="l62-code"><b>${esc(L.code)}</b></p>
+          <div class="l43-acts">${L.tg ? `<button type="button" class="btn-primary" data-l62-copy="${esc(L.tg)}">${esc(t("Telegram-Link kopieren"))}</button>` : ""}<button type="button" class="mark-btn" data-l62-copy="${esc(L.web)}">${esc(t("Web-Link kopieren"))}</button>${navigator.share ? `<button type="button" class="mark-btn" data-l62-share="${esc(L.tg || L.web)}">${esc(t("Teilen"))}</button>` : ""}</div>`
+          : `<p class="hint">${esc(t("Ihr persönlicher Code wird nach dem nächsten Laden angezeigt."))}</p>`}
+        ${me.referred_by ? `<p class="hint">${esc(t("Sie wurden von einem RAZOM-Kunden eingeladen."))}</p>` : ""}
+      </div></section>
+      <form class="card" id="l62-me" novalidate><div class="card-body flex flex-col gap-4">
+        <h2 class="city-h">${esc(t("Meine Daten für Rechnungen"))}</h2>
+        ${fieldHTML("l62-name", "Vor- und Nachname", `<input id="l62-name" class="input" type="text" autocomplete="name" maxlength="120" value="${esc(me.full_name || "")}">`)}
+        ${fieldHTML("l62-bd", "Geburtsdatum (freiwillig)", `<input id="l62-bd" class="input" type="date" min="1900-01-01" max="${esc(berlinToday())}" value="${esc(me.birth_date ? String(me.birth_date).slice(0, 10) : "")}"><span class="hint">${esc(t("Nur für Ihren Geburtstagsgutschein und die Glückwünsche per Telegram. Sie können das Datum jederzeit löschen (Einwilligung, Art. 6 Abs. 1 lit. a DSGVO)."))}</span>`)}
+        <div class="flex flex-col gap-2"><span class="label">${esc(t("Anschrift"))}</span>${addrFieldsHTML("l62")}</div>
+        <div class="action-bar"><span class="status" id="l62-me-st" role="status" aria-live="polite"></span><button type="submit" class="btn-primary">${esc(t("Speichern"))}</button></div>
+      </div></form>
+      <section class="card"><div class="card-body flex flex-col gap-2">
+        <h2 class="city-h">${esc(t("Guthaben-Verlauf"))}</h2>
+        <div id="l62-log"><p class="hint">${esc(t("Wird geladen …"))}</p></div>
+      </div></section>
+      <template id="l62-addr">${esc(JSON.stringify(a))}</template>
+    </div>`;
+  }
+  const L62_KIND = { admin: "Gutschrift / Korrektur durch RAZOM", order_credit: "Auf Anfrage angerechnet", order_refund: "Zurückgebucht (Storno)", birthday: "Geburtstagsgutschein", birthday_expired: "Gutschein abgelaufen", referral: "Empfehlungsbonus", system: "Buchung" };
+  async function l62LoadLog() {
+    const box = document.getElementById("l62-log"); if (!box) return;
+    let rows = [];
+    if (Store.mode === "remote" && Store.sb) {
+      try { const r = await Store.sb.from("client_balance_log").select("created_at,delta_balance,delta_coupon,kind").eq("profile_id", myUid()).order("created_at", { ascending: false }).limit(20); rows = r.error ? [] : r.data || []; } catch (e) { rows = []; }
+    }
+    if (!document.getElementById("l62-log")) return;
+    box.innerHTML = rows.length ? `<ul class="bd-list">${rows.map(x => { const d = round2(Number(x.delta_balance || 0) + Number(x.delta_coupon || 0)); return `<li><span>${esc(deDate(String(x.created_at).slice(0, 10)))} · ${esc(t(L62_KIND[x.kind] || "Buchung"))}</span> <b class="${d < 0 ? "" : "has-tax"}">${d > 0 ? "+" : ""}${esc(eurFmt(d))}</b></li>`; }).join("")}</ul>`
+      : `<p class="hint">${esc(t("Noch keine Buchungen."))}</p>`;
+  }
+  function l62InitKabinett() {
+    const el = id => document.getElementById(id), f = el("l62-me"); if (!f) return;
+    try { fillAddr(el, "l62", addrParts(Store.me || {})); } catch (e) { /* optional */ }
+    f.addEventListener("submit", async e => {
+      e.preventDefault();
+      const st = el("l62-me-st"), say = (m, k) => { st.textContent = m; st.dataset.state = k || ""; };
+      const name = el("l62-name").value.trim(), bd = el("l62-bd").value, a = readAddr(el, "l62");
+      if (name.length < 2) { el("l62-name").focus(); return say(t("Bitte Ihren Namen eintragen."), "err"); }
+      if (bd && (!/^\d{4}-\d{2}-\d{2}$/.test(bd) || bd < "1900-01-01" || bd > berlinToday())) { el("l62-bd").focus(); return say(t("Bitte ein gültiges Geburtsdatum eingeben."), "err"); }
+      if (a.street || a.house_number || a.postal_code) { const ae = addrError(a); if (ae) { const n = el("l62-" + ae.field); if (n) n.focus(); return say(t(ae.key), "err"); } }
+      const full = a.street && a.postal_code ? composeOrt(a) : (Store.me && Store.me.address) || "";
+      const r = await saveMe({ full_name: name, birth_date: bd || null, street: a.street, house_number: a.house_number, postal_code: a.postal_code, city: a.city, address: full });
+      if (r && r.error) return say(t("Speichern fehlgeschlagen: {0}", r.error), "err");
+      say(t("Gespeichert."), "ok");
+    });
+    el("l62-kab").addEventListener("click", async e => {
+      const c = e.target.closest("[data-l62-copy]"), s = e.target.closest("[data-l62-share]");
+      if (c) { const ok = await copyText(c.dataset.l62Copy); toast(t(ok ? "Link kopiert." : "Kopieren nicht möglich – bitte den Link manuell markieren."), ok ? "ok" : "err"); }
+      if (s && navigator.share) { try { await navigator.share({ title: "RAZOM", text: t("Dolmetscher für Arzt, Behörde und Schule – über RAZOM schnell gefunden."), url: s.dataset.l62Share }); } catch (x) { /* abgebrochen */ } }
+    });
+    l62LoadLog();
+  }
+
+  /* ---------- Admin: Kundenkarte (Alle Nutzer) ---------- */
+  const l62AdminBtn = p => p && p.role === "client" ? `<br><button type="button" class="mark-btn" data-l62-card="${esc(p.id)}">${esc(t("Kundenkarte"))}</button>${Number(p.discount_percent) > 0 ? ` <span class="tag ok">−${esc(String(p.discount_percent).replace(".", ","))} %</span>` : ""}${Number(p.balance_eur) ? ` <span class="tag">${esc(eurFmt(Number(p.balance_eur)))}</span>` : ""}` : "";
+  async function l62OpenCard(id, opener) {
+    const p = listProfiles().find(x => x.id === id); if (!p) return;
+    let note = "";
+    if (Store.mode === "remote" && Store.sb) { try { const r = await Store.sb.from("client_admin_notes").select("admin_note").eq("profile_id", id).maybeSingle(); note = (r.data && r.data.admin_note) || ""; } catch (e) { /* Tabelle fehlt */ } }
+    else note = (L62.note[id] || "");
+    const a = addrParts(p), by = p.referred_by ? listProfiles().find(x => x.id === p.referred_by) : null;
+    const inp = (id0, lbl, val, extra) => fieldHTML(id0, lbl, `<input id="${id0}" class="input" value="${esc(val == null ? "" : String(val))}"${extra || ""}>`);
+    const m = ocMount(`<div class="modal oc-modal" role="dialog" aria-modal="true" aria-labelledby="oc-title">
+      ${ocHead(t("Kundenkarte: {0}", p.full_name || p.email || ""), t("Anfragen: {0} · Empfohlen: {1} · Code: {2}{3}", Number(p.orders_count) || 0, Number(p.referrals_count) || 0, p.referral_code || "–", by ? " · " + t("eingeladen von {0}", by.full_name || "") : ""))}
+      <form class="oc-body flex flex-col gap-4" id="l62-card" novalidate style="overflow:auto">
+        <div class="fee-grid">
+          ${inp("l62c-pct", "Rabatt (%)", Number(p.discount_percent) || 0, ' inputmode="decimal"')}
+          ${inp("l62c-dn", "Name der Rabatt-Stufe", p.discount_name || "", ' maxlength="80" placeholder="Stammkunde"')}
+          ${inp("l62c-bal", "Guthaben (€)", Number(p.balance_eur) || 0, ' inputmode="decimal"')}
+          ${inp("l62c-cp", "Geburtstagsgutschein (€)", Number(p.birthday_coupon_eur) || 0, ' inputmode="decimal"')}
+          ${fieldHTML("l62c-cpu", "Gutschein gültig bis", `<input id="l62c-cpu" class="input" type="date" value="${esc(p.birthday_coupon_until ? String(p.birthday_coupon_until).slice(0, 10) : "")}">`)}
+          ${fieldHTML("l62c-bd", "Geburtsdatum", `<input id="l62c-bd" class="input" type="date" value="${esc(p.birth_date ? String(p.birth_date).slice(0, 10) : "")}">`)}
+        </div>
+        ${fieldHTML("l62c-di", "Was ist enthalten (sieht der Kunde)", `<textarea id="l62c-di" class="textarea" rows="3" maxlength="600">${esc(p.discount_includes || "")}</textarea>`)}
+        <div class="flex flex-col gap-2"><span class="label">${esc(t("Anschrift"))}</span>${addrFieldsHTML("l62c")}</div>
+        ${fieldHTML("l62c-note", "Interne Notiz (nur Admin)", `<textarea id="l62c-note" class="textarea" rows="3" maxlength="4000">${esc(note)}</textarea>`)}
+        <p class="status" id="l62c-st" role="status" aria-live="polite"></p>
+      </form>
+      <footer class="modal-foot"><button type="button" class="mark-btn" data-oc-close>${esc(t("Schließen"))}</button><button type="button" class="btn-primary" id="l62c-save">${esc(t("Speichern"))}</button></footer></div>`, opener);
+    const el = x => m.querySelector("#" + x);
+    try { fillAddr(el, "l62c", a); } catch (e) { /* optional */ }
+    applyLang(m);
+    el("l62c-save").addEventListener("click", async () => {
+      const st = el("l62c-st"), say = (x, k) => { st.textContent = x; st.dataset.state = k || ""; };
+      const n = x => Number(String(el(x).value).replace(",", ".").trim() || "0");
+      const pct = n("l62c-pct"), bal = n("l62c-bal"), cp = n("l62c-cp"), ad = readAddr(el, "l62c");
+      if (!Number.isFinite(pct) || pct < 0 || pct > 100) return say(t("Rabatt: 0 bis 100 %."), "err");
+      if (!Number.isFinite(bal) || Math.abs(bal) > 100000 || !Number.isFinite(cp) || cp < 0 || cp > 1000) return say(t("Bitte gültige Beträge eingeben."), "err");
+      if (cp > 0 && !el("l62c-cpu").value) return say(t("Bitte das Ablaufdatum des Gutscheins angeben."), "err");
+      const patch = { discount_percent: round2(pct), discount_name: el("l62c-dn").value.trim().slice(0, 80), discount_includes: el("l62c-di").value.trim().slice(0, 600),
+        balance_eur: round2(bal), birthday_coupon_eur: round2(cp), birthday_coupon_until: el("l62c-cpu").value || null, birth_date: el("l62c-bd").value || null,
+        street: ad.street, house_number: ad.house_number, postal_code: ad.postal_code, city: ad.city, ...(ad.street && ad.postal_code ? { address: composeOrt(ad) } : {}) };
+      const noteV = el("l62c-note").value.trim().slice(0, 4000);
+      el("l62c-save").disabled = true; say(t("Wird gespeichert …"));
+      try {
+        if (Store.mode === "remote" && Store.sb) {
+          await dbUpdate("profiles", "id", id, patch);
+          const r2 = await Store.sb.from("client_admin_notes").upsert({ profile_id: id, admin_note: noteV, updated_at: new Date().toISOString() }, { onConflict: "profile_id" });
+          if (r2.error) throw new Error(r2.error.message);
+          const c = Store.profiles.find(x => x.id === id); if (c) Object.assign(c, patch);
+        } else {
+          const us = localUsers(), u = us.find(x => x.id === id); if (u) { Object.assign(u, patch); saveLocalUsers(us); } L62.note[id] = noteV;
+        }
+        try { auditAdd("client_card", id, `${pct} % · ${eurFmt(bal)}`); } catch (e) { /* optional */ }
+        say(t("Gespeichert."), "ok"); if (refreshCurrent) refreshCurrent();
+      } catch (e) { say(t("Speichern fehlgeschlagen: {0}", t((e && e.message) || "")), "err"); }
+      el("l62c-save").disabled = false;
+    });
+  }
+  document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-l62-card]"); if (b) { e.preventDefault(); l62OpenCard(b.dataset.l62Card, b); } });
+
+  /* ---------- Guthaben bei neuer Anfrage anrechnen ---------- */
+  function l62CreditHTML() {
+    const me = Store.me || {}, c = l62Credit(me), pct = Number(me.discount_percent) || 0;
+    if (!(Store.me && Store.me.role === "client") && getRole() !== "kunde") return "";
+    return `${c > 0 ? `<label class="check l62-credit" for="w-credit"><input id="w-credit" type="checkbox" checked><span>${esc(t("Guthaben und Gutschein anrechnen (verfügbar: {0})", eurFmt(c)))}</span></label>` : ""}${pct > 0 ? `<p class="hint ok-hint">${esc(t("Ihr Rabatt {0} % ({1}) wird im Angebot berücksichtigt.", String(pct).replace(".", ","), me.discount_name || t("Stammkunde")))}</p>` : ""}`;
+  }
+  function l62ApplyCredit(orderId) {
+    if (Store.mode !== "remote" || !Store.sb) return;
+    queue(async () => {
+      const r = await Store.sb.rpc("apply_client_credit", { p_order: String(orderId) });
+      if (r.error || !r.data || !r.data.ok) return;
+      const me = Store.me; if (me) { me.balance_eur = round2((Number(me.balance_eur) || 0) - Number(r.data.balance || 0)); me.birthday_coupon_eur = round2((Number(me.birthday_coupon_eur) || 0) - Number(r.data.coupon || 0)); }
+      const o = (Store.orders || []).find(x => x.id === orderId); if (o) { o.creditApplied = Number(r.data.applied) || 0; o.creditCoupon = Number(r.data.coupon) || 0; }
+      toast(t("{0} Guthaben auf diese Anfrage angerechnet.", eurFmt(Number(r.data.applied) || 0)), "ok");
+    });
+  }
+  const l62CreditLine = o => Number(o && o.creditApplied) > 0 ? `<p class="hint ok-hint">${esc(t("Guthaben des Kunden angerechnet: {0}{1} – auf der Rechnung als bereits bezahlt bzw. Gutschein abziehen.", eurFmt(Number(o.creditApplied)), Number(o.creditCoupon) > 0 ? " " + t("(davon Gutschein {0})", eurFmt(Number(o.creditCoupon))) : ""))}</p>` : "";
+
+  /* ---------- Nach jedem Rendern ---------- */
+  let l62Claiming = false;
+  function l62After(view) {
+    l62SyncMarket();
+    const me = Store.me;
+    if (me && me.role === "admin" && ssGet(L62_WANT_HUB) === "1") { ssSet(L62_WANT_HUB, null); if (view !== "hub") { go("#hub"); return; } }
+    if (view === "plattform" && me && me.role === "admin" && !document.getElementById("l62-adm")) {
+      const head = document.querySelector("#app .view > header"); if (head) { head.insertAdjacentHTML("afterend", l62AdmHTML()); l62InitAdm(); applyLang(document.getElementById("l62-adm")); }
+    }
+    const code = ssGet(L62_REF_SS);
+    if (code && me && me.role === "client" && Store.mode === "remote" && Store.sb && !l62Claiming) {
+      if (me.referred_by || me.referral_code === code) { ssSet(L62_REF_SS, null); return; }
+      l62Claiming = true;
+      Promise.resolve(Store.sb.rpc("claim_referral", { p_code: code })).then(r => { ssSet(L62_REF_SS, null); if (r && r.data && r.data.ok) { me.referred_by = "1"; toast(t("Willkommen! Ihre Einladung wurde gespeichert."), "ok"); } }, () => {}).finally(() => { l62Claiming = false; });
+    }
+  }
+
+  Object.assign(NAV_LABEL, { kabinett: "Mein Konto", hub: "Hub" });
+  Object.assign(NAV_SHORT, { kabinett: "Konto", hub: "Hub" });
+  Object.assign(NAV_ICON, { kabinett: '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h3"/><path d="M16 3l-4 3-4-3"/>', hub: '<circle cx="12" cy="12" r="3"/><circle cx="4" cy="6" r="2"/><circle cx="20" cy="6" r="2"/><circle cx="4" cy="18" r="2"/><circle cx="20" cy="18" r="2"/><path d="M6 7l4 3M18 7l-4 3M6 17l4-3M18 17l-4-3"/>' });
+  Object.assign(views, {
+    kabinett: { title: "Mein Konto", eyebrow: "Auftraggeber", lead: "Ihr Rabatt, Ihr Guthaben, Gutscheine und Ihre Daten für Rechnungen." },
+    hub: { title: "Marktplatz-Hub", eyebrow: "Administration", lead: "Der offene Dolmetscher-Marktplatz ist von der Kunden-App getrennt. Hier schalten Sie ihn frei oder sehen ihn sich vorab an." }
+  });
+
+  /* Teil 62: Übersetzungen (nur fehlende Schlüssel ergänzen) */
+  (() => {
+    const add = {
+      "Mein Konto": { uk: "Мій кабінет", ru: "Мой кабинет" }, "Konto": { uk: "Кабінет", ru: "Кабинет" }, "Hub": { uk: "Хаб", ru: "Хаб" },
+      "Marktplatz-Hub": { uk: "Хаб маркетплейсу", ru: "Хаб маркетплейса" },
+      "Ihr Rabatt, Ihr Guthaben, Gutscheine und Ihre Daten für Rechnungen.": { uk: "Ваша знижка, баланс, купони та дані для рахунків.", ru: "Ваша скидка, баланс, купоны и данные для счетов." },
+      "Der offene Dolmetscher-Marktplatz ist von der Kunden-App getrennt. Hier schalten Sie ihn frei oder sehen ihn sich vorab an.": { uk: "Відкритий маркетплейс перекладачів відокремлено від клієнтського застосунку. Тут ви вмикаєте його або переглядаєте заздалегідь.", ru: "Открытый маркетплейс переводчиков отделён от клиентского приложения. Здесь вы включаете его или смотрите заранее." },
+      "Marktplatz-Funktionen": { uk: "Функції маркетплейсу", ru: "Функции маркетплейса" },
+      "Katalog aller Dolmetscher, Auftragsbörse, Tarife Start/Pro/Business mit Provisionen und die Registrierung neuer Dolmetscher sind von der Kunden-App getrennt. Kunden sehen sie erst, wenn Sie sie hier für alle freischalten.": { uk: "Каталог перекладачів, біржа замовлень, тарифи Start/Pro/Business з комісіями та реєстрація нових перекладачів відокремлені від клієнтського застосунку. Клієнти побачать їх лише після того, як ви ввімкнете їх тут.", ru: "Каталог переводчиков, биржа заказов, тарифы Start/Pro/Business с комиссиями и регистрация новых переводчиков отделены от клиентского приложения. Клиенты увидят их только после того, как вы включите их здесь." },
+      "Marktplatz für alle freischalten (Katalog, Börse, Dolmetscher-Registrierung, weitere Sprachen)": { uk: "Увімкнути маркетплейс для всіх (каталог, біржа, реєстрація перекладачів, інші мови)", ru: "Включить маркетплейс для всех (каталог, биржа, регистрация переводчиков, другие языки)" },
+      "Vorschau nur in diesem Browser (bis zum Schließen des Tabs)": { uk: "Попередній перегляд лише в цьому браузері (до закриття вкладки)", ru: "Предпросмотр только в этом браузере (до закрытия вкладки)" },
+      "Vorschau an.": { uk: "Перегляд увімкнено.", ru: "Предпросмотр включён." }, "Vorschau aus.": { uk: "Перегляд вимкнено.", ru: "Предпросмотр выключен." },
+      "Marktplatz ist für alle sichtbar.": { uk: "Маркетплейс видимий для всіх.", ru: "Маркетплейс виден всем." },
+      "Marktplatz ist ausgeblendet – nur die Kunden-App ist sichtbar.": { uk: "Маркетплейс приховано – видно лише клієнтський застосунок.", ru: "Маркетплейс скрыт – виден только клиентский Mini App." },
+      "Konfiguration des Marktplatzes": { uk: "Налаштування маркетплейсу", ru: "Настройка маркетплейса" },
+      "Provisionen, Tarife, Auszahlungen und Moderation finden Sie wie bisher im Plattform-Dashboard.": { uk: "Комісії, тарифи, виплати та модерація – як і раніше в панелі платформи.", ru: "Комиссии, тарифы, выплаты и модерация – как и раньше в панели платформы." },
+      "Zum Plattform-Dashboard": { uk: "До панелі платформи", ru: "К панели платформы" },
+      "Speichern fehlgeschlagen: {0}": { uk: "Не вдалося зберегти: {0}", ru: "Не удалось сохранить: {0}" },
+      "Kunden-App: Preise und Zuordnung": { uk: "Клієнтський застосунок: ціни та призначення", ru: "Клиентское приложение: цены и назначение" },
+      "Schnell-Preisrechner: Startwert von (€ / Std.)": { uk: "Швидкий калькулятор: від (€ / год)", ru: "Быстрый калькулятор: от (€ / ч)" },
+      "Schnell-Preisrechner: Startwert bis (€ / Std.)": { uk: "Швидкий калькулятор: до (€ / год)", ru: "Быстрый калькулятор: до (€ / ч)" },
+      "Geburtstagsgutschein (€)": { uk: "Купон на день народження (€)", ru: "Купон на день рождения (€)" },
+      "Gutschein gültig (Tage)": { uk: "Купон дійсний (днів)", ru: "Купон действует (дней)" },
+      "Standard-Dolmetscher: alle neuen Anfragen gehen zuerst an": { uk: "Перекладач за замовчуванням: усі нові заявки спершу отримує", ru: "Переводчик по умолчанию: все новые заявки сначала получает" },
+      "– niemand (Auftragsbörse) –": { uk: "– ніхто (біржа) –", ru: "– никто (биржа) –" },
+      "Bitte einen gültigen Bereich eingeben (0 bis 500 €, „bis“ nicht kleiner als „von“).": { uk: "Введіть коректний діапазон (0–500 €, «до» не менше «від»).", ru: "Введите корректный диапазон (0–500 €, «до» не меньше «от»)." },
+      "Gutschein: 0 bis 200 €, Laufzeit 1 bis 365 Tage.": { uk: "Купон: 0–200 €, строк 1–365 днів.", ru: "Купон: 0–200 €, срок 1–365 дней." },
+      "Gespeichert.": { uk: "Збережено.", ru: "Сохранено." }, "Wird gespeichert …": { uk: "Зберігається …", ru: "Сохраняется …" },
+      "Guthaben": { uk: "Баланс", ru: "Баланс" }, "Geburtstagsgutschein": { uk: "Купон на день народження", ru: "Купон на день рождения" },
+      "Ihr Rabatt": { uk: "Ваша знижка", ru: "Ваша скидка" }, "Anfragen": { uk: "Заявки", ru: "Заявки" },
+      "wird auf Ihre nächste Anfrage angerechnet": { uk: "зарахується до наступної заявки", ru: "будет зачтён в следующую заявку" },
+      "offener Betrag": { uk: "до сплати", ru: "к оплате" },
+      "gültig bis {0}": { uk: "дійсний до {0}", ru: "действует до {0}" },
+      "kommt automatisch zu Ihrem Geburtstag": { uk: "надійде автоматично на ваш день народження", ru: "придёт автоматически в ваш день рождения" },
+      "Geburtsdatum eintragen und {0} erhalten": { uk: "Вкажіть дату народження й отримайте {0}", ru: "Укажите дату рождения и получите {0}" },
+      "Ihre Rabatt-Stufe": { uk: "Ваш рівень знижки", ru: "Ваш уровень скидки" },
+      "Der Rabatt wird vom Dolmetscher im Angebot und auf der Rechnung abgezogen.": { uk: "Знижку перекладач враховує в пропозиції та в рахунку.", ru: "Скидку переводчик учитывает в предложении и в счёте." },
+      "Freunde einladen": { uk: "Запросити друзів", ru: "Пригласить друзей" },
+      "{0} eingeladen": { uk: "запрошено: {0}", ru: "приглашено: {0}" },
+      "Teilen Sie Ihren persönlichen Link. Wer sich darüber anmeldet, wird Ihnen zugeordnet.": { uk: "Поділіться особистим посиланням. Хто зареєструється за ним, буде закріплений за вами.", ru: "Поделитесь личной ссылкой. Кто зарегистрируется по ней, будет закреплён за вами." },
+      "Telegram-Link kopieren": { uk: "Копіювати посилання Telegram", ru: "Копировать ссылку Telegram" },
+      "Web-Link kopieren": { uk: "Копіювати веб-посилання", ru: "Копировать веб-ссылку" }, "Teilen": { uk: "Поділитися", ru: "Поделиться" },
+      "Ihr persönlicher Code wird nach dem nächsten Laden angezeigt.": { uk: "Ваш особистий код з’явиться після наступного завантаження.", ru: "Ваш личный код появится после следующей загрузки." },
+      "Sie wurden von einem RAZOM-Kunden eingeladen.": { uk: "Вас запросив клієнт RAZOM.", ru: "Вас пригласил клиент RAZOM." },
+      "Meine Daten für Rechnungen": { uk: "Мої дані для рахунків", ru: "Мои данные для счетов" },
+      "Geburtsdatum (freiwillig)": { uk: "Дата народження (необов’язково)", ru: "Дата рождения (необязательно)" },
+      "Nur für Ihren Geburtstagsgutschein und die Glückwünsche per Telegram. Sie können das Datum jederzeit löschen (Einwilligung, Art. 6 Abs. 1 lit. a DSGVO).": { uk: "Лише для купона на день народження та привітання в Telegram. Дату можна будь-коли видалити (згода, ст. 6 ч. 1 п. a DSGVO).", ru: "Только для купона на день рождения и поздравления в Telegram. Дату можно удалить в любой момент (согласие, ст. 6 п. 1 a DSGVO)." },
+      "Bitte ein gültiges Geburtsdatum eingeben.": { uk: "Введіть коректну дату народження.", ru: "Введите корректную дату рождения." },
+      "Guthaben-Verlauf": { uk: "Історія балансу", ru: "История баланса" }, "Noch keine Buchungen.": { uk: "Ще немає операцій.", ru: "Операций пока нет." },
+      "Gutschrift / Korrektur durch RAZOM": { uk: "Нарахування / коригування RAZOM", ru: "Начисление / корректировка RAZOM" },
+      "Auf Anfrage angerechnet": { uk: "Зараховано до заявки", ru: "Зачтено в заявку" }, "Zurückgebucht (Storno)": { uk: "Повернено (скасування)", ru: "Возвращено (отмена)" },
+      "Gutschein abgelaufen": { uk: "Купон прострочено", ru: "Купон истёк" }, "Empfehlungsbonus": { uk: "Бонус за рекомендацію", ru: "Бонус за рекомендацию" }, "Buchung": { uk: "Операція", ru: "Операция" },
+      "Link kopiert.": { uk: "Посилання скопійовано.", ru: "Ссылка скопирована." },
+      "Kopieren nicht möglich – bitte den Link manuell markieren.": { uk: "Не вдалося скопіювати – виділіть посилання вручну.", ru: "Не удалось скопировать – выделите ссылку вручную." },
+      "Dolmetscher für Arzt, Behörde und Schule – über RAZOM schnell gefunden.": { uk: "Перекладач до лікаря, в установу чи школу – швидко через RAZOM.", ru: "Переводчик к врачу, в ведомство или школу – быстро через RAZOM." },
+      "Kundenkarte": { uk: "Картка клієнта", ru: "Карточка клиента" }, "Kundenkarte: {0}": { uk: "Картка клієнта: {0}", ru: "Карточка клиента: {0}" },
+      "Anfragen: {0} · Empfohlen: {1} · Code: {2}{3}": { uk: "Заявок: {0} · Запрошено: {1} · Код: {2}{3}", ru: "Заявок: {0} · Приглашено: {1} · Код: {2}{3}" },
+      "eingeladen von {0}": { uk: "запросив(ла) {0}", ru: "пригласил(а) {0}" },
+      "Rabatt (%)": { uk: "Знижка (%)", ru: "Скидка (%)" }, "Name der Rabatt-Stufe": { uk: "Назва знижки / пакета", ru: "Название скидки / пакета" },
+      "Guthaben (€)": { uk: "Баланс (€)", ru: "Баланс (€)" }, "Gutschein gültig bis": { uk: "Купон дійсний до", ru: "Купон действует до" }, "Geburtsdatum": { uk: "Дата народження", ru: "Дата рождения" },
+      "Was ist enthalten (sieht der Kunde)": { uk: "Що входить (бачить клієнт)", ru: "Что входит (видит клиент)" },
+      "Interne Notiz (nur Admin)": { uk: "Внутрішня нотатка (лише адмін)", ru: "Внутренний комментарий (только админ)" },
+      "Rabatt: 0 bis 100 %.": { uk: "Знижка: 0–100 %.", ru: "Скидка: 0–100 %." }, "Bitte gültige Beträge eingeben.": { uk: "Введіть коректні суми.", ru: "Введите корректные суммы." },
+      "Bitte das Ablaufdatum des Gutscheins angeben.": { uk: "Вкажіть дату закінчення купона.", ru: "Укажите дату окончания купона." },
+      "Guthaben und Gutschein anrechnen (verfügbar: {0})": { uk: "Зарахувати баланс і купон (доступно: {0})", ru: "Зачесть баланс и купон (доступно: {0})" },
+      "Ihr Rabatt {0} % ({1}) wird im Angebot berücksichtigt.": { uk: "Ваша знижка {0} % ({1}) буде врахована в пропозиції.", ru: "Ваша скидка {0} % ({1}) будет учтена в предложении." },
+      "Stammkunde": { uk: "Постійний клієнт", ru: "Постоянный клиент" },
+      "{0} Guthaben auf diese Anfrage angerechnet.": { uk: "{0} з балансу зараховано до цієї заявки.", ru: "{0} с баланса зачтено в эту заявку." },
+      "Guthaben des Kunden angerechnet: {0}{1} – auf der Rechnung als bereits bezahlt bzw. Gutschein abziehen.": { uk: "Зараховано баланс клієнта: {0}{1} – у рахунку вказати як уже сплачене / купон.", ru: "Зачтён баланс клиента: {0}{1} – в счёте указать как уже оплаченное / купон." },
+      "(davon Gutschein {0})": { uk: "(з них купон {0})", ru: "(из них купон {0})" },
+      "Willkommen! Ihre Einladung wurde gespeichert.": { uk: "Ласкаво просимо! Запрошення збережено.", ru: "Добро пожаловать! Приглашение сохранено." },
+      "Grundlage: Startwert von RAZOM pro Stunde (unverbindlich).": { uk: "Основа: стартовий орієнтир RAZOM за годину (необов’язковий).", ru: "Основа: стартовый ориентир RAZOM за час (необязательный)." },
+      "Ihre Anfrage geht direkt an Ihren RAZOM-Dolmetscher. Er meldet sich mit einem verbindlichen Preis.": { uk: "Ваша заявка надходить напряму вашому перекладачу RAZOM. Він надішле точну ціну.", ru: "Ваша заявка поступает напрямую вашему переводчику RAZOM. Он пришлёт точную цену." },
+      "Anfrage gesendet – Ihr Dolmetscher meldet sich in Kürze.": { uk: "Заявку надіслано – перекладач незабаром зв’яжеться з вами.", ru: "Заявка отправлена – переводчик скоро свяжется с вами." }
     };
     Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = add[k]; });
   })();
