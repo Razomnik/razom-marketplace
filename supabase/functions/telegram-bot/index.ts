@@ -11,6 +11,8 @@
 //    alle 10 Minuten über pg_net auf). Auftraggeber und Dolmetscher erhalten 24 Std. und 2 Std. vor dem Termin eine Nachricht
 //    per Telegram (verknüpftes Konto) und – wenn RESEND_API_KEY und RESEND_FROM gesetzt sind – per E-Mail. Jede Erinnerung
 //    wird in public.order_reminders vermerkt und nur einmal gesendet.
+// 5) Gruppen (Teil 65): Nachrichten in platform_settings.news_group_id werden klassifiziert; Übersetzungsanfragen werden gelöscht,
+//    anonymisiert in translators_group_id angekündigt (Knopf „Übernehmen“), der Autor bekommt einen Hinweis. /chatid nennt die Gruppen-ID.
 // 4) Geburtstag (Teil 64): POST ?cron=birthday (pg_cron täglich 07:00 UTC) – Gutschein + Glückwunsch.
 // 2) Admin-Proxy (Teil 48): angemeldete Admins (profiles.role = 'admin') rufen freigegebene Bot-API-Methoden auf.
 //    Der Bot-Token liegt nur als Secret TELEGRAM_BOT_TOKEN in Supabase – nie im Browser.
@@ -163,7 +165,175 @@ async function keyboard(L: Record<string, string>, param: string) {
   return rows.length ? { inline_keyboard: rows } : null;
 }
 
+// ---------- Teil 65: Nachrichtengruppe moderieren, Anfragen an die Dolmetscher-Gruppe weitergeben ----------
+type GroupCfg = { news: string; tr: string; defTid: string; bot: string };
+let grpCache: { at: number; v: GroupCfg } | null = null;
+async function groupCfg(): Promise<GroupCfg> {
+  if (grpCache && Date.now() - grpCache.at < 60_000) return grpCache.v;
+  const v: GroupCfg = { news: "", tr: "", defTid: "", bot: "" };
+  try {
+    const { data } = await admin.from("platform_settings").select("*").limit(5);
+    for (const r of (data ?? []) as Record<string, unknown>[]) {
+      v.news ||= String(r.news_group_id ?? "").trim(); v.tr ||= String(r.translators_group_id ?? "").trim();
+      v.defTid ||= String(r.default_translator_id ?? "").trim(); v.bot ||= String(r.telegram_bot_username ?? "").replace(/^@/, "").trim();
+    }
+  } catch { /* Migration fehlt */ }
+  grpCache = { at: Date.now(), v };
+  return v;
+}
+const sameChat = (cfgId: string, chat: any) => !!cfgId && (String(chat?.id) === cfgId || (!!chat?.username && "@" + String(chat.username).toLowerCase() === cfgId.toLowerCase()));
+
+// Klassifikator (Heuristik DE/UA/RU, läuft in Millisekunden): Dolmetsch-/Übersetzungsbezug + Bitte/Termin
+const RX_TR = /(перевод|переклад|толмач|dolmetsch|übersetz|uebersetz|translator|interpreter|сопровод|супровод|begleit)/i;
+const RX_NEED = /(нуж(ен|на|но|ны)|ищу|ищем|шукаю|шукаємо|потр[іi]бен|потр[іi]бна|потр[іi]бно|требуется|кто\s+может|хто\s+може|помогите|допоможіть|подскажите\s+переводчика|порекомендуйте|suche|brauche|benötige|gesucht|wer\s+kann|kann\s+jemand)/i;
+const RX_WHEN = /(\b\d{1,2}[.:]\d{2}\b|\b\d{1,2}\.\d{1,2}\.?(\d{2,4})?\b|завтра|сегодня|сьогодні|післязавтра|послезавтра|morgen|heute|понед|вівтор|вторник|сред|серед|четвер|пятниц|п.ятниц|субот|неділ|воскрес|montag|dienstag|mittwoch|donnerstag|freitag)/i;
+const RX_PLACE = /(врач|л[іi]кар|арцт|arzt|klinik|krankenhaus|больниц|л[іi]карн|jobcenter|джобцентр|ausländerbehörde|ауслендер|behörde|амт|amt\b|termin|термин|школ|schule|kita|садик|суд|gericht|нотар|notar|bank|банк|versicherung|страхов)/i;
+const RX_NEWS_Q = /^(а\s+)?(правда|когда|почему|зачем|чому|коли|wann|warum|stimmt)/i;
+function classify(text: string) {
+  const s = text.slice(0, 1500); let score = 0;
+  if (RX_TR.test(s)) score += 2;
+  if (RX_NEED.test(s)) score += 1;
+  if (RX_WHEN.test(s)) score += 1;
+  if (RX_PLACE.test(s)) score += 1;
+  if (RX_NEWS_Q.test(s.trim())) score -= 1;
+  return { isRequest: RX_TR.test(s) && score >= 3, score };
+}
+const LANG_GUESS: [RegExp, string][] = [[/украин|україн|ukrain|укр\b/i, "Ukrainisch"], [/русск|рос[іi]йськ|russisch|рус\b/i, "Russisch"]];
+const CAT_GUESS: [RegExp, string][] = [[/врач|л[іi]кар|arzt|klinik|krankenhaus|больниц|л[іi]карн|стоматолог|zahnarzt/i, "Arzt / Krankenhaus"], [/jobcenter|джобцентр|ausländerbehörde|ауслендер|behörde|амт|amt\b|rathaus|бюргерамт|bürgeramt|familienkasse/i, "Behörde"], [/школ|schule|kita|садик|детсад/i, "Schule / Kita"], [/суд|gericht|нотар|notar/i, "Gericht / Notar"], [/bank|банк|versicherung|страхов/i, "Bank / Versicherung"]];
+const TOWNS = ["Stuttgart", "Ludwigsburg", "Esslingen", "Waiblingen", "Böblingen", "Sindelfingen", "Leonberg", "Fellbach", "Kornwestheim", "Bietigheim-Bissingen", "Bietigheim", "Asperg", "Marbach", "Remseck", "Ditzingen", "Gerlingen", "Kirchheim", "Heilbronn", "Backnang", "Schorndorf", "Göppingen", "Tübingen", "Reutlingen", "Pforzheim", "Karlsruhe"];
+function parseRequest(text: string) {
+  const out: Record<string, string> = {};
+  for (const [re, v] of LANG_GUESS) if (re.test(text)) { out.lang = v; break; }
+  for (const [re, v] of CAT_GUESS) if (re.test(text)) { out.cat = v; break; }
+  const town = TOWNS.find((x) => new RegExp(x.replace("ö", "(ö|oe|o)"), "i").test(text)) || (/штутгарт/i.test(text) ? "Stuttgart" : /людвигсбург|людвігсбург/i.test(text) ? "Ludwigsburg" : "");
+  if (town) out.city = town;
+  const plz = /\b(7\d{4})\b/.exec(text); if (plz) out.plz = plz[1];
+  const date = /\b(\d{1,2})\.(\d{1,2})(?:\.(\d{2,4}))?\b/.exec(text); if (date) out.date = `${date[1].padStart(2, "0")}.${date[2].padStart(2, "0")}${date[3] ? "." + date[3] : ""}`;
+  else { const rel = /(завтра|послезавтра|післязавтра|сегодня|сьогодні|morgen|übermorgen|heute)/i.exec(text); if (rel) out.date = rel[1]; }
+  const rest = date ? text.replace(date[0], " ") : text;
+  const time = /\b([01]?\d|2[0-3]):([0-5]\d)\b/.exec(rest) ?? /\b([01]?\d|2[0-3])\.([0-5]\d)\b(?!\.\d)/.exec(rest); if (time) out.time = `${time[1].padStart(2, "0")}:${time[2]}`;
+  if (/онлайн|online|видео|відео|video|zoom|телефон|telefon/i.test(text)) out.format = "Telefon / Video";
+  if (/присяжн|присяжн|beeidigt|beglaubigt|заверен|завірен/i.test(text)) out.sworn = "1";
+  return out;
+}
+function announceText(p: Record<string, string>, head: string) {
+  return [
+    head,
+    p.cat ? `📂 ${p.cat}` : "",
+    `🗣 Deutsch ↔ ${p.lang ?? "Ukrainisch / Russisch"}`,
+    `📅 ${p.date ?? "Termin nach Absprache"}${p.time ? ", " + p.time + " Uhr" : ""}`,
+    `📍 ${p.format || [p.plz, p.city].filter(Boolean).join(" ") || "Region Stuttgart / Ludwigsburg"}`,
+    p.dur ? `⏱ ca. ${p.dur}` : "",
+    p.sworn ? "⚖️ Beeidigt / beglaubigt gewünscht" : "",
+    p.price ? `💶 Richtwert: ${p.price}` : "",
+    "",
+    "Kontaktdaten des Kunden gibt RAZOM nach der Zusage weiter. / Контакты клиента RAZOM передаст после отклика.",
+  ].filter((x, i, a) => x || (i > 0 && a[i - 1])).join("\n");
+}
+const takeKb = (id: string) => ({ inline_keyboard: [[{ text: "✋ Übernehmen / Беру заказ", callback_data: "gtake:" + id }]] });
+function later(p: Promise<unknown>) { const er = (globalThis as any).EdgeRuntime; if (er?.waitUntil) er.waitUntil(p); else p.catch(() => {}); }
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const NOTE: Record<Lang, string> = {
+  ru: "✅ Заявка передана переводчикам! Зарегистрируйтесь в приложении RAZOM, чтобы удобно выставлять заказы, получать напоминания и бонусы.",
+  uk: "✅ Заявку передано перекладачам! Зареєструйтеся в застосунку RAZOM, щоб зручно створювати замовлення, отримувати нагадування та бонуси.",
+  de: "✅ Ihre Anfrage wurde an unsere Dolmetscher weitergegeben! Registrieren Sie sich in der RAZOM-App für Anfragen, Erinnerungen und Boni.",
+};
+async function adminChats(extraUid = ""): Promise<number[]> {
+  const ids = new Set<number>();
+  try {
+    const { data: admins } = await admin.from("profiles").select("id").eq("role", "admin");
+    const uids = [...(admins ?? []).map((a: any) => String(a.id)), ...(extraUid ? [extraUid] : [])];
+    if (uids.length) { const { data } = await admin.from("telegram_links").select("telegram_id").in("user_id", uids); for (const r of data ?? []) if (r.telegram_id) ids.add(Number(r.telegram_id)); }
+  } catch { /* optional */ }
+  return [...ids];
+}
+
+async function handleNewsMessage(m: any, cfg: GroupCfg) {
+  const text = String(m.text ?? m.caption ?? "").trim();
+  if (!text || m.from?.is_bot || text.startsWith("/")) return;
+  if (!classify(text).isRequest) return;                                    // normale Kommentare bleiben unberührt
+  const parsed = parseRequest(text);
+  const L = langOf(m.from?.language_code ?? (/[іїєґ]/i.test(text) ? "uk" : /[а-яё]/i.test(text) ? "ru" : "de"));
+  const del = await tg("deleteMessage", { chat_id: m.chat.id, message_id: m.message_id });
+  const { data: row } = await admin.from("group_requests").insert({
+    source: "news", source_chat: String(m.chat.id), author_tg_id: m.from?.id ?? null, author_name: [m.from?.first_name, m.from?.last_name].filter(Boolean).join(" ").slice(0, 120),
+    author_username: String(m.from?.username ?? ""), original_text: text.slice(0, 4000), parsed, announce_chat: cfg.tr,
+  }).select("id").single();
+  const id = String(row?.id ?? "");
+  if (cfg.tr && id) {
+    const a = await tg("sendMessage", { chat_id: cfg.tr, text: announceText(parsed, "🆕 Neue Anfrage aus der Nachrichtengruppe / Новая заявка"), reply_markup: takeKb(id), disable_web_page_preview: true });
+    if (a.ok) await admin.from("group_requests").update({ announce_msg_id: a.result?.message_id ?? null }).eq("id", id);
+  }
+  // Hinweis an den Autor: privat (wenn er den Bot schon gestartet hat), sonst 15 Sekunden in der Gruppe
+  const bot = cfg.bot || "RazomApp", app = await appTarget();
+  const privKb = app.web ? { inline_keyboard: [[{ text: "📱 RAZOM", web_app: { url: withParam(app.web, "startapp", "anfrage") } }]] } : { inline_keyboard: [[{ text: "📱 @" + bot, url: `https://t.me/${bot}?start=anfrage` }]] };
+  let how = "failed";
+  if (m.from?.id) { const p = await tg("sendMessage", { chat_id: m.from.id, text: NOTE[L], reply_markup: privKb }); if (p.ok) how = "private"; }
+  if (how !== "private") {
+    const who = m.from?.username ? "@" + m.from.username : String(m.from?.first_name ?? "").slice(0, 40);
+    const g = await tg("sendMessage", { chat_id: m.chat.id, text: (who ? who + ", " : "") + NOTE[L], reply_markup: { inline_keyboard: [[{ text: "📱 @" + bot, url: `https://t.me/${bot}?start=anfrage` }]] }, disable_notification: true });
+    if (g.ok) { how = "group"; later(sleep(15_000).then(() => tg("deleteMessage", { chat_id: m.chat.id, message_id: g.result?.message_id }))); }
+  }
+  if (id) await admin.from("group_requests").update({ author_notified: how }).eq("id", id);
+  if (!del.ok) console.warn("deleteMessage", del.description);
+}
+
+async function handleTake(cq: any) {
+  const id = String(cq.data ?? "").slice(6);
+  const who = cq.from?.username ? "@" + cq.from.username : [cq.from?.first_name, cq.from?.last_name].filter(Boolean).join(" ");
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return tg("answerCallbackQuery", { callback_query_id: cq.id });
+  const { data: upd } = await admin.from("group_requests").update({ taken_by_tg_id: cq.from?.id ?? null, taken_by_name: who.slice(0, 120), taken_at: new Date().toISOString() })
+    .eq("id", id).is("taken_at", null).select("*").maybeSingle();
+  if (!upd) return tg("answerCallbackQuery", { callback_query_id: cq.id, text: "Bereits vergeben / Заказ уже взят", show_alert: true });
+  await tg("answerCallbackQuery", { callback_query_id: cq.id, text: "Danke! RAZOM meldet sich bei Ihnen. / Спасибо! RAZOM свяжется с вами.", show_alert: true });
+  if (cq.message) await tg("editMessageText", { chat_id: cq.message.chat.id, message_id: cq.message.message_id, text: String(cq.message.text ?? "") + `\n\n✅ Übernommen von / Взял: ${who}`, disable_web_page_preview: true });
+  const cfg = await groupCfg();
+  const src = upd.source === "app" ? `Auftrag aus der App: ${upd.order_id}` : `Original (Nachrichtengruppe) von ${upd.author_name}${upd.author_username ? " @" + upd.author_username : ""}${upd.author_tg_id ? " (tg://user?id=" + upd.author_tg_id + ")" : ""}:\n${upd.original_text}`;
+  const msg = `✋ ${who} übernimmt die Anfrage / берёт заявку${cq.from?.id ? " (tg://user?id=" + cq.from.id + ")" : ""}.\n\n${src}`.slice(0, 4000);
+  for (const chat of await adminChats(cfg.defTid)) await tg("sendMessage", { chat_id: chat, text: msg, disable_web_page_preview: true });
+}
+
+// Auftrag aus der App an die Dolmetscher-Gruppe (Knopf „Передать заказ в группу переводчиков“)
+const DE_CAT: Record<string, string> = { arzt: "Arzt / Krankenhaus", behoerde: "Behörde", schule: "Schule / Kita", gericht: "Gericht / Notar", bank: "Bank / Versicherung", sonst: "Sonstiges" };
+async function groupForward(uid: string, role: string, orderId: string) {
+  const cfg = await groupCfg();
+  if (!cfg.tr) return { ok: false, description: "Keine Dolmetscher-Gruppe eingetragen (Admin → Telegram)." };
+  const { data: o } = await admin.from("orders").select("*").eq("id", orderId).maybeSingle();
+  if (!o) return { ok: false, description: "Auftrag nicht gefunden." };
+  const allowed = role === "admin" || uid === String(o.preferred_translator_id ?? "") || uid === String(o.translator_id ?? "") || (uid === cfg.defTid && !!cfg.defTid);
+  if (!allowed) return { ok: false, description: "Nur Admin oder der zuständige Dolmetscher." };
+  if (!["offen", "angenommen"].includes(String(o.status ?? ""))) return { ok: false, description: "Nur offene oder bestätigte Aufträge." };
+  const addr = String(o.event_address ?? ""), remote = isRemoteAddr(addr);
+  const plz = /\b(\d{5})\s+([^,]+)$/.exec(addr);
+  const parsed: Record<string, string> = {
+    lang: String(o.language ?? ""), cat: DE_CAT[String(o.category_key ?? "")] ?? "", date: o.order_date ? deDay(String(o.order_date)) : "",
+    ...(o.event_time ? { time: String(o.event_time).slice(0, 5) } : {}),
+    ...(remote ? { format: /video/i.test(addr) ? "Video" : "Telefon" } : plz ? { plz: plz[1], city: plz[2].trim() } : { city: placeShort(addr) }),
+    ...(Number(o.duration_minutes) > 0 ? { dur: `${o.duration_minutes} Min.` } : {}), ...(o.requires_sworn ? { sworn: "1" } : {}),
+    ...(Number(o.estimate_min) > 0 && Number(o.estimate_max) > 0 ? { price: `${eur(o.estimate_min)} – ${eur(o.estimate_max)}` } : {}),
+  };
+  const { data: row, error } = await admin.from("group_requests").insert({ source: "app", order_id: String(o.id), parsed, announce_chat: cfg.tr }).select("id").single();
+  if (error || !row) return { ok: false, description: error?.message ?? "Speichern fehlgeschlagen" };
+  const a = await tg("sendMessage", { chat_id: cfg.tr, text: announceText(parsed, "📣 Auftrag von RAZOM / Заказ от RAZOM"), reply_markup: takeKb(String(row.id)), disable_web_page_preview: true });
+  if (!a.ok) return { ok: false, description: a.description ?? "Telegram hat die Nachricht abgelehnt (ist der Bot Mitglied der Gruppe?)." };
+  await admin.from("group_requests").update({ announce_msg_id: a.result?.message_id ?? null }).eq("id", row.id);
+  await admin.from("orders").update({ group_forwarded_at: new Date().toISOString() }).eq("id", orderId);
+  return { ok: true, result: { forwarded: true } };
+}
+
+async function handleGroupUpdate(u: any) {
+  if (u?.callback_query && String(u.callback_query.data ?? "").startsWith("gtake:")) { await handleTake(u.callback_query); return true; }
+  const m = u?.message;
+  if (!m || (m.chat?.type !== "group" && m.chat?.type !== "supergroup")) return false;
+  const cmd = String(m.text ?? "").trim().toLowerCase();
+  if (/^\/chatid(@\w+)?$/.test(cmd)) { await tg("sendMessage", { chat_id: m.chat.id, text: `ID dieser Gruppe: ${m.chat.id}` }); return true; }
+  const cfg = await groupCfg();
+  if (sameChat(cfg.news, m.chat)) await handleNewsMessage(m, cfg);
+  return true;
+}
+
 async function handleUpdate(u: any) {
+  if (await handleGroupUpdate(u)) return;
   const m = u?.message;
   if (!m || m.chat?.type !== "private" || typeof m.text !== "string") return;
   const L = TXT[langOf(m.from?.language_code)];
@@ -332,10 +502,14 @@ Deno.serve(async (req) => {
   const user = data?.user;
   if (!user) return json({ ok: false, description: "Nicht angemeldet" }, 401);
   const { data: p } = await admin.from("profiles").select("role").eq("id", user.id).maybeSingle();
-  if (p?.role !== "admin") return json({ ok: false, description: "Nur für Administratoren" }, 403);
   let b: { method?: string; payload?: Record<string, unknown> };
   try { b = await req.json(); } catch { return json({ ok: false, description: "Ungültige Anfrage" }, 400); }
   const method = String(b?.method ?? "");
+  if (method === "groupForward") {   // Teil 65: auch der zuständige Dolmetscher (Prüfung in groupForward)
+    if (!BOT) return json({ ok: false, description: "TELEGRAM_BOT_TOKEN ist nicht gesetzt" }, 500);
+    return json(await groupForward(user.id, String(p?.role ?? ""), String(b?.payload?.orderId ?? "")));
+  }
+  if (p?.role !== "admin") return json({ ok: false, description: "Nur für Administratoren" }, 403);
   if (method === "ping") return json({ ok: true, result: { configured: !!BOT } });
   if (!BOT) return json({ ok: false, description: "TELEGRAM_BOT_TOKEN ist nicht gesetzt" }, 500);
   if (method === "reminderSweep") return json({ ok: true, result: await reminderSweep() });   // Teil 56: Admin-Testlauf
