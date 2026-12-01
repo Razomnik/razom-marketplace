@@ -381,14 +381,16 @@ async function orderNotify(uid: string, role: string, orderId: string) {
     `💶 Итого: ${sum}`,
     o.description && bd.src === "l67" ? `📝 ${String(o.description).slice(0, 300)}` : "",
   ].filter(Boolean).join("\n").slice(0, 3900);
-  const kb = { inline_keyboard: [[{ text: "📤 Отправить в группу переводчиков", callback_data: "gfwd:" + o.id }]] };
+  const app = await appTarget();                                                     // Teil 69: „Открыть в Админке“ (Warteschlange AppSheet)
+  const open = app.web ? { text: "🛠 Открыть в Админке", web_app: { url: withParam(app.web, "startapp", "appsheet") } } : app.tme ? { text: "🛠 Открыть в Админке", url: withParam(app.tme, "startapp", "appsheet") } : null;
+  const kb = { inline_keyboard: [[{ text: "📤 Отправить в группу переводчиков", callback_data: "gfwd:" + o.id }], ...(open ? [[open]] : [])] };
   let sent = 0;
   for (const chat of await adminChats()) { const x = await tg("sendMessage", { chat_id: chat, text, reply_markup: kb, disable_web_page_preview: true }); if (x.ok) sent++; }
   return { ok: true, result: { sent } };
 }
 async function handleFwdButton(cq: any) {
   const id = String(cq.data ?? "").slice(5);
-  const actor = await adminByTg(Number(cq.from?.id));
+  const actor = await adminByTg(Number(cq.from?.id), String(cq.from?.username ?? ""));
   if (!actor) return tg("answerCallbackQuery", { callback_query_id: cq.id, text: "Nur für Administratoren", show_alert: true });
   if (!/^[0-9a-f-]{36}$/i.test(id)) return tg("answerCallbackQuery", { callback_query_id: cq.id });
   const { data: o } = await admin.from("orders").select("group_forwarded_at").eq("id", id).maybeSingle();
@@ -464,7 +466,7 @@ async function handleContact(m: any) {
   if (kb) await tg("sendMessage", { chat_id: m.chat.id, text: "👇", reply_markup: kb });
 }
 
-const PCR_FIELD: Record<string, string> = { full_name: "Имя / Name", phone: "Телефон / Telefon" };
+const PCR_FIELD: Record<string, string> = { full_name: "Имя / Name", phone: "Телефон / Telefon", birth_date: "Дата рождения / Geburtsdatum" };
 async function pcrNotify(uid: string, id: string) {
   const { data: r } = await admin.from("profile_change_requests").select("*").eq("id", id).maybeSingle();
   if (!r || String(r.profile_id) !== uid) return { ok: false, description: "Antrag nicht gefunden." };
@@ -492,24 +494,35 @@ async function pcrAfter(res: any, who: string) {
   if (res.profile_id) {
     const { data: link } = await admin.from("telegram_links").select("telegram_id").eq("user_id", res.profile_id).maybeSingle();
     if (link?.telegram_id) {
-      const f = res.field === "phone" ? "номер телефона / Telefonnummer" : "имя / Name";
+      const f = res.field === "phone" ? "номер телефона / Telefonnummer" : res.field === "birth_date" ? "дата рождения / Geburtsdatum" : "имя / Name";
       const text = ok ? `✅ Ваш запрос одобрен: ${f} теперь «${res.new_value}».\n✅ Ihr Antrag wurde bestätigt.` : `❌ Запрос на изменение (${f}) отклонён. Если это ошибка – напишите нам.\n❌ Ihr Änderungsantrag wurde abgelehnt.`;
       await tg("sendMessage", { chat_id: link.telegram_id, text });
     }
   }
 }
-async function adminByTg(tgId: number) {
+async function adminByTg(tgId: number, username = "") {
   const { data: at } = await admin.from("admin_telegram").select("profile_id").eq("telegram_id", tgId).maybeSingle();
   const { data: tl } = await admin.from("telegram_links").select("user_id").eq("telegram_id", tgId).maybeSingle();
   for (const pid of [at?.profile_id, tl?.user_id].filter(Boolean)) {
     const { data: p } = await admin.from("profiles").select("role").eq("id", pid).maybeSingle();
     if (p?.role === "admin") return String(pid);
   }
-  return "";
+  // Teil 69: Start-Kennung (Benutzername / bestätigte Nummer) nur, solange noch keine Telegram-ID festgelegt ist
+  const { data: boot } = await admin.from("admin_bootstrap").select("kind,value").is("pinned_tg_id", null);
+  if (!boot?.length) return "";
+  const un = String(username ?? "").toLowerCase();
+  let hit = !!un && boot.some((r: any) => r.kind === "tg_username" && String(r.value).toLowerCase() === un);
+  if (!hit) { const { data: v } = await admin.from("telegram_phone_verifications").select("phone").eq("telegram_id", tgId).maybeSingle(); hit = !!v?.phone && boot.some((r: any) => r.kind === "phone" && r.value === v.phone); }
+  if (!hit) return "";
+  const { data: ad } = await admin.from("profiles").select("id").eq("role", "admin").order("created_at", { ascending: true, nullsFirst: false }).limit(1).maybeSingle();
+  if (!ad?.id) return "";
+  await admin.from("admin_telegram").upsert({ telegram_id: tgId, profile_id: ad.id }, { onConflict: "telegram_id" });
+  await admin.from("admin_bootstrap").update({ pinned_tg_id: tgId, pinned_at: new Date().toISOString() }).is("pinned_tg_id", null);
+  return String(ad.id);
 }
 async function handlePcrButton(cq: any) {
   const [, act, id] = String(cq.data).split(":");
-  const actor = await adminByTg(Number(cq.from?.id));
+  const actor = await adminByTg(Number(cq.from?.id), String(cq.from?.username ?? ""));
   if (!actor) return tg("answerCallbackQuery", { callback_query_id: cq.id, text: "Nur für Administratoren", show_alert: true });
   if (!/^[0-9a-f-]{36}$/i.test(id ?? "")) return tg("answerCallbackQuery", { callback_query_id: cq.id });
   const { data: res, error } = await admin.rpc("razom_pcr_decide", { p_id: id, p_approve: act === "ok", p_actor: actor, p_via: "telegram" });
@@ -527,17 +540,71 @@ async function couponNotify(id: string) {
   const val = Number(k.amount_eur) > 0 ? eur(k.amount_eur) : `${String(k.discount_percent).replace(".", ",")} %`;
   const until = k.expires_at ? deDay(String(k.expires_at)) : "";
   const name = String(c.full_name ?? "").split(" ")[0];
-  const text = [
+  const text = k.kind === "gift" ? [                                                  // Teil 69: Geschenk mit Konfetti in der App
+    `🎉 ${name ? name + ", в" : "В"}ам начислено ${val}! Сумма доступна в ваших бонусах – выберите купон при следующей заявке${until ? ` (до ${until})` : ""}.`,
+    "Откройте RAZOM – там вас ждёт сюрприз 🎊",
+    "",
+    `🎉 Вам нараховано ${val}! Сума доступна у ваших бонусах.`,
+    `🎉 Ihnen wurden ${val} gutgeschrieben! Der Betrag steht in Ihren Boni bereit.`,
+  ].join("\n") : [
     `🎁 ${name ? name + ", д" : "Д"}ля вас подарок от RAZOM: «${k.title}» – ${val}${until ? `, действует до ${until}` : ""}.`,
     "Купон уже в разделе «Мои бонусы» – выберите его при следующей заявке.",
     "",
     `🎁 Подарунок від RAZOM: «${k.title}» – ${val}${until ? `, до ${until}` : ""}.`,
     `🎁 Geschenk von RAZOM: „${k.title}“ – ${val}${until ? `, gültig bis ${until}` : ""}.`,
   ].join("\n");
-  const kb = await appKb("🎁 Мои бонусы / Gutscheine", "kabinett");
+  const kb = await appKb(k.kind === "gift" ? "🎉 Открыть RAZOM" : "🎁 Мои бонусы / Gutscheine", "kabinett");
   const r = await tg("sendMessage", { chat_id: link.telegram_id, text, ...(kb ? { reply_markup: kb } : {}) });
   if (r.ok) await admin.from("client_coupons").update({ notified_at: new Date().toISOString() }).eq("id", id);
   return { ok: true, result: { sent: !!r.ok, reason: r.ok ? "" : (r.description ?? "") } };
+}
+
+// ---------- Teil 69: privater Kalender (.ics) – nur belegte Zeiten eines Tages, ohne Titel/Details ----------
+// Die geheime iCal-Adresse liegt in admin_secrets (nur Admin/Service Role lesbar) und verlässt nie den Server.
+let icsCache: { at: number; url: string; text: string } | null = null;
+function icsUnfold(t: string) { return t.replace(/\r?\n[ \t]/g, ""); }
+function icsTime(v: string): { day: string; min: number; allDay: boolean } | null {
+  const m = /^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})?(Z)?)?$/.exec(v.trim()); if (!m) return null;
+  if (!m[4]) return { day: `${m[1]}-${m[2]}-${m[3]}`, min: 0, allDay: true };
+  if (m[7] !== "Z") return { day: `${m[1]}-${m[2]}-${m[3]}`, min: Number(m[4]) * 60 + Number(m[5]), allDay: false };   // TZID (Google: Europe/Berlin) = Wandzeit
+  const p: Record<string, string> = {};
+  for (const x of berlinFmt.formatToParts(new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5])))) if (x.type !== "literal") p[x.type] = x.value;
+  return { day: `${p.year}-${p.month}-${p.day}`, min: Number(p.hour) * 60 + Number(p.minute), allDay: false };
+}
+async function calBusy(date: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { ok: false, description: "Datum ungültig" };
+  const { data: sec } = await admin.from("admin_secrets").select("value").eq("key", "calendar_ics_url").maybeSingle();
+  const url = String(sec?.value ?? "").trim();
+  if (!/^https:\/\/[^\s]+$/i.test(url)) return { ok: true, result: { configured: false, busy: [] } };
+  let text = "";
+  if (icsCache && icsCache.url === url && Date.now() - icsCache.at < 5 * 60e3) text = icsCache.text;
+  else {
+    try {
+      const r = await fetch(url, { signal: AbortSignal.timeout(8000) });
+      if (!r.ok) return { ok: true, result: { configured: true, busy: [], error: "HTTP " + r.status } };
+      text = (await r.text()).slice(0, 3_000_000); icsCache = { at: Date.now(), url, text };
+    } catch { return { ok: true, result: { configured: true, busy: [], error: "fetch" } }; }
+  }
+  const busy: { from: string; to: string }[] = [];
+  const hm = (n: number) => `${String(Math.floor(n / 60)).padStart(2, "0")}:${String(n % 60).padStart(2, "0")}`;
+  for (const ev of icsUnfold(text).split("BEGIN:VEVENT").slice(1)) {
+    const body = ev.split("END:VEVENT")[0];
+    if (/^STATUS:CANCELLED/m.test(body) || /^TRANSP:TRANSPARENT/m.test(body) || /^RRULE:/m.test(body)) continue;   // Serien: bewusst nicht ausgewertet
+    const g = (k: string) => { const m = new RegExp(`^${k}((?:;[^:\\n]*)?):(.*)$`, "m").exec(body); return m ? { params: m[1], v: m[2].trim() } : null; };
+    const ds = g("DTSTART"), de = g("DTEND"); if (!ds) continue;
+    const a = icsTime(ds.v), e = de ? icsTime(de.v) : null;
+    if (!a) continue;
+    if (a.allDay) {
+      const endDay = e ? e.day : a.day;                                                  // DTEND bei Ganztag exklusiv
+      if (date >= a.day && (date < endDay || (date === a.day && endDay === a.day))) busy.push({ from: "00:00", to: "23:59" });
+      continue;
+    }
+    const eDay = e ? e.day : a.day, eMin = e ? e.min : a.min + 60;
+    if (date < a.day || date > eDay) continue;
+    busy.push({ from: date === a.day ? hm(a.min) : "00:00", to: date === eDay ? hm(eMin) : "23:59" });
+    if (busy.length > 60) break;
+  }
+  return { ok: true, result: { configured: true, busy } };
 }
 
 // ---------- Teil 56: Erinnerungen 24 Std. / 2 Std. vor dem Termin ----------
@@ -708,6 +775,7 @@ Deno.serve(async (req) => {
     if (!BOT) return json({ ok: true, result: { sent: 0 } });
     return json(await orderNotify(user.id, String(p?.role ?? ""), String(b?.payload?.orderId ?? "")));
   }
+  if (method === "calBusy") return json(await calBusy(String(b?.payload?.date ?? "")));   // Teil 69: nur belegt ja/nein, keine Titel
   if (method === "pcrNotify") {   // Teil 66: Kunde meldet seinen eigenen Änderungsantrag an die Admins
     if (!BOT) return json({ ok: true, result: { sent: 0 } });
     return json(await pcrNotify(user.id, String(b?.payload?.id ?? "")));
