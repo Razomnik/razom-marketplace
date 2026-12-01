@@ -80,6 +80,25 @@ Alles Frontend liegt weiter in `dolmetscherhub_standalone.html`, Datenbank-Ände
 - [x] Knopf „Admin-Panel“ in der Mini App für zugeordnete Telegram-IDs (`admin_telegram`, Zuordnung unter CRM → Gutscheine & Tarife).
 - [ ] Prozentwerte der Tarife eintragen (CRM → Gutscheine & Tarife; Standard 0 %).
 
+## 6. Saubere Concierge-Kunden-App, Preisliste, Rabattregeln (Teil 67)
+
+- [x] Startseite „Anfragen“ ohne Marktplatz-Blöcke (Schnellsuche, Situationen, Garantien, Schnellstart, Stundenpakete, erweitertes Formular):
+      3 Schritte (Concierge), „➕ Neue Anfrage“, „💬 KI-Assistent“, Liste „Meine Anfragen“ mit Fortschritt ohne Börse/Stripe.
+- [x] Unten nur 3 Reiter: Anfragen · Neu · Meine Karte. Einstellungen/DSGVO (Art. 15/17) über „Meine Karte“ erreichbar.
+- [x] „Meine Karte“: Guthaben, Tarif in Euro-Stufen, Gutscheine, Empfehlungslink, Daten, Änderungsanträge, „💡 Idee vorschlagen“,
+      „🛠 CRM / Admin“ für das zugeordnete Telegram (@razom_hilfe).
+- [x] Formular mit 5 Leistungen (Begleitung, Telefonat, Terminvereinbarung, Formular/Brief, Beratung), Preis exakt nach `price_list`:
+      Mindestbeträge, Fahrtkosten 0,30 €/km ab dem 11. km (Schätzung per PLZ ab Ludwigsburg), Wochenend-/Außer-Haus-Zuschlag, Extras.
+- [x] Rabatte: genau eine (die beste) Vergünstigung – Tarif (Familie −20/−10/−5, Freunde −10/−5, Standart −5, Immer 20 € bis 1,5 Std.),
+      Einmal-/Geburtstagsgutschein oder Willkommens-/Empfehlungsrabatt −5 € (nur ohne anderen Tarif/Gutschein); ab 25 €, Endbetrag nie unter 20 €.
+      `apply_client_coupon` begrenzt serverseitig ebenso.
+- [x] KI-Assistent nennt Preise aus der Preisliste.
+- [x] CRM → „Preise“: Preisliste bearbeiten/ergänzen, Rabatt-Einstellungen, Geschäftszeiten, Kontakt der Gruppe; Tarif-Stufen unter „Gutscheine & Tarife“.
+- [x] „📤 An die Dolmetscher-Gruppe senden“ mit Vorlage von Razom Hilfe (Datum, Ort/PLZ, Sprache, Format, Satz, Kontakt @razom_hilfe) –
+      ohne Telefon, Straße oder Namen des Kunden; Vorschau in der Auftragskarte.
+- [ ] Fehlende Positionen der Preisliste (Nik: 31 Positionen, 21 eingetragen) im CRM → „Preise“ ergänzen.
+- [ ] Klären: Fahrtkosten nach einfacher Strecke oder hin und zurück; Geschäftszeiten (Standard 08:00–18:00).
+
 ---
 
 ### Rechtliches (laufend)
