@@ -7,7 +7,7 @@
 //      * beim ersten Aufruf nach jedem Kaltstart (idempotent: nur wenn die URL bei Telegram abweicht) und
 //      * per GET …/functions/v1/telegram-bot?setup=1 (ruft deploy-functions.yml nach jedem Deploy auf).
 //    Das Webhook-Geheimnis wird aus dem Bot-Token abgeleitet – ein neuer Token ergibt automatisch ein neues Geheimnis.
-// 3) Erinnerungen (Teil 56): POST ?cron=reminders mit Header x-razom-cron (Geheimnis aus public.razom_cron_cfg, ruft pg_cron
+// 3) Erinnerungen (Teil 56, Teil 63: Auswahl 1 Woche / 24 Std. / 2 Std. / 1 Std. durch den Auftraggeber): POST ?cron=reminders mit Header x-razom-cron (Geheimnis aus public.razom_cron_cfg, ruft pg_cron
 //    alle 10 Minuten über pg_net auf). Auftraggeber und Dolmetscher erhalten 24 Std. und 2 Std. vor dem Termin eine Nachricht
 //    per Telegram (verknüpftes Konto) und – wenn RESEND_API_KEY und RESEND_FROM gesetzt sind – per E-Mail. Jede Erinnerung
 //    wird in public.order_reminders vermerkt und nur einmal gesendet.
@@ -200,9 +200,25 @@ async function sendMail(to: string, subject: string, text: string) {
   return !!r && r.ok;
 }
 
+// Teil 63: Auftraggeber wählen selbst (orders.reminder_offsets: 1w, 24h, 2h, 1h); Dolmetscher: 24h + 2h.
+// Pro Lauf wird je Empfänger höchstens die kleinste fällige Erinnerung gesendet (keine Doppelnachrichten bei kurzfristigen Buchungen).
+const OFFSET_H: Record<string, number> = { "1w": 168, "24h": 24, "2h": 2, "1h": 1 };
+const SLACK_H = 0.25;   // Cron läuft alle 10 Minuten
+function dueKind(offsets: string[], h: number) {
+  const ks = offsets.filter((k) => OFFSET_H[k] && h > 0 && h <= OFFSET_H[k] + SLACK_H).sort((a, b) => OFFSET_H[a] - OFFSET_H[b]);
+  return ks[0] ?? "";
+}
+function leftText(h: number) {
+  if (h >= 36) { const d = Math.round(h / 24); return { de: `in ${d} Tagen`, ru: `через ${d} дн.`, uk: `через ${d} дн.` }; }
+  if (h >= 1.5) { const x = Math.round(h); return { de: `in ${x} Stunden`, ru: `через ${x} ч`, uk: `через ${x} год` }; }
+  const m = Math.max(5, Math.round(h * 60 / 5) * 5); return { de: `in ${m} Minuten`, ru: `через ${m} мин`, uk: `через ${m} хв` };
+}
+const LANG_RU: Record<string, string> = { Ukrainisch: "украинский", Russisch: "русский", Deutsch: "немецкий" };
+const isRemoteAddr = (a: unknown) => /remote|telefon|video/i.test(String(a ?? ""));
+
 async function reminderSweep() {
-  const now = Date.now(), today = new Date(now - 864e5).toISOString().slice(0, 10), until = new Date(now + 2 * 864e5).toISOString().slice(0, 10);
-  const { data: orders, error } = await admin.from("orders").select("*").eq("status", "angenommen").gte("order_date", today).lte("order_date", until).limit(500);
+  const now = Date.now(), today = new Date(now - 864e5).toISOString().slice(0, 10), until = new Date(now + 8 * 864e5).toISOString().slice(0, 10);
+  const { data: orders, error } = await admin.from("orders").select("*").eq("status", "angenommen").gte("order_date", today).lte("order_date", until).limit(1000);
   if (error) return { ok: false, error: error.message };
   const out = { checked: orders?.length ?? 0, telegram: 0, email: 0, skipped: 0 };
   const app = await appTarget();
@@ -211,27 +227,38 @@ async function reminderSweep() {
     const start = berlinToUtc(String(o.order_date ?? ""), String(o.event_time ?? ""));
     if (!Number.isFinite(start)) continue;
     const h = (start - now) / 3600e3;
-    const kind = h > 0 && h <= 2.25 ? "2h" : h > 2.25 && h <= 24.25 ? "24h" : "";
-    if (!kind) continue;
+    if (h <= 0) continue;
+    const chosen = Array.isArray(o.reminder_offsets) ? (o.reminder_offsets as string[]).filter((k) => OFFSET_H[k]) : ["24h", "2h"];
     for (const [uid, role] of [[o.client_id, "client"], [o.translator_id, "translator"]] as [string, string][]) {
       if (!uid) continue;
+      const kind = dueKind(role === "client" ? chosen : ["24h", "2h"], h);
+      if (!kind) continue;
       const { data: ins } = await admin.from("order_reminders").upsert({ order_id: String(o.id), kind, recipient: String(uid), sent_at: new Date().toISOString() }, { onConflict: "order_id,kind,recipient", ignoreDuplicates: true }).select("order_id");
       if (!ins || !ins.length) { out.skipped++; continue; }                    // schon gesendet
-      const when = `${deDay(String(o.order_date))}${o.event_time ? ", " + String(o.event_time).slice(0, 5) + " Uhr" : ""}`;
-      const lang = String(o.language ?? ""), place = placeShort(o.event_address);
-      const other = role === "client" ? (o.translator_name ? `Dolmetscher: ${o.translator_name}` : "") : (o.client_name ? `Auftraggeber: ${o.client_name}` : "");
-      const head = kind === "24h" ? "Erinnerung: Ihr Termin ist morgen." : "Erinnerung: Ihr Termin beginnt in weniger als 2 Stunden.";
-      const headUk = kind === "24h" ? "Нагадування: ваша зустріч завтра." : "Нагадування: зустріч менш ніж за 2 години.";
-      const text = [head, `${when}${lang ? " · " + lang : ""}${place ? " · " + place : ""}`, other, "", headUk].filter((x, i) => x || i === 3).join("\n");
+      const left = leftText(h), time = o.event_time ? String(o.event_time).slice(0, 5) : "";
+      const lang = String(o.language ?? ""), addr = String(o.event_address ?? "").trim(), remote = isRemoteAddr(addr);
+      const other = role === "client" ? (o.translator_name ? o.translator_name : "") : (o.client_name ? o.client_name : "");
+      const text = [
+        `⏰ Erinnerung: Ihr Termin ist ${left.de}.`,
+        `📅 ${deDay(String(o.order_date))}${time ? ", " + time + " Uhr" : ""}`,
+        lang ? `🗣 Deutsch ↔ ${lang}` : "",
+        addr ? `📍 ${remote ? (/video/i.test(addr) ? "Videoanruf" : "Telefon") : addr}` : "",
+        other ? (role === "client" ? `👤 Dolmetscher: ${other}` : `👤 Auftraggeber: ${other}`) : "",
+        "",
+        `⏰ Напоминание: ваша встреча ${left.ru}${lang && LANG_RU[lang] ? " · " + LANG_RU[lang] : ""}.`,
+        `⏰ Нагадування: ваша зустріч ${left.uk}.`,
+      ].filter((x, i) => x || i === 5).join("\n");
+      const rows: unknown[][] = [];
+      if (app.web) rows.push([{ text: role === "client" ? "💬 Связаться / Kontakt" : "💬 Chat", web_app: { url: withParam(app.web, "startapp", role === "client" ? "anfragen" : "meine") } }]);
+      if (addr && !remote) rows.push([{ text: "🗺 Route", url: "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(addr) }]);
       const { data: link } = await admin.from("telegram_links").select("telegram_id").eq("user_id", uid).maybeSingle();
       if (link?.telegram_id && BOT) {
-        const kb = app.web ? { inline_keyboard: [[{ text: "RAZOM öffnen", web_app: { url: withParam(app.web, "startapp", role === "client" ? "anfragen" : "meine") } }]] } : undefined;
-        const r = await tg("sendMessage", { chat_id: link.telegram_id, text, ...(kb ? { reply_markup: kb } : {}), disable_web_page_preview: true });
+        const r = await tg("sendMessage", { chat_id: link.telegram_id, text, ...(rows.length ? { reply_markup: { inline_keyboard: rows } } : {}), disable_web_page_preview: true });
         if (r.ok) out.telegram++;
       }
       const { data: u } = await admin.auth.admin.getUserById(String(uid)).catch(() => ({ data: null as any }));
       const mail = u?.user?.email ?? "";
-      if (mail && await sendMail(mail, kind === "24h" ? "Erinnerung: Ihr Termin morgen (RAZOM)" : "Erinnerung: Ihr Termin in 2 Stunden (RAZOM)", text + (app.web ? `\n\n${app.web}` : ""))) out.email++;
+      if (mail && await sendMail(mail, `Erinnerung: Ihr Termin ${left.de} (RAZOM)`, text + (app.web ? `\n\n${app.web}` : ""))) out.email++;
     }
   }
   return { ok: true, ...out };

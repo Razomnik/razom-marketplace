@@ -38,9 +38,10 @@ Alles Frontend liegt weiter in `dolmetscherhub_standalone.html`, Datenbank-Ände
 
 ## 2. Flexible Termin-Erinnerungen (Teil 63)
 
-- [ ] Auswahl im Anfrage-Formular und in der Karte des aktiven Termins: 1 Woche, 24 Std., 2 Std., 1 Std. (Häkchen).
-- [ ] `orders.reminder_offsets` (Standard 24h + 2h), `order_reminders.kind` erweitert um `1w`, `1h`.
-- [ ] Planer (`pg_cron` alle 10 Min.) sendet exakt die gewählten Erinnerungen mit Adresse, Zeit, Sprache und Kontakt-Knopf.
+- [x] Auswahl im Anfrage-Formular und in der Karte des aktiven Termins: 1 Woche, 24 Std., 2 Std., 1 Std. (Häkchen).
+- [x] `orders.reminder_offsets` (Standard 24h + 2h), `order_reminders.kind` erweitert um `1w`, `1h`.
+- [x] Planer (`pg_cron` alle 10 Min.) sendet exakt die gewählten Erinnerungen mit Adresse, Zeit, Sprache, Knopf „Связаться“ und Route.
+      Pro Lauf höchstens die kleinste fällige Erinnerung (bei kurzfristiger Buchung keine Doppelnachrichten).
 
 ## 3. Saubere Kunden-App und Fehlerbehebungen (Teil 62)
 
