@@ -51,17 +51,18 @@ Alles Frontend liegt weiter in `dolmetscherhub_standalone.html`, Datenbank-Ände
 - [x] KI-Assistent in der Mini App: Verlauf scrollt, Schnellfragen überdecken die Antwort nicht mehr.
 - [x] Alle Anfragen gehen standardmäßig an den Standard-Dolmetscher (`platform_settings.default_translator_id`,
       vorbelegt mit Mykola Fedorinskyi).
-- [ ] Knopf „An Dolmetscher-Gruppe weitergeben“ in der Auftragskarte (Telegram, anonymisierte Ankündigung). → **Schritt 4**
+- [x] Knopf „An Dolmetscher-Gruppe weitergeben“ in der Auftragskarte (Telegram, anonymisierte Ankündigung) – Teil 65.
 
 ## 4. Auto-Moderation der Nachrichtengruppe (Teil 65)
 
-- [ ] Admin → Telegram: Felder `news_group_id` und `translators_group_id`.
-- [ ] `telegram-bot`: Nachricht in der Nachrichtengruppe → Klassifikator (Heuristik DE/UA/RU; optional KI, falls ein
-      API-Schlüssel gesetzt wird) erkennt Übersetzungsanfragen.
-- [ ] Anfrage: Nachricht löschen, strukturierte Ankündigung ohne Kontaktdaten in die Dolmetscher-Gruppe mit Knopf
-      „Übernehmen“, kurzer Hinweis an den Autor (privat oder 15 s in der Gruppe) mit Knopf zu `@RazomApp`.
-- [ ] Normale Kommentare bleiben unberührt.
-- [ ] Datenschutz: Ankündigung ohne Namen/Telefon des Autors; Hinweis in der Datenschutzerklärung (Telegram-Gruppen).
+- [x] Admin → Telegram: Felder `news_group_id` und `translators_group_id` (in platform_settings, /chatid im Bot nennt die ID).
+- [x] `telegram-bot`: Nachricht in der Nachrichtengruppe → Klassifikator (Stichwort-Heuristik DE/UA/RU, Millisekunden; KI optional später mit API-Schlüssel).
+- [x] Anfrage: Nachricht löschen, strukturierte Ankündigung ohne Kontaktdaten in die Dolmetscher-Gruppe mit Knopf „Übernehmen“
+      (Zusage geht mit Original und Kontakt des Autors privat an Admin/Standard-Dolmetscher), Hinweis an den Autor privat
+      oder 15 s in der Gruppe mit Knopf zu `@RazomApp`.
+- [x] Normale Kommentare bleiben unberührt.
+- [x] Knopf „An die Dolmetscher-Gruppe weitergeben“ in der Auftragskarte des Dolmetschers (Teil 65).
+- [x] Datenschutz: Abschnitt 9 ergänzt (Gruppen-Moderation, 30 Tage Speicherdauer, Geburtsdatum).
 
 ---
 
