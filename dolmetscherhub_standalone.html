@@ -21703,6 +21703,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   const l66OpenOrders = () => loadOrders().filter(o => o.status === "offen" && !o.teamParentId).sort((a, b) => String(a.datum || "9").localeCompare(String(b.datum || "9")) || String(a.zeit || "").localeCompare(String(b.zeit || "")));
   function l66CrmHTML() {
     return `<div class="l66-crm" id="l66-crm">
+      ${l68ExportHTML()}
       <div class="l66-tabs" role="tablist">${L66_TABS.map(([k, l]) => `<button type="button" role="tab" data-l66-tab="${k}" aria-selected="${L66.tab === k}">${esc(t(l))}<span class="l66-cnt" data-l66-cnt="${k}"></span></button>`).join("")}</div>
       <div id="l66-pane" class="flex flex-col gap-3"><p class="hint">${esc(t("Wird geladen …"))}</p></div>
     </div>`;
@@ -22218,7 +22219,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
      * Unten nur 3 Reiter: Anfragen · Neu · Meine Karte (Einstellungen/DSGVO bleiben über „Meine Karte“ erreichbar).
      * Formular „Neue Anfrage“: 5 Leistungen, Preis exakt nach price_list, eine (die beste) Vergünstigung, nie unter 20 €.
      * Admin: CRM → „Preise“ (Preisliste, Rabatt-Einstellungen), Tarife mit Euro-Stufen; Vorschau der Gruppen-Nachricht. */
-  const L67 = { prices: null, loading: null, tariffs: null, tLoading: null, cfg: { welcome: 5, from: 25, firstOnly: false, min: 20, hours: "08:00-18:00", contact: "@razom_hilfe" } };
+  const L67 = { prices: null, loading: null, tariffs: null, tLoading: null, cfg: { welcome: 5, from: 25, firstOnly: true, min: 20, hours: "09:00-17:00", contact: "@razom_hilfe", roundTrip: true } };
   const L67_BASE_PLZ = "71638";   // Razom Hilfe, Ludwigsburg (Fahrtkosten ab hier)
   const L67_DEF = [
     ["begleitung", "begleitung", "Persönliche Begleitung / Dolmetschen vor Ort", "Личный перевод (на месте / с термином)", "Особистий переклад (на місці / з терміном)", "hour", 30, 20, false, 0, 10],
@@ -22228,20 +22229,28 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     ["telefon", "telefon", "Telefonat (Hilfe per Telefon)", "Телефонный звонок (помощь по телефону)", "Телефонний дзвінок (допомога телефоном)", "minute", 0.5, 5, false, 0, 50],
     ["termin", "termin", "Terminvereinbarung (Arzt / Behörde)", "Запись на термин (врач / ведомство)", "Запис на термін (лікар / установа)", "fixed", 10, 0, false, 0, 60],
     ["formular_einfach", "formular", "Einfaches Formular", "Простой бланк", "Простий бланк", "page", 1, 5, false, 0, 70],
-    ["wba", "formular", "WBA (Weiterbewilligungsantrag)", "WBA (заявление на продление)", "WBA (заява на продовження)", "fixed", 30, 0, false, 0, 80],
-    ["ha", "formular", "HA (Hauptantrag)", "HA (основное заявление)", "HA (основна заява)", "fixed", 40, 0, false, 0, 90],
-    ["wohngeld", "formular", "Wohngeld-Antrag", "Заявление на Wohngeld", "Заява на Wohngeld", "fixed", 40, 0, false, 0, 100],
-    ["kinderzuschlag", "formular", "Kinderzuschlag-Antrag", "Заявление на Kinderzuschlag", "Заява на Kinderzuschlag", "fixed", 30, 0, false, 0, 110],
+    ["wba", "formular", "WBA (Weiterbewilligungsantrag)", "WBA (заявление на продление)", "WBA (заява на продовження)", "piece", 30, 0, false, 0, 80],
+    ["ha", "formular", "HA (Hauptantrag)", "HA (основное заявление)", "HA (основна заява)", "piece", 40, 0, false, 0, 90],
+    ["wohngeld", "formular", "Wohngeld-Antrag", "Заявление на Wohngeld", "Заява на Wohngeld", "piece", 40, 0, false, 0, 100],
+    ["kinderzuschlag", "formular", "Kinderzuschlag-Antrag", "Заявление на Kinderzuschlag", "Заява на Kinderzuschlag", "piece", 30, 0, false, 0, 110],
     ["brief", "formular", "Brief / Schreiben vorbereiten", "Подготовка письма", "Підготовка листа", "fixed", 5, 0, true, 0, 120],
-    ["lebenslauf", "formular", "Lebenslauf", "Резюме (Lebenslauf)", "Резюме (Lebenslauf)", "fixed", 30, 0, false, 0, 130],
+    ["lebenslauf", "formular", "Lebenslauf", "Резюме (Lebenslauf)", "Резюме (Lebenslauf)", "piece", 30, 0, false, 0, 130],
     ["beratung_kurz", "beratung", "Kurzberatung (bis 20 Min.)", "Краткая консультация (до 20 мин)", "Коротка консультація (до 20 хв)", "fixed", 10, 0, false, 0, 140],
-    ["bescheid", "beratung", "Prüfung / Analyse eines Bescheids oder Briefes", "Анализ решения (Bescheid) / письма", "Аналіз рішення (Bescheid) / листа", "fixed", 15, 0, false, 0, 150],
+    ["bescheid", "beratung", "Prüfung und Analyse von Bescheiden", "Анализ решения (Bescheid) / письма", "Аналіз рішення (Bescheid) / листа", "fixed", 15, 0, false, 0, 150],
     ["wartezeit", "zuschlag", "Wartezeit", "Время ожидания", "Час очікування", "hour", 20, 0, false, 0, 160],
     ["wochenende", "zuschlag", "Wochenendzuschlag", "Надбавка за выходные", "Надбавка за вихідні", "fixed", 20, 0, false, 0, 170],
     ["ausserhalb", "zuschlag", "Einsatz außerhalb der Geschäftszeiten", "Вне рабочего времени", "Поза робочим часом", "fixed", 10, 0, false, 0, 180],
     ["scannen", "extra", "Scannen", "Сканирование", "Сканування", "page", 0.5, 5, false, 0, 190],
     ["ausdrucke", "extra", "Ausdrucke", "Распечатка", "Друк", "page", 0.25, 0, false, 0, 200],
-    ["porto", "extra", "Porto / Versand", "Почтовая отправка (Porto)", "Поштове відправлення (Porto)", "fixed", 5, 0, false, 0, 210]
+    ["porto", "extra", "Porto / Versand", "Почтовая отправка (Porto)", "Поштове відправлення (Porto)", "piece", 5, 0, false, 0, 210],
+    ["brief_komplex", "formular", "Brief-Vorbereitung (Komplex)", "Подготовка письма (сложное)", "Підготовка листа (складний)", "piece", 15, 0, false, 0, 122],
+    ["brief_premium", "formular", "Brief-Vorbereitung (Premium)", "Подготовка письма (Premium)", "Підготовка листа (Premium)", "piece", 35, 0, false, 0, 124],
+    ["textseite", "extra", "Zusätzliche Textseiten", "Дополнительные страницы текста", "Додаткові сторінки тексту", "piece", 2, 0, false, 0, 205],
+    ["einschreiben", "extra", "Zusatzoption: Einschreiben", "Заказное письмо (Einschreiben)", "Рекомендований лист (Einschreiben)", "piece", 5, 0, false, 0, 212],
+    ["rueckantwort", "extra", "Zusatzoption: Rückantwort", "Ответный конверт (Rückantwort)", "Зворотна відповідь (Rückantwort)", "piece", 3, 0, false, 0, 214],
+    ["umschlag", "extra", "Briefumschlag", "Конверт", "Конверт", "piece", 2, 0, false, 0, 216],
+    ["mahngebuehr", "sonst", "Mahngebühr", "Плата за напоминание о просрочке", "Плата за нагадування про прострочення", "piece", 3, 0, false, 0, 300],
+    ["ausfallgebuehr", "sonst", "Ausfallgebühr (Terminversäumnis)", "Плата за неявку на термин", "Плата за неявку на термін", "piece", 10, 0, false, 0, 310]
   ].map(([key, grp, name_de, name_ru, name_uk, unit, price, min_eur, from_price, free_qty, sort]) => ({ key, grp, name_de, name_ru, name_uk, unit, price, min_eur, from_price, free_qty, note_de: "", note_ru: "", note_uk: "", sort, active: true }));
   const L67_DEF_TIERS = { familie: [{ from: 40, off: 20 }, { from: 30, off: 10 }, { from: 25, off: 5 }], freunde: [{ from: 30, off: 10 }, { from: 25, off: 5 }], standart: [{ from: 25, off: 5 }] };
   const L67_SVC = [
@@ -22267,6 +22276,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     if (st.min_total_eur !== undefined) L67.cfg.min = n(st.min_total_eur, 20);
     if (/^\d{2}:\d{2}-\d{2}:\d{2}$/.test(String(st.business_hours || ""))) L67.cfg.hours = String(st.business_hours);
     if (st.group_contact) L67.cfg.contact = String(st.group_contact);
+    if (st.km_round_trip !== undefined) L67.cfg.roundTrip = st.km_round_trip !== false;   // Teil 68
   }
   async function l67LoadPrices(force) {
     if (L67.prices && !force) return L67.prices;
@@ -22319,6 +22329,18 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     return v < a || v >= b;
   }
 
+  /* Teil 68: gesetzliche Feiertage Baden-Württemberg (Zuschlag „außerhalb der Geschäftszeiten“) */
+  function l67Holiday(iso) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ""); if (!m) return "";
+    const y = +m[1], a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3);
+    const h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, mm = Math.floor((a + 11 * h + 22 * l) / 451);
+    const em = Math.floor((h + l - 7 * mm + 114) / 31), ed = ((h + l - 7 * mm + 114) % 31) + 1, easter = Date.UTC(y, em - 1, ed);
+    const iso0 = ms => new Date(ms).toISOString().slice(0, 10), off = n => iso0(easter + n * 864e5);
+    const H = { [`${y}-01-01`]: "Neujahr", [`${y}-01-06`]: "Heilige Drei Könige", [off(-2)]: "Karfreitag", [off(1)]: "Ostermontag", [`${y}-05-01`]: "Tag der Arbeit", [off(39)]: "Christi Himmelfahrt",
+      [off(50)]: "Pfingstmontag", [off(60)]: "Fronleichnam", [`${y}-10-03`]: "Tag der Deutschen Einheit", [`${y}-11-01`]: "Allerheiligen", [`${y}-12-25`]: "1. Weihnachtstag", [`${y}-12-26`]: "2. Weihnachtstag" };
+    return H[iso] || "";
+  }
+
   /* ---------- Preisberechnung nach Preisliste ---------- */
   function l67Calc(S) {
     const lines = [], notes = []; let total = 0, from = false, timeEur = 0, timeP = null;
@@ -22339,7 +22361,11 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       const kp = l67P("fahrt_km");
       if (kp) {
         if (S.km === null || S.km === undefined || S.km === "") notes.push(t("Fahrtkosten: {0} – genaue Entfernung bitte unten eintragen oder PLZ angeben.", l67PriceTxt(kp)));
-        else { const km = Math.max(0, Math.round(Number(S.km) || 0)), bill = Math.max(0, km - (kp.free_qty || 0)); add(kp, bill > 0 ? t("{0} km, davon {1} km × {2}", km, bill, fmtPrice(kp.price)) : t("{0} km – innerhalb der freien {1} km", km, String(kp.free_qty).replace(".", ",")), bill * kp.price); }
+        else {
+          const one = Math.max(0, Math.round(Number(S.km) || 0)), km = L67.cfg.roundTrip ? one * 2 : one, bill = Math.max(0, km - (kp.free_qty || 0));   // Teil 68: An- und Abfahrt zusammen
+          const head = L67.cfg.roundTrip ? t("{0} km hin und zurück ({1} km × 2)", km, one) : t("{0} km", km);
+          add(kp, bill > 0 ? t("{0}, davon {1} km × {2}", head, bill, fmtPrice(kp.price)) : t("{0} – innerhalb der freien {1} km", head, String(kp.free_qty).replace(".", ",")), bill * kp.price);
+        }
       }
       const w = l67P("wartezeit"); if (w) notes.push(t("Wartezeit wird nach tatsächlicher Dauer berechnet: {0}.", l67PriceTxt(w)));
     } else if (S.svc === "telefon") {
@@ -22354,17 +22380,15 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         else add(p, p.from_price ? t("Festpreis ab, je nach Umfang") : t("Festpreis"), p.price);
         if (l67Loc(p, "note")) notes.push(l67Name(p) + ": " + l67Loc(p, "note"));
       }
-      if (S.svc === "formular") {
-        const sc = l67P("scannen"), pr = l67P("ausdrucke"), po = l67P("porto");
-        const ns = parseInt(S.scan, 10) || 0, np = parseInt(S.print, 10) || 0;
-        if (sc && ns > 0) add(sc, t("{0} Seite(n) × {1}", ns, fmtPrice(sc.price)), Math.max(ns * sc.price, sc.min_eur));
-        if (pr && np > 0) add(pr, t("{0} Seite(n) × {1}", np, fmtPrice(pr.price)), np * pr.price);
-        if (po && S.porto) add(po, t("Festpreis"), po.price);
-      }
+      if (S.svc === "formular") l67Grp("extra").forEach(x => {   // Teil 68: alle Extras der Preisliste (Menge je Position)
+        const n = Math.max(0, parseInt((S.extras || {})[x.key], 10) || 0); if (!n) return;
+        add(x, x.unit === "fixed" ? t("Festpreis") : t("{0} × {1}", n, fmtPrice(x.price)) + (x.price * n < x.min_eur ? " · " + t("Mindestbetrag {0}", l67Eur(x.min_eur)) : ""), x.unit === "fixed" ? x.price : Math.max(x.price * n, x.min_eur || 0));
+      });
     }
     if ((S.svc === "vorort" || S.svc === "telefon") && S.datum) {
       const we = l67P("wochenende"), ah = l67P("ausserhalb");
       if (we && l67Weekend(S.datum)) add(we, t("Samstag / Sonntag"), we.price);
+      else if (ah && l67Holiday(S.datum)) add(ah, t("Feiertag ({0})", l67Holiday(S.datum)), ah.price);   // Teil 68
       else if (ah && l67OffHours(S.zeit)) add(ah, t("außerhalb {0} Uhr", L67.cfg.hours.replace("-", "–")), ah.price);
     }
     return { lines, notes, total: round2(total), from, timeEur, timeP };
@@ -22398,7 +22422,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       const off = cap(Number(k.amount_eur) > 0 ? Number(k.amount_eur) : round2(total * (Number(k.discount_percent) || 0) / 100));
       if (off > 0) out.push({ kind: "coupon", id: k.id, label: (k.kind === "birthday" ? "🎂 " : "🎁 ") + k.title, eur: off });
     });
-    const first = !(Number(L66.card && L66.card.orders_count) > 0) && !(Number(Store.me && Store.me.orders_count) > 0);
+    const first = !(Number(L66.card && L66.card.orders_count) > 0) && !(Number(Store.me && Store.me.orders_count) > 0) && !loadOrders().some(o => o.clientId === myClientId() && o.status !== "storniert");
     if (!tf && !coupons.length && total >= th && L67.cfg.welcome > 0 && (!L67.cfg.firstOnly || first)) {
       const off = cap(L67.cfg.welcome);
       if (off > 0) out.push({ kind: "welcome", id: "welcome", label: t((Store.me && Store.me.referred_by) ? "Empfehlungsrabatt" : "Willkommensrabatt"), eur: off });
@@ -22446,12 +22470,8 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         <div id="l67-sub-f" class="field"><label class="label" for="l67-sub">${esc(t("Genauer"))}</label><div class="select-wrap"><select id="l67-sub" class="select"></select></div></div>
         <div id="l67-dur-f" class="field"><span class="label">${esc(t("Dauer"))}</span><div class="l67-chips" role="radiogroup" id="l67-durs"></div></div>
         <div id="l67-pages-f" class="field" hidden><label class="label" for="l67-pages">${esc(t("Anzahl Seiten"))}</label><input id="l67-pages" class="input" type="number" min="1" max="200" inputmode="numeric" value="1"></div>
-        <details id="l67-extra-f" hidden><summary>${esc(t("Extras: Scannen, Ausdrucke, Porto"))}</summary>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-3">
-            ${fieldHTML("l67-scan", "Scannen (Seiten)", `<input id="l67-scan" class="input" type="number" min="0" max="500" inputmode="numeric" value="0">`)}
-            ${fieldHTML("l67-print", "Ausdrucke (Seiten)", `<input id="l67-print" class="input" type="number" min="0" max="500" inputmode="numeric" value="0">`)}
-            <label class="check" for="l67-porto"><input id="l67-porto" type="checkbox"><span>${esc(t("Porto / Versand"))}</span></label>
-          </div></details>
+        <details id="l67-extra-f" hidden><summary>${esc(t("Extras: Scannen, Ausdrucke, Porto, Einschreiben …"))}</summary>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-3" id="l67-extras"></div></details>
         <div id="l67-how-f" class="field" hidden><span class="label">${esc(t("Wie passt es Ihnen?"))}</span><div class="l67-chips" role="radiogroup">${opt("how", "person", "🤝 " + t("Persönlich"), "", "person")}${opt("how", "phone", "📞 " + t("Telefon / online"), "", "person")}</div></div>
       </div></section>
       <section class="card"><div class="card-body flex flex-col gap-3">
@@ -22462,7 +22482,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         </div>
         ${fieldHTML("l67-place", "Wohin? (Behörde, Praxis, Ort)", `<input id="l67-place" class="input" maxlength="100" placeholder="${esc(t("z. B. Jobcenter Ludwigsburg"))}">`)}
         <div id="l67-addr" class="flex flex-col gap-2"><span class="label">${esc(t("Adresse des Termins"))}</span>${addrFieldsHTML("l67")}
-          ${fieldHTML("l67-km", "Entfernung ab Ludwigsburg (km, einfache Strecke)", `<input id="l67-km" class="input" type="number" min="0" max="500" inputmode="numeric"><span class="hint" id="l67-km-h"></span>`)}</div>
+          ${fieldHTML("l67-km", "Entfernung ab Ludwigsburg (km, einfache Strecke – berechnet wird hin und zurück)", `<input id="l67-km" class="input" type="number" min="0" max="500" inputmode="numeric"><span class="hint" id="l67-km-h"></span>`)}</div>
         ${fieldHTML("l67-lang", "Sprache", `<div class="select-wrap"><select id="l67-lang" class="select">${REQ_LANGS.map(l => `<option value="${esc(l)}">${esc(t(l))} ↔ ${esc(t("Deutsch"))}</option>`).join("")}</select></div>`)}
         ${fieldHTML("l67-desc", "Kommentar (optional)", `<textarea id="l67-desc" class="textarea" rows="2" maxlength="400" placeholder="${esc(t("z. B. Termin beim Jobcenter, Unterlagen bringe ich mit"))}"></textarea>`)}
         <div id="l67-health-f" hidden>${checkHTML("l67-health", HEALTH_TXT)}</div>
@@ -22508,6 +22528,8 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       sel.innerHTML = list.map(p => `<option value="${esc(p.key)}"${p.key === S.sub ? " selected" : ""}>${esc(l67Name(p))} – ${esc(l67PriceTxt(p))}</option>`).join("");
       const durs = L67_FMT_DUR[S.svc] || [];
       if (hasDur() && !durs.some(d => d[0] === S.dur)) S.dur = S.svc === "telefon" ? 20 : 60;
+      const ex = el("l67-extras");
+      if (ex && !ex.dataset.done) { ex.dataset.done = "1"; ex.innerHTML = l67Grp("extra").map(x => `<div class="field"><label class="label" for="l67-x-${esc(x.key)}">${esc(l67Name(x))} <span class="hint">${esc(l67PriceTxt(x))}</span></label><input id="l67-x-${esc(x.key)}" data-l67-x="${esc(x.key)}" class="input" type="number" min="0" max="500" inputmode="numeric" value="0"></div>`).join(""); }
       el("l67-durs").innerHTML = durs.map(([v]) => `<button type="button" role="radio" class="svc-opt" data-l67-dur="${v}" aria-checked="${v === S.dur}"><b>${esc(durText(v))}</b></button>`).join("");
     }
     function kmAuto() {
@@ -22520,7 +22542,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       el("l67-km-h").textContent = S.kmAuto !== null ? t("Automatisch geschätzt nach PLZ: ca. {0} km. Sie können den Wert ändern.", S.kmAuto) : t("Tragen Sie die PLZ ein – die Entfernung wird geschätzt.");
     }
     function state() {
-      return { svc: S.svc, sub: S.sub, dur: S.dur, pages: el("l67-pages").value, scan: el("l67-scan").value, print: el("l67-print").value, porto: el("l67-porto").checked,
+      return { svc: S.svc, sub: S.sub, dur: S.dur, pages: el("l67-pages").value, extras: Object.fromEntries([...form.querySelectorAll("[data-l67-x]")].map(x => [x.dataset.l67X, x.value])),
         km: needAddr() && el("l67-km").value !== "" ? Number(el("l67-km").value) : null, datum: el("l67-datum").value, zeit: el("l67-zeit").value };
     }
     function paint() {
@@ -22625,7 +22647,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       go("#anfragen");
     });
     subPaint(); kmAuto(); paint();
-    Promise.all([l67LoadPrices(), l67LoadTariffs(), l66LoadCard ? l66LoadCard() : null]).then(() => { if (document.contains(form)) { subPaint(); paint(); } }, () => {});
+    Promise.all([l67LoadPrices(), l67LoadTariffs(), l66LoadCard ? l66LoadCard() : null]).then(() => { if (document.contains(form)) { const ex = el("l67-extras"); if (ex && [...ex.querySelectorAll("input")].every(i => !Number(i.value))) ex.dataset.done = ""; subPaint(); paint(); } }, () => {});
     refreshCurrent = () => { if (document.contains(form)) paint(); };
   }
 
@@ -22673,13 +22695,13 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   }
 
   /* ---------- KI-Assistent: Preise exakt nach Preisliste ---------- */
-  const L67_AI_RE = /wba|weiterbewilligung|hauptantrag|\bha\b|wohngeld|kinderzuschlag|kiz\b|lebenslauf|резюме|scan|скан|ausdruck|распеч|друк|porto|порто|почт|wartezeit|ожидан|очікуван|wochenend|выходн|вихідн|senior|пожил|літн|alltagshilfe|быт|побут|formular|бланк|формуляр|anketa|анкет|brief|письм|лист[аи]?\b|termin|термин|термін|запис|telefon|звон|дзвін|bescheid|beratung|консульт|fahrt|km\b|проезд|проїзд|прайс|preisliste|price list|расценк|тариф/iu;
+  const L67_AI_RE = /einschreiben|заказн|umschlag|конверт|mahn|просроч|ausfall|неявк|feiertag|праздн|wba|weiterbewilligung|hauptantrag|\bha\b|wohngeld|kinderzuschlag|kiz\b|lebenslauf|резюме|scan|скан|ausdruck|распеч|друк|porto|порто|почт|wartezeit|ожидан|очікуван|wochenend|выходн|вихідн|senior|пожил|літн|alltagshilfe|быт|побут|formular|бланк|формуляр|anketa|анкет|brief|письм|лист[аи]?\b|termin|термин|термін|запис|telefon|звон|дзвін|bescheid|beratung|консульт|fahrt|km\b|проезд|проїзд|прайс|preisliste|price list|расценк|тариф/iu;
   function l67AiMatch(raw) {
     const s = String(raw || "").toLowerCase(); if (!L67_AI_RE.test(s)) return [];
     const map = [[/wba|weiterbewilligung|продлен|продовж/iu, ["wba"]], [/hauptantrag|\bha\b|основн/iu, ["ha"]], [/wohngeld/iu, ["wohngeld"]], [/kinderzuschlag|kiz\b/iu, ["kinderzuschlag"]], [/lebenslauf|резюме/iu, ["lebenslauf"]],
       [/scan|скан/iu, ["scannen"]], [/ausdruck|распеч|друк/iu, ["ausdrucke"]], [/porto|порто|почт/iu, ["porto"]], [/wartezeit|ожидан|очікуван/iu, ["wartezeit"]], [/wochenend|выходн|вихідн/iu, ["wochenende", "ausserhalb"]],
       [/senior|пожил|літн/iu, ["senioren"]], [/alltagshilfe|быт|побут/iu, ["alltagshilfe"]], [/formular|бланк|формуляр|анкет/iu, ["formular_einfach", "wba", "ha", "wohngeld", "kinderzuschlag"]], [/brief|письм|лист[аи]?\b/iu, ["brief"]],
-      [/termin|термин|термін|запис/iu, ["termin", "begleitung"]], [/telefon|звон|дзвін/iu, ["telefon"]], [/bescheid|beratung|консульт/iu, ["beratung_kurz", "bescheid"]], [/fahrt|km\b|проезд|проїзд/iu, ["fahrt_km"]]];
+      [/termin|термин|термін|запис/iu, ["termin", "begleitung"]], [/telefon|звон|дзвін/iu, ["telefon"]], [/bescheid|beratung|консульт/iu, ["beratung_kurz", "bescheid"]], [/fahrt|km\b|проезд|проїзд/iu, ["fahrt_km"]], [/einschreiben|заказн|рекоменд/iu, ["einschreiben"]], [/umschlag|конверт/iu, ["umschlag", "rueckantwort"]], [/mahn|просроч|прострочен/iu, ["mahngebuehr"]], [/ausfall|неявк|отмен|скасув/iu, ["ausfallgebuehr"]], [/brief|письм|лист[аи]?\b/iu, ["brief_komplex", "brief_premium", "textseite"]], [/feiertag|праздн|свят/iu, ["ausserhalb"]]];
     const keys = [];
     map.forEach(([re, ks]) => { if (re.test(s)) ks.forEach(k => { if (!keys.includes(k)) keys.push(k); }); });
     return keys.length ? keys : ["*"];
@@ -22729,6 +22751,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
           ${fieldHTML("l67s-c", "Kontakt in der Dolmetscher-Gruppe", inp("l67s-c", L67.cfg.contact, ' maxlength="60"'))}
         </div>
         <label class="check" for="l67s-first"><input id="l67s-first" type="checkbox"${L67.cfg.firstOnly ? " checked" : ""}><span>${esc(t("Willkommensrabatt nur für die erste Anfrage"))}</span></label>
+        <label class="check" for="l67s-rt"><input id="l67s-rt" type="checkbox"${L67.cfg.roundTrip ? " checked" : ""}><span>${esc(t("Fahrtkosten hin und zurück berechnen"))}</span></label>
         <div class="fee-actions"><button type="button" class="btn-primary" id="l67s-save">${esc(t("Speichern"))}</button></div>
         <p class="status" id="l67s-st" role="status" aria-live="polite"></p>
       </div></section>
@@ -22756,7 +22779,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       const w = num("l67s-w"), f = num("l67s-f"), m = num("l67s-m"), h = document.getElementById("l67s-h").value.trim(), c = document.getElementById("l67s-c").value.trim();
       if (![w, f, m].every(x => Number.isFinite(x) && x >= 0 && x <= 1000)) return say(t("Bitte gültige Beträge eingeben."), "err");
       if (!/^\d{2}:\d{2}-\d{2}:\d{2}$/.test(h)) return say(t("Geschäftszeiten bitte als 08:00-18:00 eingeben."), "err");
-      const patch = { welcome_discount_eur: round2(w), welcome_from_eur: round2(f), min_total_eur: round2(m), business_hours: h, group_contact: c || "@razom_hilfe", welcome_first_only: document.getElementById("l67s-first").checked };
+      const patch = { welcome_discount_eur: round2(w), welcome_from_eur: round2(f), min_total_eur: round2(m), business_hours: h, group_contact: c || "@razom_hilfe", welcome_first_only: document.getElementById("l67s-first").checked, km_round_trip: document.getElementById("l67s-rt").checked };
       say(t("Wird gespeichert …"));
       try { const r = await psUpsert({ ...patch, updated_at: new Date().toISOString() }); if (r && r.error) throw new Error(r.error.message); l67Pull(patch); say(t("Gespeichert."), "ok"); try { auditAdd("platform_settings", "teil67", JSON.stringify(patch).slice(0, 200)); } catch (e) { /* optional */ } }
       catch (e) { say(t("Speichern fehlgeschlagen: {0}", (e && e.message) || ""), "err"); }
@@ -22860,6 +22883,49 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   /* CRM: zusätzlicher Reiter „Preise“ (l66Paint ruft l67PricesInit / l67OrdersAfter / l67TarAfter) */
   if (!L66_TABS.some(x => x[0] === "prices")) L66_TABS.push(["prices", "Preise"]);
 
+  /* ===================== Teil 68: Verbindung zu AppSheet =====================
+     Finanzen, Quittungen und Rechnungen führt Razom Hilfe vorerst in AppSheet. Die App liefert dafür:
+     * nach jeder neuen Anfrage eine Telegram-Zusammenfassung an den Admin (Name, Telefon, Adresse, Termin, Leistung, Endbetrag)
+       mit Knopf „📤 In die Dolmetscher-Gruppe“ (telegram-bot: orderNotify, Callback gfwd:<id>)
+     * CSV-Export der Kunden und Anfragen in der CRM (UTF-8 mit BOM, Komma-getrennt – Google Sheets / AppSheet). */
+  const n0NotifyNewOrder = notifyNewOrder;
+  notifyNewOrder = function (o) {
+    const r = n0NotifyNewOrder.apply(this, arguments);
+    try {
+      if (o && o.id && Store.me && Store.me.role === "client" && Store.mode === "remote" && Store.sb)
+        queue(async () => { try { await Store.sb.functions.invoke("telegram-bot", { body: { method: "orderNotify", payload: { orderId: String(o.id) } } }); } catch (e) { /* Bot optional */ } });
+    } catch (e) { /* optional */ }
+    return r;
+  };
+  const l68Csv = (head, rows) => "\uFEFF" + [head, ...rows].map(r => r.map(v => { const x = v == null ? "" : String(v); return /[",\n;]/.test(x) ? `"${x.replace(/"/g, '""')}"` : x; }).join(",")).join("\r\n");
+  async function l68Export(kind, btn) {
+    if (btn) btn.disabled = true;
+    try {
+      const day = berlinToday();
+      if (kind === "clients") {
+        await l66LoadCrm(true);
+        const tf = k => { const x = (L66.tariffs || []).find(y => y.key === k); return x ? x.name : ""; };
+        const rows = (L66.crm || []).map(c => [c.legacy_crm_id || "", c.full_name, c.phone_norm || c.phone || "", c.email || "", c.telegram_username || "", c.street || "", c.house_number || "", c.postal_code || "", c.city || "",
+          c.birth_date || "", tf(c.tariff_key), Number(c.balance) || 0, Number(c.orders_count) || 0, Math.max(Number(c.referrals_count) || 0, Number(c.referrals_actual) || 0), c.gdpr_consent ? "ja" : "nein", c.is_blocked ? "ja" : "", c.profile_id ? "ja" : "", c.id]);
+        await deliverFile(new Blob([l68Csv(["CRM-ID", "Name", "Telefon", "E-Mail", "Telegram", "Straße", "Nr.", "PLZ", "Ort", "Geburtsdatum", "Tarif", "Guthaben €", "Anfragen", "Empfohlen", "DSGVO", "Gesperrt", "App", "ID"], rows)], { type: "text/csv;charset=utf-8" }), `RAZOM_Kunden_${day}.csv`);
+      } else {
+        const crm = L66.crm || [];
+        const rows = loadOrders().filter(o => !o.teamParentId).sort((a, b) => String(b.created || "").localeCompare(String(a.created || ""))).map(o => {
+          const bd = o.estimateBreakdown || {}, cl = crm.find(x => x.profile_id && x.profile_id === o.clientId);
+          return [String(o.created || "").slice(0, 16).replace("T", " "), o.datum || "", o.zeit || "", o.kunde || "", o.contactPhone || (cl && cl.phone_norm) || "", o.ort || "", o.sprache || "",
+            bd.src === "l67" ? ((bd.items || [])[0] || {}).name || "" : (SVC_LABEL[o.serviceType] || o.serviceType || ""), String(o.beschreibung || "").replace(/\s+/g, " "),
+            bd.src === "l67" ? bd.list : (Number(o.estimateMax) || ""), bd.discount ? bd.discount.label : (o.couponTitle || ""), bd.discount ? bd.discount.eur : (Number(o.couponEur) || ""), bd.src === "l67" ? bd.total : (Number(o.estimateMin) || ""),
+            o.status || "", o.dolmetscher || "", o.groupForwardedAt ? String(o.groupForwardedAt).slice(0, 10) : "", o.id];
+        });
+        await deliverFile(new Blob([l68Csv(["Erstellt", "Datum", "Uhrzeit", "Kunde", "Telefon", "Adresse", "Sprache", "Leistung", "Beschreibung", "Preis laut Preisliste €", "Vergünstigung", "Rabatt €", "Endbetrag €", "Status", "Dolmetscher", "An Gruppe", "ID"], rows)], { type: "text/csv;charset=utf-8" }), `RAZOM_Anfragen_${day}.csv`);
+      }
+      toast(t("CSV-Datei erstellt."), "ok");
+    } catch (e) { toast(t("Export fehlgeschlagen: {0}", (e && e.message) || ""), "err"); }
+    if (btn) btn.disabled = false;
+  }
+  const l68ExportHTML = () => `<div class="l66-acts l68-exp"><button type="button" class="mark-btn" data-l68-exp="clients">📥 ${esc(t("Export Kunden (CSV)"))}</button><button type="button" class="mark-btn" data-l68-exp="orders">📥 ${esc(t("Export Anfragen (CSV)"))}</button></div>`;
+  document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-l68-exp]"); if (b) l68Export(b.dataset.l68Exp, b); });
+
   Object.assign(NAV_LABEL, { kabinett: "Meine Karte" });
   Object.assign(NAV_SHORT, { kabinett: "Meine Karte", anfragen: "Anfragen", gesuch: "Neu" });
   Object.assign(NAV_ICON, { kabinett: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>' });
@@ -22961,6 +23027,16 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       "Wir melden uns in Kürze und bestätigen Zeit und Preis.": { uk: "Ми скоро зв’яжемося й підтвердимо час і ціну.", ru: "Мы скоро свяжемся и подтвердим время и цену." },
       "Der Termin ist bestätigt. Wir erinnern Sie rechtzeitig.": { uk: "Термін підтверджено. Ми вчасно нагадаємо.", ru: "Термин подтверждён. Мы вовремя напомним." },
       "Erledigt – danke für Ihr Vertrauen!": { uk: "Виконано – дякуємо за довіру!", ru: "Выполнено – спасибо за доверие!" },
+      "Extras: Scannen, Ausdrucke, Porto, Einschreiben …": { uk: "Додатково: сканування, друк, пошта, рекомендований лист …", ru: "Дополнительно: сканирование, распечатка, почта, заказное письмо …" },
+      "{0} × {1}": { uk: "{0} × {1}", ru: "{0} × {1}" },
+      "{0} km hin und zurück ({1} km × 2)": { uk: "{0} км туди й назад ({1} км × 2)", ru: "{0} км туда и обратно ({1} км × 2)" }, "{0} km": { uk: "{0} км", ru: "{0} км" },
+      "{0}, davon {1} km × {2}": { uk: "{0}, з них {1} км × {2}", ru: "{0}, из них {1} км × {2}" },
+      "{0} – innerhalb der freien {1} km": { uk: "{0} – у межах безкоштовних {1} км", ru: "{0} – в пределах бесплатных {1} км" },
+      "Feiertag ({0})": { uk: "святковий день ({0})", ru: "праздничный день ({0})" },
+      "Entfernung ab Ludwigsburg (km, einfache Strecke – berechnet wird hin und zurück)": { uk: "Відстань від Людвігсбурга (км в один бік – рахуємо туди й назад)", ru: "Расстояние от Людвигсбурга (км в одну сторону – считаем туда и обратно)" },
+      "Fahrtkosten hin und zurück berechnen": { uk: "Рахувати проїзд туди й назад", ru: "Считать проезд туда и обратно" },
+      "Export Kunden (CSV)": { uk: "Експорт клієнтів (CSV)", ru: "Экспорт клиентов (CSV)" }, "Export Anfragen (CSV)": { uk: "Експорт заявок (CSV)", ru: "Экспорт заявок (CSV)" },
+      "CSV-Datei erstellt.": { uk: "CSV-файл створено.", ru: "CSV-файл создан." }, "Export fehlgeschlagen: {0}": { uk: "Помилка експорту: {0}", ru: "Ошибка экспорта: {0}" },
       "Vorschau der Nachricht in der Gruppe": { uk: "Попередній перегляд повідомлення в групі", ru: "Предпросмотр сообщения в группе" }
     };
     Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = add[k]; });

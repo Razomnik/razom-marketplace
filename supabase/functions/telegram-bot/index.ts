@@ -348,9 +348,61 @@ async function groupForward(uid: string, role: string, orderId: string) {
   return { ok: true, result: { forwarded: true } };
 }
 
+// Teil 68: Zusammenfassung jeder neuen Anfrage an den Admin (für AppSheet) mit Knopf „In die Dolmetscher-Gruppe“
+const SVC_RU: Record<string, string> = { vorort: "Личный перевод", telefon: "Телефонный звонок", termin: "Запись на термин", formular: "Формуляр / письмо", beratung: "Консультация" };
+async function orderNotify(uid: string, role: string, orderId: string) {
+  const { data: o } = await admin.from("orders").select("*").eq("id", orderId).maybeSingle();
+  if (!o) return { ok: false, description: "Auftrag nicht gefunden." };
+  if (role !== "admin" && String(o.client_id ?? "") !== uid) return { ok: false, description: "Keine Berechtigung." };
+  if (o.admin_notified_at) return { ok: true, result: { sent: 0 } };
+  const { data: lock } = await admin.from("orders").update({ admin_notified_at: new Date().toISOString() }).eq("id", orderId).is("admin_notified_at", null).select("id");
+  if (!lock?.length) return { ok: true, result: { sent: 0 } };
+  let phone = String(o.contact_phone ?? ""), tariff = "";
+  try {
+    const { data: c } = await admin.from("clients").select("phone_norm,phone,tariff_key").eq("profile_id", o.client_id).maybeSingle();
+    if (!phone) phone = String(c?.phone_norm || c?.phone || "");
+    if (c?.tariff_key) { const { data: tf } = await admin.from("client_tariffs").select("name").eq("key", c.tariff_key).maybeSingle(); tariff = String(tf?.name ?? ""); }
+  } catch { /* Kartei optional */ }
+  const bd = (o.estimate_breakdown && typeof o.estimate_breakdown === "object") ? o.estimate_breakdown : {};
+  const items = Array.isArray(bd.items) ? bd.items : [];
+  const svc = bd.src === "l67" ? `${SVC_RU[String(bd.svc)] ?? ""}${items[0]?.name ? " – " + items[0].name : ""}` : String(o.description ?? "").slice(0, 120);
+  const sum = bd.src === "l67"
+    ? `${eur(bd.list)}${bd.discount ? ` − ${eur(bd.discount.eur)} (${String(bd.discount.label ?? "").slice(0, 60)})` : ""} = ${bd.from ? "от " : ""}${eur(bd.total)}`
+    : (Number(o.estimate_max) > 0 ? eur(o.estimate_max) : "–");
+  const text = [
+    "🆕 Новая заявка / Neue Anfrage",
+    `👤 ${String(o.client_name ?? "–")}${tariff ? " · " + tariff : ""}`,
+    `📞 ${phone || "–"}`,
+    `📍 ${String(o.event_address ?? "–")}${bd.place ? " (" + String(bd.place).slice(0, 100) + ")" : ""}`,
+    `📅 ${o.order_date ? deDay(String(o.order_date)) : "–"}${o.event_time ? " " + String(o.event_time).slice(0, 5) : ""}`,
+    `🗣 ${String(o.language ?? "–")}`,
+    `🧾 ${svc || "–"}`,
+    ...items.slice(1).map((x: any) => `   + ${String(x?.name ?? "")}: ${eur(x?.eur)}`),
+    `💶 Итого: ${sum}`,
+    o.description && bd.src === "l67" ? `📝 ${String(o.description).slice(0, 300)}` : "",
+  ].filter(Boolean).join("\n").slice(0, 3900);
+  const kb = { inline_keyboard: [[{ text: "📤 Отправить в группу переводчиков", callback_data: "gfwd:" + o.id }]] };
+  let sent = 0;
+  for (const chat of await adminChats()) { const x = await tg("sendMessage", { chat_id: chat, text, reply_markup: kb, disable_web_page_preview: true }); if (x.ok) sent++; }
+  return { ok: true, result: { sent } };
+}
+async function handleFwdButton(cq: any) {
+  const id = String(cq.data ?? "").slice(5);
+  const actor = await adminByTg(Number(cq.from?.id));
+  if (!actor) return tg("answerCallbackQuery", { callback_query_id: cq.id, text: "Nur für Administratoren", show_alert: true });
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return tg("answerCallbackQuery", { callback_query_id: cq.id });
+  const { data: o } = await admin.from("orders").select("group_forwarded_at").eq("id", id).maybeSingle();
+  if (o?.group_forwarded_at) return tg("answerCallbackQuery", { callback_query_id: cq.id, text: "Уже отправлено в группу / bereits weitergegeben", show_alert: true });
+  const r: any = await groupForward(actor, "admin", id);
+  if (!r?.ok) return tg("answerCallbackQuery", { callback_query_id: cq.id, text: String(r?.description ?? "Fehler").slice(0, 190), show_alert: true });
+  await tg("answerCallbackQuery", { callback_query_id: cq.id, text: "📤 Отправлено в группу" });
+  if (cq.message) await tg("editMessageText", { chat_id: cq.message.chat.id, message_id: cq.message.message_id, text: String(cq.message.text ?? "") + "\n\n📤 Отправлено в группу переводчиков", disable_web_page_preview: true });
+}
+
 async function handleGroupUpdate(u: any) {
   if (u?.callback_query && String(u.callback_query.data ?? "").startsWith("gtake:")) { await handleTake(u.callback_query); return true; }
   if (u?.callback_query && /^pcr:(ok|no):/.test(String(u.callback_query.data ?? ""))) { await handlePcrButton(u.callback_query); return true; }   // Teil 66
+  if (u?.callback_query && String(u.callback_query.data ?? "").startsWith("gfwd:")) { await handleFwdButton(u.callback_query); return true; }   // Teil 68
   const m = u?.message;
   if (!m || (m.chat?.type !== "group" && m.chat?.type !== "supergroup")) return false;
   const cmd = String(m.text ?? "").trim().toLowerCase();
@@ -651,6 +703,10 @@ Deno.serve(async (req) => {
   if (method === "groupForward") {   // Teil 65: auch der zuständige Dolmetscher (Prüfung in groupForward)
     if (!BOT) return json({ ok: false, description: "TELEGRAM_BOT_TOKEN ist nicht gesetzt" }, 500);
     return json(await groupForward(user.id, String(p?.role ?? ""), String(b?.payload?.orderId ?? "")));
+  }
+  if (method === "orderNotify") {   // Teil 68: Kunde meldet seine neue Anfrage (einmalig) an die Admins
+    if (!BOT) return json({ ok: true, result: { sent: 0 } });
+    return json(await orderNotify(user.id, String(p?.role ?? ""), String(b?.payload?.orderId ?? "")));
   }
   if (method === "pcrNotify") {   // Teil 66: Kunde meldet seinen eigenen Änderungsantrag an die Admins
     if (!BOT) return json({ ok: true, result: { sent: 0 } });

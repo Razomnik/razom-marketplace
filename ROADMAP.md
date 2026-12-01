@@ -96,8 +96,16 @@ Alles Frontend liegt weiter in `dolmetscherhub_standalone.html`, Datenbank-Ände
 - [x] CRM → „Preise“: Preisliste bearbeiten/ergänzen, Rabatt-Einstellungen, Geschäftszeiten, Kontakt der Gruppe; Tarif-Stufen unter „Gutscheine & Tarife“.
 - [x] „📤 An die Dolmetscher-Gruppe senden“ mit Vorlage von Razom Hilfe (Datum, Ort/PLZ, Sprache, Format, Satz, Kontakt @razom_hilfe) –
       ohne Telefon, Straße oder Namen des Kunden; Vorschau in der Auftragskarte.
-- [ ] Fehlende Positionen der Preisliste (Nik: 31 Positionen, 21 eingetragen) im CRM → „Preise“ ergänzen.
-- [ ] Klären: Fahrtkosten nach einfacher Strecke oder hin und zurück; Geschäftszeiten (Standard 08:00–18:00).
+- [x] Preisliste ergänzt (Teil 68): 29 Positionen; Fahrtkosten hin und zurück (erste 10 km frei), Geschäftszeiten 09:00–17:00
+      + Feiertage Baden-Württemberg, Willkommens-/Empfehlungsrabatt −5 € nur für die erste Anfrage.
+
+## 7. Strategie und Verbindung zu AppSheet (Teil 68)
+
+- Kunden-App (`/`) bleibt stabil und getrennt. Zahlungen, Quittungen und Rechnungen führt Razom Hilfe vorerst in **AppSheet**;
+  neue CRM und Marktplatz entstehen später isoliert unter `/hub`.
+- [x] Jede neue Anfrage → Telegram-Zusammenfassung an den Admin (Name, Telefon, Adresse, Termin, Leistung, Endbetrag mit Rabatt)
+      mit Knopf „📤 Отправить в группу переводчиков“ (einmalig je Anfrage, `orders.admin_notified_at`).
+- [x] CRM: „📥 Export Kunden (CSV)“ und „📥 Export Anfragen (CSV)“ für Google Sheets / AppSheet.
 
 ---
 
