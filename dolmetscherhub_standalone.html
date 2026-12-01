@@ -8843,13 +8843,34 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
   const PS_LIVE_DEFAULT = { production_mode: false, stripe_publishable_key: "", edge_function_base_url: "", sms_gateway_enabled: false, email_gateway_enabled: false, legal_name: "", legal_addr: "", legal_vat: "", legal_email: "" };
   const PS = (() => { let o = {}; try { o = JSON.parse(lsGet(PS_KEY) || "{}") || {}; } catch (e) {} const b = { launch_promo_zero_fee: o.launch_promo_zero_fee === true }; Object.keys(PS_LIVE_DEFAULT).forEach(k => { b[k] = typeof PS_LIVE_DEFAULT[k] === "boolean" ? o[k] === true : (typeof o[k] === "string" ? o[k] : ""); }); return b; })();
   const promoZero = () => PS.launch_promo_zero_fee === true;
+  /* Teil 60: platform_settings hat in älteren Datenbanken einen Zahlen-Schlüssel (id integer) statt „main“.
+     Darum nie eine feste id senden: vorhandene Zeile per id aktualisieren, sonst eine neue Zeile mit dem Standardwert anlegen. */
+  let PS_ROW_ID;
+  async function psUpsert(row) {
+    const sb = Store.sb, patch = { ...row }; delete patch.id;
+    if (PS_ROW_ID === undefined) {
+      const r = await sb.from("platform_settings").select("id").limit(1);
+      if (r.error) return r;
+      PS_ROW_ID = r.data && r.data[0] ? r.data[0].id : null;
+    }
+    if (PS_ROW_ID !== null) {
+      const u = await sb.from("platform_settings").update(patch).eq("id", PS_ROW_ID).select("id");
+      if (u.error || (u.data && u.data.length)) return u;
+      PS_ROW_ID = undefined;                                   // Zeile inzwischen gelöscht: neu anlegen
+    }
+    const ins = await sb.from("platform_settings").insert(patch).select("id");
+    if (!ins.error) { PS_ROW_ID = ins.data && ins.data[0] ? ins.data[0].id : undefined; return ins; }
+    const ins2 = await sb.from("platform_settings").insert({ id: "main", ...patch }).select("id");   // Text-Schlüssel ohne Standardwert
+    if (!ins2.error) PS_ROW_ID = "main";
+    return ins2.error ? ins : ins2;
+  }
   const promoBadgeHTML = () => promoZero() ? `<span class="tag promo-badge" data-promo="1">${esc(t("STARTAKTION: 0 % PROVISION"))}</span>` : "";
   const promoRowHTML = () => promoZero() ? `<p class="promo-row">${promoBadgeHTML()}</p>` : "";
   function psApply(on, persist) {
     PS.launch_promo_zero_fee = !!on;
     lsSet(PS_KEY, JSON.stringify(PS));
     if (persist && Store.mode === "remote" && Store.sb) {
-      try { Promise.resolve(Store.sb.from("platform_settings").upsert({ id: "main", launch_promo_zero_fee: PS.launch_promo_zero_fee, updated_at: new Date().toISOString() })).then(r => { if (r && r.error) console.info("[RAZOM] platform_settings:", r.error.message); }, e => console.info("[RAZOM] platform_settings:", e && e.message)); } catch (e) {}
+      try { Promise.resolve(psUpsert({ launch_promo_zero_fee: PS.launch_promo_zero_fee, updated_at: new Date().toISOString() })).then(r => { if (r && r.error) console.info("[RAZOM] platform_settings:", r.error.message); }, e => console.info("[RAZOM] platform_settings:", e && e.message)); } catch (e) {}
     }
   }
   function psSet(on) {
@@ -8938,7 +8959,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
     if (Store.mode === "remote" && Store.sb) {
       say(t("Wird gespeichert …"));
       try {
-        const r = await withTimeout(Promise.resolve(Store.sb.from("platform_settings").upsert({ id: "main", commission_basis_pct: basis, commission_pro_pct: pro, commission_business_pct: biz, start_free_orders: free, plan_pro_month: proM, plan_pro_year: proY, plan_business_month: bizM, plan_business_year: bizY, plan_min_months: minM, platform_vat_rate: vat, platform_kleinunternehmer: kl, fee_invoice_enabled: inv, updated_at: new Date().toISOString() })), 15000);
+        const r = await withTimeout(Promise.resolve(psUpsert({ commission_basis_pct: basis, commission_pro_pct: pro, commission_business_pct: biz, start_free_orders: free, plan_pro_month: proM, plan_pro_year: proY, plan_business_month: bizM, plan_business_year: bizY, plan_min_months: minM, platform_vat_rate: vat, platform_kleinunternehmer: kl, fee_invoice_enabled: inv, updated_at: new Date().toISOString() })), 15000);
         if (r && r.error) { say(/column|schema cache/i.test(r.error.message || "") ? t("Die Tarife Start / Pro / Business sind erst nach dem Datenbank-Update (Teil 50) verfügbar.") : t("Speichern fehlgeschlagen: {0}", r.error.message), "err"); return; }
       } catch (e) { say(t("Keine Verbindung zum Server."), "err"); return; }
     }
@@ -12900,8 +12921,8 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     Object.assign(PS, { production_mode: prod, stripe_publishable_key: pk, edge_function_base_url: edge, sms_gateway_enabled: sms, email_gateway_enabled: mail, legal_name: lg("legal_name"), legal_addr: lg("legal_addr"), legal_vat: lg("legal_vat"), legal_email: lg("legal_email") });
     lsSet(PS_KEY, JSON.stringify(PS)); legalApply();
     if (Store.mode === "remote" && Store.sb) {
-      const row = { id: "main", production_mode: PS.production_mode, stripe_publishable_key: PS.stripe_publishable_key, edge_function_base_url: PS.edge_function_base_url, sms_gateway_enabled: PS.sms_gateway_enabled, email_gateway_enabled: PS.email_gateway_enabled, updated_at: new Date().toISOString() };
-      try { Promise.resolve(Store.sb.from("platform_settings").upsert(row)).then(r => { if (r && r.error) console.info("[RAZOM] platform_settings:", r.error.message); }, e => console.info("[RAZOM] platform_settings:", e && e.message)); } catch (e) {}
+      const row = { production_mode: PS.production_mode, stripe_publishable_key: PS.stripe_publishable_key, edge_function_base_url: PS.edge_function_base_url, sms_gateway_enabled: PS.sms_gateway_enabled, email_gateway_enabled: PS.email_gateway_enabled, updated_at: new Date().toISOString() };
+      try { Promise.resolve(psUpsert(row)).then(r => { if (r && r.error) console.info("[RAZOM] platform_settings:", r.error.message); }, e => console.info("[RAZOM] platform_settings:", e && e.message)); } catch (e) {}
     }
     const after = JSON.stringify([PS.production_mode, PS.sms_gateway_enabled, PS.email_gateway_enabled, PS.stripe_publishable_key, PS.edge_function_base_url]);
     if (before !== after) auditAdd("gateway_settings", "platform_settings", (PS.production_mode ? "LIVE" : "SANDBOX") + " · sms " + (sms ? "on" : "off") + " · email " + (mail ? "on" : "off"));
@@ -18207,13 +18228,13 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
   async function l48SaveSettings(patch) {
     Object.assign(L48, patch.pilot !== undefined ? { pilot: !!patch.pilot } : {}, patch.bot !== undefined ? { bot: patch.bot } : {}, patch.app !== undefined ? { app: patch.app } : {}, patch.webapp !== undefined ? { webapp: patch.webapp } : {}, patch.guest !== undefined ? { guest: !!patch.guest } : {});
     if (Store.mode === "remote" && Store.sb) {
-      const row = { id: "main", updated_at: new Date().toISOString() };
+      const row = { updated_at: new Date().toISOString() };
       if (patch.pilot !== undefined) row.pilot_mode = !!patch.pilot;
       if (patch.bot !== undefined) row.telegram_bot_username = patch.bot;
       if (patch.app !== undefined) row.telegram_app_name = patch.app;
       if (patch.webapp !== undefined) row.telegram_webapp_url = patch.webapp;   // Teil 54
       if (patch.guest !== undefined) row.tg_guest_requests = !!patch.guest;
-      try { const r = await Store.sb.from("platform_settings").upsert(row); if (r && r.error) return { err: r.error.message }; } catch (e) { return { err: L48_REASON.net }; }
+      try { const r = await psUpsert(row); if (r && r.error) return { err: r.error.message }; } catch (e) { return { err: L48_REASON.net }; }
     } else lsSet(L48_PS_KEY, JSON.stringify({ pilot: L48.pilot, bot: L48.bot, app: L48.app }));
     return { ok: true };
   }
