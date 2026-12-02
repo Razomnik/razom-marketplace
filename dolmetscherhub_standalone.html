@@ -4746,7 +4746,9 @@
   function t(key, ...args) {
     const entry = translations[key];
     const text = currentLang !== "de" && entry && entry[currentLang] ? entry[currentLang] : key;
-    return text.replace(/\{(\d+)\}/g, (m, i) => (args[i] !== undefined ? args[i] : m));
+    let out = text.replace(/\{(\d+)\}/g, (m, i) => (args[i] !== undefined ? args[i] : m));
+    if (out.indexOf("@RazomApp") >= 0) { try { const b = String(L48.bot || "").replace(/^@/, "").trim(); if (b && b !== "RazomApp") out = out.split("@RazomApp").join("@" + b); } catch (e) { /* Teil 70: Bot-Name aus den Einstellungen */ } }
+    return out;
   }
 
   function applyLang(root = document) {
@@ -5457,7 +5459,7 @@
 
   function queue(fn) {
     Store.pending++;
-    Store.q = Store.q.then(fn)
+    Store.q = Store.q.then(() => withTimeout(Promise.resolve().then(fn), 30000))   // Teil 70: hängende Anfrage blockiert nicht alle weiteren
       .then(() => { if (Store.error) { Store.error = ""; renderBanner(); } })
       .catch(err => {
         const m = (err && err.message) || String(err);
@@ -9034,7 +9036,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
   async function psUpsert(row) {
     const sb = Store.sb, patch = { ...row }; delete patch.id;
     if (PS_ROW_ID === undefined) {
-      const r = await sb.from("platform_settings").select("id").limit(1);
+      const r = await sb.from("platform_settings").select("id").order("id", { ascending: true }).limit(1);
       if (r.error) return r;
       PS_ROW_ID = r.data && r.data[0] ? r.data[0].id : null;
     }
@@ -11756,7 +11758,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       const opts = [["pending", "Ausstehende Prüfung"], ["ai", "Von KI geprüft (bereit zur Freigabe)"], ["clarify", "Rückfrage gesendet"], ["sworn", "Beeidigung / Ermächtigung prüfen"], ["diploma", "Diplome prüfen"], ["approved", "Freigeschaltet"], ["suspended", "Gesperrt"], ["all", "Alle"]];
       const tax = p => p.has_tax_number ? `<b>${/^DE\d{9}$/.test(p.tax_number || "") ? esc(t("USt-IdNr.")) : esc(t("Steuernummer"))}:</b> ${esc(p.tax_number)}` : `<span class="hint">${esc(t("Steuernummer fehlt"))}</span>`;
       const dip = p => p.verified_diploma ? `<span class="tag ok">${esc(t("Diplom bestätigt"))}</span>` : (p.diploma_doc_base64 ? `<span class="tag">${esc(t("Diplom hochgeladen – nicht bestätigt"))}</span>` : `<span class="hint">${esc(t("Kein Diplom"))}</span>`);
-      return `<div class="pf-bar"><div class="field"><label class="label" for="pf-filter">${esc(t("Filter"))}</label><div class="select-wrap"><select id="pf-filter" class="select">${opts.map(([v, l]) => `<option value="${v}"${v === pfFilter ? " selected" : ""}>${esc(t(l))}</option>`).join("")}</select></div></div></div>${aiBarHTML()}${flash()}
+      return `${l70BindHTML()}<div class="pf-bar"><div class="field"><label class="label" for="pf-filter">${esc(t("Filter"))}</label><div class="select-wrap"><select id="pf-filter" class="select">${opts.map(([v, l]) => `<option value="${v}"${v === pfFilter ? " selected" : ""}>${esc(t(l))}</option>`).join("")}</select></div></div></div>${aiBarHTML()}${flash()}
         ${list.length ? `<div class="pf-list">${list.map(p => `<article class="pf-item" data-pid="${esc(p.id)}">
           <header class="pf-item-h"><div class="min-w-0"><b>${esc(p.full_name || "–")}</b><br><span class="sub-col">${esc(p.email || "")}${p.created_at ? " · " + esc(dateOrDash(String(p.created_at).slice(0, 10))) : ""}</span></div>
             <span class="pf-state">${aiHasDocs(p) && !p.is_verified ? aiVerdictTag(p) : ""}${p.suspended ? `<span class="tag urgent">${esc(t("Gesperrt"))}</span>` : (p.is_verified ? `<span class="tag ok">${esc(t("Freigeschaltet"))}</span>` : (p.verification_status === "clarify" ? `<span class="tag">${esc(t("Rückfrage gesendet"))}</span>` : `<span class="tag">${esc(t("Wartet auf Freischaltung"))}</span>`))}</span></header>
@@ -11772,6 +11774,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
             ${p.is_verified || p.suspended ? "" : `<button type="button" class="btn-primary" data-pf-approve="${esc(p.id)}"${p.has_tax_number ? "" : " disabled"}>${esc(t("Profil genehmigen"))}</button>`}
             ${p.is_verified ? "" : `<button type="button" class="mark-btn" data-pf-clar="${esc(p.id)}">${esc(t("Rückfrage stellen"))}</button>`}
             <button type="button" class="mark-btn danger" data-pf-susp="${esc(p.id)}" data-to="${p.suspended ? "0" : "1"}">${esc(t(p.suspended ? "Sperre aufheben" : "Konto sperren"))}</button>
+            ${l70DelBtn(p)}
           </div></article>`).join("")}</div>` : `<div class="empty"><p>${esc(t("Keine Dolmetscher in dieser Ansicht."))}</p></div>`}`;
     }
     function sosHTML() { return flash() + supCenterHTML() + `<h3 class="sup-sos-h">${esc(t("SOS und offene Streitfälle (Aufträge)"))}</h3>` + sosListHTML(); }
@@ -11812,6 +11815,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       applyLang(body); counts();
       if (pfTab === "stb") l53Mount();   // Teil 53
       if (pfTab === "ctl") l57Mount(paint);   // Teil 57
+      if (pfTab === "ver") l70BindMount();   // Teil 70
     }
     document.querySelectorAll("[data-pftab]").forEach(b => b.addEventListener("click", () => { pfTab = b.dataset.pftab; flashFn = null; pfClar = ""; paint(); }));
     body.addEventListener("change", e => {
@@ -12354,7 +12358,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
           <td>${p.address ? escBr(p.address) : "–"}</td>
           <td>${status(p)}</td>
           <td>${trl ? planAdminCellHTML(p) : "–"}</td>
-          <td class="r">${action}</td></tr>`;
+          <td class="r">${action}${l70DelBtn(p) ? "<br>" + l70DelBtn(p) : ""}</td></tr>`;
         }).join("")}</tbody></table></div>`;
     }
     box.addEventListener("click", e => {
@@ -18477,7 +18481,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
   const l48SignupInvite = () => { try { return L48.invite || ssGet(L48_INVITE_SS) || ""; } catch (e) { return ""; } };
   const l48InviteLinks = code => {
     const web = siteBase().split("#")[0].split("?")[0] + "?invite=" + encodeURIComponent(code);
-    const tg = L48.bot ? `https://t.me/${L48.bot}${L48.app ? "/" + L48.app : ""}?startapp=${encodeURIComponent(code)}` : "";
+    const tg = l70TgStart(code, true);   // Teil 70: Bot-Name immer aus den Einstellungen
     return { web, tg };
   };
 
@@ -20170,7 +20174,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
   /* --- Persönlicher Einladungslink für Stammkunden --- */
   function l56InviteRemember(tid) { try { if (tid && !(Store.me && Store.me.id === tid)) ssSet(L56_INV_SS, JSON.stringify({ tid, at: Date.now() })); } catch (e) { /* optional */ } }
   function l56InviteTid() { try { const v = JSON.parse(ssGet(L56_INV_SS) || "null"); return v && v.tid && Date.now() - (v.at || 0) < 7 * 864e5 ? String(v.tid) : ""; } catch (e) { return ""; } }
-  const l56TgInvite = me => L48.bot ? `https://t.me/${L48.bot}?start=${encodeURIComponent("tr-" + trSlug(me))}` : "";
+  const l56TgInvite = me => l70TgStart("tr-" + trSlug(me), false);   // Teil 70
   function l56InviteCardHTML() {
     const me = Store.me; if (!me) return "";
     const web = trLink(me, "invite"), tg = l56TgInvite(me);
@@ -21013,7 +21017,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       <div class="field"><label class="label" for="l62-def">${esc(t("Standard-Dolmetscher: alle neuen Anfragen gehen zuerst an"))}</label>
         <div class="select-wrap"><select id="l62-def" class="select"><option value="">${esc(t("– niemand (Auftragsbörse) –"))}</option>${tr.map(p => `<option value="${esc(p.id)}"${p.id === L62.defTid ? " selected" : ""}>${esc(p.full_name || p.email || p.id)}</option>`).join("")}</select></div></div>
       <div class="fee-actions"><button type="button" class="btn-primary" id="l62-adm-save">${esc(t("Speichern"))}</button><button type="button" class="mark-btn" id="l64-bday">${esc(t("Geburtstage jetzt prüfen"))}</button></div>
-      <p class="hint">${esc(t("Täglich um 8 Uhr (Winterzeit) bzw. 9 Uhr (Sommerzeit) erhalten Kunden mit Geburtstag einen Glückwunsch von @RazomApp und den Gutschein. Jeder Kunde höchstens einmal pro Jahr."))}</p>
+      <p class="hint">${esc(t("Täglich um 8 Uhr (Winterzeit) bzw. 9 Uhr (Sommerzeit) erhalten Kunden mit Geburtstag einen Glückwunsch von @{0} und den Gutschein. Jeder Kunde höchstens einmal pro Jahr.", l70Bot()))}</p>
       <p class="status" id="l62-adm-st" role="status" aria-live="polite"></p>
     </div></section>`;
   }
@@ -21048,7 +21052,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   function l62RefLinks(me) {
     const code = (me && me.referral_code) || "";
     if (!code) return { code: "", web: "", tg: "" };
-    return { code, web: siteBase() + "?ref=" + encodeURIComponent(code), tg: L48.bot ? `https://t.me/${L48.bot}${L48.app ? "/" + L48.app : ""}?startapp=${encodeURIComponent("ref-" + code)}` : "" };
+    return { code, web: siteBase() + "?ref=" + encodeURIComponent(code), tg: l70TgStart("ref-" + code, true) };   // Teil 70
   }
   function l62KabinettHTML() {
     const me = Store.me || {}, a = addrParts(me), bal = Number(me.balance_eur) || 0, cpOk = l62CouponOk(me), pct = Number(me.discount_percent) || 0, L = l62RefLinks(me);
@@ -21339,7 +21343,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       "Keine Erinnerungen für diesen Termin.": { uk: "Для цієї зустрічі нагадувань немає.", ru: "Для этой встречи напоминаний нет." },
       "Speichern nicht möglich.": { uk: "Не вдалося зберегти.", ru: "Не удалось сохранить." },
       "Geburtstage jetzt prüfen": { uk: "Перевірити дні народження", ru: "Проверить дни рождения" },
-      "Täglich um 8 Uhr (Winterzeit) bzw. 9 Uhr (Sommerzeit) erhalten Kunden mit Geburtstag einen Glückwunsch von @RazomApp und den Gutschein. Jeder Kunde höchstens einmal pro Jahr.": { uk: "Щодня о 8:00 (зимовий час) / 9:00 (літній) іменинники отримують привітання від @RazomApp і купон. Кожен клієнт – не частіше разу на рік.", ru: "Ежедневно в 8:00 (зимнее время) / 9:00 (летнее) именинники получают поздравление от @RazomApp и купон. Каждый клиент – не чаще раза в год." },
+      "Täglich um 8 Uhr (Winterzeit) bzw. 9 Uhr (Sommerzeit) erhalten Kunden mit Geburtstag einen Glückwunsch von @{0} und den Gutschein. Jeder Kunde höchstens einmal pro Jahr.": { uk: "Щодня о 8:00 (зимовий час) / 9:00 (літній) іменинники отримують привітання від @{0} і купон. Кожен клієнт – не частіше разу на рік.", ru: "Ежедневно в 8:00 (зимнее время) / 9:00 (летнее) именинники получают поздравление от @{0} и купон. Каждый клиент – не чаще раза в год." },
       "Wird geprüft …": { uk: "Перевірка …", ru: "Проверка …" },
       "Geburtstage heute: {0} Gutscheine, {1} Glückwünsche per Telegram, {2} abgelaufen.": { uk: "Сьогодні: купонів {0}, привітань у Telegram {1}, прострочено {2}.", ru: "Сегодня: купонов {0}, поздравлений в Telegram {1}, истекло {2}." },
       "Fehler: {0}": { uk: "Помилка: {0}", ru: "Ошибка: {0}" }
@@ -21375,7 +21379,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         <div class="field"><label class="label" for="l65-tr">translators_group_id</label><input id="l65-tr" class="input" autocomplete="off" maxlength="40" placeholder="-1009876543210" value="${esc(L62.trGroup || "")}"></div>
       </div>
       <ol class="l65-steps hint">
-        <li>${esc(t("@RazomApp in beide Gruppen aufnehmen und in der Nachrichtengruppe zum Admin mit dem Recht „Nachrichten löschen“ machen."))}</li>
+        <li>${esc(t("@{0} in beide Gruppen aufnehmen und in der Nachrichtengruppe zum Admin mit dem Recht „Nachrichten löschen“ machen.", l70Bot()))}</li>
         <li>${esc(t("In jeder Gruppe /chatid senden – der Bot antwortet mit der ID (beginnt mit -100)."))}</li>
         <li>${esc(t("IDs hier eintragen und speichern."))}</li>
       </ol>
@@ -21406,7 +21410,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       "Telegram hat die Anfrage abgelehnt.": { uk: "Telegram відхилив запит.", ru: "Telegram отклонил запрос." },
       "Auto-Moderation der Nachrichtengruppe": { uk: "Автомодерація групи новин", ru: "Автомодерация новостной группы" },
       "Nachrichten in der Nachrichtengruppe prüft der Bot automatisch. Übersetzungsanfragen werden gelöscht, ohne Kontaktdaten in der Dolmetscher-Gruppe angekündigt (Knopf „Übernehmen“), und der Autor bekommt einen Hinweis auf @RazomApp. Normale Kommentare bleiben stehen.": { uk: "Бот автоматично перевіряє повідомлення в групі новин. Заявки на переклад видаляються, анонсуються без контактів у групі перекладачів (кнопка «Беру»), автор отримує підказку про @RazomApp. Звичайні коментарі залишаються.", ru: "Бот автоматически проверяет сообщения в новостной группе. Заявки на перевод удаляются, анонсируются без контактов в группе переводчиков (кнопка «Беру заказ»), автор получает подсказку про @RazomApp. Обычные комментарии остаются." },
-      "@RazomApp in beide Gruppen aufnehmen und in der Nachrichtengruppe zum Admin mit dem Recht „Nachrichten löschen“ machen.": { uk: "Додайте @RazomApp в обидві групи і зробіть його адміном групи новин з правом «Видаляти повідомлення».", ru: "Добавьте @RazomApp в обе группы и сделайте его админом новостной группы с правом «Удалять сообщения»." },
+      "@{0} in beide Gruppen aufnehmen und in der Nachrichtengruppe zum Admin mit dem Recht „Nachrichten löschen“ machen.": { uk: "Додайте @{0} в обидві групи і зробіть його адміном групи новин з правом «Видаляти повідомлення».", ru: "Добавьте @{0} в обе группы и сделайте его админом новостной группы с правом «Удалять сообщения»." },
       "In jeder Gruppe /chatid senden – der Bot antwortet mit der ID (beginnt mit -100).": { uk: "Надішліть /chatid у кожній групі – бот відповість ID (починається з -100).", ru: "Отправьте /chatid в каждой группе – бот ответит ID (начинается с -100)." },
       "IDs hier eintragen und speichern.": { uk: "Впишіть ID тут і збережіть.", ru: "Впишите ID здесь и сохраните." },
       "Bitte die Gruppen-ID als Zahl (z. B. -1001234567890) oder @name eingeben.": { uk: "Введіть ID групи числом (напр. -1001234567890) або @name.", ru: "Введите ID группы числом (напр. -1001234567890) или @name." },
@@ -21510,7 +21514,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   }
   function l66BotAlt() {
     const box = document.getElementById("l66-botalt"); if (!box) return;
-    const bot = L48.bot || "RazomApp";
+    const bot = l70Bot();   // Teil 70
     box.hidden = false;
     box.innerHTML = `<p class="hint">${esc(t("Ihre Telegram-Version kann die Nummer hier nicht übergeben. Öffnen Sie den Chat mit @{0}, tippen Sie dort auf „📱 Telefonnummer teilen“ und kommen Sie zurück.", bot))}</p>
       <div class="l66-acts"><button type="button" class="mark-btn" id="l66-open-bot">${esc(t("Chat mit dem Bot öffnen"))}</button><button type="button" class="btn-primary" id="l66-bot-done">${esc(t("Erledigt – anmelden"))}</button></div>`;
@@ -23772,6 +23776,153 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     // Teil 69: saubere russische/ukrainische Texte im Concierge-Startbildschirm (überschreibt ältere Einträge)
     Object.assign(translations["So funktioniert es – 3 einfache Schritte"] = translations["So funktioniert es – 3 einfache Schritte"] || {}, { uk: "Як це працює – 3 прості кроки", ru: "Как это работает – 3 простых шага" });
     Object.assign(translations["Anfrage senden"] = translations["Anfrage senden"] || {}, { uk: "Надіслати заявку", ru: "Отправить заявку" });
+  }
+
+  /* =====================================================================================================
+     Teil 70: Plattform-Einstellungen speichern (RLS, Migration 20261202030070), Profil / Duplikat löschen
+     (mit Übertragung der Daten auf ein anderes Konto), „Mein Konto · Verknüpfung“ in der Verifizierung (mit Zeitlimit,
+     ohne Hängen), Bot-Name immer aus den Einstellungen (Links t.me/<bot> und Texte).
+     ===================================================================================================== */
+  const L70 = { bind: null, bindErr: "", bindBusy: false, bindAt: 0 };
+  const l70Bot = () => String(L48.bot || "RazomApp").replace(/^@/, "").trim() || "RazomApp";
+  const l70TgStart = (param, app) => `https://t.me/${l70Bot()}${app && L48.app ? "/" + L48.app : ""}?${app ? "startapp" : "start"}=${encodeURIComponent(param)}`;
+  const L70_REASON = {
+    admin: "Nur für Administratoren.", self: "Das eigene Konto kann hier nicht gelöscht werden.", missing: "Profil nicht gefunden – bereits gelöscht?",
+    target: "Zielkonto ungültig.", admin_profile: "Admin-Konto: nur mit Übertragung auf ein anderes Konto löschbar.",
+    invoices: "Zu diesem Profil gibt es Rechnungen (Aufbewahrungspflicht § 147 AO). Bitte die Daten auf ein anderes Konto übertragen.",
+    move: "Daten konnten nicht vollständig übertragen werden – nichts gelöscht.", net: "Keine Verbindung zum Server (Zeitüberschreitung). Bitte erneut versuchen.",
+    rpc: "Die Datenbank-Funktion fehlt noch (Migration Teil 70)."
+  };
+  async function l70Rpc(fn, args, ms) {
+    if (Store.mode !== "remote" || !Store.sb) return { err: "Im Demo-Modus nicht verfügbar – die Verknüpfung braucht die Cloud (Supabase Frankfurt)." };
+    try {
+      const r = await withTimeout(Store.sb.rpc(fn, args || {}), ms || 10000);
+      if (r.error) return { err: /function .* does not exist|Could not find the function/i.test(r.error.message || "") ? L70_REASON.rpc : r.error.message };
+      const d = r.data || {};
+      if (d.ok === false) return { err: L70_REASON[d.reason] || d.reason || "Fehler", data: d };
+      return { ok: true, data: d };
+    } catch (e) { return { err: L70_REASON.net }; }
+  }
+
+  /* ---------- 1. Profil / Duplikat löschen ---------- */
+  function l70DelBtn(p) {
+    if (!Store.me || Store.me.role !== "admin" || !p || p.id === Store.me.id || Store.mode !== "remote") return "";
+    return `<button type="button" class="mark-btn danger" data-l70-del="${esc(p.id)}">${esc(t("🗑 Profil / Duplikat löschen"))}</button>`;
+  }
+  const l70Digits = s => String(s || "").replace(/\D/g, "").replace(/^00/, "").replace(/^0(?=1)/, "49");
+  function l70OpenDelete(id, opener) {
+    const p = listProfiles().find(x => x.id === id); if (!p || !Store.me) return;
+    const me = Store.me, ph = l70Digits(p.phone);
+    const cands = [{ id: me.id, label: t("Mein Konto: {0}", me.full_name || me.email || "Admin") }]
+      .concat(listProfiles().filter(x => x.id !== p.id && x.id !== me.id && ((ph && l70Digits(x.phone) === ph) || (x.full_name && p.full_name && x.full_name.trim().toLowerCase() === p.full_name.trim().toLowerCase())))
+        .map(x => ({ id: x.id, label: `${x.full_name || "–"}${x.email ? " · " + x.email : ""}` })));
+    const m = ocMount(`<div class="modal modal-sm oc-modal" role="dialog" aria-modal="true" aria-labelledby="oc-title">
+      ${ocHead(t("Profil / Duplikat löschen"), t("Das Konto wird vollständig gelöscht (Anmeldung, Profil, Verknüpfungen). Das lässt sich nicht rückgängig machen."))}
+      <div class="oc-body flex flex-col gap-3">
+        <p><b>${esc(p.full_name || "–")}</b><br><span class="sub-col">${esc(p.email || "")}${p.phone ? " · " + esc(p.phone) : ""}${p.role ? " · " + esc(t({ translator: "Dolmetscher", client: "Auftraggeber", admin: "Admin" }[p.role] || p.role)) : ""}</span></p>
+        <div class="field"><label class="label" for="l70-into">${esc(t("Daten übertragen auf"))}</label>
+          <div class="select-wrap"><select id="l70-into" class="select"><option value="">${esc(t("Nicht übertragen – nur löschen"))}</option>${cands.map(c => `<option value="${esc(c.id)}">${esc(c.label)}</option>`).join("")}</select></div>
+          <p class="hint">${esc(t("Bei Übertragung gehen Aufträge, Rechnungen, Kundenkarte, Steuernummer und Freischaltung auf das gewählte Konto über; leere Felder dort werden ergänzt."))}</p></div>
+        <label class="check" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="l70-ok"> <span>${esc(t("Ja, dieses Profil endgültig löschen"))}</span></label>
+        <p class="status" id="l70-st" role="status" aria-live="polite"></p>
+        <div class="l55-acts"><button type="button" class="btn-primary danger" id="l70-go" disabled>${esc(t("🗑 Endgültig löschen"))}</button><button type="button" class="mark-btn" data-oc-close>${esc(t("Abbrechen"))}</button></div>
+      </div></div>`, opener);
+    const ok = m.querySelector("#l70-ok"), go0 = m.querySelector("#l70-go"), st = m.querySelector("#l70-st");
+    ok.addEventListener("change", () => { go0.disabled = !ok.checked; });
+    go0.addEventListener("click", async () => {
+      if (!ok.checked) return;
+      const into = m.querySelector("#l70-into").value || null;
+      go0.disabled = true; st.dataset.state = ""; st.textContent = t("Wird gelöscht …");
+      const r = await l70Rpc("admin_delete_profile", { p_id: p.id, p_into: into }, 20000);
+      if (r.err) { st.dataset.state = "err"; st.textContent = t(r.err); go0.disabled = false; return; }
+      Store.profiles = (Store.profiles || []).filter(x => x.id !== p.id);
+      try { auditAdd("profile_deleted", p.id, into ? "übertragen auf " + into : "gelöscht"); } catch (e) { /* optional */ }
+      ocClose(); L70.bind = null;
+      toast(t(into ? "Profil gelöscht, Daten übertragen." : "Profil gelöscht."), "ok");
+      try { await pullNow(true); } catch (e) { /* optional */ }
+      if (typeof refreshCurrent === "function") refreshCurrent();
+    });
+  }
+  document.addEventListener("click", e => {
+    const b = e.target.closest && e.target.closest("[data-l70-del]"); if (!b) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    l70OpenDelete(b.dataset.l70Del, b);
+  }, true);
+
+  /* ---------- 2. Verifizierung: Mein Konto · Verknüpfung (Telegram-ID, Telefon, Freischaltung) ---------- */
+  function l70BindHTML() {
+    if (!Store.me || Store.me.role !== "admin" || Store.mode !== "remote") return "";
+    const d = L70.bind, yes = v => v ? `<span class="tag ok">✓</span>` : `<span class="tag urgent">✗</span>`;
+    let inner;
+    if (L70.bindBusy && !d) inner = `<p class="hint">${esc(t("Wird geladen …"))}</p>`;
+    else if (L70.bindErr && !d) inner = `<p class="status" data-state="err">${esc(t(L70.bindErr))}</p>`;
+    else if (!d) inner = `<p class="hint">${esc(t("Noch nicht geladen."))}</p>`;
+    else {
+      const me = d.me || {}, ln = d.link, adm = (d.admin_telegram || []), mine = adm.filter(a => a.mine), dup = d.same_phone || [];
+      inner = `<dl class="pf-facts">
+        <div><dt>${esc(t("Name"))}</dt><dd>${esc(me.full_name || "–")}</dd></div>
+        <div><dt>${esc(t("Telefon"))}</dt><dd>${esc(me.phone || "–")}</dd></div>
+        <div><dt>${esc(t("Steuernummer / USt-IdNr."))}</dt><dd>${esc(me.tax_number || "–")} ${yes(me.tax_verified)}</dd></div>
+        <div><dt>${esc(t("Freigeschaltet"))}</dt><dd>${yes(me.is_verified)}</dd></div>
+        <div><dt>${esc(t("Telegram dieses Kontos"))}</dt><dd>${ln ? `ID ${esc(String(ln.telegram_id))}${ln.username ? " · @" + esc(ln.username) : ""}` : `<span class="hint">${esc(t("nicht verknüpft"))}</span>`}</dd></div>
+        <div><dt>${esc(t("Admin-Telegram-ID (festgelegt)"))}</dt><dd>${mine.length ? mine.map(a => esc(String(a.telegram_id))).join(", ") + " " + yes(true) : (adm.length ? esc(t("an anderes Konto: {0}", adm.map(a => a.name || a.profile_id).join(", "))) : `<span class="hint">${esc(t("keine"))}</span>`)}</dd></div>
+      </dl>
+      ${dup.length ? `<p class="hint">${esc(t("Weitere Profile mit derselben Telefonnummer:"))}</p><ul class="pf-dups">${dup.map(x => `<li>${esc(x.full_name || "–")} <span class="sub-col">${esc(x.email || "")}</span> <button type="button" class="mark-btn danger" data-l70-del="${esc(x.id)}">${esc(t("🗑 Profil / Duplikat löschen"))}</button></li>`).join("")}</ul>` : ""}
+      ${L70.bindErr ? `<p class="status" data-state="err">${esc(t(L70.bindErr))}</p>` : ""}`;
+    }
+    return `<section class="card l70-bind" id="l70-bind" aria-labelledby="l70-bh"><div class="card-body">
+      <div class="pf-bar"><h3 id="l70-bh">${esc(t("Mein Konto · Verknüpfung"))}</h3><button type="button" class="mark-btn" id="l70-bind-r"${L70.bindBusy ? " disabled" : ""}>${esc(t(L70.bindBusy ? "Wird geladen …" : "Status aktualisieren"))}</button></div>
+      ${inner}</div></section>`;
+  }
+  async function l70BindLoad(repaint) {
+    if (L70.bindBusy) return;
+    L70.bindBusy = true; L70.bindErr = ""; repaint();
+    const r = await l70Rpc("admin_my_binding", {}, 8000);
+    L70.bindBusy = false; L70.bindAt = Date.now();
+    if (r.ok) L70.bind = r.data; else L70.bindErr = r.err;
+    repaint();
+  }
+  function l70BindMount() {
+    const box = () => document.getElementById("l70-bind");
+    const repaint = () => { const b = box(); if (!b) return; const w = document.createElement("div"); w.innerHTML = l70BindHTML(); const n = w.firstElementChild; if (n) { b.replaceWith(n); applyLang(n); } wire(); };
+    const wire = () => { const btn = document.getElementById("l70-bind-r"); if (btn && !btn._l70) { btn._l70 = 1; btn.addEventListener("click", () => l70BindLoad(repaint)); } };
+    wire();
+    if (!L70.bind && !L70.bindBusy && Date.now() - L70.bindAt > 15000) l70BindLoad(repaint);
+  }
+
+  {
+    const add = {
+      "🗑 Profil / Duplikat löschen": { uk: "🗑 Видалити профіль / дублікат", ru: "🗑 Удалить профиль / дубликат" },
+      "Profil / Duplikat löschen": { uk: "Видалити профіль / дублікат", ru: "Удалить профиль / дубликат" },
+      "Das Konto wird vollständig gelöscht (Anmeldung, Profil, Verknüpfungen). Das lässt sich nicht rückgängig machen.": { uk: "Акаунт буде повністю видалено (вхід, профіль, прив’язки). Скасувати це неможливо.", ru: "Аккаунт будет полностью удалён (вход, профиль, привязки). Отменить это нельзя." },
+      "Daten übertragen auf": { uk: "Перенести дані на", ru: "Перенести данные на" },
+      "Nicht übertragen – nur löschen": { uk: "Не переносити – лише видалити", ru: "Не переносить – только удалить" },
+      "Mein Konto: {0}": { uk: "Мій акаунт: {0}", ru: "Мой аккаунт: {0}" },
+      "Bei Übertragung gehen Aufträge, Rechnungen, Kundenkarte, Steuernummer und Freischaltung auf das gewählte Konto über; leere Felder dort werden ergänzt.": { uk: "При перенесенні замовлення, рахунки, картка клієнта, податковий номер і верифікація переходять на вибраний акаунт; порожні поля там доповнюються.", ru: "При переносе заказы, счета, карточка клиента, налоговый номер и верификация переходят на выбранный аккаунт; пустые поля там дополняются." },
+      "Ja, dieses Profil endgültig löschen": { uk: "Так, остаточно видалити цей профіль", ru: "Да, окончательно удалить этот профиль" },
+      "🗑 Endgültig löschen": { uk: "🗑 Видалити остаточно", ru: "🗑 Удалить окончательно" },
+      "Wird gelöscht …": { uk: "Видаляється …", ru: "Удаляется …" },
+      "Profil gelöscht, Daten übertragen.": { uk: "Профіль видалено, дані перенесено.", ru: "Профиль удалён, данные перенесены." },
+      "Profil gelöscht.": { uk: "Профіль видалено.", ru: "Профиль удалён." },
+      "Nur für Administratoren.": { uk: "Лише для адміністраторів.", ru: "Только для администраторов." },
+      "Das eigene Konto kann hier nicht gelöscht werden.": { uk: "Власний акаунт тут видалити не можна.", ru: "Собственный аккаунт здесь удалить нельзя." },
+      "Profil nicht gefunden – bereits gelöscht?": { uk: "Профіль не знайдено – вже видалено?", ru: "Профиль не найден – уже удалён?" },
+      "Zielkonto ungültig.": { uk: "Недійсний цільовий акаунт.", ru: "Недействительный целевой аккаунт." },
+      "Admin-Konto: nur mit Übertragung auf ein anderes Konto löschbar.": { uk: "Акаунт адміністратора: видалення лише з перенесенням на інший акаунт.", ru: "Аккаунт администратора: удаление только с переносом на другой аккаунт." },
+      "Zu diesem Profil gibt es Rechnungen (Aufbewahrungspflicht § 147 AO). Bitte die Daten auf ein anderes Konto übertragen.": { uk: "Для цього профілю є рахунки (обов’язок зберігання § 147 AO). Перенесіть дані на інший акаунт.", ru: "У этого профиля есть счета (обязанность хранения § 147 AO). Перенесите данные на другой аккаунт." },
+      "Daten konnten nicht vollständig übertragen werden – nichts gelöscht.": { uk: "Не вдалося повністю перенести дані – нічого не видалено.", ru: "Не удалось полностью перенести данные – ничего не удалено." },
+      "Keine Verbindung zum Server (Zeitüberschreitung). Bitte erneut versuchen.": { uk: "Немає з’єднання з сервером (тайм-аут). Спробуйте ще раз.", ru: "Нет соединения с сервером (тайм-аут). Попробуйте ещё раз." },
+      "Die Datenbank-Funktion fehlt noch (Migration Teil 70).": { uk: "Функції бази даних ще немає (міграція Teil 70).", ru: "Функции базы данных ещё нет (миграция Teil 70)." },
+      "Mein Konto · Verknüpfung": { uk: "Мій акаунт · прив’язка", ru: "Мой аккаунт · привязка" },
+      "Status aktualisieren": { uk: "Оновити статус", ru: "Обновить статус" },
+      "Noch nicht geladen.": { uk: "Ще не завантажено.", ru: "Ещё не загружено." },
+      "Telegram dieses Kontos": { uk: "Telegram цього акаунта", ru: "Telegram этого аккаунта" },
+      "Admin-Telegram-ID (festgelegt)": { uk: "Telegram-ID адміністратора (закріплено)", ru: "Telegram-ID администратора (закреплён)" },
+      "an anderes Konto: {0}": { uk: "на іншому акаунті: {0}", ru: "на другом аккаунте: {0}" },
+      "keine": { uk: "немає", ru: "нет" }, "nicht verknüpft": { uk: "не прив’язано", ru: "не привязан" },
+      "Weitere Profile mit derselben Telefonnummer:": { uk: "Інші профілі з тим самим номером телефону:", ru: "Другие профили с тем же номером телефона:" }
+    };
+    Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = add[k]; });
   }
 
   /* ---------- Start ---------- */
