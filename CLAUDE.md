@@ -1,0 +1,92 @@
+# CLAUDE.md — RAZOM (razomhilfe.de · @RazomApp)
+
+Постоянная инструкция для всех сессий и субагентов Claude Code в этом репозитории.
+Задачи от Nik приходят короткими сообщениями в 1–2 предложения: контекст бери отсюда, из `ROADMAP.md`
+и из project memory, а не спрашивай заново.
+
+## 1. Бизнес и реквизиты (публичны в Impressum)
+
+- Оператор: **Razom Hilfe, Inh. Mykola Fedorinskyi** (Einzelunternehmen, без записи в Handelsregister).
+- Адрес: Solitudestraße 59, 71638 Ludwigsburg. Телефон: `+4917626819653`. E-Mail: info@razomhilfe.de.
+- USt-IdNr.: `DE455689406`. Надзор: Regierungspräsidium Stuttgart; жалобы по DSGVO: LfDI Baden-Württemberg.
+- Бот / Mini App: `@RazomApp`. Суперадмин в Telegram: `@razom_hilfe`.
+  Права админа даёт только закреплённый числовой Telegram-ID (`admin_bootstrap.pinned_tg_id`), никогда не username.
+- Немецкое право строго: DSGVO, Impressum (§ 5 DDG, § 18 MStV), AGB, счета по § 14/§ 19 UStG, Widerruf § 356a BGB.
+- Реальные персональные данные клиентов в git не коммитить (seed лежит только в project files).
+
+## 2. Жёсткое разделение контуров
+
+- **`/`** — минималистичное клиентское Telegram Mini App. Строго 3 вкладки: **«Заявки», «Новый», «Моя карточка»**
+  (DE: Anfragen / Neue Anfrage / Meine Karte). Никакого технического шума, отладочных текстов и лишних меню.
+- **`/hub`** (также `#/hub`, через `404.html`) — изолированный контур переводчика и админки (CRM, биржа, тарифы).
+  Разработка `/hub` не должна менять поведение и вид `/`. Маркетплейс скрыт, пока `platform_settings.marketplace_public = false`.
+- Финансовый учёт (оплаты, квитанции, счета клиентов) пока ведётся в AppSheet: новые функции кормят AppSheet
+  (очередь выгрузки TSV/CSV, сводки в Telegram), а не заменяют его.
+
+## 3. Прайс и скидки
+
+- Минимальный чек **20,00 €**. Исключение: купон на день рождения **20 €** (и подарочный купон) полностью обнуляет стандартный термин.
+- Проезд **0,30 €/км** туда и обратно, первые **10 км бесплатно**.
+- Запись на термин **5 €**.
+- Адрес клиента обязателен только от **250 €** (Kleinbetragsrechnung, § 33 UStDV / § 14 UStG).
+- **Seniorentarif** скрыт от клиентов (`price_list.client_visible = false`), назначается только админом.
+- Источник цен — таблица `price_list`; JS-запасной вариант `L67_DEF` держать в синхроне с seed-миграцией.
+
+## 4. Интеграции
+
+- **Stripe live** (`razomhilfe.de`): счета/оплата заказов и ежемесячные подписки клиентов
+  (`create-checkout-session` kind `client_sub`, минуты пополняются только по `invoice.paid` в `stripe-webhook`).
+- Учёт звонков / терминов / минут в 1 тап (`crm_usage_add`, отмена 24 ч).
+- Очередь выгрузки для AppSheet: `crm_appsheet_queue` / `crm_appsheet_mark` (TSV/CSV).
+- Telegram-бот: `supabase/functions/telegram-bot` (напоминания, дни рождения, модерация групп).
+
+## 5. Структура репозитория
+
+| Путь | Что | Как попадает в прод |
+|---|---|---|
+| `dolmetscherhub_standalone.html` | весь фронтенд (один файл, ~3 МБ, код по «Teil N») | auto-merge → `deploy-pages.yml` (GitHub Pages) |
+| `supabase/migrations/**` | SQL, имя `YYYYMMDDHHMMSS_teilNN_*.sql` | auto-merge → `supabase-migrate.yml` |
+| `supabase/functions/*` | Edge Functions (Deno, импорты с esm.sh) | auto-merge → `deploy-functions.yml` |
+| `scripts/check.mjs` | проверка перед мёржем | локально, `npm run build` |
+| `ROADMAP.md` | план и статус по контурам | — |
+
+Сборщика нет: `npm run build` — это **проверка**, а не бандлинг. Зависимостей нет, `npm install` не нужен.
+
+Подводные камни (уже стоили багов):
+- `platform_settings.id` — integer. В JS только `psUpsert(row)`, в SQL — `id::text = 'main'` или `limit 1`.
+- `profiles.languages` — jsonb (не text, `~*` не работает).
+- Edge Function — ES-модуль: два одноимённых `const` на верхнем уровне = BOOT_ERROR всей функции (так упал бот в Teil 67–71).
+- Каждая новая таблица: `enable row level security` + политики в той же миграции.
+
+## 6. Протокол работы (Autonomous Workflow)
+
+1. **Короткая задача → план.** Координатор сам разбивает задачу на подзадачи для субагентов из `.claude/agents/`:
+   - `frontend` — UI в `dolmetscherhub_standalone.html` (контуры `/` и `/hub`, i18n DE/UA/RU);
+   - `supabase` — миграции, RLS, RPC, Edge Functions;
+   - `qa` — `npm run build`, ревью RLS и проверка, что `/` не сломан.
+   Независимые части (frontend и supabase) запускай параллельно; `qa` — в конце. Мелкую правку в одном файле можно сделать без субагентов.
+2. **Один писатель HTML.** `dolmetscherhub_standalone.html` одновременно правит только один тред / один субагент.
+   Следующий тред с правками HTML начинать только после мёржа предыдущего и зелёной проверки.
+3. **Ветки и PR.** Работа в ветке `claude/*` от свежего `origin/main` (после squash-мёржа: `git checkout -B <branch> origin/main`).
+   Описание PR, коммиты и комментарии в коде — по-немецки, с номером «Teil NN».
+4. **Проверка перед PR (обязательно, без ошибок):**
+   ```bash
+   npm run build        # = html + ts + rls
+   npm run check:html   # node --check всех inline-<script> в HTML
+   npm run check:ts     # tsc --noEmit по Edge Functions (TypeScript 5.6.3, как в Deno 2.1)
+   npm run check:rls    # каждая таблица с RLS, нет открытых write-политик (true) для anon/public
+   ```
+   Красная проверка = PR не открывать. Исключения для открытых политик — только в `RLS_OPEN_OK` в `scripts/check.mjs` с правовым основанием.
+5. **Мёрж.** PR из `claude/*` (не draft) вливается в `main` автоматически (`auto-merge.yml`), затем сами запускаются миграции,
+   деплой функций и Pages. PR, меняющий `.github/workflows/`, автоматически НЕ мёржится — нужен ручной мёрж Nik.
+   После мёржа проверь логи workflow (миграции зелёные, бот отвечает `webhook_ok`, нет `BOOT_ERROR`).
+6. **Отчёт Nik** — по-русски, коротко, без технических простыней:
+   - **Что сделано** — 2–5 пунктов простым языком + ссылка на PR;
+   - **Что от меня нужно** — только если нужно, иначе не писать.
+
+## 7. Когда звать Nik
+
+Не спрашивать по очевидным техническим решениям — решать и коммитить. Звать (с уведомлением) только если:
+- нужно вручную выполнить SQL (например, seed с персональными данными);
+- нужны реальные данные или ключи (Stripe, Telegram, AppSheet, секреты GitHub/Supabase);
+- готов крупный этап для ревью или нужен ручной мёрж PR с изменениями workflow.
