@@ -1900,6 +1900,26 @@
   .l71-price { font-size: 1.3rem; font-weight: 800; white-space: nowrap; }
   .l71-price small { font-size: .8rem; font-weight: 600; color: var(--muted); }
   .l71-feat { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; font-size: .92rem; }
+  /* Teil 73: Administration in 3 Reitern (Aufträge · Kunden · Einstellungen) */
+  #main-nav .tab[data-view="l73ord"] { order: -2; }
+  #main-nav .tab[data-view="l73set"] { order: 1; }
+  .l73-ord-h { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; }
+  .l73-ord .tag.l73-s-offen { background: var(--accent-soft); color: var(--accent-ink); }
+  .l73-ord .tag.l73-s-storniert { opacity: .7; }
+  .l73-ord .l73-price b { white-space: nowrap; }
+  .l73-ord .l73-items { margin: 0; padding-left: 18px; color: var(--muted); font-size: .88rem; }
+  .l73-ord.is-storno { opacity: .75; }
+  .l73-grp { font-size: .85rem; color: var(--muted); }
+  .l73-grp.ok { color: var(--go, inherit); }
+  .l73-danger { border: 1px dashed var(--line); border-radius: 12px; padding: 8px 12px; }
+  .l73-danger summary { cursor: pointer; color: var(--muted); }
+  .l73-danger .l66-acts { margin-top: 8px; }
+  .l73-other li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  #l66-pane .field, #l66-pane .input, #l66-pane .select-wrap { min-width: 0; max-width: 100%; box-sizing: border-box; }
+  .l73-facts { display: grid; grid-template-columns: minmax(0, 12rem) minmax(0, 1fr); gap: 6px 12px; margin: 0; }
+  .l73-facts dt { color: var(--muted); }
+  .l73-facts dd { margin: 0; overflow-wrap: anywhere; }
+  @media (max-width: 520px) { .l73-facts { grid-template-columns: minmax(0, 1fr); } .l73-facts dd { margin-bottom: 6px; } }
 </style>
 </head>
 <body>
@@ -5705,8 +5725,8 @@
     </div>`;
   }
 
-  const BODY = () => ({ einstieg: einstiegHTML, dashboard: dashboardHTML, boerse: boerseHTML, meine: l43MeineHTML, termine: termineHTML, profil: profilHTML, anfragen: l41AnfragenHTML, gesuch: () => (l67Mode() ? l67GesuchHTML() : l41GesuchHTML()), nutzer: nutzerHTML, auftraege: auftraegeHTML, telegram: telegramHTML, katalog: l41KatalogHTML, buchhaltung: buchhaltungHTML, plattform: plattformHTML, einstellungen: einstellungenHTML, kabinett: l62KabinettHTML, hub: l62HubHTML, crm: l66CrmHTML });
-  const INIT = () => ({ einstieg: () => { initEinstieg(); l43After("einstieg"); l47After("einstieg"); }, dashboard: () => { initDashboard(); l43After("dashboard"); l47After("dashboard"); }, boerse: l43InitBoerse, meine: l43InitMeine, termine: initTermine, profil: () => { initProfil(); l43After("profil"); l47After("profil"); }, anfragen: l41InitAnfragen, gesuch: () => (l67Mode() ? l67InitGesuch() : l41InitGesuch()), nutzer: initNutzer, auftraege: initAuftraege, telegram: initTelegram, katalog: l41InitKatalog, buchhaltung: initBuchhaltung, plattform: initPlattform, einstellungen: initEinstellungen, kabinett: l62InitKabinett, hub: l62InitHub, crm: l66InitCrm });
+  const BODY = () => ({ einstieg: einstiegHTML, dashboard: dashboardHTML, boerse: boerseHTML, meine: l43MeineHTML, termine: termineHTML, profil: profilHTML, anfragen: l41AnfragenHTML, gesuch: () => (l67Mode() ? l67GesuchHTML() : l41GesuchHTML()), nutzer: nutzerHTML, auftraege: auftraegeHTML, telegram: telegramHTML, katalog: l41KatalogHTML, buchhaltung: buchhaltungHTML, plattform: plattformHTML, einstellungen: einstellungenHTML, kabinett: l62KabinettHTML, hub: l62HubHTML, crm: () => l73ShellHTML("crm"), l73ord: () => l73ShellHTML("l73ord"), l73set: () => l73ShellHTML("l73set") });   // Teil 73
+  const INIT = () => ({ einstieg: () => { initEinstieg(); l43After("einstieg"); l47After("einstieg"); }, dashboard: () => { initDashboard(); l43After("dashboard"); l47After("dashboard"); }, boerse: l43InitBoerse, meine: l43InitMeine, termine: initTermine, profil: () => { initProfil(); l43After("profil"); l47After("profil"); }, anfragen: l41InitAnfragen, gesuch: () => (l67Mode() ? l67InitGesuch() : l41InitGesuch()), nutzer: initNutzer, auftraege: initAuftraege, telegram: initTelegram, katalog: l41InitKatalog, buchhaltung: initBuchhaltung, plattform: initPlattform, einstellungen: initEinstellungen, kabinett: l62InitKabinett, hub: l62InitHub, crm: () => l73Init("crm"), l73ord: () => l73Init("l73ord"), l73set: () => l73Init("l73set") });   // Teil 73
 
   function render() {
     if (!Store.ready) return;
@@ -21608,7 +21628,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     } catch (e) { toast(t("Anmeldung fehlgeschlagen: {0}", (e && e.message) || ""), "err"); return; }
     if (!toAdmin) L66.tgClient = true;
     L66.card = null; L66.cardLoaded = false; L66.crm = null;
-    go(toAdmin ? "#crm" : "#kabinett");
+    go(toAdmin ? "#l73ord" : "#kabinett");   // Teil 73: Start der Administration = Aufträge
   }
 
   /* ---------- 2. Kabinett: Kundenkarte, Boni/Gutscheine, Änderungsanträge ---------- */
@@ -21881,7 +21901,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
           <div class="l66-kpis"><span><b>${esc(eurFmt(Number(c.balance) || 0))}</b>${esc(t("Guthaben"))}</span><span><b>${Number(c.orders_count) || 0}</b>${esc(t("Anfragen"))}</span><span><b>${Math.max(Number(c.referrals_count) || 0, Number(c.referrals_actual) || 0)}</b>${esc(t("empfohlen"))}</span><span><b>${Number(c.coupons_active) || 0}</b>${esc(t("Gutscheine"))}</span></div></div>
         ${l71QuickHTML(c)}
         <div class="l66-qas">
-          ${qa("bal", "💶", "Guthaben / Überzahlung")}${qa("tar", "🏷", "Tarif / Rabatt")}${qa("gift", "🎉", "Gutschein 20 € schenken", "is-ok")}${qa("cpn", "🎁", "Einmal-Gutschein")}${qa("gdpr", c.gdpr_consent ? "✅" : "📝", c.gdpr_consent ? "DSGVO erteilt" : "DSGVO bestätigen", c.gdpr_consent ? "is-ok" : "is-warn")}
+          ${qa("bal", "💶", "Guthaben / Überzahlung")}${qa("tar", "🏷", "Tarif / Rabatt")}${qa("gift", "🎁", "Gutschein ausgeben", "is-ok")}${qa("cpn", "🎟", "Gutschein mit Bedingungen")}${qa("gdpr", c.gdpr_consent ? "✅" : "📝", c.gdpr_consent ? "DSGVO erteilt" : "DSGVO bestätigen", c.gdpr_consent ? "is-ok" : "is-warn")}
           ${tel ? `<a class="l66-qa" href="tel:${esc(tel)}"><span aria-hidden="true">📞</span>${esc(t("Anrufen"))}</a><a class="l66-qa" href="https://wa.me/${esc(l66Digits(tel))}" target="_blank" rel="noopener"><span aria-hidden="true">🟢</span>WhatsApp</a>` : ""}
           ${tgu ? `<a class="l66-qa" href="https://t.me/${esc(tgu)}" target="_blank" rel="noopener"><span aria-hidden="true">✈️</span>Telegram</a>` : ""}
         </div>
@@ -21907,6 +21927,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
           <label class="check" for="l66c-bl"><input id="l66c-bl" type="checkbox"${c.is_blocked ? " checked" : ""}><span>⛔️ ${esc(t("Gesperrt (Hausverbot) – keine Anfragen, keine Anmeldung per Telefon"))}</span></label>
           <p class="status" id="l66c-st" role="status" aria-live="polite"></p>
         </form>
+        ${isNew ? "" : l73DangerHTML(c)}
         ${isNew ? "" : `<details class="l66-hist" id="l66-hist"><summary>${esc(t("Verlauf: Guthaben und Gutscheine"))}</summary><div id="l66-hist-b"><p class="hint">${esc(t("Wird geladen …"))}</p></div></details>`}
       </div>
       <footer class="modal-foot"><button type="button" class="mark-btn" data-oc-close>${esc(t("Schließen"))}</button><button type="button" class="btn-primary" id="l66c-save">${esc(t("Speichern"))}</button></footer></div>`;
@@ -21964,7 +21985,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     else if (k === "tar") box.innerHTML = `<h3>🏷 ${esc(t("Tarif / Rabatt zuweisen"))}</h3><div class="l66-tarlist">
       ${[{ key: "", name: t("– ohne Tarif –"), discount_percent: 0, includes: "" }, ...L66.tariffs.filter(x => x.active !== false)].map(x => `<label class="l66-tarpick"><input type="radio" name="l66a-tar" value="${esc(x.key)}"${(c.tariff_key || "") === x.key ? " checked" : ""}><span><b>${esc(x.name)}</b>${Number(x.discount_percent) > 0 ? ` −${esc(String(x.discount_percent).replace(".", ","))} %` : ""}${x.includes ? `<br><span class="hint">${esc(x.includes)}</span>` : ""}</span></label>`).join("")}</div>
       <button type="button" class="btn-primary" data-l66-go="tar">${esc(t("Zuweisen"))}</button>`;
-    else if (k === "gift") box.innerHTML = `<h3>🎉 ${esc(t("Geschenk-Gutschein (Konfetti in der App)"))}</h3>
+    else if (k === "gift") box.innerHTML = `<h3>🎁 ${esc(t("Gutschein ausgeben – beliebiger Betrag"))}</h3>
       <div class="l66-acts">${[10, 20, 30, 50].map(v => `<button type="button" class="l66-chip" data-l66-cv="${v}">${v} €</button>`).join("")}</div>
       ${fieldHTML("l66a-val", "Betrag in €", `<input id="l66a-val" class="input" inputmode="decimal" value="20">`)}
       <p class="hint">${esc(c.profile_id ? t("@RazomApp gratuliert sofort; beim Öffnen der App sieht der Kunde Konfetti. Gültig 12 Monate, deckt auch einen ganzen Termin (bis 0 €).") : t("Der Kunde nutzt die App noch nicht – der Gutschein wartet auf seiner Karte."))}</p>
@@ -23196,11 +23217,11 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     if (sp !== "appsheet" && sp !== "admin") return;
     L69.admTried = true;
     L66.tab = sp === "appsheet" ? "appsheet" : L66.tab;
-    if (Store.me && Store.me.role === "admin") { go("#crm"); return; }
+    if (Store.me && Store.me.role === "admin") { go(L66.tab === "appsheet" ? "#l73ord" : "#crm"); return; }   // Teil 73: AppSheet liegt unter „Aufträge“
     try { l66AdminSwitch(); } catch (e) { /* optional */ }
   }
   (function l69Path() {                                  // eigener Bildschirm /admin/appsheet (gleiche Seite, Reiter „AppSheet“)
-    try { if (/\/admin\/appsheet\/?$/i.test(location.pathname)) { L66.tab = "appsheet"; history.replaceState(null, "", location.pathname.replace(/admin\/appsheet\/?$/i, "") + location.search + "#crm"); } } catch (e) { /* optional */ }
+    try { if (/\/admin\/appsheet\/?$/i.test(location.pathname)) { L66.tab = "appsheet"; history.replaceState(null, "", location.pathname.replace(/admin\/appsheet\/?$/i, "") + location.search + "#l73ord"); } } catch (e) { /* optional */ }
   })();
   if (!L66_TABS.some(x => x[0] === "appsheet")) L66_TABS.unshift(["appsheet", "📋 AppSheet"]);
   if (!L66_TABS.some(x => x[0] === "faq")) L66_TABS.push(["faq", "🧠 KI-Wissen"]);
@@ -24397,6 +24418,474 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       "Abo-Tarife": { uk: "Тарифи підписки", ru: "Тарифы подписки" },
       "Preise prüfen und „Aktiv“ setzen – erst dann sehen Kunden das Abo. Bezahlung monatlich über Stripe (Stripe-Webhook: invoice.paid, customer.subscription.updated/deleted aktivieren).": { uk: "Перевірте ціни й позначте «Активна» – лише тоді клієнти бачать підписку. Оплата щомісяця через Stripe (у вебхуку Stripe увімкніть invoice.paid, customer.subscription.updated/deleted).", ru: "Проверьте цены и отметьте «Активна» – только тогда клиенты видят подписку. Оплата ежемесячно через Stripe (в вебхуке Stripe включите invoice.paid, customer.subscription.updated/deleted)." },
       "Neues Abo": { uk: "Нова підписка", ru: "Новая подписка" }
+    };
+    Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = add[k]; });
+  }
+
+  /* =====================================================================================================
+     Teil 73: Administration radikal vereinfacht – unten nur noch 3 Reiter für den Admin:
+       📋 Aufträge      – alle Anfragen als Karten (Datum, Zeit, Leistung, Adresse, Preis mit Rabatt, Status, Aktionen),
+                          „Erneut in die Gruppe senden“, Kopieren für AppSheet; neue Anfragen gehen automatisch in die
+                          Telegram-Auftragsgruppe (platform_settings.orders_group_id, telegram-bot: autoGroupPost).
+       👥 Kunden        – Kundenkartei + App-Konten in einer Liste, Karte mit Schnellerfassung, Tarif, Guthaben,
+                          Gutschein (beliebiger Betrag) und „Kunden löschen“ (RPC crm_client_delete).
+       ⚙️ Einstellungen – Preisliste, Abos, Gutscheine & Boni, Auftragsgruppe/Kalender/Stripe-Status, KI-Wissen.
+     Die alten Ansichten (Plattform, Alle Nutzer, Alle Aufträge, Telegram, Hub) bleiben im Code und über
+     „Weitere Werkzeuge“ in den Einstellungen bzw. /hub erreichbar – nur nicht mehr in der Navigation.
+     Die Kunden-App „/“ ist davon nicht betroffen (alles nur für role = admin).
+     ===================================================================================================== */
+  const L73 = { f: "akt", ps: null, stripe: null, stripeBusy: false };
+  const L73_MAIN = ["l73ord", "crm", "l73set"];
+  const L73_HIDDEN = ["plattform", "nutzer", "auftraege", "telegram", "hub", "einstellungen"];
+  const L73_TABSETS = {
+    l73ord: [["ord", "🗂 Alle Anfragen"], ["appsheet", "📋 AppSheet"]],
+    crm: [["clients", "👥 Kunden"], ["pcr", "✏️ Änderungsanträge"]],
+    l73set: [["prices", "💶 Preisliste"], ["abos", "⭐ Abos"], ["bonus", "🎁 Gutscheine & Boni"], ["tg", "✈️ Gruppe · Kalender · Stripe"], ["faq", "🧠 KI-Wissen"]]
+  };
+  const L73_FILTERS = [["akt", "Aktuell"], ["neu", "Neu"], ["done", "Erledigt"], ["storno", "Storniert"], ["all", "Alle"]];
+  const l73Adm = () => !!(Store.me && Store.me.role === "admin");
+
+  /* ---------- Navigation ---------- */
+  ROLES.admin.nav = L73_MAIN.slice();
+  ROLES.admin.home = "l73ord";
+  {
+    const nav0 = l62Nav;
+    l62Nav = function (role, ids) { return role === "admin" ? L73_MAIN.concat(L73_HIDDEN) : nav0(role, ids); };   // versteckte Ansichten bleiben per Link erreichbar
+    const post0 = l67NavPost;
+    l67NavPost = function (role, nav) {
+      post0(role, nav);
+      if (role !== "admin" || !nav) return;
+      nav.querySelectorAll(".tab").forEach(x => { if (!L73_MAIN.includes(x.dataset.view)) x.remove(); });
+      nav.dataset.count = String(nav.querySelectorAll(".tab").length);
+    };
+    const banner0 = renderBanner;   // keine technischen Hinweise (Cloud-Modus …) für den Admin, Fehler bleiben sichtbar
+    renderBanner = function () {
+      banner0();
+      const b = document.getElementById("sync-banner");
+      if (b && l73Adm() && Store.mode === "remote" && b.dataset.kind === "info" && !Store.notice) b.hidden = true;
+    };
+  }
+  Object.assign(NAV_LABEL, { l73ord: "Aufträge", crm: "Kunden", l73set: "Einstellungen" });
+  Object.assign(NAV_SHORT, { l73ord: "Aufträge", crm: "Kunden", l73set: "Einstellungen" });
+  Object.assign(NAV_ICON, {
+    l73ord: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/>',
+    crm: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M16 4.5a3 3 0 0 1 0 6M18 20a5 5 0 0 0-3-4.6"/>',
+    l73set: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'
+  });
+  Object.assign(views, {
+    l73ord: { title: "Aufträge", eyebrow: "Administration", lead: "Alle Anfragen der Kunden als Karten. Neue Anfragen erscheinen automatisch in Ihrer Telegram-Gruppe." },
+    crm: { title: "Kunden", eyebrow: "Administration", lead: "Alle Kunden und App-Konten in einer Liste. Karte öffnen: Schnellerfassung, Tarif, Guthaben, Gutschein." },
+    l73set: { title: "Einstellungen", eyebrow: "Administration", lead: "Preise, Abos, Gutscheine, Telegram-Gruppe, Kalender und KI-Wissen an einem Ort." }
+  });
+
+  /* ---------- Gerüst: eine Ansicht = Reiter-Satz der Concierge-CRM (Teil 66) ---------- */
+  function l73Tabs(view) {
+    const set = L73_TABSETS[view] || L73_TABSETS.crm;
+    L66_TABS.splice(0, L66_TABS.length, ...set);
+    if (!set.some(x => x[0] === L66.tab)) L66.tab = set[0][0];
+  }
+  function l73ShellHTML(view) {
+    l73Tabs(view);
+    return `<div class="l66-crm" id="l66-crm" data-l73="${esc(view)}">
+      ${view === "crm" ? l68ExportHTML() : ""}
+      <div class="l66-tabs" role="tablist">${L66_TABS.map(([k, l]) => `<button type="button" role="tab" data-l66-tab="${k}" aria-selected="${L66.tab === k}">${esc(t(l))}<span class="l66-cnt" data-l66-cnt="${k}"></span></button>`).join("")}</div>
+      <div id="l66-pane" class="flex flex-col gap-3"><p class="hint">${esc(t("Wird geladen …"))}</p></div>
+      ${view === "l73set" ? l73MoreToolsHTML() : ""}
+    </div>`;
+  }
+  async function l73Init(view) {
+    l73Tabs(view);
+    await l66InitCrm();
+    if (!l66Remote()) return;
+    refreshCurrent = () => {
+      l66Counts();
+      if (L66.tab === "ord") l66Paint();
+      if (L66.tab === "clients") l73OtherPaint();
+    };
+  }
+  function l73MoreToolsHTML() {
+    const links = [["#plattform", "Plattform-Dashboard (Provisionen, Pilot, Rechtstexte)"], ["#nutzer", "Alle Nutzer (alte Liste)"], ["#auftraege", "Alle Aufträge (Tabelle)"], ["#telegram", "Telegram: Nachrichtengruppe und Moderation"], ["#hub", "Marktplatz (Hub)"], ["#einstellungen", "Mein Konto, Sprache, Design"]];
+    return `<details class="l66-old l73-more"><summary class="hint">🧰 ${esc(t("Weitere Werkzeuge"))}</summary>
+      <ul class="bd-list">${links.map(([h, l]) => `<li><a href="${h}">${esc(t(l))}</a></li>`).join("")}</ul></details>`;
+  }
+
+  /* ---------- Paint-Erweiterung: neue Reiter ord / bonus / tg, Preisliste ohne doppelte Felder ---------- */
+  {
+    const paint0 = l66Paint;
+    l66Paint = function () {
+      const pane = document.getElementById("l66-pane"); if (!pane) return;
+      if (!L66.err && L66.tab === "ord") { l66Counts(); pane.innerHTML = l73OrdHTML(); applyLang(pane); return; }
+      if (!L66.err && L66.tab === "bonus") { l66Counts(); l73BonusInit(pane); return; }
+      if (!L66.err && L66.tab === "tg") { l66Counts(); l73TgInit(pane); return; }
+      if (!L66.err && L66.tab === "prices") { l66Counts(); pane.innerHTML = `<p class="hint">${esc(t("Wird geladen …"))}</p>`; Promise.resolve(l67PricesInit()).then(l73PricesTrim, () => {}); return; }
+      const r = paint0.apply(this, arguments);
+      if (!L66.err && L66.tab === "clients") l73OtherPaint();
+      return r;
+    };
+    const counts0 = l66Counts;
+    l66Counts = function () {
+      counts0();
+      const x = document.querySelector('[data-l66-cnt="ord"]'); if (x) { const n = l66OpenOrders().length; x.textContent = n ? " " + n : ""; }
+    };
+  }
+
+  /* ---------- 📋 Aufträge ---------- */
+  const l73Bd = o => (o && o.estimateBreakdown && typeof o.estimateBreakdown === "object") ? o.estimateBreakdown : {};
+  function l73Svc(o) {
+    const bd = l73Bd(o), items = Array.isArray(bd.items) ? bd.items : [];
+    if (bd.src === "l67") {
+      const s0 = t(L69_SVC[bd.svc] || ""), s1 = String((items[0] && items[0].name) || "");
+      return s1 && s0 && s1.toLowerCase().indexOf(s0.toLowerCase()) === 0 ? s1 : [s0, s1].filter(Boolean).join(" – ");
+    }
+    return t(SVC_CHIP[svcOf(o)] || "Anfrage");
+  }
+  function l73PriceHTML(o) {
+    const bd = l73Bd(o), items = Array.isArray(bd.items) ? bd.items : [];
+    if (bd.src === "l67") {
+      return `<p class="l73-price">💶 ${esc(t("Preisliste {0}", l67Eur(bd.list)))}${bd.discount ? ` · ${esc(bd.discount.label)} −${esc(l67Eur(bd.discount.eur))}` : ""} → <b>${esc((bd.from ? t("ab") + " " : "") + l67Eur(bd.total))}</b></p>
+        ${items.length > 1 ? `<ul class="l73-items">${items.slice(1).map(x => `<li>+ ${esc(String((x && x.name) || ""))}: ${esc(l67Eur(x && x.eur))}</li>`).join("")}</ul>` : ""}`;
+    }
+    if (Number(o.estimateMax)) return `<p class="l73-price">💶 ${Number(o.estimateMin) && Number(o.estimateMin) !== Number(o.estimateMax) ? esc(eurFmt(Number(o.estimateMin))) + " – " : ""}<b>${esc(eurFmt(Number(o.estimateMax)))}</b></p>`;
+    return "";
+  }
+  const l73DbRow = o => ({ order_date: o.datum, event_time: o.zeit, breakdown: l73Bd(o), event_address: o.ort, description: o.beschreibung,
+    estimate_max: o.estimateMax === "" ? null : o.estimateMax, estimate_min: o.estimateMin === "" ? null : o.estimateMin,
+    coupon_title: o.couponTitle || "", coupon_eur: o.couponEur, reminders: Array.isArray(o.reminderOffsets) ? o.reminderOffsets : [] });
+  function l73Match(o) {
+    const f = L73.f;
+    if (o.teamParentId) return false;
+    if (f === "neu") return o.status === "offen";
+    if (f === "akt") return o.status === "offen" || o.status === "angenommen";
+    if (f === "done") return o.status === "abgeschlossen" || o.status === "bezahlt";
+    if (f === "storno") return o.status === "storniert";
+    return true;
+  }
+  function l73OrdCard(o) {
+    const cl = (L66.crm || []).find(x => x.profile_id && x.profile_id === o.clientId);
+    const ph = o.contactPhone || (cl && (cl.phone_norm || cl.phone)) || "";
+    const live = o.status === "offen" || o.status === "angenommen";
+    const row = l69OrderRow(l73DbRow(o));
+    return `<article class="l66-ord l73-ord${o.status === "storniert" ? " is-storno" : ""}" data-l73-oid="${esc(o.id)}">
+      <div class="l73-ord-h"><b>📅 ${esc(dateOrDash(o.datum))}${o.zeit ? " · " + esc(String(o.zeit).slice(0, 5)) : ""}</b><span class="tag l73-s-${esc(o.status)}">${esc(t(STATUS_LABEL[o.status] || o.status || "–"))}</span></div>
+      <p>🧾 <b>${esc(l73Svc(o) || "–")}</b>${Number(o.durationMin) ? " · ⏱ " + esc(durText(Number(o.durationMin))) : ""}</p>
+      <p>🗣 ${esc(t("Deutsch"))} ↔ ${esc(t(o.sprache || "–"))}</p>
+      <p>📍 ${esc(placeOf(o) || "–")}${l73Bd(o).place ? ` <span class="hint">(${esc(String(l73Bd(o).place).slice(0, 100))})</span>` : ""}</p>
+      ${l73PriceHTML(o)}
+      ${l62CreditLine(o)}
+      <p>👤 ${cl ? `<button type="button" class="linklike" data-l66-open="${esc(cl.id)}">${esc(cl.full_name)}</button> ${l66Badge(cl.tariff_key)}` : esc(o.kunde || "–")}${ph ? ` · <a href="tel:${esc(ph)}">${esc(ph)}</a>` : ""}</p>
+      ${o.dolmetscher && o.status !== "offen" ? `<p class="hint">🧑‍💼 ${esc(t(o.dolmetscher))}</p>` : ""}
+      ${o.beschreibung ? `<p class="l66-desc">📝 ${esc(String(o.beschreibung).slice(0, 280))}</p>` : ""}
+      ${live ? `<p class="l73-grp${o.groupForwardedAt ? " ok" : ""}">${o.groupForwardedAt ? "📤 " + esc(t("In der Telegram-Gruppe seit {0}", deDate(String(o.groupForwardedAt).slice(0, 10)))) : "⏳ " + esc(t("Noch nicht in der Telegram-Gruppe"))}</p>` : ""}
+      <div class="l66-acts">
+        ${o.status === "offen" ? `<button type="button" class="btn-primary" data-l66-take="${esc(o.id)}">🙋 ${esc(t("Selbst übernehmen"))}</button>` : ""}
+        ${live ? `<button type="button" class="mark-btn" data-l73-grp="${esc(o.id)}">📤 ${esc(t(o.groupForwardedAt ? "Erneut in die Gruppe senden" : "In die Gruppe senden"))}</button>` : ""}
+        <button type="button" class="mark-btn" data-l73-tsv="${esc(o.id)}">📋 ${esc(t("Für AppSheet kopieren"))}</button>
+        ${chatBtn(o.id, "Chat lesen")}
+      </div>
+      <details class="l67-gprev"><summary class="hint">${esc(t("Felder einzeln kopieren · Vorschau der Gruppen-Nachricht"))}</summary>
+        ${l69FieldRows(L69_ORDER_COLS, row, [0, 1, 2, 6])}
+        <p class="l67-gtxt">${esc(l67GroupText(o))}</p>
+      </details>
+    </article>`;
+  }
+  function l73OrdHTML() {
+    const all = loadOrders().filter(o => !o.teamParentId);
+    const cnt = k => { const f0 = L73.f; L73.f = k; const n = all.filter(l73Match).length; L73.f = f0; return n; };
+    const asc = L73.f === "akt" || L73.f === "neu";
+    const rows = all.filter(l73Match).sort((a, b) => {
+      const x = String(a.datum || "9999") + String(a.zeit || ""), y = String(b.datum || "9999") + String(b.zeit || "");
+      return asc ? x.localeCompare(y) : y.localeCompare(x);
+    });
+    return `<div class="l66-chips" role="group" aria-label="${esc(t("Filter"))}">${L73_FILTERS.map(([k, l]) => `<button type="button" class="l66-chip" data-l73-f="${k}" aria-pressed="${L73.f === k}">${esc(t(l))} <span class="hint">${cnt(k)}</span></button>`).join("")}</div>
+      ${rows.length ? rows.slice(0, 150).map(l73OrdCard).join("") : `<p class="hint">${esc(t("Keine Anfragen in dieser Auswahl."))}</p>`}
+      ${rows.length > 150 ? `<p class="hint">${esc(t("Es werden die ersten 150 angezeigt – „Alle Aufträge“ unter Weitere Werkzeuge zeigt die vollständige Tabelle."))}</p>` : ""}`;
+  }
+  document.addEventListener("click", async e => {
+    if (!e.target.closest || !l73Adm()) return;
+    const pane = e.target.closest("#l66-pane"); if (!pane) return;
+    const f = e.target.closest("[data-l73-f]"), g = e.target.closest("[data-l73-grp]"), ts = e.target.closest("[data-l73-tsv]"), cp = e.target.closest("[data-l69-cp]"), ch = e.target.closest('[data-act="chat"]');
+    if (L66.tab !== "ord") return;
+    if (f) { L73.f = f.dataset.l73F; l66Paint(); return; }
+    if (cp) { l69Copy(cp.dataset.l69Cp, cp); return; }
+    if (ch) { openChat(ch.dataset.order, ch); return; }
+    if (ts) {
+      const o = loadOrders().find(x => x.id === ts.dataset.l73Tsv); if (!o) return;
+      if (await l69Copy(l69Tsv(l69OrderRow(l73DbRow(o))), ts)) try { auditAdd("appsheet_copy", o.id, ""); } catch (x) { /* optional */ }
+      return;
+    }
+    if (g) {
+      const id = g.dataset.l73Grp, o = (Store.orders || []).find(x => x.id === id);
+      g.disabled = true;
+      try {
+        await tgbApi("groupForward", { orderId: id, force: !!(o && o.groupForwardedAt) });
+        if (o) o.groupForwardedAt = new Date().toISOString();
+        toast(t("In die Telegram-Gruppe gesendet (ohne Name, Telefon und Straße des Kunden)."), "ok");
+        try { auditAdd("orders_group_post", id, ""); } catch (x) { /* optional */ }
+        l66Paint();
+      } catch (x) { g.disabled = false; toast((x && x.message) || String(x), "err"); }
+    }
+  });
+
+  /* ---------- 👥 Kunden: weitere App-Konten ohne Kundenkarte, Kunden löschen ---------- */
+  function l73OtherPaint() {
+    const list = document.getElementById("l66-list"); if (!list || !l73Adm()) return;
+    let box = document.getElementById("l73-other");
+    const have = new Set((L66.crm || []).map(c => c.profile_id).filter(Boolean));
+    const rows = listProfiles().filter(p => p && p.id && p.id !== Store.me.id && !have.has(p.id))
+      .sort((a, b) => String(a.full_name || a.email || "").localeCompare(String(b.full_name || b.email || "")));
+    const roleTxt = r => t({ translator: "Dolmetscher", client: "Auftraggeber", admin: "Admin" }[r] || r || "–");
+    const html = rows.length ? `<details class="l66-old l73-other" id="l73-other"><summary>${esc(t("Weitere App-Konten ohne Kundenkarte ({0})", rows.length))}</summary>
+      <p class="hint">${esc(t("Dolmetscher, Admins und alte Test- oder Doppelkonten. Doppelte Konten hier löschen – mit Übertragung der Daten auf das richtige Konto."))}</p>
+      <ul class="l73-other-ul">${rows.map(p => `<li><span><b>${esc(p.full_name || "–")}</b> <span class="sub-col">${esc([p.email, p.phone, roleTxt(p.role)].filter(Boolean).join(" · "))}</span></span>${l70DelBtn(p)}</li>`).join("")}</ul></details>` : "";
+    if (box) { if (html) box.outerHTML = html; else box.remove(); }
+    else if (html) list.insertAdjacentHTML("afterend", html);
+    box = document.getElementById("l73-other"); if (box) applyLang(box);
+  }
+  function l73DangerHTML(c) {
+    if (!c || !c.id) return "";
+    const p = c.profile_id ? listProfiles().find(x => x.id === c.profile_id) : null;
+    return `<details class="l73-danger" id="l73-danger"><summary>🗑 ${esc(t("Kunden / Profil löschen …"))}</summary>
+      <p class="hint">${esc(t(c.profile_id ? "Löscht die Kundenkarte und das App-Konto (Anmeldung, Gutscheine, Guthaben-Journal, Schnellerfassung). Konten mit Rechnungen bleiben aus Aufbewahrungsgründen (§ 147 AO) gesperrt – dafür „Duplikat zusammenführen“." : "Löscht die Kundenkarte mit Gutscheinen, Guthaben-Journal und Schnellerfassung."))}</p>
+      <label class="check" for="l73-del-ok"><input id="l73-del-ok" type="checkbox"><span>${esc(t("Ja, endgültig löschen – das lässt sich nicht rückgängig machen"))}</span></label>
+      <div class="l66-acts"><button type="button" class="btn-primary danger" data-l73-cdel="${esc(c.id)}" disabled>🗑 ${esc(t("Kunden löschen"))}</button>${p ? l70DelBtn(p).replace(esc(t("🗑 Profil / Duplikat löschen")), "🔀 " + esc(t("Duplikat zusammenführen (Daten übertragen)"))) : ""}</div>
+      <p class="status" id="l73-del-st" role="status" aria-live="polite"></p></details>`;
+  }
+  Object.assign(L66_REASON, {
+    admin_profile: "Admin-Konto: nur mit Übertragung auf ein anderes Konto löschbar.", self: "Das eigene Konto kann hier nicht gelöscht werden.",
+    invoices: "Zu diesem Profil gibt es Rechnungen (Aufbewahrungspflicht § 147 AO). Bitte „Duplikat zusammenführen“ nutzen.", missing: "Nicht gefunden – bereits gelöscht?"
+  });
+  document.addEventListener("change", e => {
+    if (e.target && e.target.id === "l73-del-ok") { const b = document.querySelector("[data-l73-cdel]"); if (b) b.disabled = !e.target.checked; }
+  });
+  document.addEventListener("click", async e => {
+    const b = e.target.closest && e.target.closest("[data-l73-cdel]"); if (!b || !l73Adm()) return;
+    const ok = document.getElementById("l73-del-ok"), st = document.getElementById("l73-del-st"); if (!ok || !ok.checked) return;
+    const say = (m, k) => { if (st) { st.textContent = m; st.dataset.state = k || ""; } };
+    b.disabled = true; say(t("Wird gelöscht …"));
+    try {
+      const r = await l66Rpc("crm_client_delete", { p_client: b.dataset.l73Cdel });
+      if (!r || !r.ok) { b.disabled = false; return say(l66Reason(r), "err"); }
+      try { auditAdd("crm_client_deleted", b.dataset.l73Cdel, r.profile ? "mit Profil" : "nur Karte"); } catch (x) { /* optional */ }
+      ocClose(); toast(t("Kunde gelöscht."), "ok");
+      try { if (r.profile) await pullNow(true); } catch (x) { /* optional */ }
+      await l66LoadCrm(true); l66Paint();
+    } catch (x) { b.disabled = false; say((x && x.message) || String(x), "err"); }
+  });
+
+  /* ---------- ⚙️ Einstellungen ---------- */
+  async function l73Ps(force) {
+    if (L73.ps && !force) return L73.ps;
+    try { const r = await Store.sb.from("platform_settings").select("*").limit(1); L73.ps = (r && r.data && r.data[0]) || {}; } catch (e) { L73.ps = L73.ps || {}; }
+    return L73.ps;
+  }
+  const l73Num = id => Number(String((document.getElementById(id) || {}).value || "").replace(/\s|€/g, "").replace(",", "."));
+  const l73Dec = v => String(v == null ? "" : v).replace(".", ",");
+  function l73PricesTrim() {   // Willkommensrabatt steht unter „Gutscheine & Boni“
+    if (L66.tab !== "prices") return;
+    ["l67s-w", "l67s-f"].forEach(id => { const n = document.getElementById(id); const f = n && n.closest(".field"); if (f) f.hidden = true; });
+    const fo = document.getElementById("l67s-first"); if (fo && fo.closest("label")) fo.closest("label").hidden = true;
+    const sv = document.getElementById("l67s-save"), h = sv && sv.closest(".card-body") && sv.closest(".card-body").querySelector("h2");
+    if (h) h.textContent = "💶 " + t("Mindestbetrag, Geschäftszeiten und Fahrtkosten");
+  }
+  async function l73BonusInit(pane) {
+    pane.innerHTML = `<p class="hint">${esc(t("Wird geladen …"))}</p>`;
+    const ps = await l73Ps(true);
+    if (L66.tab !== "bonus" || !document.contains(pane)) return;
+    const inp = (id, v, extra) => `<input id="${id}" class="input" value="${esc(l73Dec(v))}"${extra || ""}>`;
+    pane.innerHTML = `<section class="card"><div class="card-body flex flex-col gap-3">
+        <h2 class="city-h">🎂 ${esc(t("Geburtstag und Willkommensrabatt"))}</h2>
+        <div class="fee-grid">
+          ${fieldHTML("l73b-amt", "Geburtstagsgutschein (€)", inp("l73b-amt", ps.birthday_coupon_amount ?? 20, ' inputmode="decimal"'))}
+          ${fieldHTML("l73b-days", "Gutschein gültig (Tage)", inp("l73b-days", ps.birthday_coupon_days ?? 30, ' inputmode="numeric"'))}
+          ${fieldHTML("l73b-w", "Willkommensrabatt (€)", inp("l73b-w", ps.welcome_discount_eur ?? 5, ' inputmode="decimal"'))}
+          ${fieldHTML("l73b-f", "… ab Auftragswert (€)", inp("l73b-f", ps.welcome_from_eur ?? 25, ' inputmode="decimal"'))}
+        </div>
+        <label class="check" for="l73b-first"><input id="l73b-first" type="checkbox"${ps.welcome_first_only !== false ? " checked" : ""}><span>${esc(t("Willkommensrabatt nur für die erste Anfrage"))}</span></label>
+        <p class="hint">${esc(t("Der Geburtstagsgutschein darf einen Termin vollständig abdecken (bis 0,00 €). Gesendet wird er täglich um 08:00 Uhr per @RazomApp – nur an Kunden mit DSGVO-Einwilligung."))}</p>
+        <div class="fee-actions"><button type="button" class="btn-primary" id="l73b-save">${esc(t("Speichern"))}</button></div>
+        <p class="status" id="l73b-st" role="status" aria-live="polite"></p>
+      </div></section>
+      ${l66MoreHTML()}`;
+    applyLang(pane);
+    l66MoreLoad(); try { l67TarAfter(); } catch (e) { /* Teil 67 */ }
+    document.getElementById("l73b-save").addEventListener("click", async () => {
+      const st = document.getElementById("l73b-st"), say = (m, k) => { st.textContent = m; st.dataset.state = k || ""; };
+      const a = l73Num("l73b-amt"), d = Math.round(l73Num("l73b-days")), w = l73Num("l73b-w"), f = l73Num("l73b-f");
+      if (!(a >= 0 && a <= 200)) return say(t("Geburtstagsgutschein: 0 bis 200 €."), "err");
+      if (!(d >= 1 && d <= 365)) return say(t("Gültigkeit: 1 bis 365 Tage."), "err");
+      if (![w, f].every(x => Number.isFinite(x) && x >= 0 && x <= 1000)) return say(t("Bitte gültige Beträge eingeben."), "err");
+      const patch = { birthday_coupon_amount: round2(a), birthday_coupon_days: d, welcome_discount_eur: round2(w), welcome_from_eur: round2(f), welcome_first_only: document.getElementById("l73b-first").checked };
+      say(t("Wird gespeichert …"));
+      try {
+        const r = await psUpsert({ ...patch, updated_at: new Date().toISOString() }); if (r && r.error) throw new Error(r.error.message);
+        L62.couponAmt = patch.birthday_coupon_amount; L62.couponDays = d; try { l67Pull(patch); } catch (x) { /* optional */ }
+        Object.assign(L73.ps || {}, patch); say(t("Gespeichert."), "ok");
+        try { auditAdd("platform_settings", "teil73_boni", JSON.stringify(patch).slice(0, 200)); } catch (x) { /* optional */ }
+      } catch (x) { say(t("Speichern fehlgeschlagen: {0}", (x && x.message) || ""), "err"); }
+    });
+  }
+  const L73_GID = /^(-?[0-9]{5,20}|@[A-Za-z0-9_]{5,32})$/;
+  function l73StripeHTML() {
+    const s = L73.stripe, yes = (v, a, b) => v ? `✅ ${esc(t(a))}` : `⚠️ ${esc(t(b))}`;
+    if (L73.stripeBusy) return `<p class="hint">${esc(t("Wird geprüft …"))}</p>`;
+    if (!s) return `<p class="hint">${esc(t("Noch nicht geprüft."))}</p>`;
+    if (s.err) return `<p class="status" data-state="err">${esc(s.err)}</p>`;
+    return `<dl class="l73-facts">
+      <div><dt>${esc(t("Schlüssel"))}</dt><dd>${s.configured ? (s.live ? `✅ ${esc(t("Live-Modus"))}` : `🧪 ${esc(t("Test-Modus"))}`) : `⚠️ ${esc(t("nicht hinterlegt"))}`}</dd></div>
+      <div><dt>${esc(t("Verbindung zu Stripe"))}</dt><dd>${yes(s.account, "erreichbar", s.error || "nicht erreichbar")}</dd></div>
+      <div><dt>${esc(t("Webhook (Zahlungen, Abos)"))}</dt><dd>${yes(s.webhook, "Geheimnis hinterlegt", "STRIPE_WEBHOOK_SECRET fehlt")}</dd></div>
+      <div><dt>${esc(t("Online-Zahlung für Kunden"))}</dt><dd>${s.pilot ? `⏸ ${esc(t("aus (geschlossener Pilot)"))}` : `✅ ${esc(t("an"))}`}</dd></div>
+    </dl>`;
+  }
+  async function l73StripeLoad() {
+    const box = () => document.getElementById("l73-stripe");
+    L73.stripeBusy = true; if (box()) box().innerHTML = l73StripeHTML();
+    try {
+      const r = await Store.sb.functions.invoke("create-checkout-session", { body: { kind: "stripe_status" } });
+      let j = r && r.data;
+      if (!j && r && r.error && r.error.context && typeof r.error.context.json === "function") { try { j = await r.error.context.json(); } catch (e) { j = null; } }
+      L73.stripe = j && j.ok ? j : { err: (j && j.error) || t("Stripe-Status nicht abrufbar (Edge Function create-checkout-session).") };
+    } catch (e) { L73.stripe = { err: (e && e.message) || String(e) }; }
+    L73.stripeBusy = false;
+    const b = box(); if (b) { b.innerHTML = l73StripeHTML(); applyLang(b); }
+  }
+  async function l73TgInit(pane) {
+    pane.innerHTML = `<p class="hint">${esc(t("Wird geladen …"))}</p>`;
+    const ps = await l73Ps(true);
+    let ics = ""; try { const r = await Store.sb.from("admin_secrets").select("value").eq("key", "calendar_ics_url").maybeSingle(); ics = (r && r.data && r.data.value) || ""; } catch (e) { ics = ""; }
+    if (L66.tab !== "tg" || !document.contains(pane)) return;
+    const og = String(ps.orders_group_id || "");
+    pane.innerHTML = `<section class="card"><div class="card-body flex flex-col gap-3">
+        <h2 class="city-h">✈️ ${esc(t("Telegram-Gruppe für Aufträge"))}</h2>
+        <p class="hint">${esc(t("Jede neue Anfrage eines Kunden erscheint automatisch in dieser Gruppe – nach der sauberen Vorlage ohne Name, Telefon und Straße, mit Knopf „Übernehmen“. Einrichten: @{0} in die Gruppe aufnehmen, dort /chatid senden und die Zahl hier eintragen.", l70Bot()))}</p>
+        <div class="fee-grid">${fieldHTML("l73g-id", "ID der Gruppe (z. B. -1001234567890)", `<input id="l73g-id" class="input" inputmode="text" maxlength="40" placeholder="-100…" value="${esc(og)}">`)}</div>
+        <label class="check" for="l73g-auto"><input id="l73g-auto" type="checkbox"${ps.orders_group_auto !== false ? " checked" : ""}><span>${esc(t("Neue Anfragen automatisch in die Gruppe senden"))}</span></label>
+        <div class="fee-actions"><button type="button" class="btn-primary" id="l73g-save">${esc(t("Speichern"))}</button><button type="button" class="mark-btn" id="l73g-test"${og ? "" : " disabled"}>${esc(t("Testnachricht senden"))}</button></div>
+        <p class="status" id="l73g-st" role="status" aria-live="polite"></p>
+      </div></section>
+      <section class="card"><div class="card-body flex flex-col gap-3">
+        <h2 class="city-h">📅 ${esc(t("Google-Kalender (.ics)"))}</h2>
+        <p class="hint">${esc(t("Google Kalender → Einstellungen → „Privatadresse im iCal-Format“. Die Adresse bleibt auf dem Server; Kunden sehen nur den Hinweis „Zeit vorläufig belegt“, nie Titel oder Details."))}</p>
+        <div class="l66-inline"><input id="l73c-url" class="input" type="url" inputmode="url" maxlength="2000" placeholder="https://calendar.google.com/calendar/ical/…/basic.ics" value="${esc(ics ? ics.slice(0, 48) + "…" : "")}" data-set="${ics ? "1" : ""}"><button type="button" class="btn-primary" id="l73c-save">${esc(t("Speichern"))}</button></div>
+        <p class="status" id="l73c-st" role="status" aria-live="polite">${ics ? esc(t("Kalender verbunden.")) : ""}</p>
+      </div></section>
+      <section class="card"><div class="card-body flex flex-col gap-3">
+        <div class="pf-bar"><h2 class="city-h">💳 ${esc(t("Stripe"))}</h2><button type="button" class="mark-btn" id="l73s-r">${esc(t("Status prüfen"))}</button></div>
+        <div id="l73-stripe">${l73StripeHTML()}</div>
+        <p class="hint"><a href="https://dashboard.stripe.com/" target="_blank" rel="noopener">${esc(t("Stripe-Dashboard öffnen"))}</a></p>
+      </div></section>`;
+    applyLang(pane);
+    const say = (id, m, k) => { const st = document.getElementById(id); if (st) { st.textContent = m; st.dataset.state = k || ""; } };
+    document.getElementById("l73g-save").addEventListener("click", async () => {
+      const v = document.getElementById("l73g-id").value.trim().replace(/\s/g, ""), auto = document.getElementById("l73g-auto").checked;
+      if (v && !L73_GID.test(v)) return say("l73g-st", t("Bitte die Gruppen-ID als Zahl (z. B. -1001234567890) oder @name eingeben."), "err");
+      say("l73g-st", t("Wird gespeichert …"));
+      try {
+        const r = await psUpsert({ orders_group_id: v, orders_group_auto: auto, updated_at: new Date().toISOString() }); if (r && r.error) throw new Error(r.error.message);
+        Object.assign(L73.ps || {}, { orders_group_id: v, orders_group_auto: auto });
+        document.getElementById("l73g-test").disabled = !v;
+        say("l73g-st", t("Gespeichert. Der Bot übernimmt die neuen IDs innerhalb einer Minute."), "ok");
+        try { auditAdd("platform_settings", "orders_group_id", v + (auto ? " auto" : " manuell")); } catch (x) { /* optional */ }
+      } catch (x) { say("l73g-st", t("Speichern fehlgeschlagen: {0}", (x && x.message) || ""), "err"); }
+    });
+    document.getElementById("l73g-test").addEventListener("click", async () => {
+      const v = document.getElementById("l73g-id").value.trim().replace(/\s/g, "");
+      if (!L73_GID.test(v)) return say("l73g-st", t("Bitte die Gruppen-ID als Zahl (z. B. -1001234567890) oder @name eingeben."), "err");
+      try { await tgbApi("sendMessage", { chat_id: v, text: "✅ RAZOM: Diese Gruppe empfängt ab jetzt neue Anfragen. / Эта группа теперь получает новые заявки." }); say("l73g-st", t("Testnachricht gesendet."), "ok"); }
+      catch (x) { say("l73g-st", t("Telegram: {0} – ist @{1} Mitglied der Gruppe?", (x && x.message) || "", l70Bot()), "err"); }
+    });
+    const ci = document.getElementById("l73c-url");
+    ci.addEventListener("focus", () => { if (ci.dataset.set === "1") { ci.value = ""; ci.dataset.set = ""; } });
+    document.getElementById("l73c-save").addEventListener("click", async () => {
+      const v = ci.dataset.set === "1" ? null : ci.value.trim();
+      if (v === null) return say("l73c-st", t("Kalender verbunden."), "ok");
+      if (v && !/^https:\/\/\S+$/i.test(v)) return say("l73c-st", t("Bitte eine https-Adresse eintragen (oder leer lassen zum Entfernen)."), "err");
+      try {
+        const r = await Store.sb.from("admin_secrets").upsert({ key: "calendar_ics_url", value: v, updated_at: new Date().toISOString() }, { onConflict: "key" });
+        if (r.error) throw new Error(r.error.message);
+        say("l73c-st", t(v ? "Kalender verbunden." : "Kalender entfernt."), "ok");
+        if (v) { ci.value = v.slice(0, 48) + "…"; ci.dataset.set = "1"; }
+      } catch (x) { say("l73c-st", (x && x.message) || String(x), "err"); }
+    });
+    document.getElementById("l73s-r").addEventListener("click", l73StripeLoad);
+    if (!L73.stripe) l73StripeLoad();
+  }
+
+  /* ---------- Texte DE / UA / RU ---------- */
+  {
+    const add = {
+      "🗂 Alle Anfragen": { uk: "🗂 Усі заявки", ru: "🗂 Все заявки" },
+      "👥 Kunden": { uk: "👥 Клієнти", ru: "👥 Клиенты" },
+      "✏️ Änderungsanträge": { uk: "✏️ Запити на зміни", ru: "✏️ Запросы на изменения" },
+      "💶 Preisliste": { uk: "💶 Прайс-лист", ru: "💶 Прайс-лист" },
+      "⭐ Abos": { uk: "⭐ Підписки", ru: "⭐ Подписки" },
+      "🎁 Gutscheine & Boni": { uk: "🎁 Купони та бонуси", ru: "🎁 Купоны и бонусы" },
+      "✈️ Gruppe · Kalender · Stripe": { uk: "✈️ Група · календар · Stripe", ru: "✈️ Группа · календарь · Stripe" },
+      "Aktuell": { uk: "Актуальні", ru: "Актуальные" }, "Neu": { uk: "Нові", ru: "Новые" }, "Erledigt": { uk: "Виконані", ru: "Выполненные" },
+      "Filter": { uk: "Фільтр", ru: "Фильтр" },
+      "Alle Anfragen der Kunden als Karten. Neue Anfragen erscheinen automatisch in Ihrer Telegram-Gruppe.": { uk: "Усі заявки клієнтів у вигляді карток. Нові заявки автоматично з’являються у вашій Telegram-групі.", ru: "Все заявки клиентов в виде карточек. Новые заявки автоматически появляются в вашей Telegram-группе." },
+      "Alle Kunden und App-Konten in einer Liste. Karte öffnen: Schnellerfassung, Tarif, Guthaben, Gutschein.": { uk: "Усі клієнти й акаунти застосунку в одному списку. Відкрийте картку: швидкий облік, тариф, баланс, купон.", ru: "Все клиенты и аккаунты приложения в одном списке. Откройте карточку: быстрый учёт, тариф, баланс, купон." },
+      "Preise, Abos, Gutscheine, Telegram-Gruppe, Kalender und KI-Wissen an einem Ort.": { uk: "Ціни, підписки, купони, Telegram-група, календар і база знань ШІ в одному місці.", ru: "Цены, подписки, купоны, Telegram-группа, календарь и база знаний ИИ в одном месте." },
+      "Weitere Werkzeuge": { uk: "Інші інструменти", ru: "Другие инструменты" },
+      "Plattform-Dashboard (Provisionen, Pilot, Rechtstexte)": { uk: "Панель платформи (комісії, пілот, правові тексти)", ru: "Панель платформы (комиссии, пилот, правовые тексты)" },
+      "Alle Nutzer (alte Liste)": { uk: "Усі користувачі (старий список)", ru: "Все пользователи (старый список)" },
+      "Alle Aufträge (Tabelle)": { uk: "Усі замовлення (таблиця)", ru: "Все заказы (таблица)" },
+      "Telegram: Nachrichtengruppe und Moderation": { uk: "Telegram: група новин і модерація", ru: "Telegram: новостная группа и модерация" },
+      "Marktplatz (Hub)": { uk: "Маркетплейс (Хаб)", ru: "Маркетплейс (Хаб)" },
+      "Mein Konto, Sprache, Design": { uk: "Мій акаунт, мова, оформлення", ru: "Мой аккаунт, язык, оформление" },
+      "In der Telegram-Gruppe seit {0}": { uk: "У Telegram-групі з {0}", ru: "В Telegram-группе с {0}" },
+      "Noch nicht in der Telegram-Gruppe": { uk: "Ще не в Telegram-групі", ru: "Ещё не в Telegram-группе" },
+      "Erneut in die Gruppe senden": { uk: "Надіслати в групу повторно", ru: "Отправить в группу повторно" },
+      "In die Gruppe senden": { uk: "Надіслати в групу", ru: "Отправить в группу" },
+      "Für AppSheet kopieren": { uk: "Копіювати для AppSheet", ru: "Копировать для AppSheet" },
+      "Felder einzeln kopieren · Vorschau der Gruppen-Nachricht": { uk: "Копіювати поля окремо · вигляд повідомлення в групі", ru: "Копировать поля по отдельности · вид сообщения в группе" },
+      "Keine Anfragen in dieser Auswahl.": { uk: "У цьому фільтрі заявок немає.", ru: "В этом фильтре заявок нет." },
+      "Es werden die ersten 150 angezeigt – „Alle Aufträge“ unter Weitere Werkzeuge zeigt die vollständige Tabelle.": { uk: "Показано перші 150 – повна таблиця в «Інші інструменти → Усі замовлення».", ru: "Показаны первые 150 – полная таблица в «Другие инструменты → Все заказы»." },
+      "In die Telegram-Gruppe gesendet (ohne Name, Telefon und Straße des Kunden).": { uk: "Надіслано в Telegram-групу (без імені, телефону й вулиці клієнта).", ru: "Отправлено в Telegram-группу (без имени, телефона и улицы клиента)." },
+      "Chat lesen": { uk: "Читати чат", ru: "Читать чат" },
+      "Weitere App-Konten ohne Kundenkarte ({0})": { uk: "Інші акаунти застосунку без картки клієнта ({0})", ru: "Другие аккаунты приложения без карточки клиента ({0})" },
+      "Dolmetscher, Admins und alte Test- oder Doppelkonten. Doppelte Konten hier löschen – mit Übertragung der Daten auf das richtige Konto.": { uk: "Перекладачі, адміни, старі тестові акаунти й дублікати. Дублікати видаляйте тут – з перенесенням даних на правильний акаунт.", ru: "Переводчики, админы, старые тестовые аккаунты и дубликаты. Дубликаты удаляйте здесь – с переносом данных на правильный аккаунт." },
+      "Kunden / Profil löschen …": { uk: "Видалити клієнта / профіль …", ru: "Удалить клиента / профиль …" },
+      "Löscht die Kundenkarte und das App-Konto (Anmeldung, Gutscheine, Guthaben-Journal, Schnellerfassung). Konten mit Rechnungen bleiben aus Aufbewahrungsgründen (§ 147 AO) gesperrt – dafür „Duplikat zusammenführen“.": { uk: "Видаляє картку клієнта й акаунт застосунку (вхід, купони, журнал балансу, швидкий облік). Акаунти з рахунками видалити не можна (§ 147 AO) – для них «Об’єднати дублікат».", ru: "Удаляет карточку клиента и аккаунт приложения (вход, купоны, журнал баланса, быстрый учёт). Аккаунты со счетами удалить нельзя (§ 147 AO) – для них «Объединить дубликат»." },
+      "Löscht die Kundenkarte mit Gutscheinen, Guthaben-Journal und Schnellerfassung.": { uk: "Видаляє картку клієнта з купонами, журналом балансу та швидким обліком.", ru: "Удаляет карточку клиента с купонами, журналом баланса и быстрым учётом." },
+      "Ja, endgültig löschen – das lässt sich nicht rückgängig machen": { uk: "Так, видалити остаточно – це не можна скасувати", ru: "Да, удалить окончательно – это нельзя отменить" },
+      "Kunden löschen": { uk: "Видалити клієнта", ru: "Удалить клиента" },
+      "Duplikat zusammenführen (Daten übertragen)": { uk: "Об’єднати дублікат (перенести дані)", ru: "Объединить дубликат (перенести данные)" },
+      "Kunde gelöscht.": { uk: "Клієнта видалено.", ru: "Клиент удалён." },
+      "Wird gelöscht …": { uk: "Видаляється …", ru: "Удаляется …" },
+      "Gutschein ausgeben": { uk: "Видати купон", ru: "Выдать купон" },
+      "Gutschein mit Bedingungen": { uk: "Купон з умовами (%, термін)", ru: "Купон с условиями (%, срок)" },
+      "Gutschein ausgeben – beliebiger Betrag": { uk: "Видати купон – будь-яка сума", ru: "Выдать купон – любая сумма" },
+      "Mindestbetrag, Geschäftszeiten und Fahrtkosten": { uk: "Мінімальна сума, робочі години та проїзд", ru: "Минимальная сумма, рабочие часы и проезд" },
+      "Geburtstag und Willkommensrabatt": { uk: "День народження і вітальна знижка", ru: "День рождения и приветственная скидка" },
+      "Geburtstagsgutschein (€)": { uk: "Купон на день народження (€)", ru: "Купон на день рождения (€)" },
+      "Gutschein gültig (Tage)": { uk: "Купон діє (днів)", ru: "Купон действует (дней)" },
+      "Willkommensrabatt (€)": { uk: "Вітальна знижка (€)", ru: "Приветственная скидка (€)" },
+      "… ab Auftragswert (€)": { uk: "… від суми замовлення (€)", ru: "… от суммы заказа (€)" },
+      "Willkommensrabatt nur für die erste Anfrage": { uk: "Вітальна знижка лише на першу заявку", ru: "Приветственная скидка только на первую заявку" },
+      "Der Geburtstagsgutschein darf einen Termin vollständig abdecken (bis 0,00 €). Gesendet wird er täglich um 08:00 Uhr per @RazomApp – nur an Kunden mit DSGVO-Einwilligung.": { uk: "Купон на день народження може повністю покрити термін (до 0,00 €). Надсилається щодня о 08:00 через @RazomApp – лише клієнтам зі згодою DSGVO.", ru: "Купон на день рождения может полностью покрыть термин (до 0,00 €). Отправляется ежедневно в 08:00 через @RazomApp – только клиентам с согласием DSGVO." },
+      "Geburtstagsgutschein: 0 bis 200 €.": { uk: "Купон на день народження: від 0 до 200 €.", ru: "Купон на день рождения: от 0 до 200 €." },
+      "Gültigkeit: 1 bis 365 Tage.": { uk: "Термін дії: від 1 до 365 днів.", ru: "Срок действия: от 1 до 365 дней." },
+      "Telegram-Gruppe für Aufträge": { uk: "Telegram-група для замовлень", ru: "Telegram-группа для заказов" },
+      "Jede neue Anfrage eines Kunden erscheint automatisch in dieser Gruppe – nach der sauberen Vorlage ohne Name, Telefon und Straße, mit Knopf „Übernehmen“. Einrichten: @{0} in die Gruppe aufnehmen, dort /chatid senden und die Zahl hier eintragen.": { uk: "Кожна нова заявка клієнта автоматично з’являється в цій групі – за чистим шаблоном без імені, телефону й вулиці, з кнопкою «Беру». Налаштування: додайте @{0} у групу, надішліть там /chatid і впишіть число сюди.", ru: "Каждая новая заявка клиента автоматически появляется в этой группе – по чистому шаблону без имени, телефона и улицы, с кнопкой «Беру заказ». Настройка: добавьте @{0} в группу, отправьте там /chatid и впишите число сюда." },
+      "ID der Gruppe (z. B. -1001234567890)": { uk: "ID групи (напр. -1001234567890)", ru: "ID группы (напр. -1001234567890)" },
+      "Neue Anfragen automatisch in die Gruppe senden": { uk: "Автоматично надсилати нові заявки в групу", ru: "Автоматически отправлять новые заявки в группу" },
+      "Testnachricht senden": { uk: "Надіслати тестове повідомлення", ru: "Отправить тестовое сообщение" },
+      "Testnachricht gesendet.": { uk: "Тестове повідомлення надіслано.", ru: "Тестовое сообщение отправлено." },
+      "Telegram: {0} – ist @{1} Mitglied der Gruppe?": { uk: "Telegram: {0} – чи є @{1} учасником групи?", ru: "Telegram: {0} – состоит ли @{1} в группе?" },
+      "Google-Kalender (.ics)": { uk: "Google Календар (.ics)", ru: "Google Календарь (.ics)" },
+      "Status prüfen": { uk: "Перевірити статус", ru: "Проверить статус" },
+      "Wird geprüft …": { uk: "Перевіряється …", ru: "Проверяется …" },
+      "Noch nicht geprüft.": { uk: "Ще не перевірено.", ru: "Ещё не проверено." },
+      "Schlüssel": { uk: "Ключ", ru: "Ключ" }, "Live-Modus": { uk: "Live-режим", ru: "Live-режим" }, "Test-Modus": { uk: "Тестовий режим", ru: "Тестовый режим" },
+      "nicht hinterlegt": { uk: "не вказано", ru: "не указан" },
+      "Verbindung zu Stripe": { uk: "З’єднання зі Stripe", ru: "Соединение со Stripe" }, "erreichbar": { uk: "працює", ru: "работает" }, "nicht erreichbar": { uk: "недоступне", ru: "недоступно" },
+      "Webhook (Zahlungen, Abos)": { uk: "Webhook (оплати, підписки)", ru: "Webhook (оплаты, подписки)" },
+      "Geheimnis hinterlegt": { uk: "секрет вказано", ru: "секрет указан" }, "STRIPE_WEBHOOK_SECRET fehlt": { uk: "немає STRIPE_WEBHOOK_SECRET", ru: "нет STRIPE_WEBHOOK_SECRET" },
+      "Online-Zahlung für Kunden": { uk: "Онлайн-оплата для клієнтів", ru: "Онлайн-оплата для клиентов" },
+      "aus (geschlossener Pilot)": { uk: "вимкнено (закритий пілот)", ru: "выключена (закрытый пилот)" }, "an": { uk: "увімкнено", ru: "включена" },
+      "Stripe-Status nicht abrufbar (Edge Function create-checkout-session).": { uk: "Статус Stripe недоступний (Edge Function create-checkout-session).", ru: "Статус Stripe недоступен (Edge Function create-checkout-session)." },
+      "Stripe-Dashboard öffnen": { uk: "Відкрити панель Stripe", ru: "Открыть панель Stripe" }
     };
     Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = add[k]; });
   }
