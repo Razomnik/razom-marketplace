@@ -2,6 +2,8 @@
 // Secrets: STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET
 // Teil 49: speichert gross_amount, platform_fee, net_payout und die Stripe-Referenzen am Auftrag
 //          und stellt danach die Provisionsrechnung von RAZOM an den Dolmetscher aus (RPC issue_platform_fee_invoice).
+// Teil 71: Kunden-Abo – checkout.session.completed (mode subscription), invoice.paid (Minuten auffüllen),
+//          customer.subscription.updated / .deleted (Status). Diese Ereignisse im Stripe-Dashboard für den Webhook aktivieren.
 // Teil 51: payout_status = "held" – die Überweisung an den Dolmetscher folgt nach Bestätigung (release-payout).
 import Stripe from "https://esm.sh/stripe@14.21.0?target=denonext";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
@@ -64,6 +66,46 @@ Deno.serve(async (req) => {
         });
       }
     }
+  }
+  // Teil 71: Kunden-Abo. Minuten werden NUR bei invoice.paid aufgefüllt (Erstzahlung und jede Verlängerung, idempotent je Rechnung).
+  const dayOf = (sec?: number | null) => sec ? new Date(sec * 1000).toISOString().slice(0, 10) : null;
+  const subRpc = async (ev: string, a: { client?: string | null; plan?: string; customer?: string; sub?: string; status?: string; until?: string | null; invoice?: string; amount?: number | null }) => {
+    const { data, error } = await admin.rpc("razom_sub_stripe", { p_event: ev, p_client: a.client || null, p_plan: a.plan ?? "", p_customer: a.customer ?? "", p_subscription: a.sub ?? "",
+      p_status: a.status ?? "", p_until: a.until ?? null, p_invoice: a.invoice ?? "", p_amount: a.amount ?? null });
+    if (error) throw new Error(error.message);
+    return data;
+  };
+  try {
+    if (event.type === "checkout.session.completed") {
+      const s = event.data.object as Stripe.Checkout.Session, m = s.metadata ?? {};
+      if (m.kind === "client_sub" && s.mode === "subscription") {
+        const subId = typeof s.subscription === "string" ? s.subscription : s.subscription?.id ?? "";
+        let until: string | null = null;
+        if (subId) { try { until = dayOf((await stripe.subscriptions.retrieve(subId)).current_period_end); } catch (_e) { /* optional */ } }
+        await subRpc("checkout", { client: m.client_id, plan: m.plan, customer: typeof s.customer === "string" ? s.customer : s.customer?.id ?? "", sub: subId, until });
+      }
+    }
+    if (event.type === "invoice.paid") {
+      const inv = event.data.object as Stripe.Invoice;
+      const subId = typeof inv.subscription === "string" ? inv.subscription : inv.subscription?.id ?? "";
+      if (subId) {
+        let meta: Record<string, string> = (inv as any).subscription_details?.metadata ?? {};
+        let until: string | null = dayOf(inv.lines?.data?.[0]?.period?.end ?? null);
+        if (meta.kind !== "client_sub") { try { const sub = await stripe.subscriptions.retrieve(subId); meta = sub.metadata ?? {}; until = dayOf(sub.current_period_end); } catch (_e) { /* optional */ } }
+        if (meta.kind === "client_sub") {
+          await subRpc("invoice_paid", { client: meta.client_id, plan: meta.plan, customer: typeof inv.customer === "string" ? inv.customer : inv.customer?.id ?? "", sub: subId, until, invoice: inv.id, amount: (inv.amount_paid ?? 0) / 100 });
+        }
+      }
+    }
+    if (event.type === "customer.subscription.updated" || event.type === "customer.subscription.deleted") {
+      const sub = event.data.object as Stripe.Subscription, m = sub.metadata ?? {};
+      if (m.kind === "client_sub") {
+        const st = event.type === "customer.subscription.deleted" ? "canceled" : sub.status;
+        await subRpc("status", { client: m.client_id, plan: m.plan, sub: sub.id, status: st, until: dayOf(event.type === "customer.subscription.deleted" ? (sub.ended_at ?? sub.current_period_end) : sub.current_period_end) });
+      }
+    }
+  } catch (e) {
+    return new Response("DB-Fehler (Abo): " + (e as Error).message, { status: 500 });   // Stripe wiederholt den Webhook
   }
   return new Response(JSON.stringify({ received: true }), { headers: { "Content-Type": "application/json" } });
 });

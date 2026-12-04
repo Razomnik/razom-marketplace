@@ -6,6 +6,7 @@
 //          "paylink_info" und "paylink" (ohne Anmeldung, nur mit dem geheimen Token). Deshalb verify_jwt = false (config.toml);
 //          alle übrigen Arten prüfen die Anmeldung weiterhin hier im Code. Zahlarten (Karte, Apple Pay, Google Pay, PayPal,
 //          SEPA-Lastschrift …) kommen aus den im Stripe-Dashboard aktivierten Methoden (keine payment_method_types).
+// Teil 71: kind "client_sub" (monatliches Kunden-Abo, Stripe Billing) und "client_portal" (Stripe-Kundenportal).
 // Teil 49/51: Split Payment über Stripe Connect. Der Auftraggeber zahlt den Bruttobetrag; seit Teil 51 als
 //          „Separate Charges and Transfers“: Das Geld bleibt bis zur Bestätigung der Leistung im Stripe-Guthaben der
 //          Plattform, danach überweist release-payout den Nettobetrag (net_payout) an den Dolmetscher, die Provision
@@ -174,6 +175,16 @@ Deno.serve(async (req) => {
       return json({ ok: true, token, mode });
     }
 
+    // Teil 71: Kunden-Abo verwalten (Stripe-Kundenportal: Zahlungsmittel, Kündigung, Rechnungen)
+    if (b.kind === "client_portal") {
+      const { data: c } = await admin.from("clients").select("stripe_customer_id").eq("profile_id", user.id).maybeSingle();
+      if (!c?.stripe_customer_id) return json({ error: "Kein Stripe-Abo vorhanden" }, 400);
+      const site1 = Deno.env.get("SITE_URL")!;
+      const ret = String(b.return_url ?? site1).startsWith(site1) ? String(b.return_url) : site1;
+      const s = await stripe.billingPortal.sessions.create({ customer: c.stripe_customer_id, return_url: ret });
+      return json({ url: s.url });
+    }
+
     // Teil 48: geschlossener Pilot – keine Online-Zahlung
     if (ps?.pilot_mode) return json({ error: "Geschlossener Pilot: keine Online-Zahlung" }, 403);
     // Live-Schlüssel nur im Produktionsmodus (Schutz vor echten Abbuchungen im Testbetrieb)
@@ -197,6 +208,26 @@ Deno.serve(async (req) => {
         mode: "payment", customer_email: user.email ?? undefined,
         line_items: [{ quantity: 1, price_data: { currency: "eur", unit_amount: p.price * 100, product_data: { name: `RAZOM Stundenpaket ${p.name} (${p.minutes} Min.)` } } }],
         metadata: { kind: "package", plan: String(b.plan), owner_id: user.id, org_key: String(b.org_key ?? "") },
+        success_url: success, cancel_url: cancel,
+      });
+      return json({ url: s.url, id: s.id });
+    }
+    // Teil 71: Kunden-Abo (monatlich). Preis und Minuten ausschließlich aus public.client_sub_plans (aktiv).
+    if (b.kind === "client_sub") {
+      const { data: pl } = await admin.from("client_sub_plans").select("*").eq("key", String(b.plan ?? "")).eq("active", true).maybeSingle();
+      if (!pl) return json({ error: "Unbekanntes Abo" }, 400);
+      const { data: c } = await admin.from("clients").select("id,full_name,email,stripe_customer_id,sub_status,sub_source,is_blocked").eq("profile_id", user.id).maybeSingle();
+      if (!c || c.is_blocked) return json({ error: "Kundenkarte nicht gefunden" }, 400);
+      if (c.sub_status === "active" && c.sub_source === "stripe") return json({ error: "Abo ist bereits aktiv" }, 400);
+      const cents = Math.round(Number(pl.price_eur) * 100);
+      if (!(cents >= 100)) return json({ error: "Preis ungültig" }, 400);
+      const meta = { kind: "client_sub", plan: String(pl.key), client_id: String(c.id), profile_id: user.id };
+      const s = await stripe.checkout.sessions.create({
+        mode: "subscription",
+        ...(c.stripe_customer_id ? { customer: c.stripe_customer_id } : { customer_email: (c.email || user.email) || undefined }),
+        line_items: [{ quantity: 1, price_data: { currency: "eur", unit_amount: cents, recurring: { interval: "month" },
+          product_data: { name: `${pl.name_de} – ${pl.minutes} Min./Monat${pl.unlimited_termin ? ", Terminbuchungen inklusive" : ""}` } } }],
+        metadata: meta, subscription_data: { metadata: meta }, client_reference_id: String(c.id), locale: "auto",
         success_url: success, cancel_url: cancel,
       });
       return json({ url: s.url, id: s.id });
