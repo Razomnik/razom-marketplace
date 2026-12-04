@@ -19,6 +19,8 @@
 //    Änderungsanträge (Name/Telefon): Admins bekommen eine Nachricht mit „✅ Bestätigen“ / „❌ Ablehnen“ (callback pcr:ok|no:<id>).
 //    Gutschein-Geschenk: Proxy-Methode couponNotify schickt dem Kunden die Nachricht über @RazomApp.
 // 7) Teil 71: subOffer (Admin) – Abo-Vorschlag mit Monatsstatistik und Knopf (startapp=abo); subRequest (Kunde) – Abo-Wunsch an die Admins.
+// 8) Teil 73: Jede neue Anfrage aus der App erscheint automatisch in der Auftragsgruppe (platform_settings.orders_group_id, saubere Vorlage
+//    ohne Kundendaten, Knopf „Übernehmen“) – sofort per orderNotify und als Nachhol-Lauf im Erinnerungs-Cron. groupForward {force} = erneut senden.
 // 2) Admin-Proxy (Teil 48): angemeldete Admins (profiles.role = 'admin') rufen freigegebene Bot-API-Methoden auf.
 //    Der Bot-Token liegt nur als Secret TELEGRAM_BOT_TOKEN in Supabase – nie im Browser.
 //
@@ -171,17 +173,18 @@ async function keyboard(L: Record<string, string>, param: string) {
 }
 
 // ---------- Teil 65: Nachrichtengruppe moderieren, Anfragen an die Dolmetscher-Gruppe weitergeben ----------
-type GroupCfg = { news: string; tr: string; defTid: string; bot: string; contact: string };
+type GroupCfg = { news: string; tr: string; defTid: string; bot: string; contact: string; orders: string; auto: boolean };
 let grpCache: { at: number; v: GroupCfg } | null = null;
 async function groupCfg(): Promise<GroupCfg> {
   if (grpCache && Date.now() - grpCache.at < 60_000) return grpCache.v;
-  const v: GroupCfg = { news: "", tr: "", defTid: "", bot: "", contact: "" };
+  const v: GroupCfg = { news: "", tr: "", defTid: "", bot: "", contact: "", orders: "", auto: true };
   try {
     const { data } = await admin.from("platform_settings").select("*").limit(5);
     for (const r of (data ?? []) as Record<string, unknown>[]) {
       v.news ||= String(r.news_group_id ?? "").trim(); v.tr ||= String(r.translators_group_id ?? "").trim();
       v.defTid ||= String(r.default_translator_id ?? "").trim(); v.bot ||= String(r.telegram_bot_username ?? "").replace(/^@/, "").trim();
       v.contact ||= String(r.group_contact ?? "").trim();   // Teil 67
+      v.orders ||= String(r.orders_group_id ?? "").trim(); if (r.orders_group_auto === false) v.auto = false;   // Teil 73
     }
     v.contact ||= "@razom_hilfe";
   } catch { /* Migration fehlt */ }
@@ -323,14 +326,22 @@ function razomGroupText(o: any, contact: string) {
 
 // Auftrag aus der App an die Dolmetscher-Gruppe (Knopf „Передать заказ в группу переводчиков“)
 const DE_CAT: Record<string, string> = { arzt: "Arzt / Krankenhaus", behoerde: "Behörde", schule: "Schule / Kita", gericht: "Gericht / Notar", bank: "Bank / Versicherung", sonst: "Sonstiges" };
-async function groupForward(uid: string, role: string, orderId: string) {
+// Teil 73: Ziel ist die Auftragsgruppe (orders_group_id), sonst wie bisher die Dolmetscher-Gruppe.
+//          force = „Erneut in die Gruppe senden“ (nur Admin), auto = automatische Veröffentlichung einer neuen Anfrage.
+async function groupForward(uid: string, role: string, orderId: string, opt: { force?: boolean; auto?: boolean } = {}) {
   const cfg = await groupCfg();
-  if (!cfg.tr) return { ok: false, description: "Keine Dolmetscher-Gruppe eingetragen (Admin → Telegram)." };
+  const target = cfg.orders || cfg.tr;
+  if (!target) return { ok: false, description: "Keine Telegram-Gruppe für Aufträge eingetragen (Admin → Einstellungen)." };
   const { data: o } = await admin.from("orders").select("*").eq("id", orderId).maybeSingle();
   if (!o) return { ok: false, description: "Auftrag nicht gefunden." };
   const allowed = role === "admin" || uid === String(o.preferred_translator_id ?? "") || uid === String(o.translator_id ?? "") || (uid === cfg.defTid && !!cfg.defTid);
   if (!allowed) return { ok: false, description: "Nur Admin oder der zuständige Dolmetscher." };
   if (!["offen", "angenommen"].includes(String(o.status ?? ""))) return { ok: false, description: "Nur offene oder bestätigte Aufträge." };
+  if (o.group_forwarded_at && !(opt.force && role === "admin")) return { ok: true, result: { forwarded: false, already: true } };
+  if (opt.auto) {   // gegen doppelte Veröffentlichung (App-Aufruf und Cron gleichzeitig)
+    const { data: lock } = await admin.from("orders").update({ group_forwarded_at: new Date().toISOString() }).eq("id", orderId).is("group_forwarded_at", null).select("id");
+    if (!lock?.length) return { ok: true, result: { forwarded: false, already: true } };
+  }
   const addr = String(o.event_address ?? ""), remote = isRemoteAddr(addr);
   const plz = /\b(\d{5})\s+([^,]+)$/.exec(addr);
   const parsed: Record<string, string> = {
@@ -340,13 +351,30 @@ async function groupForward(uid: string, role: string, orderId: string) {
     ...(Number(o.duration_minutes) > 0 ? { dur: `${o.duration_minutes} Min.` } : {}), ...(o.requires_sworn ? { sworn: "1" } : {}),
     ...(Number(o.estimate_min) > 0 && Number(o.estimate_max) > 0 ? { price: `${eur(o.estimate_min)} – ${eur(o.estimate_max)}` } : {}),
   };
-  const { data: row, error } = await admin.from("group_requests").insert({ source: "app", order_id: String(o.id), parsed, announce_chat: cfg.tr }).select("id").single();
-  if (error || !row) return { ok: false, description: error?.message ?? "Speichern fehlgeschlagen" };
-  const a = await tg("sendMessage", { chat_id: cfg.tr, text: razomGroupText(o, cfg.contact), reply_markup: takeKb(String(row.id)), disable_web_page_preview: true });
-  if (!a.ok) return { ok: false, description: a.description ?? "Telegram hat die Nachricht abgelehnt (ist der Bot Mitglied der Gruppe?)." };
+  const undo = async () => { if (opt.auto) await admin.from("orders").update({ group_forwarded_at: null }).eq("id", orderId); };
+  const { data: row, error } = await admin.from("group_requests").insert({ source: "app", order_id: String(o.id), parsed, announce_chat: target }).select("id").single();
+  if (error || !row) { await undo(); return { ok: false, description: error?.message ?? "Speichern fehlgeschlagen" }; }
+  const a = await tg("sendMessage", { chat_id: target, text: razomGroupText(o, cfg.contact), reply_markup: takeKb(String(row.id)), disable_web_page_preview: true });
+  if (!a.ok) { await undo(); return { ok: false, description: a.description ?? "Telegram hat die Nachricht abgelehnt (ist der Bot Mitglied der Gruppe?)." }; }
   await admin.from("group_requests").update({ announce_msg_id: a.result?.message_id ?? null }).eq("id", row.id);
-  await admin.from("orders").update({ group_forwarded_at: new Date().toISOString() }).eq("id", orderId);
+  await admin.from("orders").update({ group_forwarded_at: new Date().toISOString(), group_post_count: (Number(o.group_post_count) || 0) + 1 }).eq("id", orderId);
   return { ok: true, result: { forwarded: true } };
+}
+// Teil 73: neue Anfrage automatisch in die Auftragsgruppe (nur wenn orders_group_id eingetragen und Automatik an)
+async function autoGroupPost(orderId: string) {
+  const cfg = await groupCfg();
+  if (!cfg.orders || !cfg.auto) return { ok: true, result: { forwarded: false, reason: "off" } };
+  return groupForward("", "admin", orderId, { auto: true });
+}
+// Nachhol-Lauf (Cron alle 10 Min.): neue offene Anfragen der letzten 6 Std., die noch nicht veröffentlicht sind
+async function autoGroupSweep() {
+  const cfg = await groupCfg();
+  if (!cfg.orders || !cfg.auto) return { posted: 0 };
+  const since = new Date(Date.now() - 6 * 3600e3).toISOString();
+  const { data } = await admin.from("orders").select("id").eq("status", "offen").is("group_forwarded_at", null).gte("created_at", since).order("created_at").limit(20);
+  let posted = 0;
+  for (const r of data ?? []) { const x: any = await groupForward("", "admin", String(r.id), { auto: true }); if (x?.result?.forwarded) posted++; }
+  return { posted };
 }
 
 // Teil 68: Zusammenfassung jeder neuen Anfrage an den Admin (für AppSheet) mit Knopf „In die Dolmetscher-Gruppe“
@@ -358,6 +386,7 @@ async function orderNotify(uid: string, role: string, orderId: string) {
   if (o.admin_notified_at) return { ok: true, result: { sent: 0 } };
   const { data: lock } = await admin.from("orders").update({ admin_notified_at: new Date().toISOString() }).eq("id", orderId).is("admin_notified_at", null).select("id");
   if (!lock?.length) return { ok: true, result: { sent: 0 } };
+  if (String(o.status ?? "") === "offen") later(autoGroupPost(String(o.id)).catch((e) => console.error("autoGroupPost", e)));   // Teil 73
   let phone = String(o.contact_phone ?? ""), tariff = "";
   try {
     const { data: c } = await admin.from("clients").select("phone_norm,phone,tariff_key").eq("profile_id", o.client_id).maybeSingle();
@@ -384,7 +413,7 @@ async function orderNotify(uid: string, role: string, orderId: string) {
   ].filter(Boolean).join("\n").slice(0, 3900);
   const app = await appTarget();                                                     // Teil 69: „Открыть в Админке“ (Warteschlange AppSheet)
   const open = app.web ? { text: "🛠 Открыть в Админке", web_app: { url: withParam(app.web, "startapp", "appsheet") } } : app.tme ? { text: "🛠 Открыть в Админке", url: withParam(app.tme, "startapp", "appsheet") } : null;
-  const kb = { inline_keyboard: [[{ text: "📤 Отправить в группу переводчиков", callback_data: "gfwd:" + o.id }], ...(open ? [[open]] : [])] };
+  const kb = { inline_keyboard: [[{ text: "📤 Отправить в группу заказов", callback_data: "gfwd:" + o.id }], ...(open ? [[open]] : [])] };
   let sent = 0;
   for (const chat of await adminChats()) { const x = await tg("sendMessage", { chat_id: chat, text, reply_markup: kb, disable_web_page_preview: true }); if (x.ok) sent++; }
   return { ok: true, result: { sent } };
@@ -399,7 +428,7 @@ async function handleFwdButton(cq: any) {
   const r: any = await groupForward(actor, "admin", id);
   if (!r?.ok) return tg("answerCallbackQuery", { callback_query_id: cq.id, text: String(r?.description ?? "Fehler").slice(0, 190), show_alert: true });
   await tg("answerCallbackQuery", { callback_query_id: cq.id, text: "📤 Отправлено в группу" });
-  if (cq.message) await tg("editMessageText", { chat_id: cq.message.chat.id, message_id: cq.message.message_id, text: String(cq.message.text ?? "") + "\n\n📤 Отправлено в группу переводчиков", disable_web_page_preview: true });
+  if (cq.message) await tg("editMessageText", { chat_id: cq.message.chat.id, message_id: cq.message.message_id, text: String(cq.message.text ?? "") + "\n\n📤 Отправлено в группу заказов", disable_web_page_preview: true });
 }
 
 async function handleGroupUpdate(u: any) {
@@ -781,7 +810,9 @@ Deno.serve(async (req) => {
     const sec = req.headers.get("x-razom-cron") ?? "";
     const { data: cfg } = await admin.from("razom_cron_cfg").select("secret").eq("id", 1).maybeSingle();
     if (!cfg?.secret || !sec || !safeEq(sec, String(cfg.secret))) return json({ ok: false }, 403);
-    return json(await reminderSweep());
+    const rs: any = await reminderSweep();
+    let grp = { posted: 0 }; try { if (BOT) grp = await autoGroupSweep(); } catch (e) { console.error("autoGroupSweep", e); }   // Teil 73
+    return json({ ...rs, group_posted: grp.posted });
   }
   if (url.searchParams.get("cron") === "birthday") {   // Teil 64
     const sec = req.headers.get("x-razom-cron") ?? "";
@@ -812,7 +843,7 @@ Deno.serve(async (req) => {
   const method = String(b?.method ?? "");
   if (method === "groupForward") {   // Teil 65: auch der zuständige Dolmetscher (Prüfung in groupForward)
     if (!BOT) return json({ ok: false, description: "TELEGRAM_BOT_TOKEN ist nicht gesetzt" }, 500);
-    return json(await groupForward(user.id, String(p?.role ?? ""), String(b?.payload?.orderId ?? "")));
+    return json(await groupForward(user.id, String(p?.role ?? ""), String(b?.payload?.orderId ?? ""), { force: b?.payload?.force === true }));
   }
   if (method === "orderNotify") {   // Teil 68: Kunde meldet seine neue Anfrage (einmalig) an die Admins
     if (!BOT) return json({ ok: true, result: { sent: 0 } });

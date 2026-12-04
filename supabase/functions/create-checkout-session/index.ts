@@ -147,6 +147,14 @@ Deno.serve(async (req) => {
     const { data: { user } } = jwt && !jwt.startsWith("sb_") ? await admin.auth.getUser(jwt) : { data: { user: null } };
     if (!user) return json({ error: "Nicht angemeldet" }, 401);
     if (b.ping) return json({ ok: true });
+    if (b.kind === "stripe_status") {   // Teil 73: Status für die Admin-Einstellungen (keine Schlüssel, nur ja/nein)
+      const { data: me } = await admin.from("profiles").select("role").eq("id", user.id).maybeSingle();
+      if (me?.role !== "admin") return json({ error: "Nur für Administratoren" }, 403);
+      let account = false, err = "";
+      if (KEY) { try { await stripe.balance.retrieve(); account = true; } catch (e) { err = String((e as Error)?.message ?? e).slice(0, 160); } }
+      return json({ ok: true, configured: !!KEY, live: String(KEY ?? "").startsWith("sk_live_"), account, error: err,
+        webhook: !!Deno.env.get("STRIPE_WEBHOOK_SECRET"), pilot: ps?.pilot_mode === true, production: ps?.production_mode === true });
+    }
 
     // Zahlungslink erzeugen (Auftraggeber, Dolmetscher oder Admin des Auftrags)
     if (b.kind === "paylink_create") {
