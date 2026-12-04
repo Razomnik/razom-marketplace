@@ -1920,6 +1920,38 @@
   .l73-facts dt { color: var(--muted); }
   .l73-facts dd { margin: 0; overflow-wrap: anywhere; }
   @media (max-width: 520px) { .l73-facts { grid-template-columns: minmax(0, 1fr); } .l73-facts dd { margin-bottom: 6px; } }
+  /* Teil 74: Meine Termine, Tagesplan, Kopierfelder für AppSheet */
+  .l74-tags { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .l74-new { background: #ffe27a; color: #3a2a00; font-weight: 700; }
+  .l66-chip.l74-mine { border-color: var(--accent); font-weight: 700; }
+  .l74-badge { display: inline-block; min-width: 1.5em; padding: 0 6px; border-radius: 999px; background: var(--accent); color: #fff; font-size: .78rem; text-align: center; }
+  .l74-mode { margin-top: -2px; }
+  .l74-acts { border-top: 1px solid var(--line); padding-top: 10px; }
+  .l74-acts .l74-arm { filter: saturate(1.4); outline: 2px solid var(--accent); }
+  .l74-as { display: flex; flex-direction: column; gap: 6px; }
+  .l74-ash { margin: 0; font-size: .85rem; font-weight: 700; color: var(--muted); }
+  .l74-cpbox { border: 1px solid var(--line); border-radius: 12px; padding: 6px 10px; }
+  .l74-cpbox > summary { cursor: pointer; font-size: .88rem; padding: 2px 0; }
+  .l74-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 6px; }
+  @media (min-width: 640px) { .l74-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  .l74-cp { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: inherit; text-align: left; cursor: pointer; font: inherit; }
+  .l74-cp:active, .l74-cp[data-done="1"] { border-color: var(--accent); background: var(--accent-soft); }
+  .l74-cp:disabled { opacity: .5; cursor: default; }
+  .l74-cpl { font-size: .72rem; color: var(--muted); }
+  .l74-cpv { font-size: .9rem; font-weight: 600; max-width: 100%; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .l74-days { display: flex; flex-direction: column; gap: 14px; }
+  .l74-day { display: flex; flex-direction: column; gap: 4px; }
+  .l74-dayh { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 0; font-size: .95rem; padding-bottom: 4px; border-bottom: 2px solid var(--line); }
+  .l74-day.is-today .l74-dayh { border-color: var(--accent); color: var(--accent-ink); }
+  .l74-day.is-past .l74-dayh { color: var(--muted); }
+  .l74-row { border-bottom: 1px solid var(--line); }
+  .l74-row > summary { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: baseline; padding: 8px 2px; cursor: pointer; list-style: none; }
+  .l74-row > summary::-webkit-details-marker { display: none; }
+  .l74-t { font-variant-numeric: tabular-nums; font-weight: 700; }
+  .l74-l { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .l74-s { white-space: nowrap; }
+  .l74-row[open] > summary .l74-l { white-space: normal; }
+  .l74-row > .l73-ord { margin: 0 0 10px; }
 </style>
 </head>
 <body>
@@ -24434,7 +24466,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
      „Weitere Werkzeuge“ in den Einstellungen bzw. /hub erreichbar – nur nicht mehr in der Navigation.
      Die Kunden-App „/“ ist davon nicht betroffen (alles nur für role = admin).
      ===================================================================================================== */
-  const L73 = { f: "akt", ps: null, stripe: null, stripeBusy: false };
+  const L73 = { f: "akt", ps: null, stripe: null, stripeBusy: false, mode: "list" };   // Teil 74: mode list | day
   const L73_MAIN = ["l73ord", "crm", "l73set"];
   const L73_HIDDEN = ["plattform", "nutzer", "auftraege", "telegram", "hub", "einstellungen"];
   const L73_TABSETS = {
@@ -24442,7 +24474,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     crm: [["clients", "👥 Kunden"], ["pcr", "✏️ Änderungsanträge"]],
     l73set: [["prices", "💶 Preisliste"], ["abos", "⭐ Abos"], ["bonus", "🎁 Gutscheine & Boni"], ["tg", "✈️ Gruppe · Kalender · Stripe"], ["faq", "🧠 KI-Wissen"]]
   };
-  const L73_FILTERS = [["akt", "Aktuell"], ["neu", "Neu"], ["done", "Erledigt"], ["storno", "Storniert"], ["all", "Alle"]];
+  const L73_FILTERS = [["mine", "✅ Meine Termine (bestätigt)"], ["akt", "Aktuell"], ["neu", "Neu"], ["done", "Erledigt"], ["storno", "Storniert"], ["all", "Alle"]];
   const l73Adm = () => !!(Store.me && Store.me.role === "admin");
 
   /* ---------- Navigation ---------- */
@@ -24497,6 +24529,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     l73Tabs(view);
     await l66InitCrm();
     if (!l66Remote()) return;
+    if (view === "l73ord") l74LoadTg();   // Teil 74: Telegram-@Name / ID für „Kopieren“
     refreshCurrent = () => {
       l66Counts();
       if (L66.tab === "ord") l66Paint();
@@ -24554,6 +24587,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   function l73Match(o) {
     const f = L73.f;
     if (o.teamParentId) return false;
+    if (f === "mine") return o.status === "angenommen" && l74Mine(o);   // Teil 74
     if (f === "neu") return o.status === "offen";
     if (f === "akt") return o.status === "offen" || o.status === "angenommen";
     if (f === "done") return o.status === "abgeschlossen" || o.status === "bezahlt";
@@ -24561,12 +24595,13 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     return true;
   }
   function l73OrdCard(o) {
-    const cl = (L66.crm || []).find(x => x.profile_id && x.profile_id === o.clientId);
+    const cl = l74Client(o);   // Teil 74: auch Gäste per Telefonnummer zuordnen
     const ph = o.contactPhone || (cl && (cl.phone_norm || cl.phone)) || "";
+    const isNew = o.status !== "storniert" && l74IsNew(o, cl);
     const live = o.status === "offen" || o.status === "angenommen";
     const row = l69OrderRow(l73DbRow(o));
     return `<article class="l66-ord l73-ord${o.status === "storniert" ? " is-storno" : ""}" data-l73-oid="${esc(o.id)}">
-      <div class="l73-ord-h"><b>📅 ${esc(dateOrDash(o.datum))}${o.zeit ? " · " + esc(String(o.zeit).slice(0, 5)) : ""}</b><span class="tag l73-s-${esc(o.status)}">${esc(t(STATUS_LABEL[o.status] || o.status || "–"))}</span></div>
+      <div class="l73-ord-h"><b>📅 ${esc(dateOrDash(o.datum))}${o.zeit ? " · " + esc(String(o.zeit).slice(0, 5)) : ""}</b><span class="l74-tags">${isNew ? `<span class="tag l74-new">🆕 ${esc(t("Neuer Kunde"))}</span>` : ""}<span class="tag l73-s-${esc(o.status)}">${esc(t(STATUS_LABEL[o.status] || o.status || "–"))}</span></span></div>
       <p>🧾 <b>${esc(l73Svc(o) || "–")}</b>${Number(o.durationMin) ? " · ⏱ " + esc(durText(Number(o.durationMin))) : ""}</p>
       <p>🗣 ${esc(t("Deutsch"))} ↔ ${esc(t(o.sprache || "–"))}</p>
       <p>📍 ${esc(placeOf(o) || "–")}${l73Bd(o).place ? ` <span class="hint">(${esc(String(l73Bd(o).place).slice(0, 100))})</span>` : ""}</p>
@@ -24582,22 +24617,29 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         <button type="button" class="mark-btn" data-l73-tsv="${esc(o.id)}">📋 ${esc(t("Für AppSheet kopieren"))}</button>
         ${chatBtn(o.id, "Chat lesen")}
       </div>
-      <details class="l67-gprev"><summary class="hint">${esc(t("Felder einzeln kopieren · Vorschau der Gruppen-Nachricht"))}</summary>
+      ${l74CopyHTML(o, cl, isNew)}
+      <details class="l67-gprev"><summary class="hint">${esc(t("Vorschau der Gruppen-Nachricht · Zeile für die Tabelle"))}</summary>
         ${l69FieldRows(L69_ORDER_COLS, row, [0, 1, 2, 6])}
         <p class="l67-gtxt">${esc(l67GroupText(o))}</p>
       </details>
+      ${o.status === "angenommen" ? `<div class="l66-acts l74-acts">
+        <button type="button" class="btn-primary" data-l74-done="${esc(o.id)}">🏁 ${esc(t("Termin durchgeführt"))}</button>
+        <button type="button" class="mark-btn" data-l74-ics="${esc(o.id)}">📅 ${esc(t("In meinen Kalender (.ics)"))}</button>
+      </div>` : ""}
     </article>`;
   }
   function l73OrdHTML() {
     const all = loadOrders().filter(o => !o.teamParentId);
     const cnt = k => { const f0 = L73.f; L73.f = k; const n = all.filter(l73Match).length; L73.f = f0; return n; };
-    const asc = L73.f === "akt" || L73.f === "neu";
+    l74Prep(all);   // Teil 74: Index „abgeschlossene Aufträge je Kunde“ für 🆕
+    const asc = L73.f === "akt" || L73.f === "neu" || L73.f === "mine" || L73.mode === "day";
     const rows = all.filter(l73Match).sort((a, b) => {
       const x = String(a.datum || "9999") + String(a.zeit || ""), y = String(b.datum || "9999") + String(b.zeit || "");
       return asc ? x.localeCompare(y) : y.localeCompare(x);
     });
-    return `<div class="l66-chips" role="group" aria-label="${esc(t("Filter"))}">${L73_FILTERS.map(([k, l]) => `<button type="button" class="l66-chip" data-l73-f="${k}" aria-pressed="${L73.f === k}">${esc(t(l))} <span class="hint">${cnt(k)}</span></button>`).join("")}</div>
-      ${rows.length ? rows.slice(0, 150).map(l73OrdCard).join("") : `<p class="hint">${esc(t("Keine Anfragen in dieser Auswahl."))}</p>`}
+    return `<div class="l66-chips" role="group" aria-label="${esc(t("Filter"))}">${L73_FILTERS.map(([k, l]) => `<button type="button" class="l66-chip${k === "mine" ? " l74-mine" : ""}" data-l73-f="${k}" aria-pressed="${L73.f === k}">${esc(t(l))} <span class="${k === "mine" ? "l74-badge" : "hint"}">${cnt(k)}</span></button>`).join("")}</div>
+      ${l74ModeHTML()}
+      ${!rows.length ? `<p class="hint">${esc(t("Keine Anfragen in dieser Auswahl."))}</p>` : L73.mode === "day" ? l74DaysHTML(rows.slice(0, 150)) : rows.slice(0, 150).map(l73OrdCard).join("")}
       ${rows.length > 150 ? `<p class="hint">${esc(t("Es werden die ersten 150 angezeigt – „Alle Aufträge“ unter Weitere Werkzeuge zeigt die vollständige Tabelle."))}</p>` : ""}`;
   }
   document.addEventListener("click", async e => {
@@ -24606,6 +24648,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const f = e.target.closest("[data-l73-f]"), g = e.target.closest("[data-l73-grp]"), ts = e.target.closest("[data-l73-tsv]"), cp = e.target.closest("[data-l69-cp]"), ch = e.target.closest('[data-act="chat"]');
     if (L66.tab !== "ord") return;
     if (f) { L73.f = f.dataset.l73F; l66Paint(); return; }
+    if (await l74Click(e)) return;   // Teil 74
     if (cp) { l69Copy(cp.dataset.l69Cp, cp); return; }
     if (ch) { openChat(ch.dataset.order, ch); return; }
     if (ts) {
@@ -24886,6 +24929,248 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       "aus (geschlossener Pilot)": { uk: "вимкнено (закритий пілот)", ru: "выключена (закрытый пилот)" }, "an": { uk: "увімкнено", ru: "включена" },
       "Stripe-Status nicht abrufbar (Edge Function create-checkout-session).": { uk: "Статус Stripe недоступний (Edge Function create-checkout-session).", ru: "Статус Stripe недоступен (Edge Function create-checkout-session)." },
       "Stripe-Dashboard öffnen": { uk: "Відкрити панель Stripe", ru: "Открыть панель Stripe" }
+    };
+    Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = add[k]; });
+  }
+
+  /* =====================================================================================================
+     Teil 74: Reiter „Aufträge“ – Arbeit mit bestätigten Terminen und schnelle Übertragung nach AppSheet am Telefon:
+       ✅ Meine Termine (bestätigt)  – eigener Filter mit Zähler (status 'angenommen', übernommen von mir/Standard-Dolmetscher)
+       📋 Liste / 📅 Nach Tagen       – kompakter Tagesplan: Heute, Morgen, dann je Datum (Zeit · Kunde · Leistung · Adresse · Summe)
+       🏁 Termin durchgeführt         – RPC crm_order_done ('angenommen' → 'abgeschlossen'), Abrechnung bleibt in AppSheet
+       📅 In meinen Kalender (.ics)   – Datei .ics; in Telegram öffnet sich stattdessen die Google-Kalender-Vorlage
+       🆕 Neuer Kunde                 – 0 abgeschlossene Aufträge (App) und 0 Aufträge laut Kundenkarte (Altbestand)
+       📋 Felder für AppSheet          – jedes Feld einzeln in 1 Tipp kopieren (sauberer Wert, Meldung „Kopiert.“)
+     Nur Administration (role = admin); die Kunden-App „/“ bleibt unverändert.
+     ===================================================================================================== */
+  const L74 = { tg: null, tgLoading: null, done: new Map(), arm: "" };
+  const L74_DONE = ["abgeschlossen", "bezahlt"];
+  const l74Mine = o => { const me = Store.me && Store.me.id, def = L62.defTid; return !o.translatorId || o.translatorId === me || (!!def && o.translatorId === def); };
+  function l74LoadTg() {
+    if (L74.tg || L74.tgLoading || !l66Remote()) return;
+    L74.tgLoading = (async () => {
+      try { const r = await Store.sb.from("telegram_links").select("user_id,telegram_id,telegram_username"); L74.tg = (r && !r.error && r.data) || []; } catch (e) { L74.tg = []; }
+      L74.tgLoading = null;
+      if (L66.tab === "ord" && L73.mode === "list" && document.querySelector('#l66-crm[data-l73="l73ord"]')) l66Paint();
+    })();
+  }
+  function l74Client(o) {
+    const crm = L66.crm || [];
+    let cl = o.clientId ? crm.find(x => x.profile_id && x.profile_id === o.clientId) : null;
+    const ph = normPhone(o.contactPhone);
+    if (!cl && ph) cl = crm.find(x => x.phone_norm && x.phone_norm === ph) || null;
+    return cl || null;
+  }
+  /* abgeschlossene Aufträge je Kunde (Profil-ID und Telefonnummer) – einmal je Darstellung */
+  function l74Prep(all) {
+    L74.done = new Map();
+    const add = (k, id) => { if (!k) return; if (!L74.done.has(k)) L74.done.set(k, new Set()); L74.done.get(k).add(id); };
+    (all || []).forEach(x => { if (L74_DONE.includes(x.status)) { add(x.clientId && "u:" + x.clientId, x.id); add(normPhone(x.contactPhone) && "p:" + normPhone(x.contactPhone), x.id); } });
+  }
+  function l74IsNew(o, cl) {
+    if (cl && Number(cl.orders_count) > 0) return false;   // Altbestand aus der Kundenkartei (AppSheet)
+    const keys = [o.clientId && "u:" + o.clientId, cl && cl.profile_id && "u:" + cl.profile_id, normPhone(o.contactPhone) && "p:" + normPhone(o.contactPhone), cl && cl.phone_norm && "p:" + cl.phone_norm].filter(Boolean);
+    return !keys.some(k => { const s = L74.done.get(k); return s && [...s].some(id => id !== o.id); });
+  }
+
+  /* ---------- saubere Werte für AppSheet ---------- */
+  const L74_LAT = { а: "a", б: "b", в: "v", г: "g", ґ: "g", д: "d", е: "e", ё: "e", є: "ye", ж: "zh", з: "z", и: "i", і: "i", ї: "yi", й: "y", к: "k", л: "l", м: "m", н: "n", о: "o", п: "p", р: "r", с: "s", т: "t", у: "u", ф: "f", х: "kh", ц: "ts", ч: "ch", ш: "sh", щ: "shch", ъ: "", ы: "y", ь: "", э: "e", ю: "yu", я: "ya", "’": "", "ʼ": "" };
+  function l74Latin(s) {
+    const src = String(s || "").replace(/\s+/g, " ").trim(), uk = /[ієїґ]/i.test(src);
+    return src.replace(/[а-яёієїґ’ʼ]/gi, ch => {
+      const lo = ch.toLowerCase(); let r = uk && lo === "г" ? "h" : uk && lo === "и" ? "y" : L74_LAT[lo];
+      if (r === undefined) r = ch;
+      return ch !== lo && r ? r.charAt(0).toUpperCase() + r.slice(1) : r;
+    });
+  }
+  const l74Price = key => { try { return key ? (L67.prices || L67_DEF).find(x => x.key === key) || null : null; } catch (e) { return null; } };
+  function l74SvcDe(o) {
+    const bd = l73Bd(o), p = l74Price(bd.sub);
+    if (p && p.name_de) return p.name_de;
+    if (bd.src === "l67" && L69_SVC[bd.svc]) return L69_SVC[bd.svc];
+    return SVC_CHIP[svcOf(o)] || "";
+  }
+  function l74Qty(o) {
+    const bd = l73Bd(o), m = Number(bd.dur) || Number(o.durationMin) || 0;
+    if (m > 0) return String(Math.round(m / 60 * 100) / 100);
+    const items = Array.isArray(bd.items) ? bd.items : [], f = String((items[0] && items[0].info) || "").match(/^\s*(\d+(?:[.,]\d+)?)/);
+    return f ? f[1].replace(",", ".") : "1";
+  }
+  function l74Note(o) {
+    const bd = l73Bd(o), raw = String(o.beschreibung || "").trim();
+    if (bd.src !== "l67") return raw;
+    const parts = raw.split(" · ").slice(1);   // 1. Teil = Leistung (Teil 67: Leistung · Dauer · Anlass · Kommentar)
+    if (parts.length && /^Dauer /.test(parts[0])) parts.shift();
+    if (parts.length && bd.place && parts[0].trim() === String(bd.place).trim()) parts.shift();
+    return parts.join(" · ").trim();
+  }
+  const l74Sum = o => { const bd = l73Bd(o), v = bd.total != null && bd.total !== "" ? bd.total : (Number(o.estimateMin) || Number(o.estimateMax) || null); return v == null ? "" : (Number(v) || 0).toFixed(2).replace(".", ","); };
+  const l74Addr = o => String(o.ort || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+  const l74Phone = (o, cl) => (cl && cl.phone_norm) || normPhone(o.contactPhone) || normPhone(cl && cl.phone) || String(o.contactPhone || "").replace(/[^\d+]/g, "");
+  const l74Mail = (o, cl) => [cl && cl.email, o.clientEmail].map(x => String(x || "").trim()).find(x => x && !/\.invalid$/i.test(x)) || "";
+  function l74Tg(o, cl) {
+    if (cl && cl.telegram_username) return "@" + String(cl.telegram_username).replace(/^@/, "");
+    const pid = (cl && cl.profile_id) || o.clientId, l = pid && (L74.tg || []).find(x => x.user_id === pid);
+    if (l) return l.telegram_username ? "@" + String(l.telegram_username).replace(/^@/, "") : String(l.telegram_id || "");
+    const m = String(o.clientEmail || "").match(/^tg-(\d+)@telegram\.razom\.invalid$/i);   // Telegram-Gastkonto (Teil 54)
+    return m ? m[1] : "";
+  }
+  const l74Chip = (ic, lbl, v) => `<button type="button" class="l74-cp" data-l74-cp="${esc(v || "")}"${v ? "" : " disabled"} aria-label="${esc(t("{0} kopieren", t(lbl)))}"><span class="l74-cpl">${ic} ${esc(t(lbl))}</span><span class="l74-cpv">${esc(v || "–")}</span></button>`;
+  function l74CopyHTML(o, cl, isNew) {
+    const z = String(o.zeit || "").slice(0, 5), km = l73Bd(o).km;
+    return `<div class="l74-as"><p class="l74-ash">📋 ${esc(t("Felder für AppSheet kopieren (1 Tipp)"))}</p>
+      <details class="l74-cpbox"${isNew ? " open" : ""}><summary>👤 ${esc(t("Für neuen Kunden"))}${isNew ? ` <span class="tag l74-new">🆕</span>` : ""}</summary><div class="l74-grid">
+        ${l74Chip("👤", "Name (DE)", l74Latin((cl && cl.full_name) || o.kunde))}${l74Chip("📞", "Telefon", l74Phone(o, cl))}${l74Chip("✈️", "Telegram", l74Tg(o, cl))}
+        ${l74Chip("🎂", "Geburtsdatum", cl && cl.birth_date ? deDate(String(cl.birth_date).slice(0, 10)) : "")}${l74Chip("✉️", "E-Mail", l74Mail(o, cl))}
+      </div></details>
+      <details class="l74-cpbox" open><summary>🧾 ${esc(t("Auftragsfelder für AppSheet"))}</summary><div class="l74-grid">
+        ${l74Chip("📅", "Datum", /^\d{4}-\d{2}-\d{2}$/.test(o.datum || "") ? deDate(o.datum) : "")}${l74Chip("⏰", "Uhrzeit", /^\d{2}:\d{2}$/.test(z) ? z : "")}
+        ${l74Chip("⏱", "Stunden / Menge", l74Qty(o))}${l74Chip("🧾", "Leistung (DE)", l74SvcDe(o))}
+        ${l74Chip("📍", "Adresse", l74Addr(o))}${l74Chip("🚗", "Km", km != null && km !== "" ? String(km) : "")}
+        ${l74Chip("💶", "Summe gesamt", l74Sum(o))}${l74Chip("📝", "Notiz", l74Note(o))}
+      </div></details></div>`;
+  }
+
+  /* ---------- 📋 Liste / 📅 Nach Tagen ---------- */
+  function l74ModeHTML() {
+    return `<div class="l66-chips l74-mode" role="group" aria-label="${esc(t("Ansicht"))}">
+      <button type="button" class="l66-chip" data-l74-mode="list" aria-pressed="${L73.mode !== "day"}">📋 ${esc(t("Liste"))}</button>
+      <button type="button" class="l66-chip" data-l74-mode="day" aria-pressed="${L73.mode === "day"}">📅 ${esc(t("Nach Tagen (Kalender)"))}</button></div>`;
+  }
+  const L74_LOC = { de: "de-DE", uk: "uk-UA", ru: "ru-RU" };
+  function l74DayLabel(iso, today) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(iso || "")) return t("Ohne Datum");
+    const tm = new Date(); tm.setDate(tm.getDate() + 1);
+    if (iso === today) return t("Heute");
+    if (iso === isoOf(tm)) return t("Morgen");
+    let wd = ""; try { wd = new Date(iso + "T12:00:00").toLocaleDateString(L74_LOC[currentLang] || "de-DE", { weekday: "short" }); } catch (e) { wd = ""; }
+    return (iso < today ? "⚠️ " : "") + (wd ? wd + ", " : "") + deDate(iso);
+  }
+  function l74DaysHTML(rows) {
+    const today = isoOf(new Date()), groups = new Map();
+    rows.forEach(o => { const k = /^\d{4}-\d{2}-\d{2}$/.test(o.datum || "") ? o.datum : "~"; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(o); });
+    const keys = [...groups.keys()].sort();
+    const past = keys.some(k => k !== "~" && k < today) && L73.f === "mine";
+    return `${past ? `<p class="hint">⚠️ ${esc(t("Vergangene Termine sind noch nicht als durchgeführt markiert."))}</p>` : ""}
+      <div class="l74-days">${keys.map(k => {
+        const list = groups.get(k).slice().sort((a, b) => String(a.zeit || "99").localeCompare(String(b.zeit || "99")));
+        const sum = list.reduce((s, o) => s + (Number(String(l74Sum(o)).replace(",", ".")) || 0), 0);
+        return `<section class="l74-day${k === today ? " is-today" : ""}${k !== "~" && k < today ? " is-past" : ""}">
+          <h3 class="l74-dayh"><span>${esc(l74DayLabel(k, today))}</span><span class="hint">${list.length} · ${esc(l67Eur(sum))}</span></h3>
+          ${list.map(o => {
+            const cl = l74Client(o), z = String(o.zeit || "").slice(0, 5), s = l74Sum(o);
+            return `<details class="l74-row"><summary><span class="l74-t">${esc(z || "–:–")}</span><span class="l74-l"><b>${esc((cl && cl.full_name) || o.kunde || "–")}</b> · ${esc(l73Svc(o) || "–")} · ${esc(placeOf(o) || "–")}</span><b class="l74-s">${s ? esc(s) + " €" : "–"}</b></summary>${l73OrdCard(o)}</details>`;
+          }).join("")}</section>`;
+      }).join("")}</div>`;
+  }
+
+  /* ---------- 📅 .ics ---------- */
+  const l74Pad = n => String(n).padStart(2, "0");
+  const l74Utc = d => `${d.getUTCFullYear()}${l74Pad(d.getUTCMonth() + 1)}${l74Pad(d.getUTCDate())}T${l74Pad(d.getUTCHours())}${l74Pad(d.getUTCMinutes())}00Z`;
+  function l74When(o) {
+    const d = String(o.datum || ""), z = String(o.zeit || "").slice(0, 5), mins = Number(l73Bd(o).dur) || Number(o.durationMin) || 60;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return null;
+    if (/^\d{2}:\d{2}$/.test(z)) { const st = new Date(`${d}T${z}:00`); return { allDay: false, a: l74Utc(st), b: l74Utc(new Date(st.getTime() + mins * 6e4)) }; }
+    const n = new Date(d + "T12:00:00"); n.setDate(n.getDate() + 1);
+    return { allDay: true, a: d.replace(/-/g, ""), b: isoOf(n).replace(/-/g, "") };
+  }
+  function l74EvText(o, cl) {
+    const name = l74Latin((cl && cl.full_name) || o.kunde || ""), svc = l74SvcDe(o), ph = l74Phone(o, cl), s = l74Sum(o), note = l74Note(o);
+    return { title: `RAZOM: ${svc || "Termin"}${name ? " – " + name : ""}`, place: l74Addr(o) === REMOTE_PLACE.oral_phone || l74Addr(o) === REMOTE_PLACE.oral_video ? "" : l74Addr(o),
+      desc: [svc, name && "Kunde: " + name, ph && "Telefon: " + ph, s && "Summe: " + s + " €", note && "Notiz: " + note].filter(Boolean).join("\n") };
+  }
+  function l74Ics(o, cl) {
+    const w = l74When(o); if (!w) return "";
+    const x = l74EvText(o, cl), e = v => String(v || "").replace(/\\/g, "\\\\").replace(/;/g, "\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+    const fold = l => { const out = []; let r = l; while (r.length > 74) { out.push(r.slice(0, 74)); r = " " + r.slice(74); } out.push(r); return out.join("\r\n"); };
+    return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Razom Hilfe//RAZOM Termine//DE", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "BEGIN:VEVENT",
+      `UID:razom-${o.id}@razomhilfe.de`, `DTSTAMP:${l74Utc(new Date())}`,
+      w.allDay ? `DTSTART;VALUE=DATE:${w.a}` : `DTSTART:${w.a}`, w.allDay ? `DTEND;VALUE=DATE:${w.b}` : `DTEND:${w.b}`,
+      `SUMMARY:${e(x.title)}`, x.place ? `LOCATION:${e(x.place)}` : "", `DESCRIPTION:${e(x.desc)}`,
+      "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:RAZOM Termin", "TRIGGER:-PT1H", "END:VALARM", "END:VEVENT", "END:VCALENDAR"]
+      .filter(Boolean).map(fold).join("\r\n") + "\r\n";
+  }
+  function l74Gcal(o, cl) {
+    const w = l74When(o), x = l74EvText(o, cl);
+    const q = new URLSearchParams({ text: x.title, details: x.desc, ctz: "Europe/Berlin" });
+    if (w) q.set("dates", w.a + "/" + w.b);
+    if (x.place) q.set("location", x.place);
+    return "https://calendar.google.com/calendar/render?action=TEMPLATE&" + q.toString();
+  }
+  function l74IcsOpen(o) {
+    const cl = l74Client(o);
+    if (!l74When(o)) { toast(t("Für diesen Termin ist kein Datum eingetragen."), "err"); return; }
+    const w = window.Telegram && window.Telegram.WebApp;
+    if (w && w.initData && typeof w.openLink === "function") {   // In Telegram sind Datei-Downloads blockiert → Google-Kalender-Vorlage
+      try { w.openLink(l74Gcal(o, cl)); toast(t("Google Kalender wird geöffnet …"), "ok"); return; } catch (e) { /* weiter mit .ics */ }
+    }
+    try {
+      const url = URL.createObjectURL(new Blob([l74Ics(o, cl)], { type: "text/calendar;charset=utf-8" })), a = document.createElement("a");
+      a.href = url; a.download = `RAZOM-Termin-${o.datum}${o.zeit ? "-" + String(o.zeit).slice(0, 5).replace(":", "") : ""}.ics`;
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
+      toast(t("Termin als .ics gespeichert – Datei öffnen, um ihn in den Kalender zu übernehmen."), "ok");
+    } catch (e) { window.open(l74Gcal(o, cl), "_blank", "noopener"); }
+  }
+
+  /* ---------- Klicks (aus dem Teil-73-Handler im Reiter „Aufträge“) ---------- */
+  async function l74Click(e) {
+    const m = e.target.closest("[data-l74-mode]"), cp = e.target.closest("[data-l74-cp]"), ic = e.target.closest("[data-l74-ics]"), dn = e.target.closest("[data-l74-done]");
+    if (m) { L73.mode = m.dataset.l74Mode === "day" ? "day" : "list"; if (L73.mode === "day" && L73.f !== "mine" && L73.f !== "akt") L73.f = "mine"; l66Paint(); return true; }
+    if (cp) { if (cp.dataset.l74Cp) { await l69Copy(cp.dataset.l74Cp, cp); } return true; }
+    if (ic) { const o = loadOrders().find(x => x.id === ic.dataset.l74Ics); if (o) l74IcsOpen(o); return true; }
+    if (dn) {
+      const id = dn.dataset.l74Done;
+      if (L74.arm !== id) {   // Schutz vor versehentlichem Tippen: zweiter Tipp innerhalb von 4 Sek.
+        L74.arm = id; dn.textContent = "🏁 " + t("Sicher? Nochmals tippen"); dn.classList.add("l74-arm");
+        setTimeout(() => { if (L74.arm === id) { L74.arm = ""; if (document.contains(dn)) { dn.textContent = "🏁 " + t("Termin durchgeführt"); dn.classList.remove("l74-arm"); } } }, 4000);
+        return true;
+      }
+      L74.arm = ""; dn.disabled = true;
+      try {
+        const r = await l66Rpc("crm_order_done", { p_order: id });
+        if (!r || !r.ok) throw new Error(r && r.reason === "state" ? t("Der Termin ist nicht (mehr) bestätigt.") : l66Reason(r));
+        const now = new Date().toISOString(), o = (Store.orders || []).find(x => x.id === id);
+        if (o) { o.status = "abgeschlossen"; o.completedAt = now; }
+        toast(t("Termin durchgeführt – Status „Abgeschlossen“."), "ok");
+        try { auditAdd("crm_order_done", id, ""); } catch (x) { /* optional */ }
+        l66Paint();
+      } catch (x) { dn.disabled = false; dn.textContent = "🏁 " + t("Termin durchgeführt"); dn.classList.remove("l74-arm"); toast((x && x.message) || String(x), "err"); }
+      return true;
+    }
+    return false;
+  }
+
+  {
+    const add = {
+      "✅ Meine Termine (bestätigt)": { uk: "✅ Мої терміни (підтверджені)", ru: "✅ Мои термины (подтверждённые)" },
+      "Neuer Kunde": { uk: "Новий клієнт", ru: "Новый клиент" },
+      "Termin durchgeführt": { uk: "Термін проведено", ru: "Термин проведён" },
+      "In meinen Kalender (.ics)": { uk: "Додати в мій календар (.ics)", ru: "Добавить в мой календарь (.ics)" },
+      "Sicher? Nochmals tippen": { uk: "Точно? Натисніть ще раз", ru: "Точно? Нажмите ещё раз" },
+      "Der Termin ist nicht (mehr) bestätigt.": { uk: "Термін (уже) не підтверджений.", ru: "Термин (уже) не подтверждён." },
+      "Termin durchgeführt – Status „Abgeschlossen“.": { uk: "Термін проведено – статус «Завершено».", ru: "Термин проведён – статус «Завершён»." },
+      "Vorschau der Gruppen-Nachricht · Zeile für die Tabelle": { uk: "Перегляд повідомлення для групи · рядок для таблиці", ru: "Предпросмотр сообщения для группы · строка для таблицы" },
+      "Felder für AppSheet kopieren (1 Tipp)": { uk: "Копіювати поля для AppSheet (1 дотик)", ru: "Копировать поля для AppSheet (1 тап)" },
+      "Für neuen Kunden": { uk: "Для нового клієнта", ru: "Для нового клиента" },
+      "Auftragsfelder für AppSheet": { uk: "Поля замовлення для AppSheet", ru: "Поля заказа для AppSheet" },
+      "Name (DE)": { uk: "Ім’я (DE)", ru: "Имя (DE)" },
+      "Geburtsdatum": { uk: "Дата народження", ru: "Дата рождения" },
+      "Uhrzeit": { uk: "Час", ru: "Время" },
+      "Stunden / Menge": { uk: "Години / кількість", ru: "Часы / кол-во" },
+      "Leistung (DE)": { uk: "Послуга (DE)", ru: "Услуга (DE)" },
+      "Km": { uk: "Км", ru: "Км" },
+      "Summe gesamt": { uk: "Сума разом", ru: "Сумма итого" },
+      "Notiz": { uk: "Примітка", ru: "Заметка" },
+      "Ansicht": { uk: "Вигляд", ru: "Вид" },
+      "Liste": { uk: "Список", ru: "Список" },
+      "Nach Tagen (Kalender)": { uk: "По днях (календар)", ru: "По дням (календарь)" },
+      "Ohne Datum": { uk: "Без дати", ru: "Без даты" },
+      "Heute": { uk: "Сьогодні", ru: "Сегодня" },
+      "Morgen": { uk: "Завтра", ru: "Завтра" },
+      "Vergangene Termine sind noch nicht als durchgeführt markiert.": { uk: "Минулі терміни ще не позначені як проведені.", ru: "Прошедшие термины ещё не отмечены как проведённые." },
+      "Für diesen Termin ist kein Datum eingetragen.": { uk: "Для цього терміну не вказано дату.", ru: "Для этого термина не указана дата." },
+      "Google Kalender wird geöffnet …": { uk: "Відкривається Google Календар …", ru: "Открывается Google Календарь …" },
+      "Termin als .ics gespeichert – Datei öffnen, um ihn in den Kalender zu übernehmen.": { uk: "Термін збережено як .ics – відкрийте файл, щоб додати в календар.", ru: "Термин сохранён как .ics – откройте файл, чтобы добавить в календарь." }
     };
     Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = add[k]; });
   }
