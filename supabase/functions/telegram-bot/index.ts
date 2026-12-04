@@ -18,6 +18,7 @@
 //    telegram_phone_verifications vermerkt, die Mini App meldet den Kunden damit an (telegram-auth mode "phone").
 //    Änderungsanträge (Name/Telefon): Admins bekommen eine Nachricht mit „✅ Bestätigen“ / „❌ Ablehnen“ (callback pcr:ok|no:<id>).
 //    Gutschein-Geschenk: Proxy-Methode couponNotify schickt dem Kunden die Nachricht über @RazomApp.
+// 7) Teil 71: subOffer (Admin) – Abo-Vorschlag mit Monatsstatistik und Knopf (startapp=abo); subRequest (Kunde) – Abo-Wunsch an die Admins.
 // 2) Admin-Proxy (Teil 48): angemeldete Admins (profiles.role = 'admin') rufen freigegebene Bot-API-Methoden auf.
 //    Der Bot-Token liegt nur als Secret TELEGRAM_BOT_TOKEN in Supabase – nie im Browser.
 //
@@ -559,6 +560,48 @@ async function couponNotify(id: string) {
   return { ok: true, result: { sent: !!r.ok, reason: r.ok ? "" : (r.description ?? "") } };
 }
 
+// ---------- Teil 71: Abo vorschlagen (Admin, 1 Tipp) und Abo-Wunsch des Kunden ----------
+const plural = (n: number, one: string, few: string, many: string) => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many; };
+async function subOffer(clientId: string) {
+  if (!/^[0-9a-f-]{36}$/i.test(clientId)) return { ok: false, description: "Kunde nicht gefunden." };
+  const { data: c } = await admin.from("clients").select("id,full_name,profile_id,monthly_calls_count,usage_month,open_amount_eur").eq("id", clientId).maybeSingle();
+  if (!c) return { ok: false, description: "Kunde nicht gefunden." };
+  if (!c.profile_id) return { ok: true, result: { sent: false, reason: "no_app" } };
+  const { data: link } = await admin.from("telegram_links").select("telegram_id").eq("user_id", c.profile_id).maybeSingle();
+  if (!link?.telegram_id) return { ok: true, result: { sent: false, reason: "no_telegram" } };
+  const m0 = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" }).slice(0, 8) + "01";
+  const n = String(c.usage_month ?? "") >= m0 ? Number(c.monthly_calls_count) || 0 : 0;
+  const open = Number(c.open_amount_eur) || 0;
+  const name = String(c.full_name ?? "").split(" ")[0];
+  const text = [
+    `👋 ${name ? name + ", в" : "В"}ы в этом месяце уже использовали ${n} ${plural(n, "звонок / запись", "звонка / записи", "звонков / записей")} на термины${open > 0 ? ` (накоплено ${eur(open)})` : ""}.`,
+    "⭐ Подключите подписку RAZOM, чтобы дальше мы брали для вас термины и звонили без отдельных счетов.",
+    "",
+    `🇺🇦 Цього місяця ви вже скористалися дзвінками / записами на терміни: ${n}. Підключіть підписку RAZOM – і ми братимемо терміни та телефонуватимемо без окремих рахунків.`,
+    `🇩🇪 Diesen Monat haben Sie schon ${n}× Anrufe / Terminbuchungen genutzt. Mit dem RAZOM-Abo buchen wir Termine und telefonieren für Sie ohne einzelne Rechnungen.`,
+  ].join("\n");
+  const kb = await appKb("⭐ Подписки RAZOM / Abos", "abo");
+  const r = await tg("sendMessage", { chat_id: link.telegram_id, text, ...(kb ? { reply_markup: kb } : {}) });
+  if (r.ok) await admin.from("clients").update({ sub_offered_at: new Date().toISOString() }).eq("id", c.id);
+  return { ok: true, result: { sent: !!r.ok, reason: r.ok ? "" : (r.description ?? "") } };
+}
+async function subRequest(uid: string, plan: string) {
+  const { data: c } = await admin.from("clients").select("id,full_name,phone_norm,phone,monthly_calls_count,open_amount_eur").eq("profile_id", uid).maybeSingle();
+  if (!c) return { ok: false, description: "Kundenkarte nicht gefunden." };
+  const { data: pl } = await admin.from("client_sub_plans").select("name_de,price_eur,minutes").eq("key", plan).maybeSingle();
+  const text = [
+    "⭐ Клиент хочет подписку / Abo-Wunsch",
+    `👤 ${String(c.full_name ?? "–")}`,
+    `📞 ${String(c.phone_norm || c.phone || "–")}`,
+    `🏷 ${pl ? `${pl.name_de} – ${eur(pl.price_eur)}/мес., ${pl.minutes} мин.` : "тариф не выбран / ohne Auswahl"}`,
+    `📊 Обращений в этом месяце: ${Number(c.monthly_calls_count) || 0}${Number(c.open_amount_eur) > 0 ? ` · накоплено ${eur(c.open_amount_eur)}` : ""}`,
+    "Активировать: CRM → карточка → ⚡ Быстрый учёт → Подписка",
+  ].join("\n");
+  let sent = 0;
+  for (const id of await adminChats()) { const r = await tg("sendMessage", { chat_id: id, text }); if (r.ok) sent++; }
+  return { ok: true, result: { sent } };
+}
+
 // ---------- Teil 69: privater Kalender (.ics) – nur belegte Zeiten eines Tages, ohne Titel/Details ----------
 // Die geheime iCal-Adresse liegt in admin_secrets (nur Admin/Service Role lesbar) und verlässt nie den Server.
 let icsCache: { at: number; url: string; text: string } | null = null;
@@ -780,6 +823,10 @@ Deno.serve(async (req) => {
     if (!BOT) return json({ ok: true, result: { sent: 0 } });
     return json(await pcrNotify(user.id, String(b?.payload?.id ?? "")));
   }
+  if (method === "subRequest") {   // Teil 71: Kunde möchte ein Abo (z. B. im Pilot ohne Online-Zahlung)
+    if (!BOT) return json({ ok: true, result: { sent: 0 } });
+    return json(await subRequest(user.id, String(b?.payload?.plan ?? "").slice(0, 30)));
+  }
   if (p?.role !== "admin") return json({ ok: false, description: "Nur für Administratoren" }, 403);
   if (method === "pcrDecide") {   // Teil 66: Entscheidung aus der Admin-App (Bot benachrichtigt Kunde und aktualisiert Admin-Nachrichten)
     const { data: res, error } = await admin.rpc("razom_pcr_decide", { p_id: String(b?.payload?.id ?? ""), p_approve: b?.payload?.approve === true, p_actor: user.id, p_via: "app" });
@@ -788,6 +835,7 @@ Deno.serve(async (req) => {
     return json({ ok: !!res?.ok, result: res, description: res?.ok ? "" : String(res?.reason ?? "") });
   }
   if (method === "couponNotify") { if (!BOT) return json({ ok: true, result: { sent: false, reason: "no_bot" } }); return json(await couponNotify(String(b?.payload?.id ?? ""))); }   // Teil 66
+  if (method === "subOffer") { if (!BOT) return json({ ok: true, result: { sent: false, reason: "no_bot" } }); return json(await subOffer(String(b?.payload?.clientId ?? ""))); }   // Teil 71
   if (method === "ping") return json({ ok: true, result: { configured: !!BOT } });
   if (!BOT) return json({ ok: false, description: "TELEGRAM_BOT_TOKEN ist nicht gesetzt" }, 500);
   if (method === "reminderSweep") return json({ ok: true, result: await reminderSweep() });   // Teil 56: Admin-Testlauf

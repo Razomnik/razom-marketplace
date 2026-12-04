@@ -1858,6 +1858,48 @@
   .l67-pl-grp { margin: 14px 0 0; font-size: .95rem; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; }
   .l67-gtxt { white-space: pre-wrap; font-size: .85rem; background: var(--surface); border: 1px dashed var(--line); border-radius: 10px; padding: 8px 10px; margin: 6px 0 0; }
   .l67-kab-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+  /* Teil 71: Schnellerfassung und Kunden-Abo */
+  .l71-li { display: flex; align-items: stretch; gap: 6px; }
+  .l71-li > .l66-row { flex: 1 1 auto; min-width: 0; }
+  .l71-rowq { flex: none; display: flex; gap: 4px; }
+  .l71-rb { min-width: 44px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; padding: 4px 6px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); font-size: 1.05rem; line-height: 1.1; cursor: pointer; color: inherit; }
+  .l71-rb small { font-size: .7rem; font-weight: 700; color: var(--accent-ink); }
+  .l71-rb:active, .l71-b:active { transform: scale(.96); }
+  .l71-rb:disabled, .l71-b:disabled { opacity: .5; }
+  @media (max-width: 420px) { .l71-rb { min-width: 38px; padding: 4px; } }
+  .l71-quick { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 2px solid var(--accent); border-radius: 14px; background: var(--accent-soft); }
+  .l71-quick h3 { margin: 0; font-size: 1rem; }
+  .l71-stat { margin: 0; font-weight: 600; font-size: .9rem; }
+  .l71-quick .input { font-size: 16px; }
+  .l71-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .l71-grid .is-main { grid-column: span 2; min-height: 56px; font-size: 1rem; }
+  .l71-grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .l71-b { min-height: 46px; padding: 8px 6px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: inherit; font: inherit; font-weight: 700; font-size: .9rem; cursor: pointer; }
+  .l71-b.is-main { border-color: var(--accent); }
+  .l71-b.is-plus { color: #1E7B4C; }
+  .l71-b.is-offer { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .l71-b[hidden] { display: none; }
+  .l71-more summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
+  .l71-tip { display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid #EBC56B; border-radius: 14px; background: #FFF6DD; color: #4A3A00; }
+  .l71-tip p { margin: 0; font-weight: 600; }
+  .l71-tip-acts { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .l71-tip { background: #3A3110; border-color: #7A6420; color: #F6E7B0; } }
+  :root[data-theme="dark"] .l71-tip { background: #3A3110; border-color: #7A6420; color: #F6E7B0; }
+  .l71-big { margin: 0; display: flex; flex-direction: column; gap: 2px; }
+  .l71-big b { font-size: 2rem; line-height: 1.1; color: var(--accent-ink); }
+  .l71-bar { height: 10px; border-radius: 999px; background: var(--line); overflow: hidden; }
+  .l71-bar span { display: block; height: 100%; background: var(--accent); border-radius: 999px; }
+  .l71-plan, .l71-ok, .l71-open { margin: 0; }
+  .l71-log li { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .l71-log li > span { min-width: 0; overflow-wrap: anywhere; }
+  .l71-log b { flex: none; white-space: nowrap; }
+  .l71-plans { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .l71-pc { display: flex; flex-direction: column; gap: 8px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+  .l71-pc.is-cur { border: 2px solid var(--accent); }
+  .l71-pc-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .l71-price { font-size: 1.3rem; font-weight: 800; white-space: nowrap; }
+  .l71-price small { font-size: .8rem; font-weight: 600; color: var(--muted); }
+  .l71-feat { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; font-size: .92rem; }
 </style>
 </head>
 <body>
@@ -5738,6 +5780,7 @@
     try { l66After(id); } catch (e) { /* Teil 66 optional */ }
     try { l67After(id); } catch (e) { /* Teil 67 optional */ }
     try { l69After(id); } catch (e) { /* Teil 69 optional */ }
+    try { l71After(id); } catch (e) { /* Teil 71 optional */ }
   }
 
   function durText(min, ui = true) {
@@ -18865,7 +18908,8 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       if (/^ref-RAZOM-\d{4,5}$/i.test(L48.startParam)) ssSet("razom.ref.claim", L48.startParam.slice(4).toUpperCase());   // Teil 62: Empfehlungslink
       else if (L48_CODE_RE.test(sp)) ssSet(L48_INVITE_SS, sp);
       else if (/^(gesuch|katalog|anfragen|boerse|meine|kabinett)$/.test(L48.startParam)) route = "#" + L48.startParam;   // Teil 64: kabinett (Geburtstagsgutschein)
-      else if (L48.startParam === "anfrage") { route = "#gesuch"; L48.wantReq = true; }   // Teil 54: Anfrage in 3 Schritten
+      else if (L48.startParam === "anfrage") { route = "#gesuch"; L48.wantReq = true; }
+      else if (L48.startParam === "abo") { route = "#kabinett"; ssSet("razom.l71.abo", "1"); }   // Teil 71: Knopf „Abos“ aus @RazomApp   // Teil 54: Anfrage in 3 Schritten
       else if (/^tr-[a-z0-9-]{3,60}$/.test(L48.startParam)) { try { const q0 = new URLSearchParams(location.search); q0.set("translator", L48.startParam.slice(3)); q0.set("utm", "invite"); history.replaceState(null, "", location.pathname + "?" + q0.toString() + location.hash); } catch (e) { /* optional */ } }   // Teil 56
       if (/tgWebApp/.test(location.hash) || /tgWebApp|startapp=/.test(location.search)) {
         const q = new URLSearchParams(location.search); [...q.keys()].filter(k => /^tgWebApp|^startapp$/.test(k)).forEach(k => q.delete(k));
@@ -21777,6 +21821,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     else if (L66.tab === "prices") { pane.innerHTML = `<p class="hint">${esc(t("Wird geladen …"))}</p>`; Promise.resolve(l67PricesInit()).then(() => { try { l69CalAdminAfter(); } catch (e) { /* Teil 69 */ } }); return; }   // Teil 67
     else if (L66.tab === "appsheet") { pane.innerHTML = `<p class="hint">${esc(t("Wird geladen …"))}</p>`; l69SheetInit(); return; }   // Teil 69
     else if (L66.tab === "faq") { pane.innerHTML = `<p class="hint">${esc(t("Wird geladen …"))}</p>`; l69FaqInit(); return; }   // Teil 69
+    else if (L66.tab === "abos") { pane.innerHTML = `<p class="hint">${esc(t("Wird geladen …"))}</p>`; l71AbosInit(); return; }   // Teil 71
     else { pane.innerHTML = l66ClientsHTML(); const q = document.getElementById("l66-q"); if (q) q.addEventListener("input", () => { L66.q = q.value; l66ListPaint(); }); l66ListPaint(); }
     applyLang(pane);
   }
@@ -21802,12 +21847,12 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   }
   function l66RowHTML(c) {
     const bal = Number(c.balance) || 0;
-    return `<li><button type="button" class="l66-row" data-l66-open="${esc(c.id)}">
+    return `<li class="l71-li"><button type="button" class="l66-row" data-l66-open="${esc(c.id)}">
       <span class="l66-av${c.is_blocked ? " is-bl" : ""}" aria-hidden="true">${esc(l66Initials(c.full_name))}</span>
       <span class="l66-main"><b>${c.is_blocked ? "⛔️ " : ""}${esc(c.full_name)}</b>
         <span class="l66-sub">${esc([c.phone_norm || c.phone || (c.telegram_username ? c.telegram_username : ""), c.city].filter(Boolean).join(" · ") || "–")}</span>
-        <span class="l66-badges">${l66Badge(c.tariff_key)}<span class="l66-mini" title="DSGVO">${c.gdpr_consent ? "✅" : "⏳"}</span>${c.profile_id ? `<span class="l66-mini" title="App">📱</span>` : ""}${Number(c.coupons_active) ? `<span class="l66-mini">🎁${Number(c.coupons_active)}</span>` : ""}${Number(c.pending) ? `<span class="l66-mini">✏️</span>` : ""}${Number(c.orders_count) ? `<span class="l66-mini">#${Number(c.orders_count)}</span>` : ""}</span></span>
-      ${bal ? `<span class="l66-bal${bal < 0 ? " neg" : ""}">${esc(eurFmt(bal))}</span>` : ""}</button></li>`;
+        <span class="l66-badges">${l66Badge(c.tariff_key)}<span class="l66-mini" title="DSGVO">${c.gdpr_consent ? "✅" : "⏳"}</span>${c.profile_id ? `<span class="l66-mini" title="App">📱</span>` : ""}${Number(c.coupons_active) ? `<span class="l66-mini">🎁${Number(c.coupons_active)}</span>` : ""}${Number(c.pending) ? `<span class="l66-mini">✏️</span>` : ""}${Number(c.orders_count) ? `<span class="l66-mini">#${Number(c.orders_count)}</span>` : ""}${c.sub_active ? `<span class="l66-mini" title="Abo">⭐${Number(c.remaining_minutes) || 0}′</span>` : ""}${Number(c.monthly_calls_count) ? `<span class="l66-mini" title="${esc(t("im Monat"))}">📞${Number(c.monthly_calls_count)}</span>` : ""}</span></span>
+      ${bal ? `<span class="l66-bal${bal < 0 ? " neg" : ""}">${esc(eurFmt(bal))}</span>` : ""}</button>${l71RowQuick(c)}</li>`;   // Teil 71: 1 Tipp in der Suche
   }
   function l66ListPaint() {
     const ul = document.getElementById("l66-list"); if (!ul) return;
@@ -21834,6 +21879,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       <div class="oc-body flex flex-col gap-4 l66-sbody">
         ${isNew ? "" : `<div class="l66-head"><div class="l66-badges">${l66Badge(c.tariff_key) || `<span class="l66-badge">${esc(t("ohne Tarif"))}</span>`}${c.is_blocked ? `<span class="l66-badge l66-bl">⛔️ ${esc(t("gesperrt"))}</span>` : ""}</div>
           <div class="l66-kpis"><span><b>${esc(eurFmt(Number(c.balance) || 0))}</b>${esc(t("Guthaben"))}</span><span><b>${Number(c.orders_count) || 0}</b>${esc(t("Anfragen"))}</span><span><b>${Math.max(Number(c.referrals_count) || 0, Number(c.referrals_actual) || 0)}</b>${esc(t("empfohlen"))}</span><span><b>${Number(c.coupons_active) || 0}</b>${esc(t("Gutscheine"))}</span></div></div>
+        ${l71QuickHTML(c)}
         <div class="l66-qas">
           ${qa("bal", "💶", "Guthaben / Überzahlung")}${qa("tar", "🏷", "Tarif / Rabatt")}${qa("gift", "🎉", "Gutschein 20 € schenken", "is-ok")}${qa("cpn", "🎁", "Einmal-Gutschein")}${qa("gdpr", c.gdpr_consent ? "✅" : "📝", c.gdpr_consent ? "DSGVO erteilt" : "DSGVO bestätigen", c.gdpr_consent ? "is-ok" : "is-warn")}
           ${tel ? `<a class="l66-qa" href="tel:${esc(tel)}"><span aria-hidden="true">📞</span>${esc(t("Anrufen"))}</a><a class="l66-qa" href="https://wa.me/${esc(l66Digits(tel))}" target="_blank" rel="noopener"><span aria-hidden="true">🟢</span>WhatsApp</a>` : ""}
@@ -21892,6 +21938,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       } catch (e) { el("l66c-save").disabled = false; say(t("Speichern fehlgeschlagen: {0}", (e && e.message) || ""), "err"); }
     });
     if (!c.id) return;
+    try { l71QuickInit(m, c); } catch (e) { /* Teil 71 */ }
     m.addEventListener("click", e => { const b = e.target.closest("[data-l66-qa]"); if (b) l66Action(m, c, b.dataset.l66Qa); });
     const hist = el("l66-hist"); if (hist) hist.addEventListener("toggle", () => { if (hist.open) l66HistLoad(m, c); }, { once: true });
   }
@@ -23921,6 +23968,435 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       "an anderes Konto: {0}": { uk: "на іншому акаунті: {0}", ru: "на другом аккаунте: {0}" },
       "keine": { uk: "немає", ru: "нет" }, "nicht verknüpft": { uk: "не прив’язано", ru: "не привязан" },
       "Weitere Profile mit derselben Telefonnummer:": { uk: "Інші профілі з тим самим номером телефону:", ru: "Другие профили с тем же номером телефона:" }
+    };
+    Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = add[k]; });
+  }
+
+  /* ===================== Teil 71: Schnellerfassung (1 Tipp) und Kunden-Abo =====================
+     Server: supabase/migrations/20261204000071_teil71_abo_schnellerfassung.sql, create-checkout-session (client_sub / client_portal),
+             stripe-webhook (invoice.paid → Minuten auffüllen), telegram-bot (subOffer, subRequest)
+     * Admin: in der Kundenkarte und direkt in der Kundensuche „⚡ Schnellerfassung“ – +1 Anruf, +1 Terminbuchung (5 €), −15/−30/−60/+60 Min.,
+       „Bezahlt“, „📲 Abo vorschlagen“ (@RazomApp schickt die Monatsstatistik mit Knopf zu den Abos), Abo manuell aktivieren, Verlauf + Rückgängig.
+     * CRM-Reiter „Abos“: Abo-Tarife (Preis, Minuten, Terminbuchungen inklusive, aktiv) und Schwelle für den Vorschlag.
+     * Kunde: Hinweis oben auf „Anfragen“ ab N Anrufen/Terminbuchungen im Monat (ohne Abo) und im Formular bei wiederholtem
+       „Telefonat“ / „Terminvereinbarung“; „⏱ Mein Abo und Anfragen“ in „Meine Karte“ mit Restminuten, Verlauf und Stripe-Verwaltung. */
+  const L71 = { u: null, loaded: false, loading: null, plans: null, busy: false };
+  const L71_TYPE = {
+    call: ["📞", "Anruf"], termin_booking: ["📅", "Terminbuchung"], minutes_used: ["⏱", "Minuten abgezogen"], minutes_added: ["➕", "Minuten gutgeschrieben"],
+    visit: ["🚶", "Besuch"], payment: ["✅", "Bezahlt"], renewal: ["⭐", "Abo"]
+  };
+  const l71Loc = (p, f) => { if (!p) return ""; const l = currentLang === "uk" ? "uk" : currentLang === "ru" ? "ru" : "de"; return String(p[f + "_" + l] || p[f + "_de"] || ""); };
+  const l71Dt = iso => { try { const d = new Date(iso); return d.toLocaleDateString("de-DE", { timeZone: "Europe/Berlin", day: "2-digit", month: "2-digit" }) + " " + d.toLocaleTimeString("de-DE", { timeZone: "Europe/Berlin", hour: "2-digit", minute: "2-digit" }); } catch (e) { return String(iso || "").slice(0, 16); } };
+  const l71Client = () => l66Remote() && Store.me && Store.me.role === "client";
+  const l71TerminEur = () => { try { const p = l67P("termin"); return p && Number(p.price) > 0 ? Number(p.price) : 5; } catch (e) { return 5; } };
+  function l71Open(url) {
+    try { if (L48.tg && typeof L48.tg.openLink === "function") { L48.tg.openLink(url); return; } } catch (e) { /* außerhalb von Telegram */ }
+    goExternal(url);
+  }
+  async function l71Load(force) {
+    if (!l71Client()) return null;
+    if (L71.loaded && !force) return L71.u;
+    if (L71.loading && !force) return L71.loading;
+    L71.loading = (async () => {
+      try { L71.u = await l66Rpc("my_usage"); } catch (e) { L71.u = null; }
+      L71.loaded = true; L71.loading = null;
+      return L71.u;
+    })();
+    return L71.loading;
+  }
+  const l71Count = u => Number(u && u.contacts_month) || 0;
+  const l71Suggest = u => !!(u && !u.sub_active && l71Count(u) >= (Number(u.threshold) || 3));
+
+  /* ---------- Kunde: Hinweis oben ---------- */
+  function l71TipHTML(u, inForm) {
+    const n = l71Count(u);
+    return `<div class="l71-tip${inForm ? " is-form" : ""}" role="note" id="${inForm ? "l71-ftip" : "l71-tip"}">
+      <p>💡 ${esc(t("In diesem Monat haben Sie uns schon {0}-mal für Anrufe und Terminbuchungen beauftragt. Mit dem RAZOM-Abo zahlen Sie nicht mehr für jeden Anruf einzeln!", n))}</p>
+      <div class="l71-tip-acts"><button type="button" class="btn-primary" data-l71-plans>⭐ ${esc(t("Abos ansehen"))}</button>${inForm ? "" : `<button type="button" class="linklike" data-l71-tipx>${esc(t("Später"))}</button>`}</div>
+    </div>`;
+  }
+  async function l71HomeTip() {
+    const home = document.querySelector(".l67-home"); if (!home || ssGet("razom.l71.tipx") === berlinMonth()) return;
+    const u = await l71Load(true);
+    if (!document.contains(home) || document.getElementById("l71-tip") || !l71Suggest(u)) return;
+    home.insertAdjacentHTML("afterbegin", l71TipHTML(u, false)); applyLang(home);
+  }
+  async function l71FormTip() {
+    const form = document.getElementById("l67-form"); if (!form) return;
+    const sel = form.querySelector('[data-l67-svc][aria-checked="true"]'), svc = sel ? sel.dataset.l67Svc : "";
+    const u = await l71Load();
+    const old = document.getElementById("l71-ftip");
+    const show = !!(u && !u.sub_active && (l71Suggest(u) || ((svc === "telefon" || svc === "termin") && l71Count(u) >= 1)));
+    if (!show) { if (old) old.remove(); return; }
+    if (old) return;
+    const box = form.querySelector(".l67-svcs"); if (box) { box.insertAdjacentHTML("afterend", l71TipHTML(u, true)); applyLang(form); }
+  }
+
+  /* ---------- Kunde: „⏱ Mein Abo und Anfragen“ ---------- */
+  function l71LogRow(l) {
+    const [ic, lb] = L71_TYPE[l.type] || ["•", l.type];
+    const m = Number(l.minutes_delta) || 0, a = Number(l.amount_eur) || 0;
+    const val = m ? `${m > 0 ? "+" : "−"}${Math.abs(m)} ${t("Min.")}` : a ? (a < 0 ? "−" : "") + eurFmt(Math.abs(a)) : "";
+    return `<li><span><span aria-hidden="true">${ic}</span> ${esc(l71Dt(l.created_at))} · ${esc(t(lb))}${l.note ? ` <span class="hint">· ${esc(l.note)}</span>` : ""}</span><b>${esc(val)}</b></li>`;
+  }
+  function l71SubHTML(u) {
+    const pl = u.plan, rem = Number(u.remaining_minutes) || 0, tot = pl ? Number(pl.minutes) || 0 : 0, n = l71Count(u), open = Number(u.open_amount_eur) || 0;
+    const logs = (u.logs || []).filter(l => l.type !== "renewal" || Number(l.minutes_delta));
+    const pct = tot > 0 ? Math.max(0, Math.min(100, Math.round(rem / tot * 100))) : 0;
+    const body = u.sub_active && pl ? `
+        <p class="l71-plan"><span class="l66-badge">⭐ ${esc(l71Loc(pl, "name"))}</span>${u.sub_until ? ` <span class="hint">${esc(t(u.sub_source === "stripe" ? "verlängert sich am {0}" : "gültig bis {0}", deDate(String(u.sub_until).slice(0, 10))))}</span>` : ""}</p>
+        <p class="l71-big"><span>${esc(t("Restminuten in diesem Monat"))}</span><b>${rem} ${esc(t("Min."))}</b><span class="hint">${esc(t("von {0} Min.", tot))}</span></p>
+        <div class="l71-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${tot}" aria-valuenow="${Math.max(0, rem)}"><span style="width:${pct}%"></span></div>
+        ${pl.unlimited_termin ? `<p class="l71-ok">✅ ${esc(t("Terminbuchungen: unbegrenzt inklusive"))}</p>` : ""}
+        ${u.sub_status === "past_due" ? `<p class="warn-box">${esc(t("Die letzte Abo-Zahlung ist fehlgeschlagen. Bitte das Zahlungsmittel aktualisieren."))}</p>` : ""}
+        ${u.has_portal ? `<button type="button" class="mark-btn" data-l71-portal>⚙️ ${esc(t("Abo verwalten (Stripe)"))}</button>` : `<p class="hint">${esc(t("Ihr Abo führt RAZOM für Sie. Für Änderungen schreiben Sie uns einfach."))}</p>`}`
+      : `
+        <p class="l71-big"><span>${esc(t("Anfragen für Anrufe/Termine in diesem Monat"))}</span><b>${n}</b></p>
+        ${open > 0 ? `<p class="l71-open">💶 ${esc(t("Angesammelt (noch nicht bezahlt)"))}: <b>${esc(eurFmt(open))}</b></p>` : ""}
+        ${u.sub_status === "past_due" ? `<p class="warn-box">${esc(t("Die letzte Abo-Zahlung ist fehlgeschlagen. Bitte das Zahlungsmittel aktualisieren."))}</p>${u.has_portal ? `<button type="button" class="mark-btn" data-l71-portal>⚙️ ${esc(t("Abo verwalten (Stripe)"))}</button>` : ""}` : ""}
+        <p class="hint">${esc(t("Mit dem Abo buchen wir Termine und telefonieren für Sie ohne einzelne Rechnungen."))}</p>
+        <button type="button" class="btn-primary l67-big" data-l71-plans>⭐ ${esc(t("Abo abschließen und sparen"))}</button>`;
+    return `<section class="card l71-sub" id="l71-sub" aria-labelledby="l71-sub-h"><div class="card-body flex flex-col gap-3">
+      <h2 class="city-h" id="l71-sub-h">⏱ ${esc(t("Mein Abo und Anfragen"))}</h2>
+      ${body}
+      <details class="l71-hist"${logs.length && logs.length <= 3 ? " open" : ""}><summary>${esc(t("Verlauf meiner Anfragen"))}${logs.length ? ` (${logs.length})` : ""}</summary>
+        ${logs.length ? `<ul class="bd-list l71-log">${logs.map(l71LogRow).join("")}</ul>` : `<p class="hint">${esc(t("Noch keine Einträge."))}</p>`}
+      </details>
+    </div></section>`;
+  }
+  async function l71KabAfter() {
+    const kab = document.getElementById("l62-kab"); if (!kab || !l71Client()) return;
+    const u = await l71Load(true);
+    if (!u || !document.contains(kab)) return;
+    const w = document.createElement("div"); w.innerHTML = l71SubHTML(u); const sec = w.firstElementChild;
+    const old = document.getElementById("l71-sub");
+    if (old) old.replaceWith(sec); else kab.insertAdjacentElement("afterbegin", sec);
+    applyLang(sec);
+    if (ssGet("razom.l71.abo")) { ssSet("razom.l71.abo", null); try { sec.scrollIntoView({ block: "start" }); } catch (e) { /* optional */ } if (!u.sub_active) l71PlansOpen(sec.querySelector("[data-l71-plans]")); }
+  }
+
+  /* ---------- Kunde: Abos ansehen / abschließen ---------- */
+  function l71PlanCard(p, cur) {
+    return `<li class="l71-pc${cur ? " is-cur" : ""}"><div class="l71-pc-h"><b>${esc(l71Loc(p, "name"))}</b><span class="l71-price">${esc(eurFmt(Number(p.price_eur)))}<small>/${esc(t("Monat"))}</small></span></div>
+      <ul class="l71-feat"><li>⏱ ${esc(t("{0} Min. Telefon/Begleitung pro Monat", Number(p.minutes) || 0))}</li>${p.unlimited_termin ? `<li>📅 ${esc(t("Terminbuchungen unbegrenzt"))}</li>` : ""}<li>🧾 ${esc(t("keine einzelnen Rechnungen"))}</li></ul>
+      ${l71Loc(p, "includes") ? `<p class="hint">${esc(l71Loc(p, "includes"))}</p>` : ""}
+      ${cur ? `<span class="tag ok">${esc(t("Ihr Abo"))}</span>` : `<button type="button" class="btn-primary" data-l71-buy="${esc(p.key)}">${esc(t("Abo abschließen"))}</button>`}</li>`;
+  }
+  async function l71PlansOpen(opener) {
+    const u = await l71Load();
+    const plans = (u && u.plans) || [], cur = u && u.sub_active && u.plan ? u.plan.key : "";
+    const m = ocMount(`<div class="modal oc-modal l71-modal" role="dialog" aria-modal="true" aria-labelledby="oc-title">
+      ${ocHead(t("RAZOM-Abos"), t("Monatlich kündbar · Zahlung sicher über Stripe"))}
+      <div class="oc-body flex flex-col gap-3">
+        ${plans.length ? `<ul class="l71-plans">${plans.map(p => l71PlanCard(p, p.key === cur)).join("")}</ul>
+          <p class="hint">${esc(t("Nicht verbrauchte Minuten verfallen am Monatsende. Das Abo verlängert sich monatlich und ist jederzeit zum Ende des Abrechnungsmonats kündbar (Stripe-Kundenportal)."))}</p>`
+          : `<p>${esc(t("Die Abos werden gerade vorbereitet. Hinterlassen Sie Ihren Wunsch – RAZOM meldet sich bei Ihnen."))}</p>`}
+        <button type="button" class="mark-btn" data-l71-req>🙋 ${esc(t("Abo-Wunsch an RAZOM senden"))}</button>
+        <p class="status" id="l71-st" role="status" aria-live="polite"></p>
+      </div>
+      <footer class="modal-foot"><button type="button" class="mark-btn" data-oc-close>${esc(t("Schließen"))}</button></footer></div>`, opener);
+    applyLang(m);
+    const say = (x, k) => { const s = m.querySelector("#l71-st"); if (s) { s.textContent = x; s.dataset.state = k || ""; } };
+    m.addEventListener("click", async e => {
+      const buy = e.target.closest("[data-l71-buy]"), req = e.target.closest("[data-l71-req]");
+      if (!buy && !req) return;
+      const btn = buy || req; btn.disabled = true;
+      if (buy) {
+        say(t("Weiterleitung zu Stripe …"));
+        const back = location.origin + location.pathname + "#kabinett";
+        const r = await edgeCall("create-checkout-session", { kind: "client_sub", plan: buy.dataset.l71Buy, success_url: back, cancel_url: back });
+        if (!r.err && r.data && stripeUrlOk(r.data.url)) { try { auditAdd("client_sub_checkout", buy.dataset.l71Buy, ""); } catch (x) { /* optional */ } l71Open(r.data.url); say(t("Stripe ist geöffnet. Nach der Zahlung erscheinen Ihre Minuten hier."), "ok"); btn.disabled = false; return; }
+      }
+      // Pilot ohne Online-Zahlung, Stripe nicht eingerichtet oder ausdrücklicher Wunsch: RAZOM benachrichtigen
+      try {
+        await Store.sb.functions.invoke("telegram-bot", { body: { method: "subRequest", payload: { plan: buy ? buy.dataset.l71Buy : "" } } });
+        say(t("Danke! Ihr Abo-Wunsch ist bei RAZOM angekommen – wir melden uns in Kürze."), "ok");
+      } catch (x) { say(t("Bitte später erneut versuchen."), "err"); btn.disabled = false; }
+    });
+  }
+  async function l71Portal(btn) {
+    if (btn) btn.disabled = true;
+    const r = await edgeCall("create-checkout-session", { kind: "client_portal", return_url: location.origin + location.pathname + "#kabinett" });
+    if (btn) btn.disabled = false;
+    if (r.err || !r.data || !stripeUrlOk(r.data.url)) { toast(t("Die Abo-Verwaltung ist gerade nicht erreichbar: {0}", r.err ? t(r.err) : t("ungültige Antwort")), "err"); return; }
+    l71Open(r.data.url);
+  }
+  document.addEventListener("click", e => {
+    if (!e.target.closest) return;
+    const p = e.target.closest("[data-l71-plans]"), x = e.target.closest("[data-l71-tipx]"), po = e.target.closest("[data-l71-portal]");
+    if (p) l71PlansOpen(p);
+    if (x) { ssSet("razom.l71.tipx", berlinMonth()); const tip = document.getElementById("l71-tip"); if (tip) tip.remove(); }
+    if (po) l71Portal(po);
+    if (e.target.closest("[data-l67-svc]")) setTimeout(() => { l71FormTip(); }, 0);
+  });
+
+  /* ---------- Admin: Schnellerfassung ---------- */
+  function l71StatTxt(c) {
+    const tf = c.sub_active ? (L71.plans || []).find(p => p.key === c.sub_plan_key) : null;
+    return [`📞 ${Number(c.monthly_calls_count) || 0} ${t("im Monat")}`, `⏱ ${Number(c.remaining_minutes) || 0} ${t("Min.")}`,
+      Number(c.open_amount_eur) ? `💶 ${eurFmt(Number(c.open_amount_eur))} ${t("offen")}` : "", c.sub_active ? `⭐ ${tf ? tf.name_de : (c.sub_plan_key || "")}` : `☆ ${t("ohne Abo")}`].filter(Boolean).join(" · ");
+  }
+  function l71QuickHTML(c) {
+    const unl = c.sub_active && ((L71.plans || []).find(p => p.key === c.sub_plan_key) || {}).unlimited_termin;
+    const b = (k, lbl, extra, cls) => `<button type="button" class="l71-b${cls ? " " + cls : ""}" data-l71-do="${k}"${extra || ""}>${esc(lbl)}</button>`;
+    return `<section class="l71-quick" id="l71-quick" aria-labelledby="l71-quick-h">
+      <h3 id="l71-quick-h">⚡ ${esc(t("Schnellerfassung (1 Tipp)"))}</h3>
+      <p class="l71-stat" id="l71-stat">${esc(l71StatTxt(c))}</p>
+      <input id="l71-note" class="input" maxlength="300" autocomplete="off" placeholder="${esc(t("Notiz (optional), z. B. „Anruf beim Jobcenter“"))}">
+      <div class="l71-grid">
+        ${b("call", "+1 " + t("Anruf"), "", "is-main")}${b("termin_booking", "+1 " + t("Terminbuchung") + (unl ? " (" + t("Abo") + ")" : " (" + eurFmt(l71TerminEur()).replace(",00", "") + ")"), "", "is-main")}
+        ${b("minutes_used", "−15 " + t("Min."), ' data-m="15"')}${b("minutes_used", "−30 " + t("Min."), ' data-m="30"')}${b("minutes_used", "−60 " + t("Min."), ' data-m="60"')}${b("minutes_added", "+60 " + t("Min."), ' data-m="60"', "is-plus")}
+      </div>
+      <div class="l71-grid2">
+        <button type="button" class="l71-b is-offer" data-l71-do="offer"${c.sub_active ? " disabled" : ""}>📲 ${esc(t("Abo vorschlagen"))}</button>
+        <button type="button" class="l71-b" data-l71-do="payment"${Number(c.open_amount_eur) > 0 ? "" : " hidden"}>✅ ${esc(t("Bezahlt"))} <span data-l71-open>${esc(eurFmt(Number(c.open_amount_eur) || 0))}</span></button>
+      </div>
+      <p class="status" id="l71-qst" role="status" aria-live="polite"></p>
+      <details class="l71-more" id="l71-subbox"><summary>⭐ ${esc(t("Abo manuell (Überweisung / bar)"))}</summary>
+        <div class="fee-grid">
+          ${fieldHTML("l71-plan", "Abo", `<div class="select-wrap"><select id="l71-plan" class="select">${(L71.plans || []).map(p => `<option value="${esc(p.key)}"${p.key === c.sub_plan_key ? " selected" : ""}>${esc(p.name_de)} – ${esc(eurFmt(Number(p.price_eur)))} · ${Number(p.minutes)} ${esc(t("Min."))}${p.active ? "" : " (" + esc(t("inaktiv")) + ")"}</option>`).join("")}</select></div>`)}
+          ${fieldHTML("l71-months", "Monate", `<input id="l71-months" class="input" type="number" min="1" max="24" inputmode="numeric" value="1">`)}
+        </div>
+        <div class="l66-acts"><button type="button" class="btn-primary" data-l71-do="sub_on">${esc(t(c.sub_active ? "Abo ändern / Minuten auffüllen" : "Abo aktivieren"))}</button>${c.sub_active && c.sub_source !== "stripe" ? `<button type="button" class="mark-btn" data-l71-do="sub_off">${esc(t("Abo beenden"))}</button>` : ""}</div>
+        <p class="hint">${esc(c.sub_source === "stripe" && c.sub_active ? t("Stripe-Abo: Minuten füllt Stripe bei jeder Zahlung automatisch auf.") : t("Manuelles Abo: Minuten werden am 1. jedes Monats automatisch aufgefüllt, bis das Abo abläuft. Buchhaltung weiter in AppSheet."))}</p>
+      </details>
+      <details class="l71-more" id="l71-logbox"><summary>🗂 ${esc(t("Verlauf der Schnellerfassung"))}</summary><div id="l71-logs"><p class="hint">${esc(t("Wird geladen …"))}</p></div></details>
+    </section>`;
+  }
+  async function l71PlansLoad(force) {
+    if (L71.plans && !force) return L71.plans;
+    try { const r = await Store.sb.from("client_sub_plans").select("*").order("sort"); L71.plans = (r && r.data) || []; } catch (e) { L71.plans = L71.plans || []; }
+    return L71.plans;
+  }
+  function l71Apply(c, st) {
+    if (!st) return;
+    ["remaining_minutes", "monthly_calls_count", "open_amount_eur", "sub_active", "sub_plan_key", "sub_status", "sub_until", "sub_source", "sub_offered_at"].forEach(k => { if (k in st) c[k] = st[k]; });
+    const row = (L66.crm || []).find(x => x.id === c.id); if (row && row !== c) Object.assign(row, c);
+    try { l66ListPaint(); } catch (e) { /* Liste nicht sichtbar */ }
+  }
+  const L71_REASON = { too_old: "Nur Einträge der letzten 24 Stunden lassen sich rückgängig machen.", stripe_sub: "Stripe-Abos kündigt der Kunde im Stripe-Kundenportal (oder Sie im Stripe-Dashboard)." };
+  const l71Reason = r => r && L71_REASON[r.reason] ? t(L71_REASON[r.reason]) : l66Reason(r);
+  async function l71Do(c, k, opt) {
+    const o = opt || {};
+    if (k === "offer") {
+      const r = await tgbApi("subOffer", { clientId: c.id });
+      if (r && r.sent) { c.sub_offered_at = new Date().toISOString(); return { ok: true, msg: t("@RazomApp hat {0} das Abo vorgeschlagen.", c.full_name) }; }
+      return { ok: false, msg: t(r && r.reason === "no_app" ? "Der Kunde nutzt die App noch nicht – bitte das Abo persönlich vorschlagen." : "Keine Telegram-Nachricht möglich (Kunde ohne verknüpftes Telegram).") };
+    }
+    let r;
+    if (k === "sub_on" || k === "sub_off") r = await l66Rpc("crm_sub_set", { p_client: c.id, p_plan: k === "sub_off" ? "" : o.plan, p_months: o.months || 1 });
+    else r = await l66Rpc("crm_usage_add", { p_client: c.id, p_type: k, p_minutes: o.m || 0, p_amount: k === "payment" ? Number(c.open_amount_eur) || null : null, p_note: o.note || "" });
+    if (!r || !r.ok) return { ok: false, msg: l71Reason(r) };
+    l71Apply(c, r);
+    const msg = k === "call" ? t("Anruf erfasst – {0} in diesem Monat.", r.monthly_calls_count)
+      : k === "termin_booking" ? t("Terminbuchung erfasst – {0} in diesem Monat, offen {1}.", r.monthly_calls_count, eurFmt(Number(r.open_amount_eur) || 0))
+      : k === "minutes_used" || k === "minutes_added" ? t("Restminuten: {0} Min.", r.remaining_minutes)
+      : k === "payment" ? t("Als bezahlt markiert.") : k === "sub_off" ? t("Abo beendet.") : t("Abo aktiv – {0} Min. verfügbar.", r.remaining_minutes);
+    const sugg = !r.sub_active && (k === "call" || k === "termin_booking") && Number(r.monthly_calls_count) >= 3;
+    return { ok: true, msg, sugg };
+  }
+  function l71QuickInit(m, c) {
+    const q = m.querySelector("#l71-quick"); if (!q) return;
+    const st = q.querySelector("#l71-qst"), say = (x, k, undo) => { st.innerHTML = esc(x) + (undo ? ` <button type="button" class="linklike" data-l71-undo>${esc(t("Rückgängig"))}</button>` : ""); st.dataset.state = k || ""; };
+    const repaint = () => {
+      q.querySelector("#l71-stat").textContent = l71StatTxt(c);
+      const pay = q.querySelector('[data-l71-do="payment"]'); if (pay) { pay.hidden = !(Number(c.open_amount_eur) > 0); const s = pay.querySelector("[data-l71-open]"); if (s) s.textContent = eurFmt(Number(c.open_amount_eur) || 0); }
+      const of = q.querySelector('[data-l71-do="offer"]'); if (of) of.disabled = !!c.sub_active;
+    };
+    q.addEventListener("click", async e => {
+      const u = e.target.closest("[data-l71-undo]");
+      if (u && L71.lastLog) {
+        u.disabled = true;
+        try { const r = await l66Rpc("crm_usage_undo", { p_log: L71.lastLog }); L71.lastLog = null; if (!r || !r.ok) return say(l71Reason(r), "err"); l71Apply(c, r); repaint(); say(t("Rückgängig gemacht."), "ok"); } catch (x) { say((x && x.message) || String(x), "err"); }
+        return;
+      }
+      const b = e.target.closest("[data-l71-do]"); if (!b || L71.busy) return;
+      const k = b.dataset.l71Do, note = q.querySelector("#l71-note").value.trim();
+      L71.busy = true; b.disabled = true; say(t("Wird gespeichert …"));
+      try {
+        const res = await l71Do(c, k, { m: Number(b.dataset.m) || 0, note, plan: (q.querySelector("#l71-plan") || {}).value, months: Number((q.querySelector("#l71-months") || {}).value) || 1 });
+        if (!res.ok) { say(res.msg, "err"); return; }
+        if (k !== "offer" && k !== "sub_on" && k !== "sub_off") {
+          try { const lg = await l66Rpc("crm_usage_logs", { p_client: c.id }); L71.lastLog = lg && lg[0] ? lg[0].id : null; } catch (x) { L71.lastLog = null; }
+          q.querySelector("#l71-note").value = "";
+        } else L71.lastLog = null;
+        say(res.msg + (res.sugg ? " " + t("Tipp: jetzt das Abo vorschlagen.") : ""), "ok", !!L71.lastLog);
+        try { if (navigator.vibrate) navigator.vibrate(15); } catch (x) { /* optional */ }
+        repaint();
+        if (k === "sub_on" || k === "sub_off") { ocClose(); l66OpenCard(c.id); toast(res.msg, "ok"); }
+        const lb = q.querySelector("#l71-logbox"); if (lb && lb.open) l71LogsLoad(q, c);
+      } catch (x) { say((x && x.message) || String(x), "err"); }
+      finally { L71.busy = false; b.disabled = k === "offer" ? !!c.sub_active : false; }
+    });
+    const lb = q.querySelector("#l71-logbox"); if (lb) lb.addEventListener("toggle", () => { if (lb.open) l71LogsLoad(q, c); });
+    if (!L71.plans) l71PlansLoad().then(() => { if (document.contains(q)) { const w = document.createElement("div"); w.innerHTML = l71QuickHTML(c); q.replaceWith(w.firstElementChild); applyLang(m); l71QuickInit(m, c); } });
+  }
+  async function l71LogsLoad(q, c) {
+    const box = q.querySelector("#l71-logs"); if (!box) return;
+    try {
+      const lg = await l66Rpc("crm_usage_logs", { p_client: c.id });
+      box.innerHTML = (lg || []).length ? `<ul class="bd-list l71-log">${lg.map(l71LogRow).join("")}</ul>` : `<p class="hint">${esc(t("Noch keine Einträge."))}</p>`;
+    } catch (e) { box.innerHTML = `<p class="hint">${esc((e && e.message) || String(e))}</p>`; }
+  }
+  /* Kundensuche: 1 Tipp direkt in der Liste */
+  function l71RowQuick(c) {
+    return `<span class="l71-rowq" role="group" aria-label="${esc(t("Schnellerfassung"))}">
+      <button type="button" class="l71-rb" data-l71-row="call" data-id="${esc(c.id)}" title="${esc(t("+1 Anruf"))}" aria-label="${esc(t("+1 Anruf"))}: ${esc(c.full_name)}">📞<small>+1</small></button>
+      <button type="button" class="l71-rb" data-l71-row="termin_booking" data-id="${esc(c.id)}" title="${esc(t("+1 Terminbuchung"))}" aria-label="${esc(t("+1 Terminbuchung"))}: ${esc(c.full_name)}">📅<small>+1</small></button>
+      <button type="button" class="l71-rb" data-l71-row="card" data-id="${esc(c.id)}" title="${esc(t("Schnellerfassung"))}" aria-label="${esc(t("Schnellerfassung"))}: ${esc(c.full_name)}">⚡</button>
+    </span>`;
+  }
+  document.addEventListener("click", async e => {
+    if (!e.target.closest) return;
+    const b = e.target.closest("[data-l71-row]"); if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    const c = (L66.crm || []).find(x => x.id === b.dataset.id); if (!c) return;
+    if (b.dataset.l71Row === "card") { await l66OpenCard(c.id, b); const qk = document.getElementById("l71-quick"); if (qk) { try { qk.scrollIntoView({ block: "start" }); } catch (x) { /* optional */ } } return; }
+    if (L71.busy) return;
+    L71.busy = true; b.disabled = true;
+    try { const r = await l71Do(c, b.dataset.l71Row, {}); toast(`${c.full_name}: ${r.msg}${r.sugg ? " " + t("Tipp: jetzt das Abo vorschlagen.") : ""}`, r.ok ? "ok" : "err"); }
+    catch (x) { toast((x && x.message) || String(x), "err"); }
+    finally { L71.busy = false; b.disabled = false; }
+  }, true);
+
+  /* ---------- CRM-Reiter „Abos“ ---------- */
+  if (!L66_TABS.some(x => x[0] === "abos")) L66_TABS.splice(L66_TABS.findIndex(x => x[0] === "clients") + 1, 0, ["abos", "Abos"]);
+  function l71PlanRowHTML(p) {
+    const inp = (f, lbl, extra) => fieldHTML(`l71p-${f}-${p.key || "new"}`, lbl, `<input id="l71p-${f}-${p.key || "new"}" class="input" data-f="${f}" value="${esc(p[f] == null ? "" : String(p[f]))}"${extra || ""}>`);
+    return `<form class="l66-ord l71-pform" data-key="${esc(p.key || "")}" novalidate>
+      <div class="fee-grid">
+        ${p.key ? "" : inp("key", "Schlüssel (a–z, 0–9)", ' maxlength="30" placeholder="premium"')}
+        ${inp("name_de", "Name (DE)", ' maxlength="80"')}${inp("name_ru", "Name (RU)", ' maxlength="80"')}${inp("name_uk", "Name (UA)", ' maxlength="80"')}
+        ${inp("price_eur", "Preis € / Monat", ' inputmode="decimal"')}${inp("minutes", "Minuten / Monat", ' type="number" min="0" inputmode="numeric"')}${inp("sort", "Reihenfolge", ' type="number" inputmode="numeric"')}
+        ${inp("includes_de", "Leistungen (DE)", ' maxlength="300"')}${inp("includes_ru", "Leistungen (RU)", ' maxlength="300"')}${inp("includes_uk", "Leistungen (UA)", ' maxlength="300"')}
+      </div>
+      <label class="check"><input type="checkbox" data-f="unlimited_termin"${p.unlimited_termin !== false ? " checked" : ""}><span>${esc(t("Terminbuchungen unbegrenzt inklusive"))}</span></label>
+      <label class="check"><input type="checkbox" data-f="active"${p.active ? " checked" : ""}><span>${esc(t("Aktiv – Kunden sehen dieses Abo"))}</span></label>
+      <div class="action-bar"><span class="status" role="status" aria-live="polite"></span><button type="submit" class="btn-primary">${esc(t("Speichern"))}</button></div>
+    </form>`;
+  }
+  async function l71AbosInit() {
+    const pane = document.getElementById("l66-pane"); if (!pane) return;
+    const plans = await l71PlansLoad(true);
+    let thr = 3; try { const r = await Store.sb.from("platform_settings").select("sub_suggest_threshold").limit(1); if (r.data && r.data[0] && r.data[0].sub_suggest_threshold) thr = Number(r.data[0].sub_suggest_threshold); } catch (e) { /* optional */ }
+    if (!document.contains(pane) || L66.tab !== "abos") return;
+    const subs = (L66.crm || []).filter(c => c.sub_active), top = (L66.crm || []).filter(c => !c.sub_active && Number(c.monthly_calls_count) > 0).sort((a, b) => b.monthly_calls_count - a.monthly_calls_count).slice(0, 10);
+    pane.innerHTML = `<p class="hint">${esc(t("{0} aktive Abos · Kunden mit Abo zahlen Terminbuchungen nicht einzeln.", subs.length))}</p>
+      ${top.length ? `<h3 class="city-h">📈 ${esc(t("Häufige Anfragen ohne Abo (dieser Monat)"))}</h3><ul class="l66-list">${top.map(c => `<li class="l71-li"><button type="button" class="l66-row" data-l66-open="${esc(c.id)}"><span class="l66-main"><b>${esc(c.full_name)}</b><span class="l66-sub">${esc(l71StatTxt(c))}</span></span></button></li>`).join("")}</ul>` : ""}
+      <form class="l66-ord" id="l71-thr-f" novalidate><div class="l66-inline">${fieldHTML("l71-thr", "Abo vorschlagen ab … Anrufen/Terminbuchungen im Monat", `<input id="l71-thr" class="input" type="number" min="1" max="50" inputmode="numeric" value="${thr}">`)}<button type="submit" class="mark-btn">${esc(t("Speichern"))}</button></div><span class="status" id="l71-thr-st" role="status" aria-live="polite"></span></form>
+      <h3 class="city-h">⭐ ${esc(t("Abo-Tarife"))}</h3>
+      <p class="hint">${esc(t("Preise prüfen und „Aktiv“ setzen – erst dann sehen Kunden das Abo. Bezahlung monatlich über Stripe (Stripe-Webhook: invoice.paid, customer.subscription.updated/deleted aktivieren)."))}</p>
+      <div class="flex flex-col gap-3" id="l71-plist">${plans.map(l71PlanRowHTML).join("")}</div>
+      <details class="l71-more"><summary>+ ${esc(t("Neues Abo"))}</summary>${l71PlanRowHTML({ key: "", unlimited_termin: true, active: false, sort: (plans.length + 1) * 10 })}</details>`;
+    applyLang(pane);
+    pane.querySelector("#l71-thr-f").addEventListener("submit", async e => {
+      e.preventDefault();
+      const v = Math.round(Number(pane.querySelector("#l71-thr").value)), s = pane.querySelector("#l71-thr-st");
+      if (!(v >= 1 && v <= 50)) { s.textContent = t("Bitte einen gültigen Wert eingeben."); s.dataset.state = "err"; return; }
+      const r = await psUpsert({ sub_suggest_threshold: v });
+      s.textContent = r && r.error ? r.error.message : t("Gespeichert."); s.dataset.state = r && r.error ? "err" : "ok";
+    });
+    pane.querySelectorAll(".l71-pform").forEach(f => f.addEventListener("submit", async e => {
+      e.preventDefault();
+      const s = f.querySelector(".status"), p = {};
+      f.querySelectorAll("input[data-f]").forEach(i => { p[i.dataset.f] = i.type === "checkbox" ? i.checked : i.value.trim(); });
+      if (f.dataset.key) p.key = f.dataset.key;
+      p.price_eur = String(p.price_eur || "").replace(",", ".");
+      s.textContent = t("Wird gespeichert …"); s.dataset.state = "";
+      try {
+        const r = await l66Rpc("crm_sub_plans_save", { p });
+        if (!r || !r.ok) { s.textContent = l66Reason(r); s.dataset.state = "err"; return; }
+        s.textContent = t("Gespeichert."); s.dataset.state = "ok";
+        try { auditAdd("crm_sub_plan", r.key, ""); } catch (x) { /* optional */ }
+        if (!f.dataset.key) l71AbosInit(); else l71PlansLoad(true);
+      } catch (x) { s.textContent = (x && x.message) || String(x); s.dataset.state = "err"; }
+    }));
+  }
+
+  function l71After(view) {
+    if (!l66Remote() || !Store.me) return;
+    if (Store.me.role === "admin" && (view === "crm" || view === "hub")) l71PlansLoad();
+    if (!l71Client()) return;
+    if (view === "anfragen") l71HomeTip();
+    if (view === "gesuch") { L71.loaded = false; l71FormTip(); }
+    if (view === "kabinett") l71KabAfter();
+  }
+
+  {
+    const add = {
+      "In diesem Monat haben Sie uns schon {0}-mal für Anrufe und Terminbuchungen beauftragt. Mit dem RAZOM-Abo zahlen Sie nicht mehr für jeden Anruf einzeln!": { uk: "Цього місяця ви вже зверталися щодо дзвінків і запису на терміни {0} раз(и). Підключіть підписку RAZOM, щоб не платити за кожен дзвінок окремо!", ru: "В этом месяце вы уже обращались за звонками и записью на термины {0} раз(а). Подключите подписку RAZOM, чтобы не платить за каждый звонок отдельно!" },
+      "Abos ansehen": { uk: "Переглянути підписки", ru: "Посмотреть подписки" },
+      "Später": { uk: "Пізніше", ru: "Позже" },
+      "Mein Abo und Anfragen": { uk: "Моя підписка і звернення", ru: "Моя подписка и обращения" },
+      "Restminuten in diesem Monat": { uk: "Залишилось хвилин цього місяця", ru: "Осталось минут в этом месяце" },
+      "von {0} Min.": { uk: "з {0} хв.", ru: "из {0} мин." },
+      "Min.": { uk: "хв.", ru: "мин." },
+      "Terminbuchungen: unbegrenzt inklusive": { uk: "Записи на терміни: без обмежень, включено", ru: "Записи на термины: безлимитно, включено" },
+      "verlängert sich am {0}": { uk: "продовжується {0}", ru: "продлевается {0}" },
+      "gültig bis {0}": { uk: "діє до {0}", ru: "действует до {0}" },
+      "Die letzte Abo-Zahlung ist fehlgeschlagen. Bitte das Zahlungsmittel aktualisieren.": { uk: "Остання оплата підписки не пройшла. Оновіть спосіб оплати.", ru: "Последняя оплата подписки не прошла. Обновите способ оплаты." },
+      "Abo verwalten (Stripe)": { uk: "Керувати підпискою (Stripe)", ru: "Управлять подпиской (Stripe)" },
+      "Ihr Abo führt RAZOM für Sie. Für Änderungen schreiben Sie uns einfach.": { uk: "Вашу підписку веде RAZOM. Щоб щось змінити, просто напишіть нам.", ru: "Вашу подписку ведёт RAZOM. Чтобы что-то изменить, просто напишите нам." },
+      "Anfragen für Anrufe/Termine in diesem Monat": { uk: "Звернень щодо дзвінків/термінів цього місяця", ru: "Обращений за звонками/терминами в этом месяце" },
+      "Angesammelt (noch nicht bezahlt)": { uk: "Накопичено (ще не оплачено)", ru: "Накоплено (ещё не оплачено)" },
+      "Mit dem Abo buchen wir Termine und telefonieren für Sie ohne einzelne Rechnungen.": { uk: "З підпискою ми записуємо вас на терміни й телефонуємо без окремих рахунків.", ru: "С подпиской мы берём для вас термины и звоним без отдельных счетов." },
+      "Abo abschließen und sparen": { uk: "Оформити підписку й заощаджувати", ru: "Оформить подписку и экономить" },
+      "Verlauf meiner Anfragen": { uk: "Історія звернень", ru: "История обращений" },
+      "Noch keine Einträge.": { uk: "Ще немає записів.", ru: "Записей пока нет." },
+      "Anruf": { uk: "Дзвінок", ru: "Звонок" }, "Terminbuchung": { uk: "Запис на термін", ru: "Запись на термин" },
+      "Minuten abgezogen": { uk: "Списано хвилини", ru: "Списаны минуты" }, "Minuten gutgeschrieben": { uk: "Нараховано хвилини", ru: "Начислены минуты" },
+      "Besuch": { uk: "Візит", ru: "Визит" }, "Bezahlt": { uk: "Оплачено", ru: "Оплачено" }, "Abo": { uk: "Підписка", ru: "Подписка" },
+      "Monat": { uk: "міс.", ru: "мес." },
+      "{0} Min. Telefon/Begleitung pro Monat": { uk: "{0} хв. дзвінків/супроводу на місяць", ru: "{0} мин. звонков/сопровождения в месяц" },
+      "Terminbuchungen unbegrenzt": { uk: "Записи на терміни без обмежень", ru: "Записи на термины без ограничений" },
+      "keine einzelnen Rechnungen": { uk: "без окремих рахунків", ru: "без отдельных счетов" },
+      "Ihr Abo": { uk: "Ваша підписка", ru: "Ваша подписка" },
+      "Abo abschließen": { uk: "Оформити підписку", ru: "Оформить подписку" },
+      "RAZOM-Abos": { uk: "Підписки RAZOM", ru: "Подписки RAZOM" },
+      "Monatlich kündbar · Zahlung sicher über Stripe": { uk: "Можна скасувати щомісяця · безпечна оплата через Stripe", ru: "Можно отменить ежемесячно · безопасная оплата через Stripe" },
+      "Nicht verbrauchte Minuten verfallen am Monatsende. Das Abo verlängert sich monatlich und ist jederzeit zum Ende des Abrechnungsmonats kündbar (Stripe-Kundenportal).": { uk: "Невикористані хвилини згоряють наприкінці місяця. Підписка продовжується щомісяця, її можна скасувати будь-коли до кінця розрахункового місяця (кабінет Stripe).", ru: "Неиспользованные минуты сгорают в конце месяца. Подписка продлевается ежемесячно, её можно отменить в любой момент до конца расчётного месяца (кабинет Stripe)." },
+      "Die Abos werden gerade vorbereitet. Hinterlassen Sie Ihren Wunsch – RAZOM meldet sich bei Ihnen.": { uk: "Підписки зараз готуються. Залиште заявку – RAZOM зв’яжеться з вами.", ru: "Подписки сейчас готовятся. Оставьте заявку – RAZOM свяжется с вами." },
+      "Abo-Wunsch an RAZOM senden": { uk: "Надіслати RAZOM запит на підписку", ru: "Отправить RAZOM заявку на подписку" },
+      "Stripe ist geöffnet. Nach der Zahlung erscheinen Ihre Minuten hier.": { uk: "Stripe відкрито. Після оплати ваші хвилини з’являться тут.", ru: "Stripe открыт. После оплаты ваши минуты появятся здесь." },
+      "Danke! Ihr Abo-Wunsch ist bei RAZOM angekommen – wir melden uns in Kürze.": { uk: "Дякуємо! Ваш запит на підписку отримано – ми скоро зв’яжемося.", ru: "Спасибо! Ваша заявка на подписку получена – мы скоро свяжемся." },
+      "Die Abo-Verwaltung ist gerade nicht erreichbar: {0}": { uk: "Керування підпискою зараз недоступне: {0}", ru: "Управление подпиской сейчас недоступно: {0}" },
+      "im Monat": { uk: "за місяць", ru: "за месяц" }, "offen": { uk: "не оплачено", ru: "не оплачено" }, "ohne Abo": { uk: "без підписки", ru: "без подписки" },
+      "Schnellerfassung (1 Tipp)": { uk: "Швидкий облік (1 дотик)", ru: "Быстрый учёт (1 тап)" }, "Schnellerfassung": { uk: "Швидкий облік", ru: "Быстрый учёт" },
+      "Notiz (optional), z. B. „Anruf beim Jobcenter“": { uk: "Нотатка (необов’язково), напр. «Дзвінок у Jobcenter»", ru: "Заметка (необязательно), напр. «Звонок в Jobcenter»" },
+      "+1 Anruf": { uk: "+1 Дзвінок", ru: "+1 Звонок" }, "+1 Terminbuchung": { uk: "+1 Запис на термін", ru: "+1 Запись на термин" },
+      "Abo vorschlagen": { uk: "Запропонувати підписку", ru: "Предложить подписку" },
+      "Abo manuell (Überweisung / bar)": { uk: "Підписка вручну (переказ / готівка)", ru: "Подписка вручную (перевод / наличные)" },
+      "Monate": { uk: "Місяців", ru: "Месяцев" }, "inaktiv": { uk: "неактивна", ru: "неактивна" },
+      "Abo ändern / Minuten auffüllen": { uk: "Змінити підписку / поповнити хвилини", ru: "Изменить подписку / пополнить минуты" },
+      "Abo aktivieren": { uk: "Активувати підписку", ru: "Активировать подписку" }, "Abo beenden": { uk: "Завершити підписку", ru: "Завершить подписку" },
+      "Stripe-Abo: Minuten füllt Stripe bei jeder Zahlung automatisch auf.": { uk: "Підписка Stripe: хвилини поповнюються автоматично після кожної оплати.", ru: "Подписка Stripe: минуты пополняются автоматически после каждой оплаты." },
+      "Manuelles Abo: Minuten werden am 1. jedes Monats automatisch aufgefüllt, bis das Abo abläuft. Buchhaltung weiter in AppSheet.": { uk: "Ручна підписка: хвилини поповнюються 1-го числа кожного місяця, доки підписка діє. Бухгалтерія – як і раніше в AppSheet.", ru: "Ручная подписка: минуты пополняются 1-го числа каждого месяца, пока подписка действует. Бухгалтерия – по-прежнему в AppSheet." },
+      "Verlauf der Schnellerfassung": { uk: "Історія швидкого обліку", ru: "История быстрого учёта" },
+      "Nur Einträge der letzten 24 Stunden lassen sich rückgängig machen.": { uk: "Скасувати можна лише записи за останні 24 години.", ru: "Отменить можно только записи за последние 24 часа." },
+      "Stripe-Abos kündigt der Kunde im Stripe-Kundenportal (oder Sie im Stripe-Dashboard).": { uk: "Підписку Stripe скасовує клієнт у кабінеті Stripe (або ви в Stripe Dashboard).", ru: "Подписку Stripe отменяет клиент в кабинете Stripe (или вы в Stripe Dashboard)." },
+      "@RazomApp hat {0} das Abo vorgeschlagen.": { uk: "@RazomApp запропонував підписку: {0}.", ru: "@RazomApp предложил подписку: {0}." },
+      "Der Kunde nutzt die App noch nicht – bitte das Abo persönlich vorschlagen.": { uk: "Клієнт ще не користується застосунком – запропонуйте підписку особисто.", ru: "Клиент ещё не пользуется приложением – предложите подписку лично." },
+      "Keine Telegram-Nachricht möglich (Kunde ohne verknüpftes Telegram).": { uk: "Повідомлення в Telegram неможливе (клієнт без прив’язаного Telegram).", ru: "Сообщение в Telegram невозможно (у клиента не привязан Telegram)." },
+      "Anruf erfasst – {0} in diesem Monat.": { uk: "Дзвінок враховано – {0} цього місяця.", ru: "Звонок учтён – {0} в этом месяце." },
+      "Terminbuchung erfasst – {0} in diesem Monat, offen {1}.": { uk: "Запис на термін враховано – {0} цього місяця, не оплачено {1}.", ru: "Запись на термин учтена – {0} в этом месяце, не оплачено {1}." },
+      "Restminuten: {0} Min.": { uk: "Залишок: {0} хв.", ru: "Остаток: {0} мин." },
+      "Als bezahlt markiert.": { uk: "Позначено як оплачене.", ru: "Отмечено как оплаченное." }, "Abo beendet.": { uk: "Підписку завершено.", ru: "Подписка завершена." },
+      "Abo aktiv – {0} Min. verfügbar.": { uk: "Підписка активна – доступно {0} хв.", ru: "Подписка активна – доступно {0} мин." },
+      "Tipp: jetzt das Abo vorschlagen.": { uk: "Порада: запропонуйте зараз підписку.", ru: "Совет: предложите сейчас подписку." },
+      "Rückgängig": { uk: "Скасувати", ru: "Отменить" }, "Rückgängig gemacht.": { uk: "Скасовано.", ru: "Отменено." },
+      "Abos": { uk: "Підписки", ru: "Подписки" },
+      "Schlüssel (a–z, 0–9)": { uk: "Ключ (a–z, 0–9)", ru: "Ключ (a–z, 0–9)" },
+      "Name (DE)": { uk: "Назва (DE)", ru: "Название (DE)" }, "Name (RU)": { uk: "Назва (RU)", ru: "Название (RU)" }, "Name (UA)": { uk: "Назва (UA)", ru: "Название (UA)" },
+      "Preis € / Monat": { uk: "Ціна € / міс.", ru: "Цена € / мес." }, "Minuten / Monat": { uk: "Хвилин / міс.", ru: "Минут / мес." }, "Reihenfolge": { uk: "Порядок", ru: "Порядок" },
+      "Leistungen (DE)": { uk: "Що входить (DE)", ru: "Что входит (DE)" }, "Leistungen (RU)": { uk: "Що входить (RU)", ru: "Что входит (RU)" }, "Leistungen (UA)": { uk: "Що входить (UA)", ru: "Что входит (UA)" },
+      "Terminbuchungen unbegrenzt inklusive": { uk: "Записи на терміни без обмежень включено", ru: "Записи на термины без ограничений включены" },
+      "Aktiv – Kunden sehen dieses Abo": { uk: "Активна – клієнти бачать цю підписку", ru: "Активна – клиенты видят эту подписку" },
+      "{0} aktive Abos · Kunden mit Abo zahlen Terminbuchungen nicht einzeln.": { uk: "Активних підписок: {0} · клієнти з підпискою не платять за записи окремо.", ru: "Активных подписок: {0} · клиенты с подпиской не платят за записи отдельно." },
+      "Häufige Anfragen ohne Abo (dieser Monat)": { uk: "Часті звернення без підписки (цей місяць)", ru: "Частые обращения без подписки (этот месяц)" },
+      "Abo vorschlagen ab … Anrufen/Terminbuchungen im Monat": { uk: "Пропонувати підписку від … дзвінків/записів на місяць", ru: "Предлагать подписку от … звонков/записей в месяц" },
+      "Abo-Tarife": { uk: "Тарифи підписки", ru: "Тарифы подписки" },
+      "Preise prüfen und „Aktiv“ setzen – erst dann sehen Kunden das Abo. Bezahlung monatlich über Stripe (Stripe-Webhook: invoice.paid, customer.subscription.updated/deleted aktivieren).": { uk: "Перевірте ціни й позначте «Активна» – лише тоді клієнти бачать підписку. Оплата щомісяця через Stripe (у вебхуку Stripe увімкніть invoice.paid, customer.subscription.updated/deleted).", ru: "Проверьте цены и отметьте «Активна» – только тогда клиенты видят подписку. Оплата ежемесячно через Stripe (в вебхуке Stripe включите invoice.paid, customer.subscription.updated/deleted)." },
+      "Neues Abo": { uk: "Нова підписка", ru: "Новая подписка" }
     };
     Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = add[k]; });
   }
