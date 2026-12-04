@@ -688,7 +688,7 @@ function leftText(h: number) {
   if (h >= 1.5) { const x = Math.round(h); return { de: `in ${x} Stunden`, ru: `через ${x} ч`, uk: `через ${x} год` }; }
   const m = Math.max(5, Math.round(h * 60 / 5) * 5); return { de: `in ${m} Minuten`, ru: `через ${m} мин`, uk: `через ${m} хв` };
 }
-const LANG_RU: Record<string, string> = { Ukrainisch: "украинский", Russisch: "русский", Deutsch: "немецкий" };
+const LANG_RU_REMIND: Record<string, string> = { Ukrainisch: "украинский", Russisch: "русский", Deutsch: "немецкий" };
 const isRemoteAddr = (a: unknown) => /remote|telefon|video/i.test(String(a ?? ""));
 
 async function reminderSweep() {
@@ -720,7 +720,7 @@ async function reminderSweep() {
         addr ? `📍 ${remote ? (/video/i.test(addr) ? "Videoanruf" : "Telefon") : addr}` : "",
         other ? (role === "client" ? `👤 Dolmetscher: ${other}` : `👤 Auftraggeber: ${other}`) : "",
         "",
-        `⏰ Напоминание: ваша встреча ${left.ru}${lang && LANG_RU[lang] ? " · " + LANG_RU[lang] : ""}.`,
+        `⏰ Напоминание: ваша встреча ${left.ru}${lang && LANG_RU_REMIND[lang] ? " · " + LANG_RU_REMIND[lang] : ""}.`,
         `⏰ Нагадування: ваша зустріч ${left.uk}.`,
       ].filter((x, i) => x || i === 5).join("\n");
       const rows: unknown[][] = [];
