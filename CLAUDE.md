@@ -57,6 +57,11 @@
 - `profiles.languages` — jsonb (не text, `~*` не работает).
 - Edge Function — ES-модуль: два одноимённых `const` на верхнем уровне = BOOT_ERROR всей функции (так упал бот в Teil 67–71).
 - Каждая новая таблица: `enable row level security` + политики в той же миграции.
+- Teil 75 (аудит безопасности): у `anon` по умолчанию НЕТ прав на новые таблицы и функции в `public` — что нужно
+  без входа, выдавать явно (`grant select … to anon`, `grant execute … to anon`). Чужие `profiles` читать нельзя:
+  витрина переводчиков только через RPC `razom_public_translators(p_id)`. `orders/messages/offers` видят только
+  участники заказа и админ; биржа (`status='offen'`) — только при `marketplace_public = true`.
+- Edge Functions: CORS только через `supabase/functions/_shared/cors.ts` (`withCors`); новый домен — в секрет `CORS_ORIGINS`.
 
 ## 6. Протокол работы (Autonomous Workflow)
 

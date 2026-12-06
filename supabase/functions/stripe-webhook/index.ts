@@ -7,6 +7,7 @@
 // Teil 51: payout_status = "held" – die Überweisung an den Dolmetscher folgt nach Bestätigung (release-payout).
 import Stripe from "https://esm.sh/stripe@14.21.0?target=denonext";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { withCors } from "../_shared/cors.ts";
 
 const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY")!, { apiVersion: "2024-06-20", httpClient: Stripe.createFetchHttpClient() });
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
@@ -18,7 +19,8 @@ const PLANS: Record<string, { name: string; minutes: number; price: number; mont
 const r2 = (n: number) => Math.round(n * 100) / 100;
 const OPEN = "payment_status.is.null,payment_status.not.in.(escrow_held,paid_out,refunded)";
 
-Deno.serve(async (req) => {
+// Teil 75: CORS nur für eigene Herkünfte (_shared/cors.ts), fremde Browser-Herkunft → 403
+Deno.serve(withCors(async (req) => {
   const sig = req.headers.get("stripe-signature");
   const raw = await req.text();
   let event: Stripe.Event;
@@ -108,4 +110,4 @@ Deno.serve(async (req) => {
     return new Response("DB-Fehler (Abo): " + (e as Error).message, { status: 500 });   // Stripe wiederholt den Webhook
   }
   return new Response(JSON.stringify({ received: true }), { headers: { "Content-Type": "application/json" } });
-});
+}, "POST, OPTIONS", "content-type, stripe-signature"));

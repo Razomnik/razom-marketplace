@@ -13,11 +13,12 @@
 //          bleibt bei RAZOM. Betrag und Provision kommen ausschließlich aus der Datenbank (orders, Trigger Teil 49/50).
 import Stripe from "https://esm.sh/stripe@14.21.0?target=denonext";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { withCors } from "../_shared/cors.ts";
 
 const KEY = Deno.env.get("STRIPE_SECRET_KEY")!;
 const stripe = new Stripe(KEY, { apiVersion: "2024-06-20", httpClient: Stripe.createFetchHttpClient() });
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-const cors = { "Access-Control-Allow-Origin": Deno.env.get("SITE_URL") ?? "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
+const cors = { "Access-Control-Allow-Headers": "authorization, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
 const num = (v: unknown) => { const n = Number(v); return Number.isFinite(n) ? n : NaN; };
 // Pakete serverseitig definieren: Preise aus dem Client werden NIE übernommen
@@ -87,6 +88,15 @@ async function orderSession(o: any, ps: any, payer: { email?: string; clientId: 
   return { url: s.url, id: s.id, gross_cents: amount, fee_cents: fee, net_cents: net, fee_percent: pct };
 }
 
+// Teil 75: Rücksprung nur auf die eigene Seite (gleiche Herkunft und Pfad unterhalb von SITE_URL) – kein offener Redirect
+function sameSite(url: unknown, site: string): boolean {
+  if (url == null || url === "" || !site) return false;
+  try {
+    const u = new URL(String(url)), s = new URL(site);
+    return u.origin === s.origin && u.pathname.startsWith(s.pathname.replace(/[^/]*$/, ""));
+  } catch { return false; }
+}
+
 async function tokenOrder(token: unknown) {
   const tk = String(token ?? "");
   if (!TOKEN_RE.test(tk)) return null;
@@ -94,7 +104,8 @@ async function tokenOrder(token: unknown) {
   return data ?? null;
 }
 
-Deno.serve(async (req) => {
+// Teil 75: CORS nur für eigene Herkünfte (_shared/cors.ts), fremde Browser-Herkunft → 403
+Deno.serve(withCors(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
     const b = await req.json().catch(() => ({}));
@@ -188,7 +199,7 @@ Deno.serve(async (req) => {
       const { data: c } = await admin.from("clients").select("stripe_customer_id").eq("profile_id", user.id).maybeSingle();
       if (!c?.stripe_customer_id) return json({ error: "Kein Stripe-Abo vorhanden" }, 400);
       const site1 = Deno.env.get("SITE_URL")!;
-      const ret = String(b.return_url ?? site1).startsWith(site1) ? String(b.return_url) : site1;
+      const ret = sameSite(b.return_url, site1) ? String(b.return_url) : site1;
       const s = await stripe.billingPortal.sessions.create({ customer: c.stripe_customer_id, return_url: ret });
       return json({ url: s.url });
     }
@@ -198,8 +209,8 @@ Deno.serve(async (req) => {
     // Live-Schlüssel nur im Produktionsmodus (Schutz vor echten Abbuchungen im Testbetrieb)
     if (KEY.startsWith("sk_live_") && ps && ps.production_mode !== true) return json({ error: "Live-Zahlungen sind erst im Produktionsmodus freigeschaltet" }, 403);
     const site0 = Deno.env.get("SITE_URL")!;
-    const success = String(b.success_url ?? site0).startsWith(site0) ? b.success_url : site0;
-    const cancel = String(b.cancel_url ?? site0).startsWith(site0) ? b.cancel_url : site0;
+    const success = sameSite(b.success_url, site0) ? String(b.success_url) : site0;
+    const cancel = sameSite(b.cancel_url, site0) ? String(b.cancel_url) : site0;
 
     if (b.kind === "order") {
       const { data: o } = await admin.from("orders").select("*").eq("id", b.order_id).single();
@@ -244,4 +255,4 @@ Deno.serve(async (req) => {
   } catch (e) {
     return json({ error: String((e as Error).message ?? e) }, 500);
   }
-});
+}, "POST, OPTIONS", "authorization, apikey, content-type, x-client-info"));
