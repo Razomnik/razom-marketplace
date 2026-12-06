@@ -16,7 +16,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <script>try { var __th = localStorage.getItem("razom.theme"); if (__th === "dark" || __th === "light") document.documentElement.setAttribute("data-theme", __th); } catch (e) {}</script>
 <script>/* Teil 48: Telegram Mini App – telegram-web-app.js nur laden, wenn RAZOM in Telegram geöffnet wurde (normale Besucher bauen keine Verbindung zu telegram.org auf) */(function () { try { var h = location.hash || "", q = location.search || "", s = ""; try { s = sessionStorage.getItem("__telegram__initParams") || ""; } catch (e) {} if (/(^#|[#&])tgWebAppData=/.test(h) || /[?&]tgWebApp/.test(q) || /tgWebAppData/.test(s)) document.write('<script src="https://telegram.org/js/telegram-web-app.js?59"><\/script>'); } catch (e) {} })();</script>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Source+Sans+3:wght@400;500;600&display=swap">
+<!-- Teil 75: keine Google Fonts mehr (keine IP-Übermittlung an Google, LG München I 3 O 17493/20) – Systemschriften als Ersatz -->
 <script>/* Teil 42: Hinweis des Tailwind-CDN („should not be used in production“) ausblenden, damit Vorschau-/Debug-Konsolen keine Warnung einblenden */(function () { try { var w = console.warn; console.warn = function () { var m = arguments[0]; if (typeof m === "string" && /cdn\.tailwindcss\.com/.test(m)) return; return w.apply(console, arguments); }; window.eruda && window.eruda.destroy && window.eruda.destroy(); } catch (e) {} })();</script>
 <script src="https://cdn.tailwindcss.com/3.4.17"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
@@ -5594,7 +5594,16 @@
 
   /* Katalog: nur öffentliche Spalten (keine E-Mail, Telefon oder Nachweise) */
   const CAT_COLS = "id,full_name,is_sworn,sworn_court,is_verified,has_tax_number,verified_diploma,avatar_base64,languages,services,city,subscription_plan";
+  /* Teil 75: Vitrine über die Serverfunktion razom_public_translators (nur öffentliche Spalten, ohne E-Mail, Telefon,
+     Adresse, Steuernummer, IBAN). Direktes Lesen fremder Profile ist per RLS gesperrt; ohne Migration: alter Weg. */
+  function l75PubRpc(sb, id) {
+    return Promise.resolve(sb.rpc("razom_public_translators", id ? { p_id: id } : {}))
+      .then(r => (r && !r.error && Array.isArray(r.data)) ? { data: r.data.filter(x => x && x.id) } : null, () => null);
+  }
   function catalogQuery(sb) {
+    return l75PubRpc(sb).then(r => r || catalogQueryLegacy(sb));
+  }
+  function catalogQueryLegacy(sb) {
     try {
       const q = cols => sb.from("profiles").select(cols).eq("role", "translator").eq("is_verified", true);
       const base = () => q(CAT_COLS).then(r => r.error ? q(CAT_COLS.replace("verified_diploma,", "")).then(r2 => r2, () => ({ data: [] })) : r, () => ({ data: [] }));
@@ -10549,7 +10558,8 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     if (!Store.sb) return null;
     const cols = CAT_COLS + ",postal_code,bundesland,bio_de,bio_ua,bio_ru,custom_tariffs,promo_tagline";
     try {
-      let r = await withTimeout(Promise.resolve(Store.sb.from("profiles").select(cols + "," + L47_PUB_COLS + "," + L52_PUB_COLS).eq("id", id).eq("is_verified", true)), 6000);   // Teil 47/52
+      let r = await withTimeout(l75PubRpc(Store.sb, id), 6000);   // Teil 75
+      if (!r || !r.data || !r.data.length) r = await withTimeout(Promise.resolve(Store.sb.from("profiles").select(cols + "," + L47_PUB_COLS + "," + L52_PUB_COLS).eq("id", id).eq("is_verified", true)), 6000);   // Teil 47/52
       if (r && r.error) r = await withTimeout(Promise.resolve(Store.sb.from("profiles").select(cols + "," + L47_PUB_COLS).eq("id", id).eq("is_verified", true)), 6000);
       if (r && r.error) r = await withTimeout(Promise.resolve(Store.sb.from("profiles").select(cols).eq("id", id).eq("is_verified", true)), 6000);
       if (r && r.error) r = await withTimeout(Promise.resolve(Store.sb.from("profiles").select(CAT_COLS).eq("id", id).eq("is_verified", true)), 6000);
@@ -15349,7 +15359,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
         p: [{ de: "Wir speichern Ihre Daten, solange Ihr Konto besteht. Danach werden sie gelöscht oder anonymisiert, soweit keine gesetzlichen Aufbewahrungspflichten bestehen: Rechnungen und Buchungsbelege 8 Jahre (§ 14b UStG, § 147 AO), Handelsbriefe 6 Jahre, PStTG-Meldedaten 10 Jahre, Widerrufserklärungen und Bestellnachweise bis zum Ablauf der Verjährung (in der Regel 3 Jahre). Gesundheitsangaben löschen wir spätestens 6 Monate nach Abschluss des Auftrags, sofern Sie nicht vorher widerrufen.", uk: "Ми зберігаємо дані, доки існує ваш обліковий запис. Потім вони видаляються чи анонімізуються, якщо немає законних строків зберігання: рахунки й бухгалтерські документи 8 років (§ 14b UStG, § 147 AO), ділова кореспонденція 6 років, дані PStTG 10 років, заяви про відкликання й підтвердження замовлень — до спливу позовної давності (зазвичай 3 роки). Дані про здоров’я видаляємо не пізніше 6 місяців після завершення замовлення, якщо ви не відкликали згоду раніше.", ru: "Мы храним данные, пока существует ваша учётная запись. Затем они удаляются или анонимизируются, если нет законных сроков хранения: счета и бухгалтерские документы 8 лет (§ 14b UStG, § 147 AO), деловая переписка 6 лет, данные PStTG 10 лет, заявления об отзыве и подтверждения заказов — до истечения исковой давности (обычно 3 года). Данные о здоровье удаляем не позднее 6 месяцев после завершения заказа, если вы не отозвали согласие раньше." }] },
       { h: { de: "13. Speicherung im Browser, Schriften und Skripte", uk: "13. Зберігання в браузері, шрифти та скрипти", ru: "13. Хранение в браузере, шрифты и скрипты" },
         p: [{ de: "Die Plattform speichert technisch erforderliche Informationen im lokalen Speicher Ihres Browsers (z. B. Anmeldesitzung, Spracheinstellung, Entwürfe und Einstellungen). Es werden keine Tracking- oder Werbe-Cookies und keine Analysedienste eingesetzt (§ 25 Abs. 2 TDDDG).", uk: "Платформа зберігає технічно необхідну інформацію в локальному сховищі браузера (напр. сесію входу, мову, чернетки й налаштування). Відстежувальні чи рекламні cookie та аналітика не використовуються (§ 25 абз. 2 TDDDG).", ru: "Платформа хранит технически необходимую информацию в локальном хранилище браузера (напр. сессию входа, язык, черновики и настройки). Отслеживающие или рекламные cookie и аналитика не используются (§ 25 абз. 2 TDDDG)." },
-          { de: "Zur Darstellung der Seite werden Schriftarten (Google Fonts, Google Ireland Ltd.) sowie Skripte und Bibliotheken von Content-Delivery-Netzwerken (jsDelivr, cdnjs/Cloudflare, Tailwind CSS) geladen. Dabei wird Ihre IP-Adresse an die jeweiligen Anbieter übermittelt (Art. 6 Abs. 1 lit. f DSGVO: berechtigtes Interesse an einer funktionsfähigen und sicheren Darstellung).", uk: "Для відображення сторінки завантажуються шрифти (Google Fonts, Google Ireland Ltd.), а також скрипти й бібліотеки з мереж доставки контенту (jsDelivr, cdnjs/Cloudflare, Tailwind CSS). При цьому ваша IP-адреса передається відповідним провайдерам (ст. 6 абз. 1 літ. f DSGVO: законний інтерес у працездатному й безпечному відображенні).", ru: "Для отображения страницы загружаются шрифты (Google Fonts, Google Ireland Ltd.), а также скрипты и библиотеки из сетей доставки контента (jsDelivr, cdnjs/Cloudflare, Tailwind CSS). При этом ваш IP-адрес передаётся соответствующим провайдерам (ст. 6 абз. 1 лит. f DSGVO: законный интерес в работоспособном и безопасном отображении)." }] },
+          { de: "Zur Darstellung der Seite werden Skripte und Bibliotheken von Content-Delivery-Netzwerken (jsDelivr, cdnjs/Cloudflare, Tailwind CSS) geladen. Dabei wird Ihre IP-Adresse an die jeweiligen Anbieter übermittelt (Art. 6 Abs. 1 lit. f DSGVO: berechtigtes Interesse an einer funktionsfähigen und sicheren Darstellung).", uk: "Для відображення сторінки завантажуються скрипти й бібліотеки з мереж доставки контенту (jsDelivr, cdnjs/Cloudflare, Tailwind CSS). При цьому ваша IP-адреса передається відповідним провайдерам (ст. 6 абз. 1 літ. f DSGVO: законний інтерес у працездатному й безпечному відображенні).", ru: "Для отображения страницы загружаются скрипты и библиотеки из сетей доставки контента (jsDelivr, cdnjs/Cloudflare, Tailwind CSS). При этом ваш IP-адрес передаётся соответствующим провайдерам (ст. 6 абз. 1 лит. f DSGVO: законный интерес в работоспособном и безопасном отображении)." }] },
       { h: { de: "14. Bereitstellungspflicht", uk: "14. Обов’язок надання даних", ru: "14. Обязанность предоставления данных" },
         p: [{ de: "Die Angabe der Kontodaten und – für Dolmetscher – der Steuernummer ist für die Nutzung der Vermittlungsfunktionen erforderlich. Ohne diese Angaben können Aufträge nicht angenommen bzw. vermittelt werden.", uk: "Надання даних облікового запису, а для перекладачів — податкового номера, необхідне для користування функціями посередництва. Без них замовлення не можна прийняти чи передати.", ru: "Предоставление данных учётной записи, а для переводчиков — налогового номера, необходимо для использования функций посредничества. Без них заказы нельзя принять или передать." }] },
       { h: { de: "15. Ihre Rechte", uk: "15. Ваші права", ru: "15. Ваши права" },
@@ -15866,8 +15876,9 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     if (Store.mode !== "remote" || !Store.sb) return;
     try {
       const rq = c => Store.sb.from("profiles").select("id,role,is_verified,suspended,languages,services,postal_code,address,bundesland,free_travel_km,max_travel_km,online_only,is_online_radar,radar_since,is_sworn" + c).eq("role", "translator").eq("is_verified", true).eq("is_online_radar", true);
-      let r = await rq(",sworn_status");   // Teil 52
-      if (r.error) r = await rq("");
+      let r = await l75PubRpc(Store.sb);   // Teil 75: öffentliche Spalten über Serverfunktion
+      if (r) r = { data: r.data.filter(p => p.is_online_radar) };
+      else { r = await rq(",sworn_status"); if (r.error) r = await rq(""); }   // Teil 52
       if (!r.error && Array.isArray(r.data)) radarRemotePool = r.data;
     } catch (e) { /* Pool nicht lesbar (RLS): Server-Funktion dispatch_urgent_order übernimmt */ }
   }

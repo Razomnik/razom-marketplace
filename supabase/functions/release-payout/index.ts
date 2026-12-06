@@ -12,10 +12,11 @@
 // Aufruf: { order_id } durch Auftraggeber, Dolmetscher oder Admin; { sweep: true } durch Admin oder Cron.
 import Stripe from "https://esm.sh/stripe@14.21.0?target=denonext";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { withCors } from "../_shared/cors.ts";
 
 const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY")!, { apiVersion: "2024-06-20", httpClient: Stripe.createFetchHttpClient() });
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-const cors = { "Access-Control-Allow-Origin": Deno.env.get("SITE_URL") ?? "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-razom-cron", "Access-Control-Allow-Methods": "POST, OPTIONS" };
+const cors = { "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-razom-cron", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
 const AUTO_H = Number(Deno.env.get("AUTO_CONFIRM_HOURS") ?? "72");
 const PAID = ["escrow_held", "paid_out"];
@@ -97,7 +98,8 @@ async function sweep(limit = 25): Promise<Row[]> {
   return out;
 }
 
-Deno.serve(async (req) => {
+// Teil 75: CORS nur für eigene Herkünfte (_shared/cors.ts), fremde Browser-Herkunft → 403
+Deno.serve(withCors(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
     const b = await req.json().catch(() => ({}));
@@ -121,4 +123,4 @@ Deno.serve(async (req) => {
   } catch (e) {
     return json({ error: String((e as Error).message ?? e) }, 500);
   }
-});
+}, "POST, OPTIONS", "authorization, apikey, content-type, x-client-info, x-razom-cron"));

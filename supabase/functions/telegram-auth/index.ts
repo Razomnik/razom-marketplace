@@ -22,11 +22,12 @@
 // SUPABASE_URL und SUPABASE_SERVICE_ROLE_KEY setzt Supabase automatisch.
 // Deploy: supabase functions deploy telegram-auth --no-verify-jwt   (Prüfung erfolgt hier im Code)
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { withCors } from "../_shared/cors.ts";
 
 const BOT = Deno.env.get("TELEGRAM_BOT_TOKEN") ?? "";
 const MAX_AGE_S = 24 * 3600;                       // ältere initData wird abgelehnt (Schutz vor Wiederverwendung)
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
-const cors = { "Access-Control-Allow-Origin": Deno.env.get("SITE_URL") ?? "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info", "Access-Control-Allow-Methods": "POST, OPTIONS" };
+const cors = { "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
 const enc = new TextEncoder();
 
@@ -227,7 +228,8 @@ async function phoneLogin(tg: { id: number; username: string; firstName: string;
   return tokenFor(made.uid, tg, { start_param: tg.startParam, known: !!chosen, admin: !!(await isAdminTg(tg)) });
 }
 
-Deno.serve(async (req) => {
+// Teil 75: CORS nur für eigene Herkünfte (_shared/cors.ts), fremde Browser-Herkunft → 403
+Deno.serve(withCors(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "Nur POST" }, 405);
   let b: { mode?: string; init_data?: string; ping?: boolean; consent?: boolean; consent_version?: string; contact?: string; choose?: string };
@@ -284,4 +286,4 @@ Deno.serve(async (req) => {
   if (ge || !tokenHash) return json({ error: "Anmeldung fehlgeschlagen" }, 500);
   await admin.from("telegram_links").update({ last_login_at: now, telegram_username: tg.username }).eq("user_id", link.user_id);
   return json({ ok: true, linked: true, token_hash: tokenHash, start_param: tg.startParam, admin: !!(await isAdminTg(tg)) });
-});
+}, "POST, OPTIONS", "authorization, apikey, content-type, x-client-info"));
