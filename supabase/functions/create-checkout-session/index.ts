@@ -14,6 +14,7 @@
 import Stripe from "https://esm.sh/stripe@14.21.0?target=denonext";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { withCors } from "../_shared/cors.ts";
+import { ipRateOk, rateOk, tooMany } from "../_shared/security.ts";
 
 const KEY = Deno.env.get("STRIPE_SECRET_KEY")!;
 const stripe = new Stripe(KEY, { apiVersion: "2024-06-20", httpClient: Stripe.createFetchHttpClient() });
@@ -108,6 +109,8 @@ async function tokenOrder(token: unknown) {
 Deno.serve(withCors(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
+    // Teil 79: Rate Limiting – je IP 30 Aufrufe/Minute (Zahlungslink-Tokens nicht durchprobierbar)
+    if (!(await ipRateOk(admin, req, "pay", 30, 60))) return tooMany(cors);
     const b = await req.json().catch(() => ({}));
     const { data: ps } = await admin.from("platform_settings").select("*").limit(1).maybeSingle();
     const site = (Deno.env.get("SITE_URL") ?? "").replace(/[?#].*$/, "");
@@ -158,6 +161,7 @@ Deno.serve(withCors(async (req) => {
     const { data: { user } } = jwt && !jwt.startsWith("sb_") ? await admin.auth.getUser(jwt) : { data: { user: null } };
     if (!user) return json({ error: "Nicht angemeldet" }, 401);
     if (b.ping) return json({ ok: true });
+    if (!(await rateOk(admin, `pay:user:${user.id}`, 10, 600))) return tooMany(cors);   // Teil 79: max. 10 Checkout-Aufrufe je Nutzer in 10 Min.
     if (b.kind === "stripe_status") {   // Teil 73: Status für die Admin-Einstellungen (keine Schlüssel, nur ja/nein)
       const { data: me } = await admin.from("profiles").select("role").eq("id", user.id).maybeSingle();
       if (me?.role !== "admin") return json({ error: "Nur für Administratoren" }, 403);

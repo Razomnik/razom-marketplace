@@ -1,5 +1,5 @@
 // supabase/functions/_shared/cors.ts
-// RAZOM · Teil 75: CORS nur für eigene Herkünfte.
+// RAZOM · Teil 75: CORS nur für eigene Herkünfte. Teil 79: zusätzlich Sicherheits-Header an jeder Antwort (_shared/security.ts).
 //
 // Browser-Aufrufe (mit Header „Origin“) werden nur von diesen Adressen angenommen:
 //   https://razomhilfe.de, https://www.razomhilfe.de      – eigene Domain
@@ -11,6 +11,8 @@
 // sind davon nicht betroffen – sie werden weiterhin über Signatur bzw. Geheimnis geprüft.
 // Hinweis: CORS schützt nur vor fremden Webseiten im Browser; die eigentliche Prüfung (JWT, initData-HMAC,
 // Stripe-Signatur, RLS) bleibt in den Funktionen und in der Datenbank.
+
+import { SECURITY_HEADERS } from "./security.ts";
 
 const BASE = ["https://razomhilfe.de", "https://www.razomhilfe.de", "https://web.telegram.org", "https://razomnik.github.io"];
 
@@ -38,12 +40,13 @@ export function withCors(handler: (req: Request) => Response | Promise<Response>
       "Vary": "Origin",
     };
     if (origin !== null && !ok) {
-      return new Response(JSON.stringify({ error: "Herkunft nicht erlaubt" }), { status: 403, headers: { ...cors, "Content-Type": "application/json" } });
+      return new Response(JSON.stringify({ error: "Herkunft nicht erlaubt" }), { status: 403, headers: { ...cors, ...SECURITY_HEADERS, "Content-Type": "application/json" } });
     }
-    if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+    if (req.method === "OPTIONS") return new Response("ok", { headers: { ...cors, ...SECURITY_HEADERS } });
     const res = await handler(req);
     const h = new Headers(res.headers);
     for (const [k, v] of Object.entries(cors)) h.set(k, v);
+    for (const [k, v] of Object.entries(SECURITY_HEADERS)) h.set(k, v);   // Teil 79
     return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
   };
 }
