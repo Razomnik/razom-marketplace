@@ -396,8 +396,9 @@ async function orderNotify(uid: string, role: string, orderId: string) {
   } catch { /* Kartei optional */ }
   const bd = (o.estimate_breakdown && typeof o.estimate_breakdown === "object") ? o.estimate_breakdown : {};
   const items = Array.isArray(bd.items) ? bd.items : [];
-  const svc = bd.src === "l67" ? `${SVC_RU[String(bd.svc)] ?? ""}${items[0]?.name ? " – " + items[0].name : ""}` : String(o.description ?? "").slice(0, 120);
-  const sum = bd.src === "l67"
+  const svc = bd.pending ? "❓ услугу выбирает админ" : bd.src === "l67" ? `${SVC_RU[String(bd.svc)] ?? ""}${items[0]?.name ? " – " + items[0].name : ""}` : String(o.description ?? "").slice(0, 120);
+  // Teil 78: Anfrage ohne vorgewählte Leistung – Leistung und Betrag legt der Admin in der App fest
+  const sum = bd.pending ? "определяет админ (💶 в карточке заказа)" : bd.src === "l67"
     ? `${eur(bd.list)}${bd.discount ? ` − ${eur(bd.discount.eur)} (${String(bd.discount.label ?? "").slice(0, 60)})` : ""} = ${bd.from ? "от " : ""}${eur(bd.total)}`
     : (Number(o.estimate_max) > 0 ? eur(o.estimate_max) : "–");
   const text = [
