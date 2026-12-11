@@ -30,6 +30,7 @@
 // Deploy: supabase functions deploy telegram-bot --no-verify-jwt   (Prüfung erfolgt hier im Code; automatisch per GitHub Action)
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { withCors } from "../_shared/cors.ts";
+import { rateOk } from "../_shared/security.ts";
 
 const BOT = Deno.env.get("TELEGRAM_BOT_TOKEN") ?? "";
 const SB_URL = (Deno.env.get("SUPABASE_URL") ?? "").replace(/\/+$/, "");
@@ -446,7 +447,59 @@ async function handleGroupUpdate(u: any) {
   return true;
 }
 
+// ---------- Teil 79: Anmeldung in der installierten App (t.me/<bot>?start=wl_<id>) ----------
+const WL: Record<Lang, Record<string, string>> = {
+  ru: { ask: "🔐 Вход в RAZOM на устройстве: {dev}\nЗапрос создан в {time}. Это вы?\n\nЕсли вы не нажимали «Войти через Telegram» – нажмите «Нет».", yes: "✅ Да, войти", no: "❌ Нет", ok: "✅ Вход подтверждён. Вернитесь в приложение RAZOM – оно откроется автоматически.", back: "📱 Вернуться в RAZOM", denied: "Вход отклонён. Никто не получил доступ.", gone: "Запрос на вход устарел (5 минут). Нажмите «Войти через Telegram» в приложении ещё раз.", none: "Этот Telegram ещё не связан с аккаунтом RAZOM. Откройте RAZOM здесь в Telegram (кнопка ниже) и войдите один раз – затем повторите вход в приложении." },
+  uk: { ask: "🔐 Вхід у RAZOM на пристрої: {dev}\nЗапит створено о {time}. Це ви?\n\nЯкщо ви не натискали «Увійти через Telegram» – натисніть «Ні».", yes: "✅ Так, увійти", no: "❌ Ні", ok: "✅ Вхід підтверджено. Поверніться в застосунок RAZOM – він відкриється автоматично.", back: "📱 Повернутися в RAZOM", denied: "Вхід відхилено. Ніхто не отримав доступу.", gone: "Запит на вхід застарів (5 хвилин). Натисніть «Увійти через Telegram» у застосунку ще раз.", none: "Цей Telegram ще не пов’язаний з акаунтом RAZOM. Відкрийте RAZOM тут у Telegram (кнопка нижче) й увійдіть один раз – потім повторіть вхід у застосунку." },
+  de: { ask: "🔐 Anmeldung bei RAZOM auf dem Gerät: {dev}\nAnfrage von {time} Uhr. Sind Sie das?\n\nWenn Sie nicht „Mit Telegram anmelden“ getippt haben, tippen Sie auf „Nein“.", yes: "✅ Ja, anmelden", no: "❌ Nein", ok: "✅ Anmeldung bestätigt. Kehren Sie zur RAZOM-App zurück – sie meldet sich automatisch an.", back: "📱 Zurück zu RAZOM", denied: "Anmeldung abgelehnt. Niemand hat Zugriff erhalten.", gone: "Die Anmeldeanfrage ist abgelaufen (5 Minuten). Bitte in der App erneut „Mit Telegram anmelden“ tippen.", none: "Dieses Telegram ist noch nicht mit einem RAZOM-Konto verknüpft. Öffnen Sie RAZOM hier in Telegram (Knopf unten) und melden Sie sich einmal an – danach die Anmeldung in der App wiederholen." },
+};
+const WL_RE = /^wl_([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
+const berlinTime = (iso: string) => new Date(iso).toLocaleTimeString("de-DE", { timeZone: "Europe/Berlin", hour: "2-digit", minute: "2-digit" });
+async function wlLoad(id: string) {
+  const { data: r } = await admin.from("tg_web_logins").select("id,status,expires_at,created_at,device").eq("id", id).maybeSingle();
+  return r && r.status === "pending" && new Date(r.expires_at).getTime() > Date.now() ? r : null;
+}
+async function wlStart(m: any, id: string) {
+  const W = WL[langOf(m.from?.language_code)];
+  const r = await wlLoad(id);
+  if (!r) { await tg("sendMessage", { chat_id: m.chat.id, text: W.gone }); return; }
+  const { data: link } = await admin.from("telegram_links").select("user_id").eq("telegram_id", m.from.id).maybeSingle();
+  if (!link?.user_id) { const kb = await appKb("📱 RAZOM", "kabinett"); await tg("sendMessage", { chat_id: m.chat.id, text: W.none, ...(kb ? { reply_markup: kb } : {}) }); return; }
+  await tg("sendMessage", { chat_id: m.chat.id, text: W.ask.replace("{dev}", String(r.device || "–")).replace("{time}", berlinTime(r.created_at)),
+    reply_markup: { inline_keyboard: [[{ text: W.yes, callback_data: "wl:ok:" + id }, { text: W.no, callback_data: "wl:no:" + id }]] } });
+}
+async function wlDecide(cq: any) {
+  const [, act, id] = String(cq.data ?? "").split(":");
+  const W = WL[langOf(cq.from?.language_code)];
+  const done = async (text: string, kb?: unknown) => {
+    await tg("answerCallbackQuery", { callback_query_id: cq.id });
+    if (cq.message) await tg("editMessageText", { chat_id: cq.message.chat.id, message_id: cq.message.message_id, text, ...(kb ? { reply_markup: kb } : {}) });
+  };
+  if (!/^[0-9a-f-]{36}$/i.test(id ?? "")) return done(W.gone);
+  const r = await wlLoad(id);
+  if (!r) return done(W.gone);
+  if (act === "no") { await admin.from("tg_web_logins").update({ status: "denied", decided_at: new Date().toISOString(), telegram_id: cq.from.id }).eq("id", id).eq("status", "pending"); return done(W.denied); }
+  const { data: link } = await admin.from("telegram_links").select("user_id").eq("telegram_id", cq.from.id).maybeSingle();
+  if (!link?.user_id) return done(W.none);
+  const { data: u } = await admin.auth.admin.getUserById(link.user_id);
+  const email = u?.user?.email;
+  if (!email || u?.user?.banned_until) return done(W.denied);
+  const { data: gl, error: ge } = await admin.auth.admin.generateLink({ type: "magiclink", email });
+  const tokenHash = gl?.properties?.hashed_token;
+  if (ge || !tokenHash) return done(W.gone);
+  const now = new Date().toISOString();
+  const { data: upd } = await admin.from("tg_web_logins").update({ status: "ready", token_hash: tokenHash, user_id: link.user_id, telegram_id: cq.from.id, decided_at: now }).eq("id", id).eq("status", "pending").select("id");
+  if (!upd?.length) return done(W.gone);
+  await admin.from("telegram_links").update({ last_login_at: now }).eq("user_id", link.user_id);
+  const back = httpsUrl(Deno.env.get("WEB_LOGIN_URL")) || "https://razomhilfe.de/";   // installierte App (PWA)
+  return done(W.ok, back ? { inline_keyboard: [[{ text: W.back, url: withParam(back, "tgweb", id) }]] } : undefined);
+}
+
 async function handleUpdate(u: any) {
+  // Teil 79: Schutz vor Spam – je Telegram-Nutzer höchstens 30 Nachrichten/Knöpfe pro Minute
+  const fromId = u?.message?.from?.id ?? u?.callback_query?.from?.id;
+  if (fromId && !(await rateOk(admin, `bot:tg:${fromId}`, 30, 60))) return;
+  if (u?.callback_query && /^wl:(ok|no):/.test(String(u.callback_query.data ?? ""))) { await wlDecide(u.callback_query); return; }   // Teil 79
   if (await handleGroupUpdate(u)) return;
   const m = u?.message;
   if (m && m.chat?.type === "private" && m.contact) { await handleContact(m); return; }   // Teil 66
@@ -456,6 +509,8 @@ async function handleUpdate(u: any) {
   const cmd = cmd0.toLowerCase().replace(/@.*$/, "");
   // Deep-Link t.me/<bot>?start=<param>: nur harmlose Zeichen weitergeben (Einladungscode oder Bereich)
   const arg = /^[A-Za-z0-9_-]{1,64}$/.test(arg0 ?? "") ? arg0 : "";
+  const wl = cmd === "/start" && m.from?.id ? WL_RE.exec(arg) : null;
+  if (wl) { await wlStart(m, wl[1].toLowerCase()); return; }   // Teil 79: Anmeldung in der installierten App
   const kb = await keyboard(L, arg);
   const text = cmd === "/hilfe" || cmd === "/help" ? L.help : cmd === "/start" || cmd === "/anfrage" ? L.hello : L.other;
   await tg("sendMessage", { chat_id: m.chat.id, text: kb ? text : text + "\n\n" + L.nourl, ...(kb ? { reply_markup: kb } : {}), disable_web_page_preview: true });
@@ -840,6 +895,7 @@ Deno.serve(withCors(async (req) => {
   const { data } = jwt && !jwt.startsWith("sb_") ? await admin.auth.getUser(jwt) : { data: null };
   const user = data?.user;
   if (!user) return json({ ok: false, description: "Nicht angemeldet" }, 401);
+  if (!(await rateOk(admin, `bot:user:${user.id}`, 60, 60))) return json({ ok: false, description: "Zu viele Anfragen. Bitte kurz warten." }, 429);   // Teil 79
   const { data: p } = await admin.from("profiles").select("role").eq("id", user.id).maybeSingle();
   let b: { method?: string; payload?: Record<string, unknown> };
   try { b = await req.json(); } catch { return json({ ok: false, description: "Ungültige Anfrage" }, 400); }

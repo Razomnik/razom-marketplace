@@ -16,6 +16,10 @@
 //   mode "admin":  Teil 66 – Knopf „Admin-Panel“: meldet das Admin-Konto an, das dieser Telegram-ID zugeordnet ist (admin_telegram).
 //                  Teil 69: auch über verknüpftes Admin-Konto; Benutzername/Telefon nur einmalig als Start-Kennung (admin_bootstrap).
 //   mode "admin_bind": angemeldeter Admin ordnet die eigene Telegram-ID seinem Admin-Konto zu.
+//   mode "web_start":  Teil 79 – installierte App / Browser ohne Telegram: legt eine Anmeldeanfrage an (5 Min. gültig) und
+//                      gibt id + Geheimnis zurück. Die App öffnet t.me/<bot>?start=wl_<id>; der Nutzer bestätigt im Bot.
+//   mode "web_poll":   Teil 79 – die App fragt mit id + Geheimnis nach; nach Bestätigung genau einmal den Einmal-Token.
+// Teil 79: Rate Limiting je IP (gehasht) und je Telegram-ID, Sicherheits-Header über _shared/cors.ts.
 // Der Bot-Token verlässt nie den Server.
 //
 // Secrets (Supabase → Edge Functions → Secrets): TELEGRAM_BOT_TOKEN (von @BotFather), optional SITE_URL (für CORS)
@@ -23,6 +27,7 @@
 // Deploy: supabase functions deploy telegram-auth --no-verify-jwt   (Prüfung erfolgt hier im Code)
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { withCors } from "../_shared/cors.ts";
+import { ipRateOk, rateOk, tooMany } from "../_shared/security.ts";
 
 const BOT = Deno.env.get("TELEGRAM_BOT_TOKEN") ?? "";
 const MAX_AGE_S = 24 * 3600;                       // ältere initData wird abgelehnt (Schutz vor Wiederverwendung)
@@ -228,16 +233,62 @@ async function phoneLogin(tg: { id: number; username: string; firstName: string;
   return tokenFor(made.uid, tg, { start_param: tg.startParam, known: !!chosen, admin: !!(await isAdminTg(tg)) });
 }
 
+// ---------- Teil 79: Anmeldung in der installierten App über @RazomApp (ohne Telegram Mini App) ----------
+const sha = async (s: string) => hex(new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(s))));
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+async function botName() {
+  try {
+    const { data } = await admin.from("platform_settings").select("*").limit(5);
+    for (const s of data ?? []) { const n = String((s as any).telegram_bot_username ?? "").replace(/^@/, "").trim(); if (/^[A-Za-z0-9_]{5,64}$/.test(n)) return n; }
+  } catch { /* Standard */ }
+  return "RazomApp";
+}
+function deviceOf(req: Request, b: Record<string, unknown>) {
+  const ua = String(req.headers.get("user-agent") ?? "");
+  const os = /iPhone|iPad/.test(ua) ? "iPhone/iPad" : /Android/.test(ua) ? "Android" : /Windows/.test(ua) ? "Windows" : /Mac OS/.test(ua) ? "Mac" : /Linux/.test(ua) ? "Linux" : "";
+  const br = /CriOS|Chrome/.test(ua) && !/Edg/.test(ua) ? "Chrome" : /Edg/.test(ua) ? "Edge" : /Firefox|FxiOS/.test(ua) ? "Firefox" : /Safari/.test(ua) ? "Safari" : "";
+  const app = b.standalone === true ? "App" : "Browser";
+  return [os, br, app].filter(Boolean).join(" · ").slice(0, 80);
+}
+async function webStart(req: Request, b: Record<string, unknown>) {
+  if (!(await ipRateOk(admin, req, "wl-start", 10, 600))) return tooMany(cors);   // max. 10 neue Anfragen je IP in 10 Min.
+  const secret = hex(crypto.getRandomValues(new Uint8Array(32)));
+  const { data, error } = await admin.from("tg_web_logins").insert({ secret_hash: await sha(secret), device: deviceOf(req, b) }).select("id, expires_at").single();
+  if (error || !data) return json({ error: "Anmeldung derzeit nicht möglich" + (error ? ": " + error.message : "") }, 500);
+  return json({ ok: true, id: data.id, secret, bot: await botName(), expires_at: data.expires_at });
+}
+async function webPoll(req: Request, b: Record<string, unknown>) {
+  const id = String(b.id ?? ""), secret = String(b.secret ?? "");
+  if (!UUID_RE.test(id) || !/^[0-9a-f]{64}$/.test(secret)) return json({ error: "Ungültige Anfrage" }, 400);
+  if (!(await rateOk(admin, `wl-poll:${id}`, 200, 300))) return tooMany(cors);
+  const { data: r } = await admin.from("tg_web_logins").select("*").eq("id", id).maybeSingle();
+  if (!r || !safeEq(String(r.secret_hash), await sha(secret))) return json({ error: "Anmeldeanfrage unbekannt" }, 404);
+  if (r.status === "denied") return json({ ok: false, denied: true });
+  if (r.status === "used") return json({ ok: false, used: true });
+  if (new Date(r.expires_at).getTime() < Date.now() && r.status !== "ready") return json({ ok: false, expired: true });
+  if (r.status !== "ready" || !r.token_hash) return json({ ok: true, pending: true });
+  // genau einmal abholen: nur wenn der Status noch „ready“ ist
+  const { data: upd } = await admin.from("tg_web_logins").update({ status: "used", token_hash: null }).eq("id", id).eq("status", "ready").select("id");
+  if (!upd?.length) return json({ ok: false, used: true });
+  if (new Date(r.expires_at).getTime() + 60_000 < Date.now()) return json({ ok: false, expired: true });
+  return json({ ok: true, linked: true, token_hash: r.token_hash });
+}
+
 // Teil 75: CORS nur für eigene Herkünfte (_shared/cors.ts), fremde Browser-Herkunft → 403
 Deno.serve(withCors(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "Nur POST" }, 405);
-  let b: { mode?: string; init_data?: string; ping?: boolean; consent?: boolean; consent_version?: string; contact?: string; choose?: string };
+  let b: { mode?: string; init_data?: string; ping?: boolean; consent?: boolean; consent_version?: string; contact?: string; choose?: string; id?: string; secret?: string; standalone?: boolean };
   try { b = await req.json(); } catch { return json({ error: "Ungültige Anfrage" }, 400); }
   if (b?.ping) return json({ ok: true, configured: !!BOT });
   if (!BOT) return json({ error: "TELEGRAM_BOT_TOKEN ist nicht gesetzt" }, 500);
+  // Teil 79: Grundschutz gegen Spam und Durchprobieren – je IP 60 Anfragen pro Minute
+  if (!(await ipRateOk(admin, req, "auth", 60, 60))) return tooMany(cors);
+  if (b.mode === "web_start") return webStart(req, b as Record<string, unknown>);
+  if (b.mode === "web_poll") return webPoll(req, b as Record<string, unknown>);
   const tg = await verifyInitData(String(b?.init_data ?? ""));
   if (!tg) return json({ error: "Telegram-Daten ungültig oder abgelaufen" }, 401);
+  if (!(await rateOk(admin, `auth:tg:${tg.id}`, 20, 60))) return tooMany(cors);
   const now = new Date().toISOString();
 
   if (b.mode === "phone") return phoneLogin(tg, b as Record<string, unknown>, now);   // Teil 66

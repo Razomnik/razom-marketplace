@@ -436,6 +436,15 @@
 
 
 
+
+  /* Teil 79: Anmeldung in der installierten App */
+  .l79-login { max-width: 420px; margin: 6vh auto 0; display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+  .l79-logo img { border-radius: 18px; box-shadow: 0 6px 24px rgba(0,0,0,.18); }
+  .l79-h { margin: 0; font-family: var(--font-display); font-size: 2rem; font-weight: 800; letter-spacing: .02em; }
+  .l79-sub { margin: 0; color: var(--muted); }
+  .l79-tg { width: 100%; justify-content: center; background: #2AABEE; border-color: #2AABEE; color: #fff; }
+  .l79-step[data-state="err"] { color: var(--danger); }
+  .l79-mail { font-size: .85rem; color: var(--muted); margin-top: 12px; }
   /* Teil 78: Preisliste zum Ansehen, Admin-Preisfenster */
   .l78-prices > summary { cursor: pointer; font-weight: 700; list-style: none; padding-block: 12px; display: flex; justify-content: space-between; align-items: center; }
   .l78-prices > summary::-webkit-details-marker { display: none; }
@@ -5883,6 +5892,7 @@
       try { l62SyncMarket(); l62Route(); } catch (e) { /* Teil 62 optional */ }
       if (Store.pendingEmail) { app.innerHTML = pendingHTML(); initPending(); }
       else if (ptParam()) { pubPageRender(ptParam()); }
+      else if (l79Want()) { app.innerHTML = l79LoginHTML(); l79InitLogin(); }   // Teil 79: installierte App ohne Telegram → „Mit Telegram anmelden“
       else { app.innerHTML = loginHTML(); initLogin(); try { l48AfterLogin(); } catch (e) { /* Teil 48 optional */ } }
       applyLang(document);
       return;
@@ -14311,7 +14321,9 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     if (!("serviceWorker" in navigator) || !/^https?:$/.test(location.protocol)) return;
     try {
       const src = "const C='razom-shell-v1';self.addEventListener('install',e=>self.skipWaiting());self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;e.respondWith(fetch(e.request).then(r=>{const c=r.clone();caches.open(C).then(k=>k.put(e.request,c)).catch(()=>{});return r;}).catch(()=>caches.match(e.request)));});";
-      navigator.serviceWorker.register(URL.createObjectURL(new Blob([src], { type: "text/javascript" }))).then(() => { window.__swState = "registered"; }).catch(() => { window.__swState = "blocked"; });
+      /* Teil 79: echte Datei sw.js (deploy-pages.yml); ohne sie bleibt es beim stillen Fehlschlag wie bisher */
+      void src;
+      if (location.protocol === "https:") navigator.serviceWorker.register("sw.js", { scope: "./" }).then(() => { window.__swState = "registered"; }).catch(() => { window.__swState = "blocked"; });
     } catch (e) { window.__swState = "blocked"; }
   })();
   let rmLast = 0, offLast = 0;
@@ -15854,6 +15866,12 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     };
     const old = document.querySelector('link[rel="manifest"]'); if (old) old.remove();
     link("manifest", "data:application/manifest+json;charset=utf-8," + encodeURIComponent(JSON.stringify(manifest)));
+    /* Teil 79: liegt die echte Datei manifest.webmanifest neben der Seite (deploy-pages.yml), wird sie verwendet –
+       mit relativer start_url/scope funktioniert sie unter razomhilfe.de und unter GitHub Pages gleich. */
+    if (/^https:$/.test(location.protocol)) fetch("manifest.webmanifest", { cache: "no-cache" }).then(r => {
+      if (!r.ok || !/json|manifest/.test(r.headers.get("content-type") || "")) return;
+      const l = document.querySelector('link[rel="manifest"]'); if (l) l.href = "manifest.webmanifest";
+    }).catch(() => { /* Datei fehlt: data:-Manifest bleibt */ });
   }
 
   /* ===================== Teil 37: Native Mobile Experience ===================== */
@@ -16581,7 +16599,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
   /* Teil 76: In Telegram kann keine PWA installiert werden – Fenster mit „Im Browser öffnen“ und 2 Schritten */
   const l76InTg = () => { try { return !!(window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData); } catch (e) { return false; } };
   function l76InstallTg(opener) {
-    const kind = devKind(), url = siteBase();
+    const kind = devKind(), url = L79_HOME;   // Teil 79: immer die eigene Domain
     const m = document.createElement("div");
     m.className = "modal-back legal-back"; m.id = "install-modal";
     m.innerHTML = `<div class="modal modal-sm modal-install" role="dialog" aria-modal="true" aria-labelledby="install-title">
@@ -25606,6 +25624,100 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const b = e.target.closest && e.target.closest("[data-l78-price]"); if (!b || !Store.me || Store.me.role !== "admin") return;
     e.preventDefault(); l78PriceOpen(b.dataset.l78Price, b);
   });
+
+
+  /* ===================== Teil 79: Installierte App (razomhilfe.de) – Anmeldung über @RazomApp mit Einmal-Token =====================
+     Ablauf: App → telegram-auth web_start (id + Geheimnis, 5 Min.) → t.me/<bot>?start=wl_<id> → Nutzer bestätigt im Bot
+     („Ja, anmelden“) → App fragt mit web_poll nach → Einmal-Token → supabase.auth.verifyOtp → Sitzung bleibt gespeichert. */
+  const L79_HOME = "https://razomhilfe.de/";
+  const L79_KEY = "razom.l79.wl";
+  const L79 = { timer: 0, busy: false };
+  (o => Object.keys(o).forEach(k => { if (!translations[k]) translations[k] = o[k]; }))({
+    "Dolmetscher und Übersetzer in Stuttgart und im Landkreis Ludwigsburg: Deutsch ↔ Ukrainisch / Russisch.": { uk: "Усні та письмові перекладачі у Штутгарті та окрузі Людвігсбург: німецька ↔ українська / російська.", ru: "Устные и письменные переводчики в Штутгарте и округе Людвигсбург: немецкий ↔ украинский / русский." },
+    "Mit Telegram anmelden": { uk: "Увійти через Telegram", ru: "Войти через Telegram" },
+    "Telegram öffnet sich. Tippen Sie dort auf „Starten“ und dann auf „Ja, anmelden“ – danach kommen Sie automatisch hierher zurück.": { uk: "Відкриється Telegram. Натисніть там «Старт», потім «Так, увійти» – після цього ви автоматично повернетеся сюди.", ru: "Откроется Telegram. Нажмите там «Старт», затем «Да, войти» – после этого вы автоматически вернётесь сюда." },
+    "Warte auf Bestätigung in Telegram …": { uk: "Чекаємо підтвердження в Telegram …", ru: "Ждём подтверждения в Telegram …" },
+    "Telegram erneut öffnen": { uk: "Відкрити Telegram ще раз", ru: "Открыть Telegram ещё раз" },
+    "Die Anmeldung wurde in Telegram abgelehnt.": { uk: "Вхід відхилено в Telegram.", ru: "Вход отклонён в Telegram." },
+    "Die Anmeldeanfrage ist abgelaufen. Bitte erneut tippen.": { uk: "Запит на вхід застарів. Натисніть ще раз.", ru: "Запрос на вход устарел. Нажмите ещё раз." },
+    "Angemeldet.": { uk: "Ви увійшли.", ru: "Вы вошли." },
+    "Anmeldung mit E-Mail (Dolmetscher, Verwaltung)": { uk: "Вхід через e-mail (перекладачі, адміністрація)", ru: "Вход по e-mail (переводчики, администрация)" },
+    "Sicher: kein Passwort, Bestätigung nur in Ihrem Telegram, Link 5 Minuten gültig.": { uk: "Безпечно: без пароля, підтвердження лише у вашому Telegram, посилання дійсне 5 хвилин.", ru: "Безопасно: без пароля, подтверждение только в вашем Telegram, ссылка действует 5 минут." }
+  });
+  function l79Want() {
+    try {
+      if (L48.tg || Store.mode !== "remote" || !Store.sb) return false;
+      if (ssGet("razom.l79.mail") === "1" || l62Hub() || l62Market()) return false;
+      const h = location.hash || "";
+      if (/^#\/?hub|^#(login|register|registrieren|start-mail)/.test(h)) return false;
+      if (new URLSearchParams(location.search).has("translator")) return false;
+      return true;
+    } catch (e) { return false; }
+  }
+  function l79LoginHTML() {
+    return `<div class="l79-login" id="l79-login">
+      <div class="l79-logo" aria-hidden="true"><img src="${esc(PWA_PNG[192])}" alt="" width="72" height="72"></div>
+      <h1 class="l79-h">RAZOM</h1>
+      <p class="l79-sub">${esc(t("Dolmetscher und Übersetzer in Stuttgart und im Landkreis Ludwigsburg: Deutsch ↔ Ukrainisch / Russisch."))}</p>
+      <button type="button" class="btn-primary l67-big l79-tg" id="l79-go">✈️ ${esc(t("Mit Telegram anmelden"))}</button>
+      <p class="hint l79-step" id="l79-st" role="status" aria-live="polite">${esc(t("Sicher: kein Passwort, Bestätigung nur in Ihrem Telegram, Link 5 Minuten gültig."))}</p>
+      <button type="button" class="linklike l79-again" id="l79-again" hidden>${esc(t("Telegram erneut öffnen"))}</button>
+      <button type="button" class="linklike l79-mail" id="l79-mail">${esc(t("Anmeldung mit E-Mail (Dolmetscher, Verwaltung)"))}</button>
+    </div>`;
+  }
+  const l79Get = () => { try { const o = JSON.parse(lsGet(L79_KEY) || "null"); return o && o.id && o.secret && Date.now() - o.at < 5 * 60e3 ? o : null; } catch (e) { return null; } };
+  const l79Link = o => `https://t.me/${encodeURIComponent(o.bot || L48.bot || "RazomApp")}?start=wl_${o.id}`;
+  function l79Say(m, k) { const s = document.getElementById("l79-st"); if (s) { s.textContent = m; s.dataset.state = k || ""; } }
+  async function l79Poll() {
+    const o = l79Get(); if (!o) { clearInterval(L79.timer); L79.timer = 0; if (lsGet(L79_KEY)) { lsDel(L79_KEY); l79Say(t("Die Anmeldeanfrage ist abgelaufen. Bitte erneut tippen."), "err"); } return; }
+    if (L79.busy || Store.me) return; L79.busy = true;
+    try {
+      const r = await Store.sb.functions.invoke("telegram-auth", { body: { mode: "web_poll", id: o.id, secret: o.secret } });
+      const d = (r && r.data) || {};
+      if (d.denied || d.used || d.expired) { lsDel(L79_KEY); clearInterval(L79.timer); L79.timer = 0; l79Say(t(d.denied ? "Die Anmeldung wurde in Telegram abgelehnt." : "Die Anmeldeanfrage ist abgelaufen. Bitte erneut tippen."), "err"); return; }
+      if (d.ok && d.token_hash) {
+        lsDel(L79_KEY); clearInterval(L79.timer); L79.timer = 0;
+        const v = await Store.sb.auth.verifyOtp({ token_hash: d.token_hash, type: "magiclink" });
+        if (v.error) { l79Say(v.error.message, "err"); return; }
+        await hydrate();
+        try { history.replaceState(null, "", location.pathname + location.hash); } catch (e) { /* ?tgweb entfernen */ }
+        toast(t("Angemeldet."), "ok"); render();
+      }
+    } catch (e) { /* nächster Versuch */ } finally { L79.busy = false; }
+  }
+  function l79StartPoll() { if (!L79.timer) L79.timer = setInterval(l79Poll, 2000); l79Poll(); }
+  function l79Open(o) {
+    const url = l79Link(o);
+    const w = window.open(url, "_blank", "noopener");
+    if (!w) location.href = url;
+  }
+  function l79InitLogin() {
+    const go = document.getElementById("l79-go"); if (!go) return;
+    const again = document.getElementById("l79-again");
+    const pend = l79Get();
+    if (pend) { again.hidden = false; l79Say(t("Warte auf Bestätigung in Telegram …")); l79StartPoll(); }
+    go.addEventListener("click", async () => {
+      go.disabled = true; l79Say(t("Wird geladen …"));
+      const win = window.open("about:blank", "_blank");   // im Klick öffnen (sonst blockt iOS das Fenster)
+      try {
+        const r = await Store.sb.functions.invoke("telegram-auth", { body: { mode: "web_start", standalone: isStandalone() } });
+        const d = (r && r.data) || {};
+        if (!d.ok || !d.id) throw new Error(d.error || t("Bitte später erneut versuchen."));
+        const o = { id: d.id, secret: d.secret, bot: d.bot || L48.bot || "RazomApp", at: Date.now() };
+        lsSet(L79_KEY, JSON.stringify(o));
+        if (win && !win.closed) win.location.href = l79Link(o); else location.href = l79Link(o);
+        again.hidden = false;
+        l79Say(t("Telegram öffnet sich. Tippen Sie dort auf „Starten“ und dann auf „Ja, anmelden“ – danach kommen Sie automatisch hierher zurück."));
+        l79StartPoll();
+      } catch (e) { try { if (win) win.close(); } catch (x) { /* optional */ } l79Say((e && e.message) || String(e), "err"); }
+      go.disabled = false;
+    });
+    again.addEventListener("click", () => { const o = l79Get(); if (o) l79Open(o); });
+    document.getElementById("l79-mail").addEventListener("click", () => { ssSet("razom.l79.mail", "1"); render(); });
+  }
+  /* Rückkehr aus dem Bot (?tgweb=<id>) oder App wieder im Vordergrund → sofort nachfragen */
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && l79Get() && !Store.me && Store.sb) l79StartPoll(); });
+  window.addEventListener("pageshow", () => { if (l79Get() && !Store.me && Store.sb) l79StartPoll(); });
 
   /* ---------- Start ---------- */
   document.querySelector(".lang").addEventListener("click", e => {
