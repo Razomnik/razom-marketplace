@@ -141,21 +141,21 @@ function ensureOnce() {
 type Lang = "de" | "uk" | "ru";
 const TXT: Record<Lang, Record<string, string>> = {
   de: {
-    hello: "Willkommen bei RAZOM – geprüfte Dolmetscher in Stuttgart und im Landkreis Ludwigsburg (Ukrainisch, Russisch und weitere Sprachen).\n\nAnfrage in 3 Schritten, ohne Registrierung: Wo und wann? → Worum geht es? → Preis und Absenden.\n\nBitte schreiben Sie keine Diagnosen oder Gesundheitsdaten in die Anfrage.",
+    hello: "Willkommen bei RAZOM – geprüfte Dolmetscher und Übersetzer in Stuttgart und dem Landkreis Ludwigsburg: Deutsch ↔ Ukrainisch / Russisch.\n\nAnfrage in 3 Schritten, ohne Registrierung: Wo und wann? → Worum geht es? → Preis und Absenden.\n\nBitte schreiben Sie keine Diagnosen oder Gesundheitsdaten in die Anfrage.",
     req: "📝 Dolmetscher anfragen (3 Schritte)", open: "RAZOM öffnen",
     help: "RAZOM vermittelt Dolmetscher. In der Mini App stellen Sie eine Anfrage in 3 Schritten; Dolmetscher antworten mit Preis, Sie wählen aus.\n\nDatenschutz: Wir speichern nur Ihre Telegram-ID, Ihren Vornamen und die Angaben Ihrer Anfrage – erst nach Ihrer Zustimmung in der Mini App. Löschen können Sie Ihr Konto jederzeit unter „Mehr“ in der App.",
     nourl: "Die Mini App ist noch nicht eingerichtet. Bitte versuchen Sie es später erneut.",
     other: "Bitte nutzen Sie den Knopf unten – dort stellen Sie Ihre Anfrage in 3 Schritten.",
   },
   uk: {
-    hello: "Ласкаво просимо до RAZOM – перевірені перекладачі в Штутгарті та окрузі Людвігсбург (українська, російська та інші мови).\n\nЗаявка у 3 кроки без реєстрації: Де і коли? → Про що йдеться? → Ціна та надсилання.\n\nБудь ласка, не вказуйте діагнозів чи даних про здоров’я.",
+    hello: "Ласкаво просимо до RAZOM — перевірені усні та письмові перекладачі у Штутгарті та окрузі Людвігсбург: переклад з німецької на українську та російську мови (і навпаки).\n\nЗаявка у 3 кроки без реєстрації: Де і коли? → Про що йдеться? → Ціна та надсилання.\n\nБудь ласка, не вказуйте діагнозів чи даних про здоров’я.",
     req: "📝 Замовити перекладача (3 кроки)", open: "Відкрити RAZOM",
     help: "RAZOM допомагає знайти перекладача. У Mini App ви подаєте заявку у 3 кроки; перекладачі надсилають ціну, ви обираєте.\n\nЗахист даних: ми зберігаємо лише ваш Telegram-ID, ім’я та дані заявки – і лише після вашої згоди в Mini App. Видалити акаунт можна будь-коли в розділі «Більше».",
     nourl: "Mini App ще не налаштовано. Спробуйте, будь ласка, пізніше.",
     other: "Скористайтеся кнопкою нижче – там можна подати заявку у 3 кроки.",
   },
   ru: {
-    hello: "Добро пожаловать в RAZOM – проверенные переводчики в Штутгарте и округе Людвигсбург (украинский, русский и другие языки).\n\nЗаявка в 3 шага без регистрации: Где и когда? → О чём речь? → Цена и отправка.\n\nПожалуйста, не указывайте диагнозы и данные о здоровье.",
+    hello: "Добро пожаловать в RAZOM — проверенные устные и письменные переводчики в Штутгарте и округе Людвигсбург: перевод с немецкого на украинский и русский языки (и наоборот).\n\nЗаявка в 3 шага без регистрации: Где и когда? → О чём речь? → Цена и отправка.\n\nПожалуйста, не указывайте диагнозы и данные о здоровье.",
     req: "📝 Заказать переводчика (3 шага)", open: "Открыть RAZOM",
     help: "RAZOM помогает найти переводчика. В Mini App вы подаёте заявку в 3 шага; переводчики присылают цену, вы выбираете.\n\nЗащита данных: мы храним только ваш Telegram-ID, имя и данные заявки – и только после вашего согласия в Mini App. Удалить аккаунт можно в любой момент в разделе «Ещё».",
     nourl: "Mini App ещё не настроено. Пожалуйста, попробуйте позже.",
