@@ -5,9 +5,16 @@
 // Teil 71: Kunden-Abo – checkout.session.completed (mode subscription), invoice.paid (Minuten auffüllen),
 //          customer.subscription.updated / .deleted (Status). Diese Ereignisse im Stripe-Dashboard für den Webhook aktivieren.
 // Teil 51: payout_status = "held" – die Überweisung an den Dolmetscher folgt nach Bestätigung (release-payout).
+// Teil 82: ohne Header stripe-signature sofort 400; falsche Signatur → Sicherheitsprotokoll (high). constructEventAsync
+//          prüft zusätzlich den Zeitstempel (Standard-Toleranz 300 s = Schutz vor Wiederholung alter Ereignisse).
+//          kind "order": Währung EUR und amount_total = metadata.gross_cents = Betrag des Auftrags in der Datenbank
+//          (gross_amount bzw. agreed_price, falls gross_amount NULL). Abweichung → NICHT als bezahlt markieren,
+//          'payment_amount_mismatch' protokollieren, 200 an Stripe (keine Endlos-Wiederholung) – Admin prüft manuell.
 import Stripe from "https://esm.sh/stripe@14.21.0?target=denonext";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { withCors } from "../_shared/cors.ts";
+import { securityLog } from "../_shared/security.ts";
+import { isOrderId, orderAmountCents } from "../_shared/validate.ts";
 
 const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY")!, { apiVersion: "2024-06-20", httpClient: Stripe.createFetchHttpClient() });
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
@@ -21,13 +28,20 @@ const OPEN = "payment_status.is.null,payment_status.not.in.(escrow_held,paid_out
 
 // Teil 75: CORS nur für eigene Herkünfte (_shared/cors.ts), fremde Browser-Herkunft → 403
 Deno.serve(withCors(async (req) => {
+  if (req.method !== "POST") return new Response("Nur POST", { status: 405 });
   const sig = req.headers.get("stripe-signature");
+  if (!sig || sig.length > 2048) return new Response("Signatur fehlt", { status: 400 });   // Teil 82
+  const whSecret = Deno.env.get("STRIPE_WEBHOOK_SECRET") ?? "";
+  if (!whSecret) { console.error("[RAZOM] STRIPE_WEBHOOK_SECRET fehlt"); return new Response("Nicht konfiguriert", { status: 500 }); }
   const raw = await req.text();
+  if (raw.length > 1024 * 1024) return new Response("Zu groß", { status: 413 });
   let event: Stripe.Event;
   try {
-    event = await stripe.webhooks.constructEventAsync(raw, sig!, Deno.env.get("STRIPE_WEBHOOK_SECRET")!);
+    event = await stripe.webhooks.constructEventAsync(raw, sig, whSecret);   // Standard-Toleranz 300 s (Replay-Schutz)
   } catch (e) {
-    return new Response("Signatur ungültig: " + (e as Error).message, { status: 400 });
+    console.warn("[RAZOM] Webhook-Signatur ungültig:", String((e as Error)?.message ?? e).slice(0, 160));
+    await securityLog(admin, req, "webhook_bad_signature", "high", { fn: "stripe-webhook" });
+    return new Response("Signatur ungültig", { status: 400 });
   }
 
   // async_payment_succeeded: verzögerte Zahlarten (z. B. SEPA-Lastschrift) melden den Zahlungseingang später
@@ -35,7 +49,23 @@ Deno.serve(withCors(async (req) => {
     const s = event.data.object as Stripe.Checkout.Session;
     const m = s.metadata ?? {};
     if (m.kind === "order" && s.payment_status === "paid") {
-      const grossCents = s.amount_total ?? Number(m.gross_cents ?? 0), feeCents = Number(m.fee_cents ?? 0);
+      // Teil 82: Betrag gegen Metadaten UND Datenbank prüfen, bevor der Auftrag als bezahlt gilt
+      const oid = isOrderId(m.order_id) ? m.order_id : "";
+      const { data: ord, error: oe } = oid ? await admin.from("orders").select("id, gross_amount, agreed_price, payment_status").eq("id", oid).maybeSingle() : { data: null, error: null };
+      if (oe) return new Response("DB-Fehler", { status: 500 });   // Stripe wiederholt den Webhook
+      const dbCents = orderAmountCents(ord);
+      const total = Number(s.amount_total), metaCents = Number(m.gross_cents);
+      const problem = !ord ? "order_missing" : String(s.currency ?? "").toLowerCase() !== "eur" ? "currency"
+        : !Number.isSafeInteger(total) || total <= 0 ? "amount_total" : total !== metaCents ? "metadata" : dbCents === null || total !== dbCents ? "database" : "";
+      if (problem) {
+        console.error("[RAZOM] Zahlung weicht ab – nicht als bezahlt markiert:", oid, problem);
+        await securityLog(admin, req, "payment_amount_mismatch", "high", {
+          fn: "stripe-webhook", order_id: oid, session: s.id, problem, currency: String(s.currency ?? ""),
+          amount_total: Number.isFinite(total) ? total : null, meta_cents: Number.isFinite(metaCents) ? metaCents : null, db_cents: dbCents,
+        });
+        return new Response(JSON.stringify({ received: true, held: problem }), { headers: { "Content-Type": "application/json" } });
+      }
+      const grossCents = total, feeCents = Number(m.fee_cents ?? 0);
       const gross = grossCents / 100, fee = feeCents / 100, pct = Number(m.fee_percent ?? 0);
       const code = String(Math.floor(1000 + Math.random() * 9000));          // 4-stelliger Abschlusscode
       const pi = typeof s.payment_intent === "string" ? s.payment_intent : s.payment_intent?.id ?? null;

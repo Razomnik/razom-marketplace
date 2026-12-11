@@ -11,10 +11,14 @@
 //          „Separate Charges and Transfers“: Das Geld bleibt bis zur Bestätigung der Leistung im Stripe-Guthaben der
 //          Plattform, danach überweist release-payout den Nettobetrag (net_payout) an den Dolmetscher, die Provision
 //          bleibt bei RAZOM. Betrag und Provision kommen ausschließlich aus der Datenbank (orders, Trigger Teil 49/50).
+// Teil 82: alle Eingaben streng geprüft (_shared/validate.ts, Body max. 64 KB), Betrag = gross_amount (Trigger) bzw.
+//          agreed_price NUR wenn gross_amount NULL ist (orderAmountCents). Interne Fehlermeldungen gehen nicht an den
+//          Browser (nur console.error). Sicherheitsprotokoll: Rate Limit, Zugriff auf fremde Aufträge.
 import Stripe from "https://esm.sh/stripe@14.21.0?target=denonext";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { withCors } from "../_shared/cors.ts";
-import { ipRateOk, rateOk, tooMany } from "../_shared/security.ts";
+import { ipRateOk, rateOk, securityLog, tooMany } from "../_shared/security.ts";
+import { cleanJsonBody, isOrderId, oneOf, orderAmountCents, str } from "../_shared/validate.ts";
 
 const KEY = Deno.env.get("STRIPE_SECRET_KEY")!;
 const stripe = new Stripe(KEY, { apiVersion: "2024-06-20", httpClient: Stripe.createFetchHttpClient() });
@@ -35,6 +39,9 @@ const TOKEN_RE = /^[A-Za-z0-9_-]{20,64}$/;
 const isoDay = (d: Date) => d.toISOString().slice(0, 10);
 const linkMode = (o: any) => (o?.b2b_payment_method === "invoice" ? "invoice" : "prepay");
 const PAID_STATES = ["escrow_held", "paid_out", "refunded", "invoice_paid"];
+const KINDS = ["paylink_info", "paylink", "stripe_status", "paylink_create", "client_portal", "order", "package", "client_sub"] as const;
+const PLAN_RE = /^[A-Za-z0-9_-]{1,40}$/;
+const GENERIC_500 = "Interner Fehler. Bitte später erneut versuchen. / Внутренняя ошибка, попробуйте позже.";
 
 // Ort ohne Straße: nur PLZ/Stadt (Datensparsamkeit auf der öffentlichen Zahlseite)
 function cityOnly(addr: unknown) {
@@ -56,8 +63,8 @@ async function orderSession(o: any, ps: any, payer: { email?: string; clientId: 
   } catch (_e) {
     return { error: "Das Stripe-Konto des Dolmetschers wurde nicht gefunden", status: 400 };
   }
-  const gross = num(o.gross_amount ?? o.agreed_price);
-  const amount = Math.round(gross * 100);                                   // Betrag aus der Datenbank
+  // Teil 82: Betrag nur aus der Datenbank – gross_amount (Provisions-Trigger), agreed_price nur falls gross_amount NULL
+  const amount = orderAmountCents(o) ?? 0;
   if (!(amount >= 50)) return { error: "Betrag ungültig", status: 400 };
   // Provision: vom Server berechnet (orders.platform_fee, Teil 49/50). Teil 50: Satz vor der Zahlung neu berechnen,
   // weil sich das Freikontingent im Tarif Start (erste Aufträge im Monat 0 %) seit der Annahme geändert haben kann.
@@ -91,7 +98,7 @@ async function orderSession(o: any, ps: any, payer: { email?: string; clientId: 
 
 // Teil 75: Rücksprung nur auf die eigene Seite (gleiche Herkunft und Pfad unterhalb von SITE_URL) – kein offener Redirect
 function sameSite(url: unknown, site: string): boolean {
-  if (url == null || url === "" || !site) return false;
+  if (typeof url !== "string" || !url || url.length > 2048 || !site) return false;   // Teil 82: nur Text, max. 2048 Zeichen
   try {
     const u = new URL(String(url)), s = new URL(site);
     return u.origin === s.origin && u.pathname.startsWith(s.pathname.replace(/[^/]*$/, ""));
@@ -99,7 +106,7 @@ function sameSite(url: unknown, site: string): boolean {
 }
 
 async function tokenOrder(token: unknown) {
-  const tk = String(token ?? "");
+  const tk = typeof token === "string" ? token : "";
   if (!TOKEN_RE.test(tk)) return null;
   const { data } = await admin.from("orders").select("*").eq("pay_token", tk).maybeSingle();
   return data ?? null;
@@ -110,13 +117,22 @@ Deno.serve(withCors(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
     // Teil 79: Rate Limiting – je IP 30 Aufrufe/Minute (Zahlungslink-Tokens nicht durchprobierbar)
-    if (!(await ipRateOk(admin, req, "pay", 30, 60))) return tooMany(cors);
-    const b = await req.json().catch(() => ({}));
+    if (!(await ipRateOk(admin, req, "pay", 30, 60))) {
+      await securityLog(admin, req, "rate_limited", "warn", { fn: "create-checkout-session", scope: "ip" });
+      return tooMany(cors);
+    }
+    // Teil 82: Body max. 64 KB, nur JSON-Objekt; Felder streng geprüft
+    const parsed = await cleanJsonBody(req, 64 * 1024);
+    if (!parsed.ok) return json({ error: parsed.error }, parsed.status);
+    const b = parsed.body as Record<string, any>;
+    const kind = oneOf(b.kind, KINDS);
+    const orderId = isOrderId(b.order_id) ? b.order_id : "";
+    const planKey = typeof b.plan === "string" && PLAN_RE.test(b.plan) ? b.plan : "";
     const { data: ps } = await admin.from("platform_settings").select("*").limit(1).maybeSingle();
     const site = (Deno.env.get("SITE_URL") ?? "").replace(/[?#].*$/, "");
 
     // ---------- Teil 55: Zahlungslink (ohne Anmeldung, nur mit Token) ----------
-    if (b.kind === "paylink_info") {
+    if (kind === "paylink_info") {
       const o = await tokenOrder(b.token);
       if (!o) return json({ error: "Zahlungslink ungültig oder abgelaufen" }, 404);
       const { data: tr } = await admin.from("profiles").select("full_name, city, is_sworn, is_kleinunternehmer, company_name").eq("id", o.translator_id).maybeSingle();
@@ -127,7 +143,7 @@ Deno.serve(withCors(async (req) => {
       const base = o.completed_at || o.paid_at || o.order_date;
       const due = base ? isoDay(new Date(new Date(base).getTime() + 14 * 864e5)) : "";
       return json({
-        ok: true, mode, state, amount: num(o.gross_amount ?? o.agreed_price), currency: "EUR",
+        ok: true, mode, state, amount: (orderAmountCents(o) ?? 0) / 100, currency: "EUR",
         order_ref: String(o.id).slice(0, 8).toUpperCase(), language: o.language ?? "", service_type: o.service_type ?? "", date: o.order_date ?? "", time: o.event_time ?? "",
         place: /remote|telefon|video/i.test(String(o.event_address ?? "")) ? String(o.event_address) : cityOnly(o.event_address),
         translator: { name: tr?.company_name || tr?.full_name || "", city: tr?.city ?? "", sworn: !!tr?.is_sworn, kleinunternehmer: !!tr?.is_kleinunternehmer },
@@ -137,19 +153,19 @@ Deno.serve(withCors(async (req) => {
         test: !String(KEY).startsWith("sk_live_"),
       });
     }
-    if (b.kind === "paylink") {
+    if (kind === "paylink") {
       const o = await tokenOrder(b.token);
       if (!o) return json({ error: "Zahlungslink ungültig oder abgelaufen" }, 404);
       if (ps?.pilot_mode) return json({ error: "Geschlossener Pilot: keine Online-Zahlung" }, 403);
       if (KEY.startsWith("sk_live_") && ps && ps.production_mode !== true) return json({ error: "Live-Zahlungen sind erst im Produktionsmodus freigeschaltet" }, 403);
       if (o.status !== "angenommen" || PAID_STATES.includes(String(o.payment_status ?? ""))) return json({ error: "Auftrag nicht zahlbar" }, 400);
       if (!site) return json({ error: "SITE_URL ist nicht gesetzt" }, 500);
-      const c = b.consent ?? {};
+      const c = b.consent && typeof b.consent === "object" ? b.consent : {};
       if (c.accepted !== true) return json({ error: "Bitte bestätigen Sie die Bestellung." }, 400);
       const consumer = c.consumer !== false;
       const soon = !/^\d{4}-\d{2}-\d{2}$/.test(String(o.order_date ?? "")) || String(o.order_date) <= isoDay(new Date(Date.now() + WD_DAYS * 864e5));
       if (consumer && soon && c.early !== true) return json({ error: "Bitte bestätigen Sie den Beginn vor Ablauf der Widerrufsfrist." }, 400);
-      const consent = { at: new Date().toISOString(), via: "paylink", button: "Zahlungspflichtig bestellen", consumer, earlyStart: consumer && soon ? true : null, terms: String(c.terms ?? "").slice(0, 40) };
+      const consent = { at: new Date().toISOString(), via: "paylink", button: "Zahlungspflichtig bestellen", consumer, earlyStart: consumer && soon ? true : null, terms: str(c.terms, 40) };
       await admin.from("orders").update({ pay_consent: consent }).eq("id", o.id);
       const back = (r: string) => `${site}?pay=${encodeURIComponent(String(b.token))}&razom_pay=${r}`;
       const r = await orderSession(o, ps, { clientId: String(o.client_id ?? "") }, { success: back("success"), cancel: back("cancel") }, { via: "paylink" });
@@ -161,8 +177,11 @@ Deno.serve(withCors(async (req) => {
     const { data: { user } } = jwt && !jwt.startsWith("sb_") ? await admin.auth.getUser(jwt) : { data: { user: null } };
     if (!user) return json({ error: "Nicht angemeldet" }, 401);
     if (b.ping) return json({ ok: true });
-    if (!(await rateOk(admin, `pay:user:${user.id}`, 10, 600))) return tooMany(cors);   // Teil 79: max. 10 Checkout-Aufrufe je Nutzer in 10 Min.
-    if (b.kind === "stripe_status") {   // Teil 73: Status für die Admin-Einstellungen (keine Schlüssel, nur ja/nein)
+    if (!(await rateOk(admin, `pay:user:${user.id}`, 10, 600))) {   // Teil 79: max. 10 Checkout-Aufrufe je Nutzer in 10 Min.
+      await securityLog(admin, req, "rate_limited", "warn", { fn: "create-checkout-session", scope: "user" }, user.id);
+      return tooMany(cors);
+    }
+    if (kind === "stripe_status") {   // Teil 73: Status für die Admin-Einstellungen (keine Schlüssel, nur ja/nein)
       const { data: me } = await admin.from("profiles").select("role").eq("id", user.id).maybeSingle();
       if (me?.role !== "admin") return json({ error: "Nur für Administratoren" }, 403);
       let account = false, err = "";
@@ -172,13 +191,17 @@ Deno.serve(withCors(async (req) => {
     }
 
     // Zahlungslink erzeugen (Auftraggeber, Dolmetscher oder Admin des Auftrags)
-    if (b.kind === "paylink_create") {
-      const { data: o } = await admin.from("orders").select("*").eq("id", String(b.order_id ?? "")).maybeSingle();
+    if (kind === "paylink_create") {
+      if (!orderId) return json({ error: "Auftrag nicht gefunden" }, 404);
+      const { data: o } = await admin.from("orders").select("*").eq("id", orderId).maybeSingle();
       if (!o) return json({ error: "Auftrag nicht gefunden" }, 404);
       const { data: me } = await admin.from("profiles").select("role").eq("id", user.id).maybeSingle();
       const isTr = o.translator_id === user.id, isAdmin = me?.role === "admin";
-      if (!isAdmin && !isTr && o.client_id !== user.id) return json({ error: "Keine Berechtigung" }, 403);
-      if (!(num(o.gross_amount ?? o.agreed_price) > 0) || !["angenommen", "abgeschlossen", "bezahlt"].includes(o.status)) return json({ error: "Für diesen Auftrag ist noch kein Preis vereinbart." }, 400);
+      if (!isAdmin && !isTr && o.client_id !== user.id) {
+        await securityLog(admin, req, "forbidden", "warn", { fn: "create-checkout-session", kind, order_id: String(o.id) }, user.id);
+        return json({ error: "Keine Berechtigung" }, 403);
+      }
+      if (!((orderAmountCents(o) ?? 0) > 0) || !["angenommen", "abgeschlossen", "bezahlt"].includes(o.status)) return json({ error: "Für diesen Auftrag ist noch kein Preis vereinbart." }, 400);
       const mode = linkMode(o);
       const patch: Record<string, unknown> = {};
       let token = String(o.pay_token ?? "");
@@ -187,19 +210,20 @@ Deno.serve(withCors(async (req) => {
         Object.assign(patch, { pay_token: token, pay_link_created_at: new Date().toISOString(), pay_link_by: user.id });
       }
       // Bankverbindung für die Rechnung (nur vom Dolmetscher, nur bei Kauf auf Rechnung)
-      const bk = b.bank ?? null, iban = String(bk?.iban ?? "").replace(/\s+/g, "").toUpperCase();
+      const bk = b.bank && typeof b.bank === "object" ? b.bank : null, iban = String(bk?.iban ?? "").replace(/\s+/g, "").toUpperCase();
       if (mode === "invoice" && isTr && /^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/.test(iban)) {
-        patch.pay_link_bank = { holder: String(bk.holder ?? "").trim().slice(0, 70), iban, bic: String(bk.bic ?? "").replace(/\s+/g, "").toUpperCase().slice(0, 11) };
+        const bic = str(bk.bic, 20).replace(/\s+/g, "").toUpperCase().slice(0, 11);
+        patch.pay_link_bank = { holder: str(bk.holder, 70), iban, bic: /^[A-Z0-9]{8,11}$/.test(bic) ? bic : "" };
       }
       if (Object.keys(patch).length) {
         const { error } = await admin.from("orders").update(patch).eq("id", o.id);
-        if (error) return json({ error: error.message }, 500);
+        if (error) { console.error("[RAZOM] paylink_create:", error.message); return json({ error: GENERIC_500 }, 500); }
       }
       return json({ ok: true, token, mode });
     }
 
     // Teil 71: Kunden-Abo verwalten (Stripe-Kundenportal: Zahlungsmittel, Kündigung, Rechnungen)
-    if (b.kind === "client_portal") {
+    if (kind === "client_portal") {
       const { data: c } = await admin.from("clients").select("stripe_customer_id").eq("profile_id", user.id).maybeSingle();
       if (!c?.stripe_customer_id) return json({ error: "Kein Stripe-Abo vorhanden" }, 400);
       const site1 = Deno.env.get("SITE_URL")!;
@@ -216,28 +240,34 @@ Deno.serve(withCors(async (req) => {
     const success = sameSite(b.success_url, site0) ? String(b.success_url) : site0;
     const cancel = sameSite(b.cancel_url, site0) ? String(b.cancel_url) : site0;
 
-    if (b.kind === "order") {
-      const { data: o } = await admin.from("orders").select("*").eq("id", b.order_id).single();
-      if (!o || o.client_id !== user.id || o.status !== "angenommen" || ["escrow_held", "paid_out", "refunded"].includes(o.payment_status)) return json({ error: "Auftrag nicht zahlbar" }, 400);
+    if (kind === "order") {
+      if (!orderId) return json({ error: "Auftrag nicht zahlbar" }, 400);
+      const { data: o } = await admin.from("orders").select("*").eq("id", orderId).maybeSingle();
+      if (o && o.client_id !== user.id) {   // Teil 82: fremder Auftrag
+        await securityLog(admin, req, "forbidden", "warn", { fn: "create-checkout-session", kind, order_id: String(o.id) }, user.id);
+        return json({ error: "Auftrag nicht zahlbar" }, 400);
+      }
+      if (!o || o.status !== "angenommen" || PAID_STATES.includes(String(o.payment_status ?? ""))) return json({ error: "Auftrag nicht zahlbar" }, 400);
       const r = await orderSession(o, ps, { email: user.email ?? undefined, clientId: user.id }, { success, cancel });
       if ("error" in r) return json({ error: r.error }, r.status);
       return json(r);
     }
 
-    if (b.kind === "package") {
-      const p = PLANS[String(b.plan)];
+    if (kind === "package") {
+      const p = Object.prototype.hasOwnProperty.call(PLANS, planKey) ? PLANS[planKey] : undefined;
       if (!p) return json({ error: "Unbekanntes Paket" }, 400);
       const s = await stripe.checkout.sessions.create({
         mode: "payment", customer_email: user.email ?? undefined,
         line_items: [{ quantity: 1, price_data: { currency: "eur", unit_amount: p.price * 100, product_data: { name: `RAZOM Stundenpaket ${p.name} (${p.minutes} Min.)` } } }],
-        metadata: { kind: "package", plan: String(b.plan), owner_id: user.id, org_key: String(b.org_key ?? "") },
+        metadata: { kind: "package", plan: planKey, owner_id: user.id, org_key: str(b.org_key, 64) },
         success_url: success, cancel_url: cancel,
       });
       return json({ url: s.url, id: s.id });
     }
     // Teil 71: Kunden-Abo (monatlich). Preis und Minuten ausschließlich aus public.client_sub_plans (aktiv).
-    if (b.kind === "client_sub") {
-      const { data: pl } = await admin.from("client_sub_plans").select("*").eq("key", String(b.plan ?? "")).eq("active", true).maybeSingle();
+    if (kind === "client_sub") {
+      if (!planKey) return json({ error: "Unbekanntes Abo" }, 400);
+      const { data: pl } = await admin.from("client_sub_plans").select("*").eq("key", planKey).eq("active", true).maybeSingle();
       if (!pl) return json({ error: "Unbekanntes Abo" }, 400);
       const { data: c } = await admin.from("clients").select("id,full_name,email,stripe_customer_id,sub_status,sub_source,is_blocked").eq("profile_id", user.id).maybeSingle();
       if (!c || c.is_blocked) return json({ error: "Kundenkarte nicht gefunden" }, 400);
@@ -257,6 +287,8 @@ Deno.serve(withCors(async (req) => {
     }
     return json({ error: "Unbekannte Art" }, 400);
   } catch (e) {
-    return json({ error: String((e as Error).message ?? e) }, 500);
+    // Teil 82: interne Fehlermeldung nur ins Log, nie an den Browser
+    console.error("[RAZOM] create-checkout-session:", String((e as Error)?.message ?? e).slice(0, 300));
+    return json({ error: GENERIC_500 }, 500);
   }
 }, "POST, OPTIONS", "authorization, apikey, content-type, x-client-info"));
