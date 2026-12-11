@@ -30,7 +30,7 @@
 // Deploy: supabase functions deploy telegram-bot --no-verify-jwt   (Prüfung erfolgt hier im Code; automatisch per GitHub Action)
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { withCors } from "../_shared/cors.ts";
-import { aiIntake } from "../_shared/ai_intake.ts";   // Teil 80
+import { aiChat, aiIntake } from "../_shared/ai_intake.ts";   // Teil 80/81
 import { rateOk } from "../_shared/security.ts";
 
 const BOT = Deno.env.get("TELEGRAM_BOT_TOKEN") ?? "";
@@ -501,6 +501,7 @@ async function handleUpdate(u: any) {
   const fromId = u?.message?.from?.id ?? u?.callback_query?.from?.id;
   if (fromId && !(await rateOk(admin, `bot:tg:${fromId}`, 30, 60))) return;
   if (u?.callback_query && /^wl:(ok|no):/.test(String(u.callback_query.data ?? ""))) { await wlDecide(u.callback_query); return; }   // Teil 79
+  if (u?.callback_query && /^ai:(ok|no)$/.test(String(u.callback_query.data ?? ""))) { await aiBotDecide(u.callback_query); return; }   // Teil 81
   if (await handleGroupUpdate(u)) return;
   const m = u?.message;
   if (m && m.chat?.type === "private" && m.contact) { await handleContact(m); return; }   // Teil 66
@@ -512,6 +513,7 @@ async function handleUpdate(u: any) {
   const arg = /^[A-Za-z0-9_-]{1,64}$/.test(arg0 ?? "") ? arg0 : "";
   const wl = cmd === "/start" && m.from?.id ? WL_RE.exec(arg) : null;
   if (wl) { await wlStart(m, wl[1].toLowerCase()); return; }   // Teil 79: Anmeldung in der installierten App
+  if (!cmd.startsWith("/") && (await aiBotText(m))) return;   // Teil 81: normale Nachricht → KI-Assistent (ohne Schlüssel: wie bisher)
   const kb = await keyboard(L, arg);
   const text = cmd === "/hilfe" || cmd === "/help" ? L.help : cmd === "/start" || cmd === "/anfrage" ? L.hello : L.other;
   await tg("sendMessage", { chat_id: m.chat.id, text: kb ? text : text + "\n\n" + L.nourl, ...(kb ? { reply_markup: kb } : {}), disable_web_page_preview: true });
@@ -519,6 +521,141 @@ async function handleUpdate(u: any) {
     const { data: had } = await admin.from("telegram_links").select("user_id").eq("telegram_id", m.from.id).maybeSingle();
     if (!had) { const P = PH[langOf(m.from?.language_code)]; await tg("sendMessage", { chat_id: m.chat.id, text: P.ask, reply_markup: { keyboard: [[{ text: P.btn, request_contact: true }]], resize_keyboard: true, one_time_keyboard: true } }); }
   }
+}
+
+// ---------- Teil 81: „Schreiben, wie gewohnt“ – KI-Assistent im privaten Chat des Bots ----------
+// Normale Nachrichten (kein /Befehl) beantwortet der KI-Assistent (aiChat, Claude API). Kann er eine Anfrage vorbereiten,
+// zeigt der Bot sie mit „✅ Anfrage senden“ / „✏ Ändern“. Erst nach dem Knopf wird angelegt:
+// - Telegram mit Konto verknüpft → echter Auftrag (orders, Leistung/Preis legt der Admin fest) + Admin-Meldung (orderNotify);
+// - ohne Konto → Meldung an die Admins mit Telefonnummer (geteilt über den Knopf) und @Name.
+// Gesprächsverlauf: public.bot_ai_chats (nur service_role, nach 24 h gelöscht). Ohne ANTHROPIC_API_KEY bleibt alles wie bisher.
+const AIB: Record<Lang, Record<string, string>> = {
+  ru: {
+    diag: "Пожалуйста, не пишите диагнозы и данные о здоровье. Достаточно написать «приём у врача» и специализацию.",
+    send: "✅ Отправить заявку", edit: "✏ Изменить", head: "📝 Ваша заявка:", when: "📅", asap: "как можно скорее", place: "📍",
+    sent: "✅ Заявка отправлена! RAZOM свяжется с вами и подтвердит время и цену. Заявку видно в приложении во вкладке «Заявки».",
+    guest: "✅ Спасибо! Заявка передана в RAZOM. Мы свяжемся с вами по телефону или здесь, в Telegram.",
+    phone: "Чтобы мы могли с вами связаться, поделитесь, пожалуйста, номером телефона (кнопка ниже). После этого заявка уйдёт автоматически.",
+    again: "Хорошо. Напишите, что нужно изменить.", gone: "Черновик заявки устарел. Напишите, пожалуйста, ещё раз, что вам нужно.",
+  },
+  uk: {
+    diag: "Будь ласка, не пишіть діагнози та дані про здоров’я. Достатньо написати «прийом у лікаря» і спеціалізацію.",
+    send: "✅ Надіслати заявку", edit: "✏ Змінити", head: "📝 Ваша заявка:", when: "📅", asap: "якнайшвидше", place: "📍",
+    sent: "✅ Заявку надіслано! RAZOM зв’яжеться з вами й підтвердить час і ціну. Заявку видно в застосунку у вкладці «Заявки».",
+    guest: "✅ Дякуємо! Заявку передано в RAZOM. Ми зв’яжемося з вами телефоном або тут, у Telegram.",
+    phone: "Щоб ми могли з вами зв’язатися, поділіться, будь ласка, номером телефону (кнопка нижче). Після цього заявка піде автоматично.",
+    again: "Добре. Напишіть, що потрібно змінити.", gone: "Чернетка заявки застаріла. Напишіть, будь ласка, ще раз, що вам потрібно.",
+  },
+  de: {
+    diag: "Bitte schreiben Sie keine Diagnosen oder Gesundheitsangaben. „Arzttermin“ und die Fachrichtung genügen.",
+    send: "✅ Anfrage senden", edit: "✏ Ändern", head: "📝 Ihre Anfrage:", when: "📅", asap: "so bald wie möglich", place: "📍",
+    sent: "✅ Anfrage gesendet! RAZOM meldet sich und bestätigt Uhrzeit und Preis. Sie sehen die Anfrage in der App unter „Anfragen“.",
+    guest: "✅ Danke! Ihre Anfrage ist bei RAZOM. Wir melden uns telefonisch oder hier in Telegram.",
+    phone: "Damit wir Sie erreichen können, teilen Sie bitte Ihre Telefonnummer (Knopf unten). Danach wird die Anfrage automatisch gesendet.",
+    again: "Gut. Schreiben Sie bitte, was geändert werden soll.", gone: "Der Entwurf ist abgelaufen. Bitte schreiben Sie noch einmal, was Sie brauchen.",
+  },
+};
+type AiDraft = { date: string; time: string; place: string; address: string; language: string; summary: string };
+const deD = (iso: string) => (/^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso.split("-").reverse().join(".") : "");
+
+async function aiBotText(m: any): Promise<boolean> {
+  if (!Deno.env.get("ANTHROPIC_API_KEY") || !m.from?.id) return false;
+  const tid = Number(m.from.id), lang = langOf(m.from?.language_code), A = AIB[lang];
+  const txt = String(m.text ?? "").trim().slice(0, 1000);
+  if (txt.length < 2) return false;
+  if (!(await rateOk(admin, `ai:tg:${tid}`, 40, 3600))) return false;
+  try { const { data: hit } = await admin.rpc("razom_has_diagnosis", { p: txt }); if (hit === true) { await tg("sendMessage", { chat_id: m.chat.id, text: A.diag }); return true; } } catch (_e) { /* Prüfung optional */ }
+  const { data: st } = await admin.from("bot_ai_chats").select("*").eq("telegram_id", tid).maybeSingle();
+  const fresh = st && Date.now() - new Date(st.updated_at).getTime() < 6 * 3600 * 1000;
+  const msgs = (fresh && Array.isArray(st.messages) ? st.messages : []).concat([{ role: "user", content: txt }]).slice(-14);
+  await tg("sendChatAction", { chat_id: m.chat.id, action: "typing" });
+  const r: any = await aiChat(admin, { messages: msgs });
+  if (!r?.ok || r.result?.fallback) return false;
+  const res = r.result;
+  msgs.push({ role: "assistant", content: res.reply || "…" });
+  const draft = res.create ? res.request : (fresh ? st.draft : null);
+  await admin.from("bot_ai_chats").upsert({ telegram_id: tid, messages: msgs.slice(-14), draft, pending: false, updated_at: new Date().toISOString() }, { onConflict: "telegram_id" });
+  if (Math.random() < 0.05) later(admin.from("bot_ai_chats").delete().lt("updated_at", new Date(Date.now() - 86400000).toISOString()).then(() => {}));
+  if (res.reply) await tg("sendMessage", { chat_id: m.chat.id, text: res.reply, disable_web_page_preview: true });
+  if (res.create && res.request) {
+    await tg("sendMessage", { chat_id: m.chat.id, text: aiDraftText(res.request, A), reply_markup: { inline_keyboard: [[{ text: A.send, callback_data: "ai:ok" }, { text: A.edit, callback_data: "ai:no" }]] } });
+  }
+  return true;
+}
+function aiDraftText(d: AiDraft, A: Record<string, string>) {
+  return [A.head, `${A.when} ${d.date ? deD(d.date) + (d.time ? " · " + d.time : "") : A.asap}`, d.place || d.address ? `${A.place} ${[d.place, d.address].filter(Boolean).join(", ")}` : "", d.summary].filter(Boolean).join("\n");
+}
+
+async function aiBotDecide(cq: any) {
+  const tid = Number(cq.from?.id), lang = langOf(cq.from?.language_code), A = AIB[lang];
+  await tg("answerCallbackQuery", { callback_query_id: cq.id });
+  const chat = cq.message?.chat?.id ?? tid;
+  const drop = async () => { if (cq.message) await tg("editMessageReplyMarkup", { chat_id: cq.message.chat.id, message_id: cq.message.message_id, reply_markup: { inline_keyboard: [] } }); };
+  const { data: st } = await admin.from("bot_ai_chats").select("*").eq("telegram_id", tid).maybeSingle();
+  const d = st?.draft as AiDraft | null;
+  if (!d || !d.summary) { await drop(); await tg("sendMessage", { chat_id: chat, text: A.gone }); return; }
+  if (String(cq.data) === "ai:no") { await drop(); await tg("sendMessage", { chat_id: chat, text: A.again }); return; }
+  await drop();
+  const { data: link } = await admin.from("telegram_links").select("user_id").eq("telegram_id", tid).maybeSingle();
+  if (link?.user_id && (await aiBotOrder(String(link.user_id), d, lang))) {
+    await admin.from("bot_ai_chats").update({ draft: null, pending: false, messages: [], updated_at: new Date().toISOString() }).eq("telegram_id", tid);
+    await tg("sendMessage", { chat_id: chat, text: A.sent });
+    return;
+  }
+  const { data: pv } = await admin.from("telegram_phone_verifications").select("phone").eq("telegram_id", tid).maybeSingle();
+  if (!pv?.phone) {
+    await admin.from("bot_ai_chats").update({ pending: true, updated_at: new Date().toISOString() }).eq("telegram_id", tid);
+    const P = PH[lang];
+    await tg("sendMessage", { chat_id: chat, text: A.phone, reply_markup: { keyboard: [[{ text: P.btn, request_contact: true }]], resize_keyboard: true, one_time_keyboard: true } });
+    return;
+  }
+  await aiBotGuest(cq.from, String(pv.phone), d);
+  await admin.from("bot_ai_chats").update({ draft: null, pending: false, messages: [], updated_at: new Date().toISOString() }).eq("telegram_id", tid);
+  await tg("sendMessage", { chat_id: chat, text: A.guest });
+}
+
+async function aiBotAfterContact(m: any) {
+  const tid = Number(m.from?.id); if (!tid) return;
+  const { data: st } = await admin.from("bot_ai_chats").select("*").eq("telegram_id", tid).maybeSingle();
+  if (!st?.pending || !st?.draft?.summary) return;
+  const lang = langOf(m.from?.language_code);
+  const { data: link } = await admin.from("telegram_links").select("user_id").eq("telegram_id", tid).maybeSingle();
+  const ok = link?.user_id ? await aiBotOrder(String(link.user_id), st.draft, lang) : false;
+  if (!ok) {
+    const { data: pv } = await admin.from("telegram_phone_verifications").select("phone").eq("telegram_id", tid).maybeSingle();
+    await aiBotGuest(m.from, String(pv?.phone ?? ""), st.draft);
+  }
+  await admin.from("bot_ai_chats").update({ draft: null, pending: false, messages: [], updated_at: new Date().toISOString() }).eq("telegram_id", tid);
+  await tg("sendMessage", { chat_id: m.chat.id, text: ok ? AIB[lang].sent : AIB[lang].guest });
+}
+
+async function aiBotOrder(uid: string, d: AiDraft, lang: Lang): Promise<boolean> {
+  try {
+    const { data: p } = await admin.from("profiles").select("full_name,phone,role").eq("id", uid).maybeSingle();
+    if (p?.role && p.role !== "client") return false;
+    const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin" }).format(new Date());
+    const id = crypto.randomUUID(), now = new Date().toISOString();
+    const descr = [d.place, d.date ? "" : AIB[lang].asap, d.summary].filter(Boolean).join(" · ").slice(0, 1400);
+    const row = {
+      id, created_at: now, client_id: uid, client_name: String(p?.full_name || "Telegram"), status: "offen", service_type: "oral_onsite",
+      language: d.language || (lang === "uk" ? "Ukrainisch" : "Russisch"), order_date: d.date || today, event_time: d.time || null,
+      event_address: d.address || d.place || "Nach Absprache (persönlich)", description: descr, contact_phone: String(p?.phone ?? ""),
+      estimate_breakdown: { src: "l67", pending: true, place: d.place, via: "bot_ai", at: now, total: null, items: [] },
+    };
+    const { error } = await admin.from("orders").insert(row);
+    if (error) { console.error("aiBotOrder", error.message); return false; }
+    await orderNotify(uid, "client", id);
+    return true;
+  } catch (e) { console.error("aiBotOrder", e); return false; }
+}
+
+async function aiBotGuest(from: any, phone: string, d: AiDraft) {
+  const who = [String(from?.first_name ?? ""), String(from?.last_name ?? "")].join(" ").trim() || "Telegram";
+  const text = ["🤖 Заявка из чата бота (без аккаунта в приложении)", `👤 ${who}${from?.username ? " (@" + from.username + ")" : ""}${phone ? " · " + phone : ""}`,
+    `📅 ${d.date ? deD(d.date) + (d.time ? " · " + d.time : "") : "как можно скорее"}`, d.place || d.address ? `📍 ${[d.place, d.address].filter(Boolean).join(", ")}` : "",
+    d.language ? `🗣 ${d.language}` : "", `📝 ${d.summary}`].filter(Boolean).join("\n");
+  const kb = from?.id ? { inline_keyboard: [[{ text: "💬 Написать клиенту", url: `tg://user?id=${Number(from.id)}` }]] } : undefined;
+  for (const chat of await adminChats()) await tg("sendMessage", { chat_id: chat, text, ...(kb ? { reply_markup: kb } : {}) });
 }
 
 // ---------- Teil 66: Telefonnummer teilen, Änderungsanträge, Gutschein-Geschenk ----------
@@ -552,6 +689,7 @@ async function handleContact(m: any) {
   await tg("sendMessage", { chat_id: m.chat.id, text: known ? P.known : P.ok, reply_markup: { remove_keyboard: true } });
   const kb = await appKb(P.open, "kabinett");
   if (kb) await tg("sendMessage", { chat_id: m.chat.id, text: "👇", reply_markup: kb });
+  try { await aiBotAfterContact(m); } catch (e) { console.error("aiBotAfterContact", e); }   // Teil 81: wartende Anfrage aus dem KI-Chat senden
 }
 
 const PCR_FIELD: Record<string, string> = { full_name: "Имя / Name", phone: "Телефон / Telefon", birth_date: "Дата рождения / Geburtsdatum" };
@@ -908,6 +1046,10 @@ Deno.serve(withCors(async (req) => {
   if (method === "orderNotify") {   // Teil 68: Kunde meldet seine neue Anfrage (einmalig) an die Admins
     if (!BOT) return json({ ok: true, result: { sent: 0 } });
     return json(await orderNotify(user.id, String(p?.role ?? ""), String(b?.payload?.orderId ?? "")));
+  }
+  if (method === "aiChat") {   // Teil 81: „Schreiben, wie gewohnt“ in der App (Anfrage legt die App erst nach Bestätigung an)
+    if (!(await rateOk(admin, `ai:user:${user.id}`, 40, 3600))) return json({ ok: false, description: "Zu viele Anfragen. Bitte später erneut versuchen." }, 429);
+    return json(await aiChat(admin, b?.payload));
   }
   if (method === "aiIntake") {   // Teil 80: KI-Assistent im Formular „Neue Anfrage“ (Chat wird nicht gespeichert)
     if (!(await rateOk(admin, `ai:user:${user.id}`, 40, 3600))) return json({ ok: false, description: "Zu viele Anfragen. Bitte später erneut versuchen." }, 429);

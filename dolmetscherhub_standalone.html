@@ -437,6 +437,22 @@
 
 
 
+  /* Teil 81: Meine Karte, Zurück, Schreiben */
+  .l81-big { min-height: 52px; font-size: 1.05rem; width: 100%; justify-content: center; display: flex; align-items: center; gap: 6px; white-space: normal; text-align: center; box-sizing: border-box; }
+  .l81-dl { margin: 0; display: grid; gap: 6px; }
+  .l81-row { display: grid; grid-template-columns: 9.5em 1fr; gap: 8px; align-items: baseline; font-size: 1.02rem; }
+  .l81-row dt { color: var(--muted); }
+  .l81-row dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+  .l81-bd { text-align: left; padding: 10px 14px; border-radius: 12px; border: 1px dashed var(--accent); background: transparent; color: var(--accent); font-weight: 700; font-size: 1rem; cursor: pointer; }
+  .l81-money .l62-tile .hint { display: none; }
+  .l81-money .l62-tiles { margin: 0; }
+  .l81-money details > summary, .l81-edit details > summary { cursor: pointer; font-weight: 600; padding-block: 4px; }
+  .l81-dsgvo p { margin: 0; line-height: 1.45; }
+  .l81-acts { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .l81-write { margin-top: 4px; }
+  .l81-draft p { white-space: pre-line; }
+  .l81-draft { display: flex; flex-direction: column; gap: 8px; }
+  @media (max-width: 380px) { .l81-row { grid-template-columns: 1fr; gap: 0; } }
   /* Teil 80: Formular „Neue Anfrage“ kompakt, KI-Assistent, Foto */
   .l80-form .card-body { padding-block: 14px; }
   .l80-tools { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
@@ -26061,6 +26077,328 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
           ru: "(Маркетплейс) Заказчик принимает к сведению, что RAZOM хранит его данные и историю его заявок в базе данных платформы и что эти данные — только в объёме, необходимом для распределения и выполнения заказов, — обрабатывают уполномоченные координаторы, системы ИИ для сортировки и резюмирования и проверенные переводчики-партнёры маркетплейса (ст. 6 абз. 1 lit. b и f DSGVO). Подробности, получатели и право на возражение: Политика конфиденциальности, разделы 3a и 10b." });
     } catch (e) { /* optional */ }
   })();
+
+  /* ===================== Teil 81: Einfache Navigation und „Meine Karte“ für alle (auch Senioren) =====================
+     1) Telegram-Knopf „← Zurück“: auf „Anfragen“ versteckt, sonst sichtbar; schließt zuerst ein offenes Fenster
+        (KI-Chat, Bearbeiten, Regeln, Datenschutz …), sonst zurück zum vorherigen Bildschirm der App (eigener Verlauf).
+     2) „Meine Daten“: eine kompakte Karte (Name, Telefon, E-Mail, Adresse, Geburtstag) + großer Knopf „✏ Daten ändern“
+        → einfaches Fenster. Name/Telefon/gesetzter Geburtstag gehen als Änderungsantrag an RAZOM (Teil 66), Rest sofort.
+     3) Reihenfolge: Meine Daten → Guthaben/Gutscheine/Rabatt (2×2) → Abo → Weiteres → Datenschutz (Einwilligung widerrufen,
+        Daten löschen) → Freunde einladen.
+     4) „💬 Einfach schreiben / Frage stellen“: KI-Assistent (telegram-bot method aiChat) beantwortet Fragen und bereitet
+        eine Anfrage vor; angelegt wird sie erst mit „✅ Anfrage senden“. Ohne Schlüssel → bisheriger Assistent.
+     ======================================================================================================== */
+  const L81 = { stack: [], back: false, cur: "", card: null, chat: null };
+  (() => {
+    const add = {
+      "Meine Daten": { uk: "Мої дані", ru: "Мои данные" },
+      "Daten ändern": { uk: "Змінити дані", ru: "Поменять данные" },
+      "Geburtsdatum eintragen (+{0} Gutschein)": { uk: "Вказати дату народження (+{0} купон)", ru: "Указать дату рождения (+{0} купон)" },
+      "Name": { uk: "Ім’я", ru: "Имя" },
+      "Telefon": { uk: "Телефон", ru: "Телефон" },
+      "Adresse": { uk: "Адреса", ru: "Адрес" },
+      "Geburtstag": { uk: "День народження", ru: "День рождения" },
+      "Notiz (z. B. WhatsApp, Ersatznummer)": { uk: "Примітка (наприклад, WhatsApp, запасний номер)", ru: "Заметка (например, WhatsApp, запасной номер)" },
+      "Name, Telefon und ein bereits gespeicherter Geburtstag werden nach kurzer Prüfung durch RAZOM geändert.": { uk: "Ім’я, телефон і вже збережену дату народження RAZOM змінює після короткої перевірки.", ru: "Имя, телефон и уже сохранённую дату рождения RAZOM меняет после короткой проверки." },
+      "Gespeichert. Änderungen an Name/Telefon bestätigt RAZOM in Kürze.": { uk: "Збережено. Зміну імені/телефону RAZOM скоро підтвердить.", ru: "Сохранено. Изменение имени/телефона RAZOM скоро подтвердит." },
+      "Guthaben, Gutscheine und Rabatt": { uk: "Баланс, купони та знижка", ru: "Баланс, купоны и скидка" },
+      "Gutscheine": { uk: "Купони", ru: "Купоны" },
+      "Gutscheine und Promo-Code": { uk: "Купони та промокод", ru: "Купоны и промокод" },
+      "Verlauf": { uk: "Історія", ru: "История" },
+      "Meine Daten und Einwilligung (DSGVO)": { uk: "Мої дані та згода (DSGVO)", ru: "Мои данные и согласие (DSGVO)" },
+      "So widerrufen Sie Ihre Einwilligung: Tippen Sie unten auf den roten Knopf und bestätigen Sie. Wir löschen dann Ihr Konto und anonymisieren Ihre Daten. Rechnungen müssen wir 10 Jahre aufbewahren (§ 147 AO). Fragen? Schreiben Sie uns einfach im Chat.": { uk: "Як відкликати згоду: натисніть червону кнопку нижче й підтвердьте. Ми видалимо ваш обліковий запис і знеособимо дані. Рахунки ми зобов’язані зберігати 10 років (§ 147 AO). Є питання? Просто напишіть нам у чаті.", ru: "Как отозвать согласие: нажмите красную кнопку ниже и подтвердите. Мы удалим ваш аккаунт и обезличим данные. Счета мы обязаны хранить 10 лет (§ 147 AO). Есть вопросы? Просто напишите нам в чате." },
+      "Einwilligung widerrufen und meine Daten löschen": { uk: "Відкликати згоду й видалити мої дані", ru: "Отозвать согласие и удалить мои данные" },
+      "Daten wirklich löschen?": { uk: "Справді видалити дані?", ru: "Точно удалить данные?" },
+      "Ihr Konto, Ihre Anfragen und Gutscheine werden gelöscht bzw. anonymisiert. Das kann nicht rückgängig gemacht werden.": { uk: "Ваш обліковий запис, заявки й купони буде видалено або знеособлено. Це не можна скасувати.", ru: "Ваш аккаунт, заявки и купоны будут удалены или обезличены. Это нельзя отменить." },
+      "Ja, ich verstehe das": { uk: "Так, я розумію", ru: "Да, я понимаю" },
+      "Ja, endgültig löschen": { uk: "Так, видалити назавжди", ru: "Да, удалить навсегда" },
+      "Abbrechen": { uk: "Скасувати", ru: "Отмена" },
+      "Meine Daten herunterladen": { uk: "Завантажити мої дані", ru: "Скачать мои данные" },
+      "Einfach schreiben / Frage stellen": { uk: "Просто написати / Поставити питання", ru: "Написать текстом / Задать вопрос" },
+      "Schreiben Sie wie in einer Nachricht – z. B. „Ich brauche am Montag einen Dolmetscher beim Arzt“ oder „Was kostet eine Übersetzung?“": { uk: "Пишіть як у звичайному повідомленні — наприклад, «Мені потрібен перекладач у понеділок до лікаря» або «Скільки коштує переклад?»", ru: "Пишите как в обычном сообщении — например, «Мне нужно к врачу в понедельник» или «Сколько стоит перевод?»" },
+      "Hallo! Wie kann ich helfen? Schreiben Sie einfach, was Sie brauchen.": { uk: "Вітаю! Чим можу допомогти? Просто напишіть, що вам потрібно.", ru: "Здравствуйте! Чем могу помочь? Просто напишите, что вам нужно." },
+      "Anfrage senden": { uk: "Надіслати заявку", ru: "Отправить заявку" },
+      "Mit dem Senden akzeptieren Sie die AGB.": { uk: "Надсилаючи, ви приймаєте AGB.", ru: "Отправляя, вы принимаете AGB." },
+      "so bald wie möglich": { uk: "якнайшвидше", ru: "как можно скорее" },
+      "Ihre Anfrage": { uk: "Ваша заявка", ru: "Ваша заявка" }
+    };
+    Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = add[k]; });
+  })();
+
+  /* ---------- 1. ← Zurück (Telegram BackButton) mit eigenem Verlauf ---------- */
+  const l81Modal = () => { const ms = [...document.querySelectorAll(".modal-back")].filter(m => !m.hidden && m.offsetParent !== null || (!m.hidden && getComputedStyle(m).display !== "none")); return ms[ms.length - 1] || null; };
+  function l81CloseTop() {
+    if (document.getElementById("chat-modal")) { try { closeChat(); return true; } catch (e) { /* weiter */ } }
+    const m = l81Modal(); if (!m) return false;
+    if (m.id === "oc-modal") { ocClose(); return true; }
+    const x = m.querySelector("[data-oc-close], .modal-x, [data-close], [data-legal-close]");
+    if (x) { x.click(); if (!document.contains(m) || m.hidden) return true; }
+    m.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    if (document.contains(m) && !m.hidden) { m.remove(); document.body.style.overflow = ""; }
+    return true;
+  }
+  {
+    L81.cur = location.hash || "";
+    window.addEventListener("hashchange", () => {
+      const h = location.hash || "";
+      if (L81.back) L81.back = false;
+      else if (L81.cur && L81.cur !== h) { L81.stack.push(L81.cur); if (L81.stack.length > 30) L81.stack.shift(); }
+      L81.cur = h;
+      setTimeout(() => { try { l48TgBackSync(); } catch (e) { /* optional */ } }, 0);
+    });
+    l48TgBackSync = function () {
+      const w = L48.tg; if (!w || !w.BackButton || !l48TgVer("6.1")) return;
+      let show = !!document.getElementById("chat-modal") || !!l81Modal();
+      try { const role = Store.me && !l48Blocked() ? getRole() : null, key = (location.hash || "").replace("#", ""); if (role && key && key !== homeFor(role)) show = true; } catch (e) { /* optional */ }
+      try { if (show) w.BackButton.show(); else w.BackButton.hide(); } catch (e) { /* optional */ }
+    };
+    l48TgBackClick = function () {
+      if (l81CloseTop()) { setTimeout(l48TgBackSync, 0); return; }
+      let role = null; try { role = getRole(); } catch (e) { role = null; }
+      const home = "#" + (role ? homeFor(role) : "");
+      let prev = L81.stack.pop();
+      while (prev !== undefined && prev === (location.hash || "")) prev = L81.stack.pop();
+      L81.back = true;
+      go(prev !== undefined && prev !== "" ? prev : home);
+      setTimeout(l48TgBackSync, 0);
+    };
+    try { new MutationObserver(() => { try { l48TgBackSync(); } catch (e) { /* optional */ } }).observe(document.body, { childList: true }); } catch (e) { /* optional */ }
+  }
+
+  /* ---------- 2. „Meine Daten“ als kompakte Karte + Fenster „Daten ändern“ ---------- */
+  function l81Addr(c) { return [[c.street, c.house_number].filter(Boolean).join(" "), [c.postal_code, c.city].filter(Boolean).join(" ")].filter(Boolean).join(", "); }
+  l66MeHTML = function (c) {
+    L81.card = c;
+    const pend = (c.requests || []).filter(r => r.status === "pending");
+    const row = (k, v) => `<div class="l81-row"><dt>${esc(t(k))}</dt><dd>${v ? esc(v) : `<span class="hint">–</span>`}</dd></div>`;
+    return `<section class="card l81-me" id="l62-me" aria-labelledby="l81-me-h"><div class="card-body flex flex-col gap-3">
+      <h2 class="city-h" id="l81-me-h">👤 ${esc(t("Meine Daten"))}</h2>
+      <dl class="l81-dl">
+        ${row("Name", c.full_name)}${row("Telefon", c.phone)}${row("E-Mail", c.email)}${row("Adresse", l81Addr(c))}
+        ${c.birth_date ? row("Geburtstag", deDate(String(c.birth_date).slice(0, 10))) : ""}
+      </dl>
+      ${c.birth_date ? "" : `<button type="button" class="l81-bd" data-l81-edit="bd">🎂 ${esc(t("Geburtsdatum eintragen (+{0} Gutschein)", eurFmt(L62.couponAmt)))}</button>`}
+      ${pend.map(r => `<p class="warn-box">⏳ ${esc(t("Antrag „{0}“ → „{1}“ wartet auf Bestätigung durch RAZOM.", t(L66_FIELD[r.field]), r.field === "birth_date" ? deDate(r.new_value) : r.new_value))}</p>`).join("")}
+      <button type="button" class="btn-primary l81-big" data-l81-edit="">✏ ${esc(t("Daten ändern"))}</button>
+    </div></section>`;
+  };
+  l66InitMe = function (c) { L81.card = c; };
+  l76GoBirthday = function () { l81EditOpen("bd"); };
+  document.addEventListener("click", e => {
+    const b = e.target.closest && e.target.closest("[data-l81-edit]"); if (!b) return;
+    l81EditOpen(b.dataset.l81Edit, b);
+  });
+  function l81EditOpen(focus, opener) {
+    const c = L81.card || {}, me = Store.me || {};
+    const rem = Array.isArray(me.reminder_defaults) ? l63Norm(me.reminder_defaults) : L63_DEFAULT.slice();
+    const m = ocMount(`<div class="modal oc-modal modal-sm l81-edit" role="dialog" aria-modal="true" aria-labelledby="oc-title">
+      ${ocHead("✏ " + t("Daten ändern"), "")}
+      <form class="oc-body flex flex-col gap-3" id="l81-form" novalidate>
+        ${fieldHTML("l81-name", "Name", `<input id="l81-name" class="input" autocomplete="name" maxlength="120" value="${esc(c.full_name || me.full_name || "")}">`)}
+        ${fieldHTML("l81-phone", "Telefon", `<input id="l81-phone" class="input" type="tel" inputmode="tel" autocomplete="tel" maxlength="24" placeholder="+49 151 …" value="${esc(c.phone || me.phone || "")}">`)}
+        ${fieldHTML("l81-email", "E-Mail", `<input id="l81-email" class="input" type="email" inputmode="email" autocomplete="email" maxlength="160" value="${esc(c.email || "")}">`)}
+        <div class="flex flex-col gap-2"><span class="label">${esc(t("Adresse"))}</span>${addrFieldsHTML("l81")}</div>
+        ${fieldHTML("l81-bd", "Geburtstag", `<input id="l81-bd" class="input" type="date" min="1900-01-01" max="${esc(berlinToday())}" value="${esc(c.birth_date ? String(c.birth_date).slice(0, 10) : "")}">`)}
+        ${fieldHTML("l81-extra", "Notiz (z. B. WhatsApp, Ersatznummer)", `<textarea id="l81-extra" class="textarea" rows="2" maxlength="300">${esc(c.extra_contacts || "")}</textarea>`)}
+        <details><summary>🔔 ${esc(t("Erinnerungen an den Termin"))}</summary><div class="pt-2">${l63PickHTML("l81-rem", rem)}</div></details>
+        <p class="hint">${esc(t("Name, Telefon und ein bereits gespeicherter Geburtstag werden nach kurzer Prüfung durch RAZOM geändert."))}</p>
+        <span class="status" id="l81-st" role="status" aria-live="polite"></span>
+      </form>
+      <footer class="modal-foot"><button type="button" class="mark-btn" data-oc-close>${esc(t("Abbrechen"))}</button><button type="submit" form="l81-form" class="btn-primary l81-big">💾 ${esc(t("Speichern"))}</button></footer></div>`, opener);
+    applyLang(m);
+    const el = id => document.getElementById(id);
+    try { fillAddr(el, "l81", { street: c.street || "", house_number: c.house_number || "", postal_code: c.postal_code || "", city: c.city || "" }); } catch (e) { /* optional */ }
+    try { l69Photon("l81"); } catch (e) { /* optional */ }
+    const f0 = focus === "bd" ? el("l81-bd") : el("l81-name");
+    setTimeout(() => { try { f0.focus(); if (focus === "bd" && typeof f0.showPicker === "function") f0.showPicker(); } catch (e) { /* optional */ } }, 80);
+    el("l81-form").addEventListener("submit", async e => {
+      e.preventDefault();
+      const st = el("l81-st"), say = (x, k) => { st.textContent = x; st.dataset.state = k || ""; };
+      const name = el("l81-name").value.trim(), ph0 = el("l81-phone").value.trim(), em = el("l81-email").value.trim(), bd = el("l81-bd").value, ex = el("l81-extra").value.trim(), a = readAddr(el, "l81");
+      const phone = ph0 ? normPhone(ph0.replace(/^0(?!0)/, "+49")) : "";
+      if (ph0 && !phone) { el("l81-phone").focus(); return say(t(L66_REASON.phone), "err"); }
+      if (em && !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(em)) { el("l81-email").focus(); return say(t(L66_REASON.email), "err"); }
+      if (bd && (!/^\d{4}-\d{2}-\d{2}$/.test(bd) || bd < "1900-01-01" || bd > berlinToday())) { el("l81-bd").focus(); return say(t("Bitte ein gültiges Geburtsdatum eingeben."), "err"); }
+      if (a.street || a.house_number || a.postal_code) { const ae = addrError(a); if (ae) { const n = el("l81-" + ae.field); if (n) n.focus(); return say(t(ae.key), "err"); } }
+      say(t("Wird gespeichert …"));
+      try {
+        const setBd = !c.birth_date && bd;
+        const r = await l66Rpc("my_client_save", { p: { email: em, ...(setBd ? { birth_date: bd } : {}), extra_contacts: ex, ...a, reminder_defaults: l63Read("l81-rem") } });
+        if (!r || !r.ok) return say(l66Reason(r), "err");
+        const reqs = [];
+        if (name && name !== String(c.full_name || "")) reqs.push(["full_name", name]);
+        if (phone && phone !== normPhone(String(c.phone || "")) ) reqs.push(["phone", phone]);
+        if (c.birth_date && bd && bd !== String(c.birth_date).slice(0, 10)) reqs.push(["birth_date", bd]);
+        for (const [fld, v] of reqs) {
+          const q = await l66Rpc("request_profile_change", { p_field: fld, p_value: v });
+          if (q && q.ok) { try { await Store.sb.functions.invoke("telegram-bot", { body: { method: "pcrNotify", payload: { id: q.id } } }); } catch (x) { /* Admin sieht es in der CRM */ } }
+        }
+        Object.assign(Store.me, { ...a, reminder_defaults: l63Read("l81-rem"), ...(setBd ? { birth_date: bd } : {}) });
+        ocClose();
+        toast(reqs.length ? t("Gespeichert. Änderungen an Name/Telefon bestätigt RAZOM in Kürze.") : setBd ? t("Danke! Ihr Geburtstagsgutschein über {0} kommt automatisch zu Ihrem Geburtstag.", eurFmt(L62.couponAmt)) : t("Gespeichert."), "ok");
+        l66KabInit();
+      } catch (x) { say(t("Speichern fehlgeschlagen: {0}", (x && x.message) || ""), "err"); }
+    });
+  }
+
+  /* ---------- 3. Gruppierung „Meine Karte“ ---------- */
+  L76_ORDER.splice(0, L76_ORDER.length, "l62-me", "l81-money", "l71-sub", "*", "l67-kab", "l81-dsgvo", "l62-ref");
+  function l81KabGroup() {
+    const kab = document.getElementById("l62-kab"); if (!kab || !l67Mode()) return;
+    let money = document.getElementById("l81-money");
+    if (!money) {
+      kab.insertAdjacentHTML("afterbegin", `<section class="card l81-money" id="l81-money" aria-labelledby="l81-money-h"><div class="card-body flex flex-col gap-3">
+        <h2 class="city-h" id="l81-money-h">💶 ${esc(t("Guthaben, Gutscheine und Rabatt"))}</h2><div id="l81-tiles"></div>
+        <details id="l81-cp"><summary>🎁 ${esc(t("Gutscheine und Promo-Code"))}</summary><div class="flex flex-col gap-3 pt-2" id="l81-cp-b"></div></details>
+        <details id="l81-hist"><summary>📒 ${esc(t("Verlauf"))}</summary><div class="pt-2" id="l81-hist-b"></div></details>
+      </div></section>`);
+      money = document.getElementById("l81-money");
+    }
+    const tiles = document.querySelector("#l62-tiles .l62-tiles");
+    if (tiles) { document.getElementById("l81-tiles").appendChild(tiles); const s = document.getElementById("l62-tiles"); if (s) s.remove(); }
+    const tl = document.querySelector("#l81-tiles .l62-tiles");
+    if (tl) {   // Kachel 2: Gutscheine statt Geburtstag (Geburtstag steht jetzt in „Meine Daten“)
+      const ks = ((L66.card && L66.card.coupons) || []).filter(k => k.valid);
+      const t2 = tl.children[1];
+      const html = `<button type="button" class="l62-tile" data-l81-cp><span class="l62-k">${esc(t("Gutscheine"))}</span><b class="l62-v">🎁 ${ks.length}</b></button>`;
+      if (t2 && !t2.matches("[data-l81-cp]")) t2.outerHTML = html;
+    }
+    const bon = document.getElementById("l66-bon");
+    if (bon) { const b = bon.querySelector(".card-body"); const h = b && b.querySelector("h2"); if (h) h.remove(); const box = document.getElementById("l81-cp-b"); if (b && box) { box.innerHTML = ""; [...b.children].forEach(x => box.appendChild(x)); } bon.remove(); }
+    const disc = document.getElementById("l62-disc");
+    if (disc) { const b = disc.querySelector(".card-body"); const box = document.getElementById("l81-cp-b"); if (b && box) [...b.children].forEach(x => box.appendChild(x)); disc.remove(); }
+    const hist = document.getElementById("l62-hist");
+    if (hist) { const lg = hist.querySelector("#l62-log"); const box = document.getElementById("l81-hist-b"); if (lg && box) { box.innerHTML = ""; box.appendChild(lg); } hist.remove(); }
+    if (!document.getElementById("l81-dsgvo")) kab.insertAdjacentHTML("beforeend", `<section class="card l81-dsgvo" id="l81-dsgvo" aria-labelledby="l81-dsgvo-h"><div class="card-body flex flex-col gap-3">
+      <h2 class="city-h" id="l81-dsgvo-h">🔒 ${esc(t("Meine Daten und Einwilligung (DSGVO)"))}</h2>
+      <p>${esc(t("So widerrufen Sie Ihre Einwilligung: Tippen Sie unten auf den roten Knopf und bestätigen Sie. Wir löschen dann Ihr Konto und anonymisieren Ihre Daten. Rechnungen müssen wir 10 Jahre aufbewahren (§ 147 AO). Fragen? Schreiben Sie uns einfach im Chat."))}</p>
+      <div class="l81-acts"><a class="mark-btn" href="#einstellungen">📄 ${esc(t("Meine Daten herunterladen"))}</a><button type="button" class="linklike" data-legal="datenschutz">${esc(t("Datenschutzerklärung lesen"))}</button></div>
+      <button type="button" class="mark-btn danger l81-big" id="l81-erase">🗑 ${esc(t("Einwilligung widerrufen und meine Daten löschen"))}</button>
+    </div></section>`);
+  }
+  {
+    const ord0 = l76KabOrder;
+    l76KabOrder = function () { try { l81KabGroup(); } catch (e) { /* Teil 81 */ } return ord0.apply(this, arguments); };
+  }
+  document.addEventListener("click", e => {
+    if (e.target.closest && e.target.closest("[data-l81-cp]")) { const d = document.getElementById("l81-cp"); if (d) { d.open = true; d.scrollIntoView({ behavior: "smooth", block: "center" }); } }
+    if (e.target.closest && e.target.closest("#l81-erase")) l81EraseOpen(e.target.closest("#l81-erase"));
+  });
+  function l81EraseOpen(opener) {
+    const m = ocMount(`<div class="modal oc-modal modal-sm" role="alertdialog" aria-modal="true" aria-labelledby="oc-title">
+      ${ocHead("🗑 " + t("Daten wirklich löschen?"), "")}
+      <div class="oc-body flex flex-col gap-3"><p class="warn-box" role="alert">${esc(t("Ihr Konto, Ihre Anfragen und Gutscheine werden gelöscht bzw. anonymisiert. Das kann nicht rückgängig gemacht werden."))}</p>
+        <label class="check" for="l81-er-ok"><input id="l81-er-ok" type="checkbox"><span>${esc(t("Ja, ich verstehe das"))}</span></label>
+        <span class="status" id="l81-er-st" role="status" aria-live="polite"></span></div>
+      <footer class="modal-foot"><button type="button" class="btn-primary" data-oc-close>${esc(t("Abbrechen"))}</button><button type="button" class="mark-btn danger" id="l81-er-go" disabled>${esc(t("Ja, endgültig löschen"))}</button></footer></div>`, opener);
+    const ok = m.querySelector("#l81-er-ok"), go2 = m.querySelector("#l81-er-go"), st = m.querySelector("#l81-er-st");
+    ok.addEventListener("change", () => { go2.disabled = !ok.checked; });
+    go2.addEventListener("click", async () => {
+      go2.disabled = true; st.textContent = t("Wird gespeichert …");
+      const r = await l81Erase();
+      if (r.err) { go2.disabled = false; st.dataset.state = "err"; st.textContent = t(r.err); return; }
+      ocClose(); toast(t("Ihr Konto wurde gelöscht, die Daten sind anonymisiert."), "ok"); await logout();
+    });
+  }
+  async function l81Erase() {
+    if (!l66Remote()) return dsgvoErase("DELETE");
+    const uid = myUid();
+    try {   // Fotos von Briefen (Bucket order-files) – SQL darf Storage nicht löschen, daher hier
+      const st = Store.sb.storage.from(L80_BUCKET), dirs = await st.list(uid, { limit: 1000 });
+      const paths = [];
+      for (const d of (dirs.data || [])) { const sub = await st.list(uid + "/" + d.name, { limit: 1000 }); (sub.data || []).forEach(x => paths.push(uid + "/" + d.name + "/" + x.name)); }
+      if (paths.length) await st.remove(paths);
+    } catch (e) { /* Rest räumt der nächtliche Lauf auf */ }
+    try {
+      const r = await Store.sb.rpc("razom_my_account_erase", { p_confirm: "LÖSCHEN" });
+      if (!r.error) return r.data && r.data.ok === false ? { err: r.data.reason || r.data.error || "Löschen nicht möglich." } : { ok: true };
+      if (!/PGRST202|does not exist|Could not find the function/i.test(String(r.error.code || "") + " " + String(r.error.message || ""))) return { err: r.error.message };
+    } catch (e) { /* ältere Datenbank */ }
+    return dsgvoErase("DELETE");
+  }
+
+  /* ---------- 4. „💬 Einfach schreiben / Frage stellen“ – KI-Assistent mit Anfrage ---------- */
+  {
+    const home0 = l67HomeHTML;
+    l67HomeHTML = function () {
+      return home0().replace(/<p class="l77-ai">[\s\S]*?<\/p>/, `<button type="button" class="btn-primary l81-big l81-write" data-l81-chat>💬 ${esc(t("Einfach schreiben / Frage stellen"))}</button>`);
+    };
+  }
+  document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-l81-chat]"); if (b) { e.preventDefault(); l81ChatOpen(b); } });
+  function l81ChatOpen(opener) {
+    if (!l66Remote()) { openAi(opener); return; }   // Demo/offline: bisheriger Assistent
+    const C = L81.chat = { msgs: [{ role: "assistant", content: t("Hallo! Wie kann ich helfen? Schreiben Sie einfach, was Sie brauchen.") }], draft: null, busy: false };
+    const m = ocMount(`<div class="modal oc-modal modal-sm l80-ai-m l81-chat-m" role="dialog" aria-modal="true" aria-labelledby="oc-title">
+      ${ocHead("💬 " + t("Einfach schreiben / Frage stellen"), t("Schreiben Sie wie in einer Nachricht – z. B. „Ich brauche am Montag einen Dolmetscher beim Arzt“ oder „Was kostet eine Übersetzung?“"))}
+      <div class="oc-body l80-chat" id="l81-log" role="log" aria-live="polite"></div>
+      <form class="l80-in" id="l81-in" novalidate><textarea id="l81-msg" class="textarea" rows="2" maxlength="1000" placeholder="${esc(t("Ihre Nachricht …"))}"></textarea><button type="submit" class="btn-primary" aria-label="${esc(t("Senden"))}">➤</button></form></div>`, opener);
+    l81ChatPaint();
+    const inp = m.querySelector("#l81-msg");
+    setTimeout(() => inp.focus(), 50);
+    m.querySelector("#l81-in").addEventListener("submit", e => { e.preventDefault(); l81ChatSend(); });
+    inp.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); l81ChatSend(); } });
+    m.addEventListener("click", e => {
+      if (e.target.closest("#l81-send-req")) l81ChatCreate();
+      if (e.target.closest("#l81-fb")) { ocClose(); openAi(opener); }
+    });
+  }
+  function l81ChatPaint() {
+    const C = L81.chat, box = document.getElementById("l81-log"); if (!C || !box) return;
+    const d = C.draft;
+    const health = d && HEALTH_RE.test([d.place, d.summary].join(" "));
+    box.innerHTML = C.msgs.map(x => `<p class="l80-b ${x.role === "user" ? "me" : x.role === "err" ? "err" : "bot"}">${esc(x.content)}</p>`).join("")
+      + (d ? `<div class="l80-sumbox l81-draft"><b>📝 ${esc(t("Ihre Anfrage"))}</b>
+          <p>📅 ${esc(d.date ? dateOrDash(d.date) + (d.time ? " · " + d.time : "") : t("so bald wie möglich"))}${d.place || d.address ? "\n📍 " + esc([d.place, d.address].filter(Boolean).join(", ")) : ""}\n${esc(d.summary)}</p>
+          ${health ? checkHTML("l81-health", HEALTH_TXT) : ""}
+          <p class="hint">${esc(t("Mit dem Senden akzeptieren Sie die AGB."))} <button type="button" class="linklike" data-legal="agb">${esc(t("AGB lesen"))}</button></p>
+          <button type="button" class="btn-primary l81-big" id="l81-send-req">✅ ${esc(t("Anfrage senden"))}</button></div>` : "")
+      + (C.fb ? `<p><button type="button" class="mark-btn" id="l81-fb">💬 ${esc(t("KI-Assistent"))}</button></p>` : "")
+      + (C.busy ? `<p class="l80-b bot l80-typing">${esc(t("Assistent schreibt …"))}</p>` : "");
+    applyLang(box);
+    box.scrollTop = box.scrollHeight;
+  }
+  async function l81ChatSend() {
+    const C = L81.chat, inp = document.getElementById("l81-msg"); if (!C || !inp || C.busy) return;
+    const txt = inp.value.replace(/\s+/g, " ").trim(); if (!txt) return;
+    const hit = l48DiagHit(txt);
+    if (hit) { C.msgs.push({ role: "err", content: t("Erkannt: „{0}“. Bitte entfernen – Diagnosen dürfen nicht gespeichert werden (Art. 9 DSGVO).", hit) }); l81ChatPaint(); return; }
+    inp.value = ""; C.msgs.push({ role: "user", content: txt }); C.busy = true; l81ChatPaint();
+    let res = null;
+    try {
+      const msgs = C.msgs.filter(x => x.role === "user" || x.role === "assistant").slice(1);
+      const r = await Store.sb.functions.invoke("telegram-bot", { body: { method: "aiChat", payload: { messages: msgs } } });
+      res = r && r.data && r.data.ok ? r.data.result : null;
+    } catch (e) { res = null; }
+    C.busy = false;
+    if (!res || res.fallback) { C.fb = true; C.msgs.push({ role: "assistant", content: t("Bitte später erneut versuchen.") }); }
+    else { if (res.reply) C.msgs.push({ role: "assistant", content: res.reply }); if (res.create && res.request) C.draft = res.request; }
+    l81ChatPaint();
+  }
+  function l81ChatCreate() {
+    const C = L81.chat, d = C && C.draft; if (!d) return;
+    const me = Store.me || {}, now = new Date().toISOString();
+    const hc = document.getElementById("l81-health");
+    if (hc && !hc.checked) { hc.focus(); toast(t(HEALTH_ERR), "err"); return; }
+    if (l48DiagHit(d.summary + " " + d.place)) { toast(t(L48_DIAG_ERR), "err"); return; }
+    const created = {
+      id: uuid(), created: now, clientId: myClientId(), clientEmail: me.email || "", status: "offen", translatorId: "", dolmetscher: "", dolmetscherInfo: "", dolmetscherSworn: false,
+      acceptedAt: "", cancelledAt: "", completedAt: "", paidAt: "", price: "", rating: "", preferredTranslatorId: L62.defTid && L62.defTid !== myClientId() ? L62.defTid : "",
+      privacyStrict: privStrict(me), reminderOffsets: l66RemDefault(),
+      kunde: me.full_name || me.company_name || "Telegram", datum: d.date || todayISO(), zeit: d.time || "", ort: d.address || d.place || "Nach Absprache (persönlich)",
+      sprache: d.language || (currentLang === "uk" ? "Ukrainisch" : "Russisch"), beschreibung: [d.place, d.date ? "" : t("so bald wie möglich"), "💬 " + d.summary].filter(Boolean).join(" · ").slice(0, 1400),
+      serviceType: "oral_onsite", requiresSworn: false, umfang: "", umfangEinheit: "", urgent: false, contactPhone: (phoneOk(me) && me.phone) || "",
+      l41Cat: "sonst", durationMin: null, estimateMin: null, estimateMax: null,
+      estimateBreakdown: { src: "l67", pending: true, svc: "", sub: "", how: "", rate: "", dur: 0, items: [], list: null, from: false, discount: null, total: null, place: d.place || "", via: "app_ai", at: now, agb_at: now, min: L67.cfg.min },
+      healthConsentAt: hc && hc.checked ? now : ""
+    };
+    const list = loadOrders(); list.push(created);
+    if (!saveOrders(list)) { toast(t("Speichern nicht möglich: Der Browser blockiert den lokalen Speicher."), "err"); return; }
+    try { notifyNewOrder(created); } catch (er) { /* optional */ }
+    ocClose();
+    flashFn = () => t("Anfrage gesendet – wir bestätigen den Termin in Kürze.");
+    go("#anfragen"); try { render(); } catch (e) { /* optional */ }
+  }
 
   /* ---------- Start ---------- */
   document.querySelector(".lang").addEventListener("click", e => {
