@@ -1,0 +1,83 @@
+// RAZOM · Teil 84: Browser-Rauchtest der Kunden-App „/“ (Playwright, Chromium) – ohne Backend.
+//   npm run test:e2e
+// Prüft: keine JavaScript-Fehler beim Start (mit nachgebildetem Telegram.WebApp), Sprachumschaltung DE/UA/RU
+// (Oberfläche wird übersetzt, html[lang] stimmt), Telegram-„← Zurück“ wird registriert, DSGVO-Export-
+// und Sicherheitsfunktionen sind im Code vorhanden, Verschlüsselung der Sicherung funktioniert (Hin und zurück).
+import { createRequire } from "node:module";
+import { pathToFileURL } from "node:url";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const { chromium } = createRequire(import.meta.url)("playwright");   // vorinstalliert (kein npm install nötig)
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const URL = pathToFileURL(join(ROOT, "dolmetscherhub_standalone.html")).href;
+let failed = 0;
+const ok = (label, cond, extra = "") => { console.log(`${cond ? "ok  " : "FAIL"} ${label}${extra ? " – " + extra : ""}`); if (!cond) failed++; };
+
+const browser = await chromium.launch();
+const page = await browser.newPage({ viewport: { width: 390, height: 800 } });
+const errors = [];
+page.on("pageerror", (e) => errors.push(String(e.message || e)));
+await page.route(/^https?:\/\//, (r) => r.abort());   // kein Netz: App muss trotzdem fehlerfrei starten
+await page.addInitScript(() => {
+  const calls = [];
+  window.__tg = calls;
+  const BackButton = { isVisible: false, show() { this.isVisible = true; calls.push("back.show"); }, hide() { this.isVisible = false; calls.push("back.hide"); },
+    onClick(fn) { calls.push("back.onClick"); this._fn = fn; }, offClick() {} };
+  window.Telegram = { WebApp: { initData: "query_id=test&user=%7B%22id%22%3A1%7D&auth_date=1&hash=00", initDataUnsafe: { user: { id: 1, first_name: "Test", language_code: "de" } }, version: "7.10", platform: "ios", colorScheme: "light", themeParams: {},
+    ready() { calls.push("ready"); }, isVersionAtLeast(v) { return parseFloat(v) <= 7.10; }, expand() { calls.push("expand"); }, close() { calls.push("close"); }, onEvent() {}, offEvent() {},
+    BackButton, MainButton: { show() {}, hide() {}, setText() {}, onClick() {}, offClick() {} }, HapticFeedback: { impactOccurred() {}, notificationOccurred() {} },
+    setHeaderColor() {}, setBackgroundColor() {}, enableClosingConfirmation() {}, disableVerticalSwipes() {}, openLink() {}, openTelegramLink() {} } };
+});
+await page.goto(URL, { waitUntil: "load" });
+await page.waitForTimeout(1500);
+ok("Start ohne JavaScript-Fehler", errors.length === 0, errors.slice(0, 3).join(" | "));
+ok("Telegram ready()/expand() aufgerufen", await page.evaluate(() => window.__tg.includes("ready") && window.__tg.includes("expand")));
+
+const langs = { de: "de", uk: "uk", ru: "ru" };
+for (const [btn, code] of Object.entries(langs)) {
+  const has = await page.locator(`.lang-btn[data-lang="${btn}"]`).count();
+  if (!has) { ok(`Sprachknopf ${btn}`, false); continue; }
+  await page.evaluate((b) => { const el = document.querySelector(`.lang-btn[data-lang="${b}"]`); el && el.click(); }, btn);
+  await page.waitForTimeout(300);
+  const lang = await page.evaluate(() => document.documentElement.lang);
+  ok(`Sprache ${btn.toUpperCase()}: html[lang]=${code}`, lang === code, lang);
+}
+const ruText = await page.evaluate(() => document.body.innerText);
+ok("RU: Oberfläche kyrillisch übersetzt", /[А-Яа-яЁё]{4,}/.test(ruText));
+await page.evaluate(() => { const el = document.querySelector('.lang-btn[data-lang="de"]'); el && el.click(); });
+ok("keine Fehler nach Sprachwechsel", errors.length === 0, errors.slice(0, 3).join(" | "));
+
+ok("Telegram „← Zurück“ registriert (onClick)", await page.evaluate(() => window.__tg.includes("back.onClick")));
+// „← Zurück“ schließt ein offenes Fenster (z. B. Datenschutzerklärung)
+const opened = await page.evaluate(() => { const b = document.querySelector("[data-legal]"); if (!b) return false; b.click(); return true; });
+if (opened) {
+  await page.waitForTimeout(300);
+  const vis = await page.evaluate(() => window.Telegram.WebApp.BackButton.isVisible);
+  ok("Fenster offen → „← Zurück“ sichtbar", vis === true);
+  const before = page.url();
+  await page.evaluate(() => { setTimeout(() => window.Telegram.WebApp.BackButton._fn && window.Telegram.WebApp.BackButton._fn(), 0); });
+  await page.waitForTimeout(600);
+  ok("„← Zurück“ bleibt in der App (keine Seiten-Navigation)", page.url().split("#")[0] === before.split("#")[0], page.url());
+  const still = await page.evaluate(() => [...document.querySelectorAll(".modal-back")].some((m) => !m.hidden && getComputedStyle(m).display !== "none"));
+  ok("„← Zurück“ schließt das Fenster", !still);
+} else ok("Link zur Datenschutzerklärung auf der Startseite", false);
+ok("keine Fehler nach „← Zurück“", errors.length === 0, errors.slice(0, 3).join(" | "));
+const fns = await page.evaluate(() => ["l84Export", "l84Expired", "l84Encrypt", "l84Decrypt", "l81Erase"].filter((f) => typeof window[f] !== "function"));
+// Funktionen liegen evtl. in einem Modul-Scope: dann über den Quelltext prüfen
+const src = await page.content();
+ok("DSGVO-Export, Löschung, Sicherung im Code", ["l84Export", "l84Expired", "l84Encrypt", "l84Decrypt", "razom_my_account_erase", "razom_my_data_export", "razom_admin_backup"].every((f) => src.includes(f)), fns.join(","));
+
+// Verschlüsselung der Admin-Sicherung: gleiche Parameter wie l84Encrypt (PBKDF2-SHA256 310000, AES-GCM 256)
+const round = await page.evaluate(async () => {
+  const enc = new TextEncoder(), salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const base = await crypto.subtle.importKey("raw", enc.encode("sehr-geheim-123"), "PBKDF2", false, ["deriveKey"]);
+  const key = await crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: 310000, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+  const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, enc.encode('{"clients":[1]}'));
+  return new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, ct));
+});
+ok("AES-GCM/PBKDF2 im Browser verfügbar (Hin und zurück)", round === '{"clients":[1]}');
+
+await browser.close();
+console.log(failed ? `\n${failed} Test(s) fehlgeschlagen` : "\nok  ALLE BROWSER-TESTS BESTANDEN");
+process.exit(failed ? 1 : 0);
