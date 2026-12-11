@@ -20,6 +20,9 @@
 //                      gibt id + Geheimnis zurück. Die App öffnet t.me/<bot>?start=wl_<id>; der Nutzer bestätigt im Bot.
 //   mode "web_poll":   Teil 79 – die App fragt mit id + Geheimnis nach; nach Bestätigung genau einmal den Einmal-Token.
 // Teil 79: Rate Limiting je IP (gehasht) und je Telegram-ID, Sicherheits-Header über _shared/cors.ts.
+// Teil 82: initData höchstens 1 Std. alt (auth_date), nicht mehr als 60 s in der Zukunft; Prüfung als reine Funktion
+//   verifyTelegramInitData (_shared/validate.ts, Unit-Tests in tests/unit/). Body max. 16 KB, alle Felder streng geprüft.
+//   Sicherheitsprotokoll (securityLog): falsche Signatur / abgelaufene initData ('auth_failed'), Rate Limit ('rate_limited').
 // Der Bot-Token verlässt nie den Server.
 //
 // Secrets (Supabase → Edge Functions → Secrets): TELEGRAM_BOT_TOKEN (von @BotFather), optional SITE_URL (für CORS)
@@ -27,43 +30,33 @@
 // Deploy: supabase functions deploy telegram-auth --no-verify-jwt   (Prüfung erfolgt hier im Code)
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { withCors } from "../_shared/cors.ts";
-import { ipRateOk, rateOk, tooMany } from "../_shared/security.ts";
+import { ipRateOk, rateOk, safeEqual, securityLog, tooMany } from "../_shared/security.ts";
+import { cleanJsonBody, isOrderId, oneOf, str, toHex, verifyTelegramInitData } from "../_shared/validate.ts";
 
 const BOT = Deno.env.get("TELEGRAM_BOT_TOKEN") ?? "";
-const MAX_AGE_S = 24 * 3600;                       // ältere initData wird abgelehnt (Schutz vor Wiederverwendung)
+const MAX_AGE_S = 3600;                            // Teil 82: initData älter als 1 Std. wird abgelehnt (Schutz vor Wiederverwendung)
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const cors = { "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
 const enc = new TextEncoder();
 
-async function hmac(key: Uint8Array, data: string): Promise<Uint8Array> {
-  const k = await crypto.subtle.importKey("raw", key, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  return new Uint8Array(await crypto.subtle.sign("HMAC", k, enc.encode(data)));
-}
-const hex = (b: Uint8Array) => [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
-function safeEq(a: string, b: string) { if (a.length !== b.length) return false; let r = 0; for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i); return r === 0; }
+const hex = toHex;
 
 // https://core.telegram.org/bots/webapps#validating-data-received-via-the-mini-app
+// Teil 82: Prüfung in _shared/validate.ts (rein, getestet).
 async function checkSigned(raw: string, maxAge: number) {
-  if (!raw || raw.length > 8192) return null;
-  const p = new URLSearchParams(raw);
-  const hash = p.get("hash") ?? "";
-  if (!/^[0-9a-f]{64}$/.test(hash)) return null;
-  p.delete("hash");
-  const dcs = [...p.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([k, v]) => `${k}=${v}`).join("\n");
-  const secret = await hmac(enc.encode("WebAppData"), BOT);
-  if (!safeEq(hex(await hmac(secret, dcs)), hash)) return null;
-  const authDate = Number(p.get("auth_date") ?? 0);
-  if (!authDate || Date.now() / 1000 - authDate > maxAge) return null;
-  return p;
+  const r = await verifyTelegramInitData(raw, BOT, maxAge, Math.floor(Date.now() / 1000));
+  return r.ok ? r.params : null;
 }
-async function verifyInitData(initData: string) {
-  const p = await checkSigned(initData, MAX_AGE_S);
-  if (!p) return null;
+type TgUser = { id: number; username: string; firstName: string; startParam: string };
+async function verifyInitData(initData: string): Promise<{ tg: TgUser; reason?: undefined } | { tg?: undefined; reason: string }> {
+  const r = await verifyTelegramInitData(initData, BOT, MAX_AGE_S, Math.floor(Date.now() / 1000));
+  if (!r.ok) return { reason: r.reason };
+  const p = r.params;
   let user: { id?: number; username?: string; first_name?: string; language_code?: string } | null = null;
   try { user = JSON.parse(p.get("user") ?? "null"); } catch { user = null; }
-  if (!user || !Number.isSafeInteger(user.id)) return null;
-  return { id: user.id as number, username: String(user.username ?? "").slice(0, 64), firstName: String(user.first_name ?? "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 60), startParam: String(p.get("start_param") ?? "").slice(0, 64) };
+  if (!user || !Number.isSafeInteger(user.id)) return { reason: "no_user" };
+  return { tg: { id: user.id as number, username: String(user.username ?? "").slice(0, 64), firstName: String(user.first_name ?? "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 60), startParam: String(p.get("start_param") ?? "").slice(0, 64) } };
 }
 
 async function sessionUser(req: Request) {
@@ -251,18 +244,24 @@ function deviceOf(req: Request, b: Record<string, unknown>) {
   return [os, br, app].filter(Boolean).join(" · ").slice(0, 80);
 }
 async function webStart(req: Request, b: Record<string, unknown>) {
-  if (!(await ipRateOk(admin, req, "wl-start", 10, 600))) return tooMany(cors);   // max. 10 neue Anfragen je IP in 10 Min.
+  if (!(await ipRateOk(admin, req, "wl-start", 10, 600))) {   // max. 10 neue Anfragen je IP in 10 Min.
+    await securityLog(admin, req, "rate_limited", "warn", { fn: "telegram-auth", scope: "wl-start" });
+    return tooMany(cors);
+  }
   const secret = hex(crypto.getRandomValues(new Uint8Array(32)));
   const { data, error } = await admin.from("tg_web_logins").insert({ secret_hash: await sha(secret), device: deviceOf(req, b) }).select("id, expires_at").single();
   if (error || !data) return json({ error: "Anmeldung derzeit nicht möglich" + (error ? ": " + error.message : "") }, 500);
   return json({ ok: true, id: data.id, secret, bot: await botName(), expires_at: data.expires_at });
 }
 async function webPoll(req: Request, b: Record<string, unknown>) {
-  const id = String(b.id ?? ""), secret = String(b.secret ?? "");
+  const id = typeof b.id === "string" ? b.id : "", secret = typeof b.secret === "string" ? b.secret : "";
   if (!UUID_RE.test(id) || !/^[0-9a-f]{64}$/.test(secret)) return json({ error: "Ungültige Anfrage" }, 400);
-  if (!(await rateOk(admin, `wl-poll:${id}`, 200, 300))) return tooMany(cors);
+  if (!(await rateOk(admin, `wl-poll:${id}`, 200, 300))) {
+    await securityLog(admin, req, "rate_limited", "warn", { fn: "telegram-auth", scope: "wl-poll" });
+    return tooMany(cors);
+  }
   const { data: r } = await admin.from("tg_web_logins").select("*").eq("id", id).maybeSingle();
-  if (!r || !safeEq(String(r.secret_hash), await sha(secret))) return json({ error: "Anmeldeanfrage unbekannt" }, 404);
+  if (!r || !safeEqual(String(r.secret_hash), await sha(secret))) return json({ error: "Anmeldeanfrage unbekannt" }, 404);
   if (r.status === "denied") return json({ ok: false, denied: true });
   if (r.status === "used") return json({ ok: false, used: true });
   if (new Date(r.expires_at).getTime() < Date.now() && r.status !== "ready") return json({ ok: false, expired: true });
@@ -274,21 +273,49 @@ async function webPoll(req: Request, b: Record<string, unknown>) {
   return json({ ok: true, linked: true, token_hash: r.token_hash });
 }
 
+const MODES = ["login", "link", "unlink", "guest", "phone", "admin", "admin_bind", "web_start", "web_poll"] as const;
+type Body = { mode: string; init_data: string; ping: boolean; consent: boolean; consent_version: string; contact: string; choose: string; id: string; secret: string; standalone: boolean };
+
 // Teil 75: CORS nur für eigene Herkünfte (_shared/cors.ts), fremde Browser-Herkunft → 403
 Deno.serve(withCors(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "Nur POST" }, 405);
-  let b: { mode?: string; init_data?: string; ping?: boolean; consent?: boolean; consent_version?: string; contact?: string; choose?: string; id?: string; secret?: string; standalone?: boolean };
-  try { b = await req.json(); } catch { return json({ error: "Ungültige Anfrage" }, 400); }
-  if (b?.ping) return json({ ok: true, configured: !!BOT });
+  // Teil 82: Body max. 16 KB, nur JSON-Objekt; jedes Feld wird typ- und längengeprüft übernommen
+  const parsed = await cleanJsonBody(req, 16 * 1024, false);
+  if (!parsed.ok) return json({ error: parsed.error }, parsed.status);
+  const raw = parsed.body;
+  const mode = oneOf(raw.mode, MODES) ?? "login";   // unbekannte/fehlende Art = Anmeldung (wie bisher)
+  const b: Body = {
+    mode, ping: raw.ping === true,
+    init_data: typeof raw.init_data === "string" ? raw.init_data : "",            // Länge prüft verifyTelegramInitData
+    consent: raw.consent === true, consent_version: str(raw.consent_version, 20),
+    contact: typeof raw.contact === "string" && raw.contact.length <= 8192 ? raw.contact : "",
+    choose: isOrderId(raw.choose) ? raw.choose : (raw.choose ? "-" : ""),           // ungültige Auswahl → „Auswahl ungültig“
+    id: raw.id as string, secret: raw.secret as string, standalone: raw.standalone === true,
+  };
+  if (b.ping) return json({ ok: true, configured: !!BOT });
   if (!BOT) return json({ error: "TELEGRAM_BOT_TOKEN ist nicht gesetzt" }, 500);
   // Teil 79: Grundschutz gegen Spam und Durchprobieren – je IP 60 Anfragen pro Minute
-  if (!(await ipRateOk(admin, req, "auth", 60, 60))) return tooMany(cors);
+  if (!(await ipRateOk(admin, req, "auth", 60, 60))) {
+    await securityLog(admin, req, "rate_limited", "warn", { fn: "telegram-auth", scope: "ip" });
+    return tooMany(cors);
+  }
   if (b.mode === "web_start") return webStart(req, b as Record<string, unknown>);
   if (b.mode === "web_poll") return webPoll(req, b as Record<string, unknown>);
-  const tg = await verifyInitData(String(b?.init_data ?? ""));
-  if (!tg) return json({ error: "Telegram-Daten ungültig oder abgelaufen" }, 401);
-  if (!(await rateOk(admin, `auth:tg:${tg.id}`, 20, 60))) return tooMany(cors);
+  const vr = await verifyInitData(b.init_data);
+  if (!vr.tg) {
+    // Teil 82: nur echte Auffälligkeiten protokollieren (fehlende initData außerhalb von Telegram ist normal)
+    if (vr.reason !== "empty") {
+      const sev = vr.reason === "bad_signature" || vr.reason === "future" ? "warn" : "info";
+      await securityLog(admin, req, "auth_failed", sev, { fn: "telegram-auth", reason: vr.reason, mode: b.mode });
+    }
+    return json({ error: "Telegram-Daten ungültig oder abgelaufen", reason: vr.reason === "expired" ? "expired" : undefined }, 401);
+  }
+  const tg = vr.tg;
+  if (!(await rateOk(admin, `auth:tg:${tg.id}`, 20, 60))) {
+    await securityLog(admin, req, "rate_limited", "warn", { fn: "telegram-auth", scope: "tg" });
+    return tooMany(cors);
+  }
   const now = new Date().toISOString();
 
   if (b.mode === "phone") return phoneLogin(tg, b as Record<string, unknown>, now);   // Teil 66

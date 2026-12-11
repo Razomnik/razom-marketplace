@@ -10,9 +10,14 @@
 // Freigabe: bestätigt der Auftraggeber selbst („Leistung bestätigen“), wird sofort überwiesen; bestätigt der Dolmetscher
 //           mit dem Abschlusscode, nach Ablauf von 24 Std. (payout_due_at), sofern kein Streitfall offen ist.
 // Aufruf: { order_id } durch Auftraggeber, Dolmetscher oder Admin; { sweep: true } durch Admin oder Cron.
+// Teil 82 (Geldsicherheit): Paketzahlung (ohne PaymentIntent) wird NICHT automatisch überwiesen → payout_status 'manual'.
+//          PaymentIntent: metadata.order_id muss passen und amount_received ≥ Auftragsbetrag aus der Datenbank, sonst 'manual'.
+//          Rate Limiting je IP und Nutzer, Cron-Geheimnis im Konstantzeit-Vergleich, Sicherheitsprotokoll bei Verstößen.
 import Stripe from "https://esm.sh/stripe@14.21.0?target=denonext";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { withCors } from "../_shared/cors.ts";
+import { ipRateOk, rateOk, safeEqual, securityLog, tooMany } from "../_shared/security.ts";
+import { cleanJsonBody, isOrderId, orderAmountCents } from "../_shared/validate.ts";
 
 const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY")!, { apiVersion: "2024-06-20", httpClient: Stripe.createFetchHttpClient() });
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
@@ -56,9 +61,20 @@ async function release(o: Row): Promise<Row> {
         return { id: o.id, ok: true, destination_charge: true };
       }
       if (pi.status !== "succeeded" || !ch) return { id: o.id, skipped: "payment_not_succeeded" };
+      // Teil 82: PaymentIntent gehört zu diesem Auftrag und deckt den Auftragsbetrag aus der Datenbank
+      const need = orderAmountCents(o);
+      if (String(pi.metadata?.order_id ?? "") !== String(o.id) || need === null || !(Number(pi.amount_received) >= need) || net > Number(pi.amount_received)) {
+        await mark(o.id, { payout_status: "manual", payout_error: "Zahlung passt nicht zum Auftrag – bitte manuell prüfen" });
+        await securityLog(admin, null, "payout_mismatch", "high", { fn: "release-payout", order_id: String(o.id), received: Number(pi.amount_received) || 0, need, net });
+        return { id: o.id, skipped: "payment_mismatch" };
+      }
       if (ch.refunded || (ch.amount_refunded ?? 0) > 0) { await mark(o.id, { payout_status: "manual", payout_error: "Zahlung (teilweise) erstattet – bitte manuell prüfen" }); return { id: o.id, skipped: "refunded" }; }
       source = ch.id;
-    } else if (!(Number(o.package_minutes_used) > 0)) {
+    } else if (Number(o.package_minutes_used) > 0) {
+      // Teil 82: Paketzahlung – kein Zahlungsnachweis je Auftrag bei Stripe → keine automatische Überweisung
+      await mark(o.id, { payout_status: "manual", payout_error: "Paketzahlung – bitte manuell prüfen" });
+      return { id: o.id, skipped: "package_manual" };
+    } else {
       return { id: o.id, skipped: "no_stripe_payment" };   // Rechnung, Pilot oder Testmodus
     }
     // Schon überwiesen (z. B. Antwort ging verloren)? Dann nur den Status nachtragen – nie doppelt überweisen.
@@ -67,10 +83,10 @@ async function release(o: Row): Promise<Row> {
     if (done) { await mark(o.id, { payout_status: "released", payout_released_at: new Date(done.created * 1000).toISOString(), stripe_transfer_id: done.id, payout_error: null }); return { id: o.id, ok: true, transfer: done.id, already: true }; }
     // Idempotenz: erster Versuch fester Schlüssel; nach einem Fehler neuer Schlüssel je 10-Minuten-Fenster (Stripe speichert Fehlerantworten)
     const key = o.payout_status === "failed" ? `razom_payout_${o.id}_r${Math.floor(Date.now() / 600000)}` : `razom_payout_${o.id}`;
-    // Paket-Guthaben: Betrag liegt bereits im Guthaben der Plattform → Überweisung ohne source_transaction
+    if (!source) return { id: o.id, skipped: "no_source" };   // Teil 82: nur mit nachgewiesener Zahlung überweisen
     const t = await stripe.transfers.create({
       amount: net, currency: "eur", destination: tr.stripe_account_id, transfer_group: `order_${o.id}`,
-      ...(source ? { source_transaction: source } : {}),
+      source_transaction: source,
       description: `RAZOM Auszahlung Auftrag ${String(o.id).slice(0, 8)}`,
       metadata: { order_id: String(o.id), translator_id: String(o.translator_id), kind: "payout" },
     }, { idempotencyKey: key });
@@ -102,25 +118,46 @@ async function sweep(limit = 25): Promise<Row[]> {
 Deno.serve(withCors(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
-    const b = await req.json().catch(() => ({}));
+    const parsed = await cleanJsonBody(req, 16 * 1024);   // Teil 82
+    if (!parsed.ok) return json({ error: parsed.error }, parsed.status);
+    const b = parsed.body;
     const cronSecret = Deno.env.get("PAYOUT_CRON_SECRET") ?? "";
-    if (cronSecret && req.headers.get("x-razom-cron") === cronSecret) return json({ ok: true, results: await sweep(50) });
-    const jwt = (req.headers.get("Authorization") ?? "").replace("Bearer ", "");
+    const cronHdr = req.headers.get("x-razom-cron") ?? "";
+    if (cronSecret && cronHdr && safeEqual(cronHdr, cronSecret)) return json({ ok: true, results: await sweep(50) });
+    if (!(await ipRateOk(admin, req, "payout", 30, 60))) {
+      await securityLog(admin, req, "rate_limited", "warn", { fn: "release-payout", scope: "ip" });
+      return tooMany(cors);
+    }
+    if (cronHdr) await securityLog(admin, req, "auth_failed", "high", { fn: "release-payout", reason: "bad_cron_secret" });
+    const jwt = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
+    if (!jwt || jwt.startsWith("sb_")) return json({ error: "Nicht angemeldet" }, 401);
     const { data: { user } } = await admin.auth.getUser(jwt);
     if (!user) return json({ error: "Nicht angemeldet" }, 401);
-    if (b.ping) return json({ ok: true });
+    if (b.ping === true) return json({ ok: true });
+    if (!(await rateOk(admin, `payout:user:${user.id}`, 20, 600))) {
+      await securityLog(admin, req, "rate_limited", "warn", { fn: "release-payout", scope: "user" }, user.id);
+      return tooMany(cors);
+    }
     const { data: me } = await admin.from("profiles").select("role").eq("id", user.id).maybeSingle();
     const isAdmin = me?.role === "admin";
-    if (b.sweep) {
-      if (!isAdmin) return json({ error: "Keine Berechtigung" }, 403);
+    if (b.sweep === true) {
+      if (!isAdmin) {
+        await securityLog(admin, req, "forbidden", "warn", { fn: "release-payout", action: "sweep" }, user.id);
+        return json({ error: "Keine Berechtigung" }, 403);
+      }
       return json({ ok: true, results: await sweep(50) });
     }
-    const { data: o } = await admin.from("orders").select("*").eq("id", String(b.order_id ?? "")).maybeSingle();
+    if (!isOrderId(b.order_id)) return json({ error: "Auftrag nicht gefunden" }, 404);
+    const { data: o } = await admin.from("orders").select("*").eq("id", b.order_id).maybeSingle();
     if (!o) return json({ error: "Auftrag nicht gefunden" }, 404);
-    if (!isAdmin && o.client_id !== user.id && o.translator_id !== user.id) return json({ error: "Keine Berechtigung" }, 403);
+    if (!isAdmin && o.client_id !== user.id && o.translator_id !== user.id) {
+      await securityLog(admin, req, "forbidden", "warn", { fn: "release-payout", action: "release", order_id: String(o.id) }, user.id);
+      return json({ error: "Keine Berechtigung" }, 403);
+    }
     const r = await release(o);
     return json({ ok: !r.error, result: r }, r.error ? 502 : 200);
   } catch (e) {
-    return json({ error: String((e as Error).message ?? e) }, 500);
+    console.error("[RAZOM] release-payout:", String((e as Error)?.message ?? e).slice(0, 300));   // Teil 82: nicht an den Browser
+    return json({ error: "Interner Fehler. Bitte später erneut versuchen." }, 500);
   }
 }, "POST, OPTIONS", "authorization, apikey, content-type, x-client-info, x-razom-cron"));

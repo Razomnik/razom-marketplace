@@ -1,0 +1,236 @@
+-- RAZOM · Teil 82: Sicherheits- und Funktionstests der Datenbank (Pentest-Simulation über die Rollen der REST-API).
+-- Ausführen: npm run test:db. Jeder Test meldet „ok …“; ein Fehler bricht mit „FAIL …“ ab.
+\set ON_ERROR_STOP on
+\set A  '''00000000-0000-0000-0000-00000000000a'''
+\set B  '''00000000-0000-0000-0000-00000000000b'''
+\set T  '''00000000-0000-0000-0000-00000000000c'''
+\set ADM '''00000000-0000-0000-0000-0000000000ad'''
+\set ADM2 '''00000000-0000-0000-0000-0000000000a2'''
+\set N  '''00000000-0000-0000-0000-0000000000ee'''
+
+create function pg_temp.t(label text, cond boolean) returns void language plpgsql as $$
+begin
+  if cond is true then raise notice 'ok   %', label; else raise exception 'FAIL %', label; end if;
+end $$;
+-- erwartet, dass die Anweisung abgewiesen wird ODER keine Zeile ändert
+create function pg_temp.denied(label text, q text) returns void language plpgsql as $$
+declare n bigint;
+begin
+  begin execute q; get diagnostics n = row_count;
+  exception when others then raise notice 'ok   % (abgewiesen: %)', label, left(sqlerrm, 70); return; end;
+  if n = 0 then raise notice 'ok   % (0 Zeilen)', label; else raise exception 'FAIL % (% Zeilen geändert)', label, n; end if;
+end $$;
+create function pg_temp.cnt(q text) returns bigint language plpgsql as $$
+declare n bigint; begin execute 'select count(*) from (' || q || ') x' into n; return n; end $$;
+grant execute on all functions in schema pg_temp to anon, authenticated;
+
+-- ========== 1. Ohne Anmeldung (anon, öffentlicher Schlüssel) ==========
+set role anon; reset request.jwt.claim.sub;
+select pg_temp.denied('anon liest Profile', 'select * from public.profiles');
+select pg_temp.denied('anon liest Aufträge', 'select * from public.orders');
+select pg_temp.denied('anon liest Kundenkarten', 'select * from public.clients');
+select pg_temp.denied('anon liest Gutscheine', 'select * from public.client_coupons');
+select pg_temp.denied('anon liest Sicherheitsprotokoll', 'select * from public.security_audit_logs');
+select pg_temp.denied('anon ändert Einstellungen', 'update public.platform_settings set min_total_eur = 0');
+select pg_temp.denied('anon ändert Preise', 'update public.price_list set price = 0');
+select pg_temp.denied('anon legt Auftrag an', $q$insert into public.orders (id, status) values ('x-anon', 'offen')$q$);
+select pg_temp.denied('anon ruft DSGVO-Export', 'select public.razom_my_data_export()');
+select pg_temp.denied('anon ruft Admin-Backup', 'select public.razom_admin_backup()');
+select pg_temp.denied('anon ruft Löschung', $q$select public.razom_my_account_erase('LÖSCHEN')$q$);
+select pg_temp.t('anon darf öffentliche Preisliste lesen', pg_temp.cnt('select * from public.price_list') > 0);
+reset role;
+
+-- ========== 2. Registrierung neuer Kunde, DSGVO-Einwilligung, Schutz fremder Daten ==========
+insert into auth.users (id, email) values (:N, 'neu@x.de');
+set role authenticated; set request.jwt.claim.sub = :N;
+insert into public.profiles (id, email, full_name, role) values (:N, 'neu@x.de', 'Neu Kunde', 'admin');
+select pg_temp.t('Selbst-Registrierung als admin wird zu client', (select role from public.profiles where id = :N) = 'client');
+select pg_temp.t('Kundenkarte wird automatisch angelegt', (public.my_client() ->> 'ok')::boolean is not false);
+select pg_temp.t('Onboarding ohne Einwilligung abgelehnt', public.my_client_onboard('Neu Kunde', false) ->> 'reason' = 'consent');
+select pg_temp.t('Onboarding mit Einwilligung', (public.my_client_onboard('Neu Kunde', true) ->> 'ok')::boolean);
+select pg_temp.t('neuer Kunde sieht nur sein Profil', pg_temp.cnt('select * from public.profiles') = 1);
+select pg_temp.t('neuer Kunde sieht keine fremden Aufträge', pg_temp.cnt('select * from public.orders') = 0);
+select pg_temp.denied('neuer Kunde liest fremde Kundenkarten', 'select * from public.clients');
+reset role; reset request.jwt.claim.sub;
+select pg_temp.t('Rechteausweitung protokolliert', exists (select 1 from public.security_audit_logs where kind = 'privilege_escalation_attempt'));
+
+-- ========== 3. Fremder Kunde B greift Kunde A an ==========
+set role authenticated; set request.jwt.claim.sub = :B;
+select pg_temp.denied('B liest Profil von A', $q$select * from public.profiles where id = '00000000-0000-0000-0000-00000000000a'$q$);
+select pg_temp.denied('B liest Auftrag von A', $q$select * from public.orders where id = 'ord-a-1'$q$);
+select pg_temp.denied('B liest Nachrichten von A', $q$select * from public.messages where order_id = 'ord-a-1'$q$);
+select pg_temp.denied('B ändert Profil von A', $q$update public.profiles set phone = '0' where id = '00000000-0000-0000-0000-00000000000a'$q$);
+select pg_temp.denied('B storniert Auftrag von A', $q$update public.orders set status = 'storniert' where id = 'ord-a-1'$q$);
+select pg_temp.denied('B löscht Auftrag von A', $q$delete from public.orders where id = 'ord-a-1'$q$);
+select pg_temp.denied('B schreibt in Chat von A', $q$insert into public.messages (order_id, sender_id, content) values ('ord-a-1', '00000000-0000-0000-0000-00000000000b', 'spam')$q$);
+select pg_temp.denied('B setzt Gutscheine zurück', 'update public.client_coupons set is_used = false');
+select pg_temp.denied('B legt Gutschein an', $q$insert into public.client_coupons (client_id, kind, title, amount_eur) select id, 'gift', 'x', 500 from public.clients$q$);
+select pg_temp.denied('B ändert Plattform-Einstellungen', 'update public.platform_settings set min_total_eur = 0');
+select pg_temp.denied('B ordnet sich Admin-Telegram zu', $q$insert into public.admin_telegram (telegram_id, profile_id) values (1002, '00000000-0000-0000-0000-00000000000b')$q$);
+select pg_temp.denied('B löst Telegram-Verknüpfung von A', $q$delete from public.telegram_links where user_id = '00000000-0000-0000-0000-00000000000a'$q$);
+select pg_temp.t('B kann Gutschein von A nicht einlösen', public.apply_client_coupon('ord-a-1', (select null::uuid)) ->> 'ok' = 'false');
+select pg_temp.t('B: CRM-Funktionen nur für Admin', public.crm_usage_add((select null::uuid), 'call') ->> 'reason' = 'admin');
+select pg_temp.t('B: Admin-Löschung verweigert', public.razom_admin_erase(:A) ->> 'reason' = 'admin');
+select pg_temp.t('B: Backup verweigert', public.razom_admin_backup() ->> 'reason' = 'admin');
+select pg_temp.t('B: Sicherheitsprotokoll verweigert', public.razom_security_log_list() ->> 'reason' = 'superadmin');
+select pg_temp.denied('B: Auftrag im Namen von A anlegen', $q$insert into public.orders (id, client_id, status) values ('evil-1', '00000000-0000-0000-0000-00000000000a', 'offen')$q$);
+-- DSGVO-Export enthält nur eigene Daten
+select pg_temp.t('B: Export ohne Daten von A', position('Anna' in public.razom_my_data_export()::text) = 0 and position('ord-a-1' in public.razom_my_data_export()::text) = 0);
+reset role; reset request.jwt.claim.sub;
+
+-- ========== 4. Manipulation von Beträgen und Zahlungsstatus am eigenen Auftrag ==========
+set role authenticated; set request.jwt.claim.sub = :A;
+update public.orders set agreed_price = 1 where id = 'ord-a-1';          -- angenommen? (seed: offen) → offen darf Budget ändern
+reset role; reset request.jwt.claim.sub;
+update public.orders set status = 'angenommen', agreed_price = 80 where id = 'ord-a-1';
+set role authenticated; set request.jwt.claim.sub = :A;
+update public.orders set agreed_price = 1, payment_status = 'escrow_held', package_minutes_used = 999, status = 'bezahlt',
+       client_id = '00000000-0000-0000-0000-00000000000b' where id = 'ord-a-1';
+reset role; reset request.jwt.claim.sub;
+select pg_temp.t('Kunde kann vereinbarten Betrag nicht senken', (select agreed_price from public.orders where id = 'ord-a-1') = 80);
+select pg_temp.t('Stripe-Betrag (gross_amount) bleibt 80', (select gross_amount from public.orders where id = 'ord-a-1') = 80);
+select pg_temp.t('Kunde kann nicht „bezahlt“ (escrow_held) setzen', coalesce((select payment_status from public.orders where id = 'ord-a-1'), '') not in ('escrow_held'));
+select pg_temp.t('Kunde kann Paketminuten nicht setzen', (select package_minutes_used from public.orders where id = 'ord-a-1') is null);
+select pg_temp.t('Status „bezahlt“ ohne Zahlung verweigert', (select status from public.orders where id = 'ord-a-1') = 'angenommen');
+select pg_temp.t('Auftrag bleibt beim Kunden', (select client_id::text from public.orders where id = 'ord-a-1') = '00000000-0000-0000-0000-00000000000a');
+select pg_temp.t('Manipulation protokolliert', exists (select 1 from public.security_audit_logs where kind = 'tamper_blocked' and target_id = 'ord-a-1'));
+-- Angebot annehmen: Preis muss dem Angebot entsprechen
+set role authenticated; set request.jwt.claim.sub = :A;
+update public.orders set status = 'angenommen', translator_id = '00000000-0000-0000-0000-00000000000c', agreed_price = 5 where id = 'ord-a-2';
+reset role; reset request.jwt.claim.sub;
+select pg_temp.t('Angebot annehmen: 5 € aus der App → Angebotspreis 80 € vom Server', (select status || '/' || agreed_price::int from public.orders where id = 'ord-a-2') = 'angenommen/80');
+-- Stornieren bleibt möglich; Erinnerungen (Teil 63) bleiben änderbar
+set role authenticated; set request.jwt.claim.sub = :A;
+update public.orders set reminder_offsets = array['1w', '2h'] where id = 'ord-a-2';
+update public.orders set status = 'storniert' where id = 'ord-a-2';
+reset role; reset request.jwt.claim.sub;
+select pg_temp.t('Erinnerungen am eigenen Auftrag änderbar', (select reminder_offsets from public.orders where id = 'ord-a-2') = array['1w', '2h']);
+select pg_temp.t('Kunde kann stornieren', (select status from public.orders where id = 'ord-a-2') = 'storniert');
+-- Dolmetscher: nicht einem anderen Dolmetscher zuweisen, nicht „reserviert“ setzen
+set role authenticated; set request.jwt.claim.sub = :T;
+update public.orders set payment_status = 'escrow_held', translator_id = '00000000-0000-0000-0000-00000000000b' where id = 'ord-a-1';
+reset role; reset request.jwt.claim.sub;
+select pg_temp.t('Dolmetscher kann Zahlung nicht als reserviert markieren', coalesce((select payment_status from public.orders where id = 'ord-a-1'), '') <> 'escrow_held');
+select pg_temp.t('Dolmetscher kann Auftrag nicht weitergeben', (select translator_id::text from public.orders where id = 'ord-a-1') = '00000000-0000-0000-0000-00000000000c');
+-- Server (Stripe-Webhook, service_role) darf
+update public.orders set payment_status = 'escrow_held' where id = 'ord-a-1';
+select pg_temp.t('Webhook (Server) setzt escrow_held', (select payment_status from public.orders where id = 'ord-a-1') = 'escrow_held');
+
+-- ========== 5. Neue Anfrage, Adresse in der Statistik, Rate Limit ==========
+set role authenticated; set request.jwt.claim.sub = :B;
+insert into public.orders (id, client_id, status, translator_id, payment_status) values ('ord-b-1', '00000000-0000-0000-0000-00000000000b', 'angenommen', '00000000-0000-0000-0000-00000000000c', 'paid_out');
+select pg_temp.t('Neue Anfrage sichtbar für Kunden', pg_temp.cnt($q$select * from public.orders where id = 'ord-b-1'$q$) = 1);
+select pg_temp.t('Adresse gespeichert', (public.razom_address_save('{"street":"Solitudestraße","house_number":"59","postal_code":"71638","city":"Ludwigsburg"}') ->> 'count')::int = 1);
+select pg_temp.t('Adresse zählt Wiederverwendung', (public.razom_address_save('{"street":"Solitudestraße","house_number":"59","postal_code":"71638","city":"Ludwigsburg"}') ->> 'count')::int = 2);
+reset role; reset request.jwt.claim.sub;
+select pg_temp.t('Neue Anfrage: offen, ohne Dolmetscher, unbezahlt',
+  (select status = 'offen' and translator_id is null and payment_status is null from public.orders where id = 'ord-b-1'));
+set role authenticated; set request.jwt.claim.sub = :B;
+do $$ begin
+  for i in 2..9 loop insert into public.orders (id, client_id, status) values ('ord-b-' || i, '00000000-0000-0000-0000-00000000000b', 'offen'); end loop;
+end $$;
+insert into public.orders (id, client_id, status) values ('ord-b-10', '00000000-0000-0000-0000-00000000000b', 'offen');
+select pg_temp.denied('11. Anfrage in einer Stunde wird blockiert', $q$insert into public.orders (id, client_id, status) values ('ord-b-11', '00000000-0000-0000-0000-00000000000b', 'offen')$q$);
+reset role; reset request.jwt.claim.sub;
+
+-- ========== 6. Gutscheine: Geburtstag 20 €, Willkommen 5 €, keine Doppelnutzung ==========
+-- Geburtstag heute, vom Admin/Import eingetragen → Gutschein; vom Kunden gestern eingetragen → kein Gutschein
+update public.clients set birth_date = (now() at time zone 'Europe/Berlin')::date - interval '30 years', birthday_coupon_year = null
+ where profile_id = '00000000-0000-0000-0000-00000000000a';
+set role authenticated; set request.jwt.claim.sub = :B;
+select public.my_client_save(jsonb_build_object('birth_date', ((now() at time zone 'Europe/Berlin')::date - interval '25 years')::date));
+reset role; reset request.jwt.claim.sub;
+select pg_temp.t('Geburtsdatum vom Kunden: Zeitstempel gesetzt', (select birth_date_set_at is not null from public.clients where profile_id = '00000000-0000-0000-0000-00000000000b'));
+select public.razom_birthday_run();
+select pg_temp.t('Geburtstagsgutschein 20 € für A', exists (select 1 from public.client_coupons k join public.clients c on c.id = k.client_id
+  where c.profile_id = '00000000-0000-0000-0000-00000000000a' and k.kind = 'birthday' and k.amount_eur = 20 and k.expires_at is not null));
+select pg_temp.t('kein Gutschein für frisch eingetragenes Geburtsdatum (B)', not exists (select 1 from public.client_coupons k join public.clients c on c.id = k.client_id
+  where c.profile_id = '00000000-0000-0000-0000-00000000000b' and k.kind = 'birthday'));
+select public.razom_birthday_run();
+select pg_temp.t('Geburtstagsgutschein nur einmal im Jahr', (select count(*) from public.client_coupons k join public.clients c on c.id = k.client_id
+  where c.profile_id = '00000000-0000-0000-0000-00000000000a' and k.kind = 'birthday' and k.expires_at is not null) = 1);
+insert into public.orders (id, client_id, status, estimate_max) values ('ord-a-3', '00000000-0000-0000-0000-00000000000a', 'offen', 20),
+  ('ord-a-4', '00000000-0000-0000-0000-00000000000a', 'offen', 45), ('ord-a-5', '00000000-0000-0000-0000-00000000000a', 'offen', 22);
+select k.id as bday from public.client_coupons k join public.clients c on c.id = k.client_id
+ where c.profile_id = '00000000-0000-0000-0000-00000000000a' and k.kind = 'birthday' and k.expires_at is not null \gset
+select k.id as welc from public.client_coupons k join public.clients c on c.id = k.client_id
+ where c.profile_id = '00000000-0000-0000-0000-00000000000a' and k.code = 'WELC-A' \gset
+set role authenticated; set request.jwt.claim.sub = :A;
+select pg_temp.t('Geburtstagsgutschein 20 € deckt Standardtermin (20 €) ganz', (public.apply_client_coupon('ord-a-3',
+  :'bday') ->> 'eur')::numeric = 20);
+select pg_temp.t('derselbe Gutschein kein zweites Mal', (public.apply_client_coupon('ord-a-4',
+  :'bday') ->> 'ok')::boolean = false);
+select pg_temp.t('zweiter Gutschein auf denselben Auftrag verweigert', (public.apply_client_coupon('ord-a-3',
+  :'welc') ->> 'reason') = 'state');
+select pg_temp.t('Willkommensrabatt 5 € unter Schwelle (22 € < 25 €) verweigert', (public.apply_client_coupon('ord-a-5',
+  :'welc') ->> 'reason') = 'threshold');
+select pg_temp.t('Willkommensrabatt 5 € auf 45 €', (public.apply_client_coupon('ord-a-4',
+  :'welc') ->> 'eur')::numeric = 5);
+update public.orders set coupon_eur = 0, coupon_id = null where id = 'ord-a-4';
+reset role; reset request.jwt.claim.sub;
+select pg_temp.t('Kunde kann Gutscheinbetrag am Auftrag nicht löschen', (select coupon_eur from public.orders where id = 'ord-a-4') = 5);
+set role authenticated; set request.jwt.claim.sub = :B;
+do $$ declare r jsonb; begin for i in 1..10 loop r := public.redeem_promo_code('RATEN' || i); end loop;
+  if public.redeem_promo_code('RATEN11') ->> 'reason' <> 'rate' then raise exception 'FAIL Promo-Code-Rate-Limit'; end if;
+  raise notice 'ok   Promo-Codes durchprobieren: nach 10 Versuchen/Std. gesperrt'; end $$;
+reset role; reset request.jwt.claim.sub;
+
+-- ========== 7. Admin: Anrufe/Minuten in 1 Tipp, Backup, Protokoll ==========
+set role authenticated; set request.jwt.claim.sub = :ADM;
+select pg_temp.t('Admin erfasst Anruf', (public.crm_usage_add((select id from public.clients where profile_id = '00000000-0000-0000-0000-00000000000a'), 'call') ->> 'ok')::boolean);
+select pg_temp.t('Admin bucht 30 Minuten zu', (public.crm_usage_add((select id from public.clients where profile_id = '00000000-0000-0000-0000-00000000000a'), 'minutes_added', 30) ->> 'ok')::boolean);
+select pg_temp.t('Minutenstand +30', (select remaining_minutes from public.clients where profile_id = '00000000-0000-0000-0000-00000000000a') >= 30);
+select pg_temp.t('Admin-Backup enthält Kunden, Aufträge, Adressen', (select (r ->> 'ok')::boolean and (r -> 'counts' ->> 'clients')::int >= 2 and (r -> 'counts' ->> 'orders')::int >= 3
+  and (r -> 'counts' ->> 'saved_addresses')::int = 1 and position('pay_token' in (r -> 'data' -> 'orders')::text) = 0 from (select public.razom_admin_backup() r) x));
+select pg_temp.t('Super-Admin liest Sicherheitsprotokoll', (public.razom_security_log_list(50) ->> 'ok')::boolean and pg_temp.cnt('select * from public.security_audit_logs') > 0);
+select pg_temp.denied('Protokoll ist unveränderbar (UPDATE)', $q$update public.security_audit_logs set kind = 'x'$q$);
+reset role;
+select pg_temp.denied('Protokoll ist unveränderbar (DELETE, auch Server)', 'delete from public.security_audit_logs');
+set role authenticated; set request.jwt.claim.sub = :ADM2;
+select pg_temp.t('normaler Admin (nicht Super-Admin) liest Protokoll nicht', pg_temp.cnt('select * from public.security_audit_logs') = 0
+  and public.razom_security_log_list() ->> 'reason' = 'superadmin');
+reset role; reset request.jwt.claim.sub;
+update public.platform_settings set min_total_eur = 20.5;
+select pg_temp.t('Einstellungsänderung im Protokoll (alt → neu)', exists (select 1 from public.security_audit_logs where kind = 'settings_change' and details -> 'changes' ? 'min_total_eur'));
+select pg_temp.t('Backup im Protokoll', exists (select 1 from public.security_audit_logs where kind = 'backup_export'));
+
+-- ========== 8. DSGVO: Export und Löschung ==========
+set role authenticated; set request.jwt.claim.sub = :A;
+select pg_temp.t('Export: eigene Aufträge und Nachrichten', (select (r ->> 'ok')::boolean and (r -> 'summary' -> 'counts' ->> 'orders')::int >= 3
+  and (r -> 'summary' -> 'counts' ->> 'messages')::int >= 1 and r -> 'data' -> 'client_card' ? 'full_name' and not (r -> 'data' -> 'client_card' ? 'admin_note')
+  from (select public.razom_my_data_export() r) x));
+select pg_temp.t('Löschung ohne Bestätigung verweigert', public.razom_my_account_erase('ja') ->> 'reason' = 'confirm');
+reset role; reset request.jwt.claim.sub;
+-- Rechnung an A (muss nach § 147 AO unverändert erhalten bleiben)
+insert into public.invoices (issuer_id, client_ref, kind, type_code, number, issue_date, seller, buyer, buyer_id, vat_category, vat_rate,
+  net_total, vat_total, gross_total, content_sha256, chain_sha256, chain_pos, retain_until, created_by, source)
+values ('00000000-0000-0000-0000-0000000000ad', 'A', 'invoice', '380', 'RZ-TEST-1', current_date, '{}', '{"name":"Anna Opfer"}',
+  '00000000-0000-0000-0000-00000000000a', 'E', 0, 80, 0, 80, 'x', 'x', 1, current_date + 3650, '00000000-0000-0000-0000-0000000000ad', 'legacy_import');
+set role authenticated; set request.jwt.claim.sub = :A;
+select pg_temp.t('Löschung mit „LÖSCHEN“', (public.razom_my_account_erase('LÖSCHEN') ->> 'ok')::boolean);
+reset role; reset request.jwt.claim.sub;
+select pg_temp.t('Kundenkarte anonymisiert', (select count(*) = 1 and bool_and(full_name = 'Gelöscht' and coalesce(phone, '') = '' and coalesce(street, '') = ''
+  and birth_date is null and not gdpr_consent and is_blocked) from public.clients where erased_at is not null));
+select pg_temp.t('Aufträge ohne Name/Adresse, Beträge bleiben', (select bool_and(client_name is null and address is null and event_address is null) and max(gross_amount) = 80
+  from public.orders where client_id = '00000000-0000-0000-0000-00000000000a'));
+select pg_temp.t('offene Aufträge storniert, bezahlte bleiben', (select status from public.orders where id = 'ord-a-5') = 'storniert'
+  and (select payment_status from public.orders where id = 'ord-a-1') = 'escrow_held');
+select pg_temp.t('Nachrichten geleert', not exists (select 1 from public.messages where content like '%Diagnose%'));
+select pg_temp.t('Telegram-Verknüpfung entfernt', not exists (select 1 from public.telegram_links where user_id = '00000000-0000-0000-0000-00000000000a'));
+select pg_temp.t('Rechnung bleibt unverändert (§ 147 AO)', (select buyer ->> 'name' from public.invoices where number = 'RZ-TEST-1') = 'Anna Opfer');
+select pg_temp.t('Konto gesperrt, Profil anonymisiert bleibt als Bezug der Aufträge', not exists (select 1 from public.profiles where id = '00000000-0000-0000-0000-00000000000a' and (full_name <> 'Gelöscht' or email is not null)));
+select pg_temp.t('Anmeldung unmöglich (keine Telegram-Verknüpfung, E-Mail entfernt, gesperrt)', (select email is null and banned_until = 'infinity' from auth.users where id = '00000000-0000-0000-0000-00000000000a'));
+set role authenticated; set request.jwt.claim.sub = :N;
+select pg_temp.t('Kunde ohne Aufträge: Löschung', (public.razom_my_account_erase('УДАЛИТЬ') ->> 'account_deleted')::boolean);
+reset role; reset request.jwt.claim.sub;
+select pg_temp.t('Kunde ohne Aufträge: Konto und Profil vollständig gelöscht', not exists (select 1 from auth.users where id = :N) and not exists (select 1 from public.profiles where id = :N));
+select pg_temp.t('Löschung protokolliert (nur pseudonyme ID)', exists (select 1 from public.security_audit_logs where kind = 'gdpr_erase'
+  and target_id = '00000000-0000-0000-0000-00000000000a' and position('Anna' in details::text) = 0));
+select pg_temp.t('Admin-Konto kann nicht selbst gelöscht werden', public.razom_erase_profile('00000000-0000-0000-0000-0000000000ad', 'x') ->> 'reason' = 'admin_profile');
+
+-- ========== 9. Aufbewahrung und Selbsttest ==========
+insert into public.rate_limits (k, win, n) values ('alt', now() - interval '3 days', 1);
+select pg_temp.t('Aufbewahrung löscht alte Zähler', (public.razom_retention_run() -> 'deleted' ->> 'rate_limits')::int >= 1);
+select pg_temp.t('Selbsttest: keine Tabelle ohne RLS, kein anon-Schreibrecht, keine offenen Politiken',
+  (select (r ->> 'ok')::boolean from (select public.razom_security_selfcheck() r) x));
+\echo ok   ALLE TESTS BESTANDEN

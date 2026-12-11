@@ -31,7 +31,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { withCors } from "../_shared/cors.ts";
 import { aiChat, aiIntake } from "../_shared/ai_intake.ts";   // Teil 80/81
-import { rateOk } from "../_shared/security.ts";
+import { rateOk, securityLog } from "../_shared/security.ts";   // Teil 82: securityLog
 
 const BOT = Deno.env.get("TELEGRAM_BOT_TOKEN") ?? "";
 const SB_URL = (Deno.env.get("SUPABASE_URL") ?? "").replace(/\/+$/, "");
@@ -990,6 +990,29 @@ async function birthdaySweep() {
   return out;
 }
 
+// Teil 82: Aufbewahrungsroutine – Datenbank (RPC) + Storage-Dateien über die Storage-API (SQL darf Storage nicht löschen)
+async function retentionSweep() {
+  const { data, error } = await admin.rpc("razom_retention_run");
+  if (error) return { ok: false, error: error.message };
+  const list: { bucket: string; name: string }[] = Array.isArray(data?.storage) ? data.storage : [];
+  const byBucket = new Map<string, Set<string>>();
+  for (const f of list) {
+    if (!f || typeof f.bucket !== "string" || typeof f.name !== "string" || f.bucket !== "order-files") continue;   // nur Anhänge
+    if (!byBucket.has(f.bucket)) byBucket.set(f.bucket, new Set());
+    byBucket.get(f.bucket)!.add(f.name);
+  }
+  let removed = 0, failed = 0;
+  for (const [bucket, names] of byBucket) {
+    const all = [...names];
+    for (let i = 0; i < all.length; i += 100) {
+      const { data: rm, error: re } = await admin.storage.from(bucket).remove(all.slice(i, i + 100));
+      if (re) { failed += Math.min(100, all.length - i); console.error("retention storage", re.message); }
+      else removed += Array.isArray(rm) ? rm.length : 0;
+    }
+  }
+  return { ok: true, deleted: data?.deleted ?? {}, storage_removed: removed, storage_failed: failed };
+}
+
 // Teil 75: CORS nur für eigene Herkünfte (_shared/cors.ts), fremde Browser-Herkunft → 403
 Deno.serve(withCors(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -1010,6 +1033,17 @@ Deno.serve(withCors(async (req) => {
     const rs: any = await reminderSweep();
     let grp = { posted: 0 }; try { if (BOT) grp = await autoGroupSweep(); } catch (e) { console.error("autoGroupSweep", e); }   // Teil 73
     return json({ ...rs, group_posted: grp.posted });
+  }
+  // Teil 82: Aufbewahrung (Art. 5 Abs. 1 lit. e DSGVO) – pg_cron täglich 03:15 UTC. Löscht abgelaufene Protokolle (RPC
+  // razom_retention_run) und alte bzw. verwaiste Anhänge im Storage (order-files, > 180 Tage oder Konto gelöscht).
+  if (url.searchParams.get("cron") === "retention") {
+    const sec = req.headers.get("x-razom-cron") ?? "";
+    const { data: cfg } = await admin.from("razom_cron_cfg").select("secret").eq("id", 1).maybeSingle();
+    if (!cfg?.secret || !sec || !safeEq(sec, String(cfg.secret))) {
+      await securityLog(admin, req, "cron_forbidden", "high", { fn: "telegram-bot", cron: "retention" });
+      return json({ ok: false }, 403);
+    }
+    return json(await retentionSweep());
   }
   if (url.searchParams.get("cron") === "birthday") {   // Teil 64
     const sec = req.headers.get("x-razom-cron") ?? "";
