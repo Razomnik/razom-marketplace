@@ -435,6 +435,18 @@
   body { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
 
 
+
+  /* Teil 78: Preisliste zum Ansehen, Admin-Preisfenster */
+  .l78-prices > summary { cursor: pointer; font-weight: 700; list-style: none; padding-block: 12px; display: flex; justify-content: space-between; align-items: center; }
+  .l78-prices > summary::-webkit-details-marker { display: none; }
+  .l78-prices > summary::after { content: "▾"; color: var(--muted); }
+  .l78-prices[open] > summary::after { content: "▴"; }
+  .l78-pbody { padding-top: 0; }
+  .l78-grp { margin: 10px 0 4px; font-size: .9rem; color: var(--muted); }
+  .l78-pl { list-style: none; margin: 0; padding: 0; }
+  .l78-pl li { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; border-bottom: 1px solid var(--line); font-size: .92rem; }
+  .l78-pl li b { white-space: nowrap; }
+  .l78-open { color: var(--warn-fg, #7A5300); font-weight: 700; }
   /* Teil 77: kompakte Anfrage-Karte */
   .l77-card { padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
   .l77-card[data-k="storniert"] { opacity: .6; }
@@ -22780,11 +22792,14 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
 
   /* ---------- Formular „Neue Anfrage“ ---------- */
   const L67_VIEW_HOME = { title: "Anfragen", eyebrow: "RAZOM", lead: "" };   // Teil 77: Marke nur „RAZOM“, ohne Zusatztext
-  const L67_VIEW_GESUCH = { title: "Neue Anfrage", eyebrow: "RAZOM", lead: "Leistung wählen – der Preis wird sofort nach unserer Preisliste berechnet." };
+  const L67_VIEW_GESUCH = { title: "Neue Anfrage", eyebrow: "RAZOM", lead: "Kurz beschreiben – RAZOM bestätigt Leistung, Termin und Preis." };
   function l67GesuchHTML() {
     const opt = (attr, v, lab, sub, cur) => `<button type="button" role="radio" class="svc-opt" data-l67-${attr}="${esc(String(v))}" aria-checked="${String(v) === String(cur)}"><b>${esc(lab)}</b>${sub ? `<span>${esc(sub)}</span>` : ""}</button>`;
+    /* Teil 78: Kein Pflicht-Auswahl der Leistung mehr – nur Preisliste zum Ansehen; Leistung und Endbetrag legt der Admin fest.
+       Der alte Block bleibt versteckt im DOM (Teil 67/69-Logik greift auf seine Felder zu). */
     return `<form id="l67-form" class="flex flex-col gap-4" novalidate>
-      <section class="card"><div class="card-body flex flex-col gap-3">
+      ${l78PricesHTML()}
+      <section class="card" id="l67-svc-sec" hidden><div class="card-body flex flex-col gap-3">
         <h2 class="city-h">1. ${esc(t("Was brauchen Sie?"))}</h2>
         <div class="l67-svcs" role="radiogroup" aria-label="${esc(t("Leistung"))}">${L67_SVC.map(s => `<button type="button" role="radio" class="svc-opt" data-l67-svc="${s.k}" aria-checked="${s.k === "vorort"}"><span class="l67-ic" aria-hidden="true">${s.ic}</span><span class="l67-t"><b>${esc(t(s.t))}</b><span data-l67-from="${s.k}">${esc(t(s.s))}</span></span></button>`).join("")}</div>
         <div id="l67-sub-f" class="field"><span class="label" id="l67-sub-l">${esc(t("Genauer"))}</span><div class="l67-chips l69-subs" role="radiogroup" aria-labelledby="l67-sub-l" id="l69-subs"></div><select id="l67-sub" class="select" hidden aria-hidden="true" tabindex="-1"></select></div>
@@ -22795,35 +22810,35 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         <div id="l67-how-f" class="field" hidden><span class="label">${esc(t("Wie passt es Ihnen?"))}</span><div class="l67-chips" role="radiogroup">${opt("how", "person", "🤝 " + t("Persönlich"), "", "person")}${opt("how", "phone", "📞 " + t("Telefon / online"), "", "person")}</div></div>
       </div></section>
       <section class="card"><div class="card-body flex flex-col gap-3">
-        <h2 class="city-h">2. ${esc(t("Wann und wo?"))}</h2>
         ${l69PhotoHTML()}
         <div class="grid grid-cols-2 gap-3">
           ${fieldHTML("l67-datum", "Datum", `<input id="l67-datum" class="input" type="date">`)}
           ${fieldHTML("l67-zeit", "Uhrzeit", `<input id="l67-zeit" class="input" type="time">`)}
         </div>
-        ${fieldHTML("l67-place", "Wohin? (Behörde, Praxis, Ort)", `<input id="l67-place" class="input" maxlength="100" placeholder="${esc(t("z. B. Jobcenter Ludwigsburg"))}">`)}
+        ${fieldHTML("l67-place", "Wohin? (Behörde, Ärztin/Arzt, Ort)", `<input id="l67-place" class="input" maxlength="100" placeholder="${esc(t("z. B. Jobcenter Ludwigsburg"))}">`)}
         <div id="l67-addr" class="flex flex-col gap-2"><span class="label">${esc(t("Adresse des Termins"))}</span>${addrFieldsHTML("l67")}
           ${fieldHTML("l67-km", "Entfernung ab Ludwigsburg (km, einfache Strecke – berechnet wird hin und zurück)", `<input id="l67-km" class="input" type="number" min="0" max="500" inputmode="numeric"><span class="hint" id="l67-km-h"></span><span class="hint l69-kmfree" id="l69-kmfree"></span>`)}</div>
         <p class="warn-box" id="l69-cal" role="status" aria-live="polite" hidden></p>
         ${fieldHTML("l67-lang", "Sprache", `<div class="select-wrap"><select id="l67-lang" class="select">${REQ_LANGS.map(l => `<option value="${esc(l)}">${esc(t(l))} ↔ ${esc(t("Deutsch"))}</option>`).join("")}</select></div>`)}
-        ${fieldHTML("l67-desc", "Kommentar (optional)", `<textarea id="l67-desc" class="textarea" rows="2" maxlength="400" placeholder="${esc(t("z. B. Termin beim Jobcenter, Unterlagen bringe ich mit"))}"></textarea>`)}
+        ${fieldHTML("l67-desc", "Beschreiben Sie kurz, welche Hilfe Sie brauchen", `<textarea id="l67-desc" class="textarea" rows="3" maxlength="400" placeholder="${esc(t("z. B. Begleitung zum Jobcenter, Brief vom Amt verstehen, Termin beim Arzt vereinbaren"))}"></textarea>`)}
         <div id="l67-health-f" hidden>${checkHTML("l67-health", HEALTH_TXT)}</div>
       </div></section>
       <section class="card"><div class="card-body flex flex-col gap-3">
-        <h2 class="city-h">3. ${esc(t("Preis"))}</h2>
+        <div class="l78-hide" hidden>
         <div class="l67-sum" id="l67-sum" role="status" aria-live="polite"></div>
         <div id="l67-disc-f" class="field" hidden><label class="label" for="l67-disc">${esc(t("Ihre Vergünstigung (eine pro Anfrage)"))}</label><div class="select-wrap"><select id="l67-disc" class="select"></select></div></div>
         <div id="l67-credit">${l62CreditHTML()}</div>
         <div class="l69-rem"><span class="label">🔔 ${esc(t("Erinnerungen an den Termin"))}</span>${l63PickHTML("w-rem", l66RemDefault())}</div>
+        </div>
         <details id="l67-contact"><summary>${esc(t("Kontakt für Rückfragen"))}</summary>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3">
             ${fieldHTML("l67-name", "Ihr Name", `<input id="l67-name" class="input" type="text" autocomplete="name" maxlength="120">`)}
             ${fieldHTML("l67-phone", "Kontakttelefon", `<input id="l67-phone" class="input" type="tel" inputmode="tel" autocomplete="tel" maxlength="24" placeholder="+49 151 23456789">`)}
           </div></details>
-        ${l69BillHTML()}
-        <p class="hint">${esc(t("Die Anfrage ist kostenlos und unverbindlich. RAZOM bestätigt Termin und Preis; abgerechnet wird nach der Leistung laut Preisliste (Endpreise)."))}</p>
+        <div hidden>${l69BillHTML()}</div>
+        <p class="hint">${esc(t("Die Anfrage ist kostenlos und unverbindlich. RAZOM wählt die passende Leistung laut Preisliste, berücksichtigt Ihre Vergünstigung und bestätigt Termin und Endbetrag."))}</p>
         ${l69AgbHTML()}
-        <div class="action-bar"><span class="status" id="l67-st" role="status" aria-live="polite"></span><button type="submit" class="btn-primary l67-big">📨 ${esc(t("Anfrage senden"))}</button></div>
+        <div class="action-bar"><span class="status" id="l67-st" role="status" aria-live="polite"></span><button type="submit" class="btn-primary l67-big">📨 ${esc(t("Anfrage absenden"))}</button></div>
       </div></section>
     </form>`;
   }
@@ -22932,44 +22947,44 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       paint();
       const d = el("l67-datum").value, z = el("l67-zeit").value, a = readAddr(el, "l67");
       if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || d < todayISO()) return fail("l67-datum", "Bitte ein Datum ab heute wählen.");
-      if (hasDur() && !z) return fail("l67-zeit", "Bitte eine Uhrzeit wählen.");
       if (z && d === todayISO() && z < new Date().toTimeString().slice(0, 5)) return fail("l67-zeit", "Bitte eine Uhrzeit in der Zukunft wählen.");
       if (needAddr()) {
         if (a.postal_code && (!/^\d{5}$/.test(a.postal_code) || a.postal_code === "00000")) return fail("l67-plz", "Bitte eine 5-stellige Postleitzahl eintragen.");
-        if (!a.postal_code && a.city.length < 2) return fail("l67-city", "Bitte eine Stadt oder eine 5-stellige PLZ eingeben.");
+        /* Teil 78: Adresse freiwillig (Telefon- und Brief-Hilfe brauchen keine) */
         if (a.street || a.house_number) { const ae = addrError(a); if (ae && (ae.field === "street" || ae.field === "hno")) return fail("l67-" + ae.field, ae.key); }
       }
       const place = el("l67-place").value.trim(), desc0 = el("l67-desc").value.trim();
-      if (S.svc === "termin" && place.length < 2) return fail("l67-place", "Bitte angeben, wo wir den Termin vereinbaren sollen.");
+      if ((place + " " + desc0).trim().length < 3) return fail("l67-desc", "Bitte kurz beschreiben, welche Hilfe Sie brauchen.");   // Teil 78
       if (l48DiagHit(place + " " + desc0)) return fail("l67-desc", L48_DIAG_ERR);   // Teil 48: Art. 9 DSGVO
       if (HEALTH_RE.test(place + " " + desc0) && !el("l67-health").checked) { el("l67-health-f").hidden = false; return fail("l67-health", HEALTH_ERR); }
       const kunde = el("l67-name").value.trim(), phone = normPhone(el("l67-phone").value);
       if (!kunde) { el("l67-contact").open = true; return fail("l67-name", "Bitte Ihren Namen eintragen."); }
       if (!phone && !(me.is_tg_guest && !el("l67-phone").value.trim())) { el("l67-contact").open = true; return fail("l67-phone", "Bitte eine gültige Telefonnummer mit Ländervorwahl eingeben (z. B. +49 151 23456789)."); }
-      const bill = l69BillCheck(S, fail); if (bill === false) return;                  // Teil 69: § 14 UStG ab 250 €
+      const bill = null;                                                               // Teil 78: Betrag legt der Admin fest (Rechnungsadresse ab 250 € fragt RAZOM nach)
       if (!el("l69-agb").checked) { el("l69-agb").setAttribute("aria-invalid", "true"); el("l69-agb").focus(); return say(t("Bitte die AGB (inkl. Regeln zur Verlegung/Absage des Termins) akzeptieren."), "err"); }
       const q = S.q, disc = S.d, p = l67P(S.sub) || l67Grp(svcDef().grp)[0] || null;
       const svcType = remote() ? "oral_phone" : "oral_onsite";
-      const ort = S.svc === "vorort" ? l41Ort(a) : remote() ? REMOTE_PLACE.oral_phone : "Nach Absprache (persönlich)";
+      const ort = (a.postal_code || a.city) ? l41Ort(a) : "Nach Absprache (persönlich)";   // Teil 78
       const cat = /arzt|ärzt|praxis|klinik|krankenhaus|врач|лікар|клиник|клінік|больниц|лікарн/iu.test(place) ? "arzt" : /jobcenter|amt\b|ämt|behörde|rathaus|ausländer|bamf|familienkasse|ведомств|відомств/iu.test(place) ? "behoerde" : /schule|kita|школ|садик|садок/iu.test(place) ? "schule" : /gericht|notar|суд|нотар/iu.test(place) ? "gericht" : /bank|versicherung|банк|страхов/iu.test(place) ? "bank" : "sonst";
       const svcLbl = p ? p.name_de : svcDef().t;
-      const descr = [svcLbl, hasDur() ? "Dauer " + durText(S.dur, false) : "", place, desc0].filter(Boolean).join(" · ").slice(0, 500);
+      const descr = [place, desc0].filter(Boolean).join(" · ").slice(0, 500);   // Teil 78: ohne vorgewählte Leistung
       const bd = { src: "l67", svc: S.svc, sub: S.sub, how: (S.svc === "formular" || S.svc === "beratung") ? S.how : "", place, rate: l67RateRu(p), dur: hasDur() ? S.dur : 0, km: S.svc === "vorort" && el("l67-km").value !== "" ? Number(el("l67-km").value) : null,
         items: q.lines.map(l => ({ key: l.key, name: l.k, info: l.f, eur: l.a })), list: q.total, from: q.from, discount: disc ? { kind: disc.kind, id: disc.id, label: disc.label, eur: disc.eur } : null, total: S.fin, min: L67.cfg.min, at: new Date().toISOString(),
         agb_at: new Date().toISOString(), ...(bill ? { billing: bill } : {}), ...(S.calBusy ? { cal_busy: true } : {}) };
+      /* Teil 78: Leistung und Endbetrag offen – der Admin legt sie in der Auftragskarte fest */
+      Object.assign(bd, { pending: true, svc: "", sub: "", how: "", rate: "", dur: 0, items: [], list: null, from: false, discount: null, total: null });
       const created = {
         id: uuid(), created: new Date().toISOString(), clientId: myClientId(), clientEmail: me.email || "", status: "offen", translatorId: "", dolmetscher: "", dolmetscherInfo: "", dolmetscherSworn: false,
         acceptedAt: "", cancelledAt: "", completedAt: "", paidAt: "", price: "", rating: "", preferredTranslatorId: L62.defTid && L62.defTid !== myClientId() ? L62.defTid : "",
         privacyStrict: privStrict(Store.me), reminderOffsets: l63Read("w-rem"),
         kunde, datum: d, zeit: z, ort, sprache: el("l67-lang").value, beschreibung: descr, serviceType: svcType, requiresSworn: false, umfang: "", umfangEinheit: "", urgent: false, contactPhone: phone,
-        l41Cat: cat, durationMin: hasDur() ? S.dur : (S.sub === "beratung_kurz" ? 20 : null), estimateMin: S.fin, estimateMax: q.total, estimateBreakdown: bd,
+        l41Cat: cat, durationMin: null, estimateMin: null, estimateMax: null, estimateBreakdown: bd,
         healthConsentAt: el("l67-health").checked ? new Date().toISOString() : ""
       };
       const list = loadOrders(); list.push(created);
       if (!saveOrders(list)) return say(t("Speichern nicht möglich: Der Browser blockiert den lokalen Speicher."), "err");
       try { notifyNewOrder(created); } catch (er) { /* Benachrichtigung optional */ }
-      try { if (el("w-credit") && el("w-credit").checked) l62ApplyCredit(created.id); } catch (er) { /* optional */ }
-      if (disc && disc.kind === "coupon" && l66Remote()) queue(async () => {
+      if (false && disc && disc.kind === "coupon" && l66Remote()) queue(async () => {   // Teil 78: Gutschein/Guthaben verrechnet der Admin
         const r = await Store.sb.rpc("apply_client_coupon", { p_order: String(created.id), p_coupon: disc.id });
         if (r.error || !r.data || !r.data.ok) { toast(t("Der Gutschein konnte nicht angewendet werden."), "err"); return; }
         L66.cardLoaded = false;
@@ -22981,6 +22996,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     });
     subPaint(); kmAuto(); paint();
     try { l69FormInit(form, S, { paint, kmAuto }); } catch (e) { /* Teil 69 */ }
+    l67LoadPrices().then(l78PricesPaint, () => {});   // Teil 78
     Promise.all([l67LoadPrices(), l67LoadTariffs(), l66LoadCard ? l66LoadCard() : null]).then(() => { if (document.contains(form)) { const ex = el("l67-extras"); if (ex && [...ex.querySelectorAll("input")].every(i => !Number(i.value))) ex.dataset.done = ""; subPaint(); paint(); } }, () => {});
     refreshCurrent = () => { if (document.contains(form)) paint(); };
   }
@@ -24728,6 +24744,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   }
   function l73PriceHTML(o) {
     const bd = l73Bd(o), items = Array.isArray(bd.items) ? bd.items : [];
+    if (bd.pending) return `<p class="l73-price l78-open">💶 ${esc(t("Leistung und Preis noch offen"))}</p>`;   // Teil 78
     if (bd.src === "l67") {
       return `<p class="l73-price">💶 ${esc(t("Preisliste {0}", l67Eur(bd.list)))}${bd.discount ? ` · ${esc(bd.discount.label)} −${esc(l67Eur(bd.discount.eur))}` : ""} → <b>${esc((bd.from ? t("ab") + " " : "") + l67Eur(bd.total))}</b></p>
         ${items.length > 1 ? `<ul class="l73-items">${items.slice(1).map(x => `<li>+ ${esc(String((x && x.name) || ""))}: ${esc(l67Eur(x && x.eur))}</li>`).join("")}</ul>` : ""}`;
@@ -24767,6 +24784,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       ${live ? `<p class="l73-grp${o.groupForwardedAt ? " ok" : ""}">${o.groupForwardedAt ? "📤 " + esc(t("In der Telegram-Gruppe seit {0}", deDate(String(o.groupForwardedAt).slice(0, 10)))) : "⏳ " + esc(t("Noch nicht in der Telegram-Gruppe"))}</p>` : ""}
       <div class="l66-acts">
         ${o.status === "offen" ? `<button type="button" class="btn-primary" data-l66-take="${esc(o.id)}">🙋 ${esc(t("Selbst übernehmen"))}</button>` : ""}
+        ${live ? `<button type="button" class="${l73Bd(o).pending ? "btn-primary" : "mark-btn"}" data-l78-price="${esc(o.id)}">💶 ${esc(t("Leistung und Preis festlegen"))}</button>` : ""}
         ${live ? `<button type="button" class="mark-btn" data-l73-grp="${esc(o.id)}">📤 ${esc(t(o.groupForwardedAt ? "Erneut in die Gruppe senden" : "In die Gruppe senden"))}</button>` : ""}
         <button type="button" class="mark-btn" data-l73-tsv="${esc(o.id)}">📋 ${esc(t("Für AppSheet kopieren"))}</button>
         ${chatBtn(o.id, "Chat lesen")}
@@ -25416,13 +25434,17 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   }
   function l77Sum(o) {
     const bd = o.estimateBreakdown || {}, p = Number(o.price);
+    if (bd.pending && !(p > 0)) return "";   // Teil 78: Betrag legt RAZOM noch fest
     if (p > 0) return eurFmt(p);
     if (bd.src === "l67" && Number.isFinite(Number(bd.total))) return (bd.from ? t("ab") + " " : "") + eurFmt(Number(bd.total));
     return Number(o.estimateMin) > 0 ? eurFmt(Number(o.estimateMin)) : "";
   }
   function l77Svc(o) {
     const bd = o.estimateBreakdown || {}, s = L67_SVC.find(x => x.k === bd.svc);
+    const it = Array.isArray(bd.items) && bd.items[0] && bd.items[0].key ? l67P(bd.items[0].key) : null;
+    if (it) return l67Name(it);   // Teil 78: vom Admin gewählte Position
     if (s) return t(s.t);
+    if (bd.pending) return String(bd.place || o.beschreibung || t("Anfrage")).slice(0, 60);
     try { return t(SVC_CHIP[svcOf(o)]); } catch (e) { return ""; }
   }
   function l77CardHTML(o) {
@@ -25478,6 +25500,111 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     if (r) l77RemOpen(o, r);
     else if (ru) l77RulesOpen(o, ru);
     else if (m) { if (hasChat(o)) openChat(o.id, m); else openSupport(m, "new", { orderId: o.id, type: "order" }); }
+  });
+
+
+  /* ===================== Teil 78: Einfaches Anfrageformular – Preisliste nur zum Ansehen, Leistung und Endbetrag
+     setzt der Admin in der Auftragskarte („💶 Leistung und Preis festlegen“) ===================== */
+  (o => Object.keys(o).forEach(k => { if (!translations[k]) translations[k] = o[k]; }))({
+    "Leistungen und Preise": { uk: "Спектр послуг і ціни", ru: "Спектр услуг и цены" },
+    "Nur zur Information – die passende Leistung wählt RAZOM für Sie aus.": { uk: "Лише для ознайомлення – відповідну послугу RAZOM обере для вас.", ru: "Только для ознакомления – подходящую услугу RAZOM подберёт для вас." },
+    "Wohin? (Behörde, Ärztin/Arzt, Ort)": { uk: "Куди? (відомство, лікар, місце)", ru: "Куда? (ведомство, врач, место)" },
+    "Beschreiben Sie kurz, welche Hilfe Sie brauchen": { uk: "Опишіть коротко, яка допомога потрібна", ru: "Опишите коротко, какая помощь нужна" },
+    "z. B. Begleitung zum Jobcenter, Brief vom Amt verstehen, Termin beim Arzt vereinbaren": { uk: "напр. супровід у Jobcenter, пояснити лист з відомства, записатися до лікаря", ru: "напр. сопровождение в Jobcenter, разобрать письмо из ведомства, записаться к врачу" },
+    "Bitte kurz beschreiben, welche Hilfe Sie brauchen.": { uk: "Опишіть, будь ласка, коротко, яка допомога потрібна.", ru: "Пожалуйста, коротко опишите, какая помощь нужна." },
+    "Die Anfrage ist kostenlos und unverbindlich. RAZOM wählt die passende Leistung laut Preisliste, berücksichtigt Ihre Vergünstigung und bestätigt Termin und Endbetrag.": { uk: "Заявка безкоштовна й ні до чого не зобов’язує. RAZOM підбере послугу за прайсом, врахує вашу знижку та підтвердить термін і підсумкову суму.", ru: "Заявка бесплатна и ни к чему не обязывает. RAZOM подберёт услугу по прайсу, учтёт вашу скидку и подтвердит термин и итоговую сумму." },
+    "Anfrage absenden": { uk: "Надіслати заявку", ru: "Отправить заявку" },
+    "Kurz beschreiben – RAZOM bestätigt Leistung, Termin und Preis.": { uk: "Опишіть коротко – RAZOM підтвердить послугу, термін і ціну.", ru: "Опишите коротко – RAZOM подтвердит услугу, термин и цену." },
+    "Leistung und Preis noch offen": { uk: "Послуга й ціна ще не визначені", ru: "Услуга и цена ещё не определены" },
+    "Leistung und Preis festlegen": { uk: "Визначити послугу й ціну", ru: "Определить услугу и цену" },
+    "Position laut Preisliste": { uk: "Позиція з прайсу", ru: "Позиция из прайса" },
+    "Rabatt (€)": { uk: "Знижка (€)", ru: "Скидка (€)" },
+    "Endbetrag (€)": { uk: "Підсумкова сума (€)", ru: "Итоговая сумма (€)" },
+    "Bezeichnung des Rabatts": { uk: "Назва знижки", ru: "Название скидки" },
+    "Kosten laut Preisliste": { uk: "Вартість за прайсом", ru: "Стоимость по прайсу" },
+    "Leistung und Preis gespeichert. Der Kunde sieht den Endbetrag in seiner Anfrage.": { uk: "Послугу й ціну збережено. Клієнт бачить суму у своїй заявці.", ru: "Услуга и цена сохранены. Клиент видит итоговую сумму в своей заявке." },
+    "Bitte einen gültigen Endbetrag eingeben.": { uk: "Введіть коректну підсумкову суму.", ru: "Введите корректную итоговую сумму." },
+    "Tarif des Kunden: {0}": { uk: "Тариф клієнта: {0}", ru: "Тариф клиента: {0}" },
+    "Dauer (Min.)": { uk: "Тривалість (хв)", ru: "Длительность (мин)" },
+    "Anzahl Seiten": { uk: "Кількість сторінок", ru: "Количество страниц" }
+  });
+  function l78PricesBody() {
+    const all = (L67.prices || L67_DEF).filter(p => p.active !== false && p.client_visible !== false).sort((a, b) => (a.sort || 0) - (b.sort || 0));
+    return Object.keys(L67_GRP).map(g => { const r = all.filter(p => p.grp === g); return r.length ? `<h3 class="l78-grp">${esc(t(L67_GRP[g]))}</h3><ul class="l78-pl">${r.map(p => `<li><span>${esc(l67Name(p))}</span><b>${esc(l67PriceTxt(p))}</b></li>`).join("")}</ul>` : ""; }).join("");
+  }
+  function l78PricesHTML() {
+    return `<details class="card l78-prices" id="l78-prices"><summary class="card-body">💶 ${esc(t("Leistungen und Preise"))}</summary>
+      <div class="card-body l78-pbody"><p class="hint">${esc(t("Nur zur Information – die passende Leistung wählt RAZOM für Sie aus."))}</p><div id="l78-pl">${l78PricesBody()}</div></div></details>`;
+  }
+  function l78PricesPaint() { const b = document.getElementById("l78-pl"); if (b) b.innerHTML = l78PricesBody(); }
+
+  /* --- Admin: Leistung und Endbetrag festlegen --- */
+  async function l78PriceOpen(id, opener) {
+    try { await l67LoadPrices(); } catch (e) { /* Standardliste */ }
+    const o0 = loadOrders().find(x => x.id === id); if (!o0) return;
+    const bd0 = l73Bd(o0), all = (L67.prices || L67_DEF).filter(p => p.active !== false).sort((a, b) => (a.sort || 0) - (b.sort || 0));
+    const svcOfGrp = g => ({ begleitung: "vorort", telefon: "telefon", termin: "termin", formular: "formular", beratung: "beratung" })[g] || "";
+    const main = all.filter(p => svcOfGrp(p.grp));
+    const cur = (Array.isArray(bd0.items) && bd0.items[0] && bd0.items[0].key) || bd0.sub || (main[0] || {}).key || "";
+    const cl = l74Client(o0);
+    const m = ocMount(`<div class="modal oc-modal l78-modal" role="dialog" aria-modal="true" aria-labelledby="oc-title">
+      ${ocHead(t("Leistung und Preis festlegen"), `${dateOrDash(o0.datum)}${o0.zeit ? " · " + String(o0.zeit).slice(0, 5) : ""} · ${o0.kunde || ""}`)}
+      <form class="oc-body flex flex-col gap-3" id="l78-f" novalidate style="overflow:auto">
+        ${o0.beschreibung ? `<p class="l66-desc">📝 ${esc(String(o0.beschreibung).slice(0, 400))}</p>` : ""}
+        ${cl && cl.tariff_key ? `<p class="hint">${esc(t("Tarif des Kunden: {0}", cl.tariff_key))} ${l66Badge(cl.tariff_key)}</p>` : ""}
+        ${fieldHTML("l78-pos", "Position laut Preisliste", `<div class="select-wrap"><select id="l78-pos" class="select">${Object.keys(L67_GRP).map(g => { const r = main.filter(p => p.grp === g); return r.length ? `<optgroup label="${esc(t(L67_GRP[g]))}">${r.map(p => `<option value="${esc(p.key)}"${p.key === cur ? " selected" : ""}>${esc(l67Name(p))} – ${esc(l67PriceTxt(p))}${p.client_visible === false ? " 🔒" : ""}</option>`).join("")}</optgroup>` : ""; }).join("")}</select></div>`)}
+        <div class="fee-grid">
+          ${fieldHTML("l78-dur", "Dauer (Min.)", `<input id="l78-dur" class="input" type="number" min="5" max="600" step="5" inputmode="numeric" value="${esc(String(Number(bd0.dur) || 60))}">`)}
+          ${fieldHTML("l78-pages", "Anzahl Seiten", `<input id="l78-pages" class="input" type="number" min="1" max="200" inputmode="numeric" value="1">`)}
+          ${fieldHTML("l78-km", "Entfernung ab Ludwigsburg (km, einfache Strecke – berechnet wird hin und zurück)", `<input id="l78-km" class="input" type="number" min="0" max="500" inputmode="numeric" value="${bd0.km == null ? "" : esc(String(bd0.km))}">`)}
+        </div>
+        <div id="l78-sum" class="l67-sum" role="status" aria-live="polite"></div>
+        <div class="fee-grid">
+          ${fieldHTML("l78-rab", "Rabatt (€)", `<input id="l78-rab" class="input" inputmode="decimal" value="${esc(String((bd0.discount && bd0.discount.eur) || 0).replace(".", ","))}">`)}
+          ${fieldHTML("l78-rabl", "Bezeichnung des Rabatts", `<input id="l78-rabl" class="input" maxlength="60" value="${esc((bd0.discount && bd0.discount.label) || "")}" placeholder="${esc(t("Geburtstagsgutschein"))}">`)}
+          ${fieldHTML("l78-fin", "Endbetrag (€)", `<input id="l78-fin" class="input" inputmode="decimal">`)}
+        </div>
+        <p class="status" id="l78-st" role="status" aria-live="polite"></p>
+      </form>
+      <footer class="modal-foot"><button type="button" class="mark-btn" data-oc-close>${esc(t("Schließen"))}</button><button type="button" class="btn-primary" id="l78-save">${esc(t("Speichern"))}</button></footer></div>`, opener);
+    const el = x => m.querySelector("#" + x), num = x => Number(String(el(x).value).replace(",", ".").trim());
+    let finTouched = Number(bd0.total) > 0 && !bd0.pending, q = null;
+    const st = () => { const p = l67P(el("l78-pos").value) || all.find(x => x.key === el("l78-pos").value); const svc = p ? svcOfGrp(p.grp) : ""; return { p, svc, sub: p ? p.key : "", dur: Math.max(5, Math.round(num("l78-dur") || 60)), pages: el("l78-pages").value, extras: {}, km: el("l78-km").value === "" ? null : num("l78-km"), datum: o0.datum, zeit: o0.zeit }; };
+    function paint() {
+      const S = st(); q = l67Calc(S);
+      el("l78-dur").closest(".field").hidden = !(S.svc === "vorort" || S.svc === "telefon");
+      el("l78-pages").closest(".field").hidden = !(S.p && S.p.unit === "page");
+      el("l78-km").closest(".field").hidden = S.svc !== "vorort";
+      const rab = Math.max(0, num("l78-rab") || 0), auto = round2(Math.max(rab >= q.total ? 0 : L67.cfg.min, q.total - rab));
+      if (!finTouched) el("l78-fin").value = String(auto).replace(".", ",");
+      el("l78-sum").innerHTML = `<table class="l46-qt"><tbody>${q.lines.map(l => `<tr><th scope="row">${esc(l.k)}<span class="hint">${esc(l.f)}</span></th><td>${esc(l67Eur(l.a))}</td></tr>`).join("")}</tbody>
+        <tfoot><tr><th scope="row">${esc(t("Kosten laut Preisliste"))}</th><td>${esc((q.from ? t("ab") + " " : "") + l67Eur(q.total))}</td></tr></tfoot></table>`;
+    }
+    if (finTouched) el("l78-fin").value = String(bd0.total).replace(".", ",");
+    m.addEventListener("input", e => { if (e.target.id === "l78-fin") finTouched = true; paint(); });
+    m.addEventListener("change", () => paint());
+    el("l78-save").addEventListener("click", () => {
+      const S = st(), fin = num("l78-fin"), rab = Math.max(0, num("l78-rab") || 0), say = (x, k) => { el("l78-st").textContent = x; el("l78-st").dataset.state = k || ""; };
+      if (!S.p || !Number.isFinite(fin) || fin < 0 || fin > 100000) return say(t("Bitte einen gültigen Endbetrag eingeben."), "err");
+      const list = loadOrders(), o = list.find(x => x.id === id); if (!o) return;
+      const bd = { ...l73Bd(o) };
+      delete bd.pending;
+      Object.assign(bd, { src: "l67", svc: S.svc, sub: S.sub, rate: l67RateRu(S.p), dur: (S.svc === "vorort" || S.svc === "telefon") ? S.dur : 0, km: S.svc === "vorort" ? S.km : null,
+        items: q.lines.map(l => ({ key: l.key, name: l.k, info: l.f, eur: l.a })), list: q.total, from: q.from,
+        discount: rab > 0 || round2(q.total - fin) > 0 ? { kind: "admin", id: "admin", label: el("l78-rabl").value.trim() || t("Rabatt"), eur: round2(Math.max(rab, q.total - fin)) } : null,
+        total: round2(fin), min: L67.cfg.min, set_by_admin_at: new Date().toISOString() });
+      Object.assign(o, { estimateBreakdown: bd, estimateMin: round2(fin), estimateMax: q.total, durationMin: bd.dur || null, serviceType: S.svc === "telefon" || S.svc === "termin" ? "oral_phone" : "oral_onsite" });
+      if (!saveOrders(list)) return say(t("Speichern nicht möglich."), "err");
+      try { auditAdd("order_price_set", id, `${S.sub} · ${fin} €`); } catch (e) { /* optional */ }
+      toast(t("Leistung und Preis gespeichert. Der Kunde sieht den Endbetrag in seiner Anfrage."), "ok");
+      ocClose();
+      try { l66Paint(); } catch (e) { if (refreshCurrent) refreshCurrent(); }
+    });
+    paint(); applyLang(m);
+  }
+  document.addEventListener("click", e => {
+    const b = e.target.closest && e.target.closest("[data-l78-price]"); if (!b || !Store.me || Store.me.role !== "admin") return;
+    e.preventDefault(); l78PriceOpen(b.dataset.l78Price, b);
   });
 
   /* ---------- Start ---------- */
