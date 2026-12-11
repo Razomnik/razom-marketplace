@@ -91,3 +91,129 @@ export async function aiIntake(payload: Record<string, unknown> | undefined) {
     return { ok: true, result: { fallback: true } };   // App führt das Gespräch lokal weiter
   }
 }
+
+// ---------- Teil 81: „Schreiben, wie gewohnt“ – KI-Assistent in der App und im Chat von @RazomApp ----------
+// Beantwortet Fragen in einfacher Sprache (Preise aus price_list, Wissen aus ai_faq) und bereitet bei Bedarf eine
+// Anfrage vor (create=true + request). Angelegt wird die Anfrage erst nach Bestätigung durch den Kunden
+// (Knopf in der App bzw. im Bot) – nie allein durch das Modell.
+// deno-lint-ignore no-explicit-any
+type Db = any;
+
+const CHAT_SCHEMA = {
+  type: "object",
+  properties: {
+    reply: { type: "string" },
+    create: { type: "boolean" },
+    request: {
+      type: "object",
+      properties: {
+        date: { type: "string" },
+        time: { type: "string" },
+        place: { type: "string" },
+        address: { type: "string" },
+        language: { type: "string", enum: ["Ukrainisch", "Russisch", ""] },
+        summary: { type: "string" },
+      },
+      required: ["date", "time", "place", "address", "language", "summary"],
+      additionalProperties: false,
+    },
+  },
+  required: ["reply", "create", "request"],
+  additionalProperties: false,
+};
+
+const eur = (n: unknown) => Number(n ?? 0).toFixed(2).replace(".", ",") + " €";
+const UNIT: Record<string, string> = { hour: "pro Stunde", minute: "pro Minute", page: "pro Seite", km: "pro km", fixed: "pauschal", piece: "pro Stück" };
+
+async function knowledge(db: Db) {
+  const lines: string[] = [];
+  try {
+    const { data } = await db.from("price_list").select("name_de,unit,price,from_price,free_qty,grp,active,client_visible,sort").order("sort");
+    for (const p of (data ?? []) as Record<string, unknown>[]) {
+      if (p.active === false || p.client_visible === false) continue;
+      lines.push(`- ${p.name_de}: ${p.from_price ? "ab " : ""}${eur(p.price)} ${UNIT[String(p.unit)] ?? String(p.unit ?? "")}${Number(p.free_qty) > 0 ? ` (erste ${p.free_qty} frei)` : ""}`);
+    }
+  } catch (_e) { /* ohne Preisliste */ }
+  const faq: string[] = [];
+  try {
+    const { data } = await db.from("ai_faq").select("question_de,question_ru,question_ua,answer_de,answer_ru,answer_ua,active").order("sort_order").limit(40);
+    for (const f of (data ?? []) as Record<string, unknown>[]) {
+      const q = f.question_de || f.question_ru || f.question_ua, a = f.answer_de || f.answer_ru || f.answer_ua;
+      if (f.active !== false && q && a) faq.push(`F: ${q}\nA: ${String(a).slice(0, 500)}`);
+    }
+  } catch (_e) { /* ohne FAQ */ }
+  return { prices: lines.slice(0, 60).join("\n"), faq: faq.join("\n\n").slice(0, 8000) };
+}
+
+function berlinNow() {
+  const d = new Date();
+  const date = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+  const wd = new Intl.DateTimeFormat("de-DE", { timeZone: "Europe/Berlin", weekday: "long" }).format(d);
+  const time = new Intl.DateTimeFormat("de-DE", { timeZone: "Europe/Berlin", hour: "2-digit", minute: "2-digit" }).format(d);
+  return { date, wd, time };
+}
+
+const CHAT_SYSTEM = (k: { prices: string; faq: string }) => `Du bist der Assistent von RAZOM (Vermittlung geprüfter Dolmetscher und Übersetzer
+Deutsch ↔ Ukrainisch/Russisch in Stuttgart und im Landkreis Ludwigsburg). Viele Kunden sind ältere Menschen und Geflüchtete.
+
+So antwortest du:
+- In der Sprache, in der der Kunde schreibt (Russisch, Ukrainisch oder Deutsch). Sehr einfache, kurze Sätze, höchstens 5 Sätze, freundlich, ohne Fachwörter.
+- Preise nur aus der Preisliste unten; Endbetrag und passende Leistung bestätigt immer RAZOM. Mindestbetrag 20 €. Fahrt: erste 10 km ab Ludwigsburg frei, danach 0,30 €/km (hin und zurück).
+- Keine Rechts- oder medizinische Beratung. Frage NIE nach Diagnosen, Krankheiten oder Befunden; schreibe sie nie in die Zusammenfassung (höchstens „Arzttermin“ mit Fachrichtung).
+- Frage nicht nach Ausweis-, Steuer-, Konto- oder Versicherungsnummern.
+- Wenn du etwas nicht weißt: sag, dass RAZOM sich meldet, und biete an, eine Anfrage zu stellen.
+
+Anfrage vorbereiten:
+- Wenn der Kunde einen Dolmetscher/Übersetzer braucht (Termin beim Arzt, Amt, Brief, Formular, Anruf …), sammle mit höchstens 2–3 kurzen Rückfragen:
+  Datum (und Uhrzeit, falls bekannt), Stelle (Behörde/Praxis/Organisation), Adresse falls bekannt, worum es geht.
+- Relative Angaben („Montag“, „morgen“) rechnest du in ein Datum YYYY-MM-DD um (siehe heutiges Datum unten); Uhrzeit als HH:MM.
+- Sobald Datum (oder „so bald wie möglich“ → leeres Datum) und Anliegen klar sind: create=true, request ausfüllen
+  (summary = 2–4 Zeilen in der Sprache des Kunden: Anliegen, Stelle, Aufgabe für den Dolmetscher), und in reply kurz zusammenfassen und
+  sagen, dass der Kunde die Anfrage mit dem Knopf „Anfrage senden“ bestätigen kann. Sonst create=false und request mit leeren Werten.
+- language: „Ukrainisch“ oder „Russisch“ je nach Sprache des Kunden (bei Deutsch leer).
+
+PREISLISTE (Stand aus der Datenbank):
+${k.prices || "- (Preisliste nicht geladen – nenne keine Preise, RAZOM bestätigt den Preis)"}
+
+WISSEN VON RAZOM (Fragen und Antworten):
+${k.faq || "-"}`;
+
+export async function aiChat(db: Db, payload: Record<string, unknown> | undefined) {
+  const key = Deno.env.get("ANTHROPIC_API_KEY");
+  if (!key) return { ok: true, result: { fallback: true } };
+  const messages = clean(payload?.messages);
+  if (!messages.length) return { ok: false, description: "Leere Nachricht" };
+  try {
+    const k = await knowledge(db);
+    const now = berlinNow();
+    const { default: Anthropic } = await import("https://esm.sh/@anthropic-ai/sdk@1.20.0");
+    const client = new Anthropic({ apiKey: key, maxRetries: 1, timeout: 45_000 });
+    const res = await client.messages.create({
+      model: Deno.env.get("AI_MODEL") || "claude-opus-5-5",
+      max_tokens: 2000,
+      output_config: { effort: "low", format: { type: "json_schema", schema: CHAT_SCHEMA } },
+      system: [
+        { type: "text", text: CHAT_SYSTEM(k), cache_control: { type: "ephemeral" } },
+        { type: "text", text: `Heute ist ${now.wd}, ${now.date}, ${now.time} Uhr (Europe/Berlin).` },
+      ],
+      messages,
+    });
+    if (res?.stop_reason === "refusal") return { ok: true, result: { fallback: true } };
+    const text = (res?.content ?? []).filter((b: { type: string }) => b.type === "text").map((b: { text: string }) => b.text).join("");
+    const j = JSON.parse(text || "{}");
+    const r = j.request ?? {};
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(String(r.date ?? "")) && String(r.date) >= now.date ? String(r.date) : "";
+    const time = /^([01]\d|2[0-3]):[0-5]\d$/.test(String(r.time ?? "")) ? String(r.time) : "";
+    const request = {
+      date, time,
+      place: String(r.place ?? "").slice(0, 100),
+      address: String(r.address ?? "").slice(0, 160),
+      language: r.language === "Ukrainisch" || r.language === "Russisch" ? r.language : "",
+      summary: String(r.summary ?? "").slice(0, 700),
+    };
+    return { ok: true, result: { reply: String(j.reply ?? "").slice(0, 1500), create: j.create === true && !!request.summary, request } };
+  } catch (e) {
+    console.error("aiChat", (e as Error)?.message ?? e);
+    return { ok: true, result: { fallback: true } };
+  }
+}
