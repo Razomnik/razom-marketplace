@@ -434,6 +434,29 @@
   /* Footer + Rechtstexte */
   body { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
 
+
+  /* Teil 77: kompakte Anfrage-Karte */
+  .l77-card { padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
+  .l77-card[data-k="storniert"] { opacity: .6; }
+  .l77-r1, .l77-r2, .l77-r3 { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; }
+  .l77-when { font-size: 1.15rem; font-weight: 800; letter-spacing: -.01em; }
+  .l77-badge { flex: none; font-size: .78rem; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-ink); }
+  .l77-badge[data-k="wait"] { background: var(--warn-bg, #FFF4DA); color: var(--warn-fg, #7A5300); }
+  .l77-badge[data-k="off"] { background: var(--line); color: var(--muted); }
+  .l77-svc { color: var(--fg); font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .l77-sum { flex: none; }
+  .l77-addr { color: var(--muted); font-size: .92rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .l77-map { flex: none; padding: 4px 10px; font-size: .85rem; }
+  .l77-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 2px; }
+  .l77-acts .mark-btn { padding: 6px 12px; font-size: .9rem; }
+  .l77-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; }
+  .l77-links .linklike { padding: 4px 0; min-height: 28px; }
+  .l77-rules { align-self: flex-start; font-size: .85rem; color: var(--muted); }
+  .l77-remgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .l77-rulebody p { margin: 0; }
+  .l77-ai { margin: 0; text-align: center; }
+  .l67-home .action-bar a[href="#gesuch"] { display: none; }
+  .l67-home .action-bar:not(:has(.status:not(:empty))) { display: none; }
   /* Teil 76: Geburtstagskachel als Knopf, Hervorhebung des Datumsfelds, kompaktes Abo */
   button.l62-tile.l76-bd { text-align: left; font: inherit; color: inherit; cursor: pointer; border-color: var(--accent); background: var(--accent-soft); }
   button.l62-tile.l76-bd:active { transform: scale(.98); }
@@ -5613,12 +5636,20 @@
       .finally(() => { Store.pending--; });
   }
 
+  /* Teil 77: Beim Ändern nur die wirklich geänderten Spalten senden. Vorher ging die ganze Zeile (≈100 Felder) an
+     Supabase; fehlten mehr als 10 davon in der Tabelle, kam „Tabellenstruktur passt nicht zur App“ (z. B. beim
+     Umschalten einer Erinnerung), und geschützte Felder lösten unnötig Server-Prüfungen aus. */
+  function l77Diff(row, old, idCol) {
+    const out = {};
+    Object.keys(row).forEach(k => { if (k !== idCol && sig(row[k]) !== sig(old[k])) out[k] = row[k]; });
+    return out;
+  }
   function syncOrders(list) {
     const idCol = ORDER_COLS.id, prev = new Map(Store.orders.map(o => [o.id, o]));
     list.forEach(o => {
       const p = prev.get(o.id), snap = clone(o);
       if (!p) queue(() => dbInsert("orders", orderToRow(snap), ORDER_CORE));
-      else if (sig(p) !== sig(snap)) { const row = orderToRow(snap); delete row[idCol]; queue(() => dbUpdate("orders", idCol, snap.id, row, { [ORDER_COLS.status]: p.status }, ORDER_CORE)); }
+      else if (sig(p) !== sig(snap)) { const row = l77Diff(orderToRow(snap), orderToRow(p), idCol); if (Object.keys(row).length) queue(() => dbUpdate("orders", idCol, snap.id, row, { [ORDER_COLS.status]: p.status }, ORDER_CORE)); }
     });
     Store.orders = clone(list);
   }
@@ -5627,7 +5658,7 @@
     list.forEach(f => {
       const p = prev.get(f.id), snap = clone(f);
       if (!p) queue(() => dbInsert("offers", offerToRow(snap)));
-      else if (sig(p) !== sig(snap)) { const row = offerToRow(snap); delete row[idCol]; queue(() => dbUpdate("offers", idCol, snap.id, row)); }
+      else if (sig(p) !== sig(snap)) { const row = l77Diff(offerToRow(snap), offerToRow(p), idCol); if (Object.keys(row).length) queue(() => dbUpdate("offers", idCol, snap.id, row)); }
     });
     Store.offers = clone(list);
   }
@@ -8617,6 +8648,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
   const hasChat = o => o.status === "angenommen" || o.status === "abgeschlossen" || o.status === "bezahlt";
 
   function requestCardHTML(o) {
+    if (l77On()) return l77CardHTML(o);   // Teil 77: kompakte Kundenkarte im Concierge-Modus
     if (isEvent(o)) return eventCardHTML(o);
     const cert = isCert(o);
     return `<article class="card req">
@@ -8659,9 +8691,13 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
       if (flashFn) { flash.textContent = flashFn(); flash.dataset.state = "ok"; }
       const me = myClientId();
       const allO = loadOrders(); let fixed = false;
-      allO.forEach(o => { if (o.clientId === me && o.status === "angenommen" && !o.completionCode && !needsPayment(o)) { o.completionCode = gen4(); fixed = true; } });
+      if (!l77On()) allO.forEach(o => { if (o.clientId === me && o.status === "angenommen" && !o.completionCode && !needsPayment(o)) { o.completionCode = gen4(); fixed = true; } });   // Teil 77: kein Abschlusscode im Concierge-Modus (kein Schreibzugriff beim Öffnen)
       if (fixed) saveOrders(allO);
       const list = loadOrders().filter(o => o.clientId === me).sort((a, b) => String(b.created).localeCompare(String(a.created)));
+      if (l77On()) {   // Teil 77: wie ein Kalender – kommende Termine zuerst (nächster oben), danach erledigte/stornierte
+        const key = o => String(o.datum || "9999-99-99") + " " + String(o.zeit || "99:99");
+        list.sort((a, b) => (isActive(b) - isActive(a)) || (isActive(a) ? key(a).localeCompare(key(b)) : key(b).localeCompare(key(a))));
+      }
       box.innerHTML = list.length
         ? `<div class="req-grid">${list.map(requestCardHTML).join("")}</div>`
         : `<div class="card empty"><p>${esc(t("Noch keine Anfragen."))}</p></div>`;
@@ -22733,17 +22769,18 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     </div></section>`;
   }
   function l67HomeHTML() {
-    return `<div class="flex flex-col gap-4 l67-home">
-      ${l67HowHTML()}
-      <div class="l67-cta"><a class="btn-primary l67-big" href="#gesuch">➕ ${esc(t("Neue Anfrage erstellen"))}</a><button type="button" class="mark-btn l67-big" data-mtab-ai>💬 ${esc(t("KI-Assistent"))}</button></div>
-      <h2 class="city-h l67-h">📋 ${esc(t("Meine Anfragen"))}</h2>
+    /* Teil 77: zuerst „Meine Anfragen“; „So funktioniert es“ nur ohne Anfragen; „+ Neu“ steht unten in der Leiste */
+    const none = !loadOrders().some(o => o.clientId === myClientId());
+    return `<div class="flex flex-col gap-3 l67-home">
       ${anfragenHTML()}
+      ${none ? l67HowHTML() : ""}
+      <p class="l77-ai"><button type="button" class="linklike" data-mtab-ai>💬 ${esc(t("KI-Assistent"))}</button></p>
     </div>`;
   }
 
   /* ---------- Formular „Neue Anfrage“ ---------- */
-  const L67_VIEW_HOME = { title: "Anfragen", eyebrow: "RAZOM Hilfe", lead: "Ihre Termine, Erinnerungen und Boni – alles an einem Ort." };
-  const L67_VIEW_GESUCH = { title: "Neue Anfrage", eyebrow: "RAZOM Hilfe", lead: "Leistung wählen – der Preis wird sofort nach unserer Preisliste berechnet." };
+  const L67_VIEW_HOME = { title: "Anfragen", eyebrow: "RAZOM", lead: "" };   // Teil 77: Marke nur „RAZOM“, ohne Zusatztext
+  const L67_VIEW_GESUCH = { title: "Neue Anfrage", eyebrow: "RAZOM", lead: "Leistung wählen – der Preis wird sofort nach unserer Preisliste berechnet." };
   function l67GesuchHTML() {
     const opt = (attr, v, lab, sub, cur) => `<button type="button" role="radio" class="svc-opt" data-l67-${attr}="${esc(String(v))}" aria-checked="${String(v) === String(cur)}"><b>${esc(lab)}</b>${sub ? `<span>${esc(sub)}</span>` : ""}</button>`;
     return `<form id="l67-form" class="flex flex-col gap-4" novalidate>
@@ -23481,7 +23518,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const wrap = document.createElement("div");
     wrap.className = "l69-gate"; wrap.id = "l69-gate";
     wrap.innerHTML = `<form class="card l69-gatef" id="l69-gatef" role="dialog" aria-modal="true" aria-labelledby="l69-gh" novalidate><div class="card-body flex flex-col gap-3">
-      <h2 class="city-h" id="l69-gh">👋 ${esc(t("Willkommen bei RAZOM Hilfe"))}</h2>
+      <h2 class="city-h" id="l69-gh">👋 ${esc(t("Willkommen bei RAZOM"))}</h2>
       <p class="hint">${esc(t("Ein Schritt noch – dann können Sie Anfragen senden. Ihre Telefonnummer ist bereits über Telegram bestätigt."))}${c.phone ? ` <b>${esc(c.phone)}</b>` : ""}</p>
       ${fieldHTML("l69-gname", "Vor- und Nachname auf Deutsch (lateinische Schrift, wie im Ausweis)", `<input id="l69-gname" class="input" autocomplete="name" autocapitalize="words" maxlength="120" placeholder="Olena Petrenko" value="${esc(l69Latin(c.full_name) ? c.full_name : "")}"><span class="hint">${esc(t("Für korrekte Quittungen und Rechnungen."))}</span>`)}
       <label class="check" for="l69-gdpr"><input id="l69-gdpr" type="checkbox"><span>${esc(t("Ich bin mit der Verarbeitung meiner personenbezogenen Daten gemäß der Datenschutzerklärung (DSGVO) einverstanden."))} <button type="button" class="linklike" data-legal="datenschutz">${esc(t("Datenschutzerklärung"))}</button></span></label>
@@ -25346,6 +25383,102 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       const d = sub.querySelector("details.l71-hist"); if (d) d.open = false;
     }
   }
+
+
+  /* ===================== Teil 77: Startseite „Anfragen“ kompakt – Karte wie ein Kalender-/Wecker-Eintrag ===================== */
+  (o => Object.keys(o).forEach(k => { if (!translations[k]) translations[k] = o[k]; }))({
+    "Willkommen bei RAZOM": { uk: "Ласкаво просимо до RAZOM", ru: "Добро пожаловать в RAZOM" },
+    "Wartet": { uk: "Очікує", ru: "Ожидает" }, "Stornieren": { uk: "Скасувати", ru: "Отменить" },
+    "Karte öffnen": { uk: "Карта", ru: "Карта" },
+    "Erinnern": { uk: "Нагадати", ru: "Напомнить" },
+    "{0} vorher": { uk: "За {0}", ru: "За {0}" },
+    " und ": { uk: " і ", ru: " и " },
+    "Schreiben zur Anfrage": { uk: "Написати щодо заявки", ru: "Написать по заказу" },
+    "Regeln für Verschiebung und Zahlung": { uk: "Правила перенесення та оплати", ru: "Правила переноса и оплаты" },
+    "Erinnerungen per Telegram": { uk: "Нагадування в Telegram", ru: "Напоминания в Telegram" },
+    "In den Kalender des Telefons (.ics)": { uk: "У календар телефона (.ics)", ru: "В календарь телефона (.ics)" },
+    "Fertig": { uk: "Готово", ru: "Готово" },
+    "Verschieben oder absagen: bis 24 Stunden vor dem Termin kostenlos – schreiben Sie uns einfach zur Anfrage.": { uk: "Перенести або скасувати можна безкоштовно не пізніше ніж за 24 години до терміну – просто напишіть нам щодо заявки.", ru: "Перенести или отменить можно бесплатно не позднее чем за 24 часа до термина – просто напишите нам по заказу." },
+    "Später als 24 Stunden vorher kann ein Ausfallbetrag nach unseren AGB berechnet werden.": { uk: "Пізніше ніж за 24 години може стягуватися плата за скасування згідно з нашими AGB.", ru: "Позже чем за 24 часа может взиматься плата за отмену согласно нашим AGB." },
+    "Der Preis richtet sich nach unserer Preisliste; der Endbetrag steht in der Anfrage (mindestens {0}).": { uk: "Ціна – за нашим прайсом; підсумкова сума вказана в заявці (мінімум {0}).", ru: "Цена – по нашему прайс-листу; итоговая сумма указана в заявке (минимум {0})." },
+    "Fahrt: 0,30 € pro km hin und zurück, die ersten 10 km sind kostenlos.": { uk: "Проїзд: 0,30 € за км туди й назад, перші 10 км безкоштовно.", ru: "Проезд: 0,30 € за км туда и обратно, первые 10 км бесплатно." },
+    "Die Rechnung erhalten Sie von RAZOM nach dem Termin.": { uk: "Рахунок ви отримаєте від RAZOM після терміну.", ru: "Счёт вы получите от RAZOM после термина." }
+  });
+  const l77On = () => { try { return l67Mode() && getRole() === "kunde"; } catch (e) { return false; } };
+  const L77_SHORT = { de: { "1w": "1 Wo.", "24h": "24 Std.", "2h": "2 Std.", "1h": "1 Std." }, uk: { "1w": "1 тиж.", "24h": "24 год", "2h": "2 год", "1h": "1 год" }, ru: { "1w": "1 нед.", "24h": "24 ч", "2h": "2 ч", "1h": "1 ч" } };
+  function l77RemLabel(o) {
+    const k = l63Of(o);
+    return k.length ? "⏰ " + t("{0} vorher", (k.length > 1 ? k.slice(0, -1).map(x => (L77_SHORT[currentLang] || L77_SHORT.de)[x]).join(", ") + t(" und ") : "") + (L77_SHORT[currentLang] || L77_SHORT.de)[k[k.length - 1]]) : "⏰ " + t("Erinnern");
+  }
+  function l77Badge(o) {
+    const st = o.status === "angenommen" ? ["Bestätigt", "ok"] : o.status === "abgeschlossen" || o.status === "bezahlt" ? ["Erledigt", "done"] : o.status === "storniert" ? ["Storniert", "off"] : ["Wartet", "wait"];
+    return `<span class="l77-badge" data-k="${st[1]}">${esc(t(st[0]))}</span>`;
+  }
+  function l77Sum(o) {
+    const bd = o.estimateBreakdown || {}, p = Number(o.price);
+    if (p > 0) return eurFmt(p);
+    if (bd.src === "l67" && Number.isFinite(Number(bd.total))) return (bd.from ? t("ab") + " " : "") + eurFmt(Number(bd.total));
+    return Number(o.estimateMin) > 0 ? eurFmt(Number(o.estimateMin)) : "";
+  }
+  function l77Svc(o) {
+    const bd = o.estimateBreakdown || {}, s = L67_SVC.find(x => x.k === bd.svc);
+    if (s) return t(s.t);
+    try { return t(SVC_CHIP[svcOf(o)]); } catch (e) { return ""; }
+  }
+  function l77CardHTML(o) {
+    const bd = o.estimateBreakdown || {}, remote = o.ort === REMOTE_PLACE.oral_phone || o.ort === REMOTE_PLACE.oral_video;
+    const place = isCert(o) ? umfangText(o) : remote ? t(o.ort) : String(o.ort || "");
+    const mapOk = !isCert(o) && !remote && /\d/.test(place) && place.length > 5;
+    const sum = l77Sum(o), act = isActive(o) && !isCert(o);
+    return `<article class="card req l77-card" data-k="${esc(o.status)}">
+      <div class="l77-r1"><b class="l77-when">📅 ${esc(dateOrDash(o.datum))}${o.zeit ? " · " + esc(String(o.zeit).slice(0, 5)) : ""}</b>${l77Badge(o)}</div>
+      <div class="l77-r2"><span class="l77-svc">${esc(l77Svc(o))}</span>${sum ? `<b class="l77-sum">💶 ${esc(sum)}</b>` : ""}</div>
+      ${place ? `<div class="l77-r3"><span class="l77-addr">📍 ${esc(place)}</span>${mapOk ? `<a class="mark-btn l77-map" href="https://maps.google.com/?q=${encodeURIComponent(place)}" target="_blank" rel="noopener">🗺 ${esc(t("Karte öffnen"))}</a>` : ""}</div>` : ""}
+      ${o.status === "storniert" && o.cancelReason ? `<p class="hint">${esc(t("Grund: {0}", t(o.cancelReason) + (o.cancelNote ? " – " + o.cancelNote : "")))}</p>` : ""}
+      <div class="l77-acts">
+        ${act && o.clientId === myClientId() ? `<button type="button" class="mark-btn l77-rem" data-l77-rem="${esc(o.id)}">${esc(l77RemLabel(o))}</button>` : ""}
+        <button type="button" class="mark-btn" data-l77-msg="${esc(o.id)}">💬 ${esc(t("Schreiben zur Anfrage"))}${chatCount(o.id) ? ` (${chatCount(o.id)})` : ""}</button>
+      </div>
+      <div class="l77-links"><button type="button" class="linklike l77-rules" data-l77-rules="${esc(o.id)}">ℹ ${esc(t("Regeln für Verschiebung und Zahlung"))}</button>${act && o.clientId === myClientId() ? `<button type="button" class="linklike l77-rules" data-act="cancel" data-order="${esc(o.id)}">${esc(t("Stornieren"))}</button>` : ""}</div>
+    </article>`;
+  }
+  function l77RemOpen(o, opener) {
+    const cur = l63Of(o);
+    const m = ocMount(`<div class="modal oc-modal modal-sm l77-sheet" role="dialog" aria-modal="true" aria-labelledby="oc-title">
+      ${ocHead(t("Erinnerungen per Telegram"), `${dateOrDash(o.datum)}${o.zeit ? " · " + String(o.zeit).slice(0, 5) : ""}`)}
+      <div class="oc-body flex flex-col gap-3">
+        <div class="l77-remgrid" data-l63-order="${esc(o.id)}">${L63_KEYS.map(k => `<button type="button" class="l63-chip" data-l63-k="${k}" aria-pressed="${cur.includes(k)}">${esc(t(L63_LABEL[k]))}</button>`).join("")}</div>
+        <button type="button" class="mark-btn" data-l77-ics="${esc(o.id)}">📅 ${esc(t("In den Kalender des Telefons (.ics)"))}</button>
+      </div>
+      <footer class="modal-foot"><button type="button" class="btn-primary" data-oc-close>${esc(t("Fertig"))}</button></footer></div>`, opener);
+    m.addEventListener("click", e => {
+      if (e.target.closest("[data-l63-k]")) setTimeout(() => { const o2 = loadOrders().find(x => x.id === o.id); document.querySelectorAll(`[data-l77-rem="${CSS.escape(o.id)}"]`).forEach(b => { b.textContent = l77RemLabel(o2 || o); }); }, 0);
+      const ic = e.target.closest("[data-l77-ics]"); if (ic) l74IcsOpen(loadOrders().find(x => x.id === o.id) || o);
+    });
+  }
+  function l77RulesOpen(o, opener) {
+    const m = ocMount(`<div class="modal oc-modal modal-sm l77-sheet" role="dialog" aria-modal="true" aria-labelledby="oc-title">
+      ${ocHead(t("Regeln für Verschiebung und Zahlung"), "")}
+      <div class="oc-body flex flex-col gap-2 l77-rulebody">
+        <p>🔁 ${esc(t("Verschieben oder absagen: bis 24 Stunden vor dem Termin kostenlos – schreiben Sie uns einfach zur Anfrage."))}</p>
+        <p>⏱ ${esc(t("Später als 24 Stunden vorher kann ein Ausfallbetrag nach unseren AGB berechnet werden."))}</p>
+        <p>💶 ${esc(t("Der Preis richtet sich nach unserer Preisliste; der Endbetrag steht in der Anfrage (mindestens {0}).", l67Eur(L67.cfg.min)))}</p>
+        <p>🚗 ${esc(t("Fahrt: 0,30 € pro km hin und zurück, die ersten 10 km sind kostenlos."))}</p>
+        <p>🧾 ${esc(t("Die Rechnung erhalten Sie von RAZOM nach dem Termin."))}</p>
+        ${isActive(o) && o.clientId === myClientId() ? `<p><button type="button" class="linklike danger" data-l77-cancel="${esc(o.id)}">${esc(t("Anfrage stornieren"))}</button></p>` : ""}
+      </div>
+      <footer class="modal-foot"><button type="button" class="mark-btn" data-oc-close>${esc(t("Schließen"))}</button></footer></div>`, opener);
+    m.addEventListener("click", e => { const c = e.target.closest("[data-l77-cancel]"); if (c) { ocClose(); openRequest(c.dataset.l77Cancel, true, "detail"); } });
+  }
+  document.addEventListener("click", e => {
+    if (!e.target.closest || !l77On()) return;
+    const r = e.target.closest("[data-l77-rem]"), m = e.target.closest("[data-l77-msg]"), ru = e.target.closest("[data-l77-rules]");
+    const o = (r || m || ru) ? loadOrders().find(x => x.id === (r || m || ru).dataset[r ? "l77Rem" : m ? "l77Msg" : "l77Rules"]) : null;
+    if (!o) return;
+    if (r) l77RemOpen(o, r);
+    else if (ru) l77RulesOpen(o, ru);
+    else if (m) { if (hasChat(o)) openChat(o.id, m); else openSupport(m, "new", { orderId: o.id, type: "order" }); }
+  });
 
   /* ---------- Start ---------- */
   document.querySelector(".lang").addEventListener("click", e => {

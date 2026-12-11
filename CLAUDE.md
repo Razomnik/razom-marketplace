@@ -9,6 +9,7 @@
 - Оператор: **Razom Hilfe, Inh. Mykola Fedorinskyi** (Einzelunternehmen, без записи в Handelsregister).
 - Адрес: Solitudestraße 59, 71638 Ludwigsburg. Телефон: `+4917626819653`. E-Mail: info@razomhilfe.de.
 - USt-IdNr.: `DE455689406`. Надзор: Regierungspräsidium Stuttgart; жалобы по DSGVO: LfDI Baden-Württemberg.
+- Бренд в приложении и боте — просто **RAZOM** (без «Hilfe»); «Razom Hilfe» — только юридическое имя оператора (Impressum, счета, AGB).
 - Бот / Mini App: `@RazomApp`. Суперадмин в Telegram: `@razom_hilfe`.
   Права админа даёт только закреплённый числовой Telegram-ID (`admin_bootstrap.pinned_tg_id`), никогда не username.
 - Немецкое право строго: DSGVO, Impressum (§ 5 DDG, § 18 MStV), AGB, счета по § 14/§ 19 UStG, Widerruf § 356a BGB.
