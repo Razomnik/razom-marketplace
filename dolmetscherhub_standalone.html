@@ -18914,6 +18914,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       let d = r && r.data;
       if (!d && r && r.error && r.error.context && typeof r.error.context.json === "function") { try { d = await r.error.context.json(); } catch (e) { d = null; } }
       if (!d) return { err: "Die Telegram-Anmeldung ist nicht erreichbar (Edge Function telegram-auth)." };
+      if (d.reason === "expired") { try { l84Expired(); } catch (e) { /* Teil 84 */ } return { err: String(d.error || "expired"), reason: "expired" }; }   // Teil 84: initData älter als 1 Std.
       if (d.error) return { err: String(d.error) };
       return { ok: true, data: d };
     } catch (e) { return { err: "Die Telegram-Anmeldung ist nicht erreichbar (Edge Function telegram-auth)." }; }
@@ -19197,7 +19198,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       w.ready(); w.expand();
       if (l48TgVer("7.7") && w.disableVerticalSwipes) w.disableVerticalSwipes();
       w.onEvent("themeChanged", l48TgTheme);
-      if (w.BackButton && l48TgVer("6.1")) w.BackButton.onClick(l48TgBackClick);
+      if (w.BackButton && l48TgVer("6.1")) w.BackButton.onClick(() => l48TgBackClick());   // Teil 84: immer die aktuelle Fassung (Teil 81 ersetzt l48TgBackClick später – sonst blieb das alte history.back() registriert)
       window.addEventListener("hashchange", l48TgBackSync);
       try { new MutationObserver(l48TgBackSync).observe(document.body, { childList: true }); } catch (e) { /* optional */ }
       document.addEventListener("click", e => {
@@ -26273,7 +26274,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     if (!document.getElementById("l81-dsgvo")) kab.insertAdjacentHTML("beforeend", `<section class="card l81-dsgvo" id="l81-dsgvo" aria-labelledby="l81-dsgvo-h"><div class="card-body flex flex-col gap-3">
       <h2 class="city-h" id="l81-dsgvo-h">🔒 ${esc(t("Meine Daten und Einwilligung (DSGVO)"))}</h2>
       <p>${esc(t("So widerrufen Sie Ihre Einwilligung: Tippen Sie unten auf den roten Knopf und bestätigen Sie. Wir löschen dann Ihr Konto und anonymisieren Ihre Daten. Rechnungen müssen wir 10 Jahre aufbewahren (§ 147 AO). Fragen? Schreiben Sie uns einfach im Chat."))}</p>
-      <div class="l81-acts"><a class="mark-btn" href="#einstellungen">📄 ${esc(t("Meine Daten herunterladen"))}</a><button type="button" class="linklike" data-legal="datenschutz">${esc(t("Datenschutzerklärung lesen"))}</button></div>
+      <div class="l81-acts"><button type="button" class="mark-btn" id="l84-export">📥 ${esc(t("Meine Daten herunterladen"))}</button><button type="button" class="linklike" data-legal="datenschutz">${esc(t("Datenschutzerklärung lesen"))}</button></div>
       <button type="button" class="mark-btn danger l81-big" id="l81-erase">🗑 ${esc(t("Einwilligung widerrufen und meine Daten löschen"))}</button>
     </div></section>`);
   }
@@ -26398,6 +26399,315 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     ocClose();
     flashFn = () => t("Anfrage gesendet – wir bestätigen den Termin in Kürze.");
     go("#anfragen"); try { render(); } catch (e) { /* optional */ }
+  }
+
+  /* ===================== Teil 84: DSGVO-Datenkopie, verschlüsselte Sicherung, Sicherheitsprotokoll, abgelaufene Telegram-Anmeldung =====================
+     1) „Meine Karte“ → DSGVO-Gruppe: „📥 Meine Daten herunterladen“ (RPC razom_my_data_export, Art. 15/20 DSGVO).
+        Außerhalb von Telegram: Datei razom-meine-daten-JJJJ-MM-TT.json. In Telegram sind Blob-Downloads meist gesperrt
+        (wie bei .ics in Teil 74) → Fenster mit dem JSON-Text, „Kopieren“ und Versuch „Als Datei speichern“.
+     2) Admin → Einstellungen → Reiter „🔐 Sicherheit“: verschlüsselte Vollsicherung (razom_admin_backup, im Browser
+        PBKDF2-SHA256 310 000 Iterationen → AES-GCM 256; Passwort wird nie gespeichert), „Sicherung öffnen“ (Entschlüsseln),
+        Sicherheitsprotokoll (razom_security_log_list, nur Super-Admin) und Selbsttest (razom_security_selfcheck).
+     3) telegram-auth meldet bei initData älter als 1 Std. {reason:'expired'} → freundlicher Hinweis „App neu öffnen“.
+     Server: supabase/migrations/20261211160082_teil82_sicherheit_dsgvo.sql
+     ======================================================================================================== */
+  const L84 = { expShown: false, busy: false };
+  (() => {
+    const add = {
+      "Ihre Daten: {0} Anfragen, {1} Nachrichten, {2} Gutscheine, {3} Rechnungen, {4} Dateien.": { uk: "Ваші дані: заявок {0}, повідомлень {1}, купонів {2}, рахунків {3}, файлів {4}.", ru: "Ваши данные: заявок {0}, сообщений {1}, купонов {2}, счетов {3}, файлов {4}." },
+      "Sie haben Ihre Daten gerade erst heruntergeladen. Bitte versuchen Sie es in einer Stunde erneut.": { uk: "Ви щойно завантажили свої дані. Спробуйте, будь ласка, через годину.", ru: "Вы только что скачали свои данные. Пожалуйста, попробуйте через час." },
+      "Bitte melden Sie sich erneut an.": { uk: "Будь ласка, увійдіть ще раз.", ru: "Пожалуйста, войдите снова." },
+      "Daten werden vorbereitet …": { uk: "Готуємо дані …", ru: "Готовим данные …" },
+      "Ihre Daten": { uk: "Ваші дані", ru: "Ваши данные" },
+      "In Telegram ist das Speichern von Dateien oft gesperrt. Tippen Sie auf „Kopieren“ und speichern Sie den Text z. B. in „Gespeicherte Nachrichten“.": { uk: "У Telegram збереження файлів часто заблоковане. Натисніть «Копіювати» й збережіть текст, наприклад, в «Обраному».", ru: "В Telegram сохранение файлов часто заблокировано. Нажмите «Копировать» и сохраните текст, например, в «Избранном»." },
+      "Als Datei speichern": { uk: "Зберегти як файл", ru: "Сохранить как файл" },
+      "Datei gespeichert.": { uk: "Файл збережено.", ru: "Файл сохранён." },
+      "Bitte die App in Telegram neu öffnen": { uk: "Будь ласка, відкрийте застосунок у Telegram знову", ru: "Пожалуйста, откройте приложение заново в Telegram" },
+      "Die Anmeldung ist aus Sicherheitsgründen abgelaufen.": { uk: "Вхід завершився з міркувань безпеки.", ru: "Вход истёк из соображений безопасности." },
+      "App schließen": { uk: "Закрити застосунок", ru: "Закрыть приложение" },
+      "🔐 Sicherheit": { uk: "🔐 Безпека", ru: "🔐 Безопасность" },
+      "Sicherheit & Datensicherung": { uk: "Безпека та резервні копії", ru: "Безопасность и резервные копии" },
+      "Vollständige Sicherung (verschlüsselt)": { uk: "Повна резервна копія (зашифрована)", ru: "Полная резервная копия (зашифрованная)" },
+      "Sicherung öffnen": { uk: "Відкрити резервну копію", ru: "Открыть резервную копию" },
+      "Sicherheitsprotokoll": { uk: "Журнал безпеки", ru: "Журнал безопасности" },
+      "Sicherheits-Selbsttest": { uk: "Самоперевірка безпеки", ru: "Самопроверка безопасности" },
+      "Passwort (mind. 10 Zeichen)": { uk: "Пароль (мін. 10 символів)", ru: "Пароль (мин. 10 символов)" },
+      "Passwort wiederholen": { uk: "Повторіть пароль", ru: "Повторите пароль" },
+      "Das Passwort wird nirgends gespeichert. Ohne Passwort lässt sich die Sicherung nicht mehr öffnen.": { uk: "Пароль ніде не зберігається. Без пароля резервну копію відкрити неможливо.", ru: "Пароль нигде не сохраняется. Без пароля резервную копию открыть невозможно." },
+      "Das Passwort muss mindestens 10 Zeichen lang sein.": { uk: "Пароль має містити щонайменше 10 символів.", ru: "Пароль должен содержать не менее 10 символов." },
+      "Die Passwörter stimmen nicht überein.": { uk: "Паролі не збігаються.", ru: "Пароли не совпадают." },
+      "Sicherung erstellen": { uk: "Створити резервну копію", ru: "Создать резервную копию" },
+      "Sicherung wird erstellt und verschlüsselt …": { uk: "Створюємо та шифруємо резервну копію …", ru: "Создаём и шифруем резервную копию …" },
+      "Sicherung erstellt: {0}": { uk: "Резервну копію створено: {0}", ru: "Резервная копия создана: {0}" },
+      "Nur für Administratoren.": { uk: "Лише для адміністраторів.", ru: "Только для администраторов." },
+      "Höchstens 10 Sicherungen pro Tag. Bitte später erneut versuchen.": { uk: "Не більше 10 резервних копій на добу. Спробуйте пізніше.", ru: "Не более 10 резервных копий в сутки. Попробуйте позже." },
+      "Verschlüsselung wird von diesem Browser nicht unterstützt.": { uk: "Цей браузер не підтримує шифрування.", ru: "Этот браузер не поддерживает шифрование." },
+      "Datei (.json.enc) wählen oder Inhalt einfügen": { uk: "Оберіть файл (.json.enc) або вставте вміст", ru: "Выберите файл (.json.enc) или вставьте содержимое" },
+      "Passwort": { uk: "Пароль", ru: "Пароль" },
+      "Entschlüsseln": { uk: "Розшифрувати", ru: "Расшифровать" },
+      "Das ist keine RAZOM-Sicherung.": { uk: "Це не резервна копія RAZOM.", ru: "Это не резервная копия RAZOM." },
+      "Falsches Passwort oder beschädigte Datei.": { uk: "Неправильний пароль або пошкоджений файл.", ru: "Неверный пароль или повреждённый файл." },
+      "Sicherung entschlüsselt: {0}": { uk: "Резервну копію розшифровано: {0}", ru: "Резервная копия расшифрована: {0}" },
+      "Nur für den Super-Admin": { uk: "Лише для суперадміна", ru: "Только для суперадмина" },
+      "Keine Einträge.": { uk: "Записів немає.", ru: "Записей нет." },
+      "Neu laden": { uk: "Оновити", ru: "Обновить" },
+      "Test starten": { uk: "Запустити тест", ru: "Запустить тест" },
+      "Alles in Ordnung": { uk: "Усе гаразд", ru: "Всё в порядке" },
+      "Gefundene Probleme:": { uk: "Знайдені проблеми:", ru: "Найденные проблемы:" },
+      "Tabellen ohne RLS": { uk: "Таблиці без RLS", ru: "Таблицы без RLS" },
+      "Schreibrechte für anon": { uk: "Права запису для anon", ru: "Права записи для anon" },
+      "Offene Schreib-Politiken": { uk: "Відкриті політики запису", ru: "Открытые политики записи" },
+      "Öffentliche Speicher-Buckets": { uk: "Публічні бакети сховища", ru: "Публичные бакеты хранилища" },
+      "SECURITY DEFINER ohne search_path": { uk: "SECURITY DEFINER без search_path", ru: "SECURITY DEFINER без search_path" },
+      "Unerwartete Leserechte für anon": { uk: "Неочікувані права читання для anon", ru: "Неожиданные права чтения для anon" },
+      "Unerwartete Funktionen für anon": { uk: "Неочікувані функції для anon", ru: "Неожиданные функции для anon" },
+      "Super-Admin-ID nicht fest hinterlegt": { uk: "ID суперадміна не закріплено", ru: "ID суперадмина не закреплён" },
+      "Admins: {0} · Sicherheitsereignisse 24 Std.: {1} · Blockierte Manipulationen 7 Tage: {2}": { uk: "Адмінів: {0} · Подій безпеки за 24 год: {1} · Заблокованих маніпуляцій за 7 днів: {2}", ru: "Админов: {0} · Событий безопасности за 24 ч: {1} · Заблокированных манипуляций за 7 дней: {2}" },
+      "Wird geprüft …": { uk: "Перевіряємо …", ru: "Проверяем …" },
+      "Fehler: {0}": { uk: "Помилка: {0}", ru: "Ошибка: {0}" },
+      "Manipulation blockiert": { uk: "Маніпуляцію заблоковано", ru: "Манипуляция заблокирована" },
+      "Versuch der Rechteausweitung": { uk: "Спроба підвищення прав", ru: "Попытка повышения прав" },
+      "Rollenänderung": { uk: "Зміна ролі", ru: "Смена роли" },
+      "Auszahlungsdaten geändert": { uk: "Змінено платіжні дані", ru: "Изменены платёжные данные" },
+      "Admin-Bindung geändert": { uk: "Змінено прив’язку адміна", ru: "Изменена привязка админа" },
+      "Einstellungen geändert": { uk: "Змінено налаштування", ru: "Изменены настройки" },
+      "Preis geändert": { uk: "Змінено ціну", ru: "Изменена цена" },
+      "Tarif geändert": { uk: "Змінено тариф", ru: "Изменён тариф" },
+      "Gutschein geändert": { uk: "Змінено купон", ru: "Изменён купон" },
+      "DSGVO-Datenkopie": { uk: "Копія даних (DSGVO)", ru: "Копия данных (DSGVO)" },
+      "DSGVO-Löschung": { uk: "Видалення (DSGVO)", ru: "Удаление (DSGVO)" },
+      "Sicherung exportiert": { uk: "Резервну копію експортовано", ru: "Резервная копия экспортирована" },
+      "Anmeldung fehlgeschlagen": { uk: "Невдалий вхід", ru: "Неудачный вход" },
+      "Zu viele Anfragen": { uk: "Забагато запитів", ru: "Слишком много запросов" },
+      "Webhook mit falscher Signatur": { uk: "Webhook з неправильним підписом", ru: "Webhook с неверной подписью" },
+      "Zahlbetrag weicht ab": { uk: "Сума оплати не збігається", ru: "Сумма оплаты не совпадает" },
+      "Aufbewahrungs-Lauf": { uk: "Очищення за строком зберігання", ru: "Очистка по сроку хранения" },
+      "Zugriff verweigert": { uk: "Доступ заборонено", ru: "Доступ запрещён" }
+    };
+    Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = add[k]; });
+  })();
+  const L84_KIND = {
+    tamper_blocked: "Manipulation blockiert", privilege_escalation_attempt: "Versuch der Rechteausweitung", role_change: "Rollenänderung",
+    payout_data_change: "Auszahlungsdaten geändert", admin_binding_change: "Admin-Bindung geändert", settings_change: "Einstellungen geändert",
+    price_change: "Preis geändert", tariff_change: "Tarif geändert", coupon_change: "Gutschein geändert", gdpr_export: "DSGVO-Datenkopie",
+    gdpr_erase: "DSGVO-Löschung", backup_export: "Sicherung exportiert", auth_failed: "Anmeldung fehlgeschlagen", rate_limited: "Zu viele Anfragen",
+    webhook_bad_signature: "Webhook mit falscher Signatur", payment_amount_mismatch: "Zahlbetrag weicht ab", retention_run: "Aufbewahrungs-Lauf", forbidden: "Zugriff verweigert"
+  };
+  const l84InTg = () => { const w = window.Telegram && window.Telegram.WebApp; return !!(w && w.initData); };
+  const l84Day = () => { try { return berlinToday(); } catch (e) { return new Date().toISOString().slice(0, 10); } };
+
+  /* ---------- Gemeinsam: Datei speichern (Browser) bzw. Text-Fenster (Telegram) ---------- */
+  function l84Blob(text, name, mime) {
+    const url = URL.createObjectURL(new Blob([text], { type: mime || "application/json" })), a = document.createElement("a");
+    a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 8000);
+  }
+  async function l84Save(text, name, mime, opener) {
+    if (!l84InTg()) {
+      try { await deliverFile(new Blob([text], { type: mime || "application/json" }), name); return "file"; } catch (e) { /* weiter mit Text-Fenster */ }
+    }
+    l84TextOpen(text, name, mime, opener);
+    return "modal";
+  }
+  function l84TextOpen(text, name, mime, opener) {
+    const m = ocMount(`<div class="modal oc-modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="oc-title">
+      ${ocHead("📥 " + name, t("In Telegram ist das Speichern von Dateien oft gesperrt. Tippen Sie auf „Kopieren“ und speichern Sie den Text z. B. in „Gespeicherte Nachrichten“."))}
+      <div class="oc-body flex flex-col gap-3"><textarea class="textarea" id="l84-txt" rows="10" readonly spellcheck="false"></textarea></div>
+      <footer class="modal-foot"><button type="button" class="mark-btn" id="l84-txt-dl">💾 ${esc(t("Als Datei speichern"))}</button><button type="button" class="btn-primary" id="l84-txt-cp">📋 ${esc(t("Kopieren"))}</button></footer></div>`, opener);
+    const ta = m.querySelector("#l84-txt"); ta.value = text;
+    m.querySelector("#l84-txt-cp").addEventListener("click", e => { try { ta.select(); } catch (x) { /* optional */ } l69Copy(text, e.currentTarget); });
+    m.querySelector("#l84-txt-dl").addEventListener("click", () => { try { l84Blob(text, name, mime); toast(t("Datei gespeichert."), "ok"); } catch (e) { toast(t("Kopieren nicht möglich – bitte markieren und manuell kopieren."), "err"); } });
+  }
+
+  /* ---------- 1. Kunde: „📥 Meine Daten herunterladen“ ---------- */
+  document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("#l84-export"); if (b) { e.preventDefault(); l84Export(b); } });
+  async function l84Export(btn) {
+    if (L84.busy) return; L84.busy = true; if (btn) btn.disabled = true;
+    const name = `razom-meine-daten-${l84Day()}.json`;
+    try {
+      if (!l66Remote()) {   // Demo/offline: lokale Auskunft (Teil 31)
+        const d = dsgvoBuild();
+        await l84Save(JSON.stringify(d, null, 2), name, "application/json", btn);
+        toast(t("Ihre Daten: {0} Anfragen, {1} Nachrichten, {2} Gutscheine, {3} Rechnungen, {4} Dateien.", d.orders.length, d.messages.length, 0, d.invoices_history.length, 0), "ok");
+        return;
+      }
+      toast(t("Daten werden vorbereitet …"));
+      const r = await Store.sb.rpc("razom_my_data_export");
+      if (r.error) throw new Error(r.error.message);
+      const d = r.data || {};
+      if (d.ok === false) { toast(t(d.reason === "rate" ? "Sie haben Ihre Daten gerade erst heruntergeladen. Bitte versuchen Sie es in einer Stunde erneut." : d.reason === "auth" ? "Bitte melden Sie sich erneut an." : "Bitte später erneut versuchen."), "err"); return; }
+      await l84Save(JSON.stringify(d, null, 2), name, "application/json", btn);
+      const c = (d.summary && d.summary.counts) || {}, n = k => Number(c[k]) || 0;
+      toast(t("Ihre Daten: {0} Anfragen, {1} Nachrichten, {2} Gutscheine, {3} Rechnungen, {4} Dateien.", n("orders"), n("messages"), n("coupons"), n("invoices"), n("files")), "ok");
+    } catch (x) {
+      try { console.warn("[RAZOM] Datenexport: " + ((x && x.message) || x)); } catch (e) { /* optional */ }
+      toast(t("Bitte später erneut versuchen."), "err");
+    } finally { L84.busy = false; if (btn && document.contains(btn)) btn.disabled = false; }
+  }
+
+  /* ---------- 3. Abgelaufene Telegram-Anmeldung (telegram-auth → reason 'expired') ---------- */
+  function l84Expired() {
+    if (L84.expShown) return; L84.expShown = true;
+    const w = window.Telegram && window.Telegram.WebApp, canClose = !!(w && typeof w.close === "function");
+    const m = ocMount(`<div class="modal oc-modal modal-sm" role="alertdialog" aria-modal="true" aria-labelledby="oc-title">
+      ${ocHead("🔄 " + t("Bitte die App in Telegram neu öffnen"), "")}
+      <div class="oc-body flex flex-col gap-3"><p>${esc(t("Die Anmeldung ist aus Sicherheitsgründen abgelaufen."))}</p></div>
+      <footer class="modal-foot">${canClose ? `<button type="button" class="btn-primary l81-big" id="l84-tg-close">${esc(t("App schließen"))}</button>` : `<button type="button" class="btn-primary" data-oc-close>OK</button>`}</footer></div>`);
+    const c = m.querySelector("#l84-tg-close");
+    if (c) c.addEventListener("click", () => { try { w.close(); } catch (e) { ocClose(); } });
+  }
+
+  /* ---------- 2. Admin → Einstellungen → 🔐 Sicherheit ---------- */
+  L73_TABSETS.l73set.push(["sec", "🔐 Sicherheit"]);
+  {
+    const paint0 = l66Paint;
+    l66Paint = function () {
+      const pane = document.getElementById("l66-pane");
+      if (pane && !L66.err && L66.tab === "sec" && l73Adm()) { l66Counts(); l84SecPaint(pane); return; }
+      return paint0.apply(this, arguments);
+    };
+  }
+  function l84SecPaint(pane) {
+    pane.innerHTML = `<section class="card" aria-labelledby="l84-sec-h"><div class="card-body flex flex-col gap-3">
+      <h2 class="city-h" id="l84-sec-h">🔐 ${esc(t("Sicherheit & Datensicherung"))}</h2>
+      <div class="l81-acts"><button type="button" class="btn-primary" data-l84-bk>💾 ${esc(t("Vollständige Sicherung (verschlüsselt)"))}</button><button type="button" class="mark-btn" data-l84-open>🔓 ${esc(t("Sicherung öffnen"))}</button></div>
+      <span class="status" id="l84-bk-st" role="status" aria-live="polite"></span>
+      <div class="flex flex-col gap-2"><div class="l81-acts"><b>✅ ${esc(t("Sicherheits-Selbsttest"))}</b><button type="button" class="mark-btn" data-l84-self>${esc(t("Test starten"))}</button></div><div id="l84-self" role="status" aria-live="polite"></div></div>
+      <div class="flex flex-col gap-2"><div class="l81-acts"><b>🛡 ${esc(t("Sicherheitsprotokoll"))}</b><button type="button" class="mark-btn" data-l84-log>🔄 ${esc(t("Neu laden"))}</button></div><div id="l84-log"><p class="hint">${esc(t("Wird geladen …"))}</p></div></div>
+    </div></section>`;
+    applyLang(pane);
+    l84LogLoad();
+  }
+  document.addEventListener("click", e => {
+    if (!e.target.closest || !l73Adm()) return;
+    const bk = e.target.closest("[data-l84-bk]"), op = e.target.closest("[data-l84-open]"), sf = e.target.closest("[data-l84-self]"), lg = e.target.closest("[data-l84-log]");
+    if (bk) l84BackupOpen(bk); else if (op) l84DecryptOpen(op); else if (sf) l84SelfCheck(); else if (lg) l84LogLoad();
+  });
+
+  /* --- WebCrypto: PBKDF2-SHA256 → AES-GCM 256 --- */
+  const L84_ITER = 310000;
+  function l84B64(u8) { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); }
+  function l84Unb64(b) { const s = atob(String(b || "")), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
+  async function l84Key(pw, salt, iter) {
+    const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pw), "PBKDF2", false, ["deriveKey"]);
+    return crypto.subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", salt, iterations: iter }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+  }
+  async function l84Encrypt(text, pw, counts) {
+    const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+    const key = await l84Key(pw, salt, L84_ITER);
+    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(text)));
+    return { format: "razom-backup-enc/1", kdf: "PBKDF2-SHA256", iter: L84_ITER, cipher: "AES-GCM-256", salt: l84B64(salt), iv: l84B64(iv), created_at: new Date().toISOString(), counts: counts || {}, data: l84B64(ct) };
+  }
+  async function l84Decrypt(env, pw) {
+    if (!env || env.format !== "razom-backup-enc/1" || env.kdf !== "PBKDF2-SHA256" || !env.data) throw new Error("format");
+    const key = await l84Key(pw, l84Unb64(env.salt), Number(env.iter) || L84_ITER);
+    const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: l84Unb64(env.iv) }, key, l84Unb64(env.data));
+    return new TextDecoder().decode(pt);
+  }
+  const l84Counts = c => Object.keys(c || {}).map(k => `${k}: ${c[k]}`).join(" · ");
+
+  function l84BackupOpen(opener) {
+    if (!(window.crypto && crypto.subtle)) { toast(t("Verschlüsselung wird von diesem Browser nicht unterstützt."), "err"); return; }
+    const m = ocMount(`<div class="modal oc-modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="oc-title">
+      ${ocHead("💾 " + t("Vollständige Sicherung (verschlüsselt)"), t("Das Passwort wird nirgends gespeichert. Ohne Passwort lässt sich die Sicherung nicht mehr öffnen."))}
+      <form class="oc-body flex flex-col gap-3" id="l84-bk-f" novalidate>
+        ${fieldHTML("l84-pw1", "Passwort (mind. 10 Zeichen)", `<input id="l84-pw1" class="input" type="password" autocomplete="new-password" minlength="10" maxlength="200">`)}
+        ${fieldHTML("l84-pw2", "Passwort wiederholen", `<input id="l84-pw2" class="input" type="password" autocomplete="new-password" minlength="10" maxlength="200">`)}
+        <span class="status" id="l84-bk-mst" role="status" aria-live="polite"></span>
+      </form>
+      <footer class="modal-foot"><button type="button" class="mark-btn" data-oc-close>${esc(t("Abbrechen"))}</button><button type="submit" form="l84-bk-f" class="btn-primary" id="l84-bk-go">💾 ${esc(t("Sicherung erstellen"))}</button></footer></div>`, opener);
+    applyLang(m);
+    const p1 = m.querySelector("#l84-pw1"), p2 = m.querySelector("#l84-pw2"), st = m.querySelector("#l84-bk-mst"), go2 = m.querySelector("#l84-bk-go");
+    const say = (x, k) => { st.textContent = x; st.dataset.state = k || ""; };
+    setTimeout(() => p1.focus(), 50);
+    m.querySelector("#l84-bk-f").addEventListener("submit", async e => {
+      e.preventDefault();
+      if (p1.value.length < 10) { p1.focus(); return say(t("Das Passwort muss mindestens 10 Zeichen lang sein."), "err"); }
+      if (p1.value !== p2.value) { p2.focus(); return say(t("Die Passwörter stimmen nicht überein."), "err"); }
+      go2.disabled = true; say(t("Sicherung wird erstellt und verschlüsselt …"));
+      try {
+        const r = await Store.sb.rpc("razom_admin_backup");
+        if (r.error) throw new Error(r.error.message);
+        const d = r.data || {};
+        if (d.ok === false) { go2.disabled = false; return say(t(d.reason === "rate" ? "Höchstens 10 Sicherungen pro Tag. Bitte später erneut versuchen." : "Nur für Administratoren."), "err"); }
+        const env = await l84Encrypt(JSON.stringify(d), p1.value, d.counts);
+        p1.value = ""; p2.value = "";   // Passwort sofort verwerfen
+        const cnt = l84Counts(d.counts);
+        ocClose();
+        await l84Save(JSON.stringify(env), `razom-backup-${l84Day()}.json.enc`, "application/octet-stream", opener);
+        const bs = document.getElementById("l84-bk-st"); if (bs) { bs.textContent = "✅ " + t("Sicherung erstellt: {0}", cnt); bs.dataset.state = "ok"; }
+        toast(t("Sicherung erstellt: {0}", cnt), "ok");
+      } catch (x) { go2.disabled = false; say(t("Fehler: {0}", (x && x.message) || String(x)), "err"); }
+    });
+  }
+
+  function l84DecryptOpen(opener) {
+    if (!(window.crypto && crypto.subtle)) { toast(t("Verschlüsselung wird von diesem Browser nicht unterstützt."), "err"); return; }
+    const m = ocMount(`<div class="modal oc-modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="oc-title">
+      ${ocHead("🔓 " + t("Sicherung öffnen"), "")}
+      <form class="oc-body flex flex-col gap-3" id="l84-de-f" novalidate>
+        <span class="label">${esc(t("Datei (.json.enc) wählen oder Inhalt einfügen"))}</span>
+        <input id="l84-de-file" class="input" type="file" accept=".enc,.json,application/json,application/octet-stream">
+        <textarea id="l84-de-txt" class="textarea" rows="3" spellcheck="false" placeholder='{"format":"razom-backup-enc/1", …}'></textarea>
+        ${fieldHTML("l84-de-pw", "Passwort", `<input id="l84-de-pw" class="input" type="password" autocomplete="current-password" maxlength="200">`)}
+        <span class="status" id="l84-de-st" role="status" aria-live="polite"></span>
+      </form>
+      <footer class="modal-foot"><button type="button" class="mark-btn" data-oc-close>${esc(t("Abbrechen"))}</button><button type="submit" form="l84-de-f" class="btn-primary" id="l84-de-go">🔓 ${esc(t("Entschlüsseln"))}</button></footer></div>`, opener);
+    applyLang(m);
+    const fi = m.querySelector("#l84-de-file"), tx = m.querySelector("#l84-de-txt"), pw = m.querySelector("#l84-de-pw"), st = m.querySelector("#l84-de-st"), go2 = m.querySelector("#l84-de-go");
+    const say = (x, k) => { st.textContent = x; st.dataset.state = k || ""; };
+    m.querySelector("#l84-de-f").addEventListener("submit", async e => {
+      e.preventDefault();
+      let raw = tx.value.trim();
+      try { if (fi.files && fi.files[0]) raw = await fi.files[0].text(); } catch (x) { /* Textfeld */ }
+      let env = null; try { env = JSON.parse(raw); } catch (x) { env = null; }
+      if (!env || env.format !== "razom-backup-enc/1") return say(t("Das ist keine RAZOM-Sicherung."), "err");
+      go2.disabled = true; say(t("Wird geprüft …"));
+      let plain = "";
+      try { plain = await l84Decrypt(env, pw.value); } catch (x) { go2.disabled = false; return say(t("Falsches Passwort oder beschädigte Datei."), "err"); }
+      pw.value = "";
+      let pretty = plain, cnt = l84Counts(env.counts);
+      try { const j = JSON.parse(plain); pretty = JSON.stringify(j, null, 2); if (j && j.counts) cnt = l84Counts(j.counts); } catch (x) { /* Rohtext */ }
+      ocClose();
+      await l84Save(pretty, `razom-backup-${String(env.created_at || "").slice(0, 10) || l84Day()}.json`, "application/json", opener);
+      toast(t("Sicherung entschlüsselt: {0}", cnt), "ok");
+    });
+  }
+
+  /* --- Sicherheitsprotokoll --- */
+  const l84Dt = iso => { try { return new Date(iso).toLocaleString("de-DE", { timeZone: "Europe/Berlin", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }); } catch (e) { return String(iso || ""); } };
+  async function l84LogLoad() {
+    const box = document.getElementById("l84-log"); if (!box) return;
+    box.innerHTML = `<p class="hint">${esc(t("Wird geladen …"))}</p>`;
+    let d = null, err = "";
+    try { const r = await Store.sb.rpc("razom_security_log_list", { p_limit: 100, p_kind: null }); if (r.error) err = r.error.message; else d = r.data; } catch (x) { err = (x && x.message) || String(x); }
+    if (!document.contains(box)) return;
+    if (err) { box.innerHTML = `<p class="status" data-state="err">${esc(t("Fehler: {0}", err))}</p>`; return; }
+    if (!d || d.ok === false) { box.innerHTML = `<p class="hint">🔒 ${esc(t("Nur für den Super-Admin"))}</p>`; return; }
+    const rows = Array.isArray(d.rows) ? d.rows : [];
+    if (!rows.length) { box.innerHTML = `<p class="hint">${esc(t("Keine Einträge."))}</p>`; return; }
+    box.innerHTML = `<ol class="l80-addr">${rows.map(x => {
+      const sev = String(x.severity || "info"), det = x.details && typeof x.details === "object" ? JSON.stringify(x.details) : String(x.details || "");
+      const tgt = [x.target_table, x.target_id ? "#" + String(x.target_id).slice(0, 12) : ""].filter(Boolean).join(" ");
+      return `<li><span class="hint">${esc(l84Dt(x.created_at))}</span> <span class="l77-badge" data-k="${sev === "info" ? "" : sev === "high" ? "wait" : "off"}">${sev === "high" ? "⚠ " : ""}${esc(sev)}</span> <b>${esc(L84_KIND[x.kind] ? t(L84_KIND[x.kind]) : String(x.kind || ""))}</b>${x.actor_kind ? ` <span class="hint">(${esc(x.actor_kind)})</span>` : ""}${tgt ? ` · <span>${esc(tgt)}</span>` : ""}${det && det !== "{}" ? `<br><span class="hint" title="${esc(det.slice(0, 1000))}">${esc(det.length > 140 ? det.slice(0, 140) + " …" : det)}</span>` : ""}</li>`;
+    }).join("")}</ol>`;
+  }
+
+  /* --- Selbsttest --- */
+  async function l84SelfCheck() {
+    const box = document.getElementById("l84-self"); if (!box) return;
+    box.innerHTML = `<p class="hint">${esc(t("Wird geprüft …"))}</p>`;
+    let d = null, err = "";
+    try { const r = await Store.sb.rpc("razom_security_selfcheck"); if (r.error) err = r.error.message; else d = r.data; } catch (x) { err = (x && x.message) || String(x); }
+    if (!document.contains(box)) return;
+    if (err) { box.innerHTML = `<p class="status" data-state="err">${esc(t("Fehler: {0}", err))}</p>`; return; }
+    if (!d || d.reason) { box.innerHTML = `<p class="status" data-state="err">${esc(t("Nur für Administratoren."))}</p>`; return; }
+    const rep = d.report || {}, arr = k => (Array.isArray(rep[k]) ? rep[k] : []);
+    const checks = [["tables_without_rls", "Tabellen ohne RLS"], ["anon_write", "Schreibrechte für anon"], ["open_policies", "Offene Schreib-Politiken"], ["public_buckets", "Öffentliche Speicher-Buckets"],
+      ["definer_without_search_path", "SECURITY DEFINER ohne search_path"], ["anon_read_unexpected", "Unerwartete Leserechte für anon"], ["anon_functions_unexpected", "Unerwartete Funktionen für anon"]];
+    const probs = checks.filter(([k]) => arr(k).length).map(([k, l]) => `<li><b>${esc(t(l))}:</b> ${esc(arr(k).join(", "))}</li>`);
+    if (rep.superadmin_pinned === false) probs.push(`<li><b>${esc(t("Super-Admin-ID nicht fest hinterlegt"))}</b></li>`);
+    const info = `<p class="hint">${esc(t("Admins: {0} · Sicherheitsereignisse 24 Std.: {1} · Blockierte Manipulationen 7 Tage: {2}", String(rep.admins ?? "–"), String(rep.security_events_24h ?? "–"), String(rep.tamper_blocked_7d ?? "–")))}${d.checked_at ? " · " + esc(l84Dt(d.checked_at)) : ""}</p>`;
+    box.innerHTML = (probs.length ? `<p class="warn-box" role="alert">${esc(t("Gefundene Probleme:"))}</p><ul class="bd-list">${probs.join("")}</ul>` : `<p class="status" data-state="ok">✅ ${esc(t("Alles in Ordnung"))}</p>`) + info;
   }
 
   /* ---------- Start ---------- */
