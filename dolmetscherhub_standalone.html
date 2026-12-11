@@ -437,6 +437,36 @@
 
 
 
+  /* Teil 80: Formular „Neue Anfrage“ kompakt, KI-Assistent, Foto */
+  .l80-form .card-body { padding-block: 14px; }
+  .l80-tools { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .l80-tools .l69-photo { gap: 6px; max-width: 100%; }
+  .l80-tools .l69-photo-btn { white-space: normal; max-width: 100%; box-sizing: border-box; }
+  .l80-tools .l69-photo .hint { flex-basis: 100%; }
+  .l80-ai, .l80-tools .l69-photo-btn { font-size: .92rem; padding: 6px 12px; min-height: 38px; }
+  .l80-km { margin: 0; font-size: .85rem; }
+  .l80-acmiss { margin: 0; color: var(--accent); }
+  .l80-ph { display: flex; align-items: center; gap: 10px; margin-top: 8px; font-size: .9rem; }
+  .l80-ph img { width: 56px; height: 56px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); }
+  .l80-foot .card-body { gap: 8px; padding-block: 10px; font-size: .88rem; }
+  .l80-foot .label { font-size: .82rem; }
+  .l80-foot .input { min-height: 40px; padding-block: 6px; }
+  .l80-foot details > summary { font-size: .88rem; padding-block: 2px; }
+  .l80-foot .check { font-size: .85rem; line-height: 1.35; gap: 8px; }
+  .l80-foot .hint { font-size: .8rem; margin: 0; }
+  .l80-foot .action-bar { margin-top: 4px; }
+  .l80-ai-m .l80-chat { display: flex; flex-direction: column; gap: 8px; max-height: 48vh; overflow-y: auto; }
+  .l80-b { margin: 0; padding: 8px 12px; border-radius: 14px; max-width: 88%; white-space: pre-line; line-height: 1.4; }
+  .l80-b.bot { background: var(--surface-2, rgba(127,127,127,.12)); align-self: flex-start; }
+  .l80-b.me { background: var(--accent); color: #fff; align-self: flex-end; }
+  .l80-b.err { background: transparent; color: var(--danger); border: 1px solid var(--danger); align-self: stretch; max-width: none; }
+  .l80-typing { opacity: .7; font-style: italic; }
+  .l80-sumbox { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+  .l80-sumbox p { margin: 6px 0 0; white-space: pre-line; }
+  .l80-in { display: flex; gap: 8px; align-items: flex-end; padding: 8px 20px; }
+  .l80-in .textarea { flex: 1; min-height: 44px; }
+  .l80-addr { margin: 0; padding-left: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+  .l66-desc { white-space: pre-line; }
   /* Teil 79: Anmeldung in der installierten App */
   .l79-login { max-width: 420px; margin: 6vh auto 0; display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
   .l79-logo img { border-radius: 18px; box-shadow: 0 6px 24px rgba(0,0,0,.18); }
@@ -22815,8 +22845,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const opt = (attr, v, lab, sub, cur) => `<button type="button" role="radio" class="svc-opt" data-l67-${attr}="${esc(String(v))}" aria-checked="${String(v) === String(cur)}"><b>${esc(lab)}</b>${sub ? `<span>${esc(sub)}</span>` : ""}</button>`;
     /* Teil 78: Kein Pflicht-Auswahl der Leistung mehr – nur Preisliste zum Ansehen; Leistung und Endbetrag legt der Admin fest.
        Der alte Block bleibt versteckt im DOM (Teil 67/69-Logik greift auf seine Felder zu). */
-    return `<form id="l67-form" class="flex flex-col gap-4" novalidate>
-      ${l78PricesHTML()}
+    return `<form id="l67-form" class="flex flex-col gap-3 l80-form" novalidate>
       <section class="card" id="l67-svc-sec" hidden><div class="card-body flex flex-col gap-3">
         <h2 class="city-h">1. ${esc(t("Was brauchen Sie?"))}</h2>
         <div class="l67-svcs" role="radiogroup" aria-label="${esc(t("Leistung"))}">${L67_SVC.map(s => `<button type="button" role="radio" class="svc-opt" data-l67-svc="${s.k}" aria-checked="${s.k === "vorort"}"><span class="l67-ic" aria-hidden="true">${s.ic}</span><span class="l67-t"><b>${esc(t(s.t))}</b><span data-l67-from="${s.k}">${esc(t(s.s))}</span></span></button>`).join("")}</div>
@@ -22827,21 +22856,25 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
           <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-3" id="l67-extras"></div></details>
         <div id="l67-how-f" class="field" hidden><span class="label">${esc(t("Wie passt es Ihnen?"))}</span><div class="l67-chips" role="radiogroup">${opt("how", "person", "🤝 " + t("Persönlich"), "", "person")}${opt("how", "phone", "📞 " + t("Telefon / online"), "", "person")}</div></div>
       </div></section>
-      <section class="card"><div class="card-body flex flex-col gap-3">
-        ${l69PhotoHTML()}
+      <section class="card l80-main"><div class="card-body flex flex-col gap-3">
         <div class="grid grid-cols-2 gap-3">
           ${fieldHTML("l67-datum", "Datum", `<input id="l67-datum" class="input" type="date">`)}
           ${fieldHTML("l67-zeit", "Uhrzeit", `<input id="l67-zeit" class="input" type="time">`)}
         </div>
-        ${fieldHTML("l67-place", "Wohin? (Behörde, Ärztin/Arzt, Ort)", `<input id="l67-place" class="input" maxlength="100" placeholder="${esc(t("z. B. Jobcenter Ludwigsburg"))}">`)}
-        <div id="l67-addr" class="flex flex-col gap-2"><span class="label">${esc(t("Adresse des Termins"))}</span>${addrFieldsHTML("l67")}
-          ${fieldHTML("l67-km", "Entfernung ab Ludwigsburg (km, einfache Strecke – berechnet wird hin und zurück)", `<input id="l67-km" class="input" type="number" min="0" max="500" inputmode="numeric"><span class="hint" id="l67-km-h"></span><span class="hint l69-kmfree" id="l69-kmfree"></span>`)}</div>
+        ${fieldHTML("l67-place", "Wohin? (Behörde, Ärztin/Arzt, Organisation)", `<input id="l67-place" class="input" maxlength="100" placeholder="${esc(t("z. B. Jobcenter Ludwigsburg"))}">`)}
+        <div id="l67-addr" class="flex flex-col gap-2"><span class="label">${esc(t("Adresse des Termins (Straße, Hausnummer, PLZ, Ort)"))}</span>${addrFieldsHTML("l67")}
+          <p class="hint l80-acmiss" id="l80-acmiss" role="status" aria-live="polite" hidden>${esc(t("Adresse nicht in den Vorschlägen – bitte vollständig eintragen."))}</p>
+          <div hidden>${fieldHTML("l67-km", "Entfernung ab Ludwigsburg (km, einfache Strecke – berechnet wird hin und zurück)", `<input id="l67-km" class="input" type="number" min="0" max="500" inputmode="numeric"><span class="hint" id="l67-km-h"></span>`)}</div>
+          <p class="hint l80-km" id="l69-kmfree"></p></div>
         <p class="warn-box" id="l69-cal" role="status" aria-live="polite" hidden></p>
-        ${fieldHTML("l67-lang", "Sprache", `<div class="select-wrap"><select id="l67-lang" class="select">${REQ_LANGS.map(l => `<option value="${esc(l)}">${esc(t(l))} ↔ ${esc(t("Deutsch"))}</option>`).join("")}</select></div>`)}
-        ${fieldHTML("l67-desc", "Beschreiben Sie kurz, welche Hilfe Sie brauchen", `<textarea id="l67-desc" class="textarea" rows="3" maxlength="400" placeholder="${esc(t("z. B. Begleitung zum Jobcenter, Brief vom Amt verstehen, Termin beim Arzt vereinbaren"))}"></textarea>`)}
+        <div class="field"><label class="label" for="l67-desc" id="l67-desc-label">${esc(t("Beschreiben Sie Ihre Situation"))}</label>
+          <textarea id="l67-desc" class="textarea" rows="3" maxlength="1200" placeholder="${esc(t("z. B. Begleitung zum Jobcenter, Brief vom Amt verstehen, Termin beim Arzt vereinbaren"))}"></textarea>
+          <div class="l80-tools"><button type="button" class="mark-btn l80-ai" id="l80-ai">🤖 ${esc(t("Situation mit KI-Assistent beschreiben"))}</button>${l69PhotoHTML()}</div>
+          <div class="l80-ph" id="l80-ph" hidden></div></div>
+        ${fieldHTML("l67-lang", "Sprache", `<div class="select-wrap"><select id="l67-lang" class="select">${REQ_LANGS.map(l => `<option value="${esc(l)}"${(currentLang === "ru" && l === "Russisch") || (currentLang === "uk" && l === "Ukrainisch") ? " selected" : ""}>${esc(t(l))} ↔ ${esc(t("Deutsch"))}</option>`).join("")}</select></div>`)}
         <div id="l67-health-f" hidden>${checkHTML("l67-health", HEALTH_TXT)}</div>
       </div></section>
-      <section class="card"><div class="card-body flex flex-col gap-3">
+      <section class="card l80-foot"><div class="card-body flex flex-col gap-2">
         <div class="l78-hide" hidden>
         <div class="l67-sum" id="l67-sum" role="status" aria-live="polite"></div>
         <div id="l67-disc-f" class="field" hidden><label class="label" for="l67-disc">${esc(t("Ihre Vergünstigung (eine pro Anfrage)"))}</label><div class="select-wrap"><select id="l67-disc" class="select"></select></div></div>
@@ -22849,15 +22882,16 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         <div class="l69-rem"><span class="label">🔔 ${esc(t("Erinnerungen an den Termin"))}</span>${l63PickHTML("w-rem", l66RemDefault())}</div>
         </div>
         <details id="l67-contact"><summary>${esc(t("Kontakt für Rückfragen"))}</summary>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
             ${fieldHTML("l67-name", "Ihr Name", `<input id="l67-name" class="input" type="text" autocomplete="name" maxlength="120">`)}
             ${fieldHTML("l67-phone", "Kontakttelefon", `<input id="l67-phone" class="input" type="tel" inputmode="tel" autocomplete="tel" maxlength="24" placeholder="+49 151 23456789">`)}
           </div></details>
         <div hidden>${l69BillHTML()}</div>
-        <p class="hint">${esc(t("Die Anfrage ist kostenlos und unverbindlich. RAZOM wählt die passende Leistung laut Preisliste, berücksichtigt Ihre Vergünstigung und bestätigt Termin und Endbetrag."))}</p>
         ${l69AgbHTML()}
+        <p class="hint">${esc(t("Die Anfrage ist kostenlos und unverbindlich. RAZOM wählt die passende Leistung laut Preisliste und bestätigt Termin und Endbetrag."))}</p>
         <div class="action-bar"><span class="status" id="l67-st" role="status" aria-live="polite"></span><button type="submit" class="btn-primary l67-big">📨 ${esc(t("Anfrage absenden"))}</button></div>
       </div></section>
+      ${l78PricesHTML()}
     </form>`;
   }
   function l67InitGesuch() {
@@ -22917,7 +22951,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       const lab = (id, k) => { const n = el(id + "-label"); if (n) { n.dataset.i18n = k; n.textContent = t(k); } };
       lab("l67-zeit", hasDur() ? "Uhrzeit" : "Uhrzeit (optional)");
       lab("l67-datum", hasDur() || S.svc === "termin" ? "Datum" : "Wunschtermin");
-      lab("l67-place", S.svc === "termin" ? "Wo sollen wir den Termin vereinbaren? (Praxis, Behörde)" : S.svc === "vorort" ? "Wohin? (Behörde, Praxis, Ort)" : "Worum geht es? (Behörde, Brief, Thema)");
+      lab("l67-place", S.svc === "termin" ? "Wo sollen wir den Termin vereinbaren? (Praxis, Behörde)" : S.svc === "vorort" ? "Wohin? (Behörde, Ärztin/Arzt, Organisation)" : "Worum geht es? (Behörde, Brief, Thema)");
       const txt = el("l67-place").value + " " + el("l67-desc").value;
       el("l67-health-f").hidden = !HEALTH_RE.test(txt);
       L67_SVC.forEach(s => { const x = form.querySelector(`[data-l67-from="${s.k}"]`); const ps = s.k === "vorort" ? l67Grp(s.grp).filter(p => p.key === "begleitung") : l67GrpC(s.grp); if (x && ps.length) { const c = ps.slice().sort((a, b) => a.price - b.price)[0]; x.textContent = (ps.length > 1 || c.from_price ? t("ab") + " " : "") + l67PriceTxt(c, true); } });
@@ -22985,7 +23019,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       const ort = (a.postal_code || a.city) ? l41Ort(a) : "Nach Absprache (persönlich)";   // Teil 78
       const cat = /arzt|ärzt|praxis|klinik|krankenhaus|врач|лікар|клиник|клінік|больниц|лікарн/iu.test(place) ? "arzt" : /jobcenter|amt\b|ämt|behörde|rathaus|ausländer|bamf|familienkasse|ведомств|відомств/iu.test(place) ? "behoerde" : /schule|kita|школ|садик|садок/iu.test(place) ? "schule" : /gericht|notar|суд|нотар/iu.test(place) ? "gericht" : /bank|versicherung|банк|страхов/iu.test(place) ? "bank" : "sonst";
       const svcLbl = p ? p.name_de : svcDef().t;
-      const descr = [place, desc0].filter(Boolean).join(" · ").slice(0, 500);   // Teil 78: ohne vorgewählte Leistung
+      const descr = [place, desc0].filter(Boolean).join(" · ").slice(0, 1400);   // Teil 78: ohne vorgewählte Leistung (Teil 80: Platz für die KI-Zusammenfassung)
       const bd = { src: "l67", svc: S.svc, sub: S.sub, how: (S.svc === "formular" || S.svc === "beratung") ? S.how : "", place, rate: l67RateRu(p), dur: hasDur() ? S.dur : 0, km: S.svc === "vorort" && el("l67-km").value !== "" ? Number(el("l67-km").value) : null,
         items: q.lines.map(l => ({ key: l.key, name: l.k, info: l.f, eur: l.a })), list: q.total, from: q.from, discount: disc ? { kind: disc.kind, id: disc.id, label: disc.label, eur: disc.eur } : null, total: S.fin, min: L67.cfg.min, at: new Date().toISOString(),
         agb_at: new Date().toISOString(), ...(bill ? { billing: bill } : {}), ...(S.calBusy ? { cal_busy: true } : {}) };
@@ -22999,8 +23033,10 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         l41Cat: cat, durationMin: null, estimateMin: null, estimateMax: null, estimateBreakdown: bd,
         healthConsentAt: el("l67-health").checked ? new Date().toISOString() : ""
       };
+      try { l80BeforeSave(created, S); } catch (er) { /* Teil 80: Foto des Briefs */ }
       const list = loadOrders(); list.push(created);
       if (!saveOrders(list)) return say(t("Speichern nicht möglich: Der Browser blockiert den lokalen Speicher."), "err");
+      try { l80AfterSave(created, S, a, place); } catch (er) { /* Teil 80: Foto hochladen, Adresse für die Statistik */ }
       try { notifyNewOrder(created); } catch (er) { /* Benachrichtigung optional */ }
       if (false && disc && disc.kind === "coupon" && l66Remote()) queue(async () => {   // Teil 78: Gutschein/Guthaben verrechnet der Admin
         const r = await Store.sb.rpc("apply_client_coupon", { p_order: String(created.id), p_coupon: disc.id });
@@ -23013,6 +23049,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       go("#anfragen");
     });
     subPaint(); kmAuto(); paint();
+    try { l80FormInit(form, S); } catch (e) { /* Teil 80 */ }
     try { l69FormInit(form, S, { paint, kmAuto }); } catch (e) { /* Teil 69 */ }
     l67LoadPrices().then(l78PricesPaint, () => {});   // Teil 78
     Promise.all([l67LoadPrices(), l67LoadTariffs(), l66LoadCard ? l66LoadCard() : null]).then(() => { if (document.contains(form)) { const ex = el("l67-extras"); if (ex && [...ex.querySelectorAll("input")].every(i => !Number(i.value))) ex.dataset.done = ""; subPaint(); paint(); } }, () => {});
@@ -23601,7 +23638,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   function l69FormPaint(form, S) {
     const el = id => document.getElementById(id);
     const kp = l67P("fahrt_km"), fr = el("l69-kmfree");
-    if (fr) fr.textContent = kp ? t("Die ersten {0} km sind im Preis des Termins enthalten (kostenlos), über {0} km – {1}/km.", String(kp.free_qty || 0).replace(".", ","), fmtPrice(kp.price)) : "";
+    if (fr) fr.textContent = "ℹ " + t("Fahrt bis {0} km ab Ludwigsburg kostenlos, über {0} km – {1}/km.", String((kp && kp.free_qty) || 10).replace(".", ","), fmtPrice(kp ? kp.price : 0.3));   // Teil 80
     const b = el("l69-bill"); if (b) b.hidden = !(Number(S.fin) >= L69_BILL_FROM);
   }
   function l69BillCheck(S, fail) {
@@ -23682,6 +23719,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       const set = (id, v) => { const n = document.getElementById(pre + "-" + id); if (n && v) { n.value = v; n.removeAttribute("aria-invalid"); } };
       set("street", x.street); set("hno", x.hno); set("plz", x.plz); set("city", x.city);
       close();
+      try { inp.dispatchEvent(new CustomEvent("l80-pick")); } catch (e) { /* Teil 80 */ }
       const pl = document.getElementById(pre + "-plz"); if (pl) pl.dispatchEvent(new Event("input", { bubbles: true }));
       if (onPick) try { onPick(x); } catch (e) { /* optional */ }
       const h = document.getElementById(pre + "-hno"); if (h && !x.hno) h.focus();
@@ -23694,6 +23732,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         .then(r => r.ok ? r.json() : null).then(j => {
           if (my !== seq || document.activeElement !== inp) return;
           const seen = new Set(); items = ((j && j.features) || []).map(l69PhotonItem).filter(x => x && !seen.has(x.label) && seen.add(x.label)).slice(0, 6); cur = -1; paintList();
+          try { inp.dispatchEvent(new CustomEvent("l80-ac", { detail: { n: items.length } })); } catch (e) { /* Teil 80 */ }
         }).catch(() => close());
     };
     inp.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(run, 320); });
@@ -25718,6 +25757,310 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   /* Rückkehr aus dem Bot (?tgweb=<id>) oder App wieder im Vordergrund → sofort nachfragen */
   document.addEventListener("visibilitychange", () => { if (!document.hidden && l79Get() && !Store.me && Store.sb) l79StartPoll(); });
   window.addEventListener("pageshow", () => { if (l79Get() && !Store.me && Store.sb) l79StartPoll(); });
+
+  /* ===================== Teil 80: Formular „Neue Anfrage“ kompakt, KI-Assistent, Foto des Briefs, Adressen-Statistik =====================
+     Reihenfolge: Datum/Uhrzeit → Wohin + Adresse (Hinweis, wenn die Adresse nicht in den Vorschlägen ist; Fahrt-Hinweis in einer Zeile)
+     → Beschreibung + 🤖 KI-Assistent + 📷 Foto des Briefs (optional) → Kontakt/AGB kompakt → Absenden → Preisliste ganz unten.
+     - KI-Assistent: telegram-bot method "aiIntake" (Claude API, Chat wird nicht gespeichert); ohne Schlüssel oder offline
+       führt die App das Gespräch mit festen Fragen. Ergebnis = „Zusammenfassung für den Dolmetscher“ im Beschreibungsfeld.
+     - Foto: auf dem Gerät verkleinert (JPEG, max. 1600 px) und beim Absenden in den privaten Bucket order-files geladen
+       (<uid>/<auftrag>/…); sehen dürfen es nur der Kunde, der zugewiesene Dolmetscher und der Admin. Texterkennung (Teil 69) bleibt.
+     - Jede verwendete Termin-Adresse → RPC razom_address_save (Zähler, Admin: Einstellungen → 📍 Adressen).
+     - Sprachwechsel auf „Neue Anfrage“: Formular wird neu gezeichnet, Eingaben bleiben erhalten.
+     ========================================================================================================================== */
+  const L80 = { chat: null, addr: null };
+  const L80_BUCKET = "order-files";
+  (() => {
+    const add = {
+      "Wohin? (Behörde, Ärztin/Arzt, Organisation)": { uk: "Куди? (відомство, лікар, організація)", ru: "Куда? (ведомство, врач, организация)" },
+      "Adresse des Termins (Straße, Hausnummer, PLZ, Ort)": { uk: "Адреса зустрічі (вулиця, будинок, індекс, місто)", ru: "Адрес термина (улица, дом, индекс, город)" },
+      "Adresse nicht in den Vorschlägen – bitte vollständig eintragen.": { uk: "Адреси немає в підказках — напишіть її повністю.", ru: "Адреса нет в подсказках — напишите его полностью." },
+      "Fahrt bis {0} km ab Ludwigsburg kostenlos, über {0} km – {1}/km.": { uk: "Проїзд у межах {0} км від Людвігсбурга безкоштовний, понад {0} км — {1}/км.", ru: "Проезд в пределах {0} км от Людвигсбурга бесплатный, свыше {0} км — {1}/км." },
+      "Beschreiben Sie Ihre Situation": { uk: "Опишіть вашу ситуацію", ru: "Опишите вашу ситуацию" },
+      "Situation mit KI-Assistent beschreiben": { uk: "Описати ситуацію через ШІ-агента", ru: "Описать ситуацию через ИИ-агента" },
+      "Foto des Briefs anhängen (optional)": { uk: "Прикріпити фото листа (необов’язково)", ru: "Прикрепить фото письма (необязательно)" },
+      "Das Foto sehen nur RAZOM und Ihr Dolmetscher. Datum, Uhrzeit und Adresse lesen wir automatisch aus.": { uk: "Фото бачать лише RAZOM і ваш перекладач. Дату, час і адресу ми зчитуємо автоматично.", ru: "Фото видят только RAZOM и ваш переводчик. Дату, время и адрес мы считываем автоматически." },
+      "Foto entfernen": { uk: "Видалити фото", ru: "Удалить фото" },
+      "Foto angehängt": { uk: "Фото прикріплено", ru: "Фото прикреплено" },
+      "Das Foto konnte nicht gelesen werden.": { uk: "Не вдалося відкрити фото.", ru: "Не удалось открыть фото." },
+      "Das Foto des Briefs konnte nicht hochgeladen werden. Bitte schicken Sie es im Chat zur Anfrage.": { uk: "Не вдалося завантажити фото листа. Надішліть його в чаті заявки.", ru: "Не удалось загрузить фото письма. Отправьте его в чате заявки." },
+      "Die Anfrage ist kostenlos und unverbindlich. RAZOM wählt die passende Leistung laut Preisliste und bestätigt Termin und Endbetrag.": { uk: "Заявка безкоштовна й ні до чого не зобов’язує. RAZOM підбере послугу за прайсом і підтвердить час та підсумкову суму.", ru: "Заявка бесплатная и ни к чему не обязывает. RAZOM подберёт услугу по прайсу и подтвердит время и итоговую сумму." },
+      "KI-Assistent für Ihre Anfrage": { uk: "ШІ-асистент для вашої заявки", ru: "ИИ-ассистент для вашей заявки" },
+      "Der Assistent fasst Ihre Situation für den Dolmetscher zusammen. Bitte keine Diagnosen, Ausweis- oder Kontonummern.": { uk: "Асистент коротко підсумує вашу ситуацію для перекладача. Будь ласка, без діагнозів, номерів документів чи рахунків.", ru: "Ассистент кратко изложит вашу ситуацию для переводчика. Пожалуйста, без диагнозов, номеров документов и счетов." },
+      "Was ist passiert? Erzählen Sie kurz, wobei wir helfen sollen (z. B. Brief vom Jobcenter, Arzttermin, Formular).": { uk: "Що сталося? Коротко розкажіть, з чим потрібна допомога (наприклад, лист із Jobcenter, прийом у лікаря, формуляр).", ru: "Что случилось? Коротко расскажите, с чем нужна помощь (например, письмо из Jobcenter, приём у врача, формуляр)." },
+      "Um welche Stelle geht es? (Behörde, Praxis, Schule …)": { uk: "Про яку установу йдеться? (відомство, лікар, школа …)", ru: "О какой организации речь? (ведомство, врач, школа …)" },
+      "Gibt es einen Termin oder eine Frist? Wann?": { uk: "Чи є дата зустрічі або строк? Коли?", ru: "Есть ли дата встречи или срок? Когда?" },
+      "Was genau soll der Dolmetscher für Sie tun?": { uk: "Що саме має зробити для вас перекладач?", ru: "Что именно должен сделать для вас переводчик?" },
+      "Danke! Hier ist die Zusammenfassung für den Dolmetscher. Sie können sie übernehmen und danach noch ändern.": { uk: "Дякуємо! Ось резюме для перекладача. Його можна вставити в заявку й потім змінити.", ru: "Спасибо! Вот резюме для переводчика. Его можно вставить в заявку и потом изменить." },
+      "Zusammenfassung für den Dolmetscher": { uk: "Резюме для перекладача", ru: "Резюме для переводчика" },
+      "In die Anfrage übernehmen": { uk: "Вставити в заявку", ru: "Вставить в заявку" },
+      "Ihre Nachricht …": { uk: "Ваше повідомлення …", ru: "Ваше сообщение …" },
+      "Senden": { uk: "Надіслати", ru: "Отправить" },
+      "Anliegen": { uk: "Суть", ru: "Суть" },
+      "Stelle": { uk: "Установа", ru: "Организация" },
+      "Termin/Frist": { uk: "Дата/строк", ru: "Дата/срок" },
+      "Aufgabe für den Dolmetscher": { uk: "Завдання для перекладача", ru: "Задача для переводчика" },
+      "Assistent schreibt …": { uk: "Асистент пише …", ru: "Ассистент пишет …" },
+      "Zusammenfassung übernommen – Sie können den Text noch ändern.": { uk: "Резюме вставлено — текст ще можна змінити.", ru: "Резюме вставлено — текст ещё можно изменить." },
+      "Leistungen und Preise": { uk: "Послуги та ціни", ru: "Услуги и цены" },
+      "Nur zur Information – die passende Leistung wählt RAZOM für Sie aus.": { uk: "Лише для інформації — відповідну послугу RAZOM обере для вас.", ru: "Только для информации — подходящую услугу RAZOM выберет для вас." },
+      "Kontakt für Rückfragen": { uk: "Контакт для уточнень", ru: "Контакт для уточнений" },
+      "Anfrage absenden": { uk: "Надіслати заявку", ru: "Отправить заявку" },
+      "Foto des Briefs / der Einladung hochladen": { uk: "Завантажити фото листа / запрошення", ru: "Загрузить фото письма / приглашения" },
+      "📎 Foto des Briefs": { uk: "📎 Фото листа", ru: "📎 Фото письма" },
+      "📍 Adressen": { uk: "📍 Адреси", ru: "📍 Адреса" },
+      "Häufige Termin-Adressen": { uk: "Часті адреси зустрічей", ru: "Частые адреса терминов" },
+      "Noch keine Adressen gespeichert.": { uk: "Адрес ще немає.", ru: "Адресов пока нет." },
+      "aus Vorschlag": { uk: "з підказки", ru: "из подсказки" },
+      "neu eingegeben": { uk: "введено вручну", ru: "введён вручную" }
+    };
+    Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = add[k]; });
+  })();
+
+  /* ---------- Formular: Foto, KI-Knopf, Adress-Hinweis ---------- */
+  function l80FormInit(form, S) {
+    const el = id => document.getElementById(id);
+    const lbl = form.querySelector(".l69-photo-btn"); if (lbl) lbl.textContent = "📷 " + t("Foto des Briefs anhängen (optional)");
+    const hint = el("l69-photo-st"); if (hint) { hint.textContent = t("Das Foto sehen nur RAZOM und Ihr Dolmetscher. Datum, Uhrzeit und Adresse lesen wir automatisch aus."); hint.hidden = true; }
+    const ph = el("l69-photo");
+    if (ph) ph.addEventListener("change", () => { const f = ph.files && ph.files[0]; if (f) l80PhotoPick(f, S); });   // vor Teil 69 (der das Feld leert)
+    if (S.l80Photo) l80PhotoPaint(S);
+    const ai = el("l80-ai"); if (ai) ai.addEventListener("click", () => l80AiOpen(ai));
+    const st = el("l67-street"), miss = el("l80-acmiss");
+    if (st && miss) {
+      st.addEventListener("l80-ac", e => { miss.hidden = !(e.detail && e.detail.n === 0 && st.value.trim().length >= 4); });
+      st.addEventListener("l80-pick", () => { S.l80Sug = true; miss.hidden = true; });
+      st.addEventListener("input", () => { S.l80Sug = false; if (!st.value.trim()) miss.hidden = true; });
+    }
+  }
+  function l80PhotoPaint(S) {
+    const box = document.getElementById("l80-ph"), hint = document.getElementById("l69-photo-st"); if (!box) return;
+    const p = S.l80Photo;
+    box.hidden = !p; if (hint) hint.hidden = !p;
+    box.innerHTML = p ? `<img src="${esc(p.url)}" alt="${esc(t("Foto angehängt"))}"><span>✅ ${esc(t("Foto angehängt"))}</span><button type="button" class="linklike" id="l80-ph-x">${esc(t("Foto entfernen"))}</button>` : "";
+    const x = document.getElementById("l80-ph-x");
+    if (x) x.addEventListener("click", () => { try { URL.revokeObjectURL(p.url); } catch (e) { /* optional */ } S.l80Photo = null; l80PhotoPaint(S); });
+  }
+  async function l80PhotoPick(file, S) {
+    try {
+      const blob = await l80Shrink(file);
+      if (S.l80Photo) try { URL.revokeObjectURL(S.l80Photo.url); } catch (e) { /* optional */ }
+      S.l80Photo = { blob, url: URL.createObjectURL(blob) };
+      l80PhotoPaint(S);
+    } catch (e) { toast(t("Das Foto konnte nicht gelesen werden."), "err"); }
+  }
+  function l80Shrink(file) {
+    return new Promise((res, rej) => {
+      if (!/^image\//.test(file.type || "")) return rej(new Error("type"));
+      const img = new Image(), url = URL.createObjectURL(file);
+      img.onload = () => {
+        try {
+          const k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+          const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+          c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+          URL.revokeObjectURL(url);
+          c.toBlob(b => b ? res(b) : rej(new Error("blob")), "image/jpeg", 0.82);
+        } catch (e) { rej(e); }
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); rej(new Error("img")); };
+      img.src = url;
+    });
+  }
+  function l80BeforeSave(o, S) {
+    if (!S.l80Photo || !l66Remote() || !myUid()) return;
+    const path = `${myUid()}/${o.id}/brief-${Date.now()}.jpg`;
+    S.l80Path = path;
+    o.estimateBreakdown = Object.assign({}, o.estimateBreakdown, { files: [{ path, kind: "brief", at: new Date().toISOString() }] });
+  }
+  function l80AfterSave(o, S, a, place) {
+    if (!l66Remote()) return;
+    const ph = S.l80Photo, path = S.l80Path;
+    if (ph && path) queue(async () => {
+      const r = await Store.sb.storage.from(L80_BUCKET).upload(path, ph.blob, { contentType: "image/jpeg", upsert: false });
+      if (r && r.error) toast(t("Das Foto des Briefs konnte nicht hochgeladen werden. Bitte schicken Sie es im Chat zur Anfrage."), "err");
+    });
+    if (a && (a.street || a.postal_code || a.city)) queue(async () => {
+      try { await Store.sb.rpc("razom_address_save", { p: { ...a, place: place || "", from_suggest: !!S.l80Sug } }); } catch (e) { /* Statistik optional */ }
+    });
+  }
+
+  /* ---------- 🤖 KI-Assistent (Mini-Chat) ---------- */
+  const L80_Q = ["Was ist passiert? Erzählen Sie kurz, wobei wir helfen sollen (z. B. Brief vom Jobcenter, Arzttermin, Formular).", "Um welche Stelle geht es? (Behörde, Praxis, Schule …)", "Gibt es einen Termin oder eine Frist? Wann?", "Was genau soll der Dolmetscher für Sie tun?"];
+  const L80_K = ["Anliegen", "Stelle", "Termin/Frist", "Aufgabe für den Dolmetscher"];
+  function l80AiOpen(opener) {
+    const desc = document.getElementById("l67-desc"), place = document.getElementById("l67-place");
+    const C = L80.chat = { msgs: [{ role: "assistant", content: t(L80_Q[0]) }], local: !l66Remote(), ans: [], summary: "", busy: false, place: place ? place.value.trim() : "" };
+    const m = ocMount(`<div class="modal oc-modal modal-sm l80-ai-m" role="dialog" aria-modal="true" aria-labelledby="oc-title">
+      ${ocHead("🤖 " + t("KI-Assistent für Ihre Anfrage"), t("Der Assistent fasst Ihre Situation für den Dolmetscher zusammen. Bitte keine Diagnosen, Ausweis- oder Kontonummern."))}
+      <div class="oc-body l80-chat" id="l80-chat" role="log" aria-live="polite"></div>
+      <form class="l80-in" id="l80-in" novalidate><textarea id="l80-msg" class="textarea" rows="2" maxlength="1000" placeholder="${esc(t("Ihre Nachricht …"))}"></textarea><button type="submit" class="btn-primary" aria-label="${esc(t("Senden"))}">➤</button></form>
+      <footer class="modal-foot"><button type="button" class="mark-btn" data-oc-close>${esc(t("Schließen"))}</button><button type="button" class="btn-primary" id="l80-use" hidden>✅ ${esc(t("In die Anfrage übernehmen"))}</button></footer></div>`, opener);
+    const inp = m.querySelector("#l80-msg");
+    if (desc && desc.value.trim() && !/^🤖/.test(desc.value.trim())) inp.value = desc.value.trim();
+    l80ChatPaint();
+    setTimeout(() => inp.focus(), 50);
+    m.querySelector("#l80-in").addEventListener("submit", e => { e.preventDefault(); l80ChatSend(); });
+    inp.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); l80ChatSend(); } });
+    m.querySelector("#l80-use").addEventListener("click", () => {
+      if (!C.summary || !desc) return;
+      desc.value = ("🤖 " + t("Zusammenfassung für den Dolmetscher") + ":\n" + C.summary).slice(0, 1200);
+      desc.rows = Math.min(10, Math.max(3, desc.value.split("\n").length + 1));
+      desc.dispatchEvent(new Event("input", { bubbles: true }));
+      ocClose(); toast(t("Zusammenfassung übernommen – Sie können den Text noch ändern."), "ok");
+    });
+  }
+  function l80ChatPaint() {
+    const C = L80.chat, box = document.getElementById("l80-chat"); if (!C || !box) return;
+    box.innerHTML = C.msgs.map(x => `<p class="l80-b ${x.role === "user" ? "me" : x.role === "err" ? "err" : "bot"}">${esc(x.content)}</p>`).join("")
+      + (C.summary ? `<div class="l80-sumbox"><b>${esc(t("Zusammenfassung für den Dolmetscher"))}</b><p>${esc(C.summary)}</p></div>` : "")
+      + (C.busy ? `<p class="l80-b bot l80-typing">${esc(t("Assistent schreibt …"))}</p>` : "");
+    box.scrollTop = box.scrollHeight;
+    const use = document.getElementById("l80-use"); if (use) use.hidden = !C.summary;
+    const f = document.getElementById("l80-in"); if (f) f.hidden = !!C.summary && !C.busy;
+  }
+  function l80LocalNext(C) {
+    const n = C.ans.length;
+    let next = n;
+    if (next === 1 && C.place) { C.ans.push(C.place); next = 2; }   // Stelle steht schon im Formular
+    if (next < L80_Q.length) { C.msgs.push({ role: "assistant", content: t(L80_Q[next]) }); return; }
+    C.summary = C.ans.map((v, i) => v ? `• ${t(L80_K[i])}: ${v}` : "").filter(Boolean).join("\n").slice(0, 700);
+    C.msgs.push({ role: "assistant", content: t("Danke! Hier ist die Zusammenfassung für den Dolmetscher. Sie können sie übernehmen und danach noch ändern.") });
+  }
+  async function l80ChatSend() {
+    const C = L80.chat, inp = document.getElementById("l80-msg"); if (!C || !inp || C.busy) return;
+    const txt = inp.value.replace(/\s+/g, " ").trim(); if (!txt) return;
+    const hit = l48DiagHit(txt);
+    if (hit) { C.msgs.push({ role: "err", content: t("Erkannt: „{0}“. Bitte entfernen – Diagnosen dürfen nicht gespeichert werden (Art. 9 DSGVO).", hit) }); l80ChatPaint(); return; }
+    inp.value = "";
+    C.msgs.push({ role: "user", content: txt });
+    if (C.local) { C.ans.push(txt); l80LocalNext(C); l80ChatPaint(); return; }
+    C.busy = true; l80ChatPaint();
+    let res = null;
+    try {
+      const msgs = C.msgs.filter(x => x.role === "user" || x.role === "assistant").slice(1);   // Begrüßung ist fest, nicht vom Modell
+      const r = await Store.sb.functions.invoke("telegram-bot", { body: { method: "aiIntake", payload: { lang: currentLang, messages: [{ role: "user", content: (C.place ? t("Stelle") + ": " + C.place + ". " : "") + (msgs[0] ? msgs[0].content : txt) }].concat(msgs.slice(1)) } } });
+      res = r && r.data && r.data.ok ? r.data.result : null;
+    } catch (e) { res = null; }
+    C.busy = false;
+    if (!res || res.fallback) {   // ohne KI weiter mit festen Fragen
+      C.local = true;
+      C.ans = C.msgs.filter(x => x.role === "user").map(x => x.content).slice(0, L80_Q.length);
+      l80LocalNext(C);
+    } else {
+      if (res.reply) C.msgs.push({ role: "assistant", content: res.reply });
+      if (res.done && res.summary) C.summary = String(res.summary).slice(0, 700);
+      if (res.done && !res.summary) { C.local = true; C.ans = C.msgs.filter(x => x.role === "user").map(x => x.content).slice(0, L80_Q.length); C.ans.length = Math.max(C.ans.length, L80_Q.length); l80LocalNext(C); }
+    }
+    l80ChatPaint();
+  }
+
+  /* ---------- Sprachwechsel: „Neue Anfrage“ neu zeichnen, Eingaben behalten ---------- */
+  {
+    const cl0 = changeLanguage;
+    changeLanguage = function (lang) {
+      const form = document.getElementById("l67-form");
+      const keep = form && l67Mode() ? [...form.querySelectorAll("input[id],textarea[id],select[id]")].filter(x => x.type !== "file").map(x => [x.id, x.type === "checkbox" ? x.checked : x.value]) : null;
+      const photo = form && form.__l69S ? form.__l69S.l80Photo : null;
+      cl0(lang);
+      if (!keep || (location.hash || "") !== "#gesuch") return;
+      try {
+        render();
+        const f2 = document.getElementById("l67-form"); if (!f2) return;
+        keep.forEach(([id, v]) => { const n = document.getElementById(id); if (!n || n.type === "file" || id === "l67-lang") return; if (n.type === "checkbox") n.checked = !!v; else n.value = v; });
+        if (photo && f2.__l69S) { f2.__l69S.l80Photo = photo; l80PhotoPaint(f2.__l69S); }
+        f2.dispatchEvent(new Event("input", { bubbles: true }));
+      } catch (e) { /* optional */ }
+    };
+  }
+
+  /* ---------- Anfrage-Karte: Uhrzeit auch aus der Beschreibung (z. B. aus Telegram/AppSheet ohne Feld „Uhrzeit“) ---------- */
+  function l80Time(o) {
+    const z = String((o && o.zeit) || "").slice(0, 5); if (/^\d{1,2}:\d{2}$/.test(z)) return z.padStart(5, "0");
+    const s = String((o && o.beschreibung) || "") + " " + String((o && o.eventTitle) || "");
+    let m = /(?:^|[^\d.:])([01]?\d|2[0-3]):([0-5]\d)(?![\d.:])/.exec(s);
+    if (m) return m[1].padStart(2, "0") + ":" + m[2];
+    m = /(?:um|в|о)\s+([01]?\d|2[0-3])\s*(?:uhr|ч(?![\p{L}])|час|год)/iu.exec(s);
+    return m ? m[1].padStart(2, "0") + ":00" : "";
+  }
+  {
+    const card0 = l77CardHTML;
+    l77CardHTML = function (o) {
+      const z = l80Time(o);
+      return card0(z && !o.zeit ? Object.assign({}, o, { zeit: z }) : o);
+    };
+  }
+
+  /* ---------- Admin: Foto des Briefs in der Auftragskarte, Beschreibung vollständig ---------- */
+  {
+    const ord0 = l73OrdCard;
+    l73OrdCard = function (o) {
+      let h = ord0(o);
+      const f = (l73Bd(o).files || [])[0];
+      if (f && f.path) h = h.replace(`<button type="button" class="mark-btn" data-l73-tsv=`, `<button type="button" class="mark-btn" data-l80-file="${esc(f.path)}">${esc(t("📎 Foto des Briefs"))}</button><button type="button" class="mark-btn" data-l73-tsv=`);
+      if (o.beschreibung && String(o.beschreibung).length > 280) h = h.replace(`📝 ${esc(String(o.beschreibung).slice(0, 280))}`, `📝 ${esc(String(o.beschreibung).slice(0, 1400))}`);
+      return h;
+    };
+  }
+  document.addEventListener("click", async e => {
+    const b = e.target.closest && e.target.closest("[data-l80-file]"); if (!b || !l66Remote()) return;
+    const w = window.open("about:blank", "_blank");
+    try {
+      const r = await Store.sb.storage.from(L80_BUCKET).createSignedUrl(b.dataset.l80File, 300);
+      if (r.error || !r.data) throw new Error(r.error ? r.error.message : "url");
+      if (w) w.location.href = r.data.signedUrl; else location.href = r.data.signedUrl;
+    } catch (x) { if (w) w.close(); toast(t("Datei nicht gefunden."), "err"); }
+  });
+
+  /* ---------- Admin: Einstellungen → 📍 Adressen (Häufigkeit der Termin-Adressen) ---------- */
+  L73_TABSETS.l73set.push(["addr", "📍 Adressen"]);
+  {
+    const paint0 = l66Paint;
+    l66Paint = function () {
+      const pane = document.getElementById("l66-pane");
+      if (pane && !L66.err && L66.tab === "addr") { l66Counts(); l80AddrPaint(pane); return; }
+      return paint0.apply(this, arguments);
+    };
+  }
+  async function l80AddrPaint(pane) {
+    pane.innerHTML = `<p class="hint">${esc(t("Wird geladen …"))}</p>`;
+    let rows = [];
+    try { const r = await Store.sb.from("saved_addresses").select("*").order("use_count", { ascending: false }).order("last_used_at", { ascending: false }).limit(200); if (!r.error) rows = r.data || []; } catch (e) { rows = []; }
+    if (!document.contains(pane) || L66.tab !== "addr") return;
+    pane.innerHTML = `<section class="card"><div class="card-body flex flex-col gap-2"><h2 class="city-h">📍 ${esc(t("Häufige Termin-Adressen"))}</h2>
+      ${rows.length ? `<ol class="l80-addr">${rows.map(a => { const line = [a.place, [a.street, a.house_number].filter(Boolean).join(" "), [a.postal_code, a.city].filter(Boolean).join(" ")].filter(Boolean).join(", "); return `<li><b>${esc(String(a.use_count))}×</b> <span>${esc(line)}</span> <span class="hint">${esc(t(a.from_suggest ? "aus Vorschlag" : "neu eingegeben"))} · ${esc(deDate(String(a.last_used_at).slice(0, 10)))}</span> <a class="linklike" href="https://maps.google.com/?q=${encodeURIComponent(line)}" target="_blank" rel="noopener">🗺</a></li>`; }).join("")}</ol>` : `<p class="hint">${esc(t("Noch keine Adressen gespeichert."))}</p>`}
+    </div></section>`;
+  }
+
+  /* ---------- Datenschutzerklärung und AGB: Marktplatz, KI, Foto des Briefs ---------- */
+  (function l80Legal() {
+    try {
+      const ds = LEGAL_DOCS.datenschutz, agb = LEGAL_DOCS.agb;
+      if (!ds || !agb || ds.some(s => /^3a\./.test(s.h.de))) return;
+      const i3 = ds.findIndex(s => /^4\./.test(s.h.de));
+      ds.splice(i3 < 0 ? 3 : i3, 0, { h: { de: "3a. Kundenkonto, Anfragehistorie und Verteilung der Aufträge", uk: "3a. Обліковий запис клієнта, історія звернень і розподіл замовлень", ru: "3a. Аккаунт клиента, история обращений и распределение заказов" },
+        p: [{ de: "Wir speichern Ihre personenbezogenen Daten (z. B. Name, Telefonnummer, Telegram-ID, Termin-Adressen) und die Historie Ihrer Anfragen und Nachrichten in der Datenbank von RAZOM. Diese Daten werden – jeweils nur im erforderlichen Umfang – von den beauftragten Koordinatoren von RAZOM, von KI-gestützten Systemen zur Sortierung und Zusammenfassung von Anfragen sowie von geprüften (verifizierten) Partner-Dolmetschern und -Übersetzern des Marktplatzes verarbeitet, um Ihre Aufträge zu verteilen und auszuführen.",
+            uk: "Ми зберігаємо ваші персональні дані (наприклад, ім’я, номер телефону, Telegram-ID, адреси зустрічей) та історію ваших заявок і повідомлень у базі даних RAZOM. Ці дані — лише в необхідному обсязі — обробляють уповноважені координатори RAZOM, системи на основі ШІ для сортування та підсумовування заявок, а також перевірені (верифіковані) перекладачі-партнери маркетплейсу, щоб розподілити й виконати ваші замовлення.",
+            ru: "Мы храним ваши персональные данные (например, имя, номер телефона, Telegram-ID, адреса терминов) и историю ваших обращений и сообщений в базе данных RAZOM. Эти данные — только в необходимом объёме — обрабатывают уполномоченные координаторы RAZOM, системы ИИ для сортировки и резюмирования заявок, а также проверенные (верифицированные) переводчики-партнёры маркетплейса, чтобы распределить и выполнить ваши заказы." },
+          { de: "Rechtsgrundlagen sind Art. 6 Abs. 1 lit. b DSGVO (Durchführung des Vermittlungs- und Dolmetschvertrags einschließlich vorvertraglicher Anfragen) und Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an einer effizienten, nachvollziehbaren Verteilung der Aufträge, an der Wiedererkennung von Stammkunden und an der Missbrauchsabwehr). Partner-Dolmetscher erhalten die Angaben erst, wenn sie für Ihren Auftrag vorgesehen sind; vorher sehen sie nur Datum, Ort bzw. Stelle (ohne Straße und Kontaktdaten) und Art des Termins. Gegen die Verarbeitung nach lit. f können Sie jederzeit Widerspruch einlegen (Art. 21 DSGVO). Gesundheitsangaben verarbeiten wir nur mit Ihrer gesonderten Einwilligung (Abschnitt 4).",
+            uk: "Правові підстави: ст. 6 абз. 1 lit. b DSGVO (виконання договору посередництва та перекладу, зокрема переддоговірні запити) і ст. 6 абз. 1 lit. f DSGVO (законний інтерес в ефективному й прозорому розподілі замовлень, упізнаванні постійних клієнтів і запобіганні зловживанням). Перекладачі-партнери отримують дані лише тоді, коли їх призначено на ваше замовлення; до того вони бачать лише дату, місто чи установу (без вулиці й контактів) і вид зустрічі. Ви можете будь-коли заперечити проти обробки на підставі lit. f (ст. 21 DSGVO). Дані про здоров’я ми обробляємо лише з вашої окремої згоди (розділ 4).",
+            ru: "Правовые основания: ст. 6 абз. 1 lit. b DSGVO (исполнение договора посредничества и перевода, включая преддоговорные запросы) и ст. 6 абз. 1 lit. f DSGVO (законный интерес в эффективном и прозрачном распределении заказов, узнавании постоянных клиентов и защите от злоупотреблений). Переводчики-партнёры получают данные только тогда, когда их назначили на ваш заказ; до этого они видят лишь дату, город или организацию (без улицы и контактов) и вид термина. Вы можете в любой момент возразить против обработки на основании lit. f (ст. 21 DSGVO). Данные о здоровье мы обрабатываем только с вашего отдельного согласия (раздел 4)." }] });
+      const iK = ds.findIndex(s => /^11\./.test(s.h.de));
+      ds.splice(iK < 0 ? ds.length - 1 : iK, 0, { h: { de: "10b. KI-Assistent für Anfragen: Anthropic (Claude)", uk: "10b. ШІ-асистент для заявок: Anthropic (Claude)", ru: "10b. ИИ-ассистент для заявок: Anthropic (Claude)" },
+        p: [{ de: "Wenn Sie im Formular „Neue Anfrage“ den KI-Assistenten öffnen, werden Ihre Chat-Nachrichten (und die angegebene Stelle) über unseren Server an die Claude API der Anthropic PBC, 548 Market Street, San Francisco, CA 94104, USA, übermittelt, um eine Zusammenfassung für den Dolmetscher zu erstellen. Wir speichern den Chat nicht; in Ihre Anfrage gelangt nur die Zusammenfassung, die Sie selbst übernehmen und ändern können. Anthropic verarbeitet die Daten als Auftragsverarbeiter und nutzt sie nicht zum Training. Die Übermittlung in die USA erfolgt auf Grundlage der EU-Standardvertragsklauseln (Art. 46 Abs. 2 lit. c DSGVO). Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO. Die Nutzung ist freiwillig; Sie können Ihre Situation auch ohne KI beschreiben. Bitte geben Sie im Chat keine Diagnosen oder Gesundheitsangaben ein.",
+            uk: "Якщо ви відкриваєте ШІ-асистента у формі «Нова заявка», ваші повідомлення в чаті (і вказана установа) передаються через наш сервер до Claude API компанії Anthropic PBC, 548 Market Street, San Francisco, CA 94104, США, щоб скласти резюме для перекладача. Ми не зберігаємо чат; у заявку потрапляє лише резюме, яке ви самі вставляєте й можете змінити. Anthropic обробляє дані як обробник за дорученням і не використовує їх для навчання. Передача до США здійснюється на підставі стандартних договірних положень ЄС (ст. 46 абз. 2 lit. c DSGVO). Правова підстава: ст. 6 абз. 1 lit. b DSGVO. Використання добровільне; ситуацію можна описати й без ШІ. Будь ласка, не вводьте в чат діагнози чи дані про здоров’я.",
+            ru: "Если вы открываете ИИ-ассистента в форме «Новая заявка», ваши сообщения в чате (и указанная организация) передаются через наш сервер в Claude API компании Anthropic PBC, 548 Market Street, San Francisco, CA 94104, США, чтобы составить резюме для переводчика. Мы не храним чат; в заявку попадает только резюме, которое вы сами вставляете и можете изменить. Anthropic обрабатывает данные как обработчик по поручению и не использует их для обучения. Передача в США осуществляется на основании стандартных договорных положений ЕС (ст. 46 абз. 2 lit. c DSGVO). Правовое основание: ст. 6 абз. 1 lit. b DSGVO. Использование добровольное; ситуацию можно описать и без ИИ. Пожалуйста, не вводите в чат диагнозы и данные о здоровье." }] });
+      const s10a = ds.find(s => /^10a\./.test(s.h.de));
+      if (s10a && s10a.p[1] && typeof s10a.p[1] === "object") s10a.p[1] = {
+        de: "Fotos von Briefen oder Einladungen werden zunächst auf Ihrem Gerät ausgewertet (Texterkennung Tesseract.js; Programm und Sprachdaten werden von jsDelivr bzw. tessdata geladen, dabei wird Ihre IP-Adresse übermittelt), um Datum, Uhrzeit und Adresse vorzuschlagen. Wenn Sie die Anfrage absenden, wird das verkleinerte Foto als Anhang Ihrer Anfrage in einem nicht öffentlichen Speicher bei Supabase (Frankfurt am Main) abgelegt. Zugriff haben nur Sie, RAZOM und der Ihrer Anfrage zugewiesene Dolmetscher. Das Foto wird mit der Anfrage gelöscht, spätestens nach Ablauf der gesetzlichen Aufbewahrungsfristen. Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO.",
+        uk: "Фото листів або запрошень спершу обробляються на вашому пристрої (Tesseract.js), щоб запропонувати дату, час і адресу. Після надсилання заявки зменшене фото зберігається як додаток до заявки в закритому сховищі Supabase (Франкфурт-на-Майні). Доступ мають лише ви, RAZOM і перекладач, призначений на вашу заявку. Фото видаляється разом із заявкою. Правова підстава: ст. 6 абз. 1 lit. b DSGVO.",
+        ru: "Фото писем или приглашений сначала обрабатываются на вашем устройстве (Tesseract.js), чтобы предложить дату, время и адрес. После отправки заявки уменьшенное фото сохраняется как приложение к заявке в закрытом хранилище Supabase (Франкфурт-на-Майне). Доступ есть только у вас, RAZOM и переводчика, назначенного на вашу заявку. Фото удаляется вместе с заявкой. Правовое основание: ст. 6 абз. 1 lit. b DSGVO." };
+      const i10 = agb.findIndex(s => /^§ 10 /.test(s.h.de));
+      if (i10 >= 0) agb[i10].p.splice(agb[i10].p.length > 1 && typeof agb[i10].p[agb[i10].p.length - 1] === "string" ? agb[i10].p.length - 1 : agb[i10].p.length, 0,
+        { de: "(Marktplatz) Der Auftraggeber nimmt zur Kenntnis, dass RAZOM seine Angaben und die Historie seiner Anfragen in der Datenbank der Plattform speichert und dass diese Daten – jeweils nur im für die Verteilung und Ausführung der Aufträge erforderlichen Umfang – von beauftragten Koordinatoren, KI-gestützten Sortier- und Zusammenfassungssystemen und geprüften Partner-Dolmetschern und -Übersetzern des Marktplatzes verarbeitet werden (Art. 6 Abs. 1 lit. b und f DSGVO). Einzelheiten, Empfänger und Widerspruchsrecht: Datenschutzerklärung, Abschnitte 3a und 10b.",
+          uk: "(Маркетплейс) Замовник бере до відома, що RAZOM зберігає його дані та історію його заявок у базі даних платформи і що ці дані — лише в обсязі, необхідному для розподілу й виконання замовлень, — обробляють уповноважені координатори, системи ШІ для сортування й підсумовування та перевірені перекладачі-партнери маркетплейсу (ст. 6 абз. 1 lit. b і f DSGVO). Подробиці, отримувачі та право на заперечення: Політика конфіденційності, розділи 3a і 10b.",
+          ru: "(Маркетплейс) Заказчик принимает к сведению, что RAZOM хранит его данные и историю его заявок в базе данных платформы и что эти данные — только в объёме, необходимом для распределения и выполнения заказов, — обрабатывают уполномоченные координаторы, системы ИИ для сортировки и резюмирования и проверенные переводчики-партнёры маркетплейса (ст. 6 абз. 1 lit. b и f DSGVO). Подробности, получатели и право на возражение: Политика конфиденциальности, разделы 3a и 10b." });
+    } catch (e) { /* optional */ }
+  })();
 
   /* ---------- Start ---------- */
   document.querySelector(".lang").addEventListener("click", e => {
