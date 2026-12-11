@@ -30,6 +30,7 @@
 // Deploy: supabase functions deploy telegram-bot --no-verify-jwt   (Prüfung erfolgt hier im Code; automatisch per GitHub Action)
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { withCors } from "../_shared/cors.ts";
+import { aiIntake } from "../_shared/ai_intake.ts";   // Teil 80
 import { rateOk } from "../_shared/security.ts";
 
 const BOT = Deno.env.get("TELEGRAM_BOT_TOKEN") ?? "";
@@ -907,6 +908,10 @@ Deno.serve(withCors(async (req) => {
   if (method === "orderNotify") {   // Teil 68: Kunde meldet seine neue Anfrage (einmalig) an die Admins
     if (!BOT) return json({ ok: true, result: { sent: 0 } });
     return json(await orderNotify(user.id, String(p?.role ?? ""), String(b?.payload?.orderId ?? "")));
+  }
+  if (method === "aiIntake") {   // Teil 80: KI-Assistent im Formular „Neue Anfrage“ (Chat wird nicht gespeichert)
+    if (!(await rateOk(admin, `ai:user:${user.id}`, 40, 3600))) return json({ ok: false, description: "Zu viele Anfragen. Bitte später erneut versuchen." }, 429);
+    return json(await aiIntake(b?.payload));
   }
   if (method === "calBusy") return json(await calBusy(String(b?.payload?.date ?? "")));   // Teil 69: nur belegt ja/nein, keine Titel
   if (method === "pcrNotify") {   // Teil 66: Kunde meldet seinen eigenen Änderungsantrag an die Admins
