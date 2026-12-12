@@ -194,6 +194,29 @@ update public.platform_settings set min_total_eur = 20.5;
 select pg_temp.t('Einstellungsänderung im Protokoll (alt → neu)', exists (select 1 from public.security_audit_logs where kind = 'settings_change' and details -> 'changes' ? 'min_total_eur'));
 select pg_temp.t('Backup im Protokoll', exists (select 1 from public.security_audit_logs where kind = 'backup_export'));
 
+-- ========== 7b. Teil 86: Rechnungsanschrift ==========
+set role authenticated; set request.jwt.claim.sub = :A;
+select pg_temp.t('Rechnung nötig ohne Anschrift abgelehnt', public.my_client_save('{"needs_invoice": true, "billing_street": "", "billing_house_number": "", "billing_zip": "", "billing_city": ""}') ->> 'reason' = 'billing_street');
+select pg_temp.t('Rechnung nötig: PLZ muss 5-stellig sein', public.my_client_save('{"needs_invoice": true, "billing_street": "Musterstraße", "billing_house_number": "12a", "billing_zip": "7163", "billing_city": "Ludwigsburg"}') ->> 'reason' = 'billing_zip');
+select pg_temp.t('Rechnungsanschrift gespeichert', (public.my_client_save('{"needs_invoice": true, "billing_street": "Musterstraße <b>", "billing_house_number": "12a", "billing_zip": "71638", "billing_city": "Ludwigsburg"}') ->> 'ok')::boolean);
+select pg_temp.t('my_client liefert Rechnungsanschrift (ohne HTML)', (select (c ->> 'needs_invoice')::boolean and c ->> 'billing_street' = 'Musterstraße b' and c ->> 'billing_zip' = '71638'
+  and c ->> 'billing_city' = 'Ludwigsburg' from (select public.my_client() c) x));
+select pg_temp.t('Teil-Speichern lässt Rechnungsanschrift unverändert', (public.my_client_save('{"email": "a@x.de"}') ->> 'ok')::boolean
+  and (select public.my_client() ->> 'billing_house_number') = '12a');
+select pg_temp.denied('Kunde ändert Rechnungsfeld fremder Karte direkt', $q$update public.clients set billing_city = 'X'$q$);
+reset role; reset request.jwt.claim.sub;
+set role authenticated; set request.jwt.claim.sub = :ADM;
+select pg_temp.t('CRM-Liste enthält Rechnungsanschrift', exists (select 1 from jsonb_array_elements(public.crm_clients()) e where (e ->> 'needs_invoice')::boolean and e ->> 'billing_city' = 'Ludwigsburg'));
+select pg_temp.t('Admin: Rechnungsanschrift unvollständig abgelehnt', public.crm_client_billing((select id from public.clients where profile_id = '00000000-0000-0000-0000-00000000000a'), '{"needs_invoice": true, "billing_street": "Weg"}') ->> 'reason' = 'billing_house_number');
+reset role; reset request.jwt.claim.sub;
+set role authenticated; set request.jwt.claim.sub = :B;
+select pg_temp.t('Kunde darf crm_client_billing nicht', public.crm_client_billing((select null::uuid), '{}') ->> 'reason' = 'admin');
+reset role; reset request.jwt.claim.sub;
+set role authenticated; set request.jwt.claim.sub = :ADM;
+select pg_temp.t('AppSheet-Warteschlange enthält Rechnungsanschrift', exists (select 1 from jsonb_array_elements(public.crm_appsheet_queue(false) -> 'clients') e
+  where (e ->> 'needs_invoice')::boolean and e ->> 'billing_zip' = '71638'));
+reset role; reset request.jwt.claim.sub;
+
 -- ========== 8. DSGVO: Export und Löschung ==========
 set role authenticated; set request.jwt.claim.sub = :A;
 select pg_temp.t('Export: eigene Aufträge und Nachrichten', (select (r ->> 'ok')::boolean and (r -> 'summary' -> 'counts' ->> 'orders')::int >= 3
@@ -210,7 +233,7 @@ set role authenticated; set request.jwt.claim.sub = :A;
 select pg_temp.t('Löschung mit „LÖSCHEN“', (public.razom_my_account_erase('LÖSCHEN') ->> 'ok')::boolean);
 reset role; reset request.jwt.claim.sub;
 select pg_temp.t('Kundenkarte anonymisiert', (select count(*) = 1 and bool_and(full_name = 'Gelöscht' and coalesce(phone, '') = '' and coalesce(street, '') = ''
-  and birth_date is null and not gdpr_consent and is_blocked) from public.clients where erased_at is not null));
+  and birth_date is null and not gdpr_consent and is_blocked and not needs_invoice and billing_street = '' and billing_zip = '') from public.clients where erased_at is not null));
 select pg_temp.t('Aufträge ohne Name/Adresse, Beträge bleiben', (select bool_and(client_name is null and address is null and event_address is null) and max(gross_amount) = 80
   from public.orders where client_id = '00000000-0000-0000-0000-00000000000a'));
 select pg_temp.t('offene Aufträge storniert, bezahlte bleiben', (select status from public.orders where id = 'ord-a-5') = 'storniert'
