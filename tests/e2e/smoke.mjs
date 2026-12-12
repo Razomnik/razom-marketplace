@@ -78,6 +78,25 @@ const round = await page.evaluate(async () => {
 });
 ok("AES-GCM/PBKDF2 im Browser verfügbar (Hin und zurück)", round === '{"clients":[1]}');
 
+// Teil 86: Rechnungsanschrift – Haken öffnet 4 Pflichtfelder, PLZ ergänzt die Stadt, fehlende Hausnummer wird abgewiesen
+const bill = await page.evaluate(async () => {
+  if (typeof l86BoxHTML !== "function") return null;
+  const host = document.createElement("form"); host.id = "t86"; document.body.appendChild(host);
+  host.innerHTML = l86BoxHTML("t86", { needs_invoice: false }); l86Init(host, "t86", {});
+  const closed = host.querySelector("#t86-bill").hasAttribute("inert");
+  const cb = host.querySelector("#t86-inv"); cb.checked = true; cb.dispatchEvent(new Event("change"));
+  const plz = host.querySelector("#t86-plz"); plz.value = "71638"; plz.dispatchEvent(new Event("input", { bubbles: true }));
+  await new Promise((r) => setTimeout(r, 50));
+  host.querySelector("#t86-street").value = "Musterstraße";
+  const err = l86Check(host, "t86", l86Read(host, "t86"));
+  host.querySelector("#t86-hno").value = "12a";
+  const okv = l86Check(host, "t86", l86Read(host, "t86"));
+  const res = { closed, open: !host.querySelector("#t86-bill").hasAttribute("inert"), city: host.querySelector("#t86-city").value, err: err && err.field, okv };
+  host.remove(); return res;
+});
+ok("Rechnung: Haken öffnet die vier Felder", !!bill && bill.closed && bill.open);
+ok("Rechnung: PLZ 71638 → Ludwigsburg", !!bill && bill.city === "Ludwigsburg", bill && bill.city);
+ok("Rechnung: Hausnummer Pflicht", !!bill && bill.err === "hno" && bill.okv === null);
 await browser.close();
 console.log(failed ? `\n${failed} Test(s) fehlgeschlagen` : "\nok  ALLE BROWSER-TESTS BESTANDEN");
 process.exit(failed ? 1 : 0);

@@ -453,6 +453,29 @@
   .l81-draft p { white-space: pre-line; }
   .l81-draft { display: flex; flex-direction: column; gap: 8px; }
   @media (max-width: 380px) { .l81-row { grid-template-columns: 1fr; gap: 0; } }
+  /* Teil 86: Rechnungsanschrift */
+  .l86-box { display: flex; flex-direction: column; gap: 0; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--surface); }
+  .l86-chk { align-items: flex-start; cursor: pointer; }
+  .l86-chk input { margin-top: 3px; }
+  .l86-sub { color: var(--muted); font-weight: 400; }
+  .l86-bill { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .28s ease, opacity .22s ease, margin-top .28s ease; margin-top: 0; }
+  .l86-bill.is-open { grid-template-rows: 1fr; opacity: 1; margin-top: 10px; }
+  .l86-in { overflow: hidden; overflow: clip; overflow-clip-margin: 4px; min-height: 0; }
+  .l86-bill .addr-plz { grid-column: span 4; } .l86-bill .addr-city { grid-column: span 6; }
+  .l86-bill .addr-grid { padding: 2px; }
+  .addr-grid .input { box-sizing: border-box; width: 100%; min-width: 0; }   /* Teil 86: Felder überlappten sich (content-box) */
+  .l86-zh { margin: 6px 0 0; min-height: 0; }
+  .l86-zh:empty { display: none; }
+  .l86-compact { padding: 8px 10px; }
+  .l86-miss { color: var(--warn, #C98A00); font-weight: 600; }
+  .l86-mechk { padding: 8px 0 2px; }
+  .l86-paynote { margin: 6px 0 0; }
+  .l86-badge { background: #FFF3D6; color: #7A4B00; border-color: #F5C26B; }
+  .l86-adm > summary { cursor: pointer; font-weight: 600; padding-block: 4px; }
+  .l86-adm { display: flex; flex-direction: column; gap: 8px; }
+  .l86-cpg { margin: 6px 0 10px; }
+  .l86-admact { display: flex; gap: 10px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
+  @media (prefers-reduced-motion: reduce) { .l86-bill { transition: none; } }
   /* Teil 83: Super-Analytik (Admin) */
   .l83-entry { width: 100%; display: flex; align-items: center; gap: 10px; padding: 16px 18px; margin-bottom: 12px; border: 1px solid var(--accent); border-radius: 14px;
     background: var(--accent-soft); color: var(--accent-ink); font-family: var(--font-display); font-weight: 600; font-size: 1.1rem; text-align: left; cursor: pointer; }
@@ -27139,6 +27162,329 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
           { de: "Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an einer stabilen, schnellen und verständlichen App). Nutzungsereignisse werden nach 180 Tagen, Fehlerprotokolle nach 90 Tagen automatisch gelöscht. Sie können der Verarbeitung nach Art. 21 DSGVO jederzeit widersprechen – eine kurze Nachricht an info@razomhilfe.de genügt.",
             uk: "Правова підстава — ст. 6 абз. 1 lit. f DSGVO (законний інтерес у стабільному, швидкому й зрозумілому застосунку). Події використання автоматично видаляються через 180 днів, журнали помилок — через 90 днів. Ви можете будь-коли заперечити проти обробки згідно зі ст. 21 DSGVO — достатньо короткого листа на info@razomhilfe.de.",
             ru: "Правовое основание — ст. 6 абз. 1 lit. f DSGVO (законный интерес в стабильном, быстром и понятном приложении). События использования автоматически удаляются через 180 дней, журналы ошибок — через 90 дней. Вы можете в любой момент возразить против обработки согласно ст. 21 DSGVO — достаточно короткого письма на info@razomhilfe.de." }] });
+    } catch (e) { /* optional */ }
+  })();
+
+
+  /* ===================== Teil 86: Rechnungsanschrift („Ich brauche eine offizielle Rechnung“) =====================
+     Nach dem Muster deutscher Formulare: ein Haken, darunter vier Pflichtfelder (Straße, Nummer, Postleitzahl, Stadt).
+     1) „Meine Karte“: Haken in „Meine Daten“ und im Fenster „✏ Daten ändern“ (my_client_save: needs_invoice + billing_*).
+     2) „Neue Anfrage“ und offene Zahlung: kompakter Haken, solange die Rechnungsanschrift noch fehlt.
+     3) PLZ → Stadt automatisch (eigene Tabelle Ludwigsburg/Stuttgart, sonst OpenPLZ API – gesendet wird nur die PLZ),
+        die Stadt bleibt änderbar.
+     4) Admin: Badge „🧾 Rechnung nötig“, Kopier-Knöpfe (Straße und Nr., PLZ, Stadt, vollständige Anschrift),
+        Eintragen am Telefon (crm_client_billing).
+     ================================================================================================================ */
+  const L86 = { pend: null, plz: {} };
+  (() => {
+    const add = {
+      "Ich brauche eine offizielle Rechnung": { uk: "Мені потрібен офіційний рахунок (Rechnung)", ru: "Мне нужен официальный счёт (Rechnung)" },
+      "hierfür benötigen wir Ihre Anschrift": { uk: "для цього вкажіть вашу домашню адресу", ru: "для этого укажите ваш домашний адрес" },
+      "Straße *": { uk: "Вулиця *", ru: "Улица *" },
+      "Nummer *": { uk: "Номер будинку *", ru: "Номер дома *" },
+      "Postleitzahl *": { uk: "Індекс (PLZ) *", ru: "Индекс (PLZ) *" },
+      "Stadt *": { uk: "Місто *", ru: "Город *" },
+      "Stadt automatisch ergänzt – bitte prüfen.": { uk: "Місто підставлено автоматично – перевірте, будь ласка.", ru: "Город подставлен автоматически – проверьте, пожалуйста." },
+      "Rechnung an": { uk: "Рахунок на", ru: "Счёт на" },
+      "Rechnung nötig": { uk: "Потрібен рахунок", ru: "Нужен счёт" },
+      "Rechnungsanschrift": { uk: "Адреса для рахунку", ru: "Адрес для счёта" },
+      "Rechnungsanschrift fehlt noch": { uk: "Адреса для рахунку ще не вказана", ru: "Адрес для счёта ещё не указан" },
+      "Brauchen Sie eine offizielle Rechnung? Anschrift eintragen": { uk: "Потрібен офіційний рахунок? Вказати адресу", ru: "Нужен официальный счёт? Указать адрес" },
+      "Straße und Nr.": { uk: "Вулиця й номер", ru: "Улица и дом" },
+      "Vollständige Rechnungsanschrift": { uk: "Повна адреса для рахунку", ru: "Полный адрес для счёта" },
+      "Name + Rechnungsanschrift": { uk: "Ім’я + адреса для рахунку", ru: "Имя + адрес для счёта" },
+      "Rechnung: Anschrift gespeichert.": { uk: "Рахунок: адресу збережено.", ru: "Счёт: адрес сохранён." },
+      "Keine Rechnung nötig – gespeichert.": { uk: "Рахунок не потрібен – збережено.", ru: "Счёт не нужен – сохранено." },
+      "Bitte die Straße für die Rechnung eintragen.": { uk: "Будь ласка, вкажіть вулицю для рахунку.", ru: "Пожалуйста, укажите улицу для счёта." },
+      "Bitte die Hausnummer für die Rechnung eintragen (z. B. 12a).": { uk: "Будь ласка, вкажіть номер будинку для рахунку (напр. 12a).", ru: "Пожалуйста, укажите номер дома для счёта (напр. 12a)." },
+      "Bitte eine 5-stellige Postleitzahl für die Rechnung eintragen.": { uk: "Будь ласка, вкажіть 5-значний індекс для рахунку.", ru: "Пожалуйста, укажите 5-значный индекс для счёта." },
+      "Bitte die Stadt für die Rechnung eintragen.": { uk: "Будь ласка, вкажіть місто для рахунку.", ru: "Пожалуйста, укажите город для счёта." }
+    };
+    Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = add[k]; });
+    Object.assign(L66_REASON, { billing_street: "Bitte die Straße für die Rechnung eintragen.", billing_house_number: "Bitte die Hausnummer für die Rechnung eintragen (z. B. 12a).",
+      billing_zip: "Bitte eine 5-stellige Postleitzahl für die Rechnung eintragen.", billing_city: "Bitte die Stadt für die Rechnung eintragen." });
+  })();
+  const L86_ERR = { street: "billing_street", hno: "billing_house_number", plz: "billing_zip", city: "billing_city" };
+  const l86Has = c => !!(c && String(c.billing_street || "").trim() && /\d/.test(c.billing_house_number || "") && /^\d{5}$/.test(c.billing_zip || "") && String(c.billing_city || "").trim());
+  const l86Street = c => [c && c.billing_street, c && c.billing_house_number].map(x => String(x || "").trim()).filter(Boolean).join(" ");
+  const l86Full = c => [l86Street(c), [c && c.billing_zip, c && c.billing_city].map(x => String(x || "").trim()).filter(Boolean).join(" ")].filter(Boolean).join(", ");
+
+  /* PLZ → Stadt: Region Ludwigsburg/Stuttgart lokal, Rest über OpenPLZ API (nur die PLZ, keine Personendaten) */
+  const L86_PLZ = (() => {
+    const m = {}, add = (city, list) => list.split(",").forEach(p => { m[p] = city; });
+    add("Ludwigsburg", "71634,71636,71638,71640");
+    add("Stuttgart", "70173,70174,70176,70178,70180,70182,70184,70186,70188,70190,70191,70192,70193,70195,70197,70199,70327,70329,70372,70374,70376,70378,70435,70437,70439,70469,70499,70563,70565,70567,70569,70597,70599,70619,70629");
+    add("Kornwestheim", "70806"); add("Korntal-Münchingen", "70825"); add("Fellbach", "70734,70736"); add("Remseck am Neckar", "71686");
+    add("Asperg", "71679"); add("Möglingen", "71696"); add("Markgröningen", "71706"); add("Tamm", "71732"); add("Freiberg am Neckar", "71691");
+    add("Marbach am Neckar", "71672"); add("Vaihingen an der Enz", "71665"); add("Bietigheim-Bissingen", "74321"); add("Besigheim", "74354");
+    add("Ditzingen", "71254"); add("Leonberg", "71229"); add("Waiblingen", "71332,71334,71336"); add("Winnenden", "71364"); add("Backnang", "71522");
+    add("Böblingen", "71032,71034"); add("Sindelfingen", "71063,71065,71067,71069"); add("Esslingen am Neckar", "73728,73730,73732,73733,73734");
+    add("Heilbronn", "74072,74074,74076,74078,74080,74081");
+    return m;
+  })();
+  async function l86PlzCity(plz) {
+    if (!/^\d{5}$/.test(plz) || plz === "00000") return "";
+    if (L86_PLZ[plz]) return L86_PLZ[plz];
+    if (plz in L86.plz) return L86.plz[plz];
+    if (typeof navigator !== "undefined" && navigator.onLine === false) return "";
+    try {
+      const ctl = typeof AbortController === "function" ? new AbortController() : null, tm = ctl ? setTimeout(() => ctl.abort(), 4500) : 0;
+      const r = await fetch(`https://openplzapi.org/de/Localities?postalCode=${plz}`, { headers: { accept: "application/json" }, ...(ctl ? { signal: ctl.signal } : {}) });
+      clearTimeout(tm);
+      const j = r.ok ? await r.json() : [];
+      const rows = Array.isArray(j) ? j.filter(x => x && x.postalCode === plz) : [];
+      const muni = [...new Set(rows.map(x => x.municipality && x.municipality.name).filter(Boolean))];
+      const city = muni.length === 1 ? muni[0] : (rows[0] && rows[0].name) || "";
+      L86.plz[plz] = city;
+      return city;
+    } catch (e) { return ""; }
+  }
+
+  /* ---------- Bausteine: Haken + vier Felder ---------- */
+  function l86BoxHTML(pre, c, compact) {
+    const on = !!(c && c.needs_invoice), v = k => esc(String((c && c[k]) || ""));
+    const fld = (id, lbl, attrs, cls) => `<div class="field ${cls}"><label class="label" for="${pre}-${id}" data-i18n="${esc(lbl)}">${esc(t(lbl))}</label><input id="${pre}-${id}" class="input" type="text" required aria-required="true" ${attrs}></div>`;
+    return `<div class="l86-box${compact ? " l86-compact" : ""}" data-l86-pre="${esc(pre)}">
+      <label class="check l86-chk" for="${pre}-inv"><input id="${pre}-inv" type="checkbox"${on ? " checked" : ""} aria-controls="${pre}-bill" aria-expanded="${on}">
+        <span><b>🧾 <span data-i18n="Ich brauche eine offizielle Rechnung">${esc(t("Ich brauche eine offizielle Rechnung"))}</span></b> <span class="l86-sub">– <span data-i18n="hierfür benötigen wir Ihre Anschrift">${esc(t("hierfür benötigen wir Ihre Anschrift"))}</span></span></span></label>
+      <div class="l86-bill${on ? " is-open" : ""}" id="${pre}-bill"${on ? "" : " inert"}><div class="l86-in"><div class="addr-grid">
+        ${fld("street", "Straße *", `autocomplete="address-line1" maxlength="120" placeholder="Musterstraße" value="${v("billing_street")}"`, "addr-street")}
+        ${fld("hno", "Nummer *", `autocomplete="off" maxlength="12" placeholder="12a" value="${v("billing_house_number")}"`, "addr-hno")}
+        ${fld("plz", "Postleitzahl *", `inputmode="numeric" autocomplete="postal-code" maxlength="5" pattern="[0-9]{5}" placeholder="71638" value="${v("billing_zip")}"`, "addr-plz")}
+        ${fld("city", "Stadt *", `autocomplete="address-level2" maxlength="80" placeholder="Ludwigsburg" value="${v("billing_city")}"`, "addr-city")}
+      </div><p class="hint l86-zh" id="${pre}-zh" aria-live="polite"></p></div></div></div>`;
+  }
+  function l86Init(root, pre, home) {
+    const q = id => root.querySelector("#" + pre + "-" + id);
+    const cb = q("inv"), box = q("bill"); if (!cb || !box || cb.dataset.l86) return;
+    cb.dataset.l86 = "1";
+    const sync = user => {
+      const on = cb.checked;
+      box.classList.toggle("is-open", on); cb.setAttribute("aria-expanded", String(on));
+      if (on) box.removeAttribute("inert"); else box.setAttribute("inert", "");
+      if (on && user) {
+        const h = home || {};   // vorhandene Wohnadresse vorschlagen
+        if (!q("street").value && !q("plz").value && (h.street || h.postal_code)) {
+          q("street").value = h.street || ""; q("hno").value = h.house_number || ""; q("plz").value = /^\d{5}$/.test(h.postal_code || "") ? h.postal_code : ""; q("city").value = h.city || "";
+        }
+        setTimeout(() => { try { const f = ["street", "hno", "plz", "city"].map(q).find(x => !x.value.trim()); (f || q("street")).focus({ preventScroll: true }); } catch (e) { /* optional */ } }, 260);
+      }
+    };
+    cb.addEventListener("change", () => sync(true));
+    const plz = q("plz"), city = q("city"), zh = q("zh");
+    let seq = 0;
+    plz.addEventListener("input", () => {
+      const v = plz.value.replace(/\D/g, "").slice(0, 5); if (v !== plz.value) plz.value = v;
+      plz.removeAttribute("aria-invalid"); zh.textContent = "";
+      if (v.length !== 5) return;
+      const my = ++seq;
+      l86PlzCity(v).then(c => {
+        if (my !== seq || !c || plz.value !== v) return;
+        if (!city.value.trim() || city.dataset.auto === "1") { city.value = c; city.dataset.auto = "1"; city.removeAttribute("aria-invalid"); zh.textContent = "✓ " + t("Stadt automatisch ergänzt – bitte prüfen."); }
+      });
+    });
+    city.addEventListener("input", () => { city.dataset.auto = ""; zh.textContent = ""; });
+    ["street", "hno"].forEach(k => q(k).addEventListener("input", () => q(k).removeAttribute("aria-invalid")));
+    try { l69Photon(pre); } catch (e) { /* Adressvorschläge optional */ }
+    sync(false);
+  }
+  function l86Read(root, pre) {
+    const q = id => root.querySelector("#" + pre + "-" + id);
+    if (!q("inv")) return null;
+    if (!q("inv").checked) return { needs_invoice: false };
+    return { needs_invoice: true, billing_street: q("street").value.trim(), billing_house_number: q("hno").value.trim().replace(/\s+/g, ""),
+      billing_zip: q("plz").value.trim(), billing_city: q("city").value.trim() };
+  }
+  /* -> null oder { field, key }; markiert und fokussiert das Feld */
+  function l86Check(root, pre, b) {
+    if (!b || !b.needs_invoice) return null;
+    const e = addrError({ street: b.billing_street, house_number: b.billing_house_number, postal_code: b.billing_zip, city: b.billing_city });
+    if (!e) return null;
+    const n = root.querySelector("#" + pre + "-" + e.field);
+    if (n) { n.setAttribute("aria-invalid", "true"); try { n.focus(); } catch (x) { /* optional */ } }
+    return { field: e.field, key: L66_REASON[L86_ERR[e.field]] };
+  }
+
+  /* my_client_save aus „Daten ändern“ bekommt die Rechnungsfelder dazu */
+  {
+    const rpc0 = l66Rpc;
+    l66Rpc = function (fn, args) {
+      if (fn === "my_client_save" && L86.pend && args && args.p) { if (Date.now() - L86.pend.at < 4000) args = { ...args, p: { ...args.p, ...L86.pend.b } }; L86.pend = null; }
+      return rpc0(fn, args);
+    };
+  }
+
+  /* ---------- 1. „Meine Daten“: Zeile + Haken ---------- */
+  {
+    const me0 = l66MeHTML;
+    l66MeHTML = function (c) {
+      let h = me0(c);
+      const row = c && c.needs_invoice
+        ? `<div class="l81-row"><dt>🧾 ${esc(t("Rechnung an"))}</dt><dd>${l86Has(c) ? esc(l86Full(c)) : `<span class="l86-miss">${esc(t("Rechnungsanschrift fehlt noch"))}</span>`}</dd></div>` : "";
+      const chk = `<label class="check l86-chk l86-mechk" for="l86m-inv"><input id="l86m-inv" type="checkbox"${c && c.needs_invoice ? " checked" : ""}>
+        <span><b>🧾 ${esc(t("Ich brauche eine offizielle Rechnung"))}</b> <span class="l86-sub">– ${esc(t("hierfür benötigen wir Ihre Anschrift"))}</span></span></label>`;
+      h = h.replace("</dl>", row + "</dl>");
+      return h.replace(`<button type="button" class="btn-primary l81-big" data-l81-edit="">`, chk + `<button type="button" class="btn-primary l81-big" data-l81-edit="">`);
+    };
+  }
+  document.addEventListener("change", async e => {
+    const x = e.target; if (!x || x.id !== "l86m-inv") return;
+    const c = L81.card || L66.card;
+    if (!c) { x.checked = !x.checked; return; }
+    if (x.checked) { x.checked = !!c.needs_invoice; L81.card = c; l81EditOpen("bill", x); return; }   // Anschrift im Fenster eintragen
+    x.disabled = true;
+    try {
+      const r = await l66Rpc("my_client_save", { p: { needs_invoice: false } });
+      if (!r || !r.ok) { x.checked = true; toast(l66Reason(r), "err"); return; }
+      toast(t("Keine Rechnung nötig – gespeichert."), "ok");
+      L66.cardLoaded = false; l66KabInit();
+    } catch (er) { x.checked = true; toast(t("Speichern fehlgeschlagen: {0}", (er && er.message) || ""), "err"); }
+    finally { x.disabled = false; }
+  });
+
+  /* ---------- 2. Fenster „✏ Daten ändern“ ---------- */
+  {
+    const open0 = l81EditOpen;
+    l81EditOpen = function (focus, opener) {
+      const r = open0.apply(this, arguments);
+      const form = document.getElementById("l81-form"), c = L81.card || {};
+      if (form && !form.querySelector(".l86-box")) {
+        const anchor = form.querySelector(".addr-grid") && form.querySelector(".addr-grid").parentElement;
+        const html = l86BoxHTML("l86e", focus === "bill" ? { ...c, needs_invoice: true } : c);
+        if (anchor) anchor.insertAdjacentHTML("afterend", html); else form.insertAdjacentHTML("afterbegin", html);
+        l86Init(form, "l86e", c);
+        if (focus === "bill") {
+          if (!l86Has(c)) { const cb = form.querySelector("#l86e-inv"); cb.checked = true; cb.dispatchEvent(new Event("change")); }
+          setTimeout(() => { try { const b = form.querySelector(".l86-box"); b.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) { /* optional */ } }, 120);
+        }
+      }
+      return r;
+    };
+  }
+
+  /* Prüfen vor dem Absenden (Capture vor den Formular-Handlern) */
+  document.addEventListener("submit", e => {
+    const f = e.target; if (!f || (f.id !== "l81-form" && f.id !== "l67-form")) return;
+    const pre = f.id === "l81-form" ? "l86e" : "l86o";
+    const b = l86Read(f, pre); if (!b) return;
+    const er = l86Check(f, pre, b);
+    if (er) {
+      e.preventDefault(); e.stopImmediatePropagation();
+      const st = document.getElementById(f.id === "l81-form" ? "l81-st" : "l67-st");
+      if (st) { st.textContent = t(er.key); st.dataset.state = "err"; } else toast(t(er.key), "err");
+      return;
+    }
+    if (f.id === "l81-form") { L86.pend = { b, at: Date.now() }; return; }
+    if (!b.needs_invoice) return;   // Anfrage: nur speichern, wenn der Haken gesetzt ist
+    setTimeout(async () => {        // erst nach dem eigentlichen Absenden (Anfrage geht in jedem Fall raus)
+      try {
+        const r = await l66Rpc("my_client_save", { p: b });
+        if (r && r.ok) { if (L66.card) Object.assign(L66.card, b); toast(t("Rechnung: Anschrift gespeichert."), "ok"); }
+      } catch (x) { /* nicht kritisch – Kunde kann es in „Meine Karte“ nachtragen */ }
+    }, 0);
+  }, true);
+
+  /* ---------- 3. „Neue Anfrage“: kompakter Haken, solange die Rechnungsanschrift fehlt ---------- */
+  {
+    const f0 = l80FormInit;
+    l80FormInit = function (form, S) {
+      const r = f0.apply(this, arguments);
+      try {
+        const put = c => {
+          if (!c || l86Has(c) || !document.contains(form) || form.querySelector(".l86-box")) return;
+          const agb = form.querySelector(".l69-agb");
+          const html = l86BoxHTML("l86o", { ...c, needs_invoice: false }, true);
+          if (agb) agb.insertAdjacentHTML("beforebegin", html); else form.insertAdjacentHTML("beforeend", html);
+          l86Init(form, "l86o", c);
+        };
+        if (L66.cardLoaded) put(L66.card); else if (typeof l66LoadCard === "function") Promise.resolve(l66LoadCard()).then(put, () => {});
+      } catch (e) { /* Teil 86 optional */ }
+      return r;
+    };
+  }
+
+  /* ---------- 4. Offene Zahlung: Hinweis „Rechnung nötig? Anschrift eintragen“ ---------- */
+  {
+    const pay0 = payBoxHTML;
+    payBoxHTML = function (o, client) {
+      const h = pay0.apply(this, arguments);
+      try {
+        if (!h || !client || !Store.me || Store.me.role !== "client" || !/data-pay="unpaid"/.test(h)) return h;
+        const c = L66.card; if (!c || l86Has(c)) return h;
+        return h.replace(/<\/div>$/, `<p class="l86-paynote"><button type="button" class="linklike" data-l86-bill>🧾 ${esc(t("Brauchen Sie eine offizielle Rechnung? Anschrift eintragen"))}</button></p></div>`);
+      } catch (e) { return h; }
+    };
+  }
+
+  document.addEventListener("click", async e => {
+    const b = e.target.closest && e.target.closest("[data-l86-bill]"); if (!b) return;
+    const c = await l66LoadCard(); if (!c) return;   // nur mit geladener Karte (sonst würden leere Felder gespeichert)
+    L81.card = c; l81EditOpen("bill", b);
+  });
+
+  /* ---------- 5. Admin: Kundenkarte (Badge, Kopieren, Eintragen am Telefon) ---------- */
+  const l86Badge = c => c && c.needs_invoice ? `<span class="l66-badge l86-badge">🧾 ${esc(t("Rechnung nötig"))}</span>` : "";
+  function l86CopyChips(c, name) {
+    if (!c || !c.needs_invoice) return "";
+    const full = l86Full(c);
+    return `${l74Chip("🏠", "Straße und Nr.", l86Street(c))}${l74Chip("📮", "PLZ", String(c.billing_zip || ""))}${l74Chip("🏙", "Stadt", String(c.billing_city || ""))}
+      ${l74Chip("🧾", "Vollständige Rechnungsanschrift", full)}${name ? l74Chip("👤", "Name + Rechnungsanschrift", full ? `${l74Latin(name)}\n${l86Street(c)}\n${c.billing_zip} ${c.billing_city}` : "") : ""}`;
+  }
+  {
+    const card0 = l66CardHTML;
+    l66CardHTML = function (c) {
+      let h = card0(c);
+      if (!c || !c.id) return h;
+      h = h.replace(`<div class="l66-badges">`, `<div class="l66-badges">${l86Badge(c)}`);
+      const sec = `<details class="l86-adm"${c.needs_invoice ? " open" : ""}><summary>🧾 ${esc(t("Rechnungsanschrift"))}${c.needs_invoice ? " · " + esc(t("Rechnung nötig")) : ""}</summary>
+        ${c.needs_invoice ? `<div class="l74-grid l86-cpg">${l86CopyChips(c, c.full_name)}</div>` : ""}
+        ${l86BoxHTML("l86a", c, true)}
+        <div class="l86-admact"><button type="button" class="mark-btn" data-l86-asave="${esc(c.id)}">💾 ${esc(t("Speichern"))}</button><span class="status" id="l86a-st" role="status" aria-live="polite"></span></div>
+      </details>`;
+      return h.replace(`<div class="l66-qas">`, sec + `<div class="l66-qas">`);
+    };
+    const oc0 = l66OpenCard;
+    l66OpenCard = async function (id, opener) {
+      const r = await oc0.apply(this, arguments);
+      try { const m = document.getElementById("oc-modal"); const c = (L66.crm || []).find(x => x.id === id); if (m && c) l86Init(m, "l86a", c); } catch (e) { /* optional */ }
+      return r;
+    };
+  }
+  document.addEventListener("click", async e => {
+    const b = e.target.closest && e.target.closest("[data-l86-asave]"); if (!b) return;
+    const m = b.closest(".modal") || document, st = m.querySelector("#l86a-st"), say = (x, k) => { if (st) { st.textContent = x; st.dataset.state = k || ""; } };
+    const v = l86Read(m, "l86a"); if (!v) return;
+    const er = l86Check(m, "l86a", v); if (er) return say(t(er.key), "err");
+    b.disabled = true; say(t("Wird gespeichert …"));
+    try {
+      const keep = v.needs_invoice ? v : { ...v, billing_street: m.querySelector("#l86a-street").value.trim(), billing_house_number: m.querySelector("#l86a-hno").value.trim(), billing_zip: m.querySelector("#l86a-plz").value.trim(), billing_city: m.querySelector("#l86a-city").value.trim() };
+      const r = await l66Rpc("crm_client_billing", { p_client: b.dataset.l86Asave, p: keep });
+      if (!r || !r.ok) { b.disabled = false; return say(l66Reason(r), "err"); }
+      try { auditAdd("crm_client", b.dataset.l86Asave, "billing"); } catch (x) { /* optional */ }
+      await l66LoadCrm(true); try { l66Paint(); } catch (x) { /* optional */ }
+      ocClose(); l66OpenCard(b.dataset.l86Asave); toast(t("Gespeichert."), "ok");
+    } catch (x) { b.disabled = false; say(t("Speichern fehlgeschlagen: {0}", (x && x.message) || ""), "err"); }
+  });
+
+  /* ---------- 6. Admin: „📋 Felder für AppSheet kopieren“ in der Auftragskarte ---------- */
+  {
+    const cp0 = l74CopyHTML;
+    l74CopyHTML = function (o, cl, isNew) {
+      const h = cp0.apply(this, arguments);
+      if (!cl || !cl.needs_invoice) return h;
+      const box = `<details class="l74-cpbox l86-cpbox" open><summary>🧾 ${esc(t("Rechnung nötig"))} · ${esc(t("Rechnungsanschrift"))}${l86Has(cl) ? "" : ` <span class="tag">⚠️ ${esc(t("Rechnungsanschrift fehlt noch"))}</span>`}</summary><div class="l74-grid">${l86CopyChips(cl, cl.full_name || o.kunde)}</div></details>`;
+      return h.replace(`<p class="l74-ash">📋 ${esc(t("Felder für AppSheet kopieren (1 Tipp)"))}</p>`, `<p class="l74-ash">📋 ${esc(t("Felder für AppSheet kopieren (1 Tipp)"))} ${l86Badge(cl)}</p>`).replace(/<\/div>$/, box + "</div>");
+    };
+  }
+
+  /* ---------- Datenschutz: Rechnungsanschrift, PLZ-Abfrage ---------- */
+  (function l86Legal() {
+    try {
+      const ds = LEGAL_DOCS.datenschutz, s = ds && ds.find(x => /^10a\./.test(x.h.de));
+      if (!s || s.p.some(p => p && typeof p === "object" && /OpenPLZ/.test(p.de))) return;
+      s.p.push({ de: "Rechnungsanschrift: Wenn Sie „Ich brauche eine offizielle Rechnung“ wählen, speichern wir Straße, Hausnummer, Postleitzahl und Stadt getrennt in Ihrer Kundenkarte, um Rechnungen nach § 14 Abs. 4 UStG auszustellen (Art. 6 Abs. 1 lit. b und c DSGVO). Zum automatischen Ergänzen der Stadt wird – außerhalb der Region Ludwigsburg/Stuttgart – nur die eingegebene Postleitzahl und Ihre IP-Adresse an die OpenPLZ API (openplzapi.org, Daten der amtlichen Gemeindeverzeichnisse) übermittelt. Sie können die Stadt jederzeit selbst eintragen oder ändern und den Haken jederzeit wieder entfernen.",
+        uk: "Адреса для рахунку: якщо ви обираєте «Мені потрібен офіційний рахунок», ми зберігаємо вулицю, номер будинку, індекс і місто окремо у вашій картці клієнта, щоб виставляти рахунки за § 14 абз. 4 UStG (ст. 6 абз. 1 lit. b і c DSGVO). Для автоматичного підставлення міста (поза регіоном Людвігсбург/Штутгарт) до OpenPLZ API (openplzapi.org) передається лише введений індекс і ваша IP-адреса. Місто можна будь-коли вписати чи змінити самостійно, а позначку – зняти.",
+        ru: "Адрес для счёта: если вы выбираете «Мне нужен официальный счёт», мы храним улицу, номер дома, индекс и город отдельно в вашей карточке клиента, чтобы выставлять счета по § 14 абз. 4 UStG (ст. 6 абз. 1 lit. b и c DSGVO). Для автоматической подстановки города (вне региона Людвигсбург/Штутгарт) в OpenPLZ API (openplzapi.org) передаётся только введённый индекс и ваш IP-адрес. Город можно в любой момент вписать или изменить самостоятельно, а галочку – снять." });
     } catch (e) { /* optional */ }
   })();
 
