@@ -97,6 +97,22 @@ const bill = await page.evaluate(async () => {
 ok("Rechnung: Haken öffnet die vier Felder", !!bill && bill.closed && bill.open);
 ok("Rechnung: PLZ 71638 → Ludwigsburg", !!bill && bill.city === "Ludwigsburg", bill && bill.city);
 ok("Rechnung: Hausnummer Pflicht", !!bill && bill.err === "hno" && bill.okv === null);
+// Teil 91: „Meine Daten“ – Übersicht Pflicht/wichtig/freiwillig und Löschen freiwilliger Angaben
+const t91 = await page.evaluate(() => {
+  if (typeof l91StatusHTML !== "function") return null;
+  const part = { full_name: "Olena Petrenko", phone: "+491511234567", birth_date: null, street: "", postal_code: "", city: "", email: "o@x.de", extra_contacts: "" };
+  const full = { ...part, birth_date: "1980-05-05", street: "Hauptstr.", house_number: "1", postal_code: "71638", city: "Ludwigsburg" };
+  const host = document.createElement("div"); host.id = "t91"; host.className = "card"; document.body.prepend(host);
+  host.innerHTML = l91StatusHTML(part) + l91DelHTML(full);
+  host.querySelector("details").open = true;
+  const r = { missing: host.querySelectorAll('.l91-it[data-ok="false"]').length, add: [...host.querySelectorAll(".l91-add")].map((b) => b.dataset.l81Edit),
+    del: [...host.querySelectorAll("[data-l91-forget]")].map((b) => b.dataset.l91Forget), done: /4/.test(l91StatusHTML(full)) && !l91StatusHTML(full).includes("l91-add") };
+  return r;
+});
+ok("Meine Daten: Geburtsdatum und Anschrift fehlen → 2 Knöpfe", !!t91 && t91.missing === 2 && t91.add.join() === "bd,addr", JSON.stringify(t91));
+ok("Meine Daten: freiwillige Angaben löschbar (nicht Name/Telefon)", !!t91 && t91.del.join() === "birth_date,address,email" && t91.done, JSON.stringify(t91));
+if (process.env.SHOT91) await page.locator("#t91").screenshot({ path: process.env.SHOT91 });
+await page.evaluate(() => { const h = document.getElementById("t91"); if (h) h.remove(); });
 await browser.close();
 console.log(failed ? `\n${failed} Test(s) fehlgeschlagen` : "\nok  ALLE BROWSER-TESTS BESTANDEN");
 process.exit(failed ? 1 : 0);
