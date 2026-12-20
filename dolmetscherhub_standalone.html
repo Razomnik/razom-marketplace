@@ -438,6 +438,12 @@
 
 
   /* Teil 81: Meine Karte, Zurück, Schreiben */
+  /* Teil 89: RAZOM immer griffbereit */
+  .l89-qr { display: grid; place-items: center; padding: 12px; background: #fff; border-radius: 14px; border: 1px solid var(--line); }
+  .l89-qr svg { width: min(240px, 70vw); height: auto; display: block; }
+  .l89-url { text-align: center; word-break: break-all; }
+  .l89-app .l89-url { text-align: left; }
+  .l89-ok { color: var(--ok, #15803d); font-weight: 600; }
   .l81-big { min-height: 52px; font-size: 1.05rem; width: 100%; justify-content: center; display: flex; align-items: center; gap: 6px; white-space: normal; text-align: center; box-sizing: border-box; }
   .l81-dl { margin: 0; display: grid; gap: 6px; }
   .l81-row { display: grid; grid-template-columns: 9.5em 1fr; gap: 8px; align-items: baseline; font-size: 1.02rem; }
@@ -27915,6 +27921,140 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       "Anmeldung mit E-Mail (Dolmetscher, Verwaltung)": { uk: "Вхід через e-mail (перекладачі, адміністрація)", ru: "Вход по e-mail (переводчики, администрация)" }
     };
     Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = add[k]; });
+  })();
+
+  /* ===================== Teil 89: RAZOM aufs Handy / auf den Computer – „Zum Startbildschirm“ in Telegram,
+     Schutz vor versehentlichem Schließen, Link + QR-Code zum schnellen Finden =====================
+     - Telegram ab Bot API 8.0: WebApp.addToHomeScreen() legt ein RAZOM-Symbol auf den Startbildschirm des Telefons
+       (Status über checkHomeScreenStatus: unsupported / unknown / added / missed). Einmaliges Angebot nach dem Login.
+     - Telegram ab 6.2: enableClosingConfirmation() – vor dem Schließen fragt Telegram nach. Zum Antworten in einem anderen
+       Chat wird RAZOM nur minimiert (Kopfzeile nach unten ziehen) und bleibt offen.
+     - Computer: RAZOM im Browser (razomhilfe.de) öffnen und als App installieren (PWA, Teil 79).
+     - Karte „RAZOM immer griffbereit“ in „Meine Karte“ mit Telegram-Link, Teilen und QR-Code (t.me/<bot>). */
+  (o => Object.keys(o).forEach(k => { if (!translations[k]) translations[k] = o[k]; }))({
+    "RAZOM immer griffbereit": { uk: "RAZOM завжди під рукою", ru: "RAZOM всегда под рукой" },
+    "Symbol auf den Startbildschirm": { uk: "Значок на головний екран", ru: "Значок на главный экран" },
+    "Auf dem Computer installieren": { uk: "Встановити на комп'ютер", ru: "Установить на компьютер" },
+    "Als App installieren": { uk: "Встановити як застосунок", ru: "Установить как приложение" },
+    "RAZOM teilen": { uk: "Поділитися RAZOM", ru: "Поделиться RAZOM" },
+    "QR-Code zeigen": { uk: "Показати QR-код", ru: "Показать QR-код" },
+    "Ist auf Ihrem Startbildschirm ✓": { uk: "Вже на вашому головному екрані ✓", ru: "Уже на вашем главном экране ✓" },
+    "RAZOM öffnet sich dann mit einem Tipp – wie eine eigene App.": { uk: "RAZOM відкривається одним дотиком – як окремий застосунок.", ru: "RAZOM открывается одним касанием – как отдельное приложение." },
+    "Jemandem antworten, ohne RAZOM zu schließen: Ziehen Sie die obere Leiste von RAZOM nach unten – die App wird unten minimiert und bleibt offen. Ein Tipp darauf bringt sie zurück.": { uk: "Відповісти комусь, не закриваючи RAZOM: потягніть верхню смугу RAZOM донизу – застосунок згорнеться внизу і залишиться відкритим. Один дотик – і він знову тут.", ru: "Ответить кому-то, не закрывая RAZOM: потяните верхнюю полосу RAZOM вниз – приложение свернётся внизу и останется открытым. Одно касание – и оно снова здесь." },
+    "So finden Sie und andere RAZOM schnell:": { uk: "Так ви й інші швидко знайдете RAZOM:", ru: "Так вы и другие быстро найдёте RAZOM:" },
+    "RAZOM in Telegram": { uk: "RAZOM у Telegram", ru: "RAZOM в Telegram" },
+    "Mit der Handykamera scannen – RAZOM öffnet sich in Telegram.": { uk: "Відскануйте камерою телефона – RAZOM відкриється в Telegram.", ru: "Отсканируйте камерой телефона – RAZOM откроется в Telegram." },
+    "RAZOM – Dolmetscher Deutsch ↔ Ukrainisch / Russisch. Anfrage direkt in Telegram:": { uk: "RAZOM – перекладач німецька ↔ українська / російська. Заявка прямо в Telegram:", ru: "RAZOM – переводчик немецкий ↔ украинский / русский. Заявка прямо в Telegram:" },
+    "Link kopieren": { uk: "Скопіювати посилання", ru: "Скопировать ссылку" },
+    "Link kopiert.": { uk: "Посилання скопійовано.", ru: "Ссылка скопирована." },
+    "RAZOM ist jetzt auf Ihrem Startbildschirm.": { uk: "RAZOM тепер на вашому головному екрані.", ru: "RAZOM теперь на вашем главном экране." },
+    "Telegram zeigt auf diesem Gerät keine Funktion „Zum Startbildschirm“. Bitte Telegram aktualisieren oder RAZOM im Browser installieren.": { uk: "Telegram на цьому пристрої не має функції «На головний екран». Оновіть Telegram або встановіть RAZOM у браузері.", ru: "Telegram на этом устройстве не поддерживает «На главный экран». Обновите Telegram или установите RAZOM в браузере." },
+    "Handy: Symbol direkt aus Telegram auf den Startbildschirm. Computer: RAZOM im Browser öffnen und als App installieren.": { uk: "Телефон: значок прямо з Telegram на головний екран. Комп'ютер: відкрийте RAZOM у браузері та встановіть як застосунок.", ru: "Телефон: значок прямо из Telegram на главный экран. Компьютер: откройте RAZOM в браузере и установите как приложение." },
+    "📲 Symbol aufs Handy (direkt aus Telegram)": { uk: "📲 Значок на телефон (прямо з Telegram)", ru: "📲 Значок на телефон (прямо из Telegram)" }
+  });
+  const L89 = { hs: "", asked: false };
+  const L89_OFFER = "razom.l89.hsOffer";
+  const l89W = () => { try { const w = window.Telegram && window.Telegram.WebApp; return w && w.initData ? w : null; } catch (e) { return null; } };
+  const l89HsOk = () => { const w = l89W(); return !!(w && typeof w.addToHomeScreen === "function" && l48TgVer("8.0")); };
+  const l89Link = () => `https://t.me/${l70Bot()}${L48.app ? "/" + L48.app : ""}`;
+  const l89Client = () => { try { return l87Client() || l77On(); } catch (e) { return false; } };
+  function l89HsCheck(cb) {
+    const w = l89W();
+    if (!l89HsOk() || typeof w.checkHomeScreenStatus !== "function") { L89.hs = "unsupported"; if (cb) cb(L89.hs); return; }
+    try { w.checkHomeScreenStatus(s => { L89.hs = String(s || "unknown"); if (cb) cb(L89.hs); l89Paint(); }); } catch (e) { L89.hs = "unknown"; if (cb) cb(L89.hs); }
+  }
+  function l89HsAdd() {
+    const w = l89W();
+    if (!l89HsOk()) { toast(t("Telegram zeigt auf diesem Gerät keine Funktion „Zum Startbildschirm“. Bitte Telegram aktualisieren oder RAZOM im Browser installieren."), "info"); return; }
+    try { localStorage.setItem(L89_OFFER, "1"); } catch (e) { /* ohne Speicher */ }
+    try { w.addToHomeScreen(); } catch (e) { /* Nutzer hat abgebrochen */ }
+  }
+  function l89CardHTML() {
+    const w = l89W(), inTg = !!w, hsAdded = L89.hs === "added";
+    const desk = devKind() === "desktop";
+    const btns = [];
+    if (inTg && !desk && l89HsOk()) btns.push(hsAdded ? `<p class="hint l89-ok">${esc(t("Ist auf Ihrem Startbildschirm ✓"))}</p>` : `<button type="button" class="btn-primary l81-big" data-l89-hs>📲 ${esc(t("Symbol auf den Startbildschirm"))}</button>`);
+    if (!isStandalone()) btns.push(`<button type="button" class="${btns.length ? "mark-btn" : "btn-primary l81-big"}" data-l89-pc>💻 ${esc(t(inTg || desk ? "Auf dem Computer installieren" : "Als App installieren"))}</button>`);
+    return `<section class="card l89-app" id="l89-app" aria-labelledby="l89-h"><div class="card-body flex flex-col gap-3">
+      <h2 class="city-h" id="l89-h">📲 ${esc(t("RAZOM immer griffbereit"))}</h2>
+      <p class="hint">${esc(t("RAZOM öffnet sich dann mit einem Tipp – wie eine eigene App."))}</p>
+      ${btns.join("")}
+      ${inTg && !desk ? `<p class="hint l89-min">💬 ${esc(t("Jemandem antworten, ohne RAZOM zu schließen: Ziehen Sie die obere Leiste von RAZOM nach unten – die App wird unten minimiert und bleibt offen. Ein Tipp darauf bringt sie zurück."))}</p>` : ""}
+      <p class="hint">${esc(t("So finden Sie und andere RAZOM schnell:"))} <b class="l89-url">${esc(l89Link().replace(/^https:\/\//, ""))}</b></p>
+      <div class="l43-acts"><button type="button" class="mark-btn" data-l89-share>📤 ${esc(t("RAZOM teilen"))}</button><button type="button" class="mark-btn" data-l89-copy>🔗 ${esc(t("Link kopieren"))}</button><button type="button" class="mark-btn" data-l89-qr>▦ ${esc(t("QR-Code zeigen"))}</button></div>
+    </div></section>`;
+  }
+  function l89Paint() {
+    const kab = document.getElementById("l62-kab"); if (!kab || !l89Client()) return;
+    const old = document.getElementById("l89-app");
+    if (old) { old.outerHTML = l89CardHTML(); return; }
+    const me = document.getElementById("l62-me");
+    if (me && me.parentNode === kab) me.insertAdjacentHTML("afterend", l89CardHTML()); else kab.insertAdjacentHTML("afterbegin", l89CardHTML());
+  }
+  function l89QrOpen(opener) {
+    const url = l89Link();
+    let svg = ""; try { svg = qrSvg(url, 3); } catch (e) { svg = ""; }
+    const m = ocMount(`<div class="modal oc-modal modal-sm l89-modal" role="dialog" aria-modal="true" aria-labelledby="oc-title">
+      ${ocHead(t("RAZOM in Telegram"), "")}
+      <div class="oc-body flex flex-col gap-3 l89-qrb">
+        <div class="l89-qr" role="img" aria-label="${esc(t("QR-Code zeigen"))}">${svg}</div>
+        <p class="l89-url"><b>${esc(url.replace(/^https:\/\//, ""))}</b></p>
+        <p class="hint">${esc(t("Mit der Handykamera scannen – RAZOM öffnet sich in Telegram."))}</p>
+      </div>
+      <footer class="modal-foot"><button type="button" class="mark-btn" data-oc-close>${esc(t("Schließen"))}</button><button type="button" class="btn-primary" data-l89-share>📤 ${esc(t("RAZOM teilen"))}</button></footer></div>`, opener);
+    try { applyLang(m); } catch (e) { /* optional */ }
+  }
+  document.addEventListener("click", e => {
+    if (!e.target.closest) return;
+    if (e.target.closest("[data-l89-hs]")) { l89HsAdd(); return; }
+    const pc = e.target.closest("[data-l89-pc]"); if (pc) { if (installEvt) nativeInstall(); else openInstall(pc); return; }
+    if (e.target.closest("[data-l89-share]")) { l76Share(l89Link(), t("RAZOM – Dolmetscher Deutsch ↔ Ukrainisch / Russisch. Anfrage direkt in Telegram:")); return; }
+    if (e.target.closest("[data-l89-copy]")) { copyText(l89Link()).then(ok => toast(t(ok ? "Link kopiert." : "Kopieren nicht möglich – bitte den Link manuell markieren."), ok ? "ok" : "err")); return; }
+    const q = e.target.closest("[data-l89-qr]"); if (q) { l89QrOpen(q); return; }
+  });
+  /* Telegram-Fenster „Installieren“ (Teil 76): zusätzlich das Symbol direkt aus Telegram */
+  {
+    const tg0 = l76InstallTg;
+    l76InstallTg = function () {
+      const r = tg0.apply(this, arguments);
+      const m = document.getElementById("install-modal");
+      if (m && l89HsOk() && devKind() !== "desktop" && L89.hs !== "added") {
+        const p = m.querySelector(".modal-head .hint"); if (p) p.textContent = t("Handy: Symbol direkt aus Telegram auf den Startbildschirm. Computer: RAZOM im Browser öffnen und als App installieren.");
+        const b = m.querySelector("#install-browser");
+        if (b) { b.classList.replace("btn-primary", "mark-btn"); b.insertAdjacentHTML("beforebegin", `<button type="button" class="btn-primary" data-l89-hs>${esc(t("📲 Symbol aufs Handy (direkt aus Telegram)"))}</button>`); m.querySelector("[data-l89-hs]").focus(); }
+      }
+      return r;
+    };
+  }
+  /* Meine Karte: Karte nach „Meine Daten“ */
+  L76_ORDER.splice(Math.max(0, L76_ORDER.indexOf("l62-me") + 1), 0, "l89-app");
+  {
+    const ord0 = l76KabOrder;
+    l76KabOrder = function () {
+      try { l89Paint(); } catch (e) { /* Teil 89 */ }
+      return ord0.apply(this, arguments);
+    };
+  }
+  /* Telegram: Schließen nur mit Rückfrage, Status „Startbildschirm“, einmaliges Angebot nach dem Login */
+  (function l89TgInit() {
+    const w = l89W(); if (!w) return;
+    try { if (l48TgVer("6.2") && typeof w.enableClosingConfirmation === "function") w.enableClosingConfirmation(); } catch (e) { /* optional */ }
+    try {
+      if (typeof w.onEvent === "function") {
+        w.onEvent("homeScreenAdded", () => { L89.hs = "added"; try { l48Haptic("ok"); } catch (x) { /* optional */ } toast(t("RAZOM ist jetzt auf Ihrem Startbildschirm."), "ok"); l89Paint(); });
+        w.onEvent("homeScreenChecked", ev => { if (ev && ev.status) { L89.hs = String(ev.status); l89Paint(); } });
+      }
+    } catch (e) { /* optional */ }
+    l89HsCheck();
+    /* Einmal pro Gerät: wenn der Kunde angemeldet ist und RAZOM noch nicht auf dem Startbildschirm liegt */
+    const tryOffer = () => {
+      if (L89.asked || devKind() === "desktop" || !l89HsOk() || !l89Client() || !Store.me) return;
+      try { if (localStorage.getItem(L89_OFFER)) { L89.asked = true; return; } } catch (e) { return; }
+      if (document.querySelector(".modal-back, #oc-modal")) return;
+      l89HsCheck(s => { if (s !== "missed" || L89.asked) return; L89.asked = true; l89HsAdd(); });
+    };
+    window.addEventListener("hashchange", () => setTimeout(tryOffer, 2500));
+    setTimeout(tryOffer, 9000);
   })();
 
   /* ---------- Start ---------- */
