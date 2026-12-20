@@ -439,6 +439,7 @@ async function handleGroupUpdate(u: any) {
   if (u?.callback_query && String(u.callback_query.data ?? "").startsWith("gtake:")) { await handleTake(u.callback_query); return true; }
   if (u?.callback_query && /^pcr:(ok|no):/.test(String(u.callback_query.data ?? ""))) { await handlePcrButton(u.callback_query); return true; }   // Teil 66
   if (u?.callback_query && String(u.callback_query.data ?? "").startsWith("gfwd:")) { await handleFwdButton(u.callback_query); return true; }   // Teil 68
+  if (u?.callback_query && /^cdr:(ok|no):/.test(String(u.callback_query.data ?? ""))) { await handleCdrButton(u.callback_query); return true; }   // Teil 87
   const m = u?.message;
   if (!m || (m.chat?.type !== "group" && m.chat?.type !== "supergroup")) return false;
   const cmd = String(m.text ?? "").trim().toLowerCase();
@@ -505,6 +506,7 @@ async function handleUpdate(u: any) {
   if (await handleGroupUpdate(u)) return;
   const m = u?.message;
   if (m && m.chat?.type === "private" && m.contact) { await handleContact(m); return; }   // Teil 66
+  if (m && m.chat?.type === "private" && m.reply_to_message && (m.document || m.photo) && (await handleCdrFile(m))) return;   // Teil 87: PDF für den Kunden
   if (!m || m.chat?.type !== "private" || typeof m.text !== "string") return;
   const L = TXT[langOf(m.from?.language_code)];
   const [cmd0, arg0] = m.text.trim().split(/\s+/, 2);
@@ -827,6 +829,118 @@ async function subRequest(uid: string, plan: string) {
   return { ok: true, result: { sent } };
 }
 
+// ---------- Teil 87: Belege anfordern (Rechnung / Quittung / Zahlungsbestätigung) ----------
+// Kunde fordert in der App an → Meldung an die Admins mit ✅/❌. Admin antwortet auf diese Meldung mit dem PDF
+// (aus AppSheet) → der Bot legt es im privaten Bucket client-docs ab, markiert „erledigt“ und schickt es dem Kunden.
+const CDR_KIND: Record<string, string> = { rechnung: "🧾 Счёт / Rechnung", quittung: "🧾 Квитанция / Quittung", zahlung: "✅ Подтверждение оплаты / Zahlungsbestätigung" };
+const CDR_KIND_C: Record<string, [string, string, string]> = {
+  rechnung: ["счёт", "рахунок", "Rechnung"], quittung: ["квитанция", "квитанція", "Quittung"], zahlung: ["подтверждение оплаты", "підтвердження оплати", "Zahlungsbestätigung"],
+};
+const CDR_BUCKET = "client-docs";
+const CDR_MIME = new Set(["application/pdf", "image/jpeg", "image/png"]);
+const UUID36 = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+async function cdrHead(r: any) {
+  const { data: c } = await admin.from("clients").select("full_name,phone,phone_norm,legacy_crm_id,needs_invoice,billing_street,billing_house_number,billing_zip,billing_city,profile_id").eq("id", r.client_id).maybeSingle();
+  let what = r.period ? `🗓 ${r.period}` : "";
+  if (r.order_id) {
+    const { data: o } = await admin.from("orders").select("*").eq("id", r.order_id).maybeSingle();
+    if (o) {
+      const amt = Number(o.gross_amount) || Number(o.agreed_price) || Number(o.price) || Number(o.total) || 0;
+      what = `📅 ${deDay(String(o.date ?? o.order_date ?? "")) || "–"}${amt ? " · " + eur(amt) : ""}${o.invoice_number ? " · № " + o.invoice_number : ""}`;
+    }
+  }
+  const bill = c?.needs_invoice ? `🏠 ${[[c.billing_street, c.billing_house_number].filter(Boolean).join(" "), [c.billing_zip, c.billing_city].filter(Boolean).join(" ")].filter(Boolean).join(", ") || "адрес для счёта не указан"}` : "";
+  const lines = [
+    "📄 Запрос документа / Beleg angefordert",
+    CDR_KIND[r.kind] ?? r.kind,
+    `👤 ${c?.full_name ?? "–"}${c?.legacy_crm_id ? " · " + c.legacy_crm_id : ""}`,
+    `📞 ${c?.phone_norm || c?.phone || "–"}`,
+    what, bill, r.note ? `💬 ${r.note}` : "",
+  ].filter(Boolean);
+  return { c, text: lines.join("\n") };
+}
+async function cdrNotify(uid: string, id: string) {
+  if (!UUID36.test(id)) return { ok: false, description: "Anforderung nicht gefunden." };
+  const { data: r } = await admin.from("client_doc_requests").select("*").eq("id", id).maybeSingle();
+  if (!r || String(r.profile_id) !== uid) return { ok: false, description: "Anforderung nicht gefunden." };
+  if (r.status !== "offen" || (Array.isArray(r.admin_msgs) && r.admin_msgs.length)) return { ok: true, result: { sent: 0 } };   // nur einmal
+  const { text } = await cdrHead(r);
+  const kb = { inline_keyboard: [[{ text: "✅ Готово", callback_data: "cdr:ok:" + r.id }, { text: "❌ Отклонить", callback_data: "cdr:no:" + r.id }]] };
+  const msgs: { chat: number; msg: number }[] = [];
+  const full = text + "\n\n↩️ Ответьте на это сообщение PDF-файлом (или фото) – клиент получит документ автоматически.";
+  for (const chat of await adminChats()) { const x = await tg("sendMessage", { chat_id: chat, text: full, reply_markup: kb }); if (x.ok) msgs.push({ chat, msg: Number(x.result?.message_id) }); }
+  await admin.from("client_doc_requests").update({ admin_msgs: msgs }).eq("id", r.id);
+  return { ok: true, result: { sent: msgs.length } };
+}
+// Admin-Meldungen aktualisieren und Kunden benachrichtigen (mit Dokument, falls vorhanden)
+async function cdrFinish(id: string, who: string, fileId = "") {
+  const { data: r } = await admin.from("client_doc_requests").select("*").eq("id", id).maybeSingle();
+  if (!r) return { ok: false, description: "Anforderung nicht gefunden." };
+  const { c, text } = await cdrHead(r);
+  const mark = r.status === "erledigt" ? `✅ Готово / erledigt${r.file_path ? " · 📎 PDF" : ""}` : r.status === "abgelehnt" ? "❌ Отклонено / abgelehnt" : "⏳ снова открыт / wieder offen";
+  for (const x of (Array.isArray(r.admin_msgs) ? r.admin_msgs : []) as { chat: number; msg: number }[]) {
+    await tg("editMessageText", { chat_id: x.chat, message_id: x.msg, text: `${text}\n\n${mark}${who ? " · " + who : ""}` });
+  }
+  if (r.status === "offen" || !c?.profile_id) return { ok: true, result: { sent: false, reason: c?.profile_id ? "open" : "no_app" } };
+  const { data: link } = await admin.from("telegram_links").select("telegram_id").eq("user_id", c.profile_id).maybeSingle();
+  if (!link?.telegram_id) return { ok: true, result: { sent: false, reason: "no_telegram" } };
+  const [ru, uk, de] = CDR_KIND_C[r.kind] ?? ["документ", "документ", "Beleg"];
+  const name = String(c.full_name ?? "").split(" ")[0];
+  let res: { ok: boolean; description?: string };
+  if (r.status === "erledigt") {
+    const cap = [`📄 ${name ? name + ", в" : "В"}аш документ готов: ${ru}.`, `📄 Ваш документ готовий: ${uk}.`, `📄 Ihr Beleg ist fertig: ${de}.`, "Он также сохранён в приложении: «Моя карточка» → «Мои документы»."].join("\n");
+    let doc = fileId;
+    if (!doc && r.file_path) { const { data: su } = await admin.storage.from(CDR_BUCKET).createSignedUrl(String(r.file_path), 900); doc = su?.signedUrl ?? ""; }
+    res = doc ? await tg("sendDocument", { chat_id: link.telegram_id, document: doc, caption: cap }) : { ok: false };
+    if (!res.ok) { const kb = await appKb("📄 Мои документы / Meine Belege", "kabinett"); res = await tg("sendMessage", { chat_id: link.telegram_id, text: cap, ...(kb ? { reply_markup: kb } : {}) }); }
+  } else {
+    const why = r.admin_note ? `\n💬 ${r.admin_note}` : "";
+    res = await tg("sendMessage", { chat_id: link.telegram_id, text: [`ℹ️ Запрос (${ru}) не может быть выполнен. Напишите нам, если есть вопросы.`, `ℹ️ Запит (${uk}) не може бути виконано.`, `ℹ️ Ihre Anforderung (${de}) wurde nicht ausgeführt. Bei Fragen schreiben Sie uns.`].join("\n") + why });
+  }
+  if (res.ok) await admin.from("client_doc_requests").update({ notified_at: new Date().toISOString() }).eq("id", r.id);
+  return { ok: true, result: { sent: !!res.ok, reason: res.ok ? "" : (res.description ?? "") } };
+}
+async function handleCdrButton(cq: any) {
+  const [, act, id] = String(cq.data).split(":");
+  const actor = await adminByTg(Number(cq.from?.id), String(cq.from?.username ?? ""));
+  if (!actor) return tg("answerCallbackQuery", { callback_query_id: cq.id, text: "Nur für Administratoren", show_alert: true });
+  if (!UUID36.test(id ?? "")) return tg("answerCallbackQuery", { callback_query_id: cq.id });
+  const { data: upd } = await admin.from("client_doc_requests").update({ status: act === "ok" ? "erledigt" : "abgelehnt", done_at: new Date().toISOString(), done_by: actor })
+    .eq("id", id).eq("status", "offen").select("id");
+  if (!upd?.length) return tg("answerCallbackQuery", { callback_query_id: cq.id, text: "Уже обработано / bereits erledigt", show_alert: true });
+  await tg("answerCallbackQuery", { callback_query_id: cq.id, text: act === "ok" ? "✅" : "❌" });
+  await cdrFinish(id, cq.from?.username ? "@" + cq.from.username : String(cq.from?.first_name ?? ""));
+}
+// Admin antwortet auf die Meldung mit einer Datei → ablegen, erledigt, an den Kunden
+async function handleCdrFile(m: any): Promise<boolean> {
+  const rep = m.reply_to_message;
+  if (!rep?.message_id || !(m.document || m.photo)) return false;
+  const actor = await adminByTg(Number(m.from?.id), String(m.from?.username ?? ""));
+  if (!actor) return false;
+  const { data: rows } = await admin.from("client_doc_requests").select("id,client_id,status").contains("admin_msgs", [{ chat: Number(m.chat.id), msg: Number(rep.message_id) }]).limit(1);
+  const r = rows?.[0];
+  if (!r) return false;
+  const ph = Array.isArray(m.photo) && m.photo.length ? m.photo[m.photo.length - 1] : null;
+  const f = m.document ?? ph;
+  const mime = m.document ? String(m.document.mime_type ?? "") : "image/jpeg";
+  const say = (text: string) => tg("sendMessage", { chat_id: m.chat.id, text, reply_to_message_id: m.message_id });
+  if (!CDR_MIME.has(mime)) { await say("⚠️ Нужен PDF, JPG или PNG / Bitte PDF, JPG oder PNG senden."); return true; }
+  if (Number(f.file_size) > 10 * 1024 * 1024) { await say("⚠️ Файл больше 10 МБ / Datei größer als 10 MB."); return true; }
+  const gf = await tg("getFile", { file_id: f.file_id });
+  if (!gf.ok || !gf.result?.file_path) { await say("⚠️ Telegram не отдал файл, попробуйте ещё раз."); return true; }
+  const bin = await fetch(`https://api.telegram.org/file/bot${BOT}/${gf.result.file_path}`);
+  if (!bin.ok) { await say("⚠️ Не удалось скачать файл, попробуйте ещё раз."); return true; }
+  const ext = mime === "application/pdf" ? "pdf" : mime === "image/png" ? "png" : "jpg";
+  const base = String(m.document?.file_name ?? "").replace(/\.[A-Za-z0-9]{1,5}$/, "").replace(/[^A-Za-z0-9._-]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 60) || "Beleg";
+  const fname = `${base}.${ext}`, path = `${r.client_id}/${r.id}/${fname}`;
+  const up = await admin.storage.from(CDR_BUCKET).upload(path, new Uint8Array(await bin.arrayBuffer()), { contentType: mime, upsert: true });
+  if (up.error) { await say("⚠️ Не удалось сохранить файл: " + up.error.message); return true; }
+  await admin.from("client_doc_requests").update({ status: "erledigt", file_path: path, file_name: fname, done_at: new Date().toISOString(), done_by: actor }).eq("id", r.id);
+  const res = await cdrFinish(r.id, m.from?.username ? "@" + m.from.username : String(m.from?.first_name ?? ""), String(f.file_id));
+  await say((res as any)?.result?.sent ? "✅ Документ отправлен клиенту и сохранён в приложении." : "✅ Документ сохранён в приложении (в Telegram клиенту отправить не удалось).");
+  return true;
+}
+
 // ---------- Teil 69: privater Kalender (.ics) – nur belegte Zeiten eines Tages, ohne Titel/Details ----------
 // Die geheime iCal-Adresse liegt in admin_secrets (nur Admin/Service Role lesbar) und verlässt nie den Server.
 let icsCache: { at: number; url: string; text: string } | null = null;
@@ -1094,6 +1208,10 @@ Deno.serve(withCors(async (req) => {
     if (!BOT) return json({ ok: true, result: { sent: 0 } });
     return json(await pcrNotify(user.id, String(b?.payload?.id ?? "")));
   }
+  if (method === "docReqNotify") {   // Teil 87: Kunde meldet seine Beleg-Anforderung an die Admins
+    if (!BOT) return json({ ok: true, result: { sent: 0 } });
+    return json(await cdrNotify(user.id, String(b?.payload?.id ?? "")));
+  }
   if (method === "subRequest") {   // Teil 71: Kunde möchte ein Abo (z. B. im Pilot ohne Online-Zahlung)
     if (!BOT) return json({ ok: true, result: { sent: 0 } });
     return json(await subRequest(user.id, String(b?.payload?.plan ?? "").slice(0, 30)));
@@ -1106,6 +1224,7 @@ Deno.serve(withCors(async (req) => {
     return json({ ok: !!res?.ok, result: res, description: res?.ok ? "" : String(res?.reason ?? "") });
   }
   if (method === "couponNotify") { if (!BOT) return json({ ok: true, result: { sent: false, reason: "no_bot" } }); return json(await couponNotify(String(b?.payload?.id ?? ""))); }   // Teil 66
+  if (method === "docReqDone") { if (!BOT) return json({ ok: true, result: { sent: false, reason: "no_bot" } }); return json(await cdrFinish(String(b?.payload?.id ?? ""), "App")); }   // Teil 87
   if (method === "subOffer") { if (!BOT) return json({ ok: true, result: { sent: false, reason: "no_bot" } }); return json(await subOffer(String(b?.payload?.clientId ?? ""))); }   // Teil 71
   if (method === "ping") return json({ ok: true, result: { configured: !!BOT } });
   if (!BOT) return json({ ok: false, description: "TELEGRAM_BOT_TOKEN ist nicht gesetzt" }, 500);

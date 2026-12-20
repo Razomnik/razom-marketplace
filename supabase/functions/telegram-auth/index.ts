@@ -186,7 +186,16 @@ async function isAdminTg(tg: { id: number; username?: string }) {
 
 async function phoneLogin(tg: { id: number; username: string; firstName: string; startParam: string }, b: Record<string, unknown>, now: string) {
   const { data: had } = await admin.from("telegram_links").select("user_id").eq("telegram_id", tg.id).maybeSingle();
-  if (had?.user_id) return tokenFor(String(had.user_id), tg, { start_param: tg.startParam, admin: !!(await isAdminTg(tg)) });
+  if (had?.user_id) {
+    // Teil 87: Konto ist schon verbunden – neu geteilte Nummer vermerken (Trigger verknüpft eine Bestandskarte mit Einwilligung)
+    if (b.contact) {
+      const c = await verifyContact(String(b.contact), tg.id);
+      const { data: n } = c ? await admin.rpc("razom_phone_norm", { p: c.phone }) : { data: null };
+      if (n) await admin.from("telegram_phone_verifications").upsert({ telegram_id: tg.id, phone: n, first_name: clean(c!.first, 60), last_name: clean(c!.last, 60), verified_at: now }, { onConflict: "telegram_id" });
+    }
+    try { await admin.rpc("razom_client_autolink", { p_profile: String(had.user_id) }); } catch { /* optional */ }
+    return tokenFor(String(had.user_id), tg, { start_param: tg.startParam, admin: !!(await isAdminTg(tg)) });
+  }
   // 1. Nummer: signierter Kontakt aus der Mini App, sonst vom Bot bestätigt (Kontakt im Chat geteilt, max. 2 Std. alt)
   let phone = "", first = tg.firstName, last = "";
   if (b.contact) { const c = await verifyContact(String(b.contact), tg.id); if (c) { phone = c.phone; first = c.first || first; last = c.last; } }
