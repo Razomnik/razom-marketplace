@@ -581,6 +581,21 @@
   .l79-step[data-state="err"] { color: var(--danger); }
   .l79-mail { font-size: .85rem; color: var(--muted); margin-top: 12px; }
   .l90-code { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 18px; border: 2px dashed var(--accent, #2AABEE); border-radius: 14px; }
+  /* Teil 91: Meine Daten */
+  .l91-stat { display: flex; flex-direction: column; gap: 8px; }
+  .l91-bar { height: 8px; border-radius: 6px; background: var(--line, #e5e7eb); overflow: hidden; }
+  .l91-bar span { display: block; height: 100%; background: var(--ok, #16a34a); border-radius: 6px; }
+  .l91-sum { margin: 0; font-weight: 600; }
+  .l91-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  .l91-it { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .l91-it[data-ok="false"] { padding: 8px 10px; border-radius: 12px; background: var(--warn-bg, #fff7e6); }
+  .l91-ic { font-size: 1.2rem; width: 1.6rem; text-align: center; }
+  .l91-tx { display: flex; flex-direction: column; flex: 1 1 160px; min-width: 0; }
+  .l91-add { min-height: 44px; }
+  .l91-drow { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .l91-drow > span { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+  .l91-dbtn { min-height: 40px; white-space: nowrap; }
+  .l91-armed { border-color: var(--danger, #dc2626); color: var(--danger, #dc2626); }
   .l90-num { font-size: 2.6rem; font-weight: 800; letter-spacing: .12em; line-height: 1.1; }
   /* Teil 88: einfache Startseite in Telegram */
   .l88-go { width: 100%; justify-content: center; }
@@ -28076,6 +28091,183 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     window.addEventListener("hashchange", () => setTimeout(tryOffer, 2500));
     setTimeout(tryOffer, 9000);
   })();
+
+  /* ===================== Teil 91: „Meine Daten“ – klar, was Pflicht ist, was wichtig ist und was der Kunde löschen kann =====================
+     Pflicht: Vor- und Nachname (lateinisch) + über Telegram bestätigte Telefonnummer (beides schon beim Start vorhanden).
+     Wichtig, aber freiwillig: Geburtsdatum (für Terminbuchungen bei Behörden und Ärzten), Anschrift (für Rechnungen ab 250 €).
+     1) „Meine Daten“: Fortschritt „x von 4“, fehlende Angaben als große Knöpfe, „🗑 Nicht benötigte Daten löschen“ (my_client_forget).
+     2) Fenster „Daten ändern“: Hinweise unter Geburtsdatum/Adresse, Fokus auf die Adresse.
+     3) „Neue Anfrage“: fehlt das Geburtsdatum, freiwilliges Feld direkt im Formular (wird nach dem Absenden gespeichert).
+     4) Anfrage-Karte: Betrag ab 250 € und keine Anschrift → Hinweis mit Knopf „Anschrift eintragen“.
+     ================================================================================================================================ */
+  const L91 = { armed: "", armT: 0 };
+  (() => {
+    const add = {
+      "Ihre Karte": { uk: "Ваша картка", ru: "Ваша карточка" },
+      "{0} von {1} Angaben vollständig": { uk: "Заповнено {0} з {1}", ru: "Заполнено {0} из {1}" },
+      "Alles da – Sie können sofort Termine buchen.": { uk: "Усе є — можна одразу записуватися на терміни.", ru: "Всё есть — можно сразу записываться на термины." },
+      "Vor- und Nachname": { uk: "Ім’я та прізвище", ru: "Имя и фамилия" },
+      "Pflicht": { uk: "обов’язково", ru: "обязательно" },
+      "über Telegram bestätigt": { uk: "підтверджено через Telegram", ru: "подтверждён через Telegram" },
+      "Geburtsdatum": { uk: "Дата народження", ru: "Дата рождения" },
+      "wichtig für Terminbuchungen – freiwillig": { uk: "важливо для запису на терміни — необов’язково", ru: "важно для записи на термины — необязательно" },
+      "Anschrift": { uk: "Адреса", ru: "Адрес" },
+      "für Rechnungen ab 250 € – freiwillig": { uk: "для рахунків від 250 € — необов’язково", ru: "для счетов от 250 € — необязательно" },
+      "Geburtsdatum eintragen": { uk: "Вказати дату народження", ru: "Указать дату рождения" },
+      "Anschrift eintragen": { uk: "Вказати адресу", ru: "Указать адрес" },
+      "Name ergänzen": { uk: "Доповнити ім’я", ru: "Дополнить имя" },
+      "Nicht benötigte Daten löschen": { uk: "Видалити непотрібні дані", ru: "Удалить ненужные данные" },
+      "Name und Telefonnummer brauchen wir für Ihre Anfragen. Alles andere können Sie hier selbst löschen. Das ganze Konto löschen Sie unten unter „Meine Daten (DSGVO)“.": { uk: "Ім’я та номер телефону потрібні для ваших заявок. Усе інше ви можете видалити тут самі. Увесь акаунт можна видалити нижче в «Мої дані (DSGVO)».", ru: "Имя и номер телефона нужны для ваших заявок. Всё остальное вы можете удалить здесь сами. Весь аккаунт можно удалить ниже в «Мои данные (DSGVO)»." },
+      "Wohnadresse": { uk: "Домашня адреса", ru: "Домашний адрес" },
+      "Rechnungsanschrift": { uk: "Адреса для рахунку", ru: "Адрес для счёта" },
+      "E-Mail": { uk: "E-Mail", ru: "E-Mail" },
+      "Notiz": { uk: "Примітка", ru: "Примечание" },
+      "Löschen": { uk: "Видалити", ru: "Удалить" },
+      "Wirklich löschen?": { uk: "Точно видалити?", ru: "Точно удалить?" },
+      "Gelöscht.": { uk: "Видалено.", ru: "Удалено." },
+      "Keine freiwilligen Daten gespeichert.": { uk: "Необов’язкових даних не збережено.", ru: "Необязательных данных не сохранено." },
+      "Wichtig für Terminbuchungen bei Behörden und Ärzten. Freiwillig – Sie können es jederzeit löschen.": { uk: "Важливо для запису на терміни у відомствах і в лікарів. Необов’язково — можна будь-коли видалити.", ru: "Важно для записи на термины в ведомствах и у врачей. Необязательно — можно в любой момент удалить." },
+      "Für Rechnungen ab 250 € nötig (§ 14 UStG). Freiwillig – Sie können sie jederzeit löschen.": { uk: "Потрібна для рахунків від 250 € (§ 14 UStG). Необов’язково — можна будь-коли видалити.", ru: "Нужен для счетов от 250 € (§ 14 UStG). Необязательно — можно в любой момент удалить." },
+      "Geburtsdatum (freiwillig, oft nötig für die Terminbuchung)": { uk: "Дата народження (необов’язково, часто потрібна для запису)", ru: "Дата рождения (необязательно, часто нужна для записи)" },
+      "Behörden und Praxen fragen bei der Terminbuchung oft nach dem Geburtsdatum. Wir speichern es in Ihrer Karte – löschen können Sie es jederzeit.": { uk: "Відомства й лікарі під час запису часто питають дату народження. Ми збережемо її у вашій картці — видалити можна будь-коли.", ru: "Ведомства и врачи при записи часто спрашивают дату рождения. Мы сохраним её в вашей карточке — удалить можно в любой момент." },
+      "Für eine Rechnung ab 250 € brauchen wir Ihre Anschrift.": { uk: "Для рахунку від 250 € нам потрібна ваша адреса.", ru: "Для счёта от 250 € нам нужен ваш адрес." },
+      "Geburtsdatum gespeichert.": { uk: "Дату народження збережено.", ru: "Дата рождения сохранена." },
+      "Dieses Feld kann nicht gelöscht werden.": { uk: "Це поле не можна видалити.", ru: "Это поле нельзя удалить." }
+    };
+    Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = add[k]; });
+    L66_REASON.field = "Dieses Feld kann nicht gelöscht werden.";
+  })();
+  const l91HomeAddr = c => !!(c && String(c.street || "").trim() && String(c.postal_code || "").trim() && String(c.city || "").trim());
+  const l91AddrOk = c => l91HomeAddr(c) || l86Has(c);
+  function l91Items(c) {
+    return [
+      { k: "name", icon: "👤", label: "Vor- und Nachname", note: "Pflicht", ok: l69Latin(c.full_name), focus: "", btn: "Name ergänzen" },
+      { k: "phone", icon: "📱", label: "Telefon", note: "über Telegram bestätigt", ok: !!c.phone, focus: "", btn: "" },
+      { k: "bd", icon: "🎂", label: "Geburtsdatum", note: "wichtig für Terminbuchungen – freiwillig", ok: !!c.birth_date, focus: "bd", btn: "Geburtsdatum eintragen" },
+      { k: "addr", icon: "🏠", label: "Anschrift", note: "für Rechnungen ab 250 € – freiwillig", ok: l91AddrOk(c), focus: "addr", btn: "Anschrift eintragen" }
+    ];
+  }
+  function l91StatusHTML(c) {
+    const it = l91Items(c), n = it.filter(x => x.ok).length;
+    return `<div class="l91-stat" id="l91-stat">
+      <div class="l91-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${it.length}" aria-valuenow="${n}"><span style="width:${Math.round(n / it.length * 100)}%"></span></div>
+      <p class="l91-sum">${esc(n === it.length ? t("Alles da – Sie können sofort Termine buchen.") : t("{0} von {1} Angaben vollständig", n, it.length))}</p>
+      <ul class="l91-list">${it.map(x => `<li class="l91-it" data-ok="${x.ok}"><span class="l91-ic" aria-hidden="true">${x.ok ? "✅" : x.icon}</span><span class="l91-tx"><b>${esc(t(x.label))}</b><span class="hint">${esc(t(x.note))}</span></span>${!x.ok && x.btn ? `<button type="button" class="mark-btn l91-add" data-l81-edit="${x.focus}">+ ${esc(x.k === "bd" && typeof L62 !== "undefined" && Number(L62.couponAmt) > 0 ? t("Geburtsdatum eintragen (+{0} Gutschein)", eurFmt(L62.couponAmt)) : t(x.btn))}</button>` : ""}</li>`).join("")}</ul>
+    </div>`;
+  }
+  function l91DelHTML(c) {
+    const rows = [
+      ["birth_date", "Geburtsdatum", c.birth_date ? deDate(String(c.birth_date).slice(0, 10)) : ""],
+      ["address", "Wohnadresse", l91HomeAddr(c) || c.street ? l81Addr(c) : ""],
+      ["billing", "Rechnungsanschrift", c.needs_invoice || c.billing_street ? l86Full(c) : ""],
+      ["email", "E-Mail", c.email || ""],
+      ["extra_contacts", "Notiz", c.extra_contacts || ""]
+    ].filter(r => String(r[2] || "").trim());
+    return `<details class="l91-del" id="l91-del"><summary>🗑 ${esc(t("Nicht benötigte Daten löschen"))}</summary><div class="flex flex-col gap-2 pt-2">
+      <p class="hint">${esc(t("Name und Telefonnummer brauchen wir für Ihre Anfragen. Alles andere können Sie hier selbst löschen. Das ganze Konto löschen Sie unten unter „Meine Daten (DSGVO)“."))}</p>
+      ${rows.length ? rows.map(([f, l, v]) => `<div class="l91-drow"><span><b>${esc(t(l))}</b><span class="hint">${esc(v)}</span></span><button type="button" class="mark-btn l91-dbtn" data-l91-forget="${f}">🗑 ${esc(t("Löschen"))}</button></div>`).join("")
+        : `<p class="hint">${esc(t("Keine freiwilligen Daten gespeichert."))}</p>`}
+    </div></details>`;
+  }
+  {
+    const me0 = l66MeHTML;
+    l66MeHTML = function (c) {
+      let h = me0.apply(this, arguments);
+      if (!c || !l67Mode()) return h;
+      try {
+        h = h.replace(/<button type="button" class="l81-bd" data-l81-edit="bd">[\s\S]*?<\/button>/, "");   // jetzt in der Übersicht
+        h = h.replace("</h2>", "</h2>" + l91StatusHTML(c));
+        const i = h.lastIndexOf("</div></section>");
+        if (i > 0) h = h.slice(0, i) + l91DelHTML(c) + h.slice(i);
+      } catch (e) { /* Teil 91 optional */ }
+      return h;
+    };
+  }
+  document.addEventListener("click", async e => {
+    const b = e.target.closest && e.target.closest("[data-l91-forget]"); if (!b) return;
+    const f = b.dataset.l91Forget;
+    if (L91.armed !== f) {   // zweistufig: erstes Tippen fragt nach, zweites löscht
+      document.querySelectorAll("[data-l91-forget]").forEach(x => { x.textContent = "🗑 " + t("Löschen"); x.classList.remove("l91-armed"); });
+      L91.armed = f; b.textContent = "⚠ " + t("Wirklich löschen?"); b.classList.add("l91-armed");
+      clearTimeout(L91.armT); L91.armT = setTimeout(() => { L91.armed = ""; if (document.contains(b)) { b.textContent = "🗑 " + t("Löschen"); b.classList.remove("l91-armed"); } }, 5000);
+      return;
+    }
+    L91.armed = ""; clearTimeout(L91.armT); b.disabled = true;
+    try {
+      const r = await l66Rpc("my_client_forget", { p_field: f });
+      if (!r || !r.ok) { b.disabled = false; toast(l66Reason(r), "err"); return; }
+      try { auditAdd("client_forget", myUid(), f); } catch (x) { /* optional */ }
+      if (Store.me) {
+        if (f === "birth_date") Store.me.birth_date = null;
+        if (f === "address") Object.assign(Store.me, { street: "", house_number: "", postal_code: "", city: "" });
+      }
+      toast(t("Gelöscht."), "ok");
+      L66.cardLoaded = false; await l66KabInit();
+      const d = document.getElementById("l91-del"); if (d) d.open = true;
+    } catch (x) { b.disabled = false; toast(t("Speichern fehlgeschlagen: {0}", (x && x.message) || ""), "err"); }
+  });
+  {
+    const open0 = l81EditOpen;
+    l81EditOpen = function (focus, opener) {
+      const r = open0.apply(this, arguments);
+      try {
+        const bd = document.getElementById("l81-bd");
+        if (bd && !document.getElementById("l91-bdh")) bd.insertAdjacentHTML("afterend", `<span class="hint" id="l91-bdh">${esc(t("Wichtig für Terminbuchungen bei Behörden und Ärzten. Freiwillig – Sie können es jederzeit löschen."))}</span>`);
+        const ag = document.querySelector("#l81-form .addr-grid");
+        if (ag && !document.getElementById("l91-adh")) ag.insertAdjacentHTML("afterend", `<span class="hint" id="l91-adh">${esc(t("Für Rechnungen ab 250 € nötig (§ 14 UStG). Freiwillig – Sie können sie jederzeit löschen."))}</span>`);
+        if (focus === "addr") setTimeout(() => { const s = document.getElementById("l81-street"); if (s) { s.scrollIntoView({ block: "center", behavior: "smooth" }); s.focus(); } }, 120);
+      } catch (e) { /* Teil 91 optional */ }
+      return r;
+    };
+  }
+  /* „Neue Anfrage“: Geburtsdatum freiwillig direkt im Formular, solange es fehlt */
+  {
+    const f0 = l80FormInit;
+    l80FormInit = function (form, S) {
+      const r = f0.apply(this, arguments);
+      try {
+        const put = c => {
+          if (!c || c.birth_date || !document.contains(form) || form.querySelector("#l91-obd")) return;
+          const html = `<div class="l91-obd-w">${fieldHTML("l91-obd", "Geburtsdatum (freiwillig, oft nötig für die Terminbuchung)", `<input id="l91-obd" class="input" type="date" min="1900-01-01" max="${esc(berlinToday())}"><span class="hint">${esc(t("Behörden und Praxen fragen bei der Terminbuchung oft nach dem Geburtsdatum. Wir speichern es in Ihrer Karte – löschen können Sie es jederzeit."))}</span>`)}</div>`;
+          const anchor = form.querySelector(".l86-box") || form.querySelector(".l69-agb");
+          if (anchor) anchor.insertAdjacentHTML("beforebegin", html); else form.insertAdjacentHTML("beforeend", html);
+          applyLang(form.querySelector(".l91-obd-w"));
+        };
+        if (l67Mode() && L66.cardLoaded) put(L66.card); else if (l67Mode()) Promise.resolve(l66LoadCard()).then(() => put(L66.card), () => {});
+      } catch (e) { /* Teil 91 optional */ }
+      return r;
+    };
+  }
+  document.addEventListener("submit", e => {
+    const f = e.target; if (!f || f.id !== "l67-form") return;
+    const inp = f.querySelector("#l91-obd"); if (!inp || !inp.value) return;
+    const bd = inp.value;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(bd) || bd < "1900-01-01" || bd > berlinToday()) {
+      e.preventDefault(); e.stopImmediatePropagation();
+      inp.setAttribute("aria-invalid", "true"); inp.focus();
+      const st = document.getElementById("l67-st"); if (st) { st.textContent = t("Bitte ein gültiges Geburtsdatum eingeben."); st.dataset.state = "err"; }
+      return;
+    }
+    setTimeout(async () => {   // nach dem eigentlichen Absenden – die Anfrage geht in jedem Fall raus
+      try {
+        const r = await l66Rpc("my_client_save", { p: { birth_date: bd } });
+        if (r && r.ok) { if (L66.card) L66.card.birth_date = bd; if (Store.me) Store.me.birth_date = bd; toast(t("Geburtsdatum gespeichert."), "ok"); }
+      } catch (x) { /* nicht kritisch */ }
+    }, 0);
+  }, true);
+  /* Anfrage-Karte: ab 250 € ohne Anschrift → Hinweis */
+  {
+    const card0 = l77CardHTML;
+    l77CardHTML = function (o) {
+      const h = card0.apply(this, arguments);
+      try {
+        if (!o || o.clientId !== myClientId() || !L66.cardLoaded || !L66.card || l91AddrOk(L66.card) || o.status === "storniert") return h;
+        const bd = o.estimateBreakdown || {}, amt = Number(o.price) > 0 ? Number(o.price) : bd.pending ? 0 : Number(bd.total) || 0;
+        if (!(amt >= L69_BILL_FROM)) return h;
+        return h.replace(`<div class="l77-acts">`, `<p class="warn-box l91-warn">🧾 ${esc(t("Für eine Rechnung ab 250 € brauchen wir Ihre Anschrift."))} <button type="button" class="linklike" data-l81-edit="bill">${esc(t("Anschrift eintragen"))}</button></p><div class="l77-acts">`);
+      } catch (e) { return h; }
+    };
+  }
 
   /* ---------- Start ---------- */
   document.querySelector(".lang").addEventListener("click", e => {

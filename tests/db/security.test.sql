@@ -299,6 +299,27 @@ select pg_temp.t('Server darf phone_verified setzen', (select phone_verified fro
 select pg_temp.t('tg_web_logins: Code-Spalte vorhanden, kein Zugriff für Kunden', exists (select 1 from information_schema.columns where table_name = 'tg_web_logins' and column_name = 'code')
   and not has_table_privilege('authenticated', 'public.tg_web_logins', 'select'));
 
+-- ========== 7e. Teil 91: Kunde löscht freiwillige Angaben selbst ==========
+update public.clients set birth_date = '1980-05-05', street = 'Hauptstr.', house_number = '1', postal_code = '71638', city = 'Ludwigsburg',
+  email = 'carla@x.de', extra_contacts = 'WhatsApp', needs_invoice = true, billing_street = 'Hauptstr.', billing_house_number = '1', billing_zip = '71638', billing_city = 'Ludwigsburg'
+  where legacy_crm_id = 'crm-carla';
+set role authenticated; set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000c1';
+select pg_temp.t('unbekanntes Feld abgelehnt', public.my_client_forget('full_name') ->> 'reason' = 'field');
+select pg_temp.t('Löschen: Geburtsdatum, Adresse, Rechnung, E-Mail, Notiz', (public.my_client_forget('birth_date') ->> 'ok')::boolean and (public.my_client_forget('address') ->> 'ok')::boolean
+  and (public.my_client_forget('billing') ->> 'ok')::boolean and (public.my_client_forget('email') ->> 'ok')::boolean and (public.my_client_forget('extra_contacts') ->> 'ok')::boolean);
+select pg_temp.t('Geburtsdatum gelöscht', (public.my_client() ->> 'birth_date') is null);
+select pg_temp.t('Wohnadresse gelöscht', public.my_client() ->> 'street' = '' and public.my_client() ->> 'city' = '');
+select pg_temp.t('Rechnungsanschrift gelöscht', not (public.my_client() ->> 'needs_invoice')::boolean and public.my_client() ->> 'billing_zip' = '');
+select pg_temp.t('E-Mail und Notiz gelöscht', public.my_client() ->> 'email' = '' and public.my_client() ->> 'extra_contacts' = '');
+select pg_temp.t('Name und Telefon bleiben', public.my_client() ->> 'full_name' = 'Carla Bestand' and public.my_client() ->> 'phone' <> '');
+select pg_temp.t('Geburtsdatum neu eingetragen → Gutschein-Sperre 30 Tage', (public.my_client_save('{"birth_date":"1980-05-06"}') ->> 'ok')::boolean);
+reset role; reset request.jwt.claim.sub;
+select pg_temp.t('Profil: Geburtsdatum/Adresse synchron, Sperrzeit gesetzt', (select p.birth_date = '1980-05-06' and coalesce(p.postal_code, '') = '' and c.birth_date_set_at is not null
+  from public.profiles p join public.clients c on c.profile_id = p.id where p.id = '00000000-0000-0000-0000-0000000000c1'));
+set role anon;
+select pg_temp.denied('anon ruft my_client_forget', $q$select public.my_client_forget('email')$q$);
+reset role;
+
 -- ========== 8. DSGVO: Export und Löschung ==========
 set role authenticated; set request.jwt.claim.sub = :A;
 select pg_temp.t('Export: eigene Aufträge und Nachrichten', (select (r ->> 'ok')::boolean and (r -> 'summary' -> 'counts' ->> 'orders')::int >= 3
