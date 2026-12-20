@@ -272,6 +272,33 @@ set role authenticated; set request.jwt.claim.sub = :B;
 select pg_temp.denied('Kunde ruft Autolink direkt', $q$select public.razom_client_autolink('00000000-0000-0000-0000-0000000000e1')$q$);
 reset role; reset request.jwt.claim.sub;
 
+-- ========== 7d. Teil 90: Fremde Nummer darf keine Kundenkarte übernehmen ==========
+-- Angreifer M: eigenes Konto (E-Mail), trägt die Nummer einer Bestandskundin ein und setzt phone_verified selbst
+insert into public.clients (full_name, phone, gdpr_consent, gdpr_consent_source, balance_eur, legacy_crm_id) values ('Opfer Bestand', '+49 177 7777777', true, 'paper', 50, 'crm-opfer');
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000f1', 'm@x.de');
+set role authenticated; set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000f1';
+insert into public.profiles (id, email, full_name, role, phone, phone_verified, email_verified) values ('00000000-0000-0000-0000-0000000000f1', 'm@x.de', 'Mallory', 'client', '+491777777777', true, true);
+select pg_temp.t('Selbst angelegtes Profil: phone/email_verified zurückgesetzt', (select not phone_verified and not email_verified from public.profiles where id = '00000000-0000-0000-0000-0000000000f1'));
+update public.profiles set phone_verified = true, email_verified = true where id = '00000000-0000-0000-0000-0000000000f1';
+select pg_temp.t('Selbst gesetztes phone_verified wird verworfen', (select not phone_verified and not email_verified from public.profiles where id = '00000000-0000-0000-0000-0000000000f1'));
+reset role; reset request.jwt.claim.sub;
+-- auch wenn das Kennzeichen (z. B. aus alter Zeit) gesetzt ist: ohne Telegram-Bestätigung keine Verknüpfung
+update public.profiles set phone_verified = true where id = '00000000-0000-0000-0000-0000000000f1';
+select pg_temp.t('razom_verified_phone ignoriert profiles.phone_verified', public.razom_verified_phone('00000000-0000-0000-0000-0000000000f1') = '');
+select pg_temp.t('Autolink ohne Telegram-Nummer verweigert', public.razom_client_autolink('00000000-0000-0000-0000-0000000000f1') ->> 'reason' = 'no_phone');
+update public.clients set gdpr_consent_source = 'oral' where legacy_crm_id = 'crm-opfer';
+update public.clients set phone = '+49 177 7777777 ' where legacy_crm_id = 'crm-opfer';
+select pg_temp.t('Karte der Kundin bleibt unverknüpft, Guthaben bleibt', (select profile_id is null and balance_eur = 50 from public.clients where legacy_crm_id = 'crm-opfer'));
+set role authenticated; set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000f1';
+update public.profiles set phone = '+491777777778' where id = '00000000-0000-0000-0000-0000000000f1';
+reset role; reset request.jwt.claim.sub;
+select pg_temp.t('Kunde mit Karte ändert Nummer nicht direkt (nur per Antrag)', (select phone = '+491777777777' from public.profiles where id = '00000000-0000-0000-0000-0000000000f1'));
+-- Server (Edge Function, ohne auth.uid) darf weiterhin bestätigen
+update public.profiles set phone_verified = true where id = '00000000-0000-0000-0000-0000000000f1';
+select pg_temp.t('Server darf phone_verified setzen', (select phone_verified from public.profiles where id = '00000000-0000-0000-0000-0000000000f1'));
+select pg_temp.t('tg_web_logins: Code-Spalte vorhanden, kein Zugriff für Kunden', exists (select 1 from information_schema.columns where table_name = 'tg_web_logins' and column_name = 'code')
+  and not has_table_privilege('authenticated', 'public.tg_web_logins', 'select'));
+
 -- ========== 8. DSGVO: Export und Löschung ==========
 set role authenticated; set request.jwt.claim.sub = :A;
 select pg_temp.t('Export: eigene Aufträge und Nachrichten', (select (r ->> 'ok')::boolean and (r -> 'summary' -> 'counts' ->> 'orders')::int >= 3
