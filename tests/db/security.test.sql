@@ -320,6 +320,33 @@ set role anon;
 select pg_temp.denied('anon ruft my_client_forget', $q$select public.my_client_forget('email')$q$);
 reset role;
 
+-- ========== 7f. Teil 95: Einladen in die App, Bewertung nach dem Termin ==========
+insert into public.orders (id, client_id, status, client_name, order_date) values ('ord-a-95', '00000000-0000-0000-0000-00000000000a', 'abgeschlossen', 'Anna Opfer', '2026-12-01'),
+  ('ord-a-96', '00000000-0000-0000-0000-00000000000a', 'offen', 'Anna Opfer', '2027-01-01');
+set role authenticated; set request.jwt.claim.sub = :B;
+select pg_temp.t('fremder Kunde kann nicht bewerten', public.my_order_feedback('ord-a-95', 1, 'schlecht') ->> 'reason' = 'not_found');
+select pg_temp.t('Kunde kann keine Einladung vermerken', public.crm_client_invited((select id from public.clients limit 1)) ->> 'reason' = 'admin');
+select pg_temp.t('Kunde sieht keine Einladungsliste / Bewertungen anderer', public.crm_invite_marks() = '[]'::jsonb and public.crm_feedback_list(10) = '[]'::jsonb);
+reset role; reset request.jwt.claim.sub;
+set role authenticated; set request.jwt.claim.sub = :A;
+select pg_temp.t('offene Anfrage nicht bewertbar', public.my_order_feedback('ord-a-96', 5, '') ->> 'reason' = 'state');
+select pg_temp.t('Sterne außerhalb 1–5 abgelehnt', public.my_order_feedback('ord-a-95', 6, '') ->> 'reason' = 'rating');
+select pg_temp.t('eigener erledigter Termin: Bewertung gespeichert', (public.my_order_feedback('ord-a-95', 4, 'Sehr freundlich') ->> 'ok')::boolean);
+select pg_temp.t('eigene Bewertung lesbar', public.my_feedbacks() -> 0 ->> 'rating' = '4');
+select pg_temp.denied('Kunde schreibt Bewertung direkt in die Tabelle', $q$update public.order_feedback set rating = 5$q$);
+reset role; reset request.jwt.claim.sub;
+set role authenticated; set request.jwt.claim.sub = :B;
+select pg_temp.t('fremde Bewertung unsichtbar', pg_temp.cnt('select 1 from public.order_feedback') = 0 and public.my_feedbacks() = '[]'::jsonb);
+reset role; reset request.jwt.claim.sub;
+set role authenticated; set request.jwt.claim.sub = :ADM;
+select pg_temp.t('Admin sieht Bewertung mit Kundenname', public.crm_feedback_list(10) -> 0 ->> 'client_name' = 'Anna Opfer');
+select pg_temp.t('Admin vermerkt Einladung', (public.crm_client_invited((select id from public.clients where erased_at is null limit 1)) ->> 'count')::int = 1);
+select pg_temp.t('Einladung in der Liste', jsonb_array_length(public.crm_invite_marks()) = 1);
+reset role; reset request.jwt.claim.sub;
+set role anon;
+select pg_temp.denied('anon liest Bewertungen', $q$select * from public.order_feedback$q$);
+reset role;
+
 -- ========== 8. DSGVO: Export und Löschung ==========
 set role authenticated; set request.jwt.claim.sub = :A;
 select pg_temp.t('Export: eigene Aufträge und Nachrichten', (select (r ->> 'ok')::boolean and (r -> 'summary' -> 'counts' ->> 'orders')::int >= 3
@@ -341,6 +368,7 @@ select pg_temp.t('Aufträge ohne Name/Adresse, Beträge bleiben', (select bool_a
   from public.orders where client_id = '00000000-0000-0000-0000-00000000000a'));
 select pg_temp.t('offene Aufträge storniert, bezahlte bleiben', (select status from public.orders where id = 'ord-a-5') = 'storniert'
   and (select payment_status from public.orders where id = 'ord-a-1') = 'escrow_held');
+select pg_temp.t('Bewertung: Kommentar bei Kontolöschung geleert, Sterne bleiben', (select comment = '' and rating = 4 from public.order_feedback where order_id = 'ord-a-95'));
 select pg_temp.t('Nachrichten geleert', not exists (select 1 from public.messages where content like '%Diagnose%'));
 select pg_temp.t('Telegram-Verknüpfung entfernt', not exists (select 1 from public.telegram_links where user_id = '00000000-0000-0000-0000-00000000000a'));
 select pg_temp.t('Rechnung bleibt unverändert (§ 147 AO)', (select buyer ->> 'name' from public.invoices where number = 'RZ-TEST-1') = 'Anna Opfer');

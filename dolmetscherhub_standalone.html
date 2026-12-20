@@ -603,6 +603,17 @@
   /* Teil 93: Admin – Art der Anfrage, fehlende Angaben */
   .l93-kind { background: var(--accent-soft); color: var(--accent-ink); }
   .l93-miss { background: var(--warn-bg, #fff4e5); color: var(--warn-fg, #92400e); }
+  /* Teil 95: Einladen in die App, Bewertung nach dem Termin */
+  .l95-send { display: flex; flex-wrap: wrap; gap: 8px; }
+  .l95-bar { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 8px; }
+  .l95-grp { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .l95-grp .is-armed { border-color: var(--accent); color: var(--accent-ink); background: var(--accent-soft); font-weight: 700; }
+  .l95-fb { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; padding: 10px 12px; border-radius: 12px; background: var(--accent-soft); color: var(--fg); }
+  .l95-q { color: var(--accent-ink); }
+  .l95-stars { display: flex; gap: 4px; }
+  .l95-star { flex: 1 1 0; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--accent); font-size: 1.5rem; line-height: 1; cursor: pointer; }
+  .l95-done { margin: 0; }
+  .l95-tag.is-low { background: var(--warn-bg, #fff4e5); color: var(--warn-fg, #92400e); }
   /* Teil 94: Einladen, kleiner Lösch-Link, Farbwelten nach Rolle */
   .l94-ref { margin: 0; padding: 8px 12px; border-radius: 12px; background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
   #l81-erase.mark-btn { width: auto; min-height: 0; padding: 4px 6px; font-size: .85rem; font-weight: 400; background: transparent; border-color: transparent; text-decoration: underline; justify-content: flex-start; color: var(--muted); }
@@ -28629,6 +28640,272 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         if (document.documentElement.dataset.role !== role) document.documentElement.dataset.role = role;
       } catch (e) { /* Teil 94 */ }
       return out;
+    };
+  }
+
+  /* ===================== Teil 95: Alte Kunden in die App holen + Bewertung nach dem Termin =====================
+     1) Kundenkartei: Filter „📲 ohne App“; in der Karte „📲 In die App einladen“ – fertiger persönlicher Text (RU/UA/DE,
+        änderbar) per WhatsApp, SMS, Telegram oder Kopieren. Jeder Versand wird vermerkt (crm_client_invited), die Liste
+        zeigt 📨. Über dem Filter: „📢 Einladung in die Kundengruppe“ (Bot postet, optional anheften; zweiter Tipp bestätigt).
+        Verknüpfung danach automatisch über die Telegram-bestätigte Nummer (Teil 87).
+     2) Bewertung: Bot fragt nach dem Termin nach 1–5 Sternen (Teil 95 telegram-bot). In der App: unter erledigten
+        Anfragen „Wie war der Termin?“ mit 5 Sternen und optionalem Kommentar; Admin sieht die Sterne an der Anfrage.
+     ============================================================================================================ */
+  (() => {
+    const add = {
+      "📲 ohne App": { uk: "📲 без застосунку", ru: "📲 без приложения" },
+      "In die App einladen": { uk: "Запросити в застосунок", ru: "Пригласить в приложение" },
+      "Text (änderbar)": { uk: "Текст (можна змінити)", ru: "Текст (можно изменить)" },
+      "Kopieren": { uk: "Копіювати", ru: "Копировать" },
+      "Kopiert – jetzt im Chat einfügen.": { uk: "Скопійовано – вставте в чат.", ru: "Скопировано – вставьте в чат." },
+      "Zuletzt eingeladen: {0} ({1}×)": { uk: "Востаннє запрошено: {0} ({1}×)", ru: "Последнее приглашение: {0} ({1}×)" },
+      "Noch nicht eingeladen.": { uk: "Ще не запрошено.", ru: "Ещё не приглашали." },
+      "Nutzt die App schon.": { uk: "Уже користується застосунком.", ru: "Уже пользуется приложением." },
+      "Ohne Einwilligung wird die Karte nicht automatisch verknüpft – der Kunde bestätigt beim ersten Öffnen.": { uk: "Без згоди картка не прив’яжеться автоматично – клієнт підтвердить при першому вході.", ru: "Без согласия карточка не привяжется автоматически – клиент подтвердит при первом входе." },
+      "📢 Einladung in die Kundengruppe": { uk: "📢 Запрошення в групу клієнтів", ru: "📢 Приглашение в группу клиентов" },
+      "Nachricht anheften": { uk: "Закріпити повідомлення", ru: "Закрепить сообщение" },
+      "Nochmal tippen zum Senden": { uk: "Натисніть ще раз, щоб надіслати", ru: "Нажмите ещё раз, чтобы отправить" },
+      "In der Gruppe gepostet.": { uk: "Опубліковано в групі.", ru: "Опубликовано в группе." },
+      "{0} Kunden ohne App · 📨 {1} eingeladen": { uk: "{0} клієнтів без застосунку · 📨 {1} запрошено", ru: "{0} клиентов без приложения · 📨 {1} приглашено" },
+      "Wie war der Termin?": { uk: "Як пройшов термін?", ru: "Как прошёл термин?" },
+      "Danke für Ihre Bewertung!": { uk: "Дякуємо за оцінку!", ru: "Спасибо за оценку!" },
+      "Möchten Sie noch etwas sagen? (freiwillig)": { uk: "Бажаєте щось додати? (необов’язково)", ru: "Хотите что-то добавить? (необязательно)" },
+      "Senden": { uk: "Надіслати", ru: "Отправить" },
+      "Gesendet. Danke!": { uk: "Надіслано. Дякуємо!", ru: "Отправлено. Спасибо!" },
+      "{0} von 5 Sternen": { uk: "{0} з 5 зірок", ru: "{0} из 5 звёзд" },
+      "Bewertung": { uk: "Оцінка", ru: "Оценка" },
+    };
+    Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = add[k]; });
+  })();
+  const L95 = { marks: null, marksLoading: null, mine: null, mineLoading: null, fbAdm: null, fbAdmLoading: null, lang: "ru", grpArm: 0 };
+  const l95Stars = n => "⭐".repeat(Math.max(0, Math.min(5, Number(n) || 0)));
+  const l95AppLink = () => `https://t.me/${l70Bot()}?start=kabinett`;
+
+  /* ---------- 1) Einladen ---------- */
+  function l95LoadMarks(force) {
+    if (L95.marks && !force) return Promise.resolve(L95.marks);
+    if (L95.marksLoading && !force) return L95.marksLoading;
+    L95.marksLoading = (async () => {
+      const map = {};
+      try { const d = await l66Rpc("crm_invite_marks"); (Array.isArray(d) ? d : []).forEach(x => { map[x.id] = { at: x.at, n: Number(x.n) || 0 }; }); } catch (e) { /* Migration fehlt */ }
+      L95.marks = map; L95.marksLoading = null; return map;
+    })();
+    return L95.marksLoading;
+  }
+  function l95Text(c, lang) {
+    const first = String(c.full_name || "").trim().split(/\s+/)[0] || "";
+    const tf = l66Tar(c.tariff_key), pct = tf ? Number(tf.discount_percent) || 0 : 0, link = l95AppLink();
+    const bal = Number(c.balance) || 0;
+    const extra = { ru: [], uk: [], de: [] };
+    if (pct > 0) { extra.ru.push(`ваша скидка ${pct} %`); extra.uk.push(`ваша знижка ${pct} %`); extra.de.push(`Ihr Rabatt von ${pct} %`); }
+    if (bal > 0) { const b = eurFmt(bal); extra.ru.push(`баланс ${b}`); extra.uk.push(`баланс ${b}`); extra.de.push(`Ihr Guthaben von ${b}`); }
+    if (lang === "de") return `Guten Tag${first ? " " + first : ""}! Hier ist RAZOM 👋\nAnfragen für Dolmetscher können Sie jetzt ganz einfach in unserer App in Telegram stellen: ${link}\n\nMelden Sie sich mit Ihrer Telefonnummer an – Ihre Kundenkarte${extra.de.length ? " (" + extra.de.join(", ") + ")" : ""} ist schon da. Dort sehen Sie Ihre Anfragen, Termine und Erinnerungen.\n\nBei Fragen antworten Sie einfach auf diese Nachricht.`;
+    if (lang === "uk") return `Добрий день${first ? ", " + first : ""}! Це RAZOM 👋\nТепер заявку на перекладача можна залишити в нашому застосунку в Telegram: ${link}\n\nУвійдіть за своїм номером телефону – ваша картка${extra.uk.length ? " (" + extra.uk.join(", ") + ")" : ""} вже там. Там же ваші заявки, терміни й нагадування.\n\nЯкщо є питання – просто відповідайте на це повідомлення.`;
+    return `Здравствуйте${first ? ", " + first : ""}! Это RAZOM 👋\nТеперь заявку на переводчика можно оставить в нашем приложении в Telegram: ${link}\n\nВойдите по своему номеру телефона – ваша карточка${extra.ru.length ? " (" + extra.ru.join(", ") + ")" : ""} уже там. Там же ваши заявки, термины и напоминания.\n\nЕсли есть вопросы – просто ответьте на это сообщение.`;
+  }
+  function l95InfoLine(c) {
+    if (c.profile_id) return t("Nutzt die App schon.");
+    const mk = L95.marks && L95.marks[c.id];
+    return mk && mk.at ? t("Zuletzt eingeladen: {0} ({1}×)", deDate(String(mk.at).slice(0, 10)), mk.n) : t("Noch nicht eingeladen.");
+  }
+  function l95PanelHTML(c) {
+    const tel = c.phone_norm || "", tgu = String(c.telegram_username || "").replace(/^@/, "").replace(/[^A-Za-z0-9_]/g, "");
+    return `<h3>📲 ${esc(t("In die App einladen"))}</h3>
+      <p class="hint" id="l95-info">${esc(l95InfoLine(c))}</p>
+      ${c.gdpr_consent ? "" : `<p class="hint">⏳ ${esc(t("Ohne Einwilligung wird die Karte nicht automatisch verknüpft – der Kunde bestätigt beim ersten Öffnen."))}</p>`}
+      <div class="l66-chips" role="group">${[["ru", "RU"], ["uk", "UA"], ["de", "DE"]].map(([k, l]) => `<button type="button" class="l66-chip" data-l95-lang="${k}" aria-pressed="${L95.lang === k}">${l}</button>`).join("")}</div>
+      ${fieldHTML("l95-txt", "Text (änderbar)", `<textarea id="l95-txt" class="textarea" rows="7" maxlength="1500">${esc(l95Text(c, L95.lang))}</textarea>`)}
+      <div class="l95-send">
+        ${tel ? `<button type="button" class="btn-primary" data-l95-via="wa">🟢 WhatsApp</button><button type="button" class="mark-btn" data-l95-via="sms">✉️ SMS</button>` : ""}
+        <button type="button" class="mark-btn" data-l95-via="tg">✈️ Telegram${tgu ? " @" + esc(tgu) : ""}</button>
+        <button type="button" class="mark-btn" data-l95-via="copy">📋 ${esc(t("Kopieren"))}</button>
+      </div>
+      <p class="status" id="l95-st" role="status" aria-live="polite"></p>`;
+  }
+  async function l95Copy(txt) {
+    try { await navigator.clipboard.writeText(txt); return true; } catch (e) { /* Fallback */ }
+    try { const ta = document.createElement("textarea"); ta.value = txt; ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select(); const ok = document.execCommand("copy"); ta.remove(); return ok; } catch (e) { return false; }
+  }
+  function l95Open(url) {
+    const w = window.Telegram && window.Telegram.WebApp;
+    try { if (w && w.initData) { if (/^https:\/\/t\.me\//.test(url) && w.openTelegramLink) w.openTelegramLink(url); else w.openLink(url); return; } } catch (e) { /* weiter */ }
+    if (/^(sms|tel):/.test(url)) location.href = url; else window.open(url, "_blank", "noopener");
+  }
+  async function l95Send(m, c, via) {
+    const txt = (m.querySelector("#l95-txt") || {}).value || l95Text(c, L95.lang), st = m.querySelector("#l95-st");
+    const say = (x, k) => { if (st) { st.textContent = x; st.dataset.state = k || ""; } };
+    const tel = c.phone_norm || "", tgu = String(c.telegram_username || "").replace(/^@/, "").replace(/[^A-Za-z0-9_]/g, "");
+    if (via === "wa") l95Open(`https://wa.me/${l66Digits(tel)}?text=${encodeURIComponent(txt)}`);
+    else if (via === "sms") l95Open(`sms:${tel}?&body=${encodeURIComponent(txt)}`);
+    else if (via === "tg") {
+      if (tgu) { await l95Copy(txt); say(t("Kopiert – jetzt im Chat einfügen."), "ok"); l95Open(`https://t.me/${tgu}`); }
+      else l95Open(`https://t.me/share/url?url=${encodeURIComponent(l95AppLink())}&text=${encodeURIComponent(txt.replace(l95AppLink(), "").trim())}`);
+    } else { const ok = await l95Copy(txt); say(ok ? t("Kopiert – jetzt im Chat einfügen.") : txt, ok ? "ok" : ""); }
+    try {
+      const r = await l66Rpc("crm_client_invited", { p_client: c.id });
+      if (r && r.ok) { L95.marks = L95.marks || {}; L95.marks[c.id] = { at: r.at, n: Number(r.count) || 1 }; const i = m.querySelector("#l95-info"); if (i) i.textContent = l95InfoLine(c); }
+    } catch (e) { /* Vermerk optional */ }
+  }
+  /* Karte: Knopf „📲 In die App einladen“ (nur Karten ohne App-Konto) */
+  {
+    const card0 = l66CardHTML;
+    l66CardHTML = function (c) {
+      const h = card0.apply(this, arguments);
+      try {
+        if (!c || !c.id || c.profile_id || c.is_blocked) return h;
+        return h.replace(`<div class="l66-qas">`, `<div class="l66-qas"><button type="button" class="l66-qa is-ok l95-qa" data-l95-inv="${esc(c.id)}"><span aria-hidden="true">📲</span>${esc(t("In die App einladen"))}</button>`);
+      } catch (e) { return h; }
+    };
+  }
+  document.addEventListener("click", e => {
+    if (!e.target.closest) return;
+    const inv = e.target.closest("[data-l95-inv]"), lg = e.target.closest("[data-l95-lang]"), via = e.target.closest("[data-l95-via]");
+    if (!inv && !lg && !via) return;
+    const m = (inv || lg || via).closest(".modal"); if (!m) return;
+    const box = m.querySelector("#l66-act"); if (!box) return;
+    const id = inv ? inv.dataset.l95Inv : box.dataset.l95Id, c = (L66.crm || []).find(x => x.id === id); if (!c) return;
+    if (inv) {
+      if (box.dataset.k === "l95" && !box.hidden) { box.hidden = true; box.dataset.k = ""; return; }
+      box.hidden = false; box.dataset.k = "l95"; box.dataset.l95Id = c.id; box.innerHTML = l95PanelHTML(c); applyLang(box);
+      l95LoadMarks().then(() => { const i = box.querySelector("#l95-info"); if (i) i.textContent = l95InfoLine(c); });
+      try { box.scrollIntoView({ block: "nearest", behavior: "smooth" }); } catch (err) { /* optional */ }
+    } else if (lg) {
+      L95.lang = lg.dataset.l95Lang;
+      box.querySelectorAll("[data-l95-lang]").forEach(x => x.setAttribute("aria-pressed", String(x === lg)));
+      const ta = box.querySelector("#l95-txt"); if (ta) ta.value = l95Text(c, L95.lang);
+    } else l95Send(m, c, via.dataset.l95Via);
+  });
+  /* Liste: Filter „📲 ohne App“, 📨 = schon eingeladen, Gruppen-Einladung */
+  L66_FILTERS.push(["noapp", "📲 ohne App"]);
+  {
+    const match0 = l66Match;
+    l66Match = function (c) {
+      if (L66.filter === "noapp" && (c.profile_id || c.is_blocked)) return false;
+      return match0.apply(this, arguments);
+    };
+    const row0 = l66RowHTML;
+    l66RowHTML = function (c) {
+      const h = row0.apply(this, arguments);
+      try { const mk = L95.marks && L95.marks[c.id]; if (!c.profile_id && mk && mk.at) return h.replace(`<span class="l66-badges">`, `<span class="l66-badges"><span class="l66-mini" title="${esc(t("Zuletzt eingeladen: {0} ({1}×)", deDate(String(mk.at).slice(0, 10)), mk.n))}">📨</span>`); } catch (e) { /* optional */ }
+      return h;
+    };
+    const paint0 = l66ListPaint;
+    l66ListPaint = function () {
+      const r = paint0.apply(this, arguments);
+      try {
+        const ul = document.getElementById("l66-list"); if (!ul) return r;
+        let bar = document.getElementById("l95-bar");
+        if (L66.filter !== "noapp") { if (bar) bar.remove(); return r; }
+        if (!bar) { bar = document.createElement("div"); bar.id = "l95-bar"; bar.className = "l95-bar"; ul.parentNode.insertBefore(bar, ul); }
+        const all = (L66.crm || []).filter(c => !c.profile_id && !c.is_blocked), n = all.filter(c => L95.marks && L95.marks[c.id]).length;
+        bar.innerHTML = `<p class="hint">${esc(t("{0} Kunden ohne App · 📨 {1} eingeladen", all.length, n))}</p>
+          <div class="l95-grp"><button type="button" class="mark-btn" data-l95-grp>${esc(t("📢 Einladung in die Kundengruppe"))}</button><label class="check"><input type="checkbox" id="l95-pin" checked><span>${esc(t("Nachricht anheften"))}</span></label></div>
+          <p class="status" id="l95-gst" role="status" aria-live="polite"></p>`;
+        if (!L95.marks) l95LoadMarks().then(() => { if (L66.filter === "noapp") l66ListPaint(); });
+      } catch (e) { /* Teil 95 optional */ }
+      return r;
+    };
+  }
+  document.addEventListener("click", async e => {
+    const b = e.target.closest && e.target.closest("[data-l95-grp]"); if (!b) return;
+    const st = document.getElementById("l95-gst"), say = (x, k) => { if (st) { st.textContent = x; st.dataset.state = k || ""; } };
+    if (Date.now() - L95.grpArm > 5000) { L95.grpArm = Date.now(); b.textContent = t("Nochmal tippen zum Senden"); b.classList.add("is-armed"); return; }
+    L95.grpArm = 0; b.disabled = true;
+    try {
+      const pin = !!(document.getElementById("l95-pin") || {}).checked;
+      const r = await tgbApi("groupInvite", { pin });
+      if (r && r.ok === false) throw new Error(r.description || "Telegram");
+      say(t("In der Gruppe gepostet."), "ok");
+    } catch (err) { say((err && err.message) || String(err), "err"); }
+    b.disabled = false; b.classList.remove("is-armed"); b.textContent = t("📢 Einladung in die Kundengruppe");
+  });
+
+  /* ---------- 2) Bewertung ---------- */
+  function l95LoadMine() {
+    if (L95.mine) return Promise.resolve(L95.mine);
+    if (L95.mineLoading) return L95.mineLoading;
+    L95.mineLoading = (async () => {
+      const map = {};
+      try { const r = await Store.sb.rpc("my_feedbacks"); (Array.isArray(r && r.data) ? r.data : []).forEach(x => { map[x.order_id] = x; }); } catch (e) { /* Migration fehlt */ }
+      L95.mine = map; L95.mineLoading = null; return map;
+    })();
+    return L95.mineLoading;
+  }
+  function l95RateHTML(id) {
+    const f = L95.mine && L95.mine[id];
+    if (f && f.rating) return `<p class="l95-done">${l95Stars(f.rating)} <span class="hint">${esc(t("Danke für Ihre Bewertung!"))}</span></p>`;
+    return `<b class="l95-q">${esc(t("Wie war der Termin?"))}</b><div class="l95-stars" role="group" aria-label="${esc(t("Bewertung"))}">${[1, 2, 3, 4, 5].map(n => `<button type="button" class="l95-star" data-l95-rate="${esc(id)}" data-n="${n}" aria-label="${esc(t("{0} von 5 Sternen", n))}">☆</button>`).join("")}</div>`;
+  }
+  function l95FillMine() {
+    document.querySelectorAll("[data-l95-fb]").forEach(x => { if (!x.dataset.done) { x.innerHTML = l95RateHTML(x.dataset.l95Fb); x.dataset.done = "1"; } });
+  }
+  {
+    const card0 = l77CardHTML;
+    l77CardHTML = function (o) {
+      const h = card0.apply(this, arguments);
+      try {
+        if (!o || o.clientId !== myClientId() || !(o.status === "abgeschlossen" || o.status === "bezahlt") || Store.mode !== "remote" || !Store.sb) return h;
+        const inner = L95.mine ? l95RateHTML(o.id) : "";
+        if (!L95.mine) l95LoadMine().then(() => setTimeout(l95FillMine, 0));
+        const box = `<div class="l95-fb" data-l95-fb="${esc(o.id)}"${L95.mine ? ' data-done="1"' : ""}>${inner}</div>`;
+        return h.indexOf(`<div class="l77-acts">`) >= 0 ? h.replace(`<div class="l77-acts">`, box + `<div class="l77-acts">`) : h + box;
+      } catch (e) { return h; }
+    };
+  }
+  document.addEventListener("click", async e => {
+    if (!e.target.closest) return;
+    const s = e.target.closest("[data-l95-rate]"), c = e.target.closest("[data-l95-cmt]");
+    if (s) {
+      e.preventDefault(); e.stopPropagation();
+      const id = s.dataset.l95Rate, n = Number(s.dataset.n), box = s.closest(".l95-fb"); if (!box) return;
+      box.querySelectorAll("[data-l95-rate]").forEach(x => { x.disabled = true; x.textContent = Number(x.dataset.n) <= n ? "★" : "☆"; });
+      try {
+        const r = await Store.sb.rpc("my_order_feedback", { p_order: id, p_rating: n, p_comment: "" });
+        if (r.error || !r.data || !r.data.ok) throw new Error((r.error && r.error.message) || (r.data && r.data.reason) || "Fehler");
+        L95.mine = L95.mine || {}; L95.mine[id] = { order_id: id, rating: n, comment: "" };
+        box.innerHTML = `<p class="l95-done">${l95Stars(n)} <span class="hint">${esc(t("Danke für Ihre Bewertung!"))}</span></p>
+          ${fieldHTML("l95-c-" + id, "Möchten Sie noch etwas sagen? (freiwillig)", `<textarea id="l95-c-${esc(id)}" class="textarea" rows="2" maxlength="1000"></textarea>`)}
+          <button type="button" class="mark-btn" data-l95-cmt="${esc(id)}" data-n="${n}">${esc(t("Senden"))}</button>`;
+        applyLang(box);
+        tgbApi("feedbackNotify", { orderId: id }).catch(() => {});
+      } catch (err) { box.querySelectorAll("[data-l95-rate]").forEach(x => { x.disabled = false; x.textContent = "☆"; }); toast((err && err.message) || String(err), "err"); }
+    }
+    if (c) {
+      e.preventDefault(); e.stopPropagation();
+      const id = c.dataset.l95Cmt, n = Number(c.dataset.n), box = c.closest(".l95-fb"), ta = box && box.querySelector("textarea"), txt = ta ? ta.value.trim() : "";
+      if (!txt) { if (ta) ta.focus(); return; }
+      c.disabled = true;
+      try {
+        const r = await Store.sb.rpc("my_order_feedback", { p_order: id, p_rating: n, p_comment: txt });
+        if (r.error || !r.data || !r.data.ok) throw new Error((r.error && r.error.message) || "Fehler");
+        if (L95.mine && L95.mine[id]) L95.mine[id].comment = txt;
+        box.innerHTML = `<p class="l95-done">${l95Stars(n)} <span class="hint">${esc(t("Gesendet. Danke!"))}</span></p>`;
+        tgbApi("feedbackNotify", { orderId: id }).catch(() => {});
+      } catch (err) { c.disabled = false; toast((err && err.message) || String(err), "err"); }
+    }
+  });
+  /* Admin: Sterne an der Anfrage */
+  function l95LoadAdm() {
+    if (L95.fbAdm) return Promise.resolve(L95.fbAdm);
+    if (L95.fbAdmLoading) return L95.fbAdmLoading;
+    L95.fbAdmLoading = (async () => {
+      const map = {};
+      try { const d = await l66Rpc("crm_feedback_list", { p_limit: 500 }); (Array.isArray(d) ? d : []).forEach(x => { map[x.order_id] = x; }); } catch (e) { /* Migration fehlt */ }
+      L95.fbAdm = map; L95.fbAdmLoading = null; return map;
+    })();
+    return L95.fbAdmLoading;
+  }
+  {
+    const card0 = l73OrdCard;
+    l73OrdCard = function (o) {
+      const h = card0.apply(this, arguments);
+      try {
+        if (!o || !(o.status === "abgeschlossen" || o.status === "bezahlt")) return h;
+        if (!L95.fbAdm) { l95LoadAdm().then(m => { if (Object.keys(m).length && typeof refreshCurrent === "function") try { refreshCurrent(); } catch (e) { /* optional */ } }); return h; }
+        const f = L95.fbAdm[o.id]; if (!f || !f.rating) return h;
+        const tag = `<span class="tag l95-tag${Number(f.rating) <= 3 ? " is-low" : ""}" title="${esc(f.comment || "")}">${l95Stars(f.rating)}${f.comment ? " 💬" : ""}</span>`;
+        return h.replace(`<span class="l74-tags">`, `<span class="l74-tags">${tag}`);
+      } catch (e) { return h; }
     };
   }
 

@@ -21,6 +21,8 @@
 // 7) Teil 71: subOffer (Admin) – Abo-Vorschlag mit Monatsstatistik und Knopf (startapp=abo); subRequest (Kunde) – Abo-Wunsch an die Admins.
 // 8) Teil 73: Jede neue Anfrage aus der App erscheint automatisch in der Auftragsgruppe (platform_settings.orders_group_id, saubere Vorlage
 //    ohne Kundendaten, Knopf „Übernehmen“) – sofort per orderNotify und als Nachhol-Lauf im Erinnerungs-Cron. groupForward {force} = erneut senden.
+// 9) Teil 95: Nach dem Termin fragt der Bot nach 1–5 Sternen (+ Kommentar als Antwort), Admins erfahren es sofort;
+//    groupInvite (Admin) postet die Einladung in die App in die Kundengruppe (optional angeheftet).
 // 2) Admin-Proxy (Teil 48): angemeldete Admins (profiles.role = 'admin') rufen freigegebene Bot-API-Methoden auf.
 //    Der Bot-Token liegt nur als Secret TELEGRAM_BOT_TOKEN in Supabase – nie im Browser.
 //
@@ -490,6 +492,108 @@ async function orderClientNotify(orderId: string, event: string, note: string) {
   return { ok: true, result: { sent: !!x.ok } };
 }
 
+// ---------- Teil 95: Bewertung nach dem Termin + Einladung in die Kundengruppe ----------
+// feedbackSweep (im Erinnerungs-Cron, alle 10 Min.): durchgeführte Termine (status 'abgeschlossen', completed_at vor
+// 20 Min. bis 3 Tage) → einmal pro Auftrag 5 Sterne-Knöpfe an den Kunden (fb:<orderId>:<1-5>). Höchstens eine Frage
+// pro Kunde in 20 Std. (weitere Aufträge sind in der App bewertbar). Nach dem Stern: Bitte um kurzen Kommentar als
+// Antwort (force_reply). Sterne und Kommentar gehen sofort an die Admins; ≤ 3 Sterne mit ⚠️.
+const FB_STARS = (n: number) => "⭐".repeat(Math.max(0, Math.min(5, n)));
+async function feedbackSweep() {
+  const now = Date.now(), from = new Date(now - 3 * 864e5).toISOString(), to = new Date(now - 20 * 60e3).toISOString();
+  const { data: orders, error } = await admin.from("orders").select("id, client_id, order_date, event_time, completed_at").eq("status", "abgeschlossen")
+    .gte("completed_at", from).lte("completed_at", to).not("client_id", "is", null).limit(200);
+  if (error) return { ok: false, error: error.message };
+  const ids = (orders ?? []).map((o: any) => String(o.id));
+  if (!ids.length) return { ok: true, asked: 0 };
+  const { data: had } = await admin.from("order_feedback").select("order_id").in("order_id", ids);
+  const done = new Set((had ?? []).map((r: any) => String(r.order_id)));
+  let asked = 0;
+  for (const o of orders ?? []) {
+    if (done.has(String(o.id))) continue;
+    const { data: recent } = await admin.from("order_feedback").select("order_id").eq("client_id", o.client_id).not("ask_msg", "is", null)
+      .gte("asked_at", new Date(now - 20 * 3600e3).toISOString()).limit(1);
+    const { data: ins } = await admin.from("order_feedback").upsert({ order_id: String(o.id), client_id: o.client_id }, { onConflict: "order_id", ignoreDuplicates: true }).select("order_id");
+    if (!ins || !ins.length || (recent && recent.length)) continue;           // schon gefragt / heute schon eine Frage
+    const { data: link } = await admin.from("telegram_links").select("telegram_id").eq("user_id", o.client_id).maybeSingle();
+    if (!link?.telegram_id) continue;                                         // ohne Telegram: nur in der App
+    const when = [o.order_date ? deDay(String(o.order_date)) : "", o.event_time ? String(o.event_time).slice(0, 5) : ""].filter(Boolean).join(" ");
+    const text = [`🙏 Как прошёл ваш термин${when ? " " + when : ""}?`, "Оцените, пожалуйста, нашу работу – это займёт 1 секунду.", "", `🙏 Wie war Ihr Termin${when ? " am " + when : ""}?`, "Bitte bewerten Sie uns mit einem Tipp."].join("\n");
+    const kb = { inline_keyboard: [[1, 2, 3, 4, 5].map((n) => ({ text: n + "⭐", callback_data: `fb:${o.id}:${n}` }))] };
+    const r = await tg("sendMessage", { chat_id: link.telegram_id, text, reply_markup: kb });
+    if (r.ok) { asked++; await admin.from("order_feedback").update({ ask_chat: link.telegram_id, ask_msg: r.result?.message_id ?? null, asked_at: new Date().toISOString() }).eq("order_id", String(o.id)); }
+  }
+  return { ok: true, asked };
+}
+async function feedbackAdmins(orderId: string) {
+  const { data: f } = await admin.from("order_feedback").select("*").eq("order_id", orderId).maybeSingle();
+  if (!f || !f.rating) return { ok: true, result: { sent: 0 } };
+  const newStars = f.notified_rating !== f.rating, newComment = !!f.comment && f.comment !== f.notified_comment;
+  if (!newStars && !newComment) return { ok: true, result: { sent: 0 } };
+  const { data: o } = await admin.from("orders").select("client_name, order_date, event_time, estimate_breakdown").eq("id", orderId).maybeSingle();
+  const kind = KIND_RU[String((o?.estimate_breakdown as any)?.kind ?? "")] ?? "";
+  const lines = [
+    `${Number(f.rating) <= 3 ? "⚠️ " : ""}${FB_STARS(Number(f.rating))} Отзыв клиента${f.via === "app" ? " (в приложении)" : ""}`,
+    `👤 ${String(o?.client_name ?? "–").slice(0, 120)}`,
+    o?.order_date ? `📅 ${deDay(String(o.order_date))}${o.event_time ? " " + String(o.event_time).slice(0, 5) : ""}` : "",
+    kind,
+    f.comment ? `💬 «${String(f.comment).slice(0, 900)}»` : "",
+    Number(f.rating) <= 3 && !f.comment ? "Клиента попросили написать, что пошло не так." : "",
+  ].filter(Boolean);
+  const kb = await appKb("🛠 Открыть заявки", "appsheet");
+  let sent = 0;
+  for (const chat of await adminChats()) { const r = await tg("sendMessage", { chat_id: chat, text: lines.join("\n"), ...(kb ? { reply_markup: kb } : {}) }); if (r.ok) sent++; }
+  await admin.from("order_feedback").update({ notified_rating: f.rating, notified_comment: f.comment ?? "" }).eq("order_id", orderId);
+  return { ok: true, result: { sent } };
+}
+async function handleFeedbackButton(cq: any) {
+  const m = /^fb:([A-Za-z0-9-]{1,64}):([1-5])$/.exec(String(cq.data ?? ""));
+  const answer = (text = "") => tg("answerCallbackQuery", { callback_query_id: cq.id, ...(text ? { text } : {}) });
+  if (!m || !cq.from?.id) return answer();
+  const [, orderId, n] = m, rating = Number(n);
+  const { data: f } = await admin.from("order_feedback").select("client_id").eq("order_id", orderId).maybeSingle();
+  if (!f) return answer("Заявка не найдена / Nicht gefunden");
+  const { data: link } = await admin.from("telegram_links").select("user_id").eq("telegram_id", cq.from.id).maybeSingle();
+  if (!link || String(link.user_id) !== String(f.client_id)) return answer("⛔");   // nur der Kunde selbst
+  await admin.from("order_feedback").update({ rating, via: "telegram", rated_at: new Date().toISOString() }).eq("order_id", orderId);
+  await answer("Спасибо! / Danke!");
+  if (cq.message?.chat?.id) await tg("editMessageText", { chat_id: cq.message.chat.id, message_id: cq.message.message_id, text: `${String(cq.message.text ?? "").split("\n")[0]}\n\nВаша оценка / Ihre Bewertung: ${FB_STARS(rating)}` });
+  const ask = rating <= 3
+    ? "Нам жаль 😔 Что пошло не так? Ответьте на это сообщение – мы прочитаем лично.\nDas tut uns leid. Was lief schief? Antworten Sie einfach auf diese Nachricht."
+    : "Спасибо! 💛 Если хотите, ответьте на это сообщение парой слов – что понравилось?\nDanke! Wenn Sie mögen, antworten Sie mit ein paar Worten.";
+  const q = await tg("sendMessage", { chat_id: cq.from.id, text: ask, reply_markup: { force_reply: true, input_field_placeholder: "Ваш отзыв / Ihr Feedback" } });
+  if (q.ok) await admin.from("order_feedback").update({ reply_msg: q.result?.message_id ?? null }).eq("order_id", orderId);
+  await feedbackAdmins(orderId);
+}
+async function handleFeedbackReply(m: any): Promise<boolean> {
+  const rep = m.reply_to_message?.message_id;
+  if (!rep || !m.from?.id || typeof m.text !== "string") return false;
+  const { data: link } = await admin.from("telegram_links").select("user_id").eq("telegram_id", m.from.id).maybeSingle();
+  if (!link) return false;
+  const { data: f } = await admin.from("order_feedback").select("order_id").eq("client_id", link.user_id).eq("reply_msg", rep).maybeSingle();
+  if (!f) return false;
+  await admin.from("order_feedback").update({ comment: m.text.trim().slice(0, 1000) }).eq("order_id", f.order_id);
+  await tg("sendMessage", { chat_id: m.chat.id, text: "✅ Спасибо, отзыв передан! / Danke, Ihr Feedback ist angekommen!" });
+  await feedbackAdmins(String(f.order_id));
+  return true;
+}
+// Einladung in die Kundengruppe (Admin, aus der Kundenkartei): Nachricht mit Knopf zum Bot (Gruppen erlauben keine web_app-Knöpfe)
+async function groupInvite(text: string, pin: boolean) {
+  const cfg = await groupCfg();
+  if (!cfg.news) return { ok: false, description: "Keine Kundengruppe eingestellt (news_group_id)." };
+  const bot = cfg.bot || "RazomApp";
+  const body = String(text ?? "").trim().slice(0, 3500) || [
+    "📱 RAZOM теперь в приложении!",
+    "Заявки, напоминания о терминах, ваш баланс и скидка – всё в одном месте. Войдите по своему номеру телефона – ваши данные уже там.",
+    "",
+    "📱 RAZOM тепер у застосунку! Заявки, нагадування, баланс і знижка – в одному місці.",
+    "",
+    "📱 RAZOM gibt es jetzt als App: Anfragen, Erinnerungen, Guthaben und Rabatt an einem Ort.",
+  ].join("\n");
+  const r = await tg("sendMessage", { chat_id: cfg.news, text: body, reply_markup: { inline_keyboard: [[{ text: "📱 Открыть RAZOM / App öffnen", url: `https://t.me/${bot}?start=kabinett` }]] }, disable_web_page_preview: true });
+  if (r.ok && pin) await tg("pinChatMessage", { chat_id: cfg.news, message_id: r.result?.message_id, disable_notification: true });
+  return { ok: !!r.ok, description: r.ok ? "" : String(r.description ?? ""), result: { sent: !!r.ok } };
+}
+
 async function handleGroupUpdate(u: any) {
   if (u?.callback_query && String(u.callback_query.data ?? "").startsWith("gtake:")) { await handleTake(u.callback_query); return true; }
   if (u?.callback_query && /^pcr:(ok|no):/.test(String(u.callback_query.data ?? ""))) { await handlePcrButton(u.callback_query); return true; }   // Teil 66
@@ -580,11 +684,13 @@ async function handleUpdate(u: any) {
   if (fromId && !(await rateOk(admin, `bot:tg:${fromId}`, 30, 60))) return;
   if (u?.callback_query && /^wl:(ok|no):/.test(String(u.callback_query.data ?? ""))) { await wlDecide(u.callback_query); return; }   // Teil 79
   if (u?.callback_query && /^ai:(ok|no)$/.test(String(u.callback_query.data ?? ""))) { await aiBotDecide(u.callback_query); return; }   // Teil 81
+  if (u?.callback_query && /^fb:/.test(String(u.callback_query.data ?? ""))) { await handleFeedbackButton(u.callback_query); return; }   // Teil 95
   if (await handleGroupUpdate(u)) return;
   const m = u?.message;
   if (m && m.chat?.type === "private" && m.contact) { await handleContact(m); return; }   // Teil 66
   if (m && m.chat?.type === "private" && m.reply_to_message && (m.document || m.photo) && (await handleCdrFile(m))) return;   // Teil 87: PDF für den Kunden
   if (!m || m.chat?.type !== "private" || typeof m.text !== "string") return;
+  if (m.reply_to_message && (await handleFeedbackReply(m))) return;   // Teil 95: Kommentar zur Bewertung
   const L = TXT[langOf(m.from?.language_code)];
   const [cmd0, arg0] = m.text.trim().split(/\s+/, 2);
   const cmd = cmd0.toLowerCase().replace(/@.*$/, "");
@@ -1223,7 +1329,8 @@ Deno.serve(withCors(async (req) => {
     if (!cfg?.secret || !sec || !safeEq(sec, String(cfg.secret))) return json({ ok: false }, 403);
     const rs: any = await reminderSweep();
     let grp = { posted: 0 }; try { if (BOT) grp = await autoGroupSweep(); } catch (e) { console.error("autoGroupSweep", e); }   // Teil 73
-    return json({ ...rs, group_posted: grp.posted });
+    let fb: any = { asked: 0 }; try { if (BOT) fb = await feedbackSweep(); } catch (e) { console.error("feedbackSweep", e); }   // Teil 95
+    return json({ ...rs, group_posted: grp.posted, feedback_asked: fb.asked ?? 0 });
   }
   // Teil 82: Aufbewahrung (Art. 5 Abs. 1 lit. e DSGVO) – pg_cron täglich 03:15 UTC. Löscht abgelaufene Protokolle (RPC
   // razom_retention_run) und alte bzw. verwaiste Anhänge im Storage (order-files, > 180 Tage oder Konto gelöscht).
@@ -1294,6 +1401,13 @@ Deno.serve(withCors(async (req) => {
     if (!BOT) return json({ ok: true, result: { sent: 0 } });
     return json(await cdrNotify(user.id, String(b?.payload?.id ?? "")));
   }
+  if (method === "feedbackNotify") {   // Teil 95: Kunde hat in der App bewertet → Admins (nur eigener Auftrag, nur Änderungen)
+    if (!BOT) return json({ ok: true, result: { sent: 0 } });
+    const oid = String(b?.payload?.orderId ?? "").slice(0, 64);
+    const { data: fo } = await admin.from("order_feedback").select("client_id").eq("order_id", oid).maybeSingle();
+    if (!fo || String(fo.client_id) !== user.id) return json({ ok: false, description: "Nicht gefunden" }, 404);
+    return json(await feedbackAdmins(oid));
+  }
   if (method === "subRequest") {   // Teil 71: Kunde möchte ein Abo (z. B. im Pilot ohne Online-Zahlung)
     if (!BOT) return json({ ok: true, result: { sent: 0 } });
     return json(await subRequest(user.id, String(b?.payload?.plan ?? "").slice(0, 30)));
@@ -1310,6 +1424,8 @@ Deno.serve(withCors(async (req) => {
   if (method === "subOffer") { if (!BOT) return json({ ok: true, result: { sent: false, reason: "no_bot" } }); return json(await subOffer(String(b?.payload?.clientId ?? ""))); }   // Teil 71
   if (method === "ping") return json({ ok: true, result: { configured: !!BOT } });
   if (!BOT) return json({ ok: false, description: "TELEGRAM_BOT_TOKEN ist nicht gesetzt" }, 500);
+  if (method === "groupInvite") return json(await groupInvite(String(b?.payload?.text ?? ""), b?.payload?.pin === true));   // Teil 95
+  if (method === "feedbackSweep") return json({ ok: true, result: await feedbackSweep() });   // Teil 95: Admin-Testlauf
   if (method === "reminderSweep") return json({ ok: true, result: await reminderSweep() });   // Teil 56: Admin-Testlauf
   if (method === "birthdaySweep") return json({ ok: true, result: await birthdaySweep() });   // Teil 64: Admin-Testlauf
   if (method === "setupWebhook") { appCache = null; ensured = null; return json({ ok: true, result: await ensureWebhook(true) }); }
