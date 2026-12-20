@@ -113,6 +113,28 @@ ok("Meine Daten: Geburtsdatum und Anschrift fehlen → 2 Knöpfe", !!t91 && t91.
 ok("Meine Daten: freiwillige Angaben löschbar (nicht Name/Telefon)", !!t91 && t91.del.join() === "birth_date,address,email" && t91.done, JSON.stringify(t91));
 if (process.env.SHOT91) await page.locator("#t91").screenshot({ path: process.env.SHOT91 });
 await page.evaluate(() => { const h = document.getElementById("t91"); if (h) h.remove(); });
+// Teil 92: Startseite – Guthaben/Rabatt oben, drei Wege; Formular passt Felder je Weg an
+const t92 = await page.evaluate(() => {
+  if (typeof l92MoneyHTML !== "function") return null;
+  const me0 = Store.me;
+  Store.me = { id: "x", role: "client", balance_eur: 15, discount_percent: 10, discount_name: "Familie" };
+  const host = document.createElement("div"); host.id = "t92"; host.className = "flex flex-col gap-3"; host.style.padding = "8px"; document.body.prepend(host);
+  host.innerHTML = l92MoneyHTML() + l92ActsHTML();
+  Store.me = me0;
+  const f = document.createElement("form"); f.innerHTML = `<div class="l92-kinds">${L92_KINDS.map((x) => `<button type="button" data-l92-kind="${x.k}"></button>`).join("")}</div>
+    <div id="l67-addr"></div><div class="field"><input id="l67-place"></div><label id="l67-datum-label"></label><input id="l67-datum" type="date"><label id="l67-desc-label"></label>`;
+  l92Apply(f, "beratung");
+  const ber = { addr: f.querySelector("#l67-addr").hidden, place: f.querySelector("#l67-place").closest(".field").hidden, date: !!f.querySelector("#l67-datum").value };
+  l92Apply(f, "termin");
+  const ter = { addr: f.querySelector("#l67-addr").hidden };
+  L92.kind = "";
+  return { money: host.querySelector("#l92-money").textContent.replace(/\s+/g, " "), acts: host.querySelectorAll("[data-l92-go]").length, ber, ter };
+});
+ok("Startseite: Guthaben und Rabatt oben", !!t92 && /15,00/.test(t92.money) && /10 %/.test(t92.money), t92 && t92.money);
+ok("Startseite: drei Wege (Beratung, Termin, Brief/Formular)", !!t92 && t92.acts === 3);
+ok("Formular: Beratung ohne Adresse, Termin mit Adresse", !!t92 && t92.ber.addr && t92.ber.place && t92.ber.date && !t92.ter.addr, JSON.stringify(t92 && { b: t92.ber, t: t92.ter }));
+if (process.env.SHOT92) await page.locator("#t92").screenshot({ path: process.env.SHOT92 });
+await page.evaluate(() => { const h = document.getElementById("t92"); if (h) h.remove(); });
 await browser.close();
 console.log(failed ? `\n${failed} Test(s) fehlgeschlagen` : "\nok  ALLE BROWSER-TESTS BESTANDEN");
 process.exit(failed ? 1 : 0);

@@ -581,6 +581,23 @@
   .l79-step[data-state="err"] { color: var(--danger); }
   .l79-mail { font-size: .85rem; color: var(--muted); margin-top: 12px; }
   .l90-code { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 18px; border: 2px dashed var(--accent, #2AABEE); border-radius: 14px; }
+  /* Teil 92: Startseite – Guthaben/Rabatt und drei Wege */
+  .l92-money { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; border-radius: 16px; border: 1px solid var(--line, #e5e7eb); background: var(--card, #fff); color: inherit; text-align: left; cursor: pointer; font: inherit; }
+  .l92-m { display: flex; flex-direction: column; flex: 1 1 0; min-width: 0; }
+  .l92-k { font-size: .85rem; color: var(--muted); }
+  .l92-v { font-size: 1.35rem; font-weight: 800; }
+  .l92-none { font-size: 1rem; font-weight: 600; color: var(--muted); }
+  .l92-go { font-size: 1.6rem; color: var(--muted); }
+  .l92-acts { display: flex; flex-direction: column; gap: 8px; }
+  .l92-act { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 12px 14px; border-radius: 16px; border: 2px solid var(--accent, #2563eb); background: var(--card, #fff); color: inherit; text-align: left; cursor: pointer; font: inherit; }
+  .l92-act:active { transform: scale(.99); }
+  .l92-ic { font-size: 1.7rem; }
+  .l92-tx { display: flex; flex-direction: column; min-width: 0; }
+  .l92-tx b { font-size: 1.05rem; }
+  .l92-tx span { font-size: .85rem; color: var(--muted); }
+  .l92-kinds { display: flex; gap: 6px; flex-wrap: wrap; }
+  .l92-kind { flex: 1 1 30%; min-height: 48px; padding: 8px; border-radius: 12px; border: 1px solid var(--line, #e5e7eb); background: var(--card, #fff); color: inherit; font: inherit; font-size: .9rem; cursor: pointer; }
+  .l92-kind[aria-checked="true"] { border: 2px solid var(--accent, #2563eb); font-weight: 700; }
   /* Teil 91: Meine Daten */
   .l91-stat { display: flex; flex-direction: column; gap: 8px; }
   .l91-bar { height: 8px; border-radius: 6px; background: var(--line, #e5e7eb); overflow: hidden; }
@@ -28268,6 +28285,121 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       } catch (e) { return h; }
     };
   }
+
+  /* ===================== Teil 92: Startseite „Anfragen“ – Guthaben/Rabatt oben, drei klare Wege =====================
+     1) Oben: 💶 Guthaben (inkl. gültigem Geburtstagsgutschein) und 🏷 Rabatt – Tippen öffnet „Meine Karte“; Werte frisch vom Server.
+     2) Drei große Knöpfe: 💬 Beratung (Rückruf/Telefon) · 📅 Dolmetscher-Termin buchen · 📝 Brief, Formular, Übersetzung.
+     3) „Neue Anfrage“: dieselben drei Wege als Auswahl oben im Formular; je Weg passen Felder und Texte
+        (Beratung: ohne Adresse, „Wann dürfen wir anrufen?“; Brief/Formular: ohne Adresse, „Bis wann?“).
+        Gespeichert als estimateBreakdown.kind (beratung | termin | anfrage) + Kennzeichen am Anfang der Beschreibung,
+        damit Admin und Telegram-Gruppe es sofort sehen.
+     ================================================================================================================= */
+  const L92 = { kind: "", fresh: 0 };
+  const L92_KINDS = [
+    { k: "beratung", ic: "💬", t: "Beratung", s: "Frage klären, Brief erklären – per Telefon", tag: "Beratung", date: "Wann dürfen wir Sie anrufen?", desc: "Worum geht es? (z. B. Brief vom Jobcenter verstehen)" },
+    { k: "termin", ic: "📅", t: "Dolmetscher-Termin buchen", s: "Begleitung zu Amt, Ärztin/Arzt, Schule", tag: "Termin", date: "Datum", desc: "Beschreiben Sie Ihre Situation" },
+    { k: "anfrage", ic: "📝", t: "Brief, Formular, Übersetzung", s: "Anträge ausfüllen, Schreiben, Dokumente", tag: "Anfrage", date: "Bis wann brauchen Sie es?", desc: "Was sollen wir erledigen? (Foto des Briefs hilft)" }
+  ];
+  (() => {
+    const add = {
+      "Beratung": { uk: "Консультація", ru: "Консультация" },
+      "Frage klären, Brief erklären – per Telefon": { uk: "З’ясувати питання, пояснити лист — телефоном", ru: "Разобрать вопрос, объяснить письмо — по телефону" },
+      "Dolmetscher-Termin buchen": { uk: "Записатися на переклад", ru: "Записаться на перевод" },
+      "Begleitung zu Amt, Ärztin/Arzt, Schule": { uk: "Супровід до відомства, лікаря, школи", ru: "Сопровождение в ведомство, к врачу, в школу" },
+      "Brief, Formular, Übersetzung": { uk: "Лист, формуляр, переклад", ru: "Письмо, формуляр, перевод" },
+      "Anträge ausfüllen, Schreiben, Dokumente": { uk: "Заповнити заяву, лист, документи", ru: "Заполнить заявление, письмо, документы" },
+      "Wann dürfen wir Sie anrufen?": { uk: "Коли вам зателефонувати?", ru: "Когда вам позвонить?" },
+      "Bis wann brauchen Sie es?": { uk: "До якого числа потрібно?", ru: "К какому числу нужно?" },
+      "Worum geht es? (z. B. Brief vom Jobcenter verstehen)": { uk: "Про що йдеться? (напр. зрозуміти лист із Jobcenter)", ru: "О чём речь? (напр. понять письмо из Jobcenter)" },
+      "Was sollen wir erledigen? (Foto des Briefs hilft)": { uk: "Що нам зробити? (фото листа допоможе)", ru: "Что нам сделать? (фото письма поможет)" },
+      "Was brauchen Sie?": { uk: "Що вам потрібно?", ru: "Что вам нужно?" },
+      "Guthaben": { uk: "Баланс", ru: "Баланс" },
+      "Ihr Rabatt": { uk: "Ваша знижка", ru: "Ваша скидка" },
+      "kein Rabatt": { uk: "без знижки", ru: "без скидки" },
+      "Mehr in „Meine Karte“": { uk: "Детальніше в «Моя картка»", ru: "Подробнее в «Моя карточка»" }
+    };
+    Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = add[k]; });
+  })();
+  const l92Def = k => L92_KINDS.find(x => x.k === k) || L92_KINDS[1];
+  function l92MoneyHTML() {
+    const me = Store.me || {}, cr = l62Credit(me), pc = Number(me.discount_percent) || 0, nm = String(me.discount_name || "").trim();
+    return `<button type="button" class="l92-money" id="l92-money" data-l92-kab aria-label="${esc(t("Mehr in „Meine Karte“"))}">
+      <span class="l92-m"><span class="l92-k">💶 ${esc(t("Guthaben"))}</span><b class="l92-v">${esc(eurFmt(cr))}</b></span>
+      <span class="l92-m"><span class="l92-k">🏷 ${esc(t("Ihr Rabatt"))}</span><b class="l92-v">${pc > 0 ? esc(pc.toLocaleString("de-DE") + " %") : `<span class="l92-none">${esc(t("kein Rabatt"))}</span>`}</b>${pc > 0 && nm ? `<span class="hint">${esc(nm)}</span>` : ""}</span>
+      <span class="l92-go" aria-hidden="true">›</span></button>`;
+  }
+  function l92ActsHTML() {
+    return `<nav class="l92-acts" aria-label="${esc(t("Was brauchen Sie?"))}">${L92_KINDS.map(x => `<button type="button" class="l92-act" data-l92-go="${x.k}"><span class="l92-ic" aria-hidden="true">${x.ic}</span><span class="l92-tx"><b>${esc(t(x.t))}</b><span>${esc(t(x.s))}</span></span></button>`).join("")}</nav>`;
+  }
+  async function l92Fresh() {
+    if (!l87Client() || Date.now() - L92.fresh < 20000) return;
+    L92.fresh = Date.now();
+    try {
+      const r = await Store.sb.from("profiles").select("balance_eur,discount_percent,discount_name,birthday_coupon_eur,birthday_coupon_until").eq("id", myUid()).maybeSingle();
+      if (r.error || !r.data || !Store.me) return;
+      Object.assign(Store.me, r.data);
+      const b = document.getElementById("l92-money"); if (b) b.outerHTML = l92MoneyHTML();
+    } catch (e) { /* optional */ }
+  }
+  {
+    const home0 = l67HomeHTML;
+    l67HomeHTML = function () {
+      const h = home0.apply(this, arguments);
+      if (!Store.me || Store.me.role !== "client") return h;
+      setTimeout(l92Fresh, 0);
+      return h.replace(`<div class="flex flex-col gap-3 l67-home">`, `<div class="flex flex-col gap-3 l67-home">${l92MoneyHTML()}${l92ActsHTML()}`);
+    };
+  }
+  document.addEventListener("click", e => {
+    const g = e.target.closest && e.target.closest("[data-l92-go]");
+    if (g) { L92.kind = g.dataset.l92Go; go("#gesuch"); return; }
+    const k = e.target.closest && e.target.closest("[data-l92-kab]");
+    if (k) go("#kabinett");
+  });
+  /* Formular: Auswahl oben + Felder je Weg */
+  function l92Apply(form, k) {
+    const d = l92Def(k);
+    L92.kind = d.k;
+    form.querySelectorAll("[data-l92-kind]").forEach(b => b.setAttribute("aria-checked", String(b.dataset.l92Kind === d.k)));
+    const addr = form.querySelector("#l67-addr"); if (addr) addr.hidden = d.k !== "termin";
+    const pl = form.querySelector("#l67-place"); if (pl && pl.closest(".field")) pl.closest(".field").hidden = d.k === "beratung";
+    const dl = form.querySelector("#l67-datum-label"); if (dl) { dl.dataset.i18n = d.date; dl.textContent = t(d.date); }
+    const ds = form.querySelector("#l67-desc-label"); if (ds) ds.textContent = t(d.desc);
+    const dt = form.querySelector("#l67-datum"); if (dt && !dt.value && d.k !== "termin") { dt.value = todayISO(); dt.dispatchEvent(new Event("input", { bubbles: true })); }
+  }
+  {
+    const f0 = l80FormInit;
+    l80FormInit = function (form, S) {
+      const r = f0.apply(this, arguments);
+      try {
+        if (l67Mode() && !form.querySelector(".l92-kinds")) {
+          const main = form.querySelector(".l80-main");
+          const html = `<div class="l92-kinds" role="radiogroup" aria-label="${esc(t("Was brauchen Sie?"))}">${L92_KINDS.map(x => `<button type="button" role="radio" class="l92-kind" data-l92-kind="${x.k}" aria-checked="false"><span aria-hidden="true">${x.ic}</span> ${esc(t(x.t))}</button>`).join("")}</div>`;
+          if (main) main.insertAdjacentHTML("beforebegin", html); else form.insertAdjacentHTML("afterbegin", html);
+          form.addEventListener("click", e => { const b = e.target.closest("[data-l92-kind]"); if (b) l92Apply(form, b.dataset.l92Kind); });
+          l92Apply(form, L92.kind || "termin");
+        }
+      } catch (e) { /* Teil 92 optional */ }
+      return r;
+    };
+  }
+  {
+    const b0 = l80BeforeSave;
+    l80BeforeSave = function (o, S) {
+      try {
+        if (l67Mode() && o) {
+          const d = l92Def(L92.kind || "termin");
+          o.estimateBreakdown = { ...(o.estimateBreakdown || {}), kind: d.k };
+          if (d.k !== "termin") {
+            o.beschreibung = (`[${d.tag}] ` + String(o.beschreibung || "")).slice(0, 1400);
+            if (d.k === "beratung") { o.serviceType = "oral_phone"; o.ort = REMOTE_PLACE.oral_phone; }
+          }
+        }
+      } catch (e) { /* Teil 92 optional */ }
+      return b0.apply(this, arguments);
+    };
+  }
+  window.addEventListener("hashchange", () => { if (location.hash !== "#gesuch") setTimeout(() => { if (location.hash !== "#gesuch") L92.kind = ""; }, 0); });
 
   /* ---------- Start ---------- */
   document.querySelector(".lang").addEventListener("click", e => {
