@@ -146,6 +146,33 @@ const t93 = await page.evaluate(() => {
   return { kind: h.includes("l93-kind"), cancel: h.includes("data-l93-cancel"), filter: L73_FILTERS.some(([k]) => k === "preis"), match: m, err: h.startsWith("ERR") ? h : "" };
 });
 ok("Admin: Art der Anfrage, Absagen-Knopf, Filter „Ohne Preis“", !!t93 && t93.kind && t93.cancel && t93.filter && t93.match, JSON.stringify(t93));
+// Teil 95: alte Kunden einladen (Text, Knopf, Filter) und Bewertung nach dem Termin
+const t95 = await page.evaluate(async () => {
+  if (typeof l95Text !== "function") return null;
+  const c = { id: "c-95", full_name: "Olena Petrenko", phone_norm: "+491511234567", tariff_key: null, balance: 12, gdpr_consent: true };
+  const txt = l95Text(c, "ru"), de = l95Text(c, "de");
+  let card = "", cardApp = ""; try { card = l66CardHTML(c); cardApp = l66CardHTML({ ...c, profile_id: "p1" }); } catch (e) { card = "ERR " + e.message; }
+  const host = document.createElement("div"); host.id = "t95"; host.className = "card"; host.style.padding = "8px"; document.body.prepend(host);
+  host.innerHTML = `<div class="l95-fb" data-l95-fb="o-95">${l95RateHTML("o-95")}</div>`;
+  const sb0 = Store.sb, calls = [];
+  Store.sb = { rpc: async (fn, a) => { calls.push(fn + ":" + (a && a.p_rating)); return { data: { ok: true }, error: null }; } };
+  host.querySelector('[data-l95-rate][data-n="4"]').click();
+  await new Promise((r) => setTimeout(r, 50));
+  Store.sb = sb0;
+  L95.fbAdm = { "o-96": { order_id: "o-96", rating: 2, comment: "zu spät" } };
+  const me0 = Store.me; Store.me = { id: "adm", role: "admin" };
+  let adm = ""; try { adm = l73OrdCard({ id: "o-96", status: "abgeschlossen", datum: "2027-01-10", zeit: "09:00", kunde: "Olena", estimateBreakdown: {} }); } catch (e) { adm = "ERR " + e.message; }
+  Store.me = me0; L95.fbAdm = null;
+  return { name: txt.includes("Olena"), link: /t\.me\/\w+\?start=kabinett/.test(txt), bal: /12,00/.test(txt), de: de.startsWith("Guten Tag"),
+    btn: card.includes("data-l95-inv"), btnApp: cardApp.includes("data-l95-inv"), filter: L66_FILTERS.some(([k]) => k === "noapp"),
+    stars: 5, rated: calls.join(), done: !!host.querySelector(".l95-done"), cmt: !!host.querySelector("[data-l95-cmt]"), adm: adm.includes("l95-tag is-low"), err: card.startsWith("ERR") ? card : adm.startsWith("ERR") ? adm : "" };
+});
+ok("Einladen: persönlicher Text mit Name, Guthaben und App-Link (RU/DE)", !!t95 && t95.name && t95.link && t95.bal && t95.de, JSON.stringify(t95));
+ok("Einladen: Knopf nur bei Karten ohne App, Filter „ohne App“", !!t95 && t95.btn && !t95.btnApp && t95.filter, JSON.stringify(t95));
+ok("Bewertung: Stern tippen speichert und bietet Kommentar an", !!t95 && t95.rated === "my_order_feedback:4" && t95.done && t95.cmt, JSON.stringify(t95));
+ok("Bewertung: Admin sieht schlechte Bewertung an der Anfrage", !!t95 && t95.adm, JSON.stringify(t95));
+if (process.env.SHOT95) await page.locator("#t95").screenshot({ path: process.env.SHOT95 });
+await page.evaluate(() => { const h = document.getElementById("t95"); if (h) h.remove(); });
 await browser.close();
 console.log(failed ? `\n${failed} Test(s) fehlgeschlagen` : "\nok  ALLE BROWSER-TESTS BESTANDEN");
 process.exit(failed ? 1 : 0);
