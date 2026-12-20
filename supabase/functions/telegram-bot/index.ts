@@ -451,14 +451,14 @@ async function handleGroupUpdate(u: any) {
 
 // ---------- Teil 79: Anmeldung in der installierten App (t.me/<bot>?start=wl_<id>) ----------
 const WL: Record<Lang, Record<string, string>> = {
-  ru: { ask: "🔐 Вход в RAZOM на устройстве: {dev}\nЗапрос создан в {time}. Это вы?\n\nЕсли вы не нажимали «Войти через Telegram» – нажмите «Нет».", yes: "✅ Да, войти", no: "❌ Нет", ok: "✅ Вход подтверждён. Вернитесь в приложение RAZOM – оно откроется автоматически.", back: "📱 Вернуться в RAZOM", denied: "Вход отклонён. Никто не получил доступ.", gone: "Запрос на вход устарел (5 минут). Нажмите «Войти через Telegram» в приложении ещё раз.", none: "Этот Telegram ещё не связан с аккаунтом RAZOM. Откройте RAZOM здесь в Telegram (кнопка ниже) и войдите один раз – затем повторите вход в приложении." },
-  uk: { ask: "🔐 Вхід у RAZOM на пристрої: {dev}\nЗапит створено о {time}. Це ви?\n\nЯкщо ви не натискали «Увійти через Telegram» – натисніть «Ні».", yes: "✅ Так, увійти", no: "❌ Ні", ok: "✅ Вхід підтверджено. Поверніться в застосунок RAZOM – він відкриється автоматично.", back: "📱 Повернутися в RAZOM", denied: "Вхід відхилено. Ніхто не отримав доступу.", gone: "Запит на вхід застарів (5 хвилин). Натисніть «Увійти через Telegram» у застосунку ще раз.", none: "Цей Telegram ще не пов’язаний з акаунтом RAZOM. Відкрийте RAZOM тут у Telegram (кнопка нижче) й увійдіть один раз – потім повторіть вхід у застосунку." },
-  de: { ask: "🔐 Anmeldung bei RAZOM auf dem Gerät: {dev}\nAnfrage von {time} Uhr. Sind Sie das?\n\nWenn Sie nicht „Mit Telegram anmelden“ getippt haben, tippen Sie auf „Nein“.", yes: "✅ Ja, anmelden", no: "❌ Nein", ok: "✅ Anmeldung bestätigt. Kehren Sie zur RAZOM-App zurück – sie meldet sich automatisch an.", back: "📱 Zurück zu RAZOM", denied: "Anmeldung abgelehnt. Niemand hat Zugriff erhalten.", gone: "Die Anmeldeanfrage ist abgelaufen (5 Minuten). Bitte in der App erneut „Mit Telegram anmelden“ tippen.", none: "Dieses Telegram ist noch nicht mit einem RAZOM-Konto verknüpft. Öffnen Sie RAZOM hier in Telegram (Knopf unten) und melden Sie sich einmal an – danach die Anmeldung in der App wiederholen." },
+  ru: { pick: "🔐 Вход в RAZOM на устройстве: {dev}\nЗапрос создан в {time}.\n\nНажмите число, которое сейчас показано в приложении RAZOM.\nЕсли вы сами не нажимали «Войти через Telegram» или вам прислали эту ссылку – нажмите «Нет». Никогда не входите по чужой ссылке.", wrong: "⛔ Неверное число. Вход отменён, никто не получил доступ. Если вы входили сами – начните вход в приложении заново.", ask: "🔐 Вход в RAZOM на устройстве: {dev}\nЗапрос создан в {time}. Это вы?\n\nЕсли вы не нажимали «Войти через Telegram» – нажмите «Нет».", yes: "✅ Да, войти", no: "❌ Нет", ok: "✅ Вход подтверждён. Вернитесь в приложение RAZOM – оно откроется автоматически.", back: "📱 Вернуться в RAZOM", denied: "Вход отклонён. Никто не получил доступ.", gone: "Запрос на вход устарел (5 минут). Нажмите «Войти через Telegram» в приложении ещё раз.", none: "Этот Telegram ещё не связан с аккаунтом RAZOM. Откройте RAZOM здесь в Telegram (кнопка ниже) и войдите один раз – затем повторите вход в приложении." },
+  uk: { pick: "🔐 Вхід у RAZOM на пристрої: {dev}\nЗапит створено о {time}.\n\nНатисніть число, яке зараз показано в застосунку RAZOM.\nЯкщо ви самі не натискали «Увійти через Telegram» або вам надіслали це посилання – натисніть «Ні». Ніколи не входьте за чужим посиланням.", wrong: "⛔ Неправильне число. Вхід скасовано, ніхто не отримав доступу. Якщо ви входили самі – почніть вхід у застосунку знову.", ask: "🔐 Вхід у RAZOM на пристрої: {dev}\nЗапит створено о {time}. Це ви?\n\nЯкщо ви не натискали «Увійти через Telegram» – натисніть «Ні».", yes: "✅ Так, увійти", no: "❌ Ні", ok: "✅ Вхід підтверджено. Поверніться в застосунок RAZOM – він відкриється автоматично.", back: "📱 Повернутися в RAZOM", denied: "Вхід відхилено. Ніхто не отримав доступу.", gone: "Запит на вхід застарів (5 хвилин). Натисніть «Увійти через Telegram» у застосунку ще раз.", none: "Цей Telegram ще не пов’язаний з акаунтом RAZOM. Відкрийте RAZOM тут у Telegram (кнопка нижче) й увійдіть один раз – потім повторіть вхід у застосунку." },
+  de: { pick: "🔐 Anmeldung bei RAZOM auf dem Gerät: {dev}\nAnfrage von {time} Uhr.\n\nTippen Sie auf die Zahl, die jetzt in der RAZOM-App angezeigt wird.\nWenn Sie nicht selbst „Mit Telegram anmelden“ getippt haben oder Ihnen jemand diesen Link geschickt hat – tippen Sie auf „Nein“. Melden Sie sich nie über fremde Links an.", wrong: "⛔ Falsche Zahl. Die Anmeldung wurde abgebrochen, niemand hat Zugriff erhalten. Wenn Sie sich selbst anmelden wollten, starten Sie die Anmeldung in der App neu.", ask: "🔐 Anmeldung bei RAZOM auf dem Gerät: {dev}\nAnfrage von {time} Uhr. Sind Sie das?\n\nWenn Sie nicht „Mit Telegram anmelden“ getippt haben, tippen Sie auf „Nein“.", yes: "✅ Ja, anmelden", no: "❌ Nein", ok: "✅ Anmeldung bestätigt. Kehren Sie zur RAZOM-App zurück – sie meldet sich automatisch an.", back: "📱 Zurück zu RAZOM", denied: "Anmeldung abgelehnt. Niemand hat Zugriff erhalten.", gone: "Die Anmeldeanfrage ist abgelaufen (5 Minuten). Bitte in der App erneut „Mit Telegram anmelden“ tippen.", none: "Dieses Telegram ist noch nicht mit einem RAZOM-Konto verknüpft. Öffnen Sie RAZOM hier in Telegram (Knopf unten) und melden Sie sich einmal an – danach die Anmeldung in der App wiederholen." },
 };
 const WL_RE = /^wl_([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
 const berlinTime = (iso: string) => new Date(iso).toLocaleTimeString("de-DE", { timeZone: "Europe/Berlin", hour: "2-digit", minute: "2-digit" });
 async function wlLoad(id: string) {
-  const { data: r } = await admin.from("tg_web_logins").select("id,status,expires_at,created_at,device").eq("id", id).maybeSingle();
+  const { data: r } = await admin.from("tg_web_logins").select("id,status,expires_at,created_at,device,code").eq("id", id).maybeSingle();
   return r && r.status === "pending" && new Date(r.expires_at).getTime() > Date.now() ? r : null;
 }
 async function wlStart(m: any, id: string) {
@@ -467,11 +467,26 @@ async function wlStart(m: any, id: string) {
   if (!r) { await tg("sendMessage", { chat_id: m.chat.id, text: W.gone }); return; }
   const { data: link } = await admin.from("telegram_links").select("user_id").eq("telegram_id", m.from.id).maybeSingle();
   if (!link?.user_id) { const kb = await appKb("📱 RAZOM", "kabinett"); await tg("sendMessage", { chat_id: m.chat.id, text: W.none, ...(kb ? { reply_markup: kb } : {}) }); return; }
+  const code = Number(r.code ?? 0);
+  if (code >= 10 && code <= 99) {
+    // Teil 90: Zahlenabgleich – richtige Zahl + zwei andere, gemischt; nur wer die App vor sich hat, kennt die richtige
+    const opts = wlOptions(code);
+    await tg("sendMessage", { chat_id: m.chat.id, text: W.pick.replace("{dev}", String(r.device || "–")).replace("{time}", berlinTime(r.created_at)),
+      reply_markup: { inline_keyboard: [opts.map((n) => ({ text: String(n), callback_data: `wl:ok:${id}:${n}` })), [{ text: W.no, callback_data: "wl:no:" + id }]] } });
+    return;
+  }
   await tg("sendMessage", { chat_id: m.chat.id, text: W.ask.replace("{dev}", String(r.device || "–")).replace("{time}", berlinTime(r.created_at)),
     reply_markup: { inline_keyboard: [[{ text: W.yes, callback_data: "wl:ok:" + id }, { text: W.no, callback_data: "wl:no:" + id }]] } });
 }
+function wlOptions(code: number): number[] {
+  const set = new Set<number>([code]);
+  while (set.size < 3) set.add(10 + (crypto.getRandomValues(new Uint32Array(1))[0] % 90));
+  const a = [...set];
+  for (let i = a.length - 1; i > 0; i--) { const j = crypto.getRandomValues(new Uint32Array(1))[0] % (i + 1); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
 async function wlDecide(cq: any) {
-  const [, act, id] = String(cq.data ?? "").split(":");
+  const [, act, id, pick] = String(cq.data ?? "").split(":");
   const W = WL[langOf(cq.from?.language_code)];
   const done = async (text: string, kb?: unknown) => {
     await tg("answerCallbackQuery", { callback_query_id: cq.id });
@@ -481,6 +496,13 @@ async function wlDecide(cq: any) {
   const r = await wlLoad(id);
   if (!r) return done(W.gone);
   if (act === "no") { await admin.from("tg_web_logins").update({ status: "denied", decided_at: new Date().toISOString(), telegram_id: cq.from.id }).eq("id", id).eq("status", "pending"); return done(W.denied); }
+  // Teil 90: Zahlenabgleich – bei falscher Zahl wird die Anfrage sofort verworfen (kein zweiter Versuch)
+  const want = Number(r.code ?? 0);
+  if (want >= 10 && want <= 99 && Number(pick) !== want) {
+    await admin.from("tg_web_logins").update({ status: "denied", decided_at: new Date().toISOString(), telegram_id: cq.from.id, tries: 1 }).eq("id", id).eq("status", "pending");
+    await securityLog(admin, null, "web_login_code_wrong", "warn", { fn: "telegram-bot", telegram_id: cq.from.id, device: String(r.device || "") });
+    return done(W.wrong);
+  }
   const { data: link } = await admin.from("telegram_links").select("user_id").eq("telegram_id", cq.from.id).maybeSingle();
   if (!link?.user_id) return done(W.none);
   const { data: u } = await admin.auth.admin.getUserById(link.user_id);

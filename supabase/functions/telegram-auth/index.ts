@@ -20,6 +20,8 @@
 //                      gibt id + Geheimnis zurück. Die App öffnet t.me/<bot>?start=wl_<id>; der Nutzer bestätigt im Bot.
 //   mode "web_poll":   Teil 79 – die App fragt mit id + Geheimnis nach; nach Bestätigung genau einmal den Einmal-Token.
 // Teil 79: Rate Limiting je IP (gehasht) und je Telegram-ID, Sicherheits-Header über _shared/cors.ts.
+// Teil 90: web_start gibt zusätzlich eine zweistellige Zahl (code) zurück, die im Bot gewählt werden muss (Zahlenabgleich);
+//   Auswahl einer Karte bei gemeinsamer Nummer (choose) wird im Sicherheitsprotokoll vermerkt.
 // Teil 82: initData höchstens 1 Std. alt (auth_date), nicht mehr als 60 s in der Zukunft; Prüfung als reine Funktion
 //   verifyTelegramInitData (_shared/validate.ts, Unit-Tests in tests/unit/). Body max. 16 KB, alle Felder streng geprüft.
 //   Sicherheitsprotokoll (securityLog): falsche Signatur / abgelaufene initData ('auth_failed'), Rate Limit ('rate_limited').
@@ -212,7 +214,12 @@ async function phoneLogin(tg: { id: number; username: string; firstName: string;
   const all = (cands ?? []) as { id: string; full_name: string; linked: boolean; blocked: boolean; gdpr: boolean }[];
   const open = all.filter((c) => !c.linked);
   let chosen: typeof all[number] | null = null;
-  if (b.choose) { chosen = open.find((c) => c.id === String(b.choose)) ?? null; if (!chosen) return json({ error: "Auswahl ungültig / Неверный выбор" }, 400); }
+  if (b.choose) {
+    chosen = open.find((c) => c.id === String(b.choose)) ?? null;
+    if (!chosen) return json({ error: "Auswahl ungültig / Неверный выбор" }, 400);
+    // Teil 90: gemeinsame Nummer (Familie) – Auswahl der Karte nachvollziehbar protokollieren (Admin: Sicherheitsprotokoll)
+    await securityLog(admin, null, "phone_choose", "info", { fn: "telegram-auth", client_id: chosen.id, telegram_id: tg.id, options: open.length });
+  }
   else if (open.length === 1) chosen = open[0];
   else if (open.length > 1) {
     const sel = open.filter((c) => !c.blocked);
@@ -258,9 +265,11 @@ async function webStart(req: Request, b: Record<string, unknown>) {
     return tooMany(cors);
   }
   const secret = hex(crypto.getRandomValues(new Uint8Array(32)));
-  const { data, error } = await admin.from("tg_web_logins").insert({ secret_hash: await sha(secret), device: deviceOf(req, b) }).select("id, expires_at").single();
+  // Teil 90: Zahlenabgleich gegen Consent-Phishing – die App zeigt die Zahl, im Bot muss genau sie gewählt werden
+  const code = 10 + (crypto.getRandomValues(new Uint32Array(1))[0] % 90);
+  const { data, error } = await admin.from("tg_web_logins").insert({ secret_hash: await sha(secret), device: deviceOf(req, b), code }).select("id, expires_at").single();
   if (error || !data) return json({ error: "Anmeldung derzeit nicht möglich" + (error ? ": " + error.message : "") }, 500);
-  return json({ ok: true, id: data.id, secret, bot: await botName(), expires_at: data.expires_at });
+  return json({ ok: true, id: data.id, secret, code, bot: await botName(), expires_at: data.expires_at });
 }
 async function webPoll(req: Request, b: Record<string, unknown>) {
   const id = typeof b.id === "string" ? b.id : "", secret = typeof b.secret === "string" ? b.secret : "";
