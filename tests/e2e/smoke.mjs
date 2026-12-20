@@ -135,6 +135,17 @@ ok("Startseite: drei Wege (Beratung, Termin, Brief/Formular)", !!t92 && t92.acts
 ok("Formular: Beratung ohne Adresse, Termin mit Adresse", !!t92 && t92.ber.addr && t92.ber.place && t92.ber.date && !t92.ter.addr, JSON.stringify(t92 && { b: t92.ber, t: t92.ter }));
 if (process.env.SHOT92) await page.locator("#t92").screenshot({ path: process.env.SHOT92 });
 await page.evaluate(() => { const h = document.getElementById("t92"); if (h) h.remove(); });
+// Teil 93: Admin – Art der Anfrage, Filter „⏳ Ohne Preis“, Knopf „Absagen“
+const t93 = await page.evaluate(() => {
+  if (typeof l93CancelOpen !== "function") return null;
+  const me0 = Store.me; Store.me = { id: "adm", role: "admin" };
+  const o = { id: "o-93", status: "offen", datum: "2027-01-10", zeit: "09:00", kunde: "Olena", sprache: "Ukrainisch", ort: "Jobcenter", estimateBreakdown: { pending: true, kind: "beratung" } };
+  let h = ""; try { h = l73OrdCard(o); } catch (e) { h = "ERR " + e.message; }
+  const f0 = L73.f; L73.f = "preis"; const m = l73Match(o); L73.f = f0;
+  Store.me = me0;
+  return { kind: h.includes("l93-kind"), cancel: h.includes("data-l93-cancel"), filter: L73_FILTERS.some(([k]) => k === "preis"), match: m, err: h.startsWith("ERR") ? h : "" };
+});
+ok("Admin: Art der Anfrage, Absagen-Knopf, Filter „Ohne Preis“", !!t93 && t93.kind && t93.cancel && t93.filter && t93.match, JSON.stringify(t93));
 await browser.close();
 console.log(failed ? `\n${failed} Test(s) fehlgeschlagen` : "\nok  ALLE BROWSER-TESTS BESTANDEN");
 process.exit(failed ? 1 : 0);

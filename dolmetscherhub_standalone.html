@@ -598,6 +598,9 @@
   .l92-kinds { display: flex; gap: 6px; flex-wrap: wrap; }
   .l92-kind { flex: 1 1 30%; min-height: 48px; padding: 8px; border-radius: 12px; border: 1px solid var(--line, #e5e7eb); background: var(--card, #fff); color: inherit; font: inherit; font-size: .9rem; cursor: pointer; }
   .l92-kind[aria-checked="true"] { border: 2px solid var(--accent, #2563eb); font-weight: 700; }
+  /* Teil 93: Admin – Art der Anfrage, fehlende Angaben */
+  .l93-kind { background: #e0ecff; color: #1e3a8a; }
+  .l93-miss { background: #fff4e5; color: #92400e; }
   /* Teil 91: Meine Daten */
   .l91-stat { display: flex; flex-direction: column; gap: 8px; }
   .l91-bar { height: 8px; border-radius: 6px; background: var(--line, #e5e7eb); overflow: hidden; }
@@ -28400,6 +28403,136 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     };
   }
   window.addEventListener("hashchange", () => { if (location.hash !== "#gesuch") setTimeout(() => { if (location.hash !== "#gesuch") L92.kind = ""; }, 0); });
+
+  /* ===================== Teil 93: Admin – Anfragen steuern: Art der Anfrage, „⏳ Ohne Preis“, Absagen, Kunde per Telegram informieren =====================
+     1) Auftragskarte: Art (💬 Beratung · 📅 Termin · 📝 Brief/Formular, Teil 92), 🎂/🏠 fehlt-Hinweise; Filter „⏳ Ohne Preis“.
+     2) „💶 Leistung und Preis“: Haken „📨 Kunde per Telegram informieren“ (Standard an) → Bot schickt Datum, Leistung, Endbetrag.
+     3) „🙋 Selbst übernehmen“ → Kunde bekommt „✅ Termin bestätigt“ (ohne Namen des Dolmetschers).
+     4) „❌ Absagen“ (offen/bestätigt): Grund + Notiz → Status storniert, Kunde wird informiert.
+     Versand nach dem Speichern (Store.q), Methode orderClientNotify in telegram-bot (nur Admin).
+     ================================================================================================================================ */
+  const L93_KIND = { beratung: "💬 Beratung", termin: "📅 Termin", anfrage: "📝 Brief/Formular" };
+  const L93_CANCEL = ["Kein Dolmetscher verfügbar", "Termin passt nicht", "Doppelte Anfrage", "Kunde hat abgesagt", "Sonstiges"];
+  (() => {
+    const add = {
+      "💬 Beratung": { uk: "💬 Консультація", ru: "💬 Консультация" },
+      "📅 Termin": { uk: "📅 Термін", ru: "📅 Термин" },
+      "📝 Brief/Formular": { uk: "📝 Лист/формуляр", ru: "📝 Письмо/формуляр" },
+      "⏳ Ohne Preis": { uk: "⏳ Без ціни", ru: "⏳ Без цены" },
+      "Kunde per Telegram informieren": { uk: "Повідомити клієнта в Telegram", ru: "Сообщить клиенту в Telegram" },
+      "Kunde informiert.": { uk: "Клієнта повідомлено.", ru: "Клиенту отправлено сообщение." },
+      "Kunde hat kein Telegram verbunden – bitte anrufen.": { uk: "У клієнта не підключено Telegram — зателефонуйте.", ru: "У клиента не подключён Telegram — позвоните." },
+      "Absagen": { uk: "Відмовити", ru: "Отказать" },
+      "Anfrage absagen": { uk: "Скасувати заявку", ru: "Отменить заявку" },
+      "Grund": { uk: "Причина", ru: "Причина" },
+      "Kein Dolmetscher verfügbar": { uk: "Немає вільного перекладача", ru: "Нет свободного переводчика" },
+      "Termin passt nicht": { uk: "Час не підходить", ru: "Время не подходит" },
+      "Doppelte Anfrage": { uk: "Повторна заявка", ru: "Повторная заявка" },
+      "Kunde hat abgesagt": { uk: "Клієнт скасував", ru: "Клиент отменил" },
+      "Notiz für den Kunden (freiwillig)": { uk: "Примітка для клієнта (необов’язково)", ru: "Примечание для клиента (необязательно)" },
+      "Anfrage abgesagt.": { uk: "Заявку скасовано.", ru: "Заявка отменена." },
+      "kein Geburtsdatum": { uk: "немає дати народження", ru: "нет даты рождения" },
+      "keine Anschrift": { uk: "немає адреси", ru: "нет адреса" }
+    };
+    Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = add[k]; });
+  })();
+  function l93Notify(id, event, note) {
+    return Promise.resolve(Store.q).catch(() => {}).then(async () => {
+      try {
+        const r = await tgbApi("orderClientNotify", { orderId: id, event, note: note || "" });
+        const sent = r && (r.sent === true || (r.result && r.result.sent === true));
+        toast(t(sent ? "Kunde informiert." : "Kunde hat kein Telegram verbunden – bitte anrufen."), sent ? "ok" : "info");
+      } catch (e) { toast((e && e.message) || String(e), "err"); }
+    });
+  }
+  L73_FILTERS.splice(2, 0, ["preis", "⏳ Ohne Preis"]);
+  {
+    const m0 = l73Match;
+    l73Match = function (o) {
+      if (L73.f === "preis") return !o.teamParentId && (o.status === "offen" || o.status === "angenommen") && !!l73Bd(o).pending;
+      return m0.apply(this, arguments);
+    };
+  }
+  {
+    const card0 = l73OrdCard;
+    l73OrdCard = function (o) {
+      let h = card0.apply(this, arguments);
+      try {
+        const bd = l73Bd(o), k = L93_KIND[bd.kind];
+        const cl = l74Client(o);
+        const live = o.status === "offen" || o.status === "angenommen";
+        const miss = cl && live ? [!cl.birth_date ? "🎂 " + t("kein Geburtsdatum") : "", !((cl.street && cl.postal_code && cl.city) || (cl.needs_invoice && cl.billing_zip)) ? "🏠 " + t("keine Anschrift") : ""].filter(Boolean) : [];
+        if (k || miss.length) h = h.replace(`<span class="l74-tags">`, `<span class="l74-tags">${k ? `<span class="tag l93-kind">${esc(t(k))}</span>` : ""}${miss.map(x => `<span class="tag l93-miss">${esc(x)}</span>`).join("")}`);
+        if (live) h = h.replace(`<button type="button" class="mark-btn" data-l73-tsv="${esc(o.id)}">`, `<button type="button" class="mark-btn danger" data-l93-cancel="${esc(o.id)}">❌ ${esc(t("Absagen"))}</button><button type="button" class="mark-btn" data-l73-tsv="${esc(o.id)}">`);
+      } catch (e) { /* Teil 93 optional */ }
+      return h;
+    };
+  }
+  /* Preis festlegen → Haken „Kunde informieren“ */
+  {
+    const p0 = l78PriceOpen;
+    l78PriceOpen = async function (id, opener) {
+      const r = await p0.apply(this, arguments);
+      try {
+        const st = document.getElementById("l78-st");
+        if (st && !document.getElementById("l93-ntf")) {
+          st.insertAdjacentHTML("beforebegin", `<label class="check" for="l93-ntf"><input id="l93-ntf" type="checkbox" checked><span>📨 ${esc(t("Kunde per Telegram informieren"))}</span></label>`);
+          const sv = document.getElementById("l78-save");
+          sv.addEventListener("click", () => {   // läuft vor dem Speichern (Capture); Erfolg = Fenster geschlossen
+            const on = document.getElementById("l93-ntf").checked;
+            setTimeout(() => { if (on && !document.getElementById("l78-f")) l93Notify(id, "price"); }, 0);
+          }, true);
+        }
+      } catch (e) { /* Teil 93 optional */ }
+      return r;
+    };
+  }
+  /* „Selbst übernehmen“ → Termin bestätigt */
+  document.addEventListener("click", e => {
+    const tk = e.target.closest && e.target.closest("[data-l66-take]"); if (!tk || !l73Adm()) return;
+    const id = tk.dataset.l66Take;
+    let n = 0;
+    const iv = setInterval(() => {
+      const o = (Store.orders || []).find(x => x.id === id);
+      if (o && o.status === "angenommen") { clearInterval(iv); l93Notify(id, "confirmed"); }
+      else if (++n > 20) clearInterval(iv);
+    }, 500);
+  }, true);
+  /* Absagen */
+  function l93CancelOpen(id, opener) {
+    const o0 = loadOrders().find(x => x.id === id); if (!o0) return;
+    const m = ocMount(`<div class="modal oc-modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="oc-title">
+      ${ocHead("❌ " + t("Anfrage absagen"), `${dateOrDash(o0.datum)}${o0.zeit ? " · " + String(o0.zeit).slice(0, 5) : ""} · ${o0.kunde || ""}`)}
+      <form class="oc-body flex flex-col gap-3" id="l93-cf" novalidate>
+        <div class="field"><span class="label">${esc(t("Grund"))}</span><div class="l67-chips" role="radiogroup">${L93_CANCEL.map((r, i) => `<button type="button" role="radio" class="l66-chip" data-l93-r="${esc(r)}" aria-checked="${i === 0}">${esc(t(r))}</button>`).join("")}</div></div>
+        ${fieldHTML("l93-cn", "Notiz für den Kunden (freiwillig)", `<textarea id="l93-cn" class="textarea" rows="2" maxlength="200"></textarea>`)}
+        <label class="check" for="l93-cntf"><input id="l93-cntf" type="checkbox" checked><span>📨 ${esc(t("Kunde per Telegram informieren"))}</span></label>
+        <p class="status" id="l93-cst" role="status" aria-live="polite"></p>
+      </form>
+      <footer class="modal-foot"><button type="button" class="mark-btn" data-oc-close>${esc(t("Schließen"))}</button><button type="submit" form="l93-cf" class="btn-primary danger">❌ ${esc(t("Absagen"))}</button></footer></div>`, opener);
+    let reason = L93_CANCEL[0];
+    m.addEventListener("click", e => { const b = e.target.closest("[data-l93-r]"); if (!b) return; reason = b.dataset.l93R; m.querySelectorAll("[data-l93-r]").forEach(x => x.setAttribute("aria-checked", String(x === b))); });
+    m.querySelector("#l93-cf").addEventListener("submit", e => {
+      e.preventDefault();
+      const note = m.querySelector("#l93-cn").value.trim().slice(0, 200), st = m.querySelector("#l93-cst");
+      if (reason === "Sonstiges" && note.length < 3) { st.textContent = t("Bitte den Grund kurz beschreiben."); st.dataset.state = "err"; return; }
+      const list = loadOrders(), o = list.find(x => x.id === id);
+      if (!o || !(o.status === "offen" || o.status === "angenommen")) { st.textContent = t("Diese Anfrage kann nicht mehr storniert werden."); st.dataset.state = "err"; return; }
+      Object.assign(o, { status: "storniert", cancelledAt: new Date().toISOString(), cancelReason: reason, cancelNote: note });
+      if (!saveOrders(list)) { st.textContent = t("Speichern nicht möglich."); st.dataset.state = "err"; return; }
+      try { auditAdd("order_admin_cancel", id, reason); } catch (x) { /* optional */ }
+      const ntf = m.querySelector("#l93-cntf").checked;
+      ocClose();
+      toast(t("Anfrage abgesagt."), "ok");
+      if (ntf) l93Notify(id, "cancelled");
+      try { l66Paint(); } catch (x) { if (refreshCurrent) refreshCurrent(); }
+    });
+    applyLang(m);
+  }
+  document.addEventListener("click", e => {
+    const b = e.target.closest && e.target.closest("[data-l93-cancel]"); if (!b || !l73Adm()) return;
+    e.preventDefault(); l93CancelOpen(b.dataset.l93Cancel, b);
+  });
 
   /* ---------- Start ---------- */
   document.querySelector(".lang").addEventListener("click", e => {

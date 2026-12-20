@@ -390,10 +390,12 @@ async function orderNotify(uid: string, role: string, orderId: string) {
   const { data: lock } = await admin.from("orders").update({ admin_notified_at: new Date().toISOString() }).eq("id", orderId).is("admin_notified_at", null).select("id");
   if (!lock?.length) return { ok: true, result: { sent: 0 } };
   if (String(o.status ?? "") === "offen") later(autoGroupPost(String(o.id)).catch((e) => console.error("autoGroupPost", e)));   // Teil 73
-  let phone = String(o.contact_phone ?? ""), tariff = "";
+  let phone = String(o.contact_phone ?? ""), tariff = "", bday = "", addrOk = false;
   try {
-    const { data: c } = await admin.from("clients").select("phone_norm,phone,tariff_key").eq("profile_id", o.client_id).maybeSingle();
+    const { data: c } = await admin.from("clients").select("phone_norm,phone,tariff_key,birth_date,street,postal_code,city,needs_invoice,billing_zip").eq("profile_id", o.client_id).maybeSingle();
     if (!phone) phone = String(c?.phone_norm || c?.phone || "");
+    bday = c?.birth_date ? deDay(String(c.birth_date)) : "";   // Teil 93: für die Terminbuchung bei Behörden/Ärzten
+    addrOk = !!((c?.street && c?.postal_code && c?.city) || (c?.needs_invoice && c?.billing_zip));
     if (c?.tariff_key) { const { data: tf } = await admin.from("client_tariffs").select("name").eq("key", c.tariff_key).maybeSingle(); tariff = String(tf?.name ?? ""); }
   } catch { /* Kartei optional */ }
   const bd = (o.estimate_breakdown && typeof o.estimate_breakdown === "object") ? o.estimate_breakdown : {};
@@ -405,7 +407,9 @@ async function orderNotify(uid: string, role: string, orderId: string) {
     : (Number(o.estimate_max) > 0 ? eur(o.estimate_max) : "–");
   const text = [
     "🆕 Новая заявка / Neue Anfrage",
+    KIND_RU[String(bd.kind ?? "")] ?? "",
     `👤 ${String(o.client_name ?? "–")}${tariff ? " · " + tariff : ""}`,
+    `🎂 ${bday || "ДР не указана / kein Geburtsdatum"}${addrOk ? "" : " · 🏠 адреса нет"}`,
     `📞 ${phone || "–"}`,
     `📍 ${String(o.event_address ?? "–")}${bd.place ? " (" + String(bd.place).slice(0, 100) + ")" : ""}`,
     `📅 ${o.order_date ? deDay(String(o.order_date)) : "–"}${o.event_time ? " " + String(o.event_time).slice(0, 5) : ""}`,
@@ -433,6 +437,57 @@ async function handleFwdButton(cq: any) {
   if (!r?.ok) return tg("answerCallbackQuery", { callback_query_id: cq.id, text: String(r?.description ?? "Fehler").slice(0, 190), show_alert: true });
   await tg("answerCallbackQuery", { callback_query_id: cq.id, text: "📤 Отправлено в группу" });
   if (cq.message) await tg("editMessageText", { chat_id: cq.message.chat.id, message_id: cq.message.message_id, text: String(cq.message.text ?? "") + "\n\n📤 Отправлено в группу заказов", disable_web_page_preview: true });
+}
+
+// ---------- Teil 93: Kunde erfährt per Telegram, was mit seiner Anfrage passiert (nur auf Knopfdruck des Admins) ----------
+//   event "price"     – Leistung und Endbetrag festgelegt
+//   event "confirmed" – Termin bestätigt (Dolmetscher steht fest; Name des Dolmetschers wird NICHT genannt)
+//   event "cancelled" – Anfrage abgesagt (mit Grund)
+const KIND_RU: Record<string, string> = { beratung: "💬 Консультация", termin: "📅 Термин с переводчиком", anfrage: "📝 Письмо / формуляр / перевод" };
+const CANCEL_RU: Record<string, string> = {
+  "Kein Dolmetscher verfügbar": "нет свободного переводчика", "Termin passt nicht": "время не подходит", "Doppelte Anfrage": "повторная заявка",
+  "Kunde hat abgesagt": "вы отменили", "Termin entfällt": "термин отменён", "Sonstiges": "другое",
+};
+async function orderClientNotify(orderId: string, event: string, note: string) {
+  if (!["price", "confirmed", "cancelled"].includes(event)) return { ok: false, description: "Ungültiges Ereignis." };
+  const { data: o } = await admin.from("orders").select("*").eq("id", orderId).maybeSingle();
+  if (!o) return { ok: false, description: "Auftrag nicht gefunden." };
+  if (!o.client_id) return { ok: true, result: { sent: false, reason: "no_client" } };
+  const { data: link } = await admin.from("telegram_links").select("telegram_id").eq("user_id", o.client_id).maybeSingle();
+  if (!link?.telegram_id) return { ok: true, result: { sent: false, reason: "no_telegram" } };
+  const bd = (o.estimate_breakdown && typeof o.estimate_breakdown === "object") ? o.estimate_breakdown : {};
+  const when = [o.order_date ? deDay(String(o.order_date)) : "", o.event_time ? String(o.event_time).slice(0, 5) : ""].filter(Boolean).join(" ");
+  const where = String(o.event_address ?? "").slice(0, 160);
+  const items = Array.isArray(bd.items) ? bd.items : [];
+  const svc = String(items[0]?.name ?? "").slice(0, 120);
+  const total = Number(bd.total) > 0 ? eur(bd.total) : Number(o.estimate_min) > 0 ? eur(o.estimate_min) : "";
+  const kind = KIND_RU[String(bd.kind ?? "")] ?? "";
+  const lines: string[] = [];
+  if (event === "price") {
+    lines.push("💶 RAZOM подготовил вашу заявку / Ihre Anfrage ist vorbereitet");
+    if (kind) lines.push(kind);
+    if (when) lines.push(`📅 ${when}`);
+    if (where) lines.push(`📍 ${where}`);
+    if (svc) lines.push(`🧾 ${svc}`);
+    if (total) lines.push(`💶 Итого / Endbetrag: ${total}`);
+    lines.push("", "Если всё верно – ничего делать не нужно. Вопросы – напишите в чат заявки.", "Wenn alles passt, müssen Sie nichts tun. Fragen? Schreiben Sie im Chat zur Anfrage.");
+  } else if (event === "confirmed") {
+    lines.push("✅ Термин подтверждён / Termin bestätigt");
+    if (when) lines.push(`📅 ${when}`);
+    if (where) lines.push(`📍 ${where}`);
+    if (total) lines.push(`💶 ${total}`);
+    lines.push("", "Мы напомним вам о термине заранее. / Wir erinnern Sie rechtzeitig an den Termin.");
+  } else {
+    const r = String(o.cancel_reason ?? "");
+    lines.push("ℹ️ Заявка отменена / Anfrage abgesagt");
+    if (when) lines.push(`📅 ${when}`);
+    if (r) lines.push(`Причина / Grund: ${CANCEL_RU[r] ?? r}${o.cancel_note ? " – " + String(o.cancel_note).slice(0, 200) : ""}`);
+    if (note) lines.push(String(note).slice(0, 300));
+    lines.push("", "Если нужно – создайте новую заявку в приложении. / Bei Bedarf stellen Sie gern eine neue Anfrage.");
+  }
+  const kb = await appKb("📱 Открыть заявку / Anfrage öffnen", "anfragen");
+  const x = await tg("sendMessage", { chat_id: link.telegram_id, text: lines.join("\n").slice(0, 3900), disable_web_page_preview: true, ...(kb ? { reply_markup: kb } : {}) });
+  return { ok: true, result: { sent: !!x.ok } };
 }
 
 async function handleGroupUpdate(u: any) {
@@ -1212,6 +1267,11 @@ Deno.serve(withCors(async (req) => {
   if (method === "groupForward") {   // Teil 65: auch der zuständige Dolmetscher (Prüfung in groupForward)
     if (!BOT) return json({ ok: false, description: "TELEGRAM_BOT_TOKEN ist nicht gesetzt" }, 500);
     return json(await groupForward(user.id, String(p?.role ?? ""), String(b?.payload?.orderId ?? ""), { force: b?.payload?.force === true }));
+  }
+  if (method === "orderClientNotify") {   // Teil 93: Admin informiert den Kunden (Preis / bestätigt / abgesagt)
+    if (p?.role !== "admin") return json({ ok: false, description: "Nur für Administratoren" }, 403);
+    if (!BOT) return json({ ok: true, result: { sent: false, reason: "no_bot" } });
+    return json(await orderClientNotify(String(b?.payload?.orderId ?? "").slice(0, 64), String(b?.payload?.event ?? ""), String(b?.payload?.note ?? "")));
   }
   if (method === "orderNotify") {   // Teil 68: Kunde meldet seine neue Anfrage (einmalig) an die Admins
     if (!BOT) return json({ ok: true, result: { sent: 0 } });
