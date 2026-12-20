@@ -574,6 +574,13 @@
   .l79-tg { width: 100%; justify-content: center; background: #2AABEE; border-color: #2AABEE; color: #fff; }
   .l79-step[data-state="err"] { color: var(--danger); }
   .l79-mail { font-size: .85rem; color: var(--muted); margin-top: 12px; }
+  /* Teil 88: einfache Startseite in Telegram */
+  .l88-go { width: 100%; justify-content: center; }
+  .l88-start .l79-h { font-size: 1.6rem; }
+  .l88-legal { font-size: .82rem; margin: 0; }
+  .l88-legal .linklike { font-size: inherit; }
+  .l88-start .l66-choose, .l88-start .l66-botalt { width: 100%; text-align: left; }
+  .l88-start .status:empty { display: none; }
   /* Teil 78: Preisliste zum Ansehen, Admin-Preisfenster */
   .l78-prices > summary { cursor: pointer; font-weight: 700; list-style: none; padding-block: 12px; display: flex; justify-content: space-between; align-items: center; }
   .l78-prices > summary::-webkit-details-marker { display: none; }
@@ -5074,6 +5081,7 @@
     try { onbPaint(); } catch (e) {}
     try { pkgChipPaint(); } catch (e) {}
     try { tkBadgePaint(); } catch (e) {}
+    try { if (!Store.me && (document.getElementById("l88-start") || document.getElementById("l79-login"))) { render(); return; } } catch (e) {}   // Teil 88: Startseite neu zeichnen (Texte über t())
     if (refreshCurrent) refreshCurrent();
     try { renderBell(true); } catch (e) {}
     if (chatState && chatState.kind === "plans") openPlans(chatState.opener);
@@ -6021,6 +6029,7 @@
       try { l62SyncMarket(); l62Route(); } catch (e) { /* Teil 62 optional */ }
       if (Store.pendingEmail) { app.innerHTML = pendingHTML(); initPending(); }
       else if (ptParam()) { pubPageRender(ptParam()); }
+      else if (l88Want()) { app.innerHTML = l88StartHTML() + loginHTML(true); initLogin(); l88Init(); }   // Teil 88: Telegram – nur „Mit Telefonnummer anmelden“
       else if (l79Want()) { app.innerHTML = l79LoginHTML(); l79InitLogin(); }   // Teil 79: installierte App ohne Telegram → „Mit Telegram anmelden“
       else { app.innerHTML = loginHTML(); initLogin(); try { l48AfterLogin(); } catch (e) { /* Teil 48 optional */ } }
       applyLang(document);
@@ -8081,8 +8090,8 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
   const checkHTML = (id, textKey, extra = "") => `<label class="check" for="${id}"><input id="${id}" type="checkbox"><span data-i18n="${esc(textKey)}">${esc(textKey)}</span>${extra}</label>`;
   const fieldHTML = (id, labelKey, inner, cls = "") => `<div class="field ${cls}"><label class="label" for="${id}" id="${id}-label" data-i18n="${esc(labelKey)}">${esc(labelKey)}</label>${inner}</div>`;
 
-  function loginHTML() {
-    return l41LandingHTML("anon") + `<section class="view flex flex-col gap-6 auth" id="auth-sec" aria-labelledby="view-title">
+  function loginHTML(bare) {   // Teil 88: bare = ohne Landingpage, E-Mail-Anmeldung zunächst verborgen
+    return (bare ? "" : l41LandingHTML("anon")) + `<section class="view flex flex-col gap-6 auth" id="auth-sec" aria-labelledby="view-title"${bare ? " hidden" : ""}>
       <header class="flex flex-col gap-2">
         <p class="eyebrow" data-i18n="Willkommen">Willkommen</p>
         <h1 class="title" id="view-title" data-i18n="Anmelden oder registrieren">Anmelden oder registrieren</h1>
@@ -21878,12 +21887,13 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   async function l66PhoneLogin(opts) {
     const o = opts || {}, st = document.getElementById("l66-phone-st"), btn = document.getElementById("l66-phone-go"), cb = document.getElementById("l66-consent");
     const say = (k, state, ...a) => { if (st) { st.dataset.state = state || ""; st.textContent = k ? t(k, ...a) : ""; } };
-    if (!cb) return;
-    if (!cb.checked) { cb.setAttribute("aria-invalid", "true"); cb.focus(); l48Haptic("err"); return say("Bitte stimmen Sie zuerst AGB und Datenschutzerklärung zu.", "err"); }
+    const l88 = !!document.getElementById("l88-start");   // Teil 88: Zustimmung durch Tippen (Hinweis direkt unter dem Knopf)
+    if (!cb && !l88) return;
+    if (cb && !cb.checked) { cb.setAttribute("aria-invalid", "true"); cb.focus(); l48Haptic("err"); return say("Bitte stimmen Sie zuerst AGB und Datenschutzerklärung zu.", "err"); }
     let raw = "";
     if (!o.choose && !o.fromBot) {
       const c = await l66RequestContact();
-      if (c.cancelled) return say("Ohne Telefonnummer können wir Ihre Kundenkarte nicht finden. Sie können auch ohne Registrierung anfragen (unten).", "err");
+      if (c.cancelled) return say(l88 ? "Ohne Telefonnummer können wir Ihre Kundenkarte nicht finden." : "Ohne Telefonnummer können wir Ihre Kundenkarte nicht finden. Sie können auch ohne Registrierung anfragen (unten).", "err");
       if (c.unsupported) return l66BotAlt();
       raw = c.raw || "";
     }
@@ -21915,7 +21925,8 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     try { auditAdd("tg_phone_login", myUid(), d.known ? "card" : "new"); } catch (e) { /* optional */ }
     l48Haptic("ok");
     toast(t(d.known ? "Willkommen zurück! Ihre Kundenkarte ist verbunden." : "Willkommen bei RAZOM!"), "ok");
-    if (L48.wantReq) { try { lsSet(L41_FORM_KEY, "wizard"); } catch (e) { /* optional */ } go("#gesuch"); } else go("#kabinett");
+    if (L48.wantReq) { try { lsSet(L41_FORM_KEY, "wizard"); } catch (e) { /* optional */ } go("#gesuch"); } else go(d.known ? "#anfragen" : "#gesuch");   // Teil 88: neu → Name eingeben, dann gleich „Neue Anfrage“
+
   }
   function l66BotAlt() {
     const box = document.getElementById("l66-botalt"); if (!box) return;
@@ -27853,6 +27864,58 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     } catch (e) { /* optional */ }
   })();
 
+  /* ===================== Teil 88: Einfache Startseite in der Telegram Mini App =====================
+     Vor der Anmeldung zeigt die Mini App nur noch: Logo, eine Zeile, Knopf „📱 Mit Telefonnummer anmelden“.
+     Keine Landingpage (Situationen, „So funktioniert es“, Garantien) und kein Gastkonto mehr.
+     Die Kundenkarte wird per Telefonnummer gefunden (Teil 66, telegram-auth mode phone).
+     Neue Kunden geben danach nur Namen + DSGVO ein (Teil 69 l69Gate) und landen direkt in „Neue Anfrage“.
+     Bekannte Kunden landen in „Anfragen“; mit verknüpftem Telegram meldet die App sie künftig automatisch an.
+     E-Mail-Anmeldung (Dolmetscher, Verwaltung) bleibt als kleiner Link.
+     ================================================================================================= */
+  function l88Want() {
+    try {
+      if (!L48.tg || Store.mode !== "remote" || !Store.sb) return false;
+      if (l62Hub() || l62Market()) return false;
+      if (/^#\/?hub|^#(login|register|registrieren)/.test(location.hash || "")) return false;
+      if (new URLSearchParams(location.search).has("translator")) return false;
+      return true;
+    } catch (e) { return false; }
+  }
+  function l88StartHTML() {
+    const n = L48.tgUser && L48.tgUser.first_name ? String(L48.tgUser.first_name).slice(0, 40) : "";
+    return `<div class="l79-login l88-start" id="l88-start">
+      <div class="l79-logo" aria-hidden="true"><img src="${esc(PWA_PNG[192])}" alt="" width="72" height="72"></div>
+      <h1 class="l79-h">${n ? esc(t("Hallo, {0}!", n)) : "RAZOM"}</h1>
+      <p class="l79-sub">${esc(t("Dolmetscher Deutsch ↔ Ukrainisch / Russisch in Stuttgart und im Landkreis Ludwigsburg."))}</p>
+      <button type="button" class="btn-primary l67-big l88-go" id="l66-phone-go">📱 ${esc(t("Mit Telefonnummer anmelden"))}</button>
+      <p class="status l79-step" id="l66-phone-st" role="alert"></p>
+      <div class="l66-choose" id="l66-choose" hidden></div>
+      <div class="l66-botalt" id="l66-botalt" hidden></div>
+      <p class="hint">${esc(t("Ohne Passwort: Telegram übermittelt Ihre Nummer. Neu bei RAZOM? Danach nur noch Ihren Namen eingeben."))}</p>
+      <p class="hint l88-legal">${esc(t("Mit dem Tippen akzeptieren Sie AGB und Datenschutzerklärung."))}<br><button type="button" class="linklike" data-legal="agb">AGB</button> · <button type="button" class="linklike" data-legal="datenschutz">${esc(t("Datenschutz"))}</button> · <button type="button" class="linklike" data-legal="impressum">Impressum</button></p>
+      <button type="button" class="linklike l79-mail" id="l88-mail">${esc(t("Anmeldung mit E-Mail (Dolmetscher, Verwaltung)"))}</button>
+    </div>`;
+  }
+  function l88Init() {
+    const go = document.getElementById("l66-phone-go"); if (!go) return;
+    L48.sawLogin = true;
+    go.addEventListener("click", () => l66PhoneLogin());
+    document.getElementById("l66-choose").addEventListener("click", e => { const b = e.target.closest("[data-l66-choose]"); if (b) l66PhoneLogin({ choose: b.dataset.l66Choose }); });
+    document.getElementById("l88-mail").addEventListener("click", () => { const s = document.getElementById("auth-sec"); if (s) { s.hidden = !s.hidden; if (!s.hidden) s.scrollIntoView({ behavior: "smooth" }); } });
+    try { l66AdminBtnPaint(); } catch (e) { /* optional */ }
+  }
+  (() => {
+    const add = {
+      "Dolmetscher Deutsch ↔ Ukrainisch / Russisch in Stuttgart und im Landkreis Ludwigsburg.": { uk: "Перекладач німецька ↔ українська / російська у Штутгарті та районі Людвігсбург.", ru: "Переводчик немецкий ↔ украинский / русский в Штутгарте и районе Людвигсбург." },
+      "Mit Telefonnummer anmelden": { uk: "Увійти за номером телефону", ru: "Войти по номеру телефона" },
+      "Ohne Passwort: Telegram übermittelt Ihre Nummer. Neu bei RAZOM? Danach nur noch Ihren Namen eingeben.": { uk: "Без пароля: Telegram передасть ваш номер. Вперше в RAZOM? Потім лише введіть своє ім'я.", ru: "Без пароля: Telegram передаст ваш номер. Впервые в RAZOM? Потом только введите своё имя." },
+      "Mit dem Tippen akzeptieren Sie AGB und Datenschutzerklärung.": { uk: "Натискаючи кнопку, ви приймаєте AGB та політику конфіденційності.", ru: "Нажимая кнопку, вы принимаете AGB и политику конфиденциальности." },
+      "Datenschutz": { uk: "Конфіденційність", ru: "Конфиденциальность" },
+      "Ohne Telefonnummer können wir Ihre Kundenkarte nicht finden.": { uk: "Без номера телефону ми не знайдемо вашу картку клієнта.", ru: "Без номера телефона мы не найдём вашу карточку клиента." },
+      "Anmeldung mit E-Mail (Dolmetscher, Verwaltung)": { uk: "Вхід через e-mail (перекладачі, адміністрація)", ru: "Вход по e-mail (переводчики, администрация)" }
+    };
+    Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = add[k]; });
+  })();
 
   /* ---------- Start ---------- */
   document.querySelector(".lang").addEventListener("click", e => {
