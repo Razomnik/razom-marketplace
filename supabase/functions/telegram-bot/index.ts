@@ -443,7 +443,7 @@ async function handleFwdButton(cq: any) {
 //   event "price"     – Leistung und Endbetrag festgelegt
 //   event "confirmed" – Termin bestätigt (Dolmetscher steht fest; Name des Dolmetschers wird NICHT genannt)
 //   event "cancelled" – Anfrage abgesagt (mit Grund)
-const KIND_RU: Record<string, string> = { beratung: "💬 Консультация", termin: "📅 Термин с переводчиком", anfrage: "📝 Письмо / формуляр / перевод" };
+const KIND_RU: Record<string, string> = { beratung: "💬 Консультация", termin: "📅 Термин с переводчиком", anfrage: "📝 Письмо / формуляр / перевод", unklar: "❓ Клиент не знает, какая услуга – подобрать" };
 const CANCEL_RU: Record<string, string> = {
   "Kein Dolmetscher verfügbar": "нет свободного переводчика", "Termin passt nicht": "время не подходит", "Doppelte Anfrage": "повторная заявка",
   "Kunde hat abgesagt": "вы отменили", "Termin entfällt": "термин отменён", "Sonstiges": "другое",

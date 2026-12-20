@@ -128,12 +128,12 @@ const t92 = await page.evaluate(() => {
   l92Apply(f, "termin");
   const ter = { addr: f.querySelector("#l67-addr").hidden };
   L92.kind = "";
-  return { money: host.querySelector("#l92-money").textContent.replace(/\s+/g, " "), acts: host.querySelectorAll("[data-l92-go]").length, ber, ter };
+  return { money: host.querySelector("#l92-money").textContent.replace(/\s+/g, " "), acts: host.querySelectorAll("[data-l92-go], .l92-acts [data-l81-chat]").length, write: !!host.querySelector(".l92-acts > [data-l81-chat]:first-child"), ber, ter };
 });
 ok("Startseite: Guthaben und Rabatt oben", !!t92 && /15,00/.test(t92.money) && /10 %/.test(t92.money), t92 && t92.money);
-ok("Startseite: drei Wege (Beratung, Termin, Brief/Formular)", !!t92 && t92.acts === 3);
+ok("Startseite: zuerst „Schreiben“, dann „Anfrage selbst ausfüllen“ (Teil 94)", !!t92 && t92.acts === 2 && t92.write);
 ok("Formular: Beratung ohne Adresse, Termin mit Adresse", !!t92 && t92.ber.addr && t92.ber.place && t92.ber.date && !t92.ter.addr, JSON.stringify(t92 && { b: t92.ber, t: t92.ter }));
-if (process.env.SHOT92) await page.locator("#t92").screenshot({ path: process.env.SHOT92 });
+if (process.env.SHOT92) { await page.evaluate(() => { document.documentElement.dataset.theme = "dark"; }); await page.locator("#t92").screenshot({ path: process.env.SHOT92 }); await page.evaluate(() => { delete document.documentElement.dataset.theme; }); }
 await page.evaluate(() => { const h = document.getElementById("t92"); if (h) h.remove(); });
 // Teil 93: Admin – Art der Anfrage, Filter „⏳ Ohne Preis“, Knopf „Absagen“
 const t93 = await page.evaluate(() => {
