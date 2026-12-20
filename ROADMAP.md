@@ -121,6 +121,13 @@ Alles Frontend liegt weiter in `dolmetscherhub_standalone.html`, Datenbank-Ände
 - [x] KI-Wissensbasis ai_faq (Editor „🧠 KI-Wissen“), Antwort zuerst aus der Liste, Schnellfragen; „Wer zahlt beim Jobcenter?“ entfernt; Sprachwechsel baut die Concierge-Seiten neu auf (keine ukrainischen Reste unter RU).
 - [ ] Offen: Serienereignisse (RRULE) im Kalender werden noch nicht ausgewertet.
 
+### Teil 87: Einfaches Kunden-Kabinett zum Übergeben (2026-12-20)
+
+- [x] Kunde: „📄 Meine Belege“ in „Meine Karte“ und „📄 Beleg anfordern“ an bestätigten/erledigten Anfragen – Rechnung, Quittung oder Zahlungsbestätigung, zu einer Anfrage oder für einen Monat; fertige PDFs zum Öffnen (privater Bucket client-docs).
+- [x] Admin: Meldung im Bot mit ✅/❌; mit dem PDF auf die Meldung antworten = erledigt + Kunde bekommt das PDF. In der App: Aufträge → „📄 Belege“ (Zeile für AppSheet, PDF hochladen, erledigt/ablehnen). Buchhaltung bleibt in AppSheet.
+- [x] Guthaben und Rabatt werden beim Öffnen von „Meine Karte“ frisch geladen.
+- [x] Automatische Verknüpfung: Karten mit DSGVO-Einwilligung (Papier/mündlich/Bestand) werden dem App-Konto mit derselben von Telegram bestätigten Nummer zugeordnet (auch nachträglich; nicht bei mehreren Karten mit derselben Nummer).
+
 ### Rechtliches (laufend)
 
 - Geburtsdatum ist freiwillig, wird nur für den Geburtstagsgutschein genutzt und kann jederzeit gelöscht werden.

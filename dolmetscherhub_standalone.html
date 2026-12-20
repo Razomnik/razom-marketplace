@@ -468,6 +468,16 @@
   .l86-zh:empty { display: none; }
   .l86-compact { padding: 8px 10px; }
   .l86-miss { color: var(--warn, #C98A00); font-weight: 600; }
+  /* Teil 87: Belege */
+  .l87-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .l87-item { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; background: var(--surface); }
+  .l87-r1 { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .l87-kinds { display: grid; gap: 8px; }
+  .l87-kind { text-align: left; display: flex; flex-direction: column; gap: 2px; }
+  .l87-kind span { color: var(--muted); font-size: .9em; font-weight: 400; }
+  .l87-open { align-self: flex-start; }
+  .l87-up { cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+  .l87-up.is-busy { opacity: .6; pointer-events: none; }
   .l86-mechk { padding: 8px 0 2px; }
   .l86-paynote { margin: 6px 0 0; }
   .l86-badge { background: #FFF3D6; color: #7A4B00; border-color: #F5C26B; }
@@ -27485,6 +27495,361 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       s.p.push({ de: "Rechnungsanschrift: Wenn Sie „Ich brauche eine offizielle Rechnung“ wählen, speichern wir Straße, Hausnummer, Postleitzahl und Stadt getrennt in Ihrer Kundenkarte, um Rechnungen nach § 14 Abs. 4 UStG auszustellen (Art. 6 Abs. 1 lit. b und c DSGVO). Zum automatischen Ergänzen der Stadt wird – außerhalb der Region Ludwigsburg/Stuttgart – nur die eingegebene Postleitzahl und Ihre IP-Adresse an die OpenPLZ API (openplzapi.org, Daten der amtlichen Gemeindeverzeichnisse) übermittelt. Sie können die Stadt jederzeit selbst eintragen oder ändern und den Haken jederzeit wieder entfernen.",
         uk: "Адреса для рахунку: якщо ви обираєте «Мені потрібен офіційний рахунок», ми зберігаємо вулицю, номер будинку, індекс і місто окремо у вашій картці клієнта, щоб виставляти рахунки за § 14 абз. 4 UStG (ст. 6 абз. 1 lit. b і c DSGVO). Для автоматичного підставлення міста (поза регіоном Людвігсбург/Штутгарт) до OpenPLZ API (openplzapi.org) передається лише введений індекс і ваша IP-адреса. Місто можна будь-коли вписати чи змінити самостійно, а позначку – зняти.",
         ru: "Адрес для счёта: если вы выбираете «Мне нужен официальный счёт», мы храним улицу, номер дома, индекс и город отдельно в вашей карточке клиента, чтобы выставлять счета по § 14 абз. 4 UStG (ст. 6 абз. 1 lit. b и c DSGVO). Для автоматической подстановки города (вне региона Людвигсбург/Штутгарт) в OpenPLZ API (openplzapi.org) передаётся только введённый индекс и ваш IP-адрес. Город можно в любой момент вписать или изменить самостоятельно, а галочку – снять." });
+    } catch (e) { /* optional */ }
+  })();
+
+
+  /* ===================== Teil 87: Einfaches Kunden-Kabinett – Belege anfordern, aktuelles Guthaben/Rabatt =====================
+     Server: supabase/migrations/20261220100087_teil87_belege_autoverknuepfung.sql (client_doc_requests, Bucket client-docs,
+             automatische Verknüpfung von Karten mit Einwilligung), telegram-bot (docReqNotify, docReqDone, Antwort mit PDF).
+     1) Kunde: „📄 Meine Belege“ in „Meine Karte“ + Knopf „📄 Beleg anfordern“ an der Anfrage-Karte.
+        Rechnung, Quittung oder Zahlungsbestätigung – zu einer Anfrage oder für einen Monat. Fertige Belege als PDF.
+     2) Guthaben und Rabatt werden beim Öffnen von „Meine Karte“ frisch geladen (nach automatischer Verknüpfung sofort sichtbar).
+     3) Admin: Aufträge → „📄 Belege“: offene Wünsche, 📋 Zeile für AppSheet, PDF hochladen = erledigt + Kunde bekommt es.
+        Alternativ im Telegram-Bot einfach mit dem PDF auf die Meldung antworten.
+     ======================================================================================================================== */
+  const L87 = { mine: null, loading: null, adm: null, admErr: "", admF: "offen", openN: undefined, cntBusy: false, fresh: 0 };
+  const L87_BUCKET = "client-docs";
+  const L87_KINDS = [
+    ["quittung", "🧾", "Quittung", "Beleg, dass Sie bezahlt haben (bar, Karte oder Überweisung)"],
+    ["rechnung", "📄", "Rechnung", "z. B. für Jobcenter, Krankenkasse, Arbeitgeber oder Steuer"],
+    ["zahlung", "✅", "Zahlungsbestätigung", "Bestätigung Ihrer Zahlungen, z. B. für einen Monat"]
+  ];
+  const L87_ST = { offen: ["⏳", "In Bearbeitung"], erledigt: ["✅", "Fertig"], abgelehnt: ["❌", "Nicht möglich"] };
+  (() => {
+    const add = {
+      "Meine Belege": { uk: "Мої документи", ru: "Мои документы" },
+      "Rechnung, Quittung oder Zahlungsbestätigung anfordern": { uk: "Запросити рахунок, квитанцію або підтвердження оплати", ru: "Запросить счёт, квитанцию или подтверждение оплаты" },
+      "Beleg anfordern": { uk: "Запросити документ", ru: "Запросить документ" },
+      "Quittung": { uk: "Квитанція", ru: "Квитанция" },
+      "Rechnung": { uk: "Рахунок", ru: "Счёт" },
+      "Zahlungsbestätigung": { uk: "Підтвердження оплати", ru: "Подтверждение оплаты" },
+      "Beleg, dass Sie bezahlt haben (bar, Karte oder Überweisung)": { uk: "Документ про те, що ви оплатили (готівкою, карткою чи переказом)", ru: "Документ о том, что вы оплатили (наличными, картой или переводом)" },
+      "z. B. für Jobcenter, Krankenkasse, Arbeitgeber oder Steuer": { uk: "напр. для Jobcenter, лікарняної каси, роботодавця чи податкової", ru: "напр. для Jobcenter, больничной кассы, работодателя или налоговой" },
+      "Bestätigung Ihrer Zahlungen, z. B. für einen Monat": { uk: "Підтвердження ваших оплат, напр. за місяць", ru: "Подтверждение ваших оплат, напр. за месяц" },
+      "Was brauchen Sie?": { uk: "Що вам потрібно?", ru: "Что вам нужно?" },
+      "Wofür?": { uk: "Для чого?", ru: "За что?" },
+      "Für einen Monat": { uk: "За місяць", ru: "За месяц" },
+      "Monat": { uk: "Місяць", ru: "Месяц" },
+      "Hinweis für RAZOM (freiwillig)": { uk: "Примітка для RAZOM (необов’язково)", ru: "Примечание для RAZOM (необязательно)" },
+      "z. B. „bitte mit meiner Adresse“ oder „für das Jobcenter“": { uk: "напр. «з моєю адресою» або «для Jobcenter»", ru: "напр. «с моим адресом» или «для Jobcenter»" },
+      "Anfordern": { uk: "Запросити", ru: "Запросить" },
+      "Angefordert! RAZOM schickt Ihnen den Beleg hier in der App und per Telegram.": { uk: "Запит надіслано! RAZOM надішле документ тут у застосунку й у Telegram.", ru: "Запрос отправлен! RAZOM пришлёт документ здесь в приложении и в Telegram." },
+      "Diesen Beleg haben Sie schon angefordert – er ist in Bearbeitung.": { uk: "Цей документ ви вже запросили – він в обробці.", ru: "Этот документ вы уже запросили – он в работе." },
+      "In Bearbeitung": { uk: "В обробці", ru: "В работе" },
+      "Fertig": { uk: "Готово", ru: "Готово" },
+      "Nicht möglich": { uk: "Неможливо", ru: "Невозможно" },
+      "Öffnen": { uk: "Відкрити", ru: "Открыть" },
+      "Noch keine Belege angefordert.": { uk: "Ви ще не запитували документів.", ru: "Вы ещё не запрашивали документы." },
+      "Bitte wählen Sie eine Anfrage oder einen Monat.": { uk: "Будь ласка, оберіть заявку або місяць.", ru: "Пожалуйста, выберите заявку или месяц." },
+      "Für eine Rechnung ab 250 € brauchen wir Ihre Anschrift. Bitte unter „Daten ändern“ eintragen.": { uk: "Для рахунку від 250 € потрібна ваша адреса. Вкажіть її в «Змінити дані».", ru: "Для счёта от 250 € нужен ваш адрес. Укажите его в «Поменять данные»." },
+      "Sie haben schon 10 offene Anforderungen. Bitte warten Sie kurz.": { uk: "У вас уже 10 відкритих запитів. Зачекайте, будь ласка.", ru: "У вас уже 10 открытых запросов. Подождите, пожалуйста." },
+      "Diese Anfrage wurde nicht gefunden.": { uk: "Цю заявку не знайдено.", ru: "Эта заявка не найдена." },
+      "Anfrage vom {0}": { uk: "Заявка від {0}", ru: "Заявка от {0}" },
+      "Datei nicht gefunden.": { uk: "Файл не знайдено.", ru: "Файл не найден." },
+      "Belege": { uk: "Документи", ru: "Документы" },
+      "Offen": { uk: "Відкриті", ru: "Открытые" },
+      "Erledigt": { uk: "Виконані", ru: "Выполненные" },
+      "Alle": { uk: "Усі", ru: "Все" }
+    };
+    Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = add[k]; });
+  })();
+  const l87Client = () => l66Remote() && !!Store.me && Store.me.role === "client";
+  const l87Kind = k => L87_KINDS.find(x => x[0] === k) || L87_KINDS[0];
+  const l87Mon = v => { const m = /^(\d{4})-(\d{2})$/.exec(v || ""); return m ? `${m[2]}/${m[1]}` : String(v || ""); };
+  const l87Dt = iso => { try { return new Date(iso).toLocaleDateString("de-DE", { timeZone: "Europe/Berlin" }); } catch (e) { return String(iso || "").slice(0, 10); } };
+  const l87Orders = () => loadOrders().filter(o => o.clientId === myClientId() && !o.teamParentId && o.status !== "storniert")
+    .sort((a, b) => String(b.datum || "").localeCompare(String(a.datum || "")));
+  const l87OrdLabel = o => [t("Anfrage vom {0}", dateOrDash(o.datum)), (() => { try { return l77Svc(o); } catch (e) { return ""; } })(), (() => { try { return l77Sum(o); } catch (e) { return ""; } })()].filter(Boolean).join(" · ");
+
+  /* ---------- 1. Kunde: Liste „📄 Meine Belege“ ---------- */
+  async function l87LoadMine(force) {
+    if (!l87Client()) return [];
+    if (L87.mine && !force) return L87.mine;
+    if (L87.loading && !force) return L87.loading;
+    L87.loading = (async () => {
+      try { const r = await l66Rpc("my_doc_requests"); L87.mine = Array.isArray(r) ? r : []; } catch (e) { L87.mine = L87.mine || []; }
+      L87.loading = null;
+      return L87.mine;
+    })();
+    return L87.loading;
+  }
+  function l87ListHTML(rows) {
+    if (!rows || !rows.length) return `<p class="hint">${esc(t("Noch keine Belege angefordert."))}</p>`;
+    const ords = loadOrders();
+    return `<ul class="l87-list">${rows.slice(0, 20).map(r => {
+      const k = l87Kind(r.kind), st = L87_ST[r.status] || L87_ST.offen, o = r.order_id ? ords.find(x => x.id === r.order_id) : null;
+      const what = o ? t("Anfrage vom {0}", dateOrDash(o.datum)) : r.period ? r.period : "";
+      return `<li class="l87-item" data-k="${esc(r.status)}">
+        <div class="l87-r1"><b>${k[1]} ${esc(t(k[2]))}</b><span class="l77-badge" data-k="${r.status === "erledigt" ? "done" : r.status === "abgelehnt" ? "off" : "wait"}">${st[0]} ${esc(t(st[1]))}</span></div>
+        <div class="hint">${esc([what, l87Dt(r.created_at)].filter(Boolean).join(" · "))}</div>
+        ${r.status === "abgelehnt" && r.admin_note ? `<div class="hint">💬 ${esc(r.admin_note)}</div>` : ""}
+        ${r.file_path ? `<button type="button" class="btn-primary l87-open" data-l87-file="${esc(r.file_path)}">📥 ${esc(t("Öffnen"))}${r.file_name ? " · " + esc(r.file_name) : ""}</button>` : ""}
+      </li>`;
+    }).join("")}</ul>`;
+  }
+  async function l87KabPaint() {
+    const kab = document.getElementById("l62-kab"); if (!kab || !l87Client() || !l67Mode()) return;
+    let sec = document.getElementById("l87-docs");
+    if (!sec) {
+      const money = document.getElementById("l81-money");
+      const html = `<section class="card l87-docs" id="l87-docs" aria-labelledby="l87-docs-h"><div class="card-body flex flex-col gap-3">
+        <h2 class="city-h" id="l87-docs-h">📄 ${esc(t("Meine Belege"))}</h2>
+        <button type="button" class="btn-primary l81-big" data-l87-new="">📄 ${esc(t("Rechnung, Quittung oder Zahlungsbestätigung anfordern"))}</button>
+        <div id="l87-docs-b"><p class="hint">${esc(t("Wird geladen …"))}</p></div>
+      </div></section>`;
+      if (money && money.parentNode === kab) money.insertAdjacentHTML("afterend", html); else kab.insertAdjacentHTML("afterbegin", html);
+      sec = document.getElementById("l87-docs");
+    }
+    const rows = await l87LoadMine(true);
+    const box = document.getElementById("l87-docs-b");
+    if (box) box.innerHTML = l87ListHTML(rows);
+  }
+
+  /* ---------- 2. Kunde: Fenster „Beleg anfordern“ ---------- */
+  function l87Open(orderId, opener) {
+    if (!l87Client()) return;
+    const ords = l87Orders();
+    const S = { kind: "quittung", ord: orderId && ords.some(o => o.id === orderId) ? orderId : (ords[0] ? ords[0].id : "") };
+    const mon0 = berlinToday().slice(0, 7);
+    const m = ocMount(`<div class="modal oc-modal modal-sm l87-modal" role="dialog" aria-modal="true" aria-labelledby="oc-title">
+      ${ocHead("📄 " + t("Beleg anfordern"), "")}
+      <form class="oc-body flex flex-col gap-3" id="l87-form" novalidate>
+        <div class="field"><span class="label" id="l87-k-l">${esc(t("Was brauchen Sie?"))}</span>
+          <div class="l87-kinds" role="radiogroup" aria-labelledby="l87-k-l">${L87_KINDS.map(([k, ic, lab, sub]) => `<button type="button" role="radio" class="svc-opt l87-kind" data-l87-kind="${k}" aria-checked="${k === S.kind}"><b>${ic} ${esc(t(lab))}</b><span>${esc(t(sub))}</span></button>`).join("")}</div></div>
+        ${fieldHTML("l87-what", "Wofür?", `<div class="select-wrap"><select id="l87-what" class="select">${ords.map(o => `<option value="${esc(o.id)}"${o.id === S.ord ? " selected" : ""}>${esc(l87OrdLabel(o))}</option>`).join("")}<option value=""${S.ord ? "" : " selected"}>🗓 ${esc(t("Für einen Monat"))}</option></select></div>`)}
+        <div id="l87-mon-f" ${S.ord ? "hidden" : ""}>${fieldHTML("l87-mon", "Monat", `<input id="l87-mon" class="input" type="month" max="${esc(mon0)}" value="${esc(mon0)}">`)}</div>
+        ${fieldHTML("l87-note", "Hinweis für RAZOM (freiwillig)", `<textarea id="l87-note" class="textarea" rows="2" maxlength="500" placeholder="${esc(t("z. B. „bitte mit meiner Adresse“ oder „für das Jobcenter“"))}"></textarea>`)}
+        <span class="status" id="l87-st" role="status" aria-live="polite"></span>
+      </form>
+      <footer class="modal-foot"><button type="button" class="mark-btn" data-oc-close>${esc(t("Abbrechen"))}</button><button type="submit" form="l87-form" class="btn-primary l81-big">📨 ${esc(t("Anfordern"))}</button></footer></div>`, opener);
+    applyLang(m);
+    const el = id => document.getElementById(id);
+    m.addEventListener("click", e => {
+      const b = e.target.closest("[data-l87-kind]"); if (!b) return;
+      S.kind = b.dataset.l87Kind;
+      m.querySelectorAll("[data-l87-kind]").forEach(x => x.setAttribute("aria-checked", String(x === b)));
+      if (S.kind === "zahlung" && !orderId) { el("l87-what").value = ""; el("l87-mon-f").hidden = false; }
+    });
+    el("l87-what").addEventListener("change", () => { el("l87-mon-f").hidden = !!el("l87-what").value; });
+    el("l87-form").addEventListener("submit", async e => {
+      e.preventDefault();
+      const st = el("l87-st"), say = (x, k) => { st.textContent = x; st.dataset.state = k || ""; };
+      const ord = el("l87-what").value, mon = el("l87-mon").value, note = el("l87-note").value.trim();
+      if (!ord && !/^\d{4}-\d{2}$/.test(mon)) { el("l87-mon").focus(); return say(t("Bitte wählen Sie eine Anfrage oder einen Monat."), "err"); }
+      const btn = m.querySelector('button[type="submit"]'); if (btn) btn.disabled = true;
+      say(t("Wird gesendet …"));
+      try {
+        const r = await l66Rpc("my_doc_request", { p_kind: S.kind, p_order: ord || null, p_period: ord ? "" : l87Mon(mon), p_note: note });
+        if (!r || !r.ok) {
+          if (btn) btn.disabled = false;
+          const why = r && r.reason;
+          if (why === "billing") { say(t("Für eine Rechnung ab 250 € brauchen wir Ihre Anschrift. Bitte unter „Daten ändern“ eintragen."), "err"); return; }
+          if (why === "too_many") return say(t("Sie haben schon 10 offene Anforderungen. Bitte warten Sie kurz."), "err");
+          if (why === "order") return say(t("Diese Anfrage wurde nicht gefunden."), "err");
+          return say(l66Reason(r), "err");
+        }
+        if (!r.dup) { try { await Store.sb.functions.invoke("telegram-bot", { body: { method: "docReqNotify", payload: { id: r.id } } }); } catch (x) { /* Admin sieht es unter Aufträge → Belege */ } }
+        try { auditAdd("doc_request", r.id, S.kind); } catch (x) { /* optional */ }
+        ocClose();
+        try { l48Haptic("ok"); } catch (x) { /* optional */ }
+        toast(t(r.dup ? "Diesen Beleg haben Sie schon angefordert – er ist in Bearbeitung." : "Angefordert! RAZOM schickt Ihnen den Beleg hier in der App und per Telegram."), "ok");
+        L87.mine = null;
+        if (document.getElementById("l87-docs")) l87KabPaint();
+      } catch (x) { if (btn) btn.disabled = false; say(t("Speichern fehlgeschlagen: {0}", (x && x.message) || ""), "err"); }
+    });
+  }
+  async function l87FileOpen(path) {
+    try {
+      const r = await Store.sb.storage.from(L87_BUCKET).createSignedUrl(path, 600);
+      if (r.error || !r.data) throw new Error(r.error ? r.error.message : "url");
+      l71Open(r.data.signedUrl);
+    } catch (e) { toast(t("Datei nicht gefunden."), "err"); }
+  }
+  document.addEventListener("click", e => {
+    if (!e.target.closest) return;
+    const n = e.target.closest("[data-l87-new]"); if (n) { l87Open(n.dataset.l87New || "", n); return; }
+    const f = e.target.closest("[data-l87-file]"); if (f && l66Remote()) { l87FileOpen(f.dataset.l87File); return; }
+  });
+
+  /* ---------- Anfrage-Karte: „📄 Beleg anfordern“ (bestätigte und erledigte Anfragen) ---------- */
+  {
+    const card0 = l77CardHTML;
+    l77CardHTML = function (o) {
+      const h = card0.apply(this, arguments);
+      if (!l87Client() || !o || o.clientId !== myClientId() || !["angenommen", "abgeschlossen", "bezahlt"].includes(o.status)) return h;
+      return h.replace(`<div class="l77-acts">`, `<div class="l77-acts"><button type="button" class="mark-btn" data-l87-new="${esc(o.id)}">📄 ${esc(t("Beleg anfordern"))}</button>`);
+    };
+  }
+
+  /* ---------- „Meine Karte“: Belege + frisches Guthaben/Rabatt ---------- */
+  L76_ORDER.splice(Math.max(0, L76_ORDER.indexOf("l81-money") + 1), 0, "l87-docs");
+  {
+    const ord0 = l76KabOrder;
+    l76KabOrder = function () {
+      try { l87KabPaint(); } catch (e) { /* Teil 87 */ }
+      try { l87Fresh(); } catch (e) { /* Teil 87 */ }
+      return ord0.apply(this, arguments);
+    };
+  }
+  async function l87Fresh() {
+    if (!l87Client() || Date.now() - L87.fresh < 20000) return;
+    L87.fresh = Date.now();
+    const F = ["balance_eur", "discount_percent", "discount_name", "discount_includes", "orders_count", "birthday_coupon_eur", "birthday_coupon_until"];
+    try {
+      const r = await Store.sb.from("profiles").select(F.join(",")).eq("id", myUid()).maybeSingle();
+      if (r.error || !r.data || !Store.me) return;
+      const diff = F.some(k => String(r.data[k] == null ? "" : r.data[k]) !== String(Store.me[k] == null ? "" : Store.me[k]));
+      if (!diff) return;
+      Object.assign(Store.me, r.data);
+      if (document.getElementById("l62-kab")) render();   // Kacheln „Guthaben“ / „Ihr Rabatt“ neu zeichnen
+    } catch (e) { /* optional */ }
+  }
+
+  /* ---------- 3. Admin: Aufträge → „📄 Belege“ ---------- */
+  L73_TABSETS.l73ord.push(["docs", "📄 Belege"]);
+  async function l87AdmLoad(f) {
+    const r = await l66Rpc("crm_doc_requests", { p_status: f });
+    const rows = Array.isArray(r) ? r : [];
+    if (f === "offen") L87.openN = rows.length;
+    return rows;
+  }
+  const l87Bill = r => [[r.billing_street, r.billing_house_number].filter(Boolean).join(" "), [r.billing_zip, r.billing_city].filter(Boolean).join(" ")].filter(Boolean).join(", ");
+  const l87Home = r => [[r.street, r.house_number].filter(Boolean).join(" "), [r.postal_code, r.city].filter(Boolean).join(" ")].filter(Boolean).join(", ");
+  function l87TsvRow(r) {
+    const o = r.order || {};
+    return [l87Dt(r.created_at), r.full_name, r.phone, t(l87Kind(r.kind)[2]), o.date ? deDate(String(o.date).slice(0, 10)) : r.period || "",
+      Number(o.amount) > 0 ? String(Number(o.amount).toFixed(2)).replace(".", ",") : "", o.invoice_number || "", r.needs_invoice ? l87Bill(r) : l87Home(r), r.note || "", r.legacy_crm_id || ""];
+  }
+  function l87AdmCard(r) {
+    const k = l87Kind(r.kind), st = L87_ST[r.status] || L87_ST.offen, o = r.order || {};
+    const what = r.order_id ? `📅 ${o.date ? deDate(String(o.date).slice(0, 10)) : "–"}${Number(o.amount) > 0 ? " · 💶 " + eurFmt(Number(o.amount)) : ""}${o.invoice_number ? " · № " + o.invoice_number : ""}` : `🗓 ${r.period || "–"}`;
+    const addr = r.needs_invoice ? l87Bill(r) : "";
+    return `<article class="card l87-adm" data-k="${esc(r.status)}"><div class="card-body flex flex-col gap-2">
+      <div class="l87-r1"><b>${k[1]} ${esc(t(k[2]))}</b><span class="l77-badge" data-k="${r.status === "erledigt" ? "done" : r.status === "abgelehnt" ? "off" : "wait"}">${st[0]} ${esc(t(st[1]))}</span></div>
+      <div>👤 <b>${esc(r.full_name || "–")}</b>${r.legacy_crm_id ? ` <span class="hint">${esc(r.legacy_crm_id)}</span>` : ""} ${r.phone ? `<a href="tel:${esc(r.phone)}">${esc(r.phone)}</a>` : ""}${r.in_app ? "" : ` <span class="tag">${esc(t("ohne App"))}</span>`}</div>
+      <div>${esc(what)} <span class="hint">· ${esc(t("angefordert {0}", l87Dt(r.created_at)))}</span></div>
+      ${addr ? `<div>🏠 ${esc(addr)} ${l69CopyBtn(addr, "Rechnungsanschrift")}</div>` : r.needs_invoice ? `<div class="l86-miss">⚠️ ${esc(t("Rechnungsanschrift fehlt noch"))}</div>` : ""}
+      ${r.note ? `<div>💬 ${esc(r.note)}</div>` : ""}
+      ${r.admin_note && r.status !== "offen" ? `<div class="hint">📝 ${esc(r.admin_note)}</div>` : ""}
+      <div class="l81-acts">
+        <button type="button" class="mark-btn" data-l87-tsv="${esc(r.id)}">📋 ${esc(t("Zeile für AppSheet"))}${r.appsheet_at ? " ✓" : ""}</button>
+        ${r.file_path ? `<button type="button" class="mark-btn" data-l87-file="${esc(r.file_path)}">👁 ${esc(r.file_name || "PDF")}</button>` : ""}
+        ${r.status === "offen" ? `<label class="btn-primary l87-up">📎 ${esc(t("PDF hochladen und senden"))}<input type="file" accept="application/pdf,image/jpeg,image/png" hidden data-l87-up="${esc(r.id)}"></label>
+          <button type="button" class="mark-btn" data-l87-set="erledigt" data-id="${esc(r.id)}">✅ ${esc(t("Erledigt (ohne Datei)"))}</button>
+          <button type="button" class="mark-btn danger" data-l87-set="abgelehnt" data-id="${esc(r.id)}">❌ ${esc(t("Ablehnen"))}</button>`
+          : `<button type="button" class="linklike" data-l87-set="offen" data-id="${esc(r.id)}">↩ ${esc(t("Wieder öffnen"))}</button>`}
+      </div>
+    </div></article>`;
+  }
+  async function l87AdmPaint(pane) {
+    pane.innerHTML = `<p class="hint">${esc(t("Wird geladen …"))}</p>`;
+    const f = L87.admF;
+    try { L87.adm = await l87AdmLoad(f); L87.admErr = ""; } catch (e) { L87.adm = []; L87.admErr = (e && e.message) || String(e); }
+    if (!document.contains(pane) || L66.tab !== "docs" || L87.admF !== f) return;
+    const rows = L87.adm || [];
+    pane.innerHTML = `<p class="hint">${esc(t("Kunden fordern Rechnungen, Quittungen und Zahlungsbestätigungen in der App an. Beleg wie gewohnt in AppSheet erstellen, dann hier das PDF hochladen – oder im Telegram-Bot mit dem PDF auf die Meldung antworten. Der Kunde bekommt es sofort."))}</p>
+      <div class="l66-chips" role="group">${[["offen", "Offen"], ["erledigt", "Erledigt"], ["alle", "Alle"]].map(([k, l]) => `<button type="button" class="l66-chip" data-l87-f="${k}" aria-pressed="${L87.admF === k}">${esc(t(l))}</button>`).join("")}</div>
+      ${L87.admErr ? `<p class="warn-box">${esc(L87.admErr)}</p>` : ""}
+      ${rows.length ? rows.map(l87AdmCard).join("") : `<p class="hint">${esc(t("Keine Anforderungen in dieser Auswahl."))}</p>`}`;
+    applyLang(pane);
+    l66Counts();
+  }
+  {
+    const paint0 = l66Paint;
+    l66Paint = function () {
+      const pane = document.getElementById("l66-pane");
+      if (pane && !L66.err && L66.tab === "docs" && l73Adm()) { l87AdmPaint(pane); return; }
+      return paint0.apply(this, arguments);
+    };
+    const counts0 = l66Counts;
+    l66Counts = function () {
+      counts0();
+      const x = document.querySelector('[data-l66-cnt="docs"]'); if (!x) return;
+      if (L87.openN === undefined && !L87.cntBusy && l73Adm() && l66Remote()) {
+        L87.cntBusy = true;
+        l87AdmLoad("offen").catch(() => { L87.openN = 0; }).then(() => { L87.cntBusy = false; l66Counts(); });
+        return;
+      }
+      x.textContent = L87.openN ? " " + L87.openN : "";
+    };
+  }
+  async function l87AdmSet(id, p, btn) {
+    if (btn) btn.disabled = true;
+    try {
+      const r = await l66Rpc("crm_doc_request_set", { p_id: id, p });
+      if (!r || !r.ok) throw new Error(l66Reason(r));
+      if (p.status && p.status !== "offen") { try { await tgbApi("docReqDone", { id }); } catch (x) { toast(t("Gespeichert – Telegram-Nachricht an den Kunden nicht gesendet: {0}", (x && x.message) || ""), "err"); } }
+      try { auditAdd("doc_request_" + (p.status || "edit"), id, ""); } catch (x) { /* optional */ }
+      L87.openN = undefined;
+      const pane = document.getElementById("l66-pane"); if (pane && L66.tab === "docs") l87AdmPaint(pane);
+      return true;
+    } catch (x) { if (btn) btn.disabled = false; toast((x && x.message) || String(x), "err"); return false; }
+  }
+  document.addEventListener("click", async e => {
+    if (!e.target.closest || !l73Adm()) return;
+    const pane = e.target.closest("#l66-pane"); if (!pane || L66.tab !== "docs") return;
+    const f = e.target.closest("[data-l87-f]"), s = e.target.closest("[data-l87-set]"), ts = e.target.closest("[data-l87-tsv]"), cp = e.target.closest("[data-l69-cp]");
+    if (f) { L87.admF = f.dataset.l87F; l87AdmPaint(pane); return; }
+    if (cp) { l69Copy(cp.dataset.l69Cp, cp); return; }
+    if (ts) {
+      const r = (L87.adm || []).find(x => x.id === ts.dataset.l87Tsv); if (!r) return;
+      if (await l69Copy(l69Tsv(l87TsvRow(r)), ts) && !r.appsheet_at) { try { await l66Rpc("crm_doc_request_set", { p_id: r.id, p: { appsheet: true } }); r.appsheet_at = new Date().toISOString(); } catch (x) { /* optional */ } }
+      return;
+    }
+    if (s) {
+      const st = s.dataset.l87Set, p = { status: st };
+      if (st === "abgelehnt") {
+        const why = window.prompt(t("Kurzer Grund für den Kunden (freiwillig):"), "");
+        if (why === null) return;
+        p.admin_note = String(why).slice(0, 500);
+      }
+      l87AdmSet(s.dataset.id, p, s);
+    }
+  });
+  document.addEventListener("change", async e => {
+    const inp = e.target.closest && e.target.closest("[data-l87-up]"); if (!inp || !l73Adm() || !inp.files || !inp.files[0]) return;
+    const file = inp.files[0], id = inp.dataset.l87Up, r = (L87.adm || []).find(x => x.id === id); if (!r) return;
+    if (!/^(application\/pdf|image\/jpeg|image\/png)$/.test(file.type)) { toast(t("Bitte PDF, JPG oder PNG wählen."), "err"); return; }
+    if (file.size > 10 * 1024 * 1024) { toast(t("Die Datei ist größer als 10 MB."), "err"); return; }
+    const base = String(file.name || "Beleg").replace(/\.[A-Za-z0-9]{1,5}$/, "").replace(/[^A-Za-z0-9._-]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 60) || "Beleg";
+    const name = `${base}.${file.type === "application/pdf" ? "pdf" : file.type === "image/png" ? "png" : "jpg"}`, path = `${r.client_id}/${r.id}/${name}`;
+    const lab = inp.closest("label"); if (lab) lab.classList.add("is-busy");
+    toast(t("Wird hochgeladen …"), "");
+    const up = await Store.sb.storage.from(L87_BUCKET).upload(path, file, { contentType: file.type, upsert: true });
+    if (up.error) { if (lab) lab.classList.remove("is-busy"); toast(t("Hochladen fehlgeschlagen: {0}", up.error.message), "err"); return; }
+    if (await l87AdmSet(id, { status: "erledigt", file_path: path, file_name: name }, null)) toast(t("Beleg gespeichert und an den Kunden gesendet."), "ok");
+  });
+  (() => {
+    const add = {
+      "Zeile für AppSheet": { uk: "Рядок для AppSheet", ru: "Строка для AppSheet" },
+      "PDF hochladen und senden": { uk: "Завантажити PDF і надіслати", ru: "Загрузить PDF и отправить" },
+      "Erledigt (ohne Datei)": { uk: "Виконано (без файлу)", ru: "Готово (без файла)" },
+      "Ablehnen": { uk: "Відхилити", ru: "Отклонить" },
+      "Wieder öffnen": { uk: "Відкрити знову", ru: "Открыть снова" },
+      "ohne App": { uk: "без застосунку", ru: "без приложения" },
+      "angefordert {0}": { uk: "запит {0}", ru: "запрос {0}" },
+      "Keine Anforderungen in dieser Auswahl.": { uk: "Немає запитів у цьому виборі.", ru: "Нет запросов в этой выборке." },
+      "Kurzer Grund für den Kunden (freiwillig):": { uk: "Коротка причина для клієнта (необов’язково):", ru: "Короткая причина для клиента (необязательно):" },
+      "Bitte PDF, JPG oder PNG wählen.": { uk: "Оберіть PDF, JPG або PNG.", ru: "Выберите PDF, JPG или PNG." },
+      "Die Datei ist größer als 10 MB.": { uk: "Файл більший за 10 МБ.", ru: "Файл больше 10 МБ." },
+      "Wird hochgeladen …": { uk: "Завантаження …", ru: "Загрузка …" },
+      "Hochladen fehlgeschlagen: {0}": { uk: "Не вдалося завантажити: {0}", ru: "Не удалось загрузить: {0}" },
+      "Beleg gespeichert und an den Kunden gesendet.": { uk: "Документ збережено й надіслано клієнту.", ru: "Документ сохранён и отправлен клиенту." },
+      "Gespeichert – Telegram-Nachricht an den Kunden nicht gesendet: {0}": { uk: "Збережено – повідомлення клієнту в Telegram не надіслано: {0}", ru: "Сохранено – сообщение клиенту в Telegram не отправлено: {0}" },
+      "Kunden fordern Rechnungen, Quittungen und Zahlungsbestätigungen in der App an. Beleg wie gewohnt in AppSheet erstellen, dann hier das PDF hochladen – oder im Telegram-Bot mit dem PDF auf die Meldung antworten. Der Kunde bekommt es sofort.": { uk: "Клієнти запитують рахунки, квитанції та підтвердження оплати в застосунку. Створіть документ як завжди в AppSheet, потім завантажте PDF тут – або дайте відповідь PDF-файлом на повідомлення в Telegram-боті. Клієнт отримає його одразу.", ru: "Клиенты запрашивают счета, квитанции и подтверждения оплаты в приложении. Создайте документ как обычно в AppSheet, затем загрузите PDF здесь – или ответьте PDF-файлом на сообщение в Telegram-боте. Клиент получит его сразу." }
+    };
+    Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = add[k]; });
+  })();
+
+  /* ---------- Datenschutz: Belege ---------- */
+  (function l87Legal() {
+    try {
+      const ds = LEGAL_DOCS.datenschutz, s = ds && ds.find(x => /^10a\./.test(x.h.de));
+      if (!s || s.p.some(p => p && typeof p === "object" && /client-docs|Belege anfordern/.test(p.de))) return;
+      s.p.push({ de: "Belege anfordern: Wenn Sie in der App eine Rechnung, Quittung oder Zahlungsbestätigung anfordern, speichern wir die Art, die Anfrage bzw. den Monat und Ihren Hinweis. Das fertige Dokument legen wir in einem nicht öffentlichen Speicher (Supabase, Frankfurt) ab, auf den nur Sie und RAZOM zugreifen, und senden es Ihnen zusätzlich über Telegram (Art. 6 Abs. 1 lit. b und c DSGVO; Aufbewahrung von Rechnungen nach § 147 AO).",
+        uk: "Запит документів: якщо ви запитуєте в застосунку рахунок, квитанцію чи підтвердження оплати, ми зберігаємо тип, заявку або місяць і вашу примітку. Готовий документ зберігається в закритому сховищі (Supabase, Франкфурт), до якого маєте доступ лише ви та RAZOM, і додатково надсилається вам у Telegram (ст. 6 абз. 1 lit. b і c DSGVO; зберігання рахунків за § 147 AO).",
+        ru: "Запрос документов: если вы запрашиваете в приложении счёт, квитанцию или подтверждение оплаты, мы сохраняем тип, заявку или месяц и ваше примечание. Готовый документ хранится в закрытом хранилище (Supabase, Франкфурт), доступ к которому есть только у вас и RAZOM, и дополнительно отправляется вам в Telegram (ст. 6 абз. 1 lit. b и c DSGVO; хранение счетов по § 147 AO)." });
     } catch (e) { /* optional */ }
   })();
 

@@ -217,6 +217,61 @@ select pg_temp.t('AppSheet-Warteschlange enthält Rechnungsanschrift', exists (s
   where (e ->> 'needs_invoice')::boolean and e ->> 'billing_zip' = '71638'));
 reset role; reset request.jwt.claim.sub;
 
+-- ========== 7c. Teil 87: Belege anfordern, automatische Verknüpfung ==========
+set role authenticated; set request.jwt.claim.sub = :A;
+select pg_temp.t('Beleg ohne Anfrage/Zeitraum abgelehnt', public.my_doc_request('quittung', null, '', '') ->> 'reason' = 'what');
+select pg_temp.t('Beleg: unbekannte Art abgelehnt', public.my_doc_request('steuer', 'ord-a-1', '', '') ->> 'reason' = 'invalid');
+select pg_temp.t('Beleg zu fremder Anfrage abgelehnt', public.my_doc_request('quittung', 'ord-b-1', '', '') ->> 'reason' = 'order');
+select pg_temp.t('Quittung zur eigenen Anfrage angefordert', (public.my_doc_request('quittung', 'ord-a-1', '', 'bitte per Telegram') ->> 'ok')::boolean);
+select pg_temp.t('gleiche offene Anforderung nicht doppelt', (public.my_doc_request('quittung', 'ord-a-1', '', '') ->> 'dup')::boolean);
+select pg_temp.t('Zahlungsbestätigung für Zeitraum', (public.my_doc_request('zahlung', null, 'November 2026', '') ->> 'ok')::boolean);
+select pg_temp.t('Kunde sieht eigene Anforderungen', jsonb_array_length(public.my_doc_requests()) = 2);
+select pg_temp.denied('Kunde legt Anforderung direkt an', $q$insert into public.client_doc_requests (client_id, kind) select id, 'rechnung' from public.clients limit 1$q$);
+select pg_temp.denied('Kunde setzt eigene Anforderung auf erledigt', $q$update public.client_doc_requests set status = 'erledigt'$q$);
+select pg_temp.t('Kunde darf crm_doc_request_set nicht', public.crm_doc_request_set(gen_random_uuid(), '{"status":"erledigt"}') ->> 'reason' = 'admin');
+reset role; reset request.jwt.claim.sub;
+set role authenticated; set request.jwt.claim.sub = :B;
+select pg_temp.t('B sieht keine Anforderungen von A', jsonb_array_length(public.my_doc_requests()) = 0 and pg_temp.cnt('select * from public.client_doc_requests') = 0);
+select pg_temp.denied('B ruft Admin-Liste der Belege', 'select public.crm_doc_requests()');
+reset role; reset request.jwt.claim.sub;
+set role authenticated; set request.jwt.claim.sub = :ADM;
+select pg_temp.t('Admin sieht offene Anforderungen mit Anfrage-Betrag', (select count(*) = 2 and bool_or((e -> 'order' ->> 'amount')::numeric > 0) from jsonb_array_elements(public.crm_doc_requests('offen')) e));
+select pg_temp.t('Admin: fremder Dateipfad abgelehnt', public.crm_doc_request_set((select id from public.client_doc_requests where kind = 'quittung'), '{"file_path":"x/y/z.pdf"}') ->> 'reason' = 'invalid');
+select pg_temp.t('Admin: erledigt mit PDF', (public.crm_doc_request_set((select id from public.client_doc_requests where kind = 'quittung'),
+  jsonb_build_object('status', 'erledigt', 'file_path', (select client_id::text || '/' || id::text || '/Quittung.pdf' from public.client_doc_requests where kind = 'quittung'), 'file_name', 'Quittung.pdf', 'appsheet', true)) ->> 'ok')::boolean);
+select pg_temp.t('erledigt: Zeitpunkt, AppSheet-Vermerk, PDF-Pfad gespeichert', (select done_at is not null and appsheet_at is not null and file_path like '%/Quittung.pdf' from public.client_doc_requests where kind = 'quittung'));
+reset role; reset request.jwt.claim.sub;
+-- Automatische Verknüpfung: App-Konto C (ohne Karte aus der CRM) + Bestandskarte mit Einwilligung und gleicher Nummer
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000c1', 'c@x.de');
+insert into public.profiles (id, email, full_name, role, phone) values ('00000000-0000-0000-0000-0000000000c1', 'c@x.de', 'Telegram', 'client', '+491744444444');
+select pg_temp.t('neues App-Konto bekommt automatische Karte', exists (select 1 from public.clients where profile_id = '00000000-0000-0000-0000-0000000000c1' and gdpr_consent_source = 'app'));
+insert into public.telegram_links (user_id, telegram_id) values ('00000000-0000-0000-0000-0000000000c1', 1004);
+insert into public.clients (full_name, phone, gdpr_consent, gdpr_consent_source, balance_eur, legacy_crm_id) values ('Carla Bestand', '0174 4444444', true, 'paper', 15, 'crm-carla');
+insert into public.clients (full_name, phone, gdpr_consent, gdpr_consent_source) values ('Dora ohne Einwilligung', '+49 175 5555555', false, '');
+select pg_temp.t('ohne bestätigte Nummer keine Verknüpfung', (select profile_id is null from public.clients where legacy_crm_id = 'crm-carla'));
+insert into public.telegram_phone_verifications (telegram_id, phone) values (1004, '+491744444444');
+select pg_temp.t('Telegram-Nummer bestätigt → Bestandskarte mit Einwilligung verknüpft', (select profile_id = '00000000-0000-0000-0000-0000000000c1' from public.clients where legacy_crm_id = 'crm-carla'));
+select pg_temp.t('automatische Karte aufgelöst', (select count(*) = 1 from public.clients where profile_id = '00000000-0000-0000-0000-0000000000c1'));
+select pg_temp.t('Guthaben der Karte im Konto', (select balance_eur = 15 and full_name = 'Carla Bestand' from public.profiles where id = '00000000-0000-0000-0000-0000000000c1'));
+-- umgekehrt: Konto D mit bestätigter Nummer existiert, Admin trägt später die Einwilligung nach
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000d1', 'd@x.de');
+insert into public.profiles (id, email, full_name, role, phone) values ('00000000-0000-0000-0000-0000000000d1', 'd@x.de', 'Dora TG', 'client', '+491755555555');
+insert into public.telegram_links (user_id, telegram_id) values ('00000000-0000-0000-0000-0000000000d1', 1005);
+insert into public.telegram_phone_verifications (telegram_id, phone) values (1005, '+491755555555');
+select pg_temp.t('Karte ohne Einwilligung wird nicht verknüpft', (select profile_id is null from public.clients where full_name = 'Dora ohne Einwilligung'));
+update public.clients set gdpr_consent = true, gdpr_consent_source = 'oral' where full_name = 'Dora ohne Einwilligung';
+select pg_temp.t('Einwilligung nachgetragen → Konto verknüpft', (select profile_id = '00000000-0000-0000-0000-0000000000d1' from public.clients where full_name = 'Dora ohne Einwilligung'));
+-- zwei offene Karten mit derselben Nummer: keine automatische Entscheidung
+insert into public.clients (full_name, phone, gdpr_consent, gdpr_consent_source) values ('Ehepaar 1', '+49 176 6666666', true, 'paper'), ('Ehepaar 2', '+49 176 6666666', true, 'paper');
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000e1', 'e@x.de');
+insert into public.profiles (id, email, full_name, role) values ('00000000-0000-0000-0000-0000000000e1', 'e@x.de', 'E TG', 'client');
+insert into public.telegram_links (user_id, telegram_id) values ('00000000-0000-0000-0000-0000000000e1', 1006);
+insert into public.telegram_phone_verifications (telegram_id, phone) values (1006, '+491766666666');
+select pg_temp.t('mehrdeutige Nummer bleibt beim Admin', not exists (select 1 from public.clients where full_name like 'Ehepaar%' and profile_id is not null));
+set role authenticated; set request.jwt.claim.sub = :B;
+select pg_temp.denied('Kunde ruft Autolink direkt', $q$select public.razom_client_autolink('00000000-0000-0000-0000-0000000000e1')$q$);
+reset role; reset request.jwt.claim.sub;
+
 -- ========== 8. DSGVO: Export und Löschung ==========
 set role authenticated; set request.jwt.claim.sub = :A;
 select pg_temp.t('Export: eigene Aufträge und Nachrichten', (select (r ->> 'ok')::boolean and (r -> 'summary' -> 'counts' ->> 'orders')::int >= 3
