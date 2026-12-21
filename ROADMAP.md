@@ -150,3 +150,11 @@ Alles Frontend liegt weiter in `dolmetscherhub_standalone.html`, Datenbank-Ände
 - [x] Nachricht → Bot-Chat des Inhabers; seine Antwort auf diese Nachricht erscheint in der App (App zu → zusätzlich per Telegram).
 - [x] Einstellungen → 💬 Chat: Rufbereitschaft nach Arbeitszeit (Mo–Fr 09–18, Feiertage BW frei) / nicht im Dienst / immer da, Wartezeit bis zur KI (15 Min.).
 - [x] Tabellen `client_chat*`, 180 Tage, DSGVO-Datenkopie und Löschung, Datenschutz 10h.
+
+### Teil 103: Weitergabe an Kollegen, Rechnungen und Termine des Kunden (2026-12-21)
+- [x] Bot-Meldung „Новая заявка“ kürzer: ohne Geburtsdatum, Adress-Hinweis und Endbetrag; Kommentar bleibt.
+- [x] „👥 Переслать коллеге“ (Bot und Auftragskarte): Nachricht ohne Name, Telefon und Straße zum Weiterleiten → Kollege bestätigt die Vertraulichkeit → Admin gibt frei → erst dann Kontaktdaten. Nachweis in `order_handovers` (180 Tage), Datenschutz 10i.
+- [x] Admin: AppSheet-Karte zeigt nur Datum, Leistung, Adresse und Betrag (kopierte Zeile behält alle Spalten); Einzelfelder in der Auftragskarte zugeklappt.
+- [x] „Ich brauche eine Rechnung“ ohne Anschrift möglich; ab 250 € weisen Anfrage-Karte und Telegram auf die fehlende Anschrift hin.
+- [x] Kunde: „Meine Rechnungen und Termine“ – jeder Termin mit seinen Belegen, ohne Zeitgrenze. Admin: Kundenkarte → „Rechnung oder Quittung senden“.
+- [ ] Offen: automatische Übernahme der fertigen PDFs aus AppSheet / Google Drive (Apps Script), sobald Tabellenaufbau und Ordner feststehen.

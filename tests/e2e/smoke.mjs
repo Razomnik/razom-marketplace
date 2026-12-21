@@ -15,7 +15,7 @@ let failed = 0;
 const ok = (label, cond, extra = "") => { console.log(`${cond ? "ok  " : "FAIL"} ${label}${extra ? " – " + extra : ""}`); if (!cond) failed++; };
 
 const browser = await chromium.launch();
-const page = await browser.newPage({ viewport: { width: 390, height: 800 } });
+const page = await browser.newPage({ viewport: { width: 390, height: 800 }, deviceScaleFactor: process.env.SHOT103 ? 2 : 1 });
 const errors = [];
 page.on("pageerror", (e) => errors.push(String(e.message || e)));
 await page.route(/^https?:\/\//, (r) => r.abort());   // kein Netz: App muss trotzdem fehlerfrei starten
@@ -328,6 +328,53 @@ ok("Preisliste: Suche DE/RU/UA, inaktive ohne Formular-Kennzeichen", !!t100 && t
 ok("Preisliste: Gruppen-Filter zeigt nur diese Gruppe", !!t100 && t100.filter === 7 && t100.heads === 1, JSON.stringify(t100));
 ok("Preisliste: leerer Preis abgewiesen, nur diese Leistung gespeichert", !!t100 && t100.empty && t100.saved && t100.gone && t100.shown, JSON.stringify(t100));
 ok("Preisliste: neue Leistung mit automatischem, eindeutigem Schlüssel", !!t100 && t100.neu && t100.again === "porto_2", JSON.stringify(t100));
+// Teil 103: schlanke Auftragskarte, Weitergabe an Kollegen, Rechnungen und Termine des Kunden, Anschrift erst ab 250 €
+const t103 = await page.evaluate(async () => {
+  if (typeof l103Rows !== "function") return null;
+  const lang0 = currentLang, keep = { me: Store.me, mode: Store.mode, sb: Store.sb, orders: Store.orders }, crm0 = L66.crm, r = {};
+  changeLanguage("ru");
+  Store.mode = "remote"; Store.sb = Store.sb || {};
+  const cid = "00000000-0000-4000-8000-0000000000d1";
+  const mk = (id, datum, status, total, x) => ({ id, created: "2026-12-21T20:00:00Z", clientId: cid, status, datum, zeit: "10:00", ort: "Musterweg 5, 71638 Ludwigsburg", sprache: "Russisch", kunde: "Olena Petrenko", contactPhone: "+491701234567", beschreibung: "Приём у стоматолога", serviceType: "oral_onsite", estimateBreakdown: total ? { src: "l67", svc: "vorort", items: [], list: total, total } : { src: "l67", pending: true, items: [] }, reminderOffsets: ["24h", "2h"], ...x });
+  const list = [mk("t103-1", "2027-01-08", "angenommen", 0), mk("t103-2", "2026-11-12", "abgeschlossen", 300), mk("t103-3", "2026-10-02", "storniert", 40)];
+  Store.orders = list;
+  const host = document.createElement("div"); host.id = "t103"; host.style.cssText = "padding:12px;display:flex;flex-direction:column;gap:12px"; document.body.prepend(host);
+  const client = { id: "k1", profile_id: cid, full_name: "Olena Petrenko", phone_norm: "+491701234567", needs_invoice: true };
+  // Admin
+  Store.me = { id: "adm", role: "admin" }; L66.crm = [client];
+  const q = l69SheetCardHTML("order", { id: "x", order_date: "2027-01-08", event_time: "10:00:00", event_address: "Musterweg 5", description: "Termin", breakdown: {}, reminders: ["24h", "2h"], client: client });
+  host.innerHTML = `<ul class="l69-list">${q}</ul>`; r.dt = host.querySelectorAll(".l69-dl dt").length; r.tsv = host.querySelector("[data-l69-tsv]").dataset.l69Tsv.split("\t").length;
+  const c1 = l73OrdCard(list[0]), c2 = l73OrdCard(list[1]);
+  host.innerHTML = c1; r.ho = !!host.querySelector("[data-l103-ho]"); r.cancel = !!host.querySelector("[data-l93-cancel]"); r.birth = /рождени/i.test(host.innerText); r.more = host.querySelector(".l103-more").open === false && !!host.querySelector(".l103-more .l74-cpbox");
+  host.innerHTML = l66CardHTML(client); r.send = host.querySelectorAll("#l103-ord option").length;
+  r.adminHTML = `<ul class="l69-list">${q}</ul>` + c1;
+  // Kunde
+  Store.me = { id: cid, role: "client", full_name: "Olena Petrenko" };
+  const docs = [{ id: "d1", kind: "rechnung", order_id: "t103-2", status: "erledigt", file_path: "k1/d1/Rechnung-112.pdf", file_name: "Rechnung-112.pdf", created_at: "2026-11-13T10:00:00Z", done_at: "2026-11-13T12:00:00Z" }, { id: "d2", kind: "zahlung", period: "11/2026", status: "offen", created_at: "2026-12-01T10:00:00Z" }];
+  const h = l87ListHTML(docs); host.innerHTML = h;
+  r.items = host.querySelectorAll(".l87-item").length; r.inOrder = !!host.querySelector('[data-l103-ord="t103-2"] [data-l87-file]'); r.first = host.querySelector(".l87-item").dataset.l103Ord;
+  r.many = (host.innerHTML = l87ListHTML(Array.from({ length: 9 }, (_, i) => ({ ...docs[1], id: "m" + i }))), host.querySelectorAll(".l103-all .l87-item").length);
+  r.clientHTML = `<section class="card"><div class="card-body flex flex-col gap-3"><h2 class="city-h">📄 ${t("Meine Rechnungen und Termine")}</h2>${h}</div></section>` + l86BoxHTML("t103b", { needs_invoice: true });
+  host.innerHTML = `<form>${l86BoxHTML("t103b", { needs_invoice: true })}</form>`; const f = host.firstChild; l86Init(f, "t103b", {});
+  r.empty = l86Check(f, "t103b", l86Read(f, "t103b")) === null; f.querySelector("#t103b-plz").value = "71638"; const er = l86Check(f, "t103b", l86Read(f, "t103b")); r.half = !!er; r.star = /\*/.test(f.innerText);
+  r.ds = LEGAL_DOCS.datenschutz.some((s) => /^10i\./.test(s.h.de));
+  host.remove(); L66.crm = crm0; Object.assign(Store, keep);
+  window.__t103 = { a: r.adminHTML, c: r.clientHTML }; delete r.adminHTML; delete r.clientHTML;
+  changeLanguage(lang0);
+  return r;
+});
+ok("Admin: AppSheet-Karte zeigt nur Ausgefülltes, Zeile behält 8 Spalten", !!t103 && t103.dt === 2 && t103.tsv === 8, JSON.stringify(t103));
+ok("Admin: Auftragskarte ohne Geburtsdatum, Felder zugeklappt, Weitergabe-Knopf", !!t103 && t103.ho && t103.cancel && !t103.birth && t103.more);
+ok("Admin: Rechnung an Kunden senden (2 Anfragen + Monat)", !!t103 && t103.send === 3);
+ok("Kunde: Termine mit Rechnungen in einer Liste, ältere zugeklappt", !!t103 && t103.items === 3 && t103.inOrder && t103.first === "t103-1" && t103.many > 0);
+ok("Rechnung: ohne Anschrift erlaubt, halb ausgefüllt nicht", !!t103 && t103.empty && t103.half && !t103.star);
+ok("Datenschutz 10i: Weitergabe an Kollegen", !!t103 && t103.ds);
+if (process.env.SHOT103) for (const k of ["a", "c"]) {
+  await page.evaluate((x) => { changeLanguage("ru"); const h = document.createElement("div"); h.id = "s103"; h.style.cssText = "padding:12px;display:flex;flex-direction:column;gap:12px;background:var(--bg,#fff)"; h.innerHTML = window.__t103[x]; document.body.prepend(h); document.querySelectorAll("[class*=toast]").forEach((x) => { x.style.display = "none"; }); }, k);
+  await page.locator("#s103").screenshot({ path: `${process.env.SHOT103}-${k}.png` });
+  await page.evaluate(() => { document.getElementById("s103").remove(); changeLanguage("de"); });
+}
+
 await browser.close();
 console.log(failed ? `\n${failed} Test(s) fehlgeschlagen` : "\nok  ALLE BROWSER-TESTS BESTANDEN");
 process.exit(failed ? 1 : 0);

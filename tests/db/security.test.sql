@@ -196,7 +196,7 @@ select pg_temp.t('Backup im Protokoll', exists (select 1 from public.security_au
 
 -- ========== 7b. Teil 86: Rechnungsanschrift ==========
 set role authenticated; set request.jwt.claim.sub = :A;
-select pg_temp.t('Rechnung nötig ohne Anschrift abgelehnt', public.my_client_save('{"needs_invoice": true, "billing_street": "", "billing_house_number": "", "billing_zip": "", "billing_city": ""}') ->> 'reason' = 'billing_street');
+select pg_temp.t('Rechnung nötig ohne Anschrift erlaubt (Teil 103)', (public.my_client_save('{"needs_invoice": true, "billing_street": "", "billing_house_number": "", "billing_zip": "", "billing_city": ""}') ->> 'ok')::boolean);
 select pg_temp.t('Rechnung nötig: PLZ muss 5-stellig sein', public.my_client_save('{"needs_invoice": true, "billing_street": "Musterstraße", "billing_house_number": "12a", "billing_zip": "7163", "billing_city": "Ludwigsburg"}') ->> 'reason' = 'billing_zip');
 select pg_temp.t('Rechnungsanschrift gespeichert', (public.my_client_save('{"needs_invoice": true, "billing_street": "Musterstraße <b>", "billing_house_number": "12a", "billing_zip": "71638", "billing_city": "Ludwigsburg"}') ->> 'ok')::boolean);
 select pg_temp.t('my_client liefert Rechnungsanschrift (ohne HTML)', (select (c ->> 'needs_invoice')::boolean and c ->> 'billing_street' = 'Musterstraße b' and c ->> 'billing_zip' = '71638'
@@ -240,6 +240,28 @@ select pg_temp.t('Admin: fremder Dateipfad abgelehnt', public.crm_doc_request_se
 select pg_temp.t('Admin: erledigt mit PDF', (public.crm_doc_request_set((select id from public.client_doc_requests where kind = 'quittung'),
   jsonb_build_object('status', 'erledigt', 'file_path', (select client_id::text || '/' || id::text || '/Quittung.pdf' from public.client_doc_requests where kind = 'quittung'), 'file_name', 'Quittung.pdf', 'appsheet', true)) ->> 'ok')::boolean);
 select pg_temp.t('erledigt: Zeitpunkt, AppSheet-Vermerk, PDF-Pfad gespeichert', (select done_at is not null and appsheet_at is not null and file_path like '%/Quittung.pdf' from public.client_doc_requests where kind = 'quittung'));
+reset role; reset request.jwt.claim.sub;
+-- ========== 7c-2. Teil 103: Weitergabe an Kollegen, Anschrift freiwillig, Belege durch den Admin ==========
+insert into public.order_handovers (order_id, taker_name) values ('ord-a-1', 'Test');
+select pg_temp.denied('Zweite offene Weitergabe derselben Anfrage', $q$insert into public.order_handovers (order_id) values ('ord-a-1')$q$);
+set role authenticated; set request.jwt.claim.sub = :A;
+select pg_temp.t('Kunde sieht keine Weitergaben', pg_temp.cnt('select * from public.order_handovers') = 0);
+select pg_temp.denied('Kunde legt Weitergabe an', $q$insert into public.order_handovers (order_id) values ('ord-a-1')$q$);
+select pg_temp.t('Rechnung ohne Anschrift speicherbar', (public.my_client_save('{"needs_invoice":true,"billing_street":"","billing_house_number":"","billing_zip":"","billing_city":""}') ->> 'ok')::boolean);
+select pg_temp.t('Halbe Anschrift abgelehnt', public.my_client_save('{"needs_invoice":true,"billing_street":"Musterstraße","billing_zip":"71638","billing_city":"Ludwigsburg"}') ->> 'reason' = 'billing_house_number');
+select pg_temp.t('Kunde darf crm_doc_add nicht', public.crm_doc_add((select id from public.clients where profile_id = :A), 'rechnung', 'ord-a-1', '') ->> 'reason' = 'admin');
+reset role; reset request.jwt.claim.sub;
+set role anon;
+select pg_temp.denied('Ohne Anmeldung keine Weitergaben', 'select * from public.order_handovers');
+reset role;
+set role authenticated; set request.jwt.claim.sub = :ADM;
+select pg_temp.t('Admin legt Beleg zur Anfrage an', (public.crm_doc_add((select id from public.clients where profile_id = :A), 'rechnung', 'ord-a-1', '') ->> 'ok')::boolean);
+select pg_temp.t('Zweiter Aufruf nutzt dieselbe offene Zeile', (select count(*) = 1 from (select public.crm_doc_add((select id from public.clients where profile_id = :A), 'rechnung', 'ord-a-1', '') ->> 'id' union select id::text from public.client_doc_requests where kind = 'rechnung' and status = 'offen' and order_id = 'ord-a-1') x));
+select pg_temp.t('Beleg zu fremder Anfrage abgelehnt (Admin)', public.crm_doc_add((select id from public.clients where profile_id = :A), 'rechnung', 'ord-b-1', '') ->> 'reason' = 'order');
+reset role; reset request.jwt.claim.sub;
+update public.client_doc_requests set created_at = now() - interval '3 years' where kind = 'rechnung' and order_id = 'ord-a-1';
+set role authenticated; set request.jwt.claim.sub = :A;
+select pg_temp.t('Kunde sieht auch drei Jahre alte Belege', exists (select 1 from jsonb_array_elements(public.my_doc_requests()) e where e ->> 'kind' = 'rechnung'));
 reset role; reset request.jwt.claim.sub;
 -- Automatische Verknüpfung: App-Konto C (ohne Karte aus der CRM) + Bestandskarte mit Einwilligung und gleicher Nummer
 insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000c1', 'c@x.de');
