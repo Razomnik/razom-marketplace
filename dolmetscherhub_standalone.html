@@ -458,6 +458,20 @@
   .l101[data-kb] .l101-form { padding-bottom: 10px; }
   .l101-win .l101-form .textarea { box-sizing: border-box; flex: 1; min-width: 0; min-height: 48px !important; max-height: 130px; resize: none; font-size: 16px; }
   .l101-form .btn-primary { flex: none; min-width: 52px; min-height: 48px; }
+  /* Teil 106 */
+  .l106-self { flex: none; padding: 0 14px calc(10px + env(safe-area-inset-bottom, 0px)); background: var(--surface); }
+  .l106-self[hidden], .l101[data-kb] .l106-self { display: none; }
+  .l106-self .mark-btn { width: 100%; min-height: 48px; justify-content: center; }
+  .l101-form:has(+ .l106-self:not([hidden])) { padding-bottom: 10px; }
+  .l101-draft .field { margin-top: 10px; }
+  .l106-tochat { min-height: 46px; justify-content: center; }
+  .l106-win dl { margin: 0; }
+  .l106-win dl > div { display: grid; grid-template-columns: 7.5em 1fr; gap: 8px; padding: 4px 0; }
+  .l106-win dt { color: var(--muted); }
+  .l106-win dd { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
+  .l106-chat { display: flex; flex-direction: column; gap: 8px; padding-top: 8px; }
+  .l106-chat p { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+  .l106-doc { display: contents; }
   .l101-n { display: inline-block; min-width: 22px; padding: 0 6px; border-radius: 11px; background: var(--danger, #c0392b); color: #fff; font-size: .8rem; line-height: 22px; text-align: center; }
   .l101-seg { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; }
   .l101-seg .mark-btn { min-height: 52px; justify-content: center; }
@@ -5880,7 +5894,8 @@
     creditApplied: "credit_applied_eur", creditCoupon: "credit_coupon_eur",   // Teil 62: nur lesen (RPC apply_client_credit)
     reminderOffsets: "reminder_offsets",   // Teil 63: Erinnerungen 1w / 24h / 2h / 1h (text[])
     groupForwardedAt: "group_forwarded_at",   // Teil 65: nur lesen (telegram-bot)
-    couponTitle: "coupon_title", couponEur: "coupon_eur", couponPercent: "coupon_percent"   // Teil 66: nur lesen (RPC apply_client_coupon)
+    couponTitle: "coupon_title", couponEur: "coupon_eur", couponPercent: "coupon_percent",   // Teil 66: nur lesen (RPC apply_client_coupon)
+    docKind: "doc_kind"   // Teil 106: nur lesen (RPC crm_order_doc_kind)
   };
   /* Angebote: eigene Tabelle `offers`. Spaltennamen anpassen, falls sie bei Ihnen anders heißen. */
   const OFFER_COLS = { id: "id", orderId: "order_id", translatorId: "translator_id", translatorName: "translator_name", sworn: "translator_is_sworn", pro: "translator_is_pro", price: "price", note: "note", status: "status", created: "created_at", data: "translator_data" };
@@ -5909,7 +5924,7 @@
       if (k === "serviceType") v = normSvc(v);
       if (k === "feeLockedAt" || k === "feeInvoiceNr") return;   // Teil 49: nur lesen
       if (k === "stripeTransferId" || k === "payoutError" || k === "autoConfirmed") return;   // Teil 51: setzt nur der Server
-      if (k === "creditApplied" || k === "creditCoupon" || k === "groupForwardedAt" || k === "couponTitle" || k === "couponEur" || k === "couponPercent") return;   // Teil 62/65: setzt nur der Server
+      if (k === "creditApplied" || k === "creditCoupon" || k === "groupForwardedAt" || k === "couponTitle" || k === "couponEur" || k === "couponPercent" || k === "docKind") return;   // Teil 62/65: setzt nur der Server
       if (k === "reminderOffsets") { if (Array.isArray(v)) r[col] = l63Norm(v); return; }   // Teil 63
       if (k === "grossAmount" || k === "platformFee" || k === "netPayout" || k === "feePercent") { r[col] = v === "" || v == null || !Number.isFinite(Number(v)) ? null : Number(v); return; }
       if (k === "refundPercent" || k === "umfang" || k === "price" || k === "rating" || k === "platformFeeAmount" || k === "translatorPayoutAmount" || k === "actualDurationMinutes" || k === "billedMinutes" || k === "timerTakt" || k === "teamCount" || k === "dispatchWave" || k === "estChars" || k === "estNormzeilen" || k === "packageMinutes") v = v === "" || v == null ? null : Number(v);
@@ -23136,6 +23151,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     /* Teil 78: Kein Pflicht-Auswahl der Leistung mehr – nur Preisliste zum Ansehen; Leistung und Endbetrag legt der Admin fest.
        Der alte Block bleibt versteckt im DOM (Teil 67/69-Logik greift auf seine Felder zu). */
     return `<form id="l67-form" class="flex flex-col gap-3 l80-form" novalidate>
+      <button type="button" class="mark-btn l106-tochat" data-l106-chat>💬 ${esc(t("Lieber im Chat schreiben"))}</button>
       <section class="card" id="l67-svc-sec" hidden><div class="card-body flex flex-col gap-3">
         <h2 class="city-h">1. ${esc(t("Was brauchen Sie?"))}</h2>
         <div class="l67-svcs" role="radiogroup" aria-label="${esc(t("Leistung"))}">${L67_SVC.map(s => `<button type="button" role="radio" class="svc-opt" data-l67-svc="${s.k}" aria-checked="${s.k === "vorort"}"><span class="l67-ic" aria-hidden="true">${s.ic}</span><span class="l67-t"><b>${esc(t(s.t))}</b><span data-l67-from="${s.k}">${esc(t(s.s))}</span></span></button>`).join("")}</div>
@@ -23159,8 +23175,9 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         <p class="warn-box" id="l69-cal" role="status" aria-live="polite" hidden></p>
         <div class="field"><label class="label" for="l67-desc" id="l67-desc-label">${esc(t("Beschreiben Sie Ihre Situation"))}</label>
           <textarea id="l67-desc" class="textarea" rows="3" maxlength="1200" placeholder="${esc(t("z. B. Begleitung zum Jobcenter, Brief vom Amt verstehen, Termin beim Arzt vereinbaren"))}"></textarea>
-          <div class="l80-tools"><button type="button" class="mark-btn l80-ai" id="l80-ai">🤖 ${esc(t("Situation mit KI-Assistent beschreiben"))}</button>${l69PhotoHTML()}</div>
+          <div class="l80-tools">${l69PhotoHTML()}</div>
           <div class="l80-ph" id="l80-ph" hidden></div></div>
+        ${fieldHTML("l106-note", "Kommentar zum Auftrag (freiwillig)", `<textarea id="l106-note" class="textarea" rows="2" maxlength="500" placeholder="${esc(t("z. B. Treffpunkt, Türcode, Unterlagen"))}"></textarea>`)}
         ${fieldHTML("l67-lang", "Sprache", `<div class="select-wrap"><select id="l67-lang" class="select">${REQ_LANGS.map(l => `<option value="${esc(l)}"${(currentLang === "ru" && l === "Russisch") || (currentLang === "uk" && l === "Ukrainisch") ? " selected" : ""}>${esc(t(l))} ↔ ${esc(t("Deutsch"))}</option>`).join("")}</select></div>`)}
         <div id="l67-health-f" hidden>${checkHTML("l67-health", HEALTH_TXT)}</div>
       </div></section>
@@ -23242,7 +23259,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       lab("l67-zeit", hasDur() ? "Uhrzeit" : "Uhrzeit (optional)");
       lab("l67-datum", hasDur() || S.svc === "termin" ? "Datum" : "Wunschtermin");
       lab("l67-place", S.svc === "termin" ? "Wo sollen wir den Termin vereinbaren? (Praxis, Behörde)" : S.svc === "vorort" ? "Wohin? (Behörde, Ärztin/Arzt, Organisation)" : "Worum geht es? (Behörde, Brief, Thema)");
-      const txt = el("l67-place").value + " " + el("l67-desc").value;
+      const txt = [el("l67-place").value, el("l67-desc").value, el("l106-note").value].join(" ");
       el("l67-health-f").hidden = !HEALTH_RE.test(txt);
       L67_SVC.forEach(s => { const x = form.querySelector(`[data-l67-from="${s.k}"]`); const ps = s.k === "vorort" ? l67Grp(s.grp).filter(p => p.key === "begleitung") : l67GrpC(s.grp); if (x && ps.length) { const c = ps.slice().sort((a, b) => a.price - b.price)[0]; x.textContent = (ps.length > 1 || c.from_price ? t("ab") + " " : "") + l67PriceTxt(c, true); } });
       const q = l67Calc(state()), opts = l67Discounts(q, state());
@@ -23295,10 +23312,11 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         /* Teil 78: Adresse freiwillig (Telefon- und Brief-Hilfe brauchen keine) */
         if (a.street || a.house_number) { const ae = addrError(a); if (ae && (ae.field === "street" || ae.field === "hno")) return fail("l67-" + ae.field, ae.key); }
       }
-      const place = el("l67-place").value.trim(), desc0 = el("l67-desc").value.trim();
+      const place = el("l67-place").value.trim(), desc0 = el("l67-desc").value.trim(), note = el("l106-note").value.trim();
       if ((place + " " + desc0).trim().length < 3) return fail("l67-desc", "Bitte kurz beschreiben, welche Hilfe Sie brauchen.");   // Teil 78
+      if (l48DiagHit(note)) return fail("l106-note", L48_DIAG_ERR);
       if (l48DiagHit(place + " " + desc0)) return fail("l67-desc", L48_DIAG_ERR);   // Teil 48: Art. 9 DSGVO
-      if (HEALTH_RE.test(place + " " + desc0) && !el("l67-health").checked) { el("l67-health-f").hidden = false; return fail("l67-health", HEALTH_ERR); }
+      if (HEALTH_RE.test([place, desc0, note].join(" ")) && !el("l67-health").checked) { el("l67-health-f").hidden = false; return fail("l67-health", HEALTH_ERR); }
       const kunde = el("l67-name").value.trim(), phone = normPhone(el("l67-phone").value);
       if (!kunde) { el("l67-contact").open = true; return fail("l67-name", "Bitte Ihren Namen eintragen."); }
       if (!phone && !(me.is_tg_guest && !el("l67-phone").value.trim())) { el("l67-contact").open = true; return fail("l67-phone", "Bitte eine gültige Telefonnummer mit Ländervorwahl eingeben (z. B. +49 151 23456789)."); }
@@ -26172,7 +26190,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
      - Jede verwendete Termin-Adresse → RPC razom_address_save (Zähler, Admin: Einstellungen → 📍 Adressen).
      - Sprachwechsel auf „Neue Anfrage“: Formular wird neu gezeichnet, Eingaben bleiben erhalten.
      ========================================================================================================================== */
-  const L80 = { chat: null, addr: null };
+  const L80 = { addr: null };
   const L80_BUCKET = "order-files";
   (() => {
     const add = {
@@ -26229,7 +26247,6 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const ph = el("l69-photo");
     if (ph) ph.addEventListener("change", () => { const f = ph.files && ph.files[0]; if (f) l80PhotoPick(f, S); });   // vor Teil 69 (der das Feld leert)
     if (S.l80Photo) l80PhotoPaint(S);
-    const ai = el("l80-ai"); if (ai) ai.addEventListener("click", () => l80AiOpen(ai));
     const st = el("l67-street"), miss = el("l80-acmiss");
     if (st && miss) {
       st.addEventListener("l80-ac", e => { miss.hidden = !(e.detail && e.detail.n === 0 && st.value.trim().length >= 4); });
@@ -26271,6 +26288,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     });
   }
   function l80BeforeSave(o, S) {
+    l106Comment(o, (document.getElementById("l106-note") || {}).value);   // Teil 106: nach Teil 92/98, damit deren Kürzung den Kommentar nicht trifft
     if (!S.l80Photo || !l66Remote() || !myUid()) return;
     const path = `${myUid()}/${o.id}/brief-${Date.now()}.jpg`;
     S.l80Path = path;
@@ -26286,76 +26304,6 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     if (a && (a.street || a.postal_code || a.city)) queue(async () => {
       try { await Store.sb.rpc("razom_address_save", { p: { ...a, place: place || "", from_suggest: !!S.l80Sug } }); } catch (e) { /* Statistik optional */ }
     });
-  }
-
-  /* ---------- 🤖 KI-Assistent (Mini-Chat) ---------- */
-  const L80_Q = ["Was ist passiert? Erzählen Sie kurz, wobei wir helfen sollen (z. B. Brief vom Jobcenter, Arzttermin, Formular).", "Um welche Stelle geht es? (Behörde, Praxis, Schule …)", "Gibt es einen Termin oder eine Frist? Wann?", "Was genau soll der Dolmetscher für Sie tun?"];
-  const L80_K = ["Anliegen", "Stelle", "Termin/Frist", "Aufgabe für den Dolmetscher"];
-  function l80AiOpen(opener) {
-    const desc = document.getElementById("l67-desc"), place = document.getElementById("l67-place");
-    const C = L80.chat = { msgs: [{ role: "assistant", content: t(L80_Q[0]) }], local: !l66Remote(), ans: [], summary: "", busy: false, place: place ? place.value.trim() : "" };
-    const m = ocMount(`<div class="modal oc-modal modal-sm l80-ai-m" role="dialog" aria-modal="true" aria-labelledby="oc-title">
-      ${ocHead("🤖 " + t("KI-Assistent für Ihre Anfrage"), t("Der Assistent fasst Ihre Situation für den Dolmetscher zusammen. Bitte keine Diagnosen, Ausweis- oder Kontonummern."))}
-      <div class="oc-body l80-chat" id="l80-chat" role="log" aria-live="polite"></div>
-      <form class="l80-in" id="l80-in" novalidate><textarea id="l80-msg" class="textarea" rows="2" maxlength="1000" placeholder="${esc(t("Ihre Nachricht …"))}"></textarea><button type="submit" class="btn-primary" aria-label="${esc(t("Senden"))}">➤</button></form>
-      <footer class="modal-foot"><button type="button" class="mark-btn" data-oc-close>${esc(t("Schließen"))}</button><button type="button" class="btn-primary" id="l80-use" hidden>✅ ${esc(t("In die Anfrage übernehmen"))}</button></footer></div>`, opener);
-    const inp = m.querySelector("#l80-msg");
-    if (desc && desc.value.trim() && !/^🤖/.test(desc.value.trim())) inp.value = desc.value.trim();
-    l80ChatPaint();
-    setTimeout(() => inp.focus(), 50);
-    m.querySelector("#l80-in").addEventListener("submit", e => { e.preventDefault(); l80ChatSend(); });
-    inp.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); l80ChatSend(); } });
-    m.querySelector("#l80-use").addEventListener("click", () => {
-      if (!C.summary || !desc) return;
-      desc.value = ("🤖 " + t("Zusammenfassung für den Dolmetscher") + ":\n" + C.summary).slice(0, 1200);
-      desc.rows = Math.min(10, Math.max(3, desc.value.split("\n").length + 1));
-      desc.dispatchEvent(new Event("input", { bubbles: true }));
-      ocClose(); toast(t("Zusammenfassung übernommen – Sie können den Text noch ändern."), "ok");
-    });
-  }
-  function l80ChatPaint() {
-    const C = L80.chat, box = document.getElementById("l80-chat"); if (!C || !box) return;
-    box.innerHTML = C.msgs.map(x => `<p class="l80-b ${x.role === "user" ? "me" : x.role === "err" ? "err" : "bot"}">${esc(x.content)}</p>`).join("")
-      + (C.summary ? `<div class="l80-sumbox"><b>${esc(t("Zusammenfassung für den Dolmetscher"))}</b><p>${esc(C.summary)}</p></div>` : "")
-      + (C.busy ? `<p class="l80-b bot l80-typing">${esc(t("Assistent schreibt …"))}</p>` : "");
-    box.scrollTop = box.scrollHeight;
-    const use = document.getElementById("l80-use"); if (use) use.hidden = !C.summary;
-    const f = document.getElementById("l80-in"); if (f) f.hidden = !!C.summary && !C.busy;
-  }
-  function l80LocalNext(C) {
-    const n = C.ans.length;
-    let next = n;
-    if (next === 1 && C.place) { C.ans.push(C.place); next = 2; }   // Stelle steht schon im Formular
-    if (next < L80_Q.length) { C.msgs.push({ role: "assistant", content: t(L80_Q[next]) }); return; }
-    C.summary = C.ans.map((v, i) => v ? `• ${t(L80_K[i])}: ${v}` : "").filter(Boolean).join("\n").slice(0, 700);
-    C.msgs.push({ role: "assistant", content: t("Danke! Hier ist die Zusammenfassung für den Dolmetscher. Sie können sie übernehmen und danach noch ändern.") });
-  }
-  async function l80ChatSend() {
-    const C = L80.chat, inp = document.getElementById("l80-msg"); if (!C || !inp || C.busy) return;
-    const txt = inp.value.replace(/\s+/g, " ").trim(); if (!txt) return;
-    const hit = l48DiagHit(txt);
-    if (hit) { C.msgs.push({ role: "err", content: t("Erkannt: „{0}“. Bitte entfernen – Diagnosen dürfen nicht gespeichert werden (Art. 9 DSGVO).", hit) }); l80ChatPaint(); return; }
-    inp.value = "";
-    C.msgs.push({ role: "user", content: txt });
-    if (C.local) { C.ans.push(txt); l80LocalNext(C); l80ChatPaint(); return; }
-    C.busy = true; l80ChatPaint();
-    let res = null;
-    try {
-      const msgs = C.msgs.filter(x => x.role === "user" || x.role === "assistant").slice(1);   // Begrüßung ist fest, nicht vom Modell
-      const r = await Store.sb.functions.invoke("telegram-bot", { body: { method: "aiIntake", payload: { lang: currentLang, messages: [{ role: "user", content: (C.place ? t("Stelle") + ": " + C.place + ". " : "") + (msgs[0] ? msgs[0].content : txt) }].concat(msgs.slice(1)) } } });
-      res = r && r.data && r.data.ok ? r.data.result : null;
-    } catch (e) { res = null; }
-    C.busy = false;
-    if (!res || res.fallback) {   // ohne KI weiter mit festen Fragen
-      C.local = true;
-      C.ans = C.msgs.filter(x => x.role === "user").map(x => x.content).slice(0, L80_Q.length);
-      l80LocalNext(C);
-    } else {
-      if (res.reply) C.msgs.push({ role: "assistant", content: res.reply });
-      if (res.done && res.summary) C.summary = String(res.summary).slice(0, 700);
-      if (res.done && !res.summary) { C.local = true; C.ans = C.msgs.filter(x => x.role === "user").map(x => x.content).slice(0, L80_Q.length); C.ans.length = Math.max(C.ans.length, L80_Q.length); l80LocalNext(C); }
-    }
-    l80ChatPaint();
   }
 
   /* ---------- Sprachwechsel: „Neue Anfrage“ neu zeichnen, Eingaben behalten ---------- */
@@ -27196,7 +27144,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     document.addEventListener("click", e => {
       try {
         const el = e.target && e.target.closest ? e.target : null; if (!el) return;
-        if (el.closest("#l80-ai, [data-l81-chat], [data-mtab-ai]")) l83Track("ai_helper_opened");
+        if (el.closest("[data-l106-chat], [data-l81-chat], [data-mtab-ai]")) l83Track("ai_helper_opened");
         const f = el.closest(".l77-map") ? "map" : el.closest("[data-l77-rem]") ? "reminder" : el.closest("[data-l62-share], [data-l62-copy]") ? "share"
           : el.closest("#foot-install, #install-go, [data-install-open], #set-install, #install-native") ? "install" : "";
         if (f) l83Track("feature_click", { f });
@@ -27827,7 +27775,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         <div class="l87-r1"><b>${esc(dateOrDash(o.datum))}${o.zeit ? " · " + esc(String(o.zeit).slice(0, 5)) : ""}</b>${l77Badge(o)}</div>
         <div>${esc([l77Svc(o), l77Sum(o)].filter(Boolean).join(" · "))}</div>
         ${o.created ? `<div class="hint">${esc(t("Anfrage vom {0}", l87Dt(o.created)))}</div>` : ""}
-        <div class="l81-acts">${own.map(small).join("")}${["angenommen", "abgeschlossen", "bezahlt"].includes(o.status) ? `<button type="button" class="linklike" data-l87-new="${esc(o.id)}">+ ${esc(t("Beleg anfordern"))}</button>` : ""}</div>
+        <div class="l81-acts">${own.map(small).join("")}<button type="button" class="mark-btn" data-l106-ord="${esc(o.id)}">📂 ${esc(t("Anfrage öffnen"))}</button></div>
       </li>`; })]);
     const full = groups.filter(g => g[3].length);
     if (!full.length) return `<p class="hint">${esc(t("Hier erscheinen Ihre Termine und Rechnungen."))}</p>`;
@@ -27841,7 +27789,6 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       const html = `<section class="card l87-docs" id="l87-docs" aria-labelledby="l87-docs-h"><div class="card-body flex flex-col gap-3">
         <h2 class="city-h" id="l87-docs-h">📄 ${esc(t("Meine Rechnungen und Termine"))}</h2>
         <div id="l87-docs-b"><p class="hint">${esc(t("Wird geladen …"))}</p></div>
-        <button type="button" class="btn-primary l81-big" data-l87-new="">📨 ${esc(t("Rechnung oder Quittung anfordern"))}</button>
       </div></section>`;
       if (money && money.parentNode === kab) money.insertAdjacentHTML("afterend", html); else kab.insertAdjacentHTML("afterbegin", html);
       sec = document.getElementById("l87-docs");
@@ -27851,57 +27798,41 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     if (box) box.innerHTML = l87ListHTML(rows);
   }
 
-  /* ---------- 2. Kunde: Fenster „Beleg anfordern“ ---------- */
+  /* ---------- 2. Kunde: Fenster „Rechnung anfordern“ / „Quittung anfordern“ – nur zu einer Anfrage, Art laut Anfrage (Teil 106) ---------- */
   function l87Open(orderId, opener) {
-    if (!l87Client()) return;
-    const ords = l87Orders();
-    const S = { kind: "quittung", ord: orderId && ords.some(o => o.id === orderId) ? orderId : (ords[0] ? ords[0].id : "") };
-    const mon0 = berlinToday().slice(0, 7);
+    const o = l87Client() && l87Orders().find(x => x.id === orderId); if (!o) return;
+    const k = l87Kind(l106Kind(o));
     const m = ocMount(`<div class="modal oc-modal modal-sm l87-modal" role="dialog" aria-modal="true" aria-labelledby="oc-title">
-      ${ocHead("📄 " + t("Beleg anfordern"), "")}
+      ${ocHead(k[1] + " " + t(L106_REQ[k[0]]), l87OrdLabel(o))}
       <form class="oc-body flex flex-col gap-3" id="l87-form" novalidate>
-        <div class="field"><span class="label" id="l87-k-l">${esc(t("Was brauchen Sie?"))}</span>
-          <div class="l87-kinds" role="radiogroup" aria-labelledby="l87-k-l">${L87_KINDS.map(([k, ic, lab, sub]) => `<button type="button" role="radio" class="svc-opt l87-kind" data-l87-kind="${k}" aria-checked="${k === S.kind}"><b>${ic} ${esc(t(lab))}</b><span>${esc(t(sub))}</span></button>`).join("")}</div></div>
-        ${fieldHTML("l87-what", "Wofür?", `<div class="select-wrap"><select id="l87-what" class="select">${ords.map(o => `<option value="${esc(o.id)}"${o.id === S.ord ? " selected" : ""}>${esc(l87OrdLabel(o))}</option>`).join("")}<option value=""${S.ord ? "" : " selected"}>🗓 ${esc(t("Für einen Monat"))}</option></select></div>`)}
-        <div id="l87-mon-f" ${S.ord ? "hidden" : ""}>${fieldHTML("l87-mon", "Monat", `<input id="l87-mon" class="input" type="month" max="${esc(mon0)}" value="${esc(mon0)}">`)}</div>
         ${fieldHTML("l87-note", "Hinweis für RAZOM (freiwillig)", `<textarea id="l87-note" class="textarea" rows="2" maxlength="500" placeholder="${esc(t("z. B. „bitte mit meiner Adresse“ oder „für das Jobcenter“"))}"></textarea>`)}
         <span class="status" id="l87-st" role="status" aria-live="polite"></span>
       </form>
       <footer class="modal-foot"><button type="button" class="mark-btn" data-oc-close>${esc(t("Abbrechen"))}</button><button type="submit" form="l87-form" class="btn-primary l81-big">📨 ${esc(t("Anfordern"))}</button></footer></div>`, opener);
     applyLang(m);
-    const el = id => document.getElementById(id);
-    m.addEventListener("click", e => {
-      const b = e.target.closest("[data-l87-kind]"); if (!b) return;
-      S.kind = b.dataset.l87Kind;
-      m.querySelectorAll("[data-l87-kind]").forEach(x => x.setAttribute("aria-checked", String(x === b)));
-      if (S.kind === "zahlung" && !orderId) { el("l87-what").value = ""; el("l87-mon-f").hidden = false; }
-    });
-    el("l87-what").addEventListener("change", () => { el("l87-mon-f").hidden = !!el("l87-what").value; });
-    el("l87-form").addEventListener("submit", async e => {
+    m.querySelector("#l87-form").addEventListener("submit", async e => {
       e.preventDefault();
-      const st = el("l87-st"), say = (x, k) => { st.textContent = x; st.dataset.state = k || ""; };
-      const ord = el("l87-what").value, mon = el("l87-mon").value, note = el("l87-note").value.trim();
-      if (!ord && !/^\d{4}-\d{2}$/.test(mon)) { el("l87-mon").focus(); return say(t("Bitte wählen Sie eine Anfrage oder einen Monat."), "err"); }
-      const btn = m.querySelector('button[type="submit"]'); if (btn) btn.disabled = true;
+      const st = m.querySelector("#l87-st"), say = (x, c) => { st.textContent = x; st.dataset.state = c || ""; };
+      const btn = m.querySelector('button[type="submit"]'); btn.disabled = true;
       say(t("Wird gesendet …"));
       try {
-        const r = await l66Rpc("my_doc_request", { p_kind: S.kind, p_order: ord || null, p_period: ord ? "" : l87Mon(mon), p_note: note });
+        const r = await l66Rpc("my_doc_request", { p_kind: k[0], p_order: o.id, p_period: "", p_note: m.querySelector("#l87-note").value.trim() });
         if (!r || !r.ok) {
-          if (btn) btn.disabled = false;
+          btn.disabled = false;
           const why = r && r.reason;
-          if (why === "billing") { say(t("Für eine Rechnung ab 250 € brauchen wir Ihre Anschrift. Bitte unter „Daten ändern“ eintragen."), "err"); return; }
+          if (why === "billing") return say(t("Für eine Rechnung ab 250 € brauchen wir Ihre Anschrift. Bitte unter „Daten ändern“ eintragen."), "err");
           if (why === "too_many") return say(t("Sie haben schon 10 offene Anforderungen. Bitte warten Sie kurz."), "err");
           if (why === "order") return say(t("Diese Anfrage wurde nicht gefunden."), "err");
           return say(l66Reason(r), "err");
         }
         if (!r.dup) { try { await Store.sb.functions.invoke("telegram-bot", { body: { method: "docReqNotify", payload: { id: r.id } } }); } catch (x) { /* Admin sieht es unter Aufträge → Belege */ } }
-        try { auditAdd("doc_request", r.id, S.kind); } catch (x) { /* optional */ }
+        try { auditAdd("doc_request", r.id, r.kind || k[0]); } catch (x) { /* optional */ }
+        L87.mine = null;
         ocClose();
         try { l48Haptic("ok"); } catch (x) { /* optional */ }
         toast(t(r.dup ? "Diesen Beleg haben Sie schon angefordert – er ist in Bearbeitung." : "Angefordert! RAZOM schickt Ihnen den Beleg hier in der App und per Telegram."), "ok");
-        L87.mine = null;
-        if (document.getElementById("l87-docs")) l87KabPaint();
-      } catch (x) { if (btn) btn.disabled = false; say(t("Speichern fehlgeschlagen: {0}", (x && x.message) || ""), "err"); }
+        if (document.getElementById("l87-docs")) l87KabPaint(); else l106Docs(true);
+      } catch (x) { btn.disabled = false; say(t("Speichern fehlgeschlagen: {0}", (x && x.message) || ""), "err"); }
     });
   }
   async function l87FileOpen(path) {
@@ -27916,16 +27847,6 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const n = e.target.closest("[data-l87-new]"); if (n) { l87Open(n.dataset.l87New || "", n); return; }
     const f = e.target.closest("[data-l87-file]"); if (f && l66Remote()) { l87FileOpen(f.dataset.l87File); return; }
   });
-
-  /* ---------- Anfrage-Karte: „📄 Beleg anfordern“ (bestätigte und erledigte Anfragen) ---------- */
-  {
-    const card0 = l77CardHTML;
-    l77CardHTML = function (o) {
-      const h = card0.apply(this, arguments);
-      if (!l87Client() || !o || o.clientId !== myClientId() || !["angenommen", "abgeschlossen", "bezahlt"].includes(o.status)) return h;
-      return h.replace(`<div class="l77-acts">`, `<div class="l77-acts"><button type="button" class="mark-btn" data-l87-new="${esc(o.id)}">📄 ${esc(t("Beleg anfordern"))}</button>`);
-    };
-  }
 
   /* ---------- „Meine Karte“: Belege + frisches Guthaben/Rabatt ---------- */
   L76_ORDER.splice(Math.max(0, L76_ORDER.indexOf("l81-money") + 1), 0, "l87-docs");
@@ -29746,7 +29667,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
      - Demo ohne Cloud: nur der regelbasierte Assistent.
      Server: supabase/migrations/20261221220101_teil101_direktchat.sql
      ======================================================================================================== */
-  const L101 = { el: null, uid: "", msgs: [], out: [], draft: null, open: true, ai: false, timeout: 15, order: "", inflight: 0, tickAt: 0, html: "", timer: 0, unread: 0, unreadAt: 0, show: false, ps: null };
+  const L101 = { el: null, uid: "", msgs: [], out: [], draft: null, open: true, ai: false, timeout: 15, order: "", inflight: 0, tickAt: 0, html: "", timer: 0, unread: 0, unreadAt: 0, show: false, ps: null, intake: false, intakeAt: 0, cmt: null };
   (() => {
     const add = {
       "Chat mit RAZOM": { uk: "Чат з RAZOM", ru: "Чат с RAZOM" },
@@ -29803,8 +29724,8 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   function l101Open(opener, opt) {
     if (!l101Role()) return;
     const C = L101, orderId = (opt && opt.orderId) || "";
-    if (C.uid !== myUid()) Object.assign(C, { uid: myUid(), msgs: [], out: [], draft: null, ai: false });
-    C.order = orderId;
+    if (C.uid !== myUid()) Object.assign(C, { uid: myUid(), msgs: [], out: [], draft: null, ai: false, cmt: null });
+    C.order = orderId; C.intake = !!(opt && opt.intake) && !orderId; if (C.intake) C.intakeAt = Date.now();   // Teil 106: „Neue Anfrage“
     if (C.el) { l101Head(); l101Paint(); return; }
     const m = document.createElement("div");
     m.className = "modal-back l101"; m.id = "l101"; m._opener = opener || document.activeElement; m._ov = document.body.style.overflow;
@@ -29814,7 +29735,8 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       <div class="l101-ord" id="l101-ord" hidden></div>
       <div class="chat-log l101-log" id="l101-log" role="log" aria-live="polite" tabindex="0"></div>
       <div class="ai-chips l101-chips" id="l101-chips"></div>
-      <form class="l101-form" id="l101-form" novalidate><textarea id="l101-in" class="textarea" rows="1" maxlength="1000" placeholder="${esc(t("Ihre Nachricht …"))}" aria-label="${esc(t("Ihre Nachricht …"))}"></textarea><button type="submit" class="btn-primary" aria-label="${esc(t("Senden"))}">➤</button></form></section>`;
+      <form class="l101-form" id="l101-form" novalidate><textarea id="l101-in" class="textarea" rows="1" maxlength="1000" placeholder="${esc(t("Ihre Nachricht …"))}" aria-label="${esc(t("Ihre Nachricht …"))}"></textarea><button type="submit" class="btn-primary" aria-label="${esc(t("Senden"))}">➤</button></form>
+      <div class="l106-self" id="l106-self" hidden><button type="button" class="mark-btn" data-l106-self>📝 ${esc(t("Selbst ausfüllen"))}</button></div></section>`;
     document.body.appendChild(m); document.body.style.overflow = "hidden";
     C.el = m; C.html = ""; C.unread = 0; l101Badge();
     ocTrap(m, l101Close);
@@ -29825,9 +29747,11 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       else if ((x = q("[data-l101-tr]"))) { const id = x.dataset.l101Tr; l101Close(); openChat(id, null); }
       else if ((x = q("[data-l101-retry]"))) { const o = C.out.find(y => y.id === x.dataset.l101Retry); if (o) l101Push(o); }
       else if (q("[data-l101-create]")) l101Create();
+      else if (q("[data-l106-self]")) l106Self();
       else if ((x = q("[data-ai-btn]"))) { if (x.dataset.aiBtn === "requests") { l101Close(); go("#anfragen"); } else aiAction(x.dataset.aiBtn); }
       else if ((x = q("[data-l101-q]"))) { C.show = true; try { aiHandle(x.dataset.l101Q); } finally { C.show = false; } }   // Schnellfrage: Antwort sofort aus der Wissensbasis
     });
+    m.addEventListener("input", e => { if (e.target.id === "l106-cmt") C.cmt = e.target.value; });
     const inp = m.querySelector("#l101-in"), form = m.querySelector("#l101-form");
     const grow = () => { inp.style.height = "auto"; inp.style.height = Math.min(inp.scrollHeight + 2, 130) + "px"; };
     inp.addEventListener("input", grow);
@@ -29851,11 +29775,14 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     clearInterval(L101.timer); L101.timer = 0; L101.el = null; L101.unreadAt = Date.now();
     m._off(); m.remove(); document.body.style.overflow = m._ov || "";
     if (m._opener && document.contains(m._opener)) m._opener.focus({ preventScroll: true });
+    if (L101.intake) { L101.intake = false; if (location.hash === "#gesuch" && L106.mode !== "form") go("#anfragen"); }   // Teil 106
   }
   function l101Head() {
     const m = L101.el; if (!m) return;
     const remote = l66Remote(), st = m.querySelector("#l101-st");
-    st.textContent = !remote ? t("KI-Assistent") : !L101.open ? "🌙 " + t("Gerade nicht im Dienst – der KI-Assistent hilft sofort.") : L101.ai ? "🤖 " + t("Der KI-Assistent hilft sofort, wir lesen mit.") : "🟢 " + t("Wir sind da – wir antworten hier im Chat.");
+    m.querySelector("#l106-self").hidden = !L101.intake;
+    m.querySelector("#l101-t").textContent = t(L101.intake ? "Neue Anfrage" : "Chat mit RAZOM");
+    st.textContent = L101.intake ? "🤖 " + t("Schreiben Sie, was Sie brauchen – der KI-Assistent fragt den Rest.") : !remote ? t("KI-Assistent") : !L101.open ? "🌙 " + t("Gerade nicht im Dienst – der KI-Assistent hilft sofort.") : L101.ai ? "🤖 " + t("Der KI-Assistent hilft sofort, wir lesen mit.") : "🟢 " + t("Wir sind da – wir antworten hier im Chat.");
     const o = L101.order && loadOrders().find(x => x.id === L101.order), box = m.querySelector("#l101-ord"), n = o && hasChat(o) ? chatCount(o.id) : 0;
     box.hidden = !o;
     box.innerHTML = o ? `<span>📅 ${esc(t("Zur Anfrage: {0}", l101OrderLine(o)))}${n ? ` <button type="button" class="linklike" data-l101-tr="${esc(o.id)}">${esc(t("Chat mit dem Dolmetscher ({0})", n))}</button>` : ""}</span><button type="button" class="l101-x" data-l101-noord aria-label="${esc(t("Bezug zur Anfrage entfernen"))}">×</button>` : "";
@@ -29912,16 +29839,25 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       local(x.id);
     });
     local(null);
-    const d = l101LocalDraft() || C.draft;
+    /* Teil 106: „Neue Anfrage“ mit älterem Verlauf → neue Begrüßung am Ende */
+    if (C.intake && C.msgs.length && !C.out.length && !loc.length && !(Date.parse(C.msgs[C.msgs.length - 1].at) > C.intakeAt)) H.push(l101Bub("other", esc(t("Welche Hilfe brauchen Sie diesmal? Schreiben Sie wohin, wann und worum es geht.")), "🤖 " + esc(t("KI-Assistent"))));
+    const d = l101LocalDraft() || C.draft, cmt = d ? (C.cmt != null ? C.cmt : String(d.comment || "")) : "";
     if (d) H.push(`<div class="l80-sumbox l81-draft l101-draft"><b>📝 ${esc(t("Ihre Anfrage"))}</b>
       <p>📅 ${esc(d.date ? dateOrDash(d.date) + (d.time ? " · " + d.time : "") : t("so bald wie möglich"))}${d.place || d.address ? "\n📍 " + esc([d.place, REMOTE_PLACE[d.svc] ? t(d.address) : d.address].filter(Boolean).join(", ")) : ""}${d.language ? "\n🗣 " + esc(t(d.language)) : ""}\n${esc(d.summary)}</p>
-      ${HEALTH_RE.test([d.place, d.summary].join(" ")) ? checkHTML("l101-health", HEALTH_TXT) : ""}
+      ${fieldHTML("l106-cmt", "Kommentar zum Auftrag (freiwillig)", `<textarea id="l106-cmt" class="textarea" rows="2" maxlength="500" placeholder="${esc(t("z. B. Treffpunkt, Türcode, Unterlagen"))}"></textarea>`)}
+      ${HEALTH_RE.test([d.place, d.summary, cmt].join(" ")) ? checkHTML("l101-health", HEALTH_TXT) : ""}
       <p class="hint">${esc(t("Mit dem Senden akzeptieren Sie die AGB."))} <button type="button" class="linklike" data-legal="agb">${esc(t("AGB lesen"))}</button></p>
       <button type="button" class="btn-primary l81-big" data-l101-create>✅ ${esc(t("Anfrage senden"))}</button></div>`);
-    if (st.busy || (C.inflight && C.ai)) H.push(`<div class="msg other"><div class="bubble ai-typing" aria-label="${esc(t("Assistent schreibt …"))}"><span></span><span></span><span></span></div></div>`);
+    if (st.busy || (C.inflight && (C.ai || C.intake))) H.push(`<div class="msg other"><div class="bubble ai-typing" aria-label="${esc(t("Assistent schreibt …"))}"><span></span><span></span><span></span></div></div>`);
     const html = H.join("");
-    if (html !== C.html) { C.html = html; log.innerHTML = html; applyLang(log); l101Scroll(); }
-    const chips = m.querySelector("#l101-chips"), few = !C.msgs.length && !C.out.length && !loc.length;
+    if (html !== C.html) {
+      const act = document.activeElement, foc = act && act.id === "l106-cmt" ? [act.selectionStart, act.selectionEnd] : null, hc = log.querySelector("#l101-health"), on = !!(hc && hc.checked);
+      C.html = html; log.innerHTML = html; applyLang(log);
+      const h2 = log.querySelector("#l101-health"); if (h2) h2.checked = on;
+      if (foc) { const x = log.querySelector("#l106-cmt"); if (x) { x.value = cmt; x.focus({ preventScroll: true }); x.setSelectionRange(foc[0], foc[1]); } } else l101Scroll();
+    }
+    const ci = log.querySelector("#l106-cmt"); if (ci && document.activeElement !== ci && ci.value !== cmt) ci.value = cmt;
+    const chips = m.querySelector("#l101-chips"), few = !C.intake && !C.msgs.length && !C.out.length && !loc.length;
     chips.hidden = !few; if (few) chips.innerHTML = l69AiChips().map(q => `<button type="button" class="ai-q" data-l101-q="${esc(q)}">${esc(q)}</button>`).join("");
   }
 
@@ -29931,7 +29867,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const hit = l48DiagHit(txt);
     if (hit) { toast(t("Erkannt: „{0}“. Bitte entfernen – Diagnosen dürfen nicht gespeichert werden (Art. 9 DSGVO).", hit), "err"); return false; }
     if (!l66Remote()) { if (aiState().busy) return false; l101Rules(txt); return true; }
-    const o = { id: uuid(), text: txt, orderId: L101.order, err: "" };
+    const o = { id: uuid(), text: txt, orderId: L101.order, err: "", intake: L101.intake && !L101.order };
     L101.out.push(o); l101Push(o); return true;
   }
   /* Regelbasierter Assistent (Teil 23); zu einer bestehenden Anfrage legt er nichts Neues an */
@@ -29944,7 +29880,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   async function l101Push(o) {
     const C = L101, uid = C.uid; o.err = ""; C.inflight++; l101Paint();
     let r = null;
-    try { const x = await withTimeout(Store.sb.functions.invoke("telegram-bot", { body: { method: "dmSend", payload: { id: o.id, text: o.text, orderId: o.orderId, lang: currentLang } } }), 70000); r = x && x.data; } catch (e) { r = null; }
+    try { const x = await withTimeout(Store.sb.functions.invoke("telegram-bot", { body: { method: "dmSend", payload: { id: o.id, text: o.text, orderId: o.orderId, lang: currentLang, ...(o.intake ? { intake: true } : {}) } } }), 70000); r = x && x.data; } catch (e) { r = null; }
     C.inflight--;
     if (C.uid !== uid) return;
     if (!r || !r.ok) {
@@ -29974,9 +29910,11 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   function l101Create() {
     const loc = l101LocalDraft(), d = loc || L101.draft; if (!d) return;
     const me = Store.me || {}, now = new Date().toISOString(), cert = d.svc === "written_doc";
+    const cmt = (L101.cmt != null ? L101.cmt : String(d.comment || "")).trim();
+    if (cmt && HEALTH_RE.test(cmt) && !document.getElementById("l101-health")) l101Paint();   // Einwilligung nachträglich nötig
     const hc = document.getElementById("l101-health");
     if (hc && !hc.checked) { hc.focus(); toast(t(HEALTH_ERR), "err"); return; }
-    if (l48DiagHit([d.summary, d.place].join(" "))) { toast(t(L48_DIAG_ERR), "err"); return; }
+    if (l48DiagHit([d.summary, d.place, cmt].join(" "))) { toast(t(L48_DIAG_ERR), "err"); return; }
     if (d.date && d.date < todayISO()) d.date = "";
     const created = {
       id: uuid(), created: now, clientId: myClientId(), clientEmail: me.email || "", status: "offen", translatorId: "", dolmetscher: "", dolmetscherInfo: "", dolmetscherSworn: false,
@@ -29989,11 +29927,12 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       estimateBreakdown: { src: "l67", pending: true, svc: "", sub: "", how: "", rate: "", dur: 0, items: [], list: null, from: false, discount: null, total: null, place: d.place || "", via: "app_ai", at: now, agb_at: now, min: L67.cfg.min },
       healthConsentAt: hc && hc.checked ? now : ""
     };
+    l106Comment(created, cmt);
     const list = loadOrders(); list.push(created);
     if (!saveOrders(list)) { toast(t("Speichern nicht möglich: Der Browser blockiert den lokalen Speicher."), "err"); return; }
     try { notifyNewOrder(created); } catch (er) { /* optional */ }
     const st = aiState(); st.done = true; st.stage = "done"; st.ask = [];
-    L101.draft = null;
+    L101.draft = null; L101.cmt = null;
     if (l66Remote()) Promise.resolve(Store.sb.rpc("razom_dm_draft_done")).catch(() => {});
     aiPush({ r: "bot", kind: "l101done" }); aiRender();
     try { if (refreshOrderViews) refreshOrderViews(); } catch (e) { /* optional */ }
@@ -30079,9 +30018,9 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       const ds = LEGAL_DOCS.datenschutz; if (!ds || ds.some(s => /^10h\./.test(s.h.de))) return;
       const i = ds.findIndex(s => /^11\./.test(s.h.de));
       ds.splice(i < 0 ? ds.length - 1 : i, 0, { h: { de: "10h. Chat mit RAZOM in der App", uk: "10h. Чат з RAZOM у застосунку", ru: "10h. Чат с RAZOM в приложении" },
-        p: [{ de: "Nachrichten, die Sie im Chat der App schreiben, speichern wir bei Supabase (Frankfurt am Main) und leiten sie mit Ihrem Namen, Ihrer Telefonnummer und ggf. Datum und Ort der betroffenen Anfrage über unseren Bot @RazomApp an den Inhaber von RAZOM in Telegram weiter, damit er Ihnen antworten kann. Ist Ihr Telegram verknüpft und der Chat geschlossen, erhalten Sie die Antwort zusätzlich dort. Außerhalb unserer Arbeitszeit oder wenn wir nicht rechtzeitig antworten, beantwortet ein KI-Assistent (gekennzeichnet mit 🤖) Ihre Nachrichten; dafür werden die letzten höchstens 14 Nachrichten der vergangenen 24 Stunden an die Claude API der Anthropic PBC (USA) übermittelt (Auftragsverarbeitung, kein Training, EU-Standardvertragsklauseln nach Art. 46 Abs. 2 lit. c DSGVO). Der Assistent trifft keine Entscheidungen; eine Anfrage entsteht erst, wenn Sie auf „Anfrage senden“ tippen. Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO (Bearbeitung Ihrer Anfrage) und lit. f (schnelle Antworten; Widerspruch nach Art. 21 DSGVO an info@razomhilfe.de). Den Chat löschen wir nach 180 Tagen oder sofort mit Ihrem Konto. Bitte schreiben Sie keine Diagnosen oder Gesundheitsangaben.",
-              uk: "Повідомлення, які ви пишете в чаті застосунку, ми зберігаємо в Supabase (Франкфурт-на-Майні) і разом з вашим ім’ям, номером телефону та, за потреби, датою й місцем відповідної заявки передаємо через нашого бота @RazomApp власнику RAZOM у Telegram, щоб він міг вам відповісти. Якщо ваш Telegram прив’язано, а чат закрито, відповідь додатково надійде туди. У неробочий час або якщо ми не відповіли вчасно, на повідомлення відповідає ШІ-асистент (позначка 🤖); для цього щонайбільше 14 останніх повідомлень за 24 години передаються до Claude API компанії Anthropic PBC (США) (обробка за дорученням, без навчання, стандартні договірні положення ЄС за ст. 46 абз. 2 lit. c DSGVO). Асистент не ухвалює рішень; заявка виникає лише тоді, коли ви натискаєте «Надіслати заявку». Правова підстава: ст. 6 абз. 1 lit. b DSGVO (опрацювання запиту) і lit. f (швидкі відповіді; заперечення за ст. 21 DSGVO на info@razomhilfe.de). Чат видаляємо через 180 днів або одразу разом з акаунтом. Будь ласка, не пишіть діагнози та дані про здоров’я.",
-              ru: "Сообщения, которые вы пишете в чате приложения, мы храним в Supabase (Франкфурт-на-Майне) и вместе с вашим именем, номером телефона и, при необходимости, датой и местом соответствующей заявки передаём через нашего бота @RazomApp владельцу RAZOM в Telegram, чтобы он мог вам ответить. Если ваш Telegram привязан, а чат закрыт, ответ дополнительно придёт туда. В нерабочее время или если мы не ответили вовремя, на сообщения отвечает ИИ-ассистент (пометка 🤖); для этого не более 14 последних сообщений за 24 часа передаются в Claude API компании Anthropic PBC (США) (обработка по поручению, без обучения, стандартные договорные положения ЕС по ст. 46 абз. 2 lit. c DSGVO). Ассистент не принимает решений; заявка возникает только тогда, когда вы нажимаете «Отправить заявку». Правовое основание: ст. 6 абз. 1 lit. b DSGVO (обработка запроса) и lit. f (быстрые ответы; возражение по ст. 21 DSGVO на info@razomhilfe.de). Чат удаляем через 180 дней или сразу вместе с аккаунтом. Пожалуйста, не пишите диагнозы и данные о здоровье." }] });
+        p: [{ de: "Nachrichten, die Sie im Chat der App schreiben, speichern wir bei Supabase (Frankfurt am Main) und leiten sie mit Ihrem Namen, Ihrer Telefonnummer und ggf. Datum und Ort der betroffenen Anfrage über unseren Bot @RazomApp an den Inhaber von RAZOM in Telegram weiter, damit er Ihnen antworten kann. Ist Ihr Telegram verknüpft und der Chat geschlossen, erhalten Sie die Antwort zusätzlich dort. Im Fenster „Neue Anfrage“, außerhalb unserer Arbeitszeit oder wenn wir nicht rechtzeitig antworten, beantwortet ein KI-Assistent (gekennzeichnet mit 🤖) Ihre Nachrichten; dafür werden die letzten höchstens 14 Nachrichten der vergangenen 24 Stunden an die Claude API der Anthropic PBC (USA) übermittelt (Auftragsverarbeitung, kein Training, EU-Standardvertragsklauseln nach Art. 46 Abs. 2 lit. c DSGVO). Der Assistent trifft keine Entscheidungen; eine Anfrage entsteht erst, wenn Sie auf „Anfrage senden“ tippen. Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO (Bearbeitung Ihrer Anfrage) und lit. f (schnelle Antworten; Widerspruch nach Art. 21 DSGVO an info@razomhilfe.de). Den Chat löschen wir nach 180 Tagen oder sofort mit Ihrem Konto; was wir zu einer gesendeten Anfrage länger aufbewahren, steht in 10j. Bitte schreiben Sie keine Diagnosen oder Gesundheitsangaben.",
+              uk: "Повідомлення, які ви пишете в чаті застосунку, ми зберігаємо в Supabase (Франкфурт-на-Майні) і разом з вашим ім’ям, номером телефону та, за потреби, датою й місцем відповідної заявки передаємо через нашого бота @RazomApp власнику RAZOM у Telegram, щоб він міг вам відповісти. Якщо ваш Telegram прив’язано, а чат закрито, відповідь додатково надійде туди. У вікні «Нова заявка», у неробочий час або якщо ми не відповіли вчасно, на повідомлення відповідає ШІ-асистент (позначка 🤖); для цього щонайбільше 14 останніх повідомлень за 24 години передаються до Claude API компанії Anthropic PBC (США) (обробка за дорученням, без навчання, стандартні договірні положення ЄС за ст. 46 абз. 2 lit. c DSGVO). Асистент не ухвалює рішень; заявка виникає лише тоді, коли ви натискаєте «Надіслати заявку». Правова підстава: ст. 6 абз. 1 lit. b DSGVO (опрацювання запиту) і lit. f (швидкі відповіді; заперечення за ст. 21 DSGVO на info@razomhilfe.de). Чат видаляємо через 180 днів або одразу разом з акаунтом; що ми зберігаємо довше до надісланої заявки, описано в 10j. Будь ласка, не пишіть діагнози та дані про здоров’я.",
+              ru: "Сообщения, которые вы пишете в чате приложения, мы храним в Supabase (Франкфурт-на-Майне) и вместе с вашим именем, номером телефона и, при необходимости, датой и местом соответствующей заявки передаём через нашего бота @RazomApp владельцу RAZOM в Telegram, чтобы он мог вам ответить. Если ваш Telegram привязан, а чат закрыт, ответ дополнительно придёт туда. В окне «Новая заявка», в нерабочее время или если мы не ответили вовремя, на сообщения отвечает ИИ-ассистент (пометка 🤖); для этого не более 14 последних сообщений за 24 часа передаются в Claude API компании Anthropic PBC (США) (обработка по поручению, без обучения, стандартные договорные положения ЕС по ст. 46 абз. 2 lit. c DSGVO). Ассистент не принимает решений; заявка возникает только тогда, когда вы нажимаете «Отправить заявку». Правовое основание: ст. 6 абз. 1 lit. b DSGVO (обработка запроса) и lit. f (быстрые ответы; возражение по ст. 21 DSGVO на info@razomhilfe.de). Чат удаляем через 180 дней или сразу вместе с аккаунтом; что мы храним дольше к отправленной заявке, описано в 10j. Пожалуйста, не пишите диагнозы и данные о здоровье." }] });
     } catch (e) { /* optional */ }
   })();
 
@@ -30156,7 +30095,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       const it = l91Items(c), n = it.filter(x => x.ok).length;
       return [n < it.length ? t("{0} von {1} Angaben vollständig", n, it.length) : [c.full_name, c.phone].filter(Boolean).join(" · "), false];
     }
-    if (id === "l87-docs") return [L87.mine ? t("{0} Termine · {1} Belege", l87Orders().length, L87.mine.length) : t("Ansehen oder Beleg anfordern"), false];
+    if (id === "l87-docs") return [L87.mine ? t("{0} Termine · {1} Belege", l87Orders().length, L87.mine.length) : t("Anfragen, Rechnungen und Quittungen ansehen"), false];
     if (id === "l71-sub") {
       const u = L71.u || {}, open = Number(u.open_amount_eur) || 0;
       if (u.sub_status === "past_due") return [t("Abo-Zahlung fehlgeschlagen"), true];
@@ -30230,6 +30169,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       const o = orderFromRow(r), st = { offen: "Wartet", angenommen: "Bestätigt", abgeschlossen: "Erledigt", bezahlt: "Erledigt", storniert: "Storniert" }[o.status];
       return [join(dateOrDash(o.datum), o.zeit, st ? t(st) : o.status), [join(l77Svc(o), l77Sum(o)), join(o.sprache ? t(o.sprache) : "", placeOf(o)), o.beschreibung].filter(Boolean).join("\n")];
     }));
+    sec("Gespräch und Kommentar zur Anfrage", [], byDate(arr("order_requests"), "created_at").filter(q => q.comment || (Array.isArray(q.chat) && q.chat.length)).map(q => [dt(q.created_at), [q.comment ? "✏️ " + q.comment : ""].concat((Array.isArray(q.chat) ? q.chat : []).map(c => t(L106_WHO[c.role] || "RAZOM") + ": " + c.body)).filter(Boolean).join("\n")]));
     sec("Rechnungen und Belege", [], byDate(arr("invoices"), "issue_date").map(i => [join(t(i.kind === "receipt" ? "Quittung" : "Rechnung") + " " + (i.number || ""), day(i.issue_date)), eur(i.gross_total)])
       .concat(byDate(arr("doc_requests"), "created_at").map(r => [join(t(l87Kind(r.kind)[2]), dt(r.done_at || r.created_at)), join(t((L87_ST[r.status] || L87_ST.offen)[1]), r.period, r.file_name)]))
       .concat(arr("invoices_history").map(i => [join(t("Rechnung") + " " + (i.nr || ""), day(i.datum || i.date)), ""])));
@@ -30246,11 +30186,11 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   const l104SecHTML = s => `${s.rows.length ? `<dl>${s.rows.map(r => `<div><dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd></div>`).join("")}</dl>` : ""}${s.items.map(i => `<div class="l104-it"><b>${esc(i[0])}</b>${i[1] ? "\n" + esc(i[1]) : ""}</div>`).join("")}`;
   const l104Resp = d => (d.controller ? [d.controller.name, d.controller.address, d.controller.email].filter(Boolean).join(", ") : "");
   /* Eigenständige Seite zum Speichern: öffnet sich auf jedem Handy und Computer ohne App und ohne Netz */
-  function l104Page(d, mod) {
-    const resp = l104Resp(d);
-    return `<!DOCTYPE html><html lang="${esc(currentLang)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(t("Ihre Daten bei RAZOM"))}</title><style>body{font:16px/1.5 system-ui,Arial,sans-serif;max-width:720px;margin:0 auto;padding:20px;color:#14212b;background:#fff}h1{font-size:1.5rem;margin:0}h2{font-size:1.15rem;margin:28px 0 8px;padding-bottom:4px;border-bottom:2px solid #0b6e6e}dl{margin:0}dl>div{display:grid;grid-template-columns:9em 1fr;gap:8px;padding:3px 0}dt,.m{color:#5b6b78}dd{margin:0;overflow-wrap:anywhere;white-space:pre-line}.l104-it{padding:8px 0;border-bottom:1px solid #dde3e8;white-space:pre-line;overflow-wrap:anywhere}</style></head><body><h1>${esc(t("Ihre Daten bei RAZOM"))}</h1><p class="m">${esc(t("Stand: {0}", deDate(l84Day())))}</p>${mod.map(s => `<h2>${esc(s.t)}</h2>${l104SecHTML(s)}`).join("")}<h2>${esc(t("Wofür wir die Daten nutzen"))}</h2><p>${esc(t(L104_WHY))}</p>${resp ? `<p class="m">${esc(t("Verantwortlich"))}: ${esc(resp)}</p>` : ""}</body></html>`;
+  function l104Page(d, mod, title) {
+    const resp = l104Resp(d), head = title || t("Ihre Daten bei RAZOM");
+    return `<!DOCTYPE html><html lang="${esc(currentLang)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(head)}</title><style>body{font:16px/1.5 system-ui,Arial,sans-serif;max-width:720px;margin:0 auto;padding:20px;color:#14212b;background:#fff}h1{font-size:1.5rem;margin:0}h2{font-size:1.15rem;margin:28px 0 8px;padding-bottom:4px;border-bottom:2px solid #0b6e6e}dl{margin:0}dl>div{display:grid;grid-template-columns:9em 1fr;gap:8px;padding:3px 0}dt,.m{color:#5b6b78}dd{margin:0;overflow-wrap:anywhere;white-space:pre-line}.l104-it{padding:8px 0;border-bottom:1px solid #dde3e8;white-space:pre-line;overflow-wrap:anywhere}</style></head><body><h1>${esc(head)}</h1><p class="m">${esc(t("Stand: {0}", deDate(l84Day())))}</p>${mod.map(s => `<h2>${esc(s.t)}</h2>${l104SecHTML(s)}`).join("")}<h2>${esc(t("Wofür wir die Daten nutzen"))}</h2><p>${esc(t(L104_WHY))}</p>${resp ? `<p class="m">${esc(t("Verantwortlich"))}: ${esc(resp)}</p>` : ""}</body></html>`;
   }
-  const l104Text = mod => [t("Ihre Daten bei RAZOM") + " · " + t("Stand: {0}", deDate(l84Day()))].concat(mod.map(s => s.t.toUpperCase() + "\n" + s.rows.map(r => r[0] + ": " + r[1]).concat(s.items.map(i => "• " + i[0] + (i[1] ? "\n  " + i[1].replace(/\n/g, "\n  ") : ""))).join("\n")), [t("Wofür wir die Daten nutzen").toUpperCase() + "\n" + t(L104_WHY)]).join("\n\n");
+  const l104Text = (mod, title) => [(title || t("Ihre Daten bei RAZOM")) + " · " + t("Stand: {0}", deDate(l84Day()))].concat(mod.map(s => s.t.toUpperCase() + "\n" + s.rows.map(r => r[0] + ": " + r[1]).concat(s.items.map(i => "• " + i[0] + (i[1] ? "\n  " + i[1].replace(/\n/g, "\n  ") : ""))).join("\n")), [t("Wofür wir die Daten nutzen").toUpperCase() + "\n" + t(L104_WHY)]).join("\n\n");
   /* Handy: Teilen-Menü (Speichern in Dateien, Mail …). true = erledigt oder vom Nutzer abgebrochen */
   async function l104ShareFile(text, name, mime) {
     try {
@@ -30258,6 +30198,17 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       if (!navigator.canShare || !navigator.canShare({ files: [f] })) return false;
       await navigator.share({ files: [f] }); return true;
     } catch (e) { return !!(e && e.name === "AbortError"); }
+  }
+  /* Seite speichern: Handy über das Teilen-Menü, sonst Download; in Telegram ohne Teilen-Menü wird der Text kopiert */
+  async function l104Save(d, mod, name, title) {
+    const page = l104Page(d, mod, title);
+    if (l84InTg()) {
+      if (await l104ShareFile(page, name, "text/html")) return;
+      const ok = await copyText(l104Text(mod, title));
+      toast(t(ok ? "Telegram erlaubt hier kein Speichern. Der Text ist kopiert – fügen Sie ihn z. B. in „Gespeicherte Nachrichten“ ein." : "Kopieren nicht möglich – bitte markieren und manuell kopieren."), ok ? "ok" : "err");
+      return;
+    }
+    try { await deliverFile(new Blob([page], { type: "text/html" }), name); toast(t("Datei gespeichert."), "ok"); } catch (e) { toast(t("Bitte später erneut versuchen."), "err"); }
   }
   function l104ExportOpen(d, x, jsonName, opener) {
     const mod = l104Model(x);
@@ -30268,16 +30219,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         <details class="l104-grp"><summary><span>${esc(t("Wofür wir die Daten nutzen"))}</span></summary><p>${esc(t(L104_WHY))}</p></details></div>
         <button type="button" class="linklike" data-l104-json>${esc(t("Technische Datei (JSON) für andere Dienste"))}</button></div>
       <footer class="modal-foot"><button type="button" class="btn-primary l81-big" data-l104-save>💾 ${esc(t("Speichern oder senden"))}</button></footer></div>`, opener);
-    m.querySelector("[data-l104-save]").addEventListener("click", async () => {
-      const page = l104Page(d, mod), name = jsonName.replace(/\.json$/, ".html");
-      if (l84InTg()) {
-        if (await l104ShareFile(page, name, "text/html")) return;
-        const ok = await copyText(l104Text(mod));
-        toast(t(ok ? "Telegram erlaubt hier kein Speichern. Der Text ist kopiert – fügen Sie ihn z. B. in „Gespeicherte Nachrichten“ ein." : "Kopieren nicht möglich – bitte markieren und manuell kopieren."), ok ? "ok" : "err");
-        return;
-      }
-      try { await deliverFile(new Blob([page], { type: "text/html" }), name); toast(t("Datei gespeichert."), "ok"); } catch (e) { toast(t("Bitte später erneut versuchen."), "err"); }
-    });
+    m.querySelector("[data-l104-save]").addEventListener("click", () => l104Save(d, mod, jsonName.replace(/\.json$/, ".html")));
     m.querySelector("[data-l104-json]").addEventListener("click", async e => {
       const text = JSON.stringify(d, null, 2), b = e.currentTarget;
       if (l84InTg() && await l104ShareFile(text, jsonName, "application/json")) return;
@@ -30499,6 +30441,193 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     l71Apply = function (c, st) { const r = app0.apply(this, arguments), q = document.getElementById("l71-quick"); if (st && "package_minutes" in st) { c.package_minutes = st.package_minutes; if (q && q.querySelector("#l105-card")) l105CardLoad(q, c); } return r; };
     l71Do = async function (c, k) { const r = await do0.apply(this, arguments); if (r.ok && k === "minutes_used" && Number(c.package_minutes)) r.msg = t("Ihr Guthaben: {0}", pkgFmt(Math.max(0, Number(c.remaining_minutes)) + Number(c.package_minutes))).replace(/^[^:]+/, t("Stundenpaket")); return r; };
   }
+
+  /* ================================================================================================================================
+     Teil 106: Neue Anfrage = Chat, Belege nur in der Anfrage, einzelne Anfrage speichern
+     1) Reiter „+“ (#gesuch) öffnet den gemeinsamen Chat (Teil 101) im Modus „Neue Anfrage“: der KI-Assistent antwortet sofort
+        und fragt die Angaben ab. Unten „Selbst ausfüllen“ → das Formular darunter. Beide Wege haben ein Kommentarfeld.
+     2) Rechnung oder Quittung gibt es nur an der Anfrage; die Art ergibt sich aus der Anfrage (l106Kind, Server: razom_order_doc_kind).
+        Der Admin kann sie in der Auftragskarte festlegen.
+     3) Fenster „Anfrage vom …“: Angaben, Kommentar, Gespräch (order_requests), Belege, Speichern als Datei – auch Jahre später.
+     Server: supabase/migrations/20261222010106_teil106_anfrage_im_chat.sql
+     ================================================================================================================================ */
+  (() => {
+    const add = {
+      "Selbst ausfüllen": { uk: "Заповнити самостійно", ru: "Заполнить самостоятельно" },
+      "Schreiben Sie, was Sie brauchen – der KI-Assistent fragt den Rest.": { uk: "Напишіть, що потрібно. ШІ-асистент уточнить решту.", ru: "Напишите, что нужно. ИИ-ассистент уточнит остальное." },
+      "Welche Hilfe brauchen Sie diesmal? Schreiben Sie wohin, wann und worum es geht.": { uk: "Яка допомога потрібна цього разу? Напишіть куди, коли і в чому справа.", ru: "Какая помощь нужна в этот раз? Напишите куда, когда и в чём вопрос." },
+      "Lieber im Chat schreiben": { uk: "Краще написати в чаті", ru: "Лучше написать в чате" },
+      "Kommentar zum Auftrag (freiwillig)": { uk: "Коментар до замовлення (необов’язково)", ru: "Комментарий к заказу (по желанию)" },
+      "z. B. Treffpunkt, Türcode, Unterlagen": { uk: "напр. місце зустрічі, код дверей, документи", ru: "напр. место встречи, код двери, документы" },
+      "Rechnung anfordern": { uk: "Запросити рахунок", ru: "Запросить счёт" },
+      "Quittung anfordern": { uk: "Запросити квитанцію", ru: "Запросить квитанцию" },
+      "Anfrage öffnen": { uk: "Відкрити заявку", ru: "Открыть заявку" },
+      "Angaben ansehen und speichern": { uk: "Переглянути й зберегти заявку", ru: "Посмотреть и сохранить заявку" },
+      "Anfrage speichern oder senden": { uk: "Зберегти або надіслати заявку", ru: "Сохранить или отправить заявку" },
+      "Termin": { uk: "Термін", ru: "Термин" },
+      "Anfrage gesendet": { uk: "Заявку надіслано", ru: "Заявка отправлена" },
+      "Leistung": { uk: "Послуга", ru: "Услуга" },
+      "Beschreibung": { uk: "Опис", ru: "Описание" },
+      "Kommentar": { uk: "Коментар", ru: "Комментарий" },
+      "Betrag": { uk: "Сума", ru: "Сумма" },
+      "Status": { uk: "Статус", ru: "Статус" },
+      "Anfrage": { uk: "Заявка", ru: "Заявка" },
+      "Gespräch zur Anfrage": { uk: "Листування щодо заявки", ru: "Переписка по заявке" },
+      "Gespräch und Kommentar zur Anfrage": { uk: "Листування та коментар до заявки", ru: "Переписка и комментарий к заявке" },
+      "Belege zur Anfrage": { uk: "Документи до заявки", ru: "Документы по заявке" },
+      "Das Gespräch konnte nicht geladen werden. Bitte später erneut versuchen.": { uk: "Не вдалося завантажити листування. Спробуйте пізніше.", ru: "Не удалось загрузить переписку. Попробуйте позже." },
+      "Anfragen, Rechnungen und Quittungen ansehen": { uk: "Заявки, рахунки та квитанції", ru: "Заявки, счета и квитанции" },
+      "Beleg für den Kunden": { uk: "Документ для клієнта", ru: "Документ для клиента" },
+      "Automatisch": { uk: "Автоматично", ru: "Автоматически" }
+    };
+    Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = add[k]; });
+  })();
+  const L106 = { mode: "", rec: {}, docsAt: 0 };
+  const L106_REQ = { rechnung: "Rechnung anfordern", quittung: "Quittung anfordern" };
+  const L106_WHO = { client: "Sie", owner: "RAZOM", ai: "KI-Assistent" };
+
+  /* ---------- 1. Kommentar ---------- */
+  /* Eigenes Feld für das Archiv + letzte Zeile der Beschreibung (Admin, AppSheet und Telegram lesen die Beschreibung) */
+  function l106Comment(o, raw) {
+    const c = String(raw || "").trim().slice(0, 500); if (!o || !c) return;
+    o.estimateBreakdown = { ...(o.estimateBreakdown || {}), comment: c };
+    o.beschreibung = String(o.beschreibung || "").slice(0, 1400 - c.length - 4) + "\n✏️ " + c;
+  }
+
+  /* ---------- 2. Reiter „+“: Chat, darunter das Formular ---------- */
+  {
+    const init0 = l67InitGesuch;
+    l67InitGesuch = function () {
+      const direct = L106.mode === "form" || !!L92.kind || !!ssGet("razom.l67.svc");   // „Selbst ausfüllen“ oder schon gewählte Leistung
+      const r = init0.apply(this, arguments);
+      if (direct) L106.mode = "form"; else if (!L101.el && l101Role()) l101Open(null, { intake: true });
+      return r;
+    };
+  }
+  function l106Self() {
+    L106.mode = "form"; l101Close();
+    window.scrollTo(0, 0);
+    const k = document.querySelector("#l67-form [data-l92-kind]"); if (k) k.focus({ preventScroll: true });
+  }
+  window.addEventListener("hashchange", () => {
+    if (location.hash === "#gesuch") return;
+    if (L101.el && L101.intake) l101Close();
+    setTimeout(() => { if (location.hash !== "#gesuch") L106.mode = ""; }, 0);
+  });
+  document.addEventListener("click", e => {
+    const q = s => e.target.closest && e.target.closest(s); let x;
+    if (q("[data-l92-go]")) L106.mode = "form";
+    else if ((x = q("[data-l106-chat]"))) { L106.mode = ""; l101Open(x, { intake: true }); }
+    else if ((x = q("[data-l106-ord]"))) l106Open(x.dataset.l106Ord, x);
+  }, true);
+
+  /* ---------- 3. Belegart und Knopf an der Anfrage ---------- */
+  function l106Kind(o) {
+    if (L106_REQ[o.docKind]) return o.docKind;
+    const d = (L87.mine || []).filter(r => r.order_id === o.id && L106_REQ[r.kind] && r.status !== "abgelehnt").sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")))[0];
+    return d ? d.kind : ((L66.card || L81.card || {}).needs_invoice ? "rechnung" : "quittung");
+  }
+  function l106DocHTML(o) {
+    const own = (L87.mine || []).filter(r => r.order_id === o.id), k = l87Kind(l106Kind(o)), wait = own.some(r => r.kind === k[0] && r.status === "offen"), file = own.some(r => r.kind === k[0] && r.file_path);
+    return own.filter(r => r.file_path).map(r => `<button type="button" class="mark-btn" data-l87-file="${esc(r.file_path)}">📥 ${esc(t(l87Kind(r.kind)[2]))}</button>`).join("")
+      + (wait ? `<span class="l77-badge" data-k="wait">⏳ ${esc(t(k[2]))}: ${esc(t("In Bearbeitung"))}</span>` : !file && ["angenommen", "abgeschlossen", "bezahlt"].includes(o.status) ? `<button type="button" class="mark-btn" data-l87-new="${esc(o.id)}">${k[1]} ${esc(t(L106_REQ[k[0]]))}</button>` : "");
+  }
+  /* Belege nachladen und die Knöpfe der sichtbaren Karten aktualisieren */
+  async function l106Docs(force) {
+    if (!l87Client() || (!force && Date.now() - L106.docsAt < 60000)) return;
+    L106.docsAt = Date.now();
+    try { if (!L66.cardLoaded) await l66LoadCard(); } catch (e) { /* Karte optional */ }
+    await l87LoadMine(true);
+    document.querySelectorAll("[data-l106-doc]").forEach(n => { const o = loadOrders().find(x => x.id === n.dataset.l106Doc); if (!o) return; const h = l106DocHTML(o); if (n.innerHTML !== h) { n.innerHTML = h; applyLang(n); } });
+  }
+  {
+    const card0 = l77CardHTML;
+    l77CardHTML = function (o) {
+      const h = card0.apply(this, arguments);
+      if (!o || o.clientId !== myClientId() || !l101Role()) return h;
+      if (l87Client()) setTimeout(l106Docs, 0);
+      return h.replace(`<div class="l77-acts">`, `<div class="l77-acts">${l87Client() && !o.isVolunteer ? `<span class="l106-doc" data-l106-doc="${esc(o.id)}">${l106DocHTML(o)}</span>` : ""}`)
+        .replace(`<div class="l77-links">`, `<div class="l77-links"><button type="button" class="linklike" data-l106-ord="${esc(o.id)}">📂 ${esc(t("Angaben ansehen und speichern"))}</button>`);
+    };
+  }
+
+  /* ---------- 4. Fenster „Anfrage vom …“ und Datei ---------- */
+  async function l106Rec(o) {   // Archiv: { comment, chat, created_at }; null = keines (ältere Anfrage)
+    if (!l87Client()) return null;
+    if (o.id in L106.rec) return L106.rec[o.id];
+    const r = await Store.sb.from("order_requests").select("comment,chat,created_at").eq("order_id", o.id).maybeSingle();
+    if (r.error) throw new Error(r.error.message);
+    if (r.data) L106.rec[o.id] = r.data;
+    return r.data || null;
+  }
+  function l106Model(o, rec, docs) {
+    const st = { offen: "Wartet", angenommen: "Bestätigt", abgeschlossen: "Erledigt", bezahlt: "Erledigt", storniert: "Storniert" }[o.status], c = (rec && rec.comment) || (o.estimateBreakdown || {}).comment || "";
+    const chat = rec && Array.isArray(rec.chat) ? rec.chat : [], tail = "\n✏️ " + c, d = String(o.beschreibung || ""), desc = c && d.endsWith(tail) ? d.slice(0, -tail.length) : d;
+    const rows = [["Termin", [dateOrDash(o.datum), l101Zeit(o)].filter(Boolean).join(" · ")], ["Status", st ? t(st) : o.status], ["Anfrage gesendet", o.created ? l87Dt(o.created) : ""], ["Leistung", l77Svc(o)], ["Adresse", placeOf(o)], ["Sprache", o.sprache ? t(o.sprache) : ""],
+      ["Name", o.kunde], ["Telefon", o.contactPhone], ["Beschreibung", desc], ["Kommentar", c], ["Betrag", l77Sum(o)]].filter(x => x[1]).map(x => [t(x[0]), String(x[1])]);
+    const out = [{ t: t("Anfrage"), rows, items: [] }];
+    if (chat.length) out.push({ t: t("Gespräch zur Anfrage"), rows: [], items: chat.map(m => [[t(L106_WHO[m.role] || "RAZOM"), m.at ? l87Dt(m.at) : ""].filter(Boolean).join(" · "), String(m.body || "")]) });
+    if (docs.length) out.push({ t: t("Belege zur Anfrage"), rows: [], items: docs.map(r => [[t(l87Kind(r.kind)[2]), l87Dt(r.done_at || r.created_at)].join(" · "), [t((L87_ST[r.status] || L87_ST.offen)[1]), r.file_name].filter(Boolean).join(" · ")]) });
+    return out;
+  }
+  async function l106Open(id, opener) {
+    const o = loadOrders().find(x => x.id === id && x.clientId === myClientId()); if (!o) return;
+    const title = t("Anfrage vom {0}", dateOrDash(o.datum)), G = RAZOM_CONFIG.legal;
+    const m = ocMount(`<div class="modal oc-modal modal-sm l106-win" role="dialog" aria-modal="true" aria-labelledby="oc-title">${ocHead("📂 " + title, "")}
+      <div class="oc-body flex flex-col gap-3"><div id="l106-b"><p class="hint">${esc(t("Wird geladen …"))}</p></div></div>
+      <footer class="modal-foot"><button type="button" class="btn-primary l81-big" id="l106-save" disabled>💾 ${esc(t("Anfrage speichern oder senden"))}</button></footer></div>`, opener);
+    let rec = null, miss = false, docs = [];
+    try { rec = await l106Rec(o); } catch (e) { miss = true; }
+    if (l87Client()) docs = (await l87LoadMine()).filter(r => r.order_id === o.id);
+    const box = m.querySelector("#l106-b"); if (!document.contains(box)) return;
+    const mod = l106Model(o, rec, docs), chat = mod.find(x => x.t === t("Gespräch zur Anfrage"));
+    box.innerHTML = l104SecHTML({ rows: mod[0].rows, items: [] })
+      + (chat ? `<details class="l104-grp"><summary><span>💬 ${esc(chat.t)}</span><b class="l104-n">${chat.items.length}</b></summary><div class="l106-chat">${chat.items.map(i => `<p><b>${esc(i[0])}</b>\n${esc(i[1])}</p>`).join("")}</div></details>` : "")
+      + (miss ? `<p class="warn-box">${esc(t("Das Gespräch konnte nicht geladen werden. Bitte später erneut versuchen."))}</p>` : "")
+      + (l87Client() && !o.isVolunteer ? `<div class="l81-acts pt-2" data-l106-doc="${esc(o.id)}">${l106DocHTML(o)}</div>` : "");
+    applyLang(m);
+    const b = m.querySelector("#l106-save"); b.disabled = false;
+    b.addEventListener("click", () => l104Save({ controller: { name: G.name, address: G.addr, email: G.email } }, mod, `RAZOM-Anfrage-${String(o.datum || "").slice(0, 10) || "ohne-Datum"}.html`, "RAZOM · " + title));
+  }
+
+  /* ---------- 5. Admin: Belegart je Auftrag ---------- */
+  {
+    const card0 = l73OrdCard;
+    l73OrdCard = function (o) {
+      const h = card0.apply(this, arguments);
+      if (!o || o.webRequest || o.isVolunteer || !l66Remote()) return h;
+      return h.replace(`<details class="l67-gprev l103-more">`, `<label class="l106-kind hint">🧾 ${esc(t("Beleg für den Kunden"))}: <select class="select" data-l106-kind="${esc(o.id)}">${[["", "Automatisch"], ["quittung", "Quittung"], ["rechnung", "Rechnung"]].map(([k, l]) => `<option value="${k}"${(o.docKind || "") === k ? " selected" : ""}>${esc(t(l))}</option>`).join("")}</select></label><details class="l67-gprev l103-more">`);
+    };
+  }
+  document.addEventListener("change", async e => {
+    const x = e.target; if (!x || !x.matches || !x.matches("[data-l106-kind]") || !l73Adm()) return;
+    const o = loadOrders().find(y => y.id === x.dataset.l106Kind), was = (o && o.docKind) || "";
+    x.disabled = true;
+    try {
+      const r = await l66Rpc("crm_order_doc_kind", { p_order: x.dataset.l106Kind, p_kind: x.value });
+      if (!r || !r.ok) throw new Error(l66Reason(r));
+      const o2 = (Store.orders || []).find(y => y.id === x.dataset.l106Kind); if (o2) o2.docKind = x.value;
+      toast(t("Gespeichert."), "ok");
+    } catch (er) { x.value = was; toast((er && er.message) || String(er), "err"); }
+    x.disabled = false;
+  });
+
+  /* ---------- Datenschutz 10j ---------- */
+  (function l106Legal() {
+    try {
+      const ds = LEGAL_DOCS.datenschutz; if (!ds || ds.some(s => /^10j\./.test(s.h.de))) return;
+      const i = ds.findIndex(s => /^11\./.test(s.h.de));
+      ds.splice(i < 0 ? ds.length - 1 : i, 0, { h: { de: "10j. Ihre Anfrage, Ihr Kommentar und das Gespräch dazu", uk: "10j. Ваша заявка, коментар і листування до неї", ru: "10j. Ваша заявка, комментарий и переписка по ней" },
+        p: [{ de: "Wenn Sie eine Anfrage senden, speichern wir dazu Ihren freiwilligen Kommentar und – bei einer Anfrage aus dem Chat – die Nachrichten, mit denen die Anfrage entstanden ist. So können Sie und wir später nachvollziehen, was vereinbart wurde. Den Kommentar sieht auch, wer Ihren Termin übernimmt; das Gespräch sehen nur Sie und RAZOM. Kommentar und Gespräch bewahren wir in diesem Archiv bis zum Ende des dritten Kalenderjahres nach der Anfrage auf (gesetzliche Verjährung, §§ 195, 199 BGB); die Anfrage selbst mit Datum, Ort und Beschreibung (einschließlich Ihres Kommentars) bleibt in Ihrem Konto, bis Sie es löschen. Beides können Sie jederzeit unter „Angaben ansehen und speichern“ als Datei sichern. Mit der Löschung Ihres Kontos wird das Archiv sofort gelöscht. Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO (Vertrag) und lit. f (Nachweis bei Rückfragen; Widerspruch nach Art. 21 DSGVO an info@razomhilfe.de).",
+              uk: "Коли ви надсилаєте заявку, ми зберігаємо ваш необов’язковий коментар, а якщо заявку створено в чаті – також повідомлення, з яких вона виникла. Так ви і ми зможемо пізніше перевірити, про що домовилися. Коментар бачить також той, хто бере ваш термін; листування бачите лише ви та RAZOM. Коментар і листування зберігаються в цьому архіві до кінця третього календарного року після заявки (строк позовної давності, §§ 195, 199 BGB); сама заявка з датою, місцем і описом (разом із коментарем) залишається у вашому акаунті, доки ви його не видалите. Усе це можна будь-коли зберегти файлом через «Переглянути й зберегти заявку». З видаленням акаунта архів видаляється одразу. Правова підстава: ст. 6 абз. 1 lit. b DSGVO (договір) і lit. f (підтвердження домовленостей; заперечення за ст. 21 DSGVO на info@razomhilfe.de).",
+              ru: "Когда вы отправляете заявку, мы сохраняем ваш необязательный комментарий, а если заявка создана в чате – также сообщения, из которых она возникла. Так вы и мы сможем позже проверить, о чём договорились. Комментарий видит также тот, кто берёт ваш термин; переписку видите только вы и RAZOM. Комментарий и переписка хранятся в этом архиве до конца третьего календарного года после заявки (срок исковой давности, §§ 195, 199 BGB); сама заявка с датой, местом и описанием (вместе с комментарием) остаётся в вашем аккаунте, пока вы его не удалите. Всё это можно в любой момент сохранить файлом через «Посмотреть и сохранить заявку». При удалении аккаунта архив удаляется сразу. Правовое основание: ст. 6 абз. 1 lit. b DSGVO (договор) и lit. f (подтверждение договорённостей; возражение по ст. 21 DSGVO на info@razomhilfe.de)." }] });
+      /* Teil 80: Der Mini-Chat im Formular ist entfallen, der Assistent arbeitet nur noch im gemeinsamen Chat */
+      const old = ds.find(s => s.p && s.p[0] && /^Wenn Sie im Formular „Neue Anfrage“ den KI-Assistenten öffnen/.test(s.p[0].de || ""));
+      if (old) old.p[0] = { de: "Der KI-Assistent für neue Anfragen arbeitet im Chat der App. Welche Daten dabei an die Claude API der Anthropic PBC (USA) gehen, steht in 10h; was wir zu Ihrer Anfrage aufbewahren, in 10j. Die Nutzung ist freiwillig: Über „Selbst ausfüllen“ stellen Sie die Anfrage ohne KI.",
+        uk: "ШІ-асистент для нових заявок працює в чаті застосунку. Які дані при цьому передаються до Claude API компанії Anthropic PBC (США), описано в 10h; що ми зберігаємо до вашої заявки – у 10j. Користування добровільне: через «Заповнити самостійно» можна подати заявку без ШІ.",
+        ru: "ИИ-ассистент для новых заявок работает в чате приложения. Какие данные при этом передаются в Claude API компании Anthropic PBC (США), описано в 10h; что мы храним к вашей заявке – в 10j. Использование добровольное: через «Заполнить самостоятельно» можно отправить заявку без ИИ." };
+    } catch (e) { /* optional */ }
+  })();
 
   /* ---------- Start ---------- */
   document.querySelector(".lang").addEventListener("click", e => {

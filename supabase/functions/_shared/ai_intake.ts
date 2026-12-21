@@ -113,8 +113,9 @@ const CHAT_SCHEMA = {
         address: { type: "string" },
         language: { type: "string", enum: ["Ukrainisch", "Russisch", ""] },
         summary: { type: "string" },
+        comment: { type: "string" },
       },
-      required: ["date", "time", "place", "address", "language", "summary"],
+      required: ["date", "time", "place", "address", "language", "summary", "comment"],
       additionalProperties: false,
     },
   },
@@ -170,6 +171,9 @@ Anfrage vorbereiten:
 - Sobald Datum (oder „so bald wie möglich“ → leeres Datum) und Anliegen klar sind: create=true, request ausfüllen
   (summary = 2–4 Zeilen in der Sprache des Kunden: Anliegen, Stelle, Aufgabe für den Dolmetscher), und in reply kurz zusammenfassen und
   sagen, dass der Kunde die Anfrage mit dem Knopf „Anfrage senden“ bestätigen kann. Sonst create=false und request mit leeren Werten.
+- Kommentar (freiwillig): Frage in derselben Nachricht (mit create=true) genau einmal, ob der Kunde noch etwas für den Dolmetscher dazuschreiben möchte,
+  z. B. Treffpunkt, Türcode oder Unterlagen – er kann es einfach schreiben oder gleich senden. Seine Antwort kommt möglichst wörtlich in comment
+  (nicht in summary) und create bleibt true. Ohne Kommentar comment leer lassen; warte nie auf einen Kommentar.
 - language: „Ukrainisch“ oder „Russisch“ je nach Sprache des Kunden (bei Deutsch leer).
 
 PREISLISTE (Stand aus der Datenbank):
@@ -212,6 +216,7 @@ export async function aiChat(db: Db, payload: Record<string, unknown> | undefine
       address: String(r.address ?? "").slice(0, 160),
       language: r.language === "Ukrainisch" || r.language === "Russisch" ? r.language : "",
       summary: String(r.summary ?? "").slice(0, 700),
+      comment: String(r.comment ?? "").trim().slice(0, 500),
     };
     return { ok: true, result: { reply: String(j.reply ?? "").slice(0, 1500), create: j.create === true && !!request.summary, request } };
   } catch (e) {
