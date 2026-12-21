@@ -211,7 +211,7 @@ begin
   if auth.uid() is null then return jsonb_build_object('ok', false, 'reason', 'login'); end if;
   select nullif(to_jsonb(s) ->> 'default_translator_id', '') into def from public.platform_settings s order by s.id::text limit 1;
   perform set_config('razom.trusted', '1', true);
-  update public.orders set is_volunteer = false, hilfe_converted_at = now(),
+  update public.orders set is_volunteer = false, hilfe_converted_at = now(), admin_notified_at = null,   -- Admin erhält die Anfrage erneut (jetzt bezahlt)
          preferred_translator_id = case when public.razom_uuid(def) is not null and public.razom_uuid(def) <> auth.uid() then public.razom_uuid(def) else preferred_translator_id end
    where id::text = p_order and is_volunteer and client_id = auth.uid() and status = 'offen' and translator_id is null;
   get diagnostics n = row_count;
