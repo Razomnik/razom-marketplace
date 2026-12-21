@@ -2155,9 +2155,30 @@
   .l67-sum { border: 2px solid var(--accent); border-radius: 14px; padding: 12px 14px; background: var(--accent-soft); }
   .l67-sum .l46-qt tfoot th, .l67-sum .l46-qt tfoot td { font-weight: 700; font-size: 1.05rem; border-bottom: 0; }
   .l67-disc td { color: var(--ok, #0a7d3b); }
-  .l67-pl-row { display: grid; grid-template-columns: 1fr; gap: 8px; padding: 10px 0; border-top: 1px solid var(--line); }
-  @media (min-width: 700px) { .l67-pl-row { grid-template-columns: 2fr 1fr 1fr 1fr; align-items: end; } }
-  .l67-pl-grp { margin: 14px 0 0; font-size: .95rem; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; }
+  /* Teil 100: Admin-Preisliste als kompakte Liste nach Gruppen */
+  .l100-bar { position: sticky; top: var(--l100-top, 0px); z-index: 2; display: flex; flex-direction: column; gap: 8px; padding: 8px 0; background: var(--surface); }
+  .l100-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+  .l100-bar .l66-chip { min-height: 40px; }
+  .l100-list { display: flex; flex-direction: column; gap: 8px; }
+  .l100-h { width: 100%; display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); font-weight: 700; text-align: left; cursor: pointer; }
+  .l100-h > span:first-child { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+  .l100-n { flex: none; min-width: 26px; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-ink); font-size: .8rem; text-align: center; }
+  .l100-h::after { content: ""; flex: none; width: 8px; height: 8px; margin: 0 4px 4px; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+  .l100-h[aria-expanded="true"]::after { margin: 4px 4px 0; transform: rotate(225deg); }
+  .l100-ul { margin: 0; padding: 0; list-style: none; }
+  .l100-ul li + li { border-top: 1px solid var(--line); }
+  .l100-row { width: 100%; display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 8px 4px; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; }
+  .l100-row:hover { background: var(--accent-soft); }
+  .l100-on { flex: none; min-width: 24px; height: 24px; display: grid; place-items: center; padding: 0 5px; border-radius: 999px; background: var(--ok-bg); color: var(--ok-fg); font-size: .75rem; font-weight: 700; }
+  .l100-row.is-off .l100-on { background: var(--line); color: var(--fg); }
+  .l100-row.is-off .l100-t, .l100-row.is-off .l100-p b { color: var(--muted); }
+  .l100-t { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; font-weight: 600; font-size: .92rem; line-height: 1.25; overflow-wrap: anywhere; }
+  .l100-t small { color: var(--muted); font-weight: 400; font-size: .78rem; }
+  .l100-p { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; white-space: nowrap; font-size: .92rem; }
+  .l100-form { padding: 1px 7px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-ink); font-size: .7rem; font-weight: 600; }
+  #l100-f .input, #l100-q { width: 100%; min-width: 0; box-sizing: border-box; }
+  .l100-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  #l100-f .input, #l100-f .select, #l100-q { font-size: 16px; }
   .l67-gtxt { white-space: pre-wrap; font-size: .85rem; background: var(--surface); border: 1px dashed var(--line); border-radius: 10px; padding: 8px 10px; margin: 6px 0 0; }
   .l67-kab-acts { display: flex; flex-wrap: wrap; gap: 8px; }
   /* Teil 71: Schnellerfassung und Kunden-Abo */
@@ -23349,18 +23370,17 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
 
   /* ---------- Admin: Preisliste und Rabatt-Einstellungen (CRM → Preise) ---------- */
   function l67PricesHTML() {
-    const rows = (L67.prices || []).slice().sort((a, b) => (a.sort || 0) - (b.sort || 0)), grps = Object.keys(L67_GRP);
     const inp = (id, v, extra) => `<input id="${id}" class="input" value="${esc(v == null ? "" : String(v))}"${extra || ""}>`;
-    const row = p => `<div class="l67-pl-row" data-l67-pk="${esc(p.key)}">
-        <div class="flex flex-col gap-2">${fieldHTML("l67p-nde-" + p.key, "Name (DE)", inp("l67p-nde-" + p.key, p.name_de, ' maxlength="120"'))}${fieldHTML("l67p-nru-" + p.key, "Name (RU)", inp("l67p-nru-" + p.key, p.name_ru, ' maxlength="120"'))}${fieldHTML("l67p-nuk-" + p.key, "Name (UA)", inp("l67p-nuk-" + p.key, p.name_uk, ' maxlength="120"'))}</div>
-        <div class="flex flex-col gap-2">${fieldHTML("l67p-pr-" + p.key, "Preis (€)", inp("l67p-pr-" + p.key, String(p.price).replace(".", ","), ' inputmode="decimal"'))}${fieldHTML("l67p-un-" + p.key, "Einheit", `<div class="select-wrap"><select id="l67p-un-${esc(p.key)}" class="select">${Object.keys(L67_UNIT).map(u => `<option value="${u}"${u === p.unit ? " selected" : ""}>${esc(u === "fixed" ? t("Festpreis") : "€ " + t(L67_UNIT[u]))}</option>`).join("")}</select></div>`)}</div>
-        <div class="flex flex-col gap-2">${fieldHTML("l67p-min-" + p.key, "Mindestbetrag (€)", inp("l67p-min-" + p.key, String(p.min_eur || 0).replace(".", ","), ' inputmode="decimal"'))}${fieldHTML("l67p-fq-" + p.key, "Frei (z. B. km)", inp("l67p-fq-" + p.key, String(p.free_qty || 0).replace(".", ","), ' inputmode="decimal"'))}</div>
-        <div class="flex flex-col gap-2">${fieldHTML("l67p-g-" + p.key, "Gruppe", `<div class="select-wrap"><select id="l67p-g-${esc(p.key)}" class="select">${grps.map(g => `<option value="${g}"${g === p.grp ? " selected" : ""}>${esc(t(L67_GRP[g]))}</option>`).join("")}</select></div>`)}
-          <label class="check" for="l67p-ab-${esc(p.key)}"><input id="l67p-ab-${esc(p.key)}" type="checkbox"${p.from_price ? " checked" : ""}><span>${esc(t("„ab“-Preis"))}</span></label>
-          <label class="check" for="l67p-on-${esc(p.key)}"><input id="l67p-on-${esc(p.key)}" type="checkbox"${p.active !== false ? " checked" : ""}><span>${esc(t("Aktiv"))}</span></label>
-          <label class="check" for="l67p-cv-${esc(p.key)}"><input id="l67p-cv-${esc(p.key)}" type="checkbox"${p.client_visible !== false ? " checked" : ""}><span>${esc(t("Im Kundenformular"))}</span></label></div>
-      </div>`;
-    return `<section class="card"><div class="card-body flex flex-col gap-3">
+    return `<section class="card"><div class="card-body flex flex-col gap-2">
+        <div class="l100-top"><h2 class="city-h" id="l100-title"></h2><button type="button" class="btn-primary" data-l100-new>+ ${esc(t("Leistung hinzufügen"))}</button></div>
+        <div class="l100-bar">
+          <input type="search" id="l100-q" class="input" placeholder="${esc(t("Leistung suchen (DE, RU, UA)"))}" aria-label="${esc(t("Leistung suchen (DE, RU, UA)"))}" value="${esc(L100.q)}" autocomplete="off" enterkeyhint="search">
+          <div class="l66-chips" id="l100-chips" role="group" aria-label="${esc(t("Gruppe"))}"></div>
+        </div>
+        <div class="l100-list" id="l100-list"></div>
+        <p class="hint">${esc(t("Formular und KI-Assistent der Kunden-App rechnen mit diesen Preisen. Neue Positionen einer Gruppe erscheinen automatisch im Formular."))}</p>
+      </div></section>
+      <section class="card"><div class="card-body flex flex-col gap-3">
         <h2 class="city-h">💶 ${esc(t("Vergünstigungen und Mindestbetrag"))}</h2>
         <div class="fee-grid">
           ${fieldHTML("l67s-w", "Willkommens-/Empfehlungsrabatt (€)", inp("l67s-w", String(L67.cfg.welcome).replace(".", ","), ' inputmode="decimal"'))}
@@ -23373,25 +23393,133 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         <label class="check" for="l67s-rt"><input id="l67s-rt" type="checkbox"${L67.cfg.roundTrip ? " checked" : ""}><span>${esc(t("Fahrtkosten hin und zurück berechnen"))}</span></label>
         <div class="fee-actions"><button type="button" class="btn-primary" id="l67s-save">${esc(t("Speichern"))}</button></div>
         <p class="status" id="l67s-st" role="status" aria-live="polite"></p>
-      </div></section>
-      <section class="card"><div class="card-body flex flex-col gap-2">
-        <h2 class="city-h">📋 ${esc(t("Preisliste ({0} Positionen)", rows.length))}</h2>
-        <p class="hint">${esc(t("Formular und KI-Assistent der Kunden-App rechnen mit diesen Preisen. Neue Positionen einer Gruppe erscheinen automatisch im Formular."))}</p>
-        ${grps.map(g => { const r = rows.filter(p => p.grp === g); return r.length ? `<h3 class="l67-pl-grp">${esc(t(L67_GRP[g]))}</h3>${r.map(row).join("")}` : ""; }).join("")}
-        <details class="l66-old"><summary>+ ${esc(t("Neue Position"))}</summary><div class="fee-grid pt-3">
-          ${fieldHTML("l67n-key", "Schlüssel (a–z, 0–9, _)", inp("l67n-key", "", ' maxlength="40" placeholder="dolmetschen_gericht"'))}
-          ${fieldHTML("l67n-name", "Name (DE)", inp("l67n-name", "", ' maxlength="120"'))}
-          ${fieldHTML("l67n-pr", "Preis (€)", inp("l67n-pr", "", ' inputmode="decimal"'))}
-          ${fieldHTML("l67n-g", "Gruppe", `<div class="select-wrap"><select id="l67n-g" class="select">${grps.map(g => `<option value="${g}">${esc(t(L67_GRP[g]))}</option>`).join("")}</select></div>`)}
-        </div><div class="fee-actions pt-2"><button type="button" class="mark-btn" id="l67n-add">${esc(t("Hinzufügen"))}</button></div></details>
-        <div class="fee-actions"><button type="button" class="btn-primary" id="l67p-save">${esc(t("Preisliste speichern"))}</button></div>
-        <p class="status" id="l67p-st" role="status" aria-live="polite"></p>
       </div></section>`;
+  }
+
+  /* ===================== Teil 100: Preisliste am Handy – suchen, Gruppe antippen, Leistung antippen, Preis ändern =====================
+     Kompakte Liste nach Gruppen (Akkordeon) mit Suche (DE/RU/UA) und Gruppen-Filter. Die Felder öffnen sich erst beim Antippen
+     einer Leistung im Fenster; gespeichert wird nur diese eine Leistung. Der Schlüssel neuer Leistungen entsteht aus dem Namen. */
+  const L100 = { q: "", grp: "all", open: {}, shut: {} };
+  (() => {
+    const add = {
+      "Leistung suchen (DE, RU, UA)": { uk: "Пошук послуги (DE, RU, UA)", ru: "Поиск услуги (DE, RU, UA)" },
+      "Leistung hinzufügen": { uk: "Додати послугу", ru: "Добавить услугу" },
+      "Im Formular": { uk: "У формі", ru: "В форме" },
+      "Keine Leistung gefunden.": { uk: "Послугу не знайдено.", ru: "Услуга не найдена." },
+      "Frei (km)": { uk: "Безкоштовно (км)", ru: "Бесплатно (км)" },
+      "Bitte den Namen (DE) eingeben.": { uk: "Вкажіть назву (DE).", ru: "Укажите название (DE)." },
+      "Gespeichert: {0}": { uk: "Збережено: {0}", ru: "Сохранено: {0}" }
+    };
+    Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = add[k]; });
+  })();
+  const l100Norm = s => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ß/g, "ss");
+  const l100Rows = () => (L67.prices || []).slice().sort((a, b) => (a.sort || 0) - (b.sort || 0));
+  function l100Match(p, q) {
+    const hay = l100Norm([p.name_de, p.name_ru, p.name_uk].join(" "));
+    return l100Norm(q).split(/\s+/).filter(Boolean).every(w => hay.includes(w));
+  }
+  function l100RowHTML(p) {
+    const on = p.active !== false, unit = L67_UNIT[p.unit] ? " " + t(L67_UNIT[p.unit]) : "";
+    return `<li><button type="button" class="l100-row${on ? "" : " is-off"}" data-l100-k="${esc(p.key)}">
+      <span class="l100-on" role="img" aria-label="${esc(t(on ? "Aktiv" : "aus"))}">${on ? "✓" : esc(t("aus"))}</span>
+      <span class="l100-t"><span lang="de">${esc(p.name_de)}</span>${p.name_ru ? `<small lang="ru">${esc(p.name_ru)}</small>` : ""}</span>
+      <span class="l100-p"><b>${esc((p.from_price ? t("ab") + " " : "") + fmtPrice(p.price) + unit)}</b>${on && p.client_visible !== false ? `<span class="l100-form">${esc(t("Im Formular"))}</span>` : ""}</span>
+    </button></li>`;
+  }
+  function l100Paint() {
+    const list = document.getElementById("l100-list"), chips = document.getElementById("l100-chips"); if (!list || !chips) return;
+    const all = l100Rows(), q = L100.q.trim();
+    const grps = Object.keys(L67_GRP).filter(g => all.some(p => p.grp === g));
+    if (L100.grp !== "all" && !grps.includes(L100.grp)) L100.grp = "all";
+    document.getElementById("l100-title").textContent = "📋 " + t("Preisliste ({0} Positionen)", all.length);
+    const x = chips.scrollLeft;
+    chips.innerHTML = [["all", "Alle"], ...grps.map(g => [g, L67_GRP[g]])].map(([k, l]) => `<button type="button" class="l66-chip" data-l100-f="${k}" aria-pressed="${L100.grp === k}">${esc(t(l))}</button>`).join("");
+    chips.scrollLeft = x;
+    list.innerHTML = grps.filter(g => L100.grp === "all" || L100.grp === g).map(g => {
+      const r = all.filter(p => p.grp === g && (!q || l100Match(p, q))); if (!r.length) return "";
+      const open = q ? !L100.shut[g] : !!L100.open[g];
+      return `<div><button type="button" class="l100-h" data-l100-g="${g}" aria-expanded="${open}"><span>${esc(t(L67_GRP[g]))}</span><span class="l100-n">${r.length}</span></button>${open ? `<ul class="l100-ul">${r.map(l100RowHTML).join("")}</ul>` : ""}</div>`;
+    }).join("") || `<p class="hint" role="status">${esc(t("Keine Leistung gefunden."))}</p>`;
+  }
+  function l100Init(pane) {
+    const q = pane.querySelector("#l100-q"), card = q.closest(".card"), tabs = document.querySelector("#l66-crm .l66-tabs");
+    if (tabs) card.style.setProperty("--l100-top", tabs.offsetHeight + "px");   // Suche bleibt unter den Reitern stehen
+    const top = () => { const b = card.getBoundingClientRect().top; if (b < 0) window.scrollBy(0, b - (tabs ? tabs.offsetHeight : 0)); };   // Treffer nicht oberhalb des Bildschirms
+    q.addEventListener("input", () => { L100.q = q.value; L100.shut = {}; if (q.value.trim()) L100.grp = "all"; l100Paint(); top(); });
+    card.addEventListener("click", e => {
+      const f = e.target.closest("[data-l100-f]"), h = e.target.closest("[data-l100-g]"), k = e.target.closest("[data-l100-k]"), n = e.target.closest("[data-l100-new]");
+      if (n) return l100Open(null, n);
+      if (k) return l100Open(k.dataset.l100K, k);
+      if (f) {
+        L100.grp = f.dataset.l100F; if (L100.grp !== "all") { L100.open[L100.grp] = true; delete L100.shut[L100.grp]; }
+        l100Paint(); top(); const b = card.querySelector(`[data-l100-f="${L100.grp}"]`); if (b) { b.focus({ preventScroll: true }); b.scrollIntoView({ block: "nearest", inline: "nearest" }); }
+      } else if (h) {
+        const g = h.dataset.l100G, m = L100.q.trim() ? L100.shut : L100.open; m[g] = !m[g];
+        l100Paint(); const b = card.querySelector(`[data-l100-g="${g}"]`); if (b) b.focus({ preventScroll: true });
+      }
+    });
+    l100Paint();
+  }
+  /* Schlüssel aus dem deutschen Namen (a–z, 0–9, _), eindeutig */
+  function l100Key(name) {
+    const base = l100Norm(String(name).toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue")).replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 34).replace(/_+$/, "");
+    const b = base.length >= 2 ? base : "leistung"; let k = b, i = 2;
+    while ((L67.prices || []).some(p => p.key === k)) k = b + "_" + i++;
+    return k;
+  }
+  function l100Open(key, opener) {
+    const old = key ? (L67.prices || []).find(x => x.key === key) : null; if (key && !old) return;
+    const p = old || { grp: L100.grp !== "all" ? L100.grp : "begleitung", name_de: "", name_ru: "", name_uk: "", unit: "fixed", price: "", min_eur: 0, free_qty: 0, from_price: false, active: true, client_visible: true };
+    const dec = v => String(v == null ? "" : v).replace(".", ",");
+    const inp = (id, v, extra) => `<input id="${id}" class="input" value="${esc(v || "")}"${extra}>`;
+    const sel = (id, opts, cur) => `<div class="select-wrap"><select id="${id}" class="select">${opts.map(([k, l]) => `<option value="${k}"${k === cur ? " selected" : ""}>${esc(l)}</option>`).join("")}</select></div>`;
+    const chk = (id, on, l) => `<label class="check" for="${id}"><input id="${id}" type="checkbox"${on ? " checked" : ""}><span>${esc(t(l))}</span></label>`;
+    const m = ocMount(`<div class="modal oc-modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="oc-title">
+      ${ocHead(old ? old.name_de : t("Leistung hinzufügen"), old ? old.name_ru : "")}
+      <form class="oc-body flex flex-col gap-3" id="l100-f" novalidate>
+        <div class="l100-two">${fieldHTML("l100-pr", "Preis (€)", inp("l100-pr", dec(p.price), ' inputmode="decimal" autocomplete="off" maxlength="9"'))}${fieldHTML("l100-un", "Einheit", sel("l100-un", Object.keys(L67_UNIT).map(u => [u, u === "fixed" ? t("Festpreis") : "€ " + t(L67_UNIT[u])]), p.unit))}</div>
+        ${fieldHTML("l100-de", "Name (DE)", inp("l100-de", p.name_de, ' maxlength="120" lang="de"'))}
+        ${fieldHTML("l100-ru", "Name (RU)", inp("l100-ru", p.name_ru, ' maxlength="120" lang="ru"'))}
+        ${fieldHTML("l100-uk", "Name (UA)", inp("l100-uk", p.name_uk, ' maxlength="120" lang="uk"'))}
+        <div class="l100-two">${fieldHTML("l100-min", "Mindestbetrag (€)", inp("l100-min", dec(p.min_eur || 0), ' inputmode="decimal" autocomplete="off" maxlength="9"'))}${fieldHTML("l100-fq", "Frei (km)", inp("l100-fq", dec(p.free_qty || 0), ' inputmode="decimal" autocomplete="off" maxlength="9"'))}</div>
+        ${fieldHTML("l100-g", "Gruppe", sel("l100-g", Object.keys(L67_GRP).map(g => [g, t(L67_GRP[g])]), p.grp))}
+        ${chk("l100-ab", p.from_price, "„ab“-Preis")}${chk("l100-on", p.active !== false, "Aktiv")}${chk("l100-cv", p.client_visible !== false, "Im Kundenformular")}
+        <p class="status" id="l100-st" role="status" aria-live="polite"></p>
+      </form>
+      <footer class="modal-foot"><button type="button" class="mark-btn" data-oc-close>${esc(t("Schließen"))}</button><button type="submit" form="l100-f" class="btn-primary" id="l100-save">${esc(t("Speichern"))}</button></footer></div>`, opener);
+    applyLang(m);
+    m.querySelector("#l100-f").addEventListener("submit", async e => {
+      e.preventDefault();
+      const el = id => m.querySelector("#l100-" + id), st = el("st"), btn = el("save"); if (btn.disabled) return;
+      const fail = (id, msg) => { st.textContent = msg; st.dataset.state = "err"; if (id) el(id).focus(); };
+      const num = (id, req) => { const v = el(id).value.replace(/\s|€/g, "").replace(",", "."); return v === "" ? (req ? NaN : 0) : Number(v); };
+      const v = { pr: num("pr", true), min: num("min"), fq: num("fq") };
+      for (const id of ["pr", "min", "fq"]) if (!(v[id] >= 0 && v[id] <= 10000)) return fail(id, t("Bitte gültige Beträge eingeben."));
+      const row = { grp: el("g").value, name_de: el("de").value.trim(), name_ru: el("ru").value.trim(), name_uk: el("uk").value.trim(), unit: el("un").value,
+        price: round2(v.pr), min_eur: round2(v.min), free_qty: round2(v.fq), from_price: el("ab").checked, active: el("on").checked, client_visible: el("cv").checked };
+      if (row.name_de.length < 2) return fail("de", t("Bitte den Namen (DE) eingeben."));
+      row.key = old ? old.key : l100Key(row.name_de);
+      row.sort = old ? old.sort || 0 : Math.max(0, ...(L67.prices || []).map(x => x.sort || 0)) + 10;
+      row.updated_at = new Date().toISOString();
+      btn.disabled = true; st.dataset.state = ""; st.textContent = t("Wird gespeichert …");
+      try {
+        const tb = Store.sb.from("price_list"), r = old ? await tb.upsert(row, { onConflict: "key" }) : await tb.insert(row);
+        if (r.error) throw new Error(r.error.message);
+      } catch (x) { btn.disabled = false; return fail("", t("Speichern fehlgeschlagen: {0}", (x && x.message) || "")); }
+      try { auditAdd("price_list", "teil100", `${row.key}=${row.price}`); } catch (x) { /* optional */ }
+      await l67LoadPrices(true);
+      if (document.contains(m)) ocClose();
+      L100.open[row.grp] = true; if (L100.grp !== "all") L100.grp = row.grp;
+      l100Paint();
+      const b = document.querySelector(`[data-l100-k="${row.key}"]`); if (b) { b.focus({ preventScroll: true }); b.scrollIntoView({ block: "nearest" }); }
+      toast(t("Gespeichert: {0}", row.name_de), "ok");
+    });
   }
   async function l67PricesInit() {
     const pane = document.getElementById("l66-pane"); if (!pane) return;
     await l67LoadPrices(true);
-    pane.innerHTML = l67PricesHTML(); applyLang(pane);
+    pane.innerHTML = l67PricesHTML(); applyLang(pane); l100Init(pane);
+
     const num = id => Number(String((document.getElementById(id) || {}).value || "").replace(/\s|€/g, "").replace(",", "."));
     document.getElementById("l67s-save").addEventListener("click", async () => {
       const st = document.getElementById("l67s-st"), say = (m, k) => { st.textContent = m; st.dataset.state = k || ""; };
@@ -23402,37 +23530,6 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       say(t("Wird gespeichert …"));
       try { const r = await psUpsert({ ...patch, updated_at: new Date().toISOString() }); if (r && r.error) throw new Error(r.error.message); l67Pull(patch); say(t("Gespeichert."), "ok"); try { auditAdd("platform_settings", "teil67", JSON.stringify(patch).slice(0, 200)); } catch (e) { /* optional */ } }
       catch (e) { say(t("Speichern fehlgeschlagen: {0}", (e && e.message) || ""), "err"); }
-    });
-    document.getElementById("l67p-save").addEventListener("click", async () => {
-      const st = document.getElementById("l67p-st"), say = (m, k) => { st.textContent = m; st.dataset.state = k || ""; };
-      const ups = [];
-      for (const p of L67.prices) {
-        const g = id => document.getElementById(id + p.key); if (!g("l67p-pr-")) continue;
-        const pr = num("l67p-pr-" + p.key), mn = num("l67p-min-" + p.key), fq = num("l67p-fq-" + p.key);
-        if (![pr, mn, fq].every(x => Number.isFinite(x) && x >= 0 && x <= 10000)) { g("l67p-pr-").focus(); return say(t("Bitte gültige Beträge eingeben."), "err"); }
-        const row = { key: p.key, grp: g("l67p-g-").value, name_de: g("l67p-nde-").value.trim() || p.name_de, name_ru: g("l67p-nru-").value.trim(), name_uk: g("l67p-nuk-").value.trim(), unit: g("l67p-un-").value,
-          price: round2(pr), min_eur: round2(mn), free_qty: round2(fq), from_price: g("l67p-ab-").checked, active: g("l67p-on-").checked, client_visible: g("l67p-cv-") ? g("l67p-cv-").checked : p.client_visible !== false };
-        if (["grp", "name_de", "name_ru", "name_uk", "unit", "price", "min_eur", "free_qty", "from_price"].some(k => String(row[k]) !== String(p[k])) || row.active !== (p.active !== false) || row.client_visible !== (p.client_visible !== false)) ups.push({ ...row, sort: p.sort || 0, updated_at: new Date().toISOString() });
-      }
-      if (!ups.length) return say(t("Keine Änderungen."), "ok");
-      say(t("Wird gespeichert …"));
-      try {
-        const r = await Store.sb.from("price_list").upsert(ups, { onConflict: "key" }); if (r.error) throw new Error(r.error.message);
-        try { auditAdd("price_list", "teil67", ups.map(x => `${x.key}=${x.price}`).join(", ").slice(0, 200)); } catch (e) { /* optional */ }
-        await l67LoadPrices(true); say(t("Gespeichert: {0} Position(en).", ups.length), "ok");
-      } catch (e) { say(t("Speichern fehlgeschlagen: {0}", (e && e.message) || ""), "err"); }
-    });
-    document.getElementById("l67n-add").addEventListener("click", async () => {
-      const st = document.getElementById("l67p-st"), say = (m, k) => { st.textContent = m; st.dataset.state = k || ""; };
-      const key = document.getElementById("l67n-key").value.trim().toLowerCase(), name = document.getElementById("l67n-name").value.trim(), pr = num("l67n-pr");
-      if (!/^[a-z0-9_]{2,40}$/.test(key) || (L67.prices || []).some(p => p.key === key)) return say(t("Schlüssel ungültig oder schon vorhanden."), "err");
-      if (name.length < 2 || !Number.isFinite(pr) || pr < 0) return say(t("Bitte Name und Preis eingeben."), "err");
-      const sort = Math.max(0, ...(L67.prices || []).map(p => p.sort || 0)) + 10;
-      try {
-        const r = await Store.sb.from("price_list").insert({ key, name_de: name, price: round2(pr), grp: document.getElementById("l67n-g").value, unit: "fixed", sort });
-        if (r.error) throw new Error(r.error.message);
-        l67PricesInit();
-      } catch (e) { say(t("Speichern fehlgeschlagen: {0}", (e && e.message) || ""), "err"); }
     });
   }
   /* Tarife: Euro-Stufen „40:20, 30:10, 25:5“ und Pauschale */
