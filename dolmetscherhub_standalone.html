@@ -28133,6 +28133,22 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   });
   const L89 = { hs: "", asked: false };
   const L89_OFFER = "razom.l89.hsOffer";
+  /* Teil 102: Die eigene App über razomhilfe.de (Teil 79/97) ist vorübergehend ausgeblendet, bis die Website fertig ist.
+     Auf dem Handy in Telegram gibt es nur noch einen Weg: das Telegram-Symbol (addToHomeScreen). Zum Zurückholen: true. */
+  const L102_OWN_APP = false;
+  (o => Object.keys(o).forEach(k => { if (!translations[k]) translations[k] = o[k]; }))({
+    "Telegram zeigt auf diesem Gerät keine Funktion „Zum Startbildschirm“. Bitte Telegram im App Store / Google Play aktualisieren.": { uk: "Telegram на цьому пристрої не має функції «На головний екран». Оновіть Telegram в App Store / Google Play.", ru: "Telegram на этом устройстве не поддерживает «На главный экран». Обновите Telegram в App Store / Google Play." },
+    "Symbol zum Startbildschirm hinzufügen": { uk: "Додати значок на головний екран", ru: "Добавить значок на главный экран" },
+    "Einmal das Symbol hinzufügen – und RAZOM öffnet sich vom Startbildschirm mit einem Tipp.": { uk: "Один раз додайте значок – і RAZOM відкриватиметься з екрана телефона в 1 дотик.", ru: "Один раз добавьте значок — и RAZOM будет открываться с экрана телефона в 1 нажатие." }
+  });
+  {
+    // Installieren-Knöpfe an anderen Stellen (Fußzeile, Banner, Einstellungen): in Telegram auf dem Handy kein Fenster mit Safari-Link
+    const oi0 = openInstall;
+    openInstall = function (opener) {
+      if (!L102_OWN_APP && l76InTg() && devKind() !== "desktop") { l89HsAdd(); return; }
+      return oi0.apply(this, arguments);
+    };
+  }
   const l89W = () => { try { const w = window.Telegram && window.Telegram.WebApp; return w && w.initData ? w : null; } catch (e) { return null; } };
   const l89HsOk = () => { const w = l89W(); return !!(w && typeof w.addToHomeScreen === "function" && l48TgVer("8.0")); };
   const l89Link = () => `https://t.me/${l70Bot()}${L48.app ? "/" + L48.app : ""}`;
@@ -28144,7 +28160,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   }
   function l89HsAdd() {
     const w = l89W();
-    if (!l89HsOk()) { toast(t("Telegram zeigt auf diesem Gerät keine Funktion „Zum Startbildschirm“. Bitte Telegram aktualisieren oder RAZOM im Browser installieren."), "info"); return; }
+    if (!l89HsOk()) { toast(t(L102_OWN_APP ? "Telegram zeigt auf diesem Gerät keine Funktion „Zum Startbildschirm“. Bitte Telegram aktualisieren oder RAZOM im Browser installieren." : "Telegram zeigt auf diesem Gerät keine Funktion „Zum Startbildschirm“. Bitte Telegram im App Store / Google Play aktualisieren."), "info"); return; }
     try { localStorage.setItem(L89_OFFER, "1"); } catch (e) { /* ohne Speicher */ }
     try { w.addToHomeScreen(); } catch (e) { /* Nutzer hat abgebrochen */ }
   }
@@ -28152,12 +28168,18 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const w = l89W(), inTg = !!w, hsAdded = L89.hs === "added";
     const desk = devKind() === "desktop";
     const btns = [];
-    // Teil 97: Handy → zuerst die eigene App (öffnet sich ohne Telegram), das Telegram-Symbol nur als zweite Möglichkeit
-    if (!isStandalone()) btns.push(`<button type="button" class="btn-primary l81-big" data-l89-pc>${desk ? "💻 " + esc(t("Auf dem Computer installieren")) : "📱 " + esc(t("Eigene App aufs Handy (ohne Telegram)"))}</button>`);
-    if (inTg && !desk && l89HsOk()) btns.push(hsAdded ? `<p class="hint l89-ok">${esc(t("Ist auf Ihrem Startbildschirm ✓"))}</p>` : `<button type="button" class="mark-btn" data-l89-hs>📲 ${esc(t("Symbol auf den Startbildschirm"))}</button>`);
+    const hsOnly = inTg && !desk && !L102_OWN_APP;   // Teil 102: Handy in Telegram → nur das Telegram-Symbol
+    if (hsOnly) {
+      btns.push(hsAdded ? `<p class="hint l89-ok">${esc(t("Ist auf Ihrem Startbildschirm ✓"))}</p>` : `<button type="button" class="btn-primary l81-big" data-l89-hs>📲 ${esc(t("Symbol zum Startbildschirm hinzufügen"))}</button>`);
+      btns.push(`<p class="hint l102-cap">${esc(t("Einmal das Symbol hinzufügen – und RAZOM öffnet sich vom Startbildschirm mit einem Tipp."))}</p>`);
+    } else {
+      // Teil 97: Handy → zuerst die eigene App (öffnet sich ohne Telegram), das Telegram-Symbol nur als zweite Möglichkeit
+      if (!isStandalone()) btns.push(`<button type="button" class="btn-primary l81-big" data-l89-pc>${desk ? "💻 " + esc(t("Auf dem Computer installieren")) : "📱 " + esc(t("Eigene App aufs Handy (ohne Telegram)"))}</button>`);
+      if (inTg && !desk && l89HsOk()) btns.push(hsAdded ? `<p class="hint l89-ok">${esc(t("Ist auf Ihrem Startbildschirm ✓"))}</p>` : `<button type="button" class="mark-btn" data-l89-hs>📲 ${esc(t("Symbol auf den Startbildschirm"))}</button>`);
+    }
     return `<section class="card l89-app" id="l89-app" aria-labelledby="l89-h"><div class="card-body flex flex-col gap-3">
       <h2 class="city-h" id="l89-h">📲 ${esc(t("RAZOM immer griffbereit"))}</h2>
-      <p class="hint">${esc(t("RAZOM öffnet sich dann mit einem Tipp – wie eine eigene App."))}</p>
+      ${hsOnly ? "" : `<p class="hint">${esc(t("RAZOM öffnet sich dann mit einem Tipp – wie eine eigene App."))}</p>`}
       ${btns.join("")}
       ${inTg && !desk ? `<p class="hint l89-min">💬 ${esc(t("Jemandem antworten, ohne RAZOM zu schließen: Ziehen Sie die obere Leiste von RAZOM nach unten – die App wird unten minimiert und bleibt offen. Ein Tipp darauf bringt sie zurück."))}</p>` : ""}
       <p class="hint">${esc(t("So finden Sie und andere RAZOM schnell:"))} <b class="l89-url">${esc(l89Link().replace(/^https:\/\//, ""))}</b></p>
