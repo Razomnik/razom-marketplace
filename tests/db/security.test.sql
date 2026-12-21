@@ -406,6 +406,53 @@ select pg_temp.denied('Admin setzt Preis auf Hilfe-Anfrage', $q$update public.or
 reset role; reset request.jwt.claim.sub;
 update public.platform_settings set hilfe_public = false;
 
+-- ========== 7i. Teil 101: Ein Chat – Inhaber / KI ==========
+select pg_temp.t('Feiertage BW (Karfreitag, Fronleichnam, 25.12.; 24.12. nicht)', public.razom_bw_holiday('2027-03-26') and public.razom_bw_holiday('2026-06-04')
+  and public.razom_bw_holiday('2026-12-25') and not public.razom_bw_holiday('2026-12-24'));
+select pg_temp.t('Zeitplan: Mo 10:00 offen, 18:00 zu, Sa zu, Feiertag zu (Berliner Zeit)', public.razom_dm_open('2026-12-21 10:00+01') and not public.razom_dm_open('2026-12-21 18:00+01')
+  and not public.razom_dm_open('2026-12-19 10:00+01') and not public.razom_dm_open('2026-12-25 10:00+01') and public.razom_dm_open('2027-07-05 09:00+02'));
+create function pg_temp.dm(n int, p_client text default '00000000-0000-0000-0000-00000000000a') returns jsonb language sql as $$
+  select public.razom_dm_client_msg(p_client::uuid, ('10100000-0000-4000-8000-0000000000' || lpad(n::text, 2, '0'))::uuid, 'Hallo ' || n, null, 'uk') $$;
+create function pg_temp.mode(m text) returns void language sql as $$ update public.platform_settings set chat_mode = m $$;
+insert into public.platform_settings (id) select 1 where not exists (select 1 from public.platform_settings);
+select pg_temp.mode('online');
+select pg_temp.t('Online: Inhaber ist dran, KI schweigt', (pg_temp.dm(1) ->> 'ai') = 'false');
+select pg_temp.t('Gleiche ID nicht doppelt', (pg_temp.dm(1) ->> 'duplicate') = 'true' and (select count(*) = 1 from public.client_chat where client_id = :A));
+select pg_temp.t('Fremde ID abgewiesen', pg_temp.dm(1, '00000000-0000-0000-0000-00000000000b') ->> 'reason' = 'id');
+select pg_temp.t('Vor Ablauf der Wartezeit keine KI', not exists (select 1 from public.razom_dm_due()));
+update public.client_chat_threads set waiting_since = now() - interval '16 minutes' where client_id = :A;
+select pg_temp.t('Wartezeit vorbei: KI übernimmt genau einmal', (select count(*) = 1 and max(kind) = 'late' and max(lang) = 'uk' from public.razom_dm_due()) );
+select pg_temp.t('… kein zweites Mal', not exists (select 1 from public.razom_dm_due()));
+select pg_temp.t('KI bleibt dran, ohne neuen Hinweis', (select (r ->> 'ai')::boolean and r ->> 'notice' is null from (select pg_temp.dm(2) r) x));
+select pg_temp.t('Antwort des Inhabers schaltet die KI ab', (public.razom_dm_owner_msg(:A, 'Guten Tag', null) ->> 'ok')::boolean);
+select pg_temp.t('… Zustand zurückgesetzt', (select ai_kind is null and waiting_since is null from public.client_chat_threads where client_id = :A));
+select pg_temp.mode('offline');
+select pg_temp.t('Offline, aber Inhaber hat gerade geschrieben: KI schweigt', (pg_temp.dm(3) ->> 'ai') = 'false');
+update public.client_chat_threads set last_owner_at = now() - interval '2 hours' where client_id = :A;
+select pg_temp.t('Offline: Hinweis + KI sofort', (select (r ->> 'ai')::boolean and r ->> 'notice' = 'off' from (select pg_temp.dm(4) r) x));
+select pg_temp.t('Offline: Hinweis nur einmal', (select (r ->> 'ai')::boolean and r ->> 'notice' is null from (select pg_temp.dm(5) r) x));
+select pg_temp.mode('online');
+select pg_temp.t('Nächster Arbeitstag: wieder der Inhaber', (pg_temp.dm(6) ->> 'ai') = 'false');
+set role authenticated; set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select pg_temp.t('Ungelesene Antwort gezählt, nach dem Öffnen 0', public.razom_dm_unread() = 1 and jsonb_array_length(public.razom_dm_poll() -> 'msgs') = 7);
+select pg_temp.t('… 0 nach dem Öffnen', public.razom_dm_unread() = 0);
+select pg_temp.denied('Kunde schreibt direkt in die Tabelle', $q$insert into public.client_chat (client_id, role, body) values (auth.uid(), 'owner', 'x')$q$);
+select pg_temp.denied('Kunde ruft razom_dm_owner_msg auf', $q$select public.razom_dm_owner_msg(auth.uid(), 'x', null)$q$);
+select pg_temp.denied('Kunde ruft razom_dm_client_msg auf', $q$select public.razom_dm_client_msg(auth.uid(), gen_random_uuid(), 'x', null, 'de')$q$);
+select pg_temp.denied('Kunde liest Telegram-Zuordnung', 'select * from public.client_chat_refs');
+select pg_temp.denied('Kunde ruft alte Datenkopie auf', 'select public.razom_my_data_export_t82()');
+select pg_temp.t('Datenkopie enthält den Chat', jsonb_array_length(public.razom_my_data_export() #> '{data,direct_chat}') = 7);
+set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+select pg_temp.t('Anderer Kunde sieht den Chat nicht', pg_temp.cnt('select * from public.client_chat') = 0 and public.razom_dm_poll() -> 'msgs' = '[]'::jsonb);
+reset role; reset request.jwt.claim.sub;
+set role anon;
+select pg_temp.denied('anon liest den Chat', 'select * from public.client_chat');
+select pg_temp.denied('anon ruft razom_dm_poll auf', 'select public.razom_dm_poll()');
+reset role;
+update public.client_chat set created_at = now() - interval '181 days' where id = '10100000-0000-4000-8000-000000000001';
+select pg_temp.t('Chat nach 180 Tagen gelöscht', public.razom_dm_cleanup() = 1);
+select pg_temp.mode('auto');
+
 -- ========== 8. DSGVO: Export und Löschung ==========
 set role authenticated; set request.jwt.claim.sub = :A;
 select pg_temp.t('Export: eigene Aufträge und Nachrichten', (select (r ->> 'ok')::boolean and (r -> 'summary' -> 'counts' ->> 'orders')::int >= 3
@@ -439,6 +486,7 @@ reset role; reset request.jwt.claim.sub;
 select pg_temp.t('Kunde ohne Aufträge: Konto und Profil vollständig gelöscht', not exists (select 1 from auth.users where id = :N) and not exists (select 1 from public.profiles where id = :N));
 select pg_temp.t('Löschung protokolliert (nur pseudonyme ID)', exists (select 1 from public.security_audit_logs where kind = 'gdpr_erase'
   and target_id = '00000000-0000-0000-0000-00000000000a' and position('Anna' in details::text) = 0));
+select pg_temp.t('Konto-Löschung entfernt den Chat', not exists (select 1 from public.client_chat where client_id = :A) and not exists (select 1 from public.client_chat_threads where client_id = :A));
 select pg_temp.t('Admin-Konto kann nicht selbst gelöscht werden', public.razom_erase_profile('00000000-0000-0000-0000-0000000000ad', 'x') ->> 'reason' = 'admin_profile');
 
 -- ========== 8b. Teil 99: Anfrage auf der Website ohne Registrierung ==========

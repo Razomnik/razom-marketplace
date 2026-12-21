@@ -40,6 +40,7 @@
 - Учёт звонков / терминов / минут в 1 тап (`crm_usage_add`, отмена 24 ч).
 - Очередь выгрузки для AppSheet: `crm_appsheet_queue` / `crm_appsheet_mark` (TSV/CSV).
 - Telegram-бот: `supabase/functions/telegram-bot` (напоминания, дни рождения, модерация групп).
+- Чат клиента один (`l101Open`, Teil 101): `telegram-bot` dmSend/dmTick → чат бота с Nik, ответ реплаем → приложение; вне рабочего времени отвечает ИИ. Второе окно чата не заводить.
 
 ## 5. Структура репозитория
 

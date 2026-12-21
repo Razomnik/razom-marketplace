@@ -178,7 +178,8 @@ ${k.prices || "- (Preisliste nicht geladen – nenne keine Preise, RAZOM bestät
 WISSEN VON RAZOM (Fragen und Antworten):
 ${k.faq || "-"}`;
 
-export async function aiChat(db: Db, payload: Record<string, unknown> | undefined) {
+// note (Teil 101): Zusatz vom Server für dieses Gespräch, nie vom Kunden
+export async function aiChat(db: Db, payload: Record<string, unknown> | undefined, note = "") {
   const key = Deno.env.get("ANTHROPIC_API_KEY");
   if (!key) return { ok: true, result: { fallback: true } };
   const messages = clean(payload?.messages);
@@ -194,7 +195,7 @@ export async function aiChat(db: Db, payload: Record<string, unknown> | undefine
       output_config: { effort: "low", format: { type: "json_schema", schema: CHAT_SCHEMA } },
       system: [
         { type: "text", text: CHAT_SYSTEM(k), cache_control: { type: "ephemeral" } },
-        { type: "text", text: `Heute ist ${now.wd}, ${now.date}, ${now.time} Uhr (Europe/Berlin).` },
+        { type: "text", text: `Heute ist ${now.wd}, ${now.date}, ${now.time} Uhr (Europe/Berlin).${note ? "\n" + note : ""}` },
       ],
       messages,
     });
@@ -203,7 +204,8 @@ export async function aiChat(db: Db, payload: Record<string, unknown> | undefine
     const j = JSON.parse(text || "{}");
     const r = j.request ?? {};
     const date = /^\d{4}-\d{2}-\d{2}$/.test(String(r.date ?? "")) && String(r.date) >= now.date ? String(r.date) : "";
-    const time = /^([01]\d|2[0-3]):[0-5]\d$/.test(String(r.time ?? "")) ? String(r.time) : "";
+    const tm = /^(\d{1,2})[:.](\d{2})(?::\d{2})?$/.exec(String(r.time ?? "").trim());   // Teil 101: auch „9:00“ übernehmen (fehlte sonst in der Karte)
+    const time = tm && +tm[1] < 24 && +tm[2] < 60 ? `${tm[1].padStart(2, "0")}:${tm[2]}` : "";
     const request = {
       date, time,
       place: String(r.place ?? "").slice(0, 100),
