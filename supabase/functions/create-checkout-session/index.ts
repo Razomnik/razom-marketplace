@@ -7,6 +7,7 @@
 //          alle übrigen Arten prüfen die Anmeldung weiterhin hier im Code. Zahlarten (Karte, Apple Pay, Google Pay, PayPal,
 //          SEPA-Lastschrift …) kommen aus den im Stripe-Dashboard aktivierten Methoden (keine payment_method_types).
 // Teil 71: kind "client_sub" (monatliches Kunden-Abo, Stripe Billing) und "client_portal" (Stripe-Kundenportal).
+// Teil 105: kind "package" – Stundenpaket; Preis, Minuten und Gültigkeit ausschließlich aus public.hour_plans (aktiv).
 // Teil 49/51: Split Payment über Stripe Connect. Der Auftraggeber zahlt den Bruttobetrag; seit Teil 51 als
 //          „Separate Charges and Transfers“: Das Geld bleibt bis zur Bestätigung der Leistung im Stripe-Guthaben der
 //          Plattform, danach überweist release-payout den Nettobetrag (net_payout) an den Dolmetscher, die Provision
@@ -26,12 +27,6 @@ const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE
 const cors = { "Access-Control-Allow-Headers": "authorization, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
 const num = (v: unknown) => { const n = Number(v); return Number.isFinite(n) ? n : NaN; };
-// Pakete serverseitig definieren: Preise aus dem Client werden NIE übernommen
-const PLANS: Record<string, { name: string; minutes: number; price: number; months: number; saving: number }> = {
-  start: { name: "Start", minutes: 300, price: 285, months: 6, saving: 5 },
-  standard: { name: "Standard / Familie", minutes: 600, price: 540, months: 12, saving: 10 },
-  b2b: { name: "Corporate B2B", minutes: 1500, price: 1275, months: 12, saving: 15 },
-};
 
 const WD_DAYS = 14;
 const b64url = (u: Uint8Array) => btoa(String.fromCharCode(...u)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -253,14 +248,20 @@ Deno.serve(withCors(async (req) => {
       return json(r);
     }
 
+    // Teil 105: Stundenpaket. Alle Angaben stehen in den Metadaten der Sitzung – eine spätere Preisänderung ändert den Kauf nicht.
     if (kind === "package") {
-      const p = Object.prototype.hasOwnProperty.call(PLANS, planKey) ? PLANS[planKey] : undefined;
+      if (!planKey) return json({ error: "Unbekanntes Paket" }, 400);
+      const { data: p } = await admin.from("hour_plans").select("*").eq("key", planKey).eq("active", true).maybeSingle();
       if (!p) return json({ error: "Unbekanntes Paket" }, 400);
+      const { data: c } = await admin.from("clients").select("id,email,is_blocked").eq("profile_id", user.id).maybeSingle();
+      if (!c || c.is_blocked) return json({ error: "Kundenkarte nicht gefunden" }, 400);
+      const cents = Math.round(Number(p.price_eur) * 100);
+      if (!(cents >= 100)) return json({ error: "Preis ungültig" }, 400);
       const s = await stripe.checkout.sessions.create({
-        mode: "payment", customer_email: user.email ?? undefined,
-        line_items: [{ quantity: 1, price_data: { currency: "eur", unit_amount: p.price * 100, product_data: { name: `RAZOM Stundenpaket ${p.name} (${p.minutes} Min.)` } } }],
-        metadata: { kind: "package", plan: planKey, owner_id: user.id, org_key: str(b.org_key, 64) },
-        success_url: success, cancel_url: cancel,
+        mode: "payment", customer_email: (c.email || user.email) || undefined,
+        line_items: [{ quantity: 1, price_data: { currency: "eur", unit_amount: cents, product_data: { name: `RAZOM Stundenpaket ${p.name_de} – ${String(Number(p.minutes) / 60).replace(".", ",")} Std., gültig ${p.months} Monate` } } }],
+        metadata: { kind: "package", plan: String(p.key), name: String(p.name_de), minutes: String(p.minutes), months: String(p.months), cents: String(cents), owner_id: user.id },
+        locale: "auto", success_url: success, cancel_url: cancel,
       });
       return json({ url: s.url, id: s.id });
     }

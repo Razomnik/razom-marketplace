@@ -164,3 +164,9 @@ Alles Frontend liegt weiter in `dolmetscherhub_standalone.html`, Datenbank-Ände
 - [x] Rechnungen, Quittungen, Zahlungsbestätigungen und Termine nach Gruppen; Beleg anfordern im selben Fenster.
 - [x] „Aufs Handy laden“ ist nur noch ein Knopf; „Freunde einladen“ bleibt offen mit einem Link und „Teilen“.
 - [x] Datenkopie (Art. 15/20 DSGVO) zuerst lesbar in der Sprache des Kunden, inkl. Belegwünschen; vollständige JSON-Datei als zweite Wahl.
+
+### Teil 105: Stundenpakete nach Stundensatz, Chat statt Tickets (2026-12-22)
+- [x] Pakete aus `hour_plans` (Stunden × €/Std. − Ersparnis, Standard 30 €/Std.); Admin → Einstellungen → „⏱ Stundenpakete“: Satz für alle, Stunden, Ersparnis, Gültigkeit, Namen, aktiv.
+- [x] Gekaufte Zeit in `client_hour_packages`, getrennt von Abo-Minuten; die Minuten-Knöpfe der Kundenkarte ziehen automatisch ab. Gutschreiben (bar/Überweisung) und Storno in der Kundenkarte.
+- [x] Kunde: „Hilfe und Tickets“ öffnet den gemeinsamen Chat; „Schnellzugriff“ entfällt. AGB § 11 angepasst.
+- [ ] Später (/hub): Jeder Dolmetscher legt eigene Pakete und Stundensätze fest.

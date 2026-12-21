@@ -463,6 +463,13 @@
   .l101-seg .mark-btn { min-height: 52px; justify-content: center; }
   .l101-seg .mark-btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
   /* Teil 81: Meine Karte, Zurück, Schreiben */
+  /* Teil 105: Stundenpakete */
+  .l105-box { display: flex; flex-direction: column; gap: 8px; border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
+  .l105-pk { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .l105-sum { font-size: 1.1rem; }
+  #l105-rate .l66-inline { flex-direction: column; align-items: stretch; }
+  .input, .select, .textarea { box-sizing: border-box; min-width: 0; max-width: 100%; }
+  input[type="date"].input, input[type="time"].input { -webkit-appearance: none; appearance: none; }   /* iOS: Datum und Uhrzeit ragten über das Feld hinaus */
   /* Teil 104: Taschen in „Meine Karte“ – die Bereiche öffnen sich als Fenster */
   #l62-kab.l104 > #l62-me, #l62-kab.l104 > #l87-docs, #l62-kab.l104 > #l71-sub, #l62-kab.l104 > #l81-dsgvo { display: none; }
   .l104-menu .card-body { display: block; padding: 0; }
@@ -15734,7 +15741,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       { h: { de: "§ 11 Tarife, Provision, Stundenpakete und Gutscheine", uk: "§ 11 Тарифи, комісія, пакети годин і ваучери", ru: "§ 11 Тарифы, комиссия, пакеты часов и ваучеры" },
         p: [{ de: "Für Auftraggeber ist die Nutzung der Plattform kostenlos. Für Aufträge, die über Stripe bezahlt werden, schuldet der Dolmetscher RAZOM eine Servicegebühr (Provision) in Prozent des Bruttoauftragswerts nach seinem Tarif: Start 15 %, wobei die ersten 5 bezahlten Aufträge je Kalendermonat (Zeitzone Europe/Berlin) provisionsfrei sind; Pro 10 %; Business 5 %. Die Provision gilt einheitlich für alle Auftraggeber, unabhängig davon, ob der Dolmetscher sie selbst mitbringt oder über die Plattform gewinnt. Maßgeblich ist der bei der Zahlung angezeigte und festgeschriebene Satz. Die Provision wird bei der Auszahlung an den Dolmetscher (§ 3 Abs. 4) vom Auftragsbetrag einbehalten; die Transaktionsgebühren von Stripe trägt RAZOM aus der Provision. Ohne bezahlten Auftrag fällt keine Provision an. In einer von RAZOM angekündigten Start-Phase kann die Provision 0 % betragen. Bei voller Erstattung wird die Provision erstattet. Im geschlossenen Pilotbetrieb ohne Online-Zahlung fällt keine Provision an. Über jede einbehaltene Provision stellt RAZOM dem Dolmetscher eine Rechnung nach § 14 UStG aus (Bruttoauftragswert, Provision, Auszahlungsbetrag), die im Profil unter „Auszahlungen über Stripe Connect“ abrufbar ist; bei Erstattung folgt eine Stornorechnung.", uk: "Для замовників користування платформою безкоштовне. За замовлення, оплачені через Stripe, перекладач сплачує RAZOM сервісний збір (комісію) у відсотках від суми замовлення брутто згідно зі своїм тарифом: Start — 15 %, при цьому перші 5 оплачених замовлень за календарний місяць (часовий пояс Europe/Berlin) без комісії; Pro — 10 %; Business — 5 %. Комісія однакова для всіх замовників — незалежно від того, чи перекладач привів їх сам, чи отримав через платформу. Діє ставка, показана й зафіксована під час оплати. Комісія утримується із суми замовлення під час виплати перекладачу (§ 3 абз. 4); транзакційні збори Stripe RAZOM покриває з комісії. Без оплаченого замовлення комісії немає. В оголошену RAZOM стартову фазу комісія може становити 0 %. У разі повного повернення комісія повертається. Під час закритого пілоту без онлайн-оплати комісія не стягується. На кожну утриману комісію RAZOM виставляє перекладачеві рахунок згідно з § 14 UStG (валова вартість замовлення, комісія, сума виплати), який доступний у профілі в розділі «Виплати через Stripe Connect»; у разі повернення коштів виставляється рахунок-сторно.", ru: "Для заказчиков использование платформы бесплатно. За заказы, оплаченные через Stripe, переводчик уплачивает RAZOM сервисный сбор (комиссию) в процентах от суммы заказа брутто согласно своему тарифу: Start — 15 %, при этом первые 5 оплаченных заказов за календарный месяц (часовой пояс Europe/Berlin) без комиссии; Pro — 10 %; Business — 5 %. Комиссия одинакова для всех заказчиков — независимо от того, привёл ли переводчик их сам или получил через платформу. Действует ставка, показанная и зафиксированная при оплате. Комиссия удерживается из суммы заказа при выплате переводчику (§ 3 абз. 4); транзакционные сборы Stripe RAZOM покрывает из комиссии. Без оплаченного заказа комиссии нет. В объявленную RAZOM стартовую фазу комиссия может составлять 0 %. При полном возврате комиссия возвращается. Во время закрытого пилота без онлайн-оплаты комиссия не взимается. На каждую удержанную комиссию RAZOM выставляет переводчику счёт по § 14 UStG (валовая стоимость заказа, комиссия, сумма выплаты), который доступен в профиле в разделе «Выплаты через Stripe Connect»; при возврате средств выставляется счёт-сторно." },
           { de: "Tarife für Dolmetscher: Start (0 € pro Monat): Auftragsbörse, Kalender, PDF-Rechnungen, EKS-Export und eigene Preisliste; nach der Start-Phase erscheinen neue Aufträge 15 Minuten später und es sind höchstens 5 offene Angebote gleichzeitig möglich. Pro (9 € pro Monat oder 90 € pro Jahr): Provision 10 %, Zugang zu neuen Aufträgen 15 Minuten vor Start-Nutzern, Vorrang bei der Reihenfolge der Angebote (§ 12) und unbegrenzte Angebote. Business (29 € pro Monat oder 290 € pro Jahr): alle Leistungen von Pro und Provision 5 %. Pro und Business haben eine Mindestlaufzeit von 3 Monaten (bei jährlicher Zahlung 12 Monate) und verlängern sich danach um die gewählte Abrechnungsperiode, sofern sie nicht zum Ende der Laufzeit gekündigt werden; die Abo-Preise sind im Voraus zu zahlen. Der Wechsel zu Start wird zum Ende der bezahlten Laufzeit wirksam. Pro und Business werden derzeit nach Anfrage durch RAZOM freigeschaltet. Preis- und Provisionsänderungen sowie das Ende der Start-Phase werden mindestens 15 Tage vorab angekündigt (§ 15).", uk: "Тарифи для перекладачів: Start (0 € на місяць): біржа замовлень, календар, PDF-рахунки, експорт EKS і власний прайс-лист; після стартової фази нові замовлення з’являються на 15 хвилин пізніше, одночасно можливо не більше 5 відкритих пропозицій. Pro (9 € на місяць або 90 € на рік): комісія 10 %, доступ до нових замовлень на 15 хвилин раніше за Start, пріоритет у порядку пропозицій (§ 12) і необмежені пропозиції. Business (29 € на місяць або 290 € на рік): усе з Pro і комісія 5 %. Pro і Business мають мінімальний строк 3 місяці (при річній оплаті — 12 місяців) і після цього подовжуються на обраний період оплати, якщо їх не скасовано до кінця строку; абонплата вноситься наперед. Перехід на Start набирає чинності з кінця оплаченого строку. Pro і Business наразі вмикає RAZOM за запитом. Зміни цін і комісій та кінець стартової фази оголошуються щонайменше за 15 днів (§ 15).", ru: "Тарифы для переводчиков: Start (0 € в месяц): биржа заказов, календарь, PDF-счета, экспорт EKS и собственный прайс-лист; после стартовой фазы новые заказы появляются на 15 минут позже, одновременно возможно не более 5 открытых предложений. Pro (9 € в месяц или 90 € в год): комиссия 10 %, доступ к новым заказам на 15 минут раньше Start, приоритет в порядке предложений (§ 12) и неограниченные предложения. Business (29 € в месяц или 290 € в год): всё из Pro и комиссия 5 %. Pro и Business имеют минимальный срок 3 месяца (при годовой оплате — 12 месяцев) и затем продлеваются на выбранный период оплаты, если не отменены до конца срока; абонплата вносится заранее. Переход на Start вступает в силу с конца оплаченного срока. Pro и Business сейчас включает RAZOM по запросу. Изменения цен и комиссий и конец стартовой фазы объявляются минимум за 15 дней (§ 15)." },
-          { de: "Stundenpakete und Geschenk-Gutscheine verkauft RAZOM selbst; Vertragspartner ist insoweit RAZOM. Der Preis enthält 19 % Umsatzsteuer. Das Guthaben (1 Minute = 1,00 € Auftragswert) kann für über die Plattform gebuchte Aufträge eingesetzt werden und ist bis zum angezeigten Ablaufdatum gültig; nicht genutztes Guthaben wird nach Ablauf auf Anfrage anteilig erstattet, soweit gesetzlich vorgesehen.", uk: "Пакети годин і подарункові ваучери продає сам RAZOM; стороною договору в цій частині є RAZOM. Ціна містить 19 % ПДВ. Баланс (1 хвилина = 1,00 € вартості замовлення) можна використовувати для замовлень через платформу до вказаної дати; невикористаний баланс після закінчення строку на запит повертається пропорційно, наскільки це передбачено законом.", ru: "Пакеты часов и подарочные ваучеры продаёт сам RAZOM; стороной договора в этой части является RAZOM. Цена включает 19 % НДС. Баланс (1 минута = 1,00 € стоимости заказа) можно использовать для заказов через платформу до указанной даты; неиспользованный баланс после истечения срока по запросу возвращается пропорционально, насколько это предусмотрено законом." }] },
+          { de: "Stundenpakete und Geschenk-Gutscheine verkauft RAZOM selbst; Vertragspartner ist insoweit RAZOM. Der angezeigte Preis ist der Gesamtpreis einschließlich gesetzlicher Umsatzsteuer, soweit sie anfällt. Das Paket enthält die angezeigte Zahl an Stunden; abgezogen wird die tatsächlich in Anspruch genommene Zeit. Das Guthaben gilt für Leistungen von RAZOM bis zum angezeigten Ablaufdatum; nicht genutztes Guthaben wird nach Ablauf auf Anfrage anteilig erstattet, soweit gesetzlich vorgesehen.", uk: "Пакети годин і подарункові ваучери продає сам RAZOM; стороною договору в цій частині є RAZOM. Вказана ціна є повною, включно з ПДВ, якщо він нараховується. Пакет містить указану кількість годин; списується фактично використаний час. Баланс діє для послуг RAZOM до вказаної дати; невикористаний баланс після закінчення строку на запит повертається пропорційно, наскільки це передбачено законом.", ru: "Пакеты часов и подарочные ваучеры продаёт сам RAZOM; стороной договора в этой части является RAZOM. Указанная цена является полной, включая НДС, если он начисляется. Пакет содержит указанное количество часов; списывается фактически использованное время. Баланс действует для услуг RAZOM до указанной даты; неиспользованный баланс после истечения срока по запросу возвращается пропорционально, насколько это предусмотрено законом." }] },
       { h: { de: "§ 12 Reihenfolge der Ergebnisse (Ranking) und unterschiedliche Behandlung", uk: "§ 12 Порядок результатів (ранжування) та різне ставлення", ru: "§ 12 Порядок результатов (ранжирование) и различное обращение" },
         p: [{ de: "Im Katalog bestimmen die Hauptparameter die Reihenfolge: (1) die vom Nutzer gewählte Sortierung („Beste Bewertung“, „In der Nähe“, „Preis“, „Erfahrung“); (2) ohne Auswahl die durchschnittliche Bewertung, dann die Zahl der Bewertungen und der abgeschlossenen Aufträge; (3) Filter wie Sprache, Stadt bzw. PLZ und Einsatzradius, Leistungsart und Beeidigung (BDÜ- bzw. gerichtlicher Status) schließen nicht passende Profile aus. Angebote zu einer Anfrage werden in der Detailansicht zuerst nach Tarif (Pro und Business vor Start), dann nach Preis geordnet; in der Kurzübersicht nach Bewertung, dann nach Preis. Für die Platzierung werden keine Zahlungen außer den Tarifen Pro und Business angenommen.", uk: "У каталозі порядок визначають основні параметри: (1) обране користувачем сортування («Найкраща оцінка», «Поблизу», «Ціна», «Досвід»); (2) без вибору — середня оцінка, потім кількість оцінок і виконаних замовлень; (3) фільтри за мовою, містом чи поштовим індексом і радіусом виїзду, видом послуги та присягою (BDÜ чи судовий статус) виключають невідповідні профілі. Пропозиції до запиту в детальному поданні впорядковуються спочатку за тарифом (Pro і Business перед Start), потім за ціною; у короткому огляді — за оцінкою, потім за ціною. За розміщення, крім тарифів Pro і Business, платежі не приймаються.", ru: "В каталоге порядок определяют основные параметры: (1) выбранная пользователем сортировка («Лучшая оценка», «Рядом», «Цена», «Опыт»); (2) без выбора — средняя оценка, затем количество оценок и выполненных заказов; (3) фильтры по языку, городу или почтовому индексу и радиусу выезда, виду услуги и присяге (BDÜ или судебный статус) исключают неподходящие профили. Предложения к запросу в детальном представлении упорядочиваются сначала по тарифу (Pro и Business перед Start), затем по цене; в кратком обзоре — по оценке, затем по цене. За размещение, кроме тарифов Pro и Business, платежи не принимаются." },
           { de: "Unterschiedliche Behandlung (Art. 7 Verordnung (EU) 2019/1150): Nutzer der Tarife Pro und Business erhalten neue Aufträge 15 Minuten früher, werden bei Angeboten vorrangig angezeigt und zahlen eine geringere Provision (§ 11). Wunsch-Dolmetscher sehen eine an sie gerichtete Anfrage 30 Minuten exklusiv. RAZOM bietet selbst keine Sprachmittlungsleistungen an und bevorzugt keine eigenen Angebote.", uk: "Різне ставлення (ст. 7 Регламенту (ЄС) 2019/1150): користувачі тарифів Pro і Business отримують нові замовлення на 15 хвилин раніше, їхні пропозиції показуються першими, і вони сплачують меншу комісію (§ 11). Обраний перекладач бачить адресований йому запит 30 хвилин ексклюзивно. RAZOM сам не надає послуг перекладу й не надає переваги власним пропозиціям.", ru: "Различное обращение (ст. 7 Регламента (ЕС) 2019/1150): пользователи тарифов Pro и Business получают новые заказы на 15 минут раньше, их предложения показываются первыми, и они платят меньшую комиссию (§ 11). Выбранный переводчик видит адресованный ему запрос 30 минут эксклюзивно. RAZOM сам не оказывает услуг перевода и не отдаёт предпочтения собственным предложениям." }] },
@@ -30232,7 +30239,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const who = { client: "Sie", owner: "RAZOM", ai: "KI-Assistent", notice: "RAZOM", translator: "Dolmetscher/in", admin: "RAZOM" };
     sec("Nachrichten", [], byDate(arr("direct_chat").map(m => ({ at: m.created_at, by: who[m.role], tx: m.body })).concat(arr("messages").map(m => ({ at: m.created_at, by: uid && m.sender_id === uid ? "Sie" : who[m.sender_role], tx: m.content }))), "at").map(m => [join(dt(m.at), t(m.by || "RAZOM")), String(m.tx || "")]));
     sec("Dateien", [], byDate(arr("files"), "created_at").map(f => [String(f.path || "").split("/").pop(), dt(f.created_at)]));
-    sec("Weitere Einträge", [["Gesendete Erinnerungen", arr("reminders_sent").length || ""], ["Änderungsanträge", arr("change_requests").length || ""], ["Widerrufe", arr("withdrawals").length || ""], ["Stundenpakete", arr("hour_packages").length || ""], ["Angebote", arr("offers").length || ""]]);
+    sec("Weitere Einträge", [["Gesendete Erinnerungen", arr("reminders_sent").length || ""], ["Änderungsanträge", arr("change_requests").length || ""], ["Widerrufe", arr("withdrawals").length || ""], ["Stundenpakete", arr("client_hour_packages").map(k => `${k.name}: ${pkgFmt(k.minutes_left)} / ${pkgFmt(k.minutes_total)}, ${day(k.expires_at)}`).join("\n")], ["Angebote", arr("offers").length || ""]]);
     return out;
   }
   const L104_WHY = "Wir nutzen Ihre Daten, um Dolmetscher-Termine zu vermitteln und durchzuführen (Art. 6 Abs. 1 lit. b DSGVO), Rechnungen gesetzlich aufzubewahren (lit. c, § 147 AO) und die App zu schützen (lit. f). Empfänger: der zugewiesene Dolmetscher (nur Ihr Termin), Supabase (Frankfurt), Stripe (Zahlungen), Telegram (Anmeldung und Nachrichten). Sie können Ihre Daten jederzeit berichtigen oder löschen lassen. Alle Einzelheiten stehen in der Datenschutzerklärung.";
@@ -30276,6 +30283,221 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       if (l84InTg() && await l104ShareFile(text, jsonName, "application/json")) return;
       l84Save(text, jsonName, "application/json", b);
     });
+  }
+
+  /* ================================================================================================================================
+     Teil 105: Stundenpakete nach Stundensatz, keine Tickets mehr für Kunden
+     1) Pakete kommen aus public.hour_plans (Stunden × €/Std. − Ersparnis). Kunde: „Mein Abo und Anfragen“ → Guthaben und Kauf (Stripe).
+        Die alten, fest eingebauten Pakete (Teil 33) sind für Kunden nicht mehr erreichbar.
+     2) Admin: Einstellungen → „⏱ Stundenpakete“; Kundenkarte: Restminuten, Paket gutschreiben (bar / Überweisung), stornieren.
+     3) „Hilfe und Tickets“ öffnet beim Kunden den gemeinsamen Chat (Teil 101); „Schnellzugriff“ und der doppelte
+        Installationshinweis in den Einstellungen entfallen.
+     ================================================================================================================================ */
+  (() => {
+    const add = {
+      "Günstiger als einzeln: Sie zahlen Stunden im Voraus, wir ziehen nur die gebrauchte Zeit ab.": { uk: "Дешевше, ніж окремо: ви оплачуєте години наперед, ми списуємо лише використаний час.", ru: "Дешевле, чем по отдельности: вы оплачиваете часы заранее, мы списываем только использованное время." },
+      "Ihr Guthaben: {0}": { uk: "Ваш залишок: {0}", ru: "Ваш остаток: {0}" },
+      "Stundenpakete ansehen": { uk: "Переглянути пакети годин", ru: "Посмотреть пакеты часов" },
+      "{0} von {1} übrig · gültig bis {2}": { uk: "залишилося {0} з {1} · діє до {2}", ru: "осталось {0} из {1} · действует до {2}" },
+      "{0} pro Stunde statt {1}": { uk: "{0} за годину замість {1}", ru: "{0} за час вместо {1}" },
+      "{0} pro Stunde": { uk: "{0} за годину", ru: "{0} за час" },
+      "Sie sparen {0}": { uk: "Ви заощаджуєте {0}", ru: "Вы экономите {0}" },
+      "Gültig {0} Monate": { uk: "Діє {0} міс.", ru: "Действует {0} мес." },
+      "Zurzeit gibt es keine Stundenpakete. Schreiben Sie uns, wenn Sie Interesse haben.": { uk: "Зараз пакетів годин немає. Напишіть нам, якщо вам цікаво.", ru: "Сейчас пакетов часов нет. Напишите нам, если вам интересно." },
+      "Online-Zahlung ist gerade nicht möglich. Schreiben Sie uns – wir richten das Paket für Sie ein.": { uk: "Онлайн-оплата зараз недоступна. Напишіть нам – ми оформимо пакет для вас.", ru: "Онлайн-оплата сейчас недоступна. Напишите нам – мы оформим пакет для вас." },
+      "Stripe ist geöffnet. Nach der Zahlung erscheinen Ihre Stunden hier.": { uk: "Stripe відкрито. Після оплати ваші години з’являться тут.", ru: "Stripe открыт. После оплаты ваши часы появятся здесь." },
+      "Gesamtpreis inklusive gesetzlicher Steuern. Als Verbraucher können Sie den Kauf 14 Tage lang widerrufen; bereits genutzte Zeit wird anteilig berechnet.": { uk: "Повна ціна з усіма податками. Як споживач ви можете відмовитися від покупки протягом 14 днів; уже використаний час оплачується пропорційно.", ru: "Полная цена со всеми налогами. Как потребитель вы можете отказаться от покупки в течение 14 дней; уже использованное время оплачивается пропорционально." },
+      "RAZOM schreiben": { uk: "Написати RAZOM", ru: "Написать RAZOM" },
+      "Kunden sehen nur aktive Pakete. Bereits gekaufte Pakete ändern sich nicht.": { uk: "Клієнти бачать лише активні пакети. Уже куплені пакети не змінюються.", ru: "Клиенты видят только активные пакеты. Уже купленные пакеты не меняются." },
+      "Mein Stundensatz (€)": { uk: "Моя ставка за годину (€)", ru: "Моя ставка за час (€)" },
+      "Für alle Pakete übernehmen": { uk: "Застосувати до всіх пакетів", ru: "Применить ко всем пакетам" },
+      "Stunden": { uk: "Години", ru: "Часы" },
+      "€ pro Stunde": { uk: "€ за годину", ru: "€ за час" },
+      "Ersparnis %": { uk: "Знижка %", ru: "Скидка %" },
+      "Gültig (Monate)": { uk: "Діє (місяців)", ru: "Действует (месяцев)" },
+      "Kunde zahlt: {0}": { uk: "Клієнт платить: {0}", ru: "Клиент платит: {0}" },
+      "Aktiv – Kunden sehen dieses Paket": { uk: "Активний – клієнти бачать цей пакет", ru: "Активен – клиенты видят этот пакет" },
+      "Neues Paket": { uk: "Новий пакет", ru: "Новый пакет" },
+      "Bitte Namen und Zahlen prüfen.": { uk: "Перевірте назву та числа.", ru: "Проверьте название и числа." },
+      "Stundenpaket": { uk: "Пакет годин", ru: "Пакет часов" },
+      "Paket gutschreiben": { uk: "Зарахувати пакет", ru: "Зачислить пакет" },
+      "Paket ist gutgeschrieben.": { uk: "Пакет зараховано.", ru: "Пакет зачислен." },
+      "Paket storniert. Geld bitte in Stripe oder per Überweisung zurückzahlen.": { uk: "Пакет скасовано. Кошти поверніть у Stripe або переказом.", ru: "Пакет отменён. Деньги верните в Stripe или переводом." },
+      "Wirklich stornieren?": { uk: "Справді скасувати?", ru: "Точно отменить?" },
+      "Bei bar oder Überweisung. Die Minuten-Knöpfe oben ziehen automatisch vom Paket ab.": { uk: "Для готівки або переказу. Кнопки хвилин угорі автоматично списують із пакета.", ru: "Для наличных или перевода. Кнопки минут выше автоматически списывают с пакета." }
+    };
+    Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = add[k]; });
+  })();
+  L71_TYPE.package = ["⏱", "Stundenpaket"];
+  const L105 = { my: null, plans: null };
+  const l105H = m => { const h = Math.round(Number(m) / 60 * 100) / 100; return t("{0} Std.", String(h).replace(".", ",")); };
+
+  /* ---------- 1. Kunde ---------- */
+  async function l105Load() {
+    if (!l71Client()) return null;
+    try { L105.my = await l66Rpc("my_hour_packages"); } catch (e) { /* Anzeige bleibt ohne Pakete */ }
+    return L105.my;
+  }
+  const l105Name = p => { const pl = ((L105.my && L105.my.plans) || []).find(x => x.key === p.plan_key); return pl ? l71Loc(pl, "name") : p.name; };
+  const l105Mine = d => { const today = berlinToday(), live = ((d && d.packages) || []).filter(p => p.expires_at >= today && Number(p.minutes_left) > 0);
+    return live.length ? `<ul class="bd-list">${live.map(p => `<li><b>${esc(l105Name(p))}</b> <span>${esc(t("{0} von {1} übrig · gültig bis {2}", pkgFmt(p.minutes_left), pkgFmt(p.minutes_total), deDate(p.expires_at)))}</span></li>`).join("")}</ul>` : ""; };
+  function l105BoxPaint() {
+    const sec = document.querySelector("#l71-sub > .card-body"), d = L105.my; if (!sec) return;
+    const old = document.getElementById("l105-box"), left = Number(d && d.minutes_left) || 0;
+    if (old) old.remove();
+    if (!d || (!left && !(d.plans || []).length)) return;
+    const b = document.createElement("div"); b.id = "l105-box"; b.className = "l105-box";
+    b.innerHTML = `<b>⏱ ${esc(t("Stundenpakete"))}</b>${left ? `<span>${esc(t("Ihr Guthaben: {0}", pkgFmt(left)))}</span>${l105Mine(d)}` : `<p class="hint">${esc(t("Günstiger als einzeln: Sie zahlen Stunden im Voraus, wir ziehen nur die gebrauchte Zeit ab."))}</p>`}
+      <button type="button" class="mark-btn l81-big" data-pkg-open>${esc(t("Stundenpakete ansehen"))}</button>`;
+    sec.insertBefore(b, sec.querySelector(".l71-hist"));
+    try { l104Menu(); } catch (e) { /* nur Untertitel */ }
+  }
+  function l105Plan(p) {
+    const full = Number(p.rate_eur), price = Number(p.price_eur), h = Number(p.minutes) / 60, save = round2(full * h - price);
+    return `<li class="l71-pc"><div class="l71-pc-h"><b>${esc(l71Loc(p, "name"))} · ${esc(l105H(p.minutes))}</b><span class="l71-price">${esc(eurFmt(price))}</span></div>
+      <ul class="l71-feat"><li>${esc(save > 0 ? t("{0} pro Stunde statt {1}", eurFmt(round2(price / h)), eurFmt(full)) : t("{0} pro Stunde", eurFmt(full)))}</li>${save > 0 ? `<li>${esc(t("Sie sparen {0}", eurFmt(save)))}</li>` : ""}<li>${esc(t("Gültig {0} Monate", p.months))}</li></ul>
+      <button type="button" class="btn-primary" data-l105-buy="${esc(p.key)}">${esc(t("Kaufen"))}</button></li>`;
+  }
+  async function l105Open(opener) {
+    if (!Store.me || Store.me.role !== "client") return;
+    const d = (await l105Load()) || {}, plans = d.plans || [], left = Number(d.minutes_left) || 0;
+    const m = ocMount(`<div class="modal oc-modal l71-modal" role="dialog" aria-modal="true" aria-labelledby="oc-title">
+      ${ocHead("⏱ " + t("Stundenpakete"), left ? t("Ihr Guthaben: {0}", pkgFmt(left)) : "")}
+      <div class="oc-body flex flex-col gap-3">
+        <p>${esc(t(plans.length ? "Günstiger als einzeln: Sie zahlen Stunden im Voraus, wir ziehen nur die gebrauchte Zeit ab." : "Zurzeit gibt es keine Stundenpakete. Schreiben Sie uns, wenn Sie Interesse haben."))}</p>
+        ${l105Mine(d)}
+        ${plans.length ? `<ul class="l71-plans">${plans.map(l105Plan).join("")}</ul><p class="hint">${esc(t("Gesamtpreis inklusive gesetzlicher Steuern. Als Verbraucher können Sie den Kauf 14 Tage lang widerrufen; bereits genutzte Zeit wird anteilig berechnet."))}</p>${ocLegalLinks()}` : ""}
+        <p class="status" id="l105-st" role="status" aria-live="polite"></p>
+        <button type="button" class="mark-btn" data-l105-chat>💬 ${esc(t("RAZOM schreiben"))}</button>
+      </div></div>`, opener);
+    applyLang(m);
+    m.addEventListener("click", async e => {
+      if (e.target.closest("[data-l105-chat]")) { L104.back = ""; ocClose(); l101Open(opener); return; }
+      const b = e.target.closest("[data-l105-buy]"); if (!b) return;
+      const st = m.querySelector("#l105-st"), say = (x, k) => { st.textContent = x; st.dataset.state = k || ""; };
+      b.disabled = true; say(t("Weiterleitung zu Stripe …"));
+      const back = location.origin + location.pathname + "#kabinett";
+      const r = await edgeCall("create-checkout-session", { kind: "package", plan: b.dataset.l105Buy, success_url: back, cancel_url: back });
+      b.disabled = false;
+      if (r.err || !r.data || !stripeUrlOk(r.data.url)) { say(t("Online-Zahlung ist gerade nicht möglich. Schreiben Sie uns – wir richten das Paket für Sie ein."), "err"); return; }
+      l71Open(r.data.url); say(t("Stripe ist geöffnet. Nach der Zahlung erscheinen Ihre Stunden hier."), "ok");
+    });
+  }
+  openPackages = function (opener) { l105Open(opener); };   // alle bisherigen Einstiege (data-pkg-open)
+  {
+    const after0 = l71KabAfter, sub0 = l104Sub;
+    l71KabAfter = async function () { const r = await after0.apply(this, arguments); await l105Load(); l105BoxPaint(); return r; };
+    l104Sub = function (id) {
+      const r = sub0(id), left = Number(L105.my && L105.my.minutes_left) || 0;
+      return id === "l71-sub" && left && !r[1] ? [t("Ihr Guthaben: {0}", pkgFmt(left)), false] : r;
+    };
+  }
+
+  /* ---------- 2. Tickets → Chat; Einstellungen des Kunden ohne Alt-Karten ---------- */
+  {
+    const sup0 = openSupport, set0 = einstellungenHTML;
+    openSupport = function (opener, view, arg) {
+      if (!l101Role()) return sup0.apply(this, arguments);   // Dolmetscher im Hub behalten das Support-Center
+      l101Open(opener, { orderId: (arg && arg.orderId) || "" });
+    };
+    einstellungenHTML = function () {
+      const h = set0.apply(this, arguments);
+      return l67Mode() ? h.replace(quickAccessHTML(), "").replace(installCardHTML(), "") : h;
+    };
+  }
+
+  /* ---------- 3. Admin: Einstellungen → Stundenpakete ---------- */
+  L73_TABSETS.l73set.splice(L73_TABSETS.l73set.findIndex(x => x[0] === "abos") + 1, 0, ["pakete", "⏱ Stundenpakete"]);
+  const l105Num = v => Number(String(v == null ? "" : v).trim().replace(",", "."));
+  const l105Price = p => round2(l105Num(p.hours) * l105Num(p.rate_eur) * (100 - l105Num(p.discount_pct || 0)) / 100);   // Vorschau; verbindlich rechnet die Datenbank
+  function l105RowHTML(p) {
+    const k = p.key || "neu", v = x => String(x == null ? "" : x).replace(".", ","), hours = p.key ? Number(p.minutes) / 60 : 5;
+    const inp = (f, lbl, val, num) => fieldHTML(`l105-${f}-${k}`, lbl, `<input id="l105-${f}-${k}" class="input" data-f="${f}" value="${esc(val)}"${num ? ' inputmode="decimal"' : ' maxlength="60"'}>`);
+    return `<details class="l104-grp" data-l105-plan="${esc(p.key || "")}"><summary><span>${p.key ? `${p.active ? "🟢" : "⚪️"} ${esc(l71Loc(p, "name"))} · ${esc(l105H(p.minutes))}` : "+ " + esc(t("Neues Paket"))}</span>${p.key ? `<b class="l104-n">${esc(eurFmt(Number(p.price_eur)))}</b>` : ""}</summary>
+      <form class="l105-form flex flex-col gap-3" novalidate><div class="fee-grid">
+        ${inp("hours", "Stunden", v(hours), 1)}${inp("rate_eur", "€ pro Stunde", v(p.key ? Number(p.rate_eur) : 30), 1)}${inp("discount_pct", "Ersparnis %", v(p.key ? Number(p.discount_pct) : 0), 1)}${inp("months", "Gültig (Monate)", v(p.months || 12), 1)}
+        ${inp("name_ru", "Name (RU)", p.name_ru || "")}${inp("name_uk", "Name (UA)", p.name_uk || "")}${inp("name_de", "Name (DE)", p.name_de || "")}</div>
+        <label class="check"><input type="checkbox" data-f="active"${p.active ? " checked" : ""}><span>${esc(t("Aktiv – Kunden sehen dieses Paket"))}</span></label>
+        <b class="l105-sum"></b>
+        <div class="action-bar"><span class="status" role="status" aria-live="polite"></span><button type="submit" class="btn-primary">${esc(t("Speichern"))}</button></div></form></details>`;
+  }
+  const l105Read = f => { const p = { key: f.closest("[data-l105-plan]").dataset.l105Plan }; f.querySelectorAll("[data-f]").forEach(i => { p[i.dataset.f] = i.type === "checkbox" ? i.checked : i.value.trim(); }); return p; };
+  async function l105Save(p) {
+    const n = { ...p }; ["hours", "rate_eur", "discount_pct", "months"].forEach(k => { n[k] = String(l105Num(p[k])); });
+    n.name_de = p.name_de || p.name_ru || p.name_uk || "";
+    const r = await l66Rpc("crm_hour_plans_save", { p: n });
+    if (!r || !r.ok) throw new Error(t(r && r.reason === "admin" ? "Keine Berechtigung." : "Bitte Namen und Zahlen prüfen."));
+    try { auditAdd("crm_hour_plan", r.key, String(r.price_eur)); } catch (e) { /* optional */ }
+  }
+  async function l105Plans(force) {
+    if (L105.plans && !force) return L105.plans;
+    const r = await Store.sb.from("hour_plans").select("*").order("sort"); if (r.error) throw new Error(r.error.message);
+    return (L105.plans = r.data || []);
+  }
+  async function l105AdmPaint(pane) {
+    pane.innerHTML = `<p class="hint">${esc(t("Wird geladen …"))}</p>`;
+    let ps; try { ps = await l105Plans(true); } catch (e) { pane.innerHTML = `<p class="status" data-state="err">${esc(e.message)}</p>`; return; }
+    if (!document.contains(pane) || L66.tab !== "pakete") return;
+    pane.innerHTML = `<section class="card"><div class="card-body flex flex-col gap-3" id="l105-adm"><h2 class="city-h">⏱ ${esc(t("Stundenpakete"))}</h2>
+      <p class="hint">${esc(t("Kunden sehen nur aktive Pakete. Bereits gekaufte Pakete ändern sich nicht."))}</p>
+      <form id="l105-rate" novalidate><div class="l66-inline">${fieldHTML("l105-r", "Mein Stundensatz (€)", `<input id="l105-r" class="input" inputmode="decimal" value="${esc(String(ps[0] ? Number(ps[0].rate_eur) : 30).replace(".", ","))}">`)}<button type="submit" class="mark-btn">${esc(t("Für alle Pakete übernehmen"))}</button></div><span class="status" role="status" aria-live="polite"></span></form>
+      <div>${ps.map(l105RowHTML).join("")}${l105RowHTML({})}</div></div></section>`;
+    applyLang(pane);
+    const box = pane.querySelector("#l105-adm"), sum = f => { const v = l105Price(l105Read(f)); f.querySelector(".l105-sum").textContent = v > 0 ? t("Kunde zahlt: {0}", eurFmt(v)) : ""; };
+    box.querySelectorAll(".l105-form").forEach(sum);
+    box.addEventListener("input", e => { const f = e.target.closest(".l105-form"); if (f) sum(f); });
+    box.addEventListener("submit", async e => {
+      e.preventDefault();
+      const f = e.target, st = f.querySelector(".status"), b = f.querySelector('button[type="submit"]'); b.disabled = true; st.dataset.state = ""; st.textContent = t("Wird gespeichert …");
+      try {
+        if (f.id === "l105-rate") { const v = f.querySelector("input").value; for (const p of ps) await l105Save({ ...p, hours: Number(p.minutes) / 60, rate_eur: v }); }
+        else await l105Save(l105Read(f));
+        toast(t("Gespeichert."), "ok"); l105AdmPaint(pane);
+      } catch (x) { b.disabled = false; st.textContent = x.message; st.dataset.state = "err"; }
+    });
+  }
+  {
+    const paint0 = l66Paint;
+    l66Paint = function () {
+      const pane = document.getElementById("l66-pane");
+      if (pane && !L66.err && L66.tab === "pakete" && l73Adm()) { l66Counts(); l105AdmPaint(pane); return; }
+      return paint0.apply(this, arguments);
+    };
+  }
+
+  /* ---------- 4. Admin: Kundenkarte → Stundenpaket ---------- */
+  function l105CardHTML(list, plans) {
+    const today = berlinToday(), live = list.filter(p => p.status === "active" && p.expires_at >= today), left = live.reduce((a, p) => a + Number(p.minutes_left), 0);
+    return `<details class="l71-more" id="l105-card"><summary>⏱ ${esc(t("Stundenpaket"))}${left ? ` · ${esc(pkgFmt(left))}` : ""}</summary><div class="flex flex-col gap-3">
+      ${live.map(p => `<div class="l105-pk"><span><b>${esc(p.name)}</b> · ${esc(t("{0} von {1} übrig · gültig bis {2}", pkgFmt(p.minutes_left), pkgFmt(p.minutes_total), deDate(p.expires_at)))}${p.source === "stripe" ? " · Stripe" : ""}</span><button type="button" class="mark-btn" data-l105-off="${esc(p.id)}">${esc(t("Stornieren"))}</button></div>`).join("")}
+      <div class="select-wrap"><select id="l105-sel" class="select" aria-label="${esc(t("Stundenpaket"))}">${plans.map(p => `<option value="${esc(p.key)}">${esc(l71Loc(p, "name"))} · ${esc(l105H(p.minutes))} · ${esc(eurFmt(Number(p.price_eur)))}</option>`).join("")}</select></div>
+      <button type="button" class="btn-primary" data-l105-add>${esc(t("Paket gutschreiben"))}</button>
+      <p class="hint">${esc(t("Bei bar oder Überweisung. Die Minuten-Knöpfe oben ziehen automatisch vom Paket ab."))}</p><p class="status" role="status" aria-live="polite"></p></div></details>`;
+  }
+  async function l105CardLoad(q, c, msg) {
+    let list, plans; try { [list, plans] = await Promise.all([l66Rpc("crm_hour_packages", { p_client: c.id }), l105Plans()]); } catch (e) { return; }
+    if (!document.contains(q)) return;
+    const old = q.querySelector("#l105-card"), open = !!(old && old.open), w = document.createElement("div");
+    w.innerHTML = l105CardHTML(list || [], plans); const n = w.firstElementChild; n.open = open;
+    if (old) old.replaceWith(n); else q.insertBefore(n, q.querySelector("#l71-subbox"));
+    if (msg) { const s = n.querySelector(".status"); s.textContent = msg; s.dataset.state = "ok"; }
+    n.addEventListener("click", async e => {
+      const add = e.target.closest("[data-l105-add]"), off = e.target.closest("[data-l105-off]"), b = add || off; if (!b) return;
+      if (off && !off.dataset.sure) { off.dataset.sure = "1"; off.textContent = t("Wirklich stornieren?"); return; }
+      const s = n.querySelector(".status"); b.disabled = true;
+      try {
+        const r = add ? await l66Rpc("crm_hour_package_add", { p_client: c.id, p_plan: n.querySelector("#l105-sel").value }) : await l66Rpc("crm_hour_package_cancel", { p_client: c.id, p_id: off.dataset.l105Off });
+        if (!r || !r.ok) throw new Error(l66Reason(r));
+        l105CardLoad(q, c, t(add ? "Paket ist gutgeschrieben." : "Paket storniert. Geld bitte in Stripe oder per Überweisung zurückzahlen."));
+      } catch (x) { b.disabled = false; s.textContent = x.message; s.dataset.state = "err"; }
+    });
+  }
+  {
+    const init0 = l71QuickInit, do0 = l71Do, app0 = l71Apply;
+    l71QuickInit = function (m, c) { const r = init0.apply(this, arguments), q = m.querySelector("#l71-quick"); if (q) l105CardLoad(q, c); return r; };
+    /* Minuten abbuchen: Meldung mit Paketstand; Paketstand in der Karte nach jeder Buchung (auch „Rückgängig“) neu */
+    l71Apply = function (c, st) { const r = app0.apply(this, arguments), q = document.getElementById("l71-quick"); if (st && "package_minutes" in st) { c.package_minutes = st.package_minutes; if (q && q.querySelector("#l105-card")) l105CardLoad(q, c); } return r; };
+    l71Do = async function (c, k) { const r = await do0.apply(this, arguments); if (r.ok && k === "minutes_used" && Number(c.package_minutes)) r.msg = t("Ihr Guthaben: {0}", pkgFmt(Math.max(0, Number(c.remaining_minutes)) + Number(c.package_minutes))).replace(/^[^:]+/, t("Stundenpaket")); return r; };
   }
 
   /* ---------- Start ---------- */

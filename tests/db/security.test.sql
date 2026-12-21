@@ -180,6 +180,34 @@ set role authenticated; set request.jwt.claim.sub = :ADM;
 select pg_temp.t('Admin erfasst Anruf', (public.crm_usage_add((select id from public.clients where profile_id = '00000000-0000-0000-0000-00000000000a'), 'call') ->> 'ok')::boolean);
 select pg_temp.t('Admin bucht 30 Minuten zu', (public.crm_usage_add((select id from public.clients where profile_id = '00000000-0000-0000-0000-00000000000a'), 'minutes_added', 30) ->> 'ok')::boolean);
 select pg_temp.t('Minutenstand +30', (select remaining_minutes from public.clients where profile_id = '00000000-0000-0000-0000-00000000000a') >= 30);
+-- Teil 105: Stundenpakete (Karte A hat hier 30 eigene Minuten)
+create temp table t105 as select id cid, remaining_minutes r0 from public.clients where profile_id = '00000000-0000-0000-0000-00000000000a';
+select pg_temp.t('Pakete: 30 €/Std., Preis berechnet die Datenbank', (select price_eur from public.hour_plans where key = 'start') = 142.50 and (select price_eur from public.hour_plans where key = 'standard') = 270);
+select pg_temp.t('Paket ändern: Preis folgt dem Satz', public.crm_hour_plans_save('{"key":"gross","name_de":"Groß","hours":"2","rate_eur":"40","discount_pct":"25","months":"3","active":false}') ->> 'price_eur' = '60.00');
+select pg_temp.t('Paket mit 0 Stunden abgelehnt', public.crm_hour_plans_save('{"key":"gross","name_de":"Groß","hours":"0","rate_eur":"40","months":"3"}') ->> 'reason' = 'invalid');
+select pg_temp.denied('Paketpreis nicht direkt änderbar', 'update public.hour_plans set rate_eur = 1');
+select pg_temp.t('Paket gutgeschrieben', (public.crm_hour_package_add((select cid from t105), 'gross') ->> 'package_minutes')::int = 120);
+select pg_temp.t('Abbuchen: erst eigene Minuten, dann Paket', (select (r ->> 'remaining_minutes')::int = 0 and (r ->> 'package_minutes')::int = 110 from (select public.crm_usage_add((select cid from t105), 'minutes_used', (select r0 from t105) + 10) r) x));
+select pg_temp.t('Rückgängig: beide Stände wie vorher', (select (r ->> 'remaining_minutes')::int = (select r0 from t105) and (r ->> 'package_minutes')::int = 120
+  from (select public.crm_usage_undo((select id from public.client_usage_logs where package_use is not null)) r) x));
+select pg_temp.t('Mehr als vorhanden: Rest geht ins Minus', (select (r ->> 'remaining_minutes')::int = -5 and (r ->> 'package_minutes')::int = 0 from (select public.crm_usage_add((select cid from t105), 'minutes_used', (select r0 from t105) + 125) r) x));
+do $$ begin perform public.crm_usage_undo((select id from public.client_usage_logs where package_use is not null)); end $$;
+select pg_temp.t('Paket storniert', (public.crm_hour_package_cancel((select cid from t105), (select id from public.client_hour_packages)) ->> 'package_minutes')::int = 0);
+reset role; reset request.jwt.claim.sub;
+set role service_role;
+select pg_temp.t('Stripe-Zahlung schreibt Paket gut', (public.razom_hour_package_paid('cs_1', '00000000-0000-0000-0000-00000000000a', 'start', 'Start', 300, 6, 142.5) ->> 'id') is not null);
+select pg_temp.t('Stripe-Wiederholung bucht nicht doppelt', (public.razom_hour_package_paid('cs_1', '00000000-0000-0000-0000-00000000000a', 'start', 'Start', 300, 6, 142.5) ->> 'duplicate')::boolean);
+reset role;
+select pg_temp.t('Bezahltes Paket: genau ein Rechnungswunsch', (select count(*) from public.client_doc_requests where note like 'Stundenpaket%') = 1);
+delete from public.client_doc_requests where note like 'Stundenpaket%';
+set role authenticated; set request.jwt.claim.sub = :A;
+select pg_temp.t('Kunde sieht sein Paket und nur aktive Angebote', (select (r ->> 'minutes_left')::int = 300 and jsonb_array_length(r -> 'plans') = 2 from (select public.my_hour_packages() r) x));
+select pg_temp.denied('Kunde schreibt sich kein Paket gut', $q$insert into public.client_hour_packages (profile_id, name, minutes_total, minutes_left, expires_at) values (auth.uid(), 'x', 60, 60, '2099-01-01')$q$);
+select pg_temp.denied('Kunde ruft Stripe-Gutschrift nicht auf', $q$select public.razom_hour_package_paid('cs_2', auth.uid(), 'start', 'x', 300, 6, 1)$q$);
+select pg_temp.t('Kunde ändert keine Pakete', public.crm_hour_plans_save('{"key":"start","name_de":"xx","hours":"1","rate_eur":"1","months":"1"}') ->> 'reason' = 'admin' and public.crm_hour_package_add((select id from public.clients limit 1), 'start') ->> 'reason' = 'admin');
+set request.jwt.claim.sub = :B;
+select pg_temp.t('Fremde Pakete unsichtbar', pg_temp.cnt('select * from public.client_hour_packages') = 0);
+set request.jwt.claim.sub = :ADM;
 select pg_temp.t('Admin-Backup enthält Kunden, Aufträge, Adressen', (select (r ->> 'ok')::boolean and (r -> 'counts' ->> 'clients')::int >= 2 and (r -> 'counts' ->> 'orders')::int >= 3
   and (r -> 'counts' ->> 'saved_addresses')::int = 1 and position('pay_token' in (r -> 'data' -> 'orders')::text) = 0 from (select public.razom_admin_backup() r) x));
 select pg_temp.t('Super-Admin liest Sicherheitsprotokoll', (public.razom_security_log_list(50) ->> 'ok')::boolean and pg_temp.cnt('select * from public.security_audit_logs') > 0);
