@@ -158,3 +158,9 @@ Alles Frontend liegt weiter in `dolmetscherhub_standalone.html`, Datenbank-Ände
 - [x] „Ich brauche eine Rechnung“ ohne Anschrift möglich; ab 250 € weisen Anfrage-Karte und Telegram auf die fehlende Anschrift hin.
 - [x] Kunde: „Meine Rechnungen und Termine“ – jeder Termin mit seinen Belegen, ohne Zeitgrenze. Admin: Kundenkarte → „Rechnung oder Quittung senden“.
 - [ ] Offen: automatische Übernahme der fertigen PDFs aus AppSheet / Google Drive (Apps Script), sobald Tabellenaufbau und Ordner feststehen.
+
+### Teil 104: „Meine Karte“ übersichtlich (2026-12-21)
+- [x] Guthaben, Gutscheine und Rabatt stehen oben; Meine Daten, Rechnungen und Termine, Abo und Datenschutz öffnen sich als Fenster („Taschen“).
+- [x] Rechnungen, Quittungen, Zahlungsbestätigungen und Termine nach Gruppen; Beleg anfordern im selben Fenster.
+- [x] „Aufs Handy laden“ ist nur noch ein Knopf; „Freunde einladen“ bleibt offen mit einem Link und „Teilen“.
+- [x] Datenkopie (Art. 15/20 DSGVO) zuerst lesbar in der Sprache des Kunden, inkl. Belegwünschen; vollständige JSON-Datei als zweite Wahl.

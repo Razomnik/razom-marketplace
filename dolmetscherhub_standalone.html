@@ -463,12 +463,33 @@
   .l101-seg .mark-btn { min-height: 52px; justify-content: center; }
   .l101-seg .mark-btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
   /* Teil 81: Meine Karte, Zurück, Schreiben */
-  /* Teil 89: RAZOM immer griffbereit */
-  .l89-qr { display: grid; place-items: center; padding: 12px; background: #fff; border-radius: 14px; border: 1px solid var(--line); }
-  .l89-qr svg { width: min(240px, 70vw); height: auto; display: block; }
-  .l89-url { text-align: center; word-break: break-all; }
-  .l89-app .l89-url { text-align: left; }
-  .l89-ok { color: var(--ok, #15803d); font-weight: 600; }
+  /* Teil 104: Taschen in „Meine Karte“ – die Bereiche öffnen sich als Fenster */
+  #l62-kab.l104 > #l62-me, #l62-kab.l104 > #l87-docs, #l62-kab.l104 > #l71-sub, #l62-kab.l104 > #l81-dsgvo { display: none; }
+  .l104-menu .card-body { display: block; padding: 0; }
+  .l104-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 10px 16px; border: 0; border-top: 1px solid var(--line); background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  .l104-row:first-child { border-top: 0; }
+  .l104-ic { font-size: 1.4rem; flex: none; width: 1.5em; text-align: center; }
+  .l81-money button.l62-tile { text-align: left; align-items: flex-start; }
+  .l104-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .l104-tx b { font-size: 1.05rem; }
+  .l104-tx .hint { overflow-wrap: anywhere; min-height: 0; }
+  .l104-tx .hint[data-due] { color: var(--danger, #c0392b); font-weight: 600; }
+  .l104-go { flex: none; font-size: 1.5rem; line-height: 1; color: var(--muted); }
+  .l104-modal .oc-body > .card { border: 0; box-shadow: none; background: transparent; }
+  .l104-modal .oc-body > .card > .card-body { padding: 0; }
+  .l104-modal .oc-body > .card > .card-body > h2 { display: none; }
+  .l104-grp { border: 1px solid var(--line); border-radius: 14px; padding: 0 12px; }
+  .l104-grp + .l104-grp { margin-top: 10px; }
+  .l104-grp > summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 52px; font-weight: 700; cursor: pointer; }
+  .l104-grp > :not(summary) { margin-bottom: 12px; }
+  .l104-n { min-width: 28px; padding: 2px 8px; border-radius: 999px; background: var(--line); text-align: center; }
+  .l104-ref .btn-primary, .l104-ref .mark-btn { flex: 1 1 160px; justify-content: center; min-height: 48px; }
+  .l104-exp dl { margin: 0; display: grid; gap: 6px; }
+  .l104-exp dl > div { display: grid; grid-template-columns: 8.5em 1fr; gap: 8px; }
+  .l104-exp dt { color: var(--muted); }
+  .l104-exp dd { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
+  .l104-exp .l104-it { padding-block: 8px; border-top: 1px solid var(--line); overflow-wrap: anywhere; white-space: pre-line; }
+  .l104-exp .l104-it:first-child { border-top: 0; }
   .l81-big { min-height: 52px; font-size: 1.05rem; width: 100%; justify-content: center; display: flex; align-items: center; gap: 6px; white-space: normal; text-align: center; box-sizing: border-box; }
   .l81-dl { margin: 0; display: grid; gap: 6px; }
   .l81-row { display: grid; grid-template-columns: 9.5em 1fr; gap: 8px; align-items: baseline; font-size: 1.02rem; }
@@ -21635,7 +21656,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         <h2 class="city-h">${esc(t("Freunde einladen"))} <span class="tag">${esc(t("{0} eingeladen", Number(me.referrals_count) || 0))}</span></h2>
         ${L.code ? `<p class="hint">${esc(t("Teilen Sie Ihren persönlichen Link. Wer sich darüber anmeldet, wird Ihnen zugeordnet."))}</p>
           <p class="l62-code"><b>${esc(L.code)}</b></p>
-          <div class="l43-acts">${L.tg ? `<button type="button" class="btn-primary" data-l62-copy="${esc(L.tg)}">${esc(t("Telegram-Link kopieren"))}</button>` : ""}<button type="button" class="mark-btn" data-l62-copy="${esc(L.web)}">${esc(t("Web-Link kopieren"))}</button>${navigator.share || l76InTg() ? `<button type="button" class="mark-btn" data-l62-share="${esc(L.tg || L.web)}">📤 ${esc(t("Teilen"))}</button>` : ""}</div>`
+          <div class="l43-acts l104-ref"><button type="button" class="btn-primary" data-l62-share="${esc(L.tg || L.web)}">📤 ${esc(t("Teilen"))}</button><button type="button" class="mark-btn" data-l62-copy="${esc(L.tg || L.web)}">🔗 ${esc(t("Empfehlungslink kopieren"))}</button></div>`
           : `<p class="hint">${esc(t("Ihr persönlicher Code wird nach dem nächsten Laden angezeigt."))}</p>`}
         ${me.referred_by ? `<p class="hint">${esc(t("Sie wurden von einem RAZOM-Kunden eingeladen."))}</p>` : ""}
       </div></section>
@@ -26812,8 +26833,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     try {
       if (!l66Remote()) {   // Demo/offline: lokale Auskunft (Teil 31)
         const d = dsgvoBuild();
-        await l84Save(JSON.stringify(d, null, 2), name, "application/json", btn);
-        toast(t("Ihre Daten: {0} Anfragen, {1} Nachrichten, {2} Gutscheine, {3} Rechnungen, {4} Dateien.", d.orders.length, d.messages.length, 0, d.invoices_history.length, 0), "ok");
+        l104ExportOpen(d, l104Local(d), name, btn);
         return;
       }
       toast(t("Daten werden vorbereitet …"));
@@ -26821,9 +26841,9 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       if (r.error) throw new Error(r.error.message);
       const d = r.data || {};
       if (d.ok === false) { toast(t(d.reason === "rate" ? "Sie haben Ihre Daten gerade erst heruntergeladen. Bitte versuchen Sie es in einer Stunde erneut." : d.reason === "auth" ? "Bitte melden Sie sich erneut an." : "Bitte später erneut versuchen."), "err"); return; }
-      await l84Save(JSON.stringify(d, null, 2), name, "application/json", btn);
-      const c = (d.summary && d.summary.counts) || {}, n = k => Number(c[k]) || 0;
-      toast(t("Ihre Daten: {0} Anfragen, {1} Nachrichten, {2} Gutscheine, {3} Rechnungen, {4} Dateien.", n("orders"), n("messages"), n("coupons"), n("invoices"), n("files")), "ok");
+      if (d.data && !d.data.doc_requests) { try { d.data.doc_requests = await l87LoadMine(true); } catch (e) { /* Belege nicht erreichbar: Rest trotzdem zeigen */ } }
+      { const n = document.getElementById("toast"); if (n) n.hidden = true; }
+      l104ExportOpen(d, d.data || {}, name, btn);
     } catch (x) {
       try { console.warn("[RAZOM] Datenexport: " + ((x && x.message) || x)); } catch (e) { /* optional */ }
       toast(t("Bitte später erneut versuchen."), "err");
@@ -27786,19 +27806,25 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       ${r.status === "abgelehnt" && r.admin_note ? `<div class="hint">💬 ${esc(r.admin_note)}</div>` : ""}
       ${r.file_path ? `<button type="button" class="btn-primary l87-open" data-l87-file="${esc(r.file_path)}">📥 ${esc(t("Öffnen"))}${r.file_name ? " · " + esc(r.file_name) : ""}</button>` : ""}`;
   }
-  /* Teil 103: eine Liste – jeder Termin mit seinen Belegen, dazwischen Belege für einen Monat; neueste zuerst */
+  /* Teil 104: nach Art gruppiert (Rechnungen, Quittungen, Zahlungsbestätigungen, Termine) – jede Gruppe klappt auf; neueste zuerst */
   function l87ListHTML(rows) {
-    const docs = rows || [], ords = l87Orders(), ids = new Set(ords.map(o => o.id));
-    const items = ords.map(o => ({ d: String(o.datum || o.created || "").slice(0, 10), h: `<li class="l87-item" data-l103-ord="${esc(o.id)}">
-        <div class="l87-r1"><b>📅 ${esc(dateOrDash(o.datum))}${o.zeit ? " · " + esc(String(o.zeit).slice(0, 5)) : ""}</b>${l77Badge(o)}</div>
+    const docs = (rows || []).slice().sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || ""))), ords = l87Orders();
+    const what = r => { const o = r.order_id && ords.find(x => x.id === r.order_id); return o ? t("Termin am {0}", dateOrDash(o.datum)) : r.period || ""; };
+    const N = 5, ul = a => `<ul class="l87-list">${a.join("")}</ul>`;
+    const more = a => ul(a.slice(0, N)) + (a.length > N ? `<details class="l103-all"><summary>${esc(t("Ältere anzeigen ({0})", a.length - N))}</summary>${ul(a.slice(N))}</details>` : "");
+    const small = r => r.file_path ? `<button type="button" class="mark-btn" data-l87-file="${esc(r.file_path)}">📥 ${esc(t(l87Kind(r.kind)[2]))}</button>`
+      : `<span class="hint">${(L87_ST[r.status] || L87_ST.offen)[0]} ${esc(t(l87Kind(r.kind)[2]))}</span>`;
+    const groups = [["rechnung", "📄", "Rechnungen"], ["quittung", "🧾", "Quittungen"], ["zahlung", "✅", "Zahlungsbestätigungen"]]
+      .map(([k, ic, lab]) => [k, ic, lab, docs.filter(r => l87Kind(r.kind)[0] === k).map(r => `<li class="l87-item" data-k="${esc(r.status)}">${l87DocHTML(r, what(r))}</li>`)]);
+    groups.push(["termine", "📅", "Ihre Termine", ords.map(o => { const own = docs.filter(r => r.order_id === o.id); return `<li class="l87-item" data-l103-ord="${esc(o.id)}">
+        <div class="l87-r1"><b>${esc(dateOrDash(o.datum))}${o.zeit ? " · " + esc(String(o.zeit).slice(0, 5)) : ""}</b>${l77Badge(o)}</div>
         <div>${esc([l77Svc(o), l77Sum(o)].filter(Boolean).join(" · "))}</div>
         ${o.created ? `<div class="hint">${esc(t("Anfrage vom {0}", l87Dt(o.created)))}</div>` : ""}
-        ${docs.filter(r => r.order_id === o.id).map(r => `<div class="l103-doc">${l87DocHTML(r, "")}</div>`).join("")}
-      </li>` })).concat(docs.filter(r => !r.order_id || !ids.has(r.order_id)).map(r => ({ d: String(r.created_at || "").slice(0, 10), h: `<li class="l87-item" data-k="${esc(r.status)}">${l87DocHTML(r, r.period || "")}</li>` })))
-      .sort((a, b) => b.d.localeCompare(a.d)).map(x => x.h);
-    if (!items.length) return `<p class="hint">${esc(t("Hier erscheinen Ihre Termine und Rechnungen."))}</p>`;
-    const N = 5, ul = a => `<ul class="l87-list">${a.join("")}</ul>`;
-    return ul(items.slice(0, N)) + (items.length > N ? `<details class="l103-all"><summary>${esc(t("Ältere anzeigen ({0})", items.length - N))}</summary>${ul(items.slice(N))}</details>` : "");
+        <div class="l81-acts">${own.map(small).join("")}${["angenommen", "abgeschlossen", "bezahlt"].includes(o.status) ? `<button type="button" class="linklike" data-l87-new="${esc(o.id)}">+ ${esc(t("Beleg anfordern"))}</button>` : ""}</div>
+      </li>`; })]);
+    const full = groups.filter(g => g[3].length);
+    if (!full.length) return `<p class="hint">${esc(t("Hier erscheinen Ihre Termine und Rechnungen."))}</p>`;
+    return full.map((g, i) => `<details class="l104-grp" data-l104-grp="${g[0]}"${i ? "" : " open"}><summary><span>${g[1]} ${esc(t(g[2]))}</span><b class="l104-n">${g[3].length}</b></summary>${more(g[3])}</details>`).join("");
   }
   async function l87KabPaint() {
     const kab = document.getElementById("l62-kab"); if (!kab || !l87Client() || !l67Mode()) return;
@@ -27808,7 +27834,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       const html = `<section class="card l87-docs" id="l87-docs" aria-labelledby="l87-docs-h"><div class="card-body flex flex-col gap-3">
         <h2 class="city-h" id="l87-docs-h">📄 ${esc(t("Meine Rechnungen und Termine"))}</h2>
         <div id="l87-docs-b"><p class="hint">${esc(t("Wird geladen …"))}</p></div>
-        <button type="button" class="mark-btn l81-big" data-l87-new="">📄 ${esc(t("Rechnung, Quittung oder Zahlungsbestätigung anfordern"))}</button>
+        <button type="button" class="btn-primary l81-big" data-l87-new="">📨 ${esc(t("Rechnung oder Quittung anfordern"))}</button>
       </div></section>`;
       if (money && money.parentNode === kab) money.insertAdjacentHTML("afterend", html); else kab.insertAdjacentHTML("afterbegin", html);
       sec = document.getElementById("l87-docs");
@@ -28243,7 +28269,6 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   }
   const l89W = () => { try { const w = window.Telegram && window.Telegram.WebApp; return w && w.initData ? w : null; } catch (e) { return null; } };
   const l89HsOk = () => { const w = l89W(); return !!(w && typeof w.addToHomeScreen === "function" && l48TgVer("8.0")); };
-  const l89Link = () => `https://t.me/${l70Bot()}${L48.app ? "/" + L48.app : ""}`;
   const l89Client = () => { try { return l87Client() || l77On(); } catch (e) { return false; } };
   function l89HsCheck(cb) {
     const w = l89W();
@@ -28256,27 +28281,11 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     try { localStorage.setItem(L89_OFFER, "1"); } catch (e) { /* ohne Speicher */ }
     try { w.addToHomeScreen(); } catch (e) { /* Nutzer hat abgebrochen */ }
   }
+  /* Teil 104: nur noch ein Knopf „Aufs Handy laden“ (vorher Karte mit Erklärungen, Link und QR-Code) */
   function l89CardHTML() {
-    const w = l89W(), inTg = !!w, hsAdded = L89.hs === "added";
-    const desk = devKind() === "desktop";
-    const btns = [];
-    const hsOnly = inTg && !desk && !L102_OWN_APP;   // Teil 102: Handy in Telegram → nur das Telegram-Symbol
-    if (hsOnly) {
-      btns.push(hsAdded ? `<p class="hint l89-ok">${esc(t("Ist auf Ihrem Startbildschirm ✓"))}</p>` : `<button type="button" class="btn-primary l81-big" data-l89-hs>📲 ${esc(t("Symbol zum Startbildschirm hinzufügen"))}</button>`);
-      btns.push(`<p class="hint l102-cap">${esc(t("Einmal das Symbol hinzufügen – und RAZOM öffnet sich vom Startbildschirm mit einem Tipp."))}</p>`);
-    } else {
-      // Teil 97: Handy → zuerst die eigene App (öffnet sich ohne Telegram), das Telegram-Symbol nur als zweite Möglichkeit
-      if (!isStandalone()) btns.push(`<button type="button" class="btn-primary l81-big" data-l89-pc>${desk ? "💻 " + esc(t("Auf dem Computer installieren")) : "📱 " + esc(t("Eigene App aufs Handy (ohne Telegram)"))}</button>`);
-      if (inTg && !desk && l89HsOk()) btns.push(hsAdded ? `<p class="hint l89-ok">${esc(t("Ist auf Ihrem Startbildschirm ✓"))}</p>` : `<button type="button" class="mark-btn" data-l89-hs>📲 ${esc(t("Symbol auf den Startbildschirm"))}</button>`);
-    }
-    return `<section class="card l89-app" id="l89-app" aria-labelledby="l89-h"><div class="card-body flex flex-col gap-3">
-      <h2 class="city-h" id="l89-h">📲 ${esc(t("RAZOM immer griffbereit"))}</h2>
-      ${hsOnly ? "" : `<p class="hint">${esc(t("RAZOM öffnet sich dann mit einem Tipp – wie eine eigene App."))}</p>`}
-      ${btns.join("")}
-      ${inTg && !desk ? `<p class="hint l89-min">💬 ${esc(t("Jemandem antworten, ohne RAZOM zu schließen: Ziehen Sie die obere Leiste von RAZOM nach unten – die App wird unten minimiert und bleibt offen. Ein Tipp darauf bringt sie zurück."))}</p>` : ""}
-      <p class="hint">${esc(t("So finden Sie und andere RAZOM schnell:"))} <b class="l89-url">${esc(l89Link().replace(/^https:\/\//, ""))}</b></p>
-      <div class="l43-acts"><button type="button" class="mark-btn" data-l89-share>📤 ${esc(t("RAZOM teilen"))}</button><button type="button" class="mark-btn" data-l89-copy>🔗 ${esc(t("Link kopieren"))}</button><button type="button" class="mark-btn" data-l89-qr>▦ ${esc(t("QR-Code zeigen"))}</button></div>
-    </div></section>`;
+    const desk = devKind() === "desktop", hs = !!l89W() && !desk && !L102_OWN_APP;   // Teil 102: Handy in Telegram → Telegram-Symbol
+    const has = isStandalone() || (!desk && L89.hs === "added");
+    return `<div class="l89-app" id="l89-app"${has ? " hidden" : ""}><button type="button" class="mark-btn l81-big" ${hs ? "data-l89-hs" : "data-l89-pc"}>${desk ? "💻 " + esc(t("Auf dem Computer installieren")) : "📲 " + esc(t("Aufs Handy laden"))}</button></div>`;
   }
   function l89Paint() {
     const kab = document.getElementById("l62-kab"); if (!kab || !l89Client()) return;
@@ -28285,26 +28294,10 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const me = document.getElementById("l62-me");
     if (me && me.parentNode === kab) me.insertAdjacentHTML("afterend", l89CardHTML()); else kab.insertAdjacentHTML("afterbegin", l89CardHTML());
   }
-  function l89QrOpen(opener) {
-    const url = l89Link();
-    let svg = ""; try { svg = qrSvg(url, 3); } catch (e) { svg = ""; }
-    const m = ocMount(`<div class="modal oc-modal modal-sm l89-modal" role="dialog" aria-modal="true" aria-labelledby="oc-title">
-      ${ocHead(t("RAZOM in Telegram"), "")}
-      <div class="oc-body flex flex-col gap-3 l89-qrb">
-        <div class="l89-qr" role="img" aria-label="${esc(t("QR-Code zeigen"))}">${svg}</div>
-        <p class="l89-url"><b>${esc(url.replace(/^https:\/\//, ""))}</b></p>
-        <p class="hint">${esc(t("Mit der Handykamera scannen – RAZOM öffnet sich in Telegram."))}</p>
-      </div>
-      <footer class="modal-foot"><button type="button" class="mark-btn" data-oc-close>${esc(t("Schließen"))}</button><button type="button" class="btn-primary" data-l89-share>📤 ${esc(t("RAZOM teilen"))}</button></footer></div>`, opener);
-    try { applyLang(m); } catch (e) { /* optional */ }
-  }
   document.addEventListener("click", e => {
     if (!e.target.closest) return;
     if (e.target.closest("[data-l89-hs]")) { l89HsAdd(); return; }
     const pc = e.target.closest("[data-l89-pc]"); if (pc) { if (installEvt) nativeInstall(); else openInstall(pc); return; }
-    if (e.target.closest("[data-l89-share]")) { l76Share(l89Link(), t("RAZOM – Dolmetscher Deutsch ↔ Ukrainisch / Russisch. Anfrage direkt in Telegram:")); return; }
-    if (e.target.closest("[data-l89-copy]")) { copyText(l89Link()).then(ok => toast(t(ok ? "Link kopiert." : "Kopieren nicht möglich – bitte den Link manuell markieren."), ok ? "ok" : "err")); return; }
-    const q = e.target.closest("[data-l89-qr]"); if (q) { l89QrOpen(q); return; }
   });
   /* Telegram-Fenster „Installieren“ (Teil 76): zusätzlich das Symbol direkt aus Telegram */
   {
@@ -28376,7 +28369,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       "Anschrift eintragen": { uk: "Вказати адресу", ru: "Указать адрес" },
       "Name ergänzen": { uk: "Доповнити ім’я", ru: "Дополнить имя" },
       "Nicht benötigte Daten löschen": { uk: "Видалити непотрібні дані", ru: "Удалить ненужные данные" },
-      "Name und Telefonnummer brauchen wir für Ihre Anfragen. Alles andere können Sie hier selbst löschen. Das ganze Konto löschen Sie unten unter „Meine Daten (DSGVO)“.": { uk: "Ім’я та номер телефону потрібні для ваших заявок. Усе інше ви можете видалити тут самі. Увесь акаунт можна видалити нижче в «Мої дані (DSGVO)».", ru: "Имя и номер телефона нужны для ваших заявок. Всё остальное вы можете удалить здесь сами. Весь аккаунт можно удалить ниже в «Мои данные (DSGVO)»." },
+      "Name und Telefonnummer brauchen wir für Ihre Anfragen. Alles andere können Sie hier selbst löschen. Das ganze Konto löschen Sie unter „Datenschutz (DSGVO)“.": { uk: "Ім’я та номер телефону потрібні для ваших заявок. Усе інше ви можете видалити тут самі. Увесь акаунт можна видалити у «Конфіденційність (DSGVO)».", ru: "Имя и номер телефона нужны для ваших заявок. Всё остальное вы можете удалить здесь сами. Весь аккаунт можно удалить в «Конфиденциальность (DSGVO)»." },
       "Wohnadresse": { uk: "Домашня адреса", ru: "Домашний адрес" },
       "Rechnungsanschrift": { uk: "Адреса для рахунку", ru: "Адрес для счёта" },
       "E-Mail": { uk: "E-Mail", ru: "E-Mail" },
@@ -28423,7 +28416,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       ["extra_contacts", "Notiz", c.extra_contacts || ""]
     ].filter(r => String(r[2] || "").trim());
     return `<details class="l91-del" id="l91-del"><summary>🗑 ${esc(t("Nicht benötigte Daten löschen"))}</summary><div class="flex flex-col gap-2 pt-2">
-      <p class="hint">${esc(t("Name und Telefonnummer brauchen wir für Ihre Anfragen. Alles andere können Sie hier selbst löschen. Das ganze Konto löschen Sie unten unter „Meine Daten (DSGVO)“."))}</p>
+      <p class="hint">${esc(t("Name und Telefonnummer brauchen wir für Ihre Anfragen. Alles andere können Sie hier selbst löschen. Das ganze Konto löschen Sie unter „Datenschutz (DSGVO)“."))}</p>
       ${rows.length ? rows.map(([f, l, v]) => `<div class="l91-drow"><span><b>${esc(t(l))}</b><span class="hint">${esc(v)}</span></span><button type="button" class="mark-btn l91-dbtn" data-l91-forget="${f}">🗑 ${esc(t("Löschen"))}</button></div>`).join("")
         : `<p class="hint">${esc(t("Keine freiwilligen Daten gespeichert."))}</p>`}
     </div></details>`;
@@ -30084,6 +30077,206 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
               ru: "Сообщения, которые вы пишете в чате приложения, мы храним в Supabase (Франкфурт-на-Майне) и вместе с вашим именем, номером телефона и, при необходимости, датой и местом соответствующей заявки передаём через нашего бота @RazomApp владельцу RAZOM в Telegram, чтобы он мог вам ответить. Если ваш Telegram привязан, а чат закрыт, ответ дополнительно придёт туда. В нерабочее время или если мы не ответили вовремя, на сообщения отвечает ИИ-ассистент (пометка 🤖); для этого не более 14 последних сообщений за 24 часа передаются в Claude API компании Anthropic PBC (США) (обработка по поручению, без обучения, стандартные договорные положения ЕС по ст. 46 абз. 2 lit. c DSGVO). Ассистент не принимает решений; заявка возникает только тогда, когда вы нажимаете «Отправить заявку». Правовое основание: ст. 6 абз. 1 lit. b DSGVO (обработка запроса) и lit. f (быстрые ответы; возражение по ст. 21 DSGVO на info@razomhilfe.de). Чат удаляем через 180 дней или сразу вместе с аккаунтом. Пожалуйста, не пишите диагнозы и данные о здоровье." }] });
     } catch (e) { /* optional */ }
   })();
+
+  /* ================================================================================================================================
+     Teil 104: „Meine Karte“ übersichtlich
+     1) Oben sofort Guthaben, Gutscheine, Rabatt. Darunter „Taschen“: Meine Daten, Rechnungen und Termine, Abo, Datenschutz –
+        ein Tipp öffnet den Bereich als Fenster. Der Bereich selbst bleibt dasselbe Element (IDs, Handler, Nachladen unverändert):
+        er wird ins Fenster gehängt und beim Schließen zurück in #l62-kab.
+     2) Datenkopie (Art. 15/20 DSGVO): zuerst lesbar in der Sprache des Kunden; die vollständige JSON-Datei bleibt als zweiter Knopf.
+     ================================================================================================================================ */
+  (() => {
+    const add = {
+      "Aufs Handy laden": { uk: "Завантажити на телефон", ru: "Загрузить на телефон" },
+      "Empfehlungslink kopieren": { uk: "Копіювати реферальне посилання", ru: "Копировать реферальную ссылку" },
+      "Rechnung oder Quittung anfordern": { uk: "Запросити рахунок або квитанцію", ru: "Запросить счёт или квитанцию" },
+      "Quittungen": { uk: "Квитанції", ru: "Квитанции" },
+      "Zahlungsbestätigungen": { uk: "Підтвердження оплати", ru: "Подтверждения оплаты" },
+      "Ihre Termine": { uk: "Ваші записи", ru: "Ваши записи" },
+      "Termin am {0}": { uk: "Запис на {0}", ru: "Запись на {0}" },
+      "Datenkopie, Einwilligung, Konto löschen": { uk: "Копія даних, згода, видалення акаунта", ru: "Копия данных, согласие, удаление аккаунта" },
+      "Ansehen oder Beleg anfordern": { uk: "Переглянути або запросити документ", ru: "Посмотреть или запросить документ" },
+      "{0} Termine · {1} Belege": { uk: "Записів: {0} · документів: {1}", ru: "Записей: {0} · документов: {1}" },
+      "Noch nicht bezahlt: {0}": { uk: "Ще не оплачено: {0}", ru: "Ещё не оплачено: {0}" },
+      "Noch {0} von {1} Min.": { uk: "Залишилося {0} з {1} хв", ru: "Осталось {0} из {1} мин" },
+      "Abo-Zahlung fehlgeschlagen": { uk: "Оплата підписки не пройшла", ru: "Оплата подписки не прошла" },
+      "Anrufe, Terminbuchungen, Minuten": { uk: "Дзвінки, записи, хвилини", ru: "Звонки, записи, минуты" },
+      "Ihre Daten bei RAZOM": { uk: "Ваші дані в RAZOM", ru: "Ваши данные в RAZOM" },
+      "Stand: {0}": { uk: "Станом на {0}", ru: "По состоянию на {0}" },
+      "Persönliche Angaben": { uk: "Особисті дані", ru: "Личные данные" },
+      "Termine und Anfragen": { uk: "Записи та заявки", ru: "Записи и заявки" },
+      "Rechnungen und Belege": { uk: "Рахунки та документи", ru: "Счета и документы" },
+      "Anrufe, Buchungen und Zahlungen": { uk: "Дзвінки, записи й оплати", ru: "Звонки, записи и оплаты" },
+      "Nachrichten": { uk: "Повідомлення", ru: "Сообщения" },
+      "Dateien": { uk: "Файли", ru: "Файлы" },
+      "Weitere Einträge": { uk: "Інші записи", ru: "Прочие записи" },
+      "Gesendete Erinnerungen": { uk: "Надіслані нагадування", ru: "Отправленные напоминания" },
+      "Änderungsanträge": { uk: "Запити на зміну даних", ru: "Запросы на изменение данных" },
+      "Widerrufe": { uk: "Відмови від договору", ru: "Отзывы договора" },
+      "Stundenpakete": { uk: "Пакети годин", ru: "Пакеты часов" },
+      "Angebote": { uk: "Пропозиції", ru: "Предложения" },
+      "Wofür wir die Daten nutzen": { uk: "Для чого ми використовуємо дані", ru: "Для чего мы используем данные" },
+      "Wir nutzen Ihre Daten, um Dolmetscher-Termine zu vermitteln und durchzuführen (Art. 6 Abs. 1 lit. b DSGVO), Rechnungen gesetzlich aufzubewahren (lit. c, § 147 AO) und die App zu schützen (lit. f). Empfänger: der zugewiesene Dolmetscher (nur Ihr Termin), Supabase (Frankfurt), Stripe (Zahlungen), Telegram (Anmeldung und Nachrichten). Sie können Ihre Daten jederzeit berichtigen oder löschen lassen. Alle Einzelheiten stehen in der Datenschutzerklärung.": {
+        uk: "Ми використовуємо ваші дані, щоб організувати та провести записи з перекладачем (ст. 6 абз. 1 літ. b DSGVO), зберігати рахунки за законом (літ. c, § 147 AO) і захищати застосунок (літ. f). Отримувачі: призначений перекладач (лише ваш запис), Supabase (Франкфурт), Stripe (оплати), Telegram (вхід і повідомлення). Ви можете будь-коли виправити або видалити свої дані. Усі подробиці – у політиці конфіденційності.",
+        ru: "Мы используем ваши данные, чтобы организовать и провести записи с переводчиком (ст. 6 абз. 1 лит. b DSGVO), хранить счета по закону (лит. c, § 147 AO) и защищать приложение (лит. f). Получатели: назначенный переводчик (только ваша запись), Supabase (Франкфурт), Stripe (оплаты), Telegram (вход и сообщения). Вы можете в любой момент исправить или удалить свои данные. Все подробности – в политике конфиденциальности." },
+      "Verantwortlich": { uk: "Відповідальний", ru: "Ответственный" },
+      "Gutscheincode": { uk: "Код купона", ru: "Код купона" },
+      "eingelöst": { uk: "використано", ru: "использован" },
+      "Empfehlungscode": { uk: "Реферальний код", ru: "Реферальный код" },
+      "Sie": { uk: "Ви", ru: "Вы" },
+      "KI-Assistent": { uk: "ШІ-асистент", ru: "ИИ-ассистент" },
+      "Dolmetscher/in": { uk: "Перекладач", ru: "Переводчик" },
+      "Speichern oder senden": { uk: "Зберегти або надіслати", ru: "Сохранить или отправить" },
+      "Technische Datei (JSON) für andere Dienste": { uk: "Технічний файл (JSON) для інших сервісів", ru: "Технический файл (JSON) для других сервисов" },
+      "Hier sind Ihre Daten in lesbarer Form. Die technische Datei enthält jedes einzelne Feld.": { uk: "Тут ваші дані у зрозумілому вигляді. Технічний файл містить кожне окреме поле.", ru: "Здесь ваши данные в понятном виде. Технический файл содержит каждое отдельное поле." },
+      "Telegram erlaubt hier kein Speichern. Der Text ist kopiert – fügen Sie ihn z. B. in „Gespeicherte Nachrichten“ ein.": { uk: "Telegram не дозволяє тут зберегти файл. Текст скопійовано – вставте його, наприклад, у «Збережене».", ru: "Telegram не разрешает здесь сохранить файл. Текст скопирован – вставьте его, например, в «Избранное»." }
+    };
+    Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = add[k]; });
+  })();
+
+  /* ---------- 1. Taschen ---------- */
+  const L104 = { open: "", back: "" };
+  const L104_POCKETS = [
+    ["l62-me", "👤", "Meine Daten"],
+    ["l87-docs", "📄", "Meine Rechnungen und Termine"],
+    ["l71-sub", "⏱", "Mein Abo und Anfragen"],
+    ["l81-dsgvo", "🔒", "Datenschutz (DSGVO)"]
+  ];
+  L76_ORDER.splice(0, L76_ORDER.length, "l81-money", "l104-menu", "l89-app", "l62-ref", "*", "l67-kab");
+  function l104Sub(id) {   // → [Text, dringend]
+    if (id === "l62-me") {
+      const c = L81.card; if (!c) return ["", false];
+      const it = l91Items(c), n = it.filter(x => x.ok).length;
+      return [n < it.length ? t("{0} von {1} Angaben vollständig", n, it.length) : [c.full_name, c.phone].filter(Boolean).join(" · "), false];
+    }
+    if (id === "l87-docs") return [L87.mine ? t("{0} Termine · {1} Belege", l87Orders().length, L87.mine.length) : t("Ansehen oder Beleg anfordern"), false];
+    if (id === "l71-sub") {
+      const u = L71.u || {}, open = Number(u.open_amount_eur) || 0;
+      if (u.sub_status === "past_due") return [t("Abo-Zahlung fehlgeschlagen"), true];
+      if (u.sub_active && u.plan) return [t("Noch {0} von {1} Min.", Number(u.remaining_minutes) || 0, Number(u.plan.minutes) || 0), false];
+      return open > 0 ? [t("Noch nicht bezahlt: {0}", eurFmt(open)), true] : [t("Anrufe, Terminbuchungen, Minuten"), false];
+    }
+    return [t("Datenkopie, Einwilligung, Konto löschen"), false];
+  }
+  function l104Menu() {
+    const kab = document.getElementById("l62-kab"); if (!kab || !l67Mode()) return;
+    kab.classList.add("l104");
+    const rows = L104_POCKETS.filter(p => document.getElementById(p[0])).map(([id, ic, lab]) => {
+      const [sub, due] = l104Sub(id);
+      return `<button type="button" class="l104-row" data-l104-open="${id}" aria-haspopup="dialog"><span class="l104-ic" aria-hidden="true">${ic}</span><span class="l104-tx"><b>${esc(t(lab))}</b>${sub ? `<span class="hint"${due ? " data-due" : ""}>${esc(sub)}</span>` : ""}</span><span class="l104-go" aria-hidden="true">›</span></button>`;
+    }).join("");
+    const old = document.getElementById("l104-menu"), html = `<section class="card l104-menu" id="l104-menu"><div class="card-body">${rows}</div></section>`;
+    if (old) { if (old.outerHTML !== html) old.outerHTML = html; } else kab.insertAdjacentHTML("afterbegin", html);
+  }
+  function l104Open(id, opener) {
+    const p = L104_POCKETS.find(x => x[0] === id), kab = document.getElementById("l62-kab");
+    let sec = document.getElementById(id);
+    if (!p || !kab || !sec || sec.parentNode !== kab) return;
+    const m = ocMount(`<div class="modal oc-modal modal-sm l104-modal" role="dialog" aria-modal="true" aria-labelledby="oc-title">${ocHead(p[1] + " " + t(p[2]), "")}<div class="oc-body"></div></div>`, opener);
+    L104.open = id; L104.back = "";
+    m.querySelector(".oc-body").appendChild(sec);
+    const x = m.querySelector(".modal-x"); if (x) x.focus();
+  }
+  {
+    const close0 = ocClose, mount0 = ocMount;
+    /* Bereich zurück in „Meine Karte“, bevor das Fenster verschwindet */
+    const putBack = () => {
+      const id = L104.open; if (!id) return; L104.open = "";
+      const m = document.getElementById("oc-modal"), kab = document.getElementById("l62-kab"), sec = m && [...m.querySelectorAll(".l104-modal > .oc-body > *")].find(x => x.id === id);
+      if (kab && sec && ![...kab.children].some(x => x.id === id)) kab.appendChild(sec);
+      try { l104Menu(); } catch (e) { /* nur Untertitel */ }
+    };
+    /* Fenster aus einer Tasche heraus (Daten ändern, Beleg anfordern …): nach dem Schließen wieder die Tasche zeigen */
+    const reopen = () => {
+      if (!L104.back) return;
+      setTimeout(() => {
+        const id = L104.back; if (!id || document.getElementById("oc-modal")) return;
+        L104.back = "";
+        if (document.getElementById("l62-kab")) l104Open(id, document.querySelector(`[data-l104-open="${id}"]`));
+      }, 0);
+    };
+    ocClose = function () { const nested = !L104.open; putBack(); const r = close0.apply(this, arguments); if (nested) reopen(); return r; };
+    ocMount = function (html, opener) { const from = L104.open; const m = mount0.call(this, html, opener); if (from) L104.back = from; return m; };
+    window.addEventListener("hashchange", () => { L104.back = ""; if (L104.open) ocClose(); });
+  }
+  document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-l104-open]"); if (b) l104Open(b.dataset.l104Open, b); });
+  {
+    const ord0 = l76KabOrder, docs0 = l87KabPaint, sub0 = l71KabAfter;
+    l76KabOrder = function () { const r = ord0.apply(this, arguments); try { l104Menu(); L76_ORDER.forEach(id => { const x = id !== "*" && document.getElementById(id), kab = document.getElementById("l62-kab"); if (x && x.parentNode === kab) kab.appendChild(x); }); } catch (e) { /* Teil 104 */ } return r; };
+    l87KabPaint = async function () { const r = await docs0.apply(this, arguments); try { l104Menu(); } catch (e) { /* Teil 104 */ } return r; };
+    l71KabAfter = async function () { const want = !!ssGet("razom.l71.abo"), r = await sub0.apply(this, arguments); if (want && L71.u && L71.u.sub_active) l104Open("l71-sub"); return r; };
+  }
+
+  /* ---------- 2. Datenkopie lesbar ---------- */
+  const l104Local = d => ({ profile: d.profile, orders: (d.orders || []).map(orderToRow), offers: d.offers, messages: (d.messages || []).map(msgToRow), invoices_history: d.invoices_history });   // Demo/offline
+  /* → [{ t: Überschrift, rows: [[Feld, Wert]], items: [[Titel, Text]] }]; nur Gefülltes */
+  function l104Model(x) {
+    const p = x.profile || {}, c = x.client_card || {}, arr = k => (Array.isArray(x[k]) ? x[k] : []), eur = v => (Number(v) ? eurFmt(Number(v)) : ""), dt = v => (v ? l87Dt(v) : ""), day = v => (v ? deDate(String(v).slice(0, 10)) : "");
+    const join = (...a) => a.filter(Boolean).join(" · "), v = k => c[k] || p[k] || "";
+    const uid = p.id, out = [];
+    const sec = (title, rows, items) => { rows = (rows || []).filter(r => r[1] !== "" && r[1] != null); if (rows.length || (items && items.length)) out.push({ t: t(title), rows: rows.map(r => [t(r[0]), String(r[1])]), items: items || [] }); };
+    const byDate = (a, k) => a.slice().sort((m, n) => String(n[k] || "").localeCompare(String(m[k] || "")));
+    sec("Persönliche Angaben", [["Name", v("full_name")], ["Telefon", v("phone")], ["E-Mail", v("email")], ["Adresse", l81Addr({ street: v("street"), house_number: v("house_number"), postal_code: v("postal_code"), city: v("city") })],
+      ["Rechnungsanschrift", c.billing_street ? l86Full(c) : ""], ["Geburtstag", day(v("birth_date"))], ["Notiz", c.extra_contacts], ["Telegram", x.telegram && (x.telegram.username || x.telegram.telegram_username || x.telegram.telegram_id)],
+      ["Guthaben", eur(p.balance_eur)], ["Ihr Rabatt", Number(p.discount_percent) ? String(p.discount_percent).replace(".", ",") + " %" : ""], ["Empfehlungscode", p.referral_code]]);
+    sec("Termine und Anfragen", [], byDate(arr("orders"), "order_date").map(r => {
+      const o = orderFromRow(r), st = { offen: "Wartet", angenommen: "Bestätigt", abgeschlossen: "Erledigt", bezahlt: "Erledigt", storniert: "Storniert" }[o.status];
+      return [join(dateOrDash(o.datum), o.zeit, st ? t(st) : o.status), [join(l77Svc(o), l77Sum(o)), join(o.sprache ? t(o.sprache) : "", placeOf(o)), o.beschreibung].filter(Boolean).join("\n")];
+    }));
+    sec("Rechnungen und Belege", [], byDate(arr("invoices"), "issue_date").map(i => [join(t(i.kind === "receipt" ? "Quittung" : "Rechnung") + " " + (i.number || ""), day(i.issue_date)), eur(i.gross_total)])
+      .concat(byDate(arr("doc_requests"), "created_at").map(r => [join(t(l87Kind(r.kind)[2]), dt(r.done_at || r.created_at)), join(t((L87_ST[r.status] || L87_ST.offen)[1]), r.period, r.file_name)]))
+      .concat(arr("invoices_history").map(i => [join(t("Rechnung") + " " + (i.nr || ""), day(i.datum || i.date)), ""])));
+    sec("Gutscheine", [], byDate(arr("coupons"), "created_at").map(k => [join(k.title, eur(k.amount_eur) || (Number(k.discount_percent) ? String(k.discount_percent).replace(".", ",") + " %" : "")), join(k.code ? t("Gutscheincode") + ": " + k.code : "", k.expires_at ? t("gültig bis {0}", day(k.expires_at)) : "", k.is_used ? t("eingelöst") : "")]));
+    sec("Guthaben-Verlauf", [], byDate(arr("balance_log"), "created_at").map(b => [join(dt(b.created_at), eur(round2(Number(b.delta_balance || 0) + Number(b.delta_coupon || 0)))), join(t(L62_KIND[b.kind] || "Buchung"), b.note)]));
+    sec("Anrufe, Buchungen und Zahlungen", [], byDate(arr("usage_logs"), "created_at").map(l => [join(dt(l.created_at), t((L71_TYPE[l.type] || ["", l.type])[1])), join(Number(l.minutes_delta) ? `${l.minutes_delta} ${t("Min.")}` : "", eur(l.amount_eur), l.note)]));
+    const who = { client: "Sie", owner: "RAZOM", ai: "KI-Assistent", notice: "RAZOM", translator: "Dolmetscher/in", admin: "RAZOM" };
+    sec("Nachrichten", [], byDate(arr("direct_chat").map(m => ({ at: m.created_at, by: who[m.role], tx: m.body })).concat(arr("messages").map(m => ({ at: m.created_at, by: uid && m.sender_id === uid ? "Sie" : who[m.sender_role], tx: m.content }))), "at").map(m => [join(dt(m.at), t(m.by || "RAZOM")), String(m.tx || "")]));
+    sec("Dateien", [], byDate(arr("files"), "created_at").map(f => [String(f.path || "").split("/").pop(), dt(f.created_at)]));
+    sec("Weitere Einträge", [["Gesendete Erinnerungen", arr("reminders_sent").length || ""], ["Änderungsanträge", arr("change_requests").length || ""], ["Widerrufe", arr("withdrawals").length || ""], ["Stundenpakete", arr("hour_packages").length || ""], ["Angebote", arr("offers").length || ""]]);
+    return out;
+  }
+  const L104_WHY = "Wir nutzen Ihre Daten, um Dolmetscher-Termine zu vermitteln und durchzuführen (Art. 6 Abs. 1 lit. b DSGVO), Rechnungen gesetzlich aufzubewahren (lit. c, § 147 AO) und die App zu schützen (lit. f). Empfänger: der zugewiesene Dolmetscher (nur Ihr Termin), Supabase (Frankfurt), Stripe (Zahlungen), Telegram (Anmeldung und Nachrichten). Sie können Ihre Daten jederzeit berichtigen oder löschen lassen. Alle Einzelheiten stehen in der Datenschutzerklärung.";
+  const l104SecHTML = s => `${s.rows.length ? `<dl>${s.rows.map(r => `<div><dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd></div>`).join("")}</dl>` : ""}${s.items.map(i => `<div class="l104-it"><b>${esc(i[0])}</b>${i[1] ? "\n" + esc(i[1]) : ""}</div>`).join("")}`;
+  const l104Resp = d => (d.controller ? [d.controller.name, d.controller.address, d.controller.email].filter(Boolean).join(", ") : "");
+  /* Eigenständige Seite zum Speichern: öffnet sich auf jedem Handy und Computer ohne App und ohne Netz */
+  function l104Page(d, mod) {
+    const resp = l104Resp(d);
+    return `<!DOCTYPE html><html lang="${esc(currentLang)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(t("Ihre Daten bei RAZOM"))}</title><style>body{font:16px/1.5 system-ui,Arial,sans-serif;max-width:720px;margin:0 auto;padding:20px;color:#14212b;background:#fff}h1{font-size:1.5rem;margin:0}h2{font-size:1.15rem;margin:28px 0 8px;padding-bottom:4px;border-bottom:2px solid #0b6e6e}dl{margin:0}dl>div{display:grid;grid-template-columns:9em 1fr;gap:8px;padding:3px 0}dt,.m{color:#5b6b78}dd{margin:0;overflow-wrap:anywhere;white-space:pre-line}.l104-it{padding:8px 0;border-bottom:1px solid #dde3e8;white-space:pre-line;overflow-wrap:anywhere}</style></head><body><h1>${esc(t("Ihre Daten bei RAZOM"))}</h1><p class="m">${esc(t("Stand: {0}", deDate(l84Day())))}</p>${mod.map(s => `<h2>${esc(s.t)}</h2>${l104SecHTML(s)}`).join("")}<h2>${esc(t("Wofür wir die Daten nutzen"))}</h2><p>${esc(t(L104_WHY))}</p>${resp ? `<p class="m">${esc(t("Verantwortlich"))}: ${esc(resp)}</p>` : ""}</body></html>`;
+  }
+  const l104Text = mod => [t("Ihre Daten bei RAZOM") + " · " + t("Stand: {0}", deDate(l84Day()))].concat(mod.map(s => s.t.toUpperCase() + "\n" + s.rows.map(r => r[0] + ": " + r[1]).concat(s.items.map(i => "• " + i[0] + (i[1] ? "\n  " + i[1].replace(/\n/g, "\n  ") : ""))).join("\n")), [t("Wofür wir die Daten nutzen").toUpperCase() + "\n" + t(L104_WHY)]).join("\n\n");
+  /* Handy: Teilen-Menü (Speichern in Dateien, Mail …). true = erledigt oder vom Nutzer abgebrochen */
+  async function l104ShareFile(text, name, mime) {
+    try {
+      const f = new File([text], name, { type: mime });
+      if (!navigator.canShare || !navigator.canShare({ files: [f] })) return false;
+      await navigator.share({ files: [f] }); return true;
+    } catch (e) { return !!(e && e.name === "AbortError"); }
+  }
+  function l104ExportOpen(d, x, jsonName, opener) {
+    const mod = l104Model(x);
+    const m = ocMount(`<div class="modal oc-modal l104-exp" role="dialog" aria-modal="true" aria-labelledby="oc-title">
+      ${ocHead("📥 " + t("Ihre Daten bei RAZOM"), t("Stand: {0}", deDate(l84Day())))}
+      <div class="oc-body"><p class="hint">${esc(t("Hier sind Ihre Daten in lesbarer Form. Die technische Datei enthält jedes einzelne Feld."))}</p>
+        <div>${mod.map((s, i) => `<details class="l104-grp"${i ? "" : " open"}><summary><span>${esc(s.t)}</span>${s.items.length ? `<b class="l104-n">${s.items.length}</b>` : ""}</summary><div>${l104SecHTML(s)}</div></details>`).join("")}
+        <details class="l104-grp"><summary><span>${esc(t("Wofür wir die Daten nutzen"))}</span></summary><p>${esc(t(L104_WHY))}</p></details></div>
+        <button type="button" class="linklike" data-l104-json>${esc(t("Technische Datei (JSON) für andere Dienste"))}</button></div>
+      <footer class="modal-foot"><button type="button" class="btn-primary l81-big" data-l104-save>💾 ${esc(t("Speichern oder senden"))}</button></footer></div>`, opener);
+    m.querySelector("[data-l104-save]").addEventListener("click", async () => {
+      const page = l104Page(d, mod), name = jsonName.replace(/\.json$/, ".html");
+      if (l84InTg()) {
+        if (await l104ShareFile(page, name, "text/html")) return;
+        const ok = await copyText(l104Text(mod));
+        toast(t(ok ? "Telegram erlaubt hier kein Speichern. Der Text ist kopiert – fügen Sie ihn z. B. in „Gespeicherte Nachrichten“ ein." : "Kopieren nicht möglich – bitte markieren und manuell kopieren."), ok ? "ok" : "err");
+        return;
+      }
+      try { await deliverFile(new Blob([page], { type: "text/html" }), name); toast(t("Datei gespeichert."), "ok"); } catch (e) { toast(t("Bitte später erneut versuchen."), "err"); }
+    });
+    m.querySelector("[data-l104-json]").addEventListener("click", async e => {
+      const text = JSON.stringify(d, null, 2), b = e.currentTarget;
+      if (l84InTg() && await l104ShareFile(text, jsonName, "application/json")) return;
+      l84Save(text, jsonName, "application/json", b);
+    });
+  }
 
   /* ---------- Start ---------- */
   document.querySelector(".lang").addEventListener("click", e => {
