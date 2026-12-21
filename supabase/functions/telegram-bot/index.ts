@@ -24,6 +24,8 @@
 // 9) Teil 95: Nach dem Termin fragt der Bot nach 1–5 Sternen (+ Kommentar als Antwort), Admins erfahren es sofort;
 //    groupInvite (Admin) postet die Einladung in die App in die Kundengruppe (optional angeheftet).
 // 10) Teil 96: Telegram Business – Antwortentwürfe für Kundennachrichten im persönlichen Telegram des Inhabers (nur pinned_tg_id).
+// 11) Teil 101: Ein Chat in der App – dmSend/dmTick: Kundennachricht → Bot-Chat des Inhabers (Antwort auf diese Nachricht erscheint in der App),
+//     außerhalb der Zeiten bzw. nach der Wartezeit Hinweis + KI-Assistent im selben Chat.
 // 2) Admin-Proxy (Teil 48): angemeldete Admins (profiles.role = 'admin') rufen freigegebene Bot-API-Methoden auf.
 //    Der Bot-Token liegt nur als Secret TELEGRAM_BOT_TOKEN in Supabase – nie im Browser.
 //
@@ -738,6 +740,165 @@ async function handleBizEditReply(m: any): Promise<boolean> {
   return true;
 }
 
+// ---------- Teil 101: Ein Chat in der App – direkt mit dem Inhaber, sonst KI-Assistent ----------
+// Kundennachricht (App: dmSend, Telegram: Antwort im Bot) → client_chat → Bot-Chat der Admins. Antwortet der Inhaber dort auf die
+// weitergeleitete Nachricht (Wischen oder „✍️ Ответить“), steht die Antwort sofort in der App; ist sie zu, kommt sie per Telegram.
+// Wann die KI übernimmt, entscheidet die Datenbank (razom_dm_client_msg, razom_dm_due).
+const DM: Record<Lang, Record<string, string>> = {
+  ru: { off: "Сейчас наше нерабочее время, поэтому мы обработаем ваш запрос, как только освободимся. А прямо сейчас вы можете кратко проконсультироваться, уточнить детали или сразу записаться с нашим ИИ-ассистентом!",
+        late: "Сейчас мы заняты, поэтому обработаем ваш запрос, как только освободимся. А прямо сейчас вы можете кратко проконсультироваться, уточнить детали или сразу записаться с нашим ИИ-ассистентом!",
+        open: "💬 Открыть чат", ai: "🤖 ИИ-ассистент", draft: "📝 Черновик заявки готов. Откройте чат и нажмите «Отправить заявку»." },
+  uk: { off: "Зараз наш неробочий час, тому ми опрацюємо ваш запит, щойно звільнимося. А просто зараз ви можете коротко проконсультуватися, уточнити деталі або одразу записатися з нашим ШІ-асистентом!",
+        late: "Зараз ми зайняті, тому опрацюємо ваш запит, щойно звільнимося. А просто зараз ви можете коротко проконсультуватися, уточнити деталі або одразу записатися з нашим ШІ-асистентом!",
+        open: "💬 Відкрити чат", ai: "🤖 ШІ-асистент", draft: "📝 Чернетка заявки готова. Відкрийте чат і натисніть «Надіслати заявку»." },
+  de: { off: "Wir sind gerade außerhalb unserer Arbeitszeit und bearbeiten Ihre Nachricht, sobald wir wieder da sind. Schon jetzt können Sie sich kurz beraten lassen, Details klären oder direkt mit unserem KI-Assistenten eine Anfrage stellen!",
+        late: "Wir sind gerade beschäftigt und bearbeiten Ihre Nachricht, sobald wir frei sind. Schon jetzt können Sie sich kurz beraten lassen, Details klären oder direkt mit unserem KI-Assistenten eine Anfrage stellen!",
+        open: "💬 Chat öffnen", ai: "🤖 KI-Assistent", draft: "📝 Der Entwurf Ihrer Anfrage ist fertig. Öffnen Sie den Chat und tippen Sie auf „Anfrage senden“." },
+};
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const dmLang = (l: unknown): Lang => (l === "de" || l === "uk" ? l : "ru");
+async function dmOrder(uid: string, id: string) {
+  if (!id) return null;
+  const { data: o } = await admin.from("orders").select("id,client_id,order_date,event_time,event_address,status").eq("id", id).maybeSingle();
+  return o && String(o.client_id ?? "") === uid ? o : null;
+}
+const dmOrderLine = (o: any) => [o.order_date ? deDay(String(o.order_date)) : "", o.event_time ? String(o.event_time).slice(0, 5) : "", String(o.event_address ?? "").slice(0, 120)].filter(Boolean).join(" · ");
+async function dmRef(chat: number, msg: unknown, uid: string, orderId: string | null) {
+  if (msg) await admin.from("client_chat_refs").upsert({ tg_chat: chat, tg_msg: Number(msg), client_id: uid, order_id: orderId }, { onConflict: "tg_chat,tg_msg" });
+}
+// Nachricht des Kunden an alle Admins; relayed_at bleibt leer, wenn sie niemanden erreicht (Cron versucht es erneut)
+async function dmRelay(row: any, kind: string | null): Promise<{ chat: number; msg: number; text: string }[]> {
+  if (!BOT) return [];
+  const uid = String(row.client_id);
+  const { data: p } = await admin.from("profiles").select("full_name,company_name,phone").eq("id", uid).maybeSingle();
+  const o = await dmOrder(uid, String(row.order_id ?? ""));
+  const text = ["💬 Сообщение из приложения", `👤 ${p?.full_name || p?.company_name || "Клиент"}${p?.phone ? " · " + p.phone : ""}`, o ? "📅 По заявке: " + dmOrderLine(o) : "", "",
+    `«${row.body}»`, "", "↩️ Ответь на это сообщение – клиент сразу увидит ответ в приложении."].filter((x, i) => x || i > 2).join("\n").slice(0, 3000);
+  const sent: { chat: number; msg: number; text: string }[] = [];
+  for (const chat of await adminChats()) {
+    const r = await tg("sendMessage", { chat_id: chat, text, disable_web_page_preview: true, disable_notification: kind === "off", reply_markup: { inline_keyboard: [[{ text: "✍️ Ответить", callback_data: "dm:re" }]] } });
+    if (r.ok) { sent.push({ chat, msg: Number(r.result?.message_id), text }); await dmRef(chat, r.result?.message_id, uid, row.order_id ?? null); }
+  }
+  if (sent.length) await admin.from("client_chat").update({ relayed_at: new Date().toISOString() }).eq("id", row.id);
+  return sent;
+}
+// Kunde hat den Chat nicht offen → Nachricht zusätzlich per Telegram
+async function dmPushClient(uid: string, lang: Lang, text: string) {
+  if (!BOT) return;
+  const { data: l } = await admin.from("telegram_links").select("telegram_id").eq("user_id", uid).maybeSingle();
+  if (!l?.telegram_id) return;
+  const kb = await appKb(DM[lang].open, "chat");
+  const r = await tg("sendMessage", { chat_id: l.telegram_id, text: text.slice(0, 4000), disable_web_page_preview: true, ...(kb ? { reply_markup: kb } : {}) });
+  if (r.ok) await dmRef(Number(l.telegram_id), r.result?.message_id, uid, null);
+}
+// Hinweis (falls neu) und Antwort der KI speichern. fallback = kein Schlüssel oder Fehler → die App fragt mit festen Fragen weiter
+async function dmAi(uid: string, lang: Lang, notice: string | null, relayed: { chat: number; msg: number; text: string }[], push: boolean) {
+  const out: string[] = [];
+  if (notice) { const body = DM[lang][notice === "off" ? "off" : "late"]; await admin.from("client_chat").insert({ client_id: uid, role: "notice", body }); out.push(body); }
+  const { data: rows } = await admin.from("client_chat").select("role,body,order_id").eq("client_id", uid).neq("role", "notice")
+    .gt("created_at", new Date(Date.now() - 24 * 3600 * 1000).toISOString()).order("created_at", { ascending: false }).limit(14);
+  const hist = (rows ?? []).reverse(), last = hist[hist.length - 1];
+  let res: any = null;
+  if (last?.role === "client" && (await rateOk(admin, `ai:user:${uid}`, 40, 3600))) {
+    const o = await dmOrder(uid, String(last.order_id ?? ""));
+    const note = "Der Kunde schreibt im Chat der App. Der Inhaber von RAZOM liest mit und meldet sich, sobald er frei ist; versprich keine Uhrzeit dafür."
+      + (o ? ` Die letzte Nachricht betrifft eine bereits bestehende Anfrage (${dmOrderLine(o)}). Bereite dafür keine zweite Anfrage vor (create=false): Änderungen und Absagen bestätigt RAZOM persönlich.` : "");
+    const r: any = await aiChat(admin, { messages: hist.map((x: any) => ({ role: x.role === "client" ? "user" : "assistant", content: x.body })) }, note);
+    if (r?.ok && !r.result?.fallback && r.result?.reply) res = r.result;
+  }
+  // Der Inhaber hat inzwischen selbst geantwortet → KI schweigt
+  const { data: th } = await admin.from("client_chat_threads").select("ai_kind").eq("client_id", uid).maybeSingle();
+  if (res && th?.ai_kind) {
+    await admin.from("client_chat").insert({ client_id: uid, role: "ai", body: String(res.reply) });
+    if (res.create && res.request) await admin.from("client_chat_threads").update({ draft: res.request, updated_at: new Date().toISOString() }).eq("client_id", uid);
+    out.push(DM[lang].ai + ": " + res.reply + (res.create && res.request ? "\n\n" + DM[lang].draft : ""));
+    for (const x of relayed) later(tg("editMessageText", { chat_id: x.chat, message_id: x.msg, text: (x.text + "\n\n🤖 ИИ уже ответил: " + res.reply).slice(0, 4000), disable_web_page_preview: true, reply_markup: { inline_keyboard: [[{ text: "✍️ Ответить", callback_data: "dm:re" }]] } }));
+  }
+  if (push && out.length) await dmPushClient(uid, lang, out.join("\n\n"));
+  return { fallback: !res && !!th?.ai_kind };
+}
+async function dmIncoming(uid: string, p: { id: string; text: string; orderId: string; lang: unknown }, viaBot: boolean) {
+  const text = p.text.trim().slice(0, 1000), lang = dmLang(p.lang);
+  if (!text) return { ok: false, reason: "empty" };
+  if (!UUID_RE.test(p.id)) return { ok: false, reason: "invalid" };
+  if (!(await rateOk(admin, `dm:user:${uid}`, 40, 3600))) return { ok: false, reason: "rate" };
+  try { const { data: hit } = await admin.rpc("razom_has_diagnosis", { p: text }); if (hit === true) return { ok: false, reason: "diag" }; } catch (_e) { /* Prüfung optional */ }
+  const o = await dmOrder(uid, p.orderId);
+  const { data: r, error } = await admin.rpc("razom_dm_client_msg", { p_client: uid, p_id: p.id, p_body: text, p_order: o ? String(o.id) : null, p_lang: lang });
+  if (error || !r?.ok) { console.error("dmIncoming", error?.message ?? r?.reason); return { ok: false, reason: "server" }; }
+  if (r.duplicate) return { ok: true, result: { duplicate: true } };
+  const sent = await dmRelay({ id: p.id, client_id: uid, body: text, order_id: o ? String(o.id) : null }, r.ai ? "off" : null);
+  if (!r.ai) return { ok: true, result: { ai: false } };
+  const a = await dmAi(uid, lang, r.notice ?? null, sent, viaBot);
+  return { ok: true, result: { ai: true, fallback: a.fallback } };
+}
+// Wartezeit vorbei (App: nur eigener Chat; Cron: alle) und nicht zugestellte Nachrichten nachholen
+async function dmSweep(uid = "") {
+  const { data: due } = await admin.rpc("razom_dm_due", { p_client: uid || null });
+  let fallback = false;
+  for (const d of due ?? []) {
+    const { data: th } = await admin.from("client_chat_threads").select("seen_at").eq("client_id", d.client_id).maybeSingle();
+    const watching = !!th?.seen_at && Date.now() - new Date(th.seen_at).getTime() < 30000;
+    const a = await dmAi(String(d.client_id), dmLang(d.lang), String(d.kind), [], !watching); fallback = a.fallback;
+  }
+  if (!uid) {
+    const { data: open } = await admin.from("client_chat").select("id,client_id,body,order_id").eq("role", "client").is("relayed_at", null)
+      .lt("created_at", new Date(Date.now() - 60000).toISOString()).gt("created_at", new Date(Date.now() - 86400000).toISOString()).order("created_at").limit(20);
+    for (const row of open ?? []) await dmRelay(row, null);
+  }
+  return { taken: (due ?? []).length, fallback };
+}
+async function dmRefOf(m: any) {
+  const rep = m.reply_to_message?.message_id;
+  if (!rep) return null;
+  const { data } = await admin.from("client_chat_refs").select("client_id,order_id").eq("tg_chat", Number(m.chat.id)).eq("tg_msg", Number(rep)).maybeSingle();
+  return data ?? null;
+}
+// Antwort auf eine weitergeleitete Nachricht: Inhaber → Kunde bzw. Kunde (im Bot) → Inhaber
+async function handleDmReply(m: any): Promise<boolean> {
+  const ref = await dmRefOf(m);
+  if (!ref) return false;
+  const say = (text: string) => tg("sendMessage", { chat_id: m.chat.id, text, reply_to_message_id: m.message_id });
+  const uid = String(ref.client_id);
+  if (!(await adminByTg(Number(m.from?.id), String(m.from?.username ?? "")))) {
+    const { data: l } = await admin.from("telegram_links").select("user_id").eq("telegram_id", Number(m.from?.id)).maybeSingle();
+    if (String(l?.user_id ?? "") !== uid || typeof m.text !== "string") return false;
+    return await dmFromBot(m, uid);
+  }
+  const text = String(m.text ?? "").trim();
+  if (!text) { await say("⚠️ В чат приложения пока можно отправить только текст. Клиент это не получил."); return true; }
+  const { data: r, error } = await admin.rpc("razom_dm_owner_msg", { p_client: uid, p_body: text.slice(0, 4000), p_order: ref.order_id ?? null });
+  if (error || !r?.ok) { await say("⚠️ Не отправлено. Попробуй ещё раз: " + String(error?.message ?? "").slice(0, 150)); return true; }
+  await dmRef(Number(m.chat.id), m.message_id, uid, ref.order_id ?? null);
+  if (!r.watching) await dmPushClient(uid, dmLang(r.lang), "💬 RAZOM: " + text);
+  const ok = await tg("setMessageReaction", { chat_id: m.chat.id, message_id: m.message_id, reaction: [{ type: "emoji", emoji: "👍" }] });
+  if (!ok.ok) await say("✅ Отправлено клиенту.");
+  return true;
+}
+async function dmFromBot(m: any, uid: string): Promise<boolean> {
+  const lang = langOf(m.from?.language_code);
+  const r: any = await dmIncoming(uid, { id: crypto.randomUUID(), text: String(m.text ?? ""), orderId: "", lang }, true);
+  if (!r.ok && r.reason === "diag") await tg("sendMessage", { chat_id: m.chat.id, text: AIB[lang].diag });
+  return r.ok || r.reason === "diag";
+}
+// Kunde schreibt dem Bot ohne „Antworten“, während der Inhaber gerade mit ihm spricht → gleicher Chat, nicht die KI
+async function dmActiveClient(m: any): Promise<string> {
+  const { data: l } = await admin.from("telegram_links").select("user_id").eq("telegram_id", Number(m.from?.id)).maybeSingle();
+  if (!l?.user_id) return "";
+  const { data: th } = await admin.from("client_chat_threads").select("last_owner_at").eq("client_id", l.user_id).maybeSingle();
+  return th?.last_owner_at && Date.now() - new Date(th.last_owner_at).getTime() < 12 * 3600 * 1000 ? String(l.user_id) : "";
+}
+async function handleDmButton(cq: any) {
+  const done = (text = "") => tg("answerCallbackQuery", { callback_query_id: cq.id, ...(text ? { text, show_alert: true } : {}) });
+  if (!cq.message || !(await adminByTg(Number(cq.from?.id), String(cq.from?.username ?? "")))) return done("⛔");
+  const { data: ref } = await admin.from("client_chat_refs").select("client_id,order_id").eq("tg_chat", Number(cq.message.chat.id)).eq("tg_msg", Number(cq.message.message_id)).maybeSingle();
+  if (!ref) return done("Сообщение устарело.");
+  const { data: p } = await admin.from("profiles").select("full_name").eq("id", ref.client_id).maybeSingle();
+  const q = await tg("sendMessage", { chat_id: cq.message.chat.id, text: `✍️ Ответ для: ${p?.full_name || "клиент"}`, reply_to_message_id: cq.message.message_id, reply_markup: { force_reply: true, input_field_placeholder: "Твой ответ" } });
+  if (q.ok) await dmRef(Number(cq.message.chat.id), q.result?.message_id, String(ref.client_id), ref.order_id ?? null);
+  return done();
+}
+
 async function handleGroupUpdate(u: any) {
   if (u?.callback_query && String(u.callback_query.data ?? "").startsWith("gtake:")) { await handleTake(u.callback_query); return true; }
   if (u?.callback_query && /^pcr:(ok|no):/.test(String(u.callback_query.data ?? ""))) { await handlePcrButton(u.callback_query); return true; }   // Teil 66
@@ -835,10 +996,12 @@ async function handleUpdate(u: any) {
   if (u?.business_connection) { await handleBizConnection(u.business_connection); return; }   // Teil 96
   if (u?.business_message) { await handleBizMessage(u.business_message); return; }   // Teil 96
   if (u?.callback_query && /^bz:/.test(String(u.callback_query.data ?? ""))) { await handleBizButton(u.callback_query); return; }   // Teil 96
+  if (u?.callback_query && String(u.callback_query.data ?? "") === "dm:re") { await handleDmButton(u.callback_query); return; }   // Teil 101
   if (await handleGroupUpdate(u)) return;
   const m = u?.message;
   if (m && m.chat?.type === "private" && m.contact) { await handleContact(m); return; }   // Teil 66
   if (m && m.chat?.type === "private" && m.reply_to_message && (m.document || m.photo) && (await handleCdrFile(m))) return;   // Teil 87: PDF für den Kunden
+  if (m && m.chat?.type === "private" && m.reply_to_message && (await handleDmReply(m))) return;   // Teil 101: Antwort im Kundenchat der App
   if (!m || m.chat?.type !== "private" || typeof m.text !== "string") return;
   if (m.reply_to_message && (await handleBizEditReply(m))) return;   // Teil 96: eigener Text des Inhabers
   if (m.reply_to_message && (await handleFeedbackReply(m))) return;   // Teil 95: Kommentar zur Bewertung
@@ -849,6 +1012,7 @@ async function handleUpdate(u: any) {
   const arg = /^[A-Za-z0-9_-]{1,64}$/.test(arg0 ?? "") ? arg0 : "";
   const wl = cmd === "/start" && m.from?.id ? WL_RE.exec(arg) : null;
   if (wl) { await wlStart(m, wl[1].toLowerCase()); return; }   // Teil 79: Anmeldung in der installierten App
+  if (!cmd.startsWith("/")) { const uid = await dmActiveClient(m); if (uid && (await dmFromBot(m, uid))) return; }   // Teil 101
   if (!cmd.startsWith("/") && (await aiBotText(m))) return;   // Teil 81: normale Nachricht → KI-Assistent (ohne Schlüssel: wie bisher)
   const kb = await keyboard(L, arg);
   const text = cmd === "/hilfe" || cmd === "/help" ? L.help : cmd === "/start" || cmd === "/anfrage" ? L.hello : L.other;
@@ -1511,7 +1675,8 @@ Deno.serve(withCors(async (req) => {
     const rs: any = await reminderSweep();
     let grp = { posted: 0 }; try { if (BOT) grp = await autoGroupSweep(); } catch (e) { console.error("autoGroupSweep", e); }   // Teil 73
     let fb: any = { asked: 0 }; try { if (BOT) fb = await feedbackSweep(); } catch (e) { console.error("feedbackSweep", e); }   // Teil 95
-    return json({ ...rs, group_posted: grp.posted, feedback_asked: fb.asked ?? 0 });
+    let dm: any = { taken: 0 }; try { dm = await dmSweep(); } catch (e) { console.error("dmSweep", e); }   // Teil 101
+    return json({ ...rs, group_posted: grp.posted, feedback_asked: fb.asked ?? 0, dm_taken: dm.taken });
   }
   // Teil 82: Aufbewahrung (Art. 5 Abs. 1 lit. e DSGVO) – pg_cron täglich 03:15 UTC. Löscht abgelaufene Protokolle (RPC
   // razom_retention_run) und alte bzw. verwaiste Anhänge im Storage (order-files, > 180 Tage oder Konto gelöscht).
@@ -1571,6 +1736,11 @@ Deno.serve(withCors(async (req) => {
     if (!(await rateOk(admin, `ai:user:${user.id}`, 40, 3600))) return json({ ok: false, description: "Zu viele Anfragen. Bitte später erneut versuchen." }, 429);
     return json(await aiChat(admin, b?.payload));
   }
+  if (method === "dmSend") {   // Teil 101: Kunde schreibt im Chat der App
+    const q = b?.payload ?? {};
+    return json(await dmIncoming(user.id, { id: String(q.id ?? ""), text: typeof q.text === "string" ? q.text : "", orderId: String(q.orderId ?? "").slice(0, 64), lang: q.lang }, false));
+  }
+  if (method === "dmTick") return json({ ok: true, result: await dmSweep(user.id) });   // Teil 101: Wartezeit des eigenen Chats vorbei
   if (method === "aiIntake") {   // Teil 80: KI-Assistent im Formular „Neue Anfrage“ (Chat wird nicht gespeichert)
     if (!(await rateOk(admin, `ai:user:${user.id}`, 40, 3600))) return json({ ok: false, description: "Zu viele Anfragen. Bitte später erneut versuchen." }, 429);
     return json(await aiIntake(b?.payload));

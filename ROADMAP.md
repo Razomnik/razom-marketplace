@@ -144,3 +144,9 @@ Alles Frontend liegt weiter in `dolmetscherhub_standalone.html`, Datenbank-Ände
 ### Teil 100: Preisliste am Handy (2026-12-21)
 - [x] Admin → Einstellungen → Preisliste: Gruppen als Akkordeon mit Anzahl, Suche (DE/RU/UA), Gruppen-Filter.
 - [x] Felder öffnen sich erst beim Antippen einer Leistung; gespeichert wird nur diese. „+ Leistung hinzufügen“ oben, Schlüssel automatisch.
+
+### Teil 101: Ein Chat für alles (2026-12-21)
+- [x] „Schreiben Sie uns“, „Schreiben zur Anfrage“ und KI-Assistent öffnen dasselbe Vollbild (Höhe folgt der iOS-Tastatur); „Bitte später erneut versuchen“ entfällt.
+- [x] Nachricht → Bot-Chat des Inhabers; seine Antwort auf diese Nachricht erscheint in der App (App zu → zusätzlich per Telegram).
+- [x] Einstellungen → 💬 Chat: Rufbereitschaft nach Arbeitszeit (Mo–Fr 09–18, Feiertage BW frei) / nicht im Dienst / immer da, Wartezeit bis zur KI (15 Min.).
+- [x] Tabellen `client_chat*`, 180 Tage, DSGVO-Datenkopie und Löschung, Datenschutz 10h.

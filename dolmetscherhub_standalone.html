@@ -437,6 +437,31 @@
 
 
 
+  /* Teil 101: ein Chat im Vollbild (Höhe = sichtbarer Bereich, auch mit iOS-Tastatur) */
+  .modal-back.l101 { display: block; inset: auto 0; top: var(--l101-t, 0px); height: 100dvh; height: var(--l101-h, 100dvh); padding: 0; background: var(--bg); animation: none; overflow: hidden; }
+  .l101-win { height: 100%; width: 100%; max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; background: var(--surface); color: var(--fg); }
+  .l101-head { flex: none; display: flex; align-items: center; gap: 12px; padding: calc(8px + env(safe-area-inset-top, 0px)) 14px 8px; border-bottom: 1px solid var(--line); }
+  .l101-head .modal-x { width: 44px; height: 44px; }
+  .l101-head h2 { font-family: var(--font-display); font-weight: 600; font-size: 1.1rem; line-height: 1.2; }
+  .l101-head .hint { margin: 0; line-height: 1.3; }
+  .l101-ord { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 6px 4px 16px; background: var(--accent-soft); color: var(--accent-ink); font-size: .88rem; overflow-wrap: anywhere; }
+  .l101-ord[hidden], .l101-chips[hidden], .l101-n[hidden] { display: none; }
+  .l101-x { flex: none; width: 40px; height: 40px; border: 0; background: transparent; color: inherit; font-size: 1.4rem; cursor: pointer; }
+  .l101-log { padding: 14px 16px 18px; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+  .l101-log .msg, .l101-log .l101-draft { flex: none; }
+  .l101-log .msg { max-width: 88%; }
+  .l101-err .bubble { opacity: .75; }
+  .l101-err .msg-meta { color: var(--danger); text-align: right; }
+  .l101-draft { background: var(--surface); }
+  .l101-chips { flex: none; padding: 8px 16px; background: var(--bg); }
+  .l101-form { flex: none; display: flex; align-items: flex-end; gap: 8px; padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); }
+  .l101[data-kb] .l101-form { padding-bottom: 10px; }
+  .l101-win .l101-form .textarea { box-sizing: border-box; flex: 1; min-width: 0; min-height: 48px !important; max-height: 130px; resize: none; font-size: 16px; }
+  .l101-form .btn-primary { flex: none; min-width: 52px; min-height: 48px; }
+  .l101-n { display: inline-block; min-width: 22px; padding: 0 6px; border-radius: 11px; background: var(--danger, #c0392b); color: #fff; font-size: .8rem; line-height: 22px; text-align: center; }
+  .l101-seg { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; }
+  .l101-seg .mark-btn { min-height: 52px; justify-content: center; }
+  .l101-seg .mark-btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
   /* Teil 81: Meine Karte, Zurück, Schreiben */
   /* Teil 89: RAZOM immer griffbereit */
   .l89-qr { display: grid; place-items: center; padding: 12px; background: #fff; border-radius: 14px; border: 1px solid var(--line); }
@@ -3630,7 +3655,7 @@
     "Neu beginnen": { uk: "Почати спочатку", ru: "Начать заново" },
     "Alles zurückgesetzt. Beschreiben Sie Ihren neuen Auftrag.": { uk: "Усе скинуто. Опишіть нове замовлення.", ru: "Всё сброшено. Опишите новый заказ." },
     "Ihre Anfrage wurde an die Auftragsbörse gesendet. Passende Dolmetscher werden benachrichtigt. Angebote und Chats finden Sie unter „Meine Anfragen“.": { uk: "Вашу заявку надіслано на біржу замовлень. Відповідних перекладачів сповіщено. Пропозиції та чати – у розділі «Мої запити».", ru: "Ваша заявка отправлена на биржу заказов. Подходящие переводчики уведомлены. Предложения и чаты – в разделе «Мои запросы»." },
-    "Zu „Meine Anfragen“": { uk: "До «Моїх запитів»", ru: "К «Моим запросам»" },
+    "Zu „Meine Anfragen“": { uk: "До заявок", ru: "К заявкам" },
     "Auftrag jetzt im Chat aufgeben": { uk: "Оформити замовлення зараз у чаті", ru: "Оформить заказ сейчас в чате" },
     "Beglaubigte Übersetzung beauftragen": { uk: "Замовити завірений переклад", ru: "Заказать заверенный перевод" },
     "Das habe ich leider nicht verstanden. Beschreiben Sie bitte, welche Übersetzung Sie wann und wo brauchen – oder fragen Sie mich etwas, z. B. zu Kosten, Jobcenter oder beglaubigten Übersetzungen.": { uk: "На жаль, я не зрозумів. Опишіть, який переклад потрібен, коли і де – або запитайте мене, напр. про вартість, Jobcenter чи завірені переклади.", ru: "К сожалению, я не понял. Опишите, какой перевод нужен, когда и где – или спросите меня, напр. о стоимости, Jobcenter или заверенных переводах." },
@@ -14746,7 +14771,8 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     modal.querySelector("#ai-chips").innerHTML = l69AiChips().map(q => `<button type="button" class="ai-q" data-ai-q="${esc(q)}">${esc(q)}</button>`).join("");   // Teil 69: Schnellfragen aus der Wissensbasis
     applyLang(modal);
     /* Teil 62: erst nach dem Aufbau der Schnellfragen nach unten scrollen (Antwort wird sonst abgeschnitten) */
-    log.scrollTop = log.scrollHeight; requestAnimationFrame(() => { log.scrollTop = log.scrollHeight; });
+    const end = () => { log.scrollTop = st.msgs.length < 2 ? 0 : log.scrollHeight; };   // Teil 101: Begrüßung von oben zeigen
+    end(); requestAnimationFrame(end);
   }
   function aiPush(m) { const st = aiState(); st.msgs.push(Object.assign({ at: new Date().toISOString() }, m)); }
   function aiReply(fn) { const st = aiState(); st.busy = true; aiRender(); setTimeout(() => { st.busy = false; try { fn(); } catch (e) { aiPush({ r: "bot", kind: "unknown" }); } aiRender(); { const i = document.getElementById("ai-in"); if (i && document.activeElement === document.body) i.focus(); } }, 260); }
@@ -19399,6 +19425,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       else if (L48_CODE_RE.test(sp)) ssSet(L48_INVITE_SS, sp);
       else if (/^(gesuch|katalog|anfragen|boerse|meine|kabinett)$/.test(L48.startParam)) route = "#" + L48.startParam;   // Teil 64: kabinett (Geburtstagsgutschein)
       else if (L48.startParam === "anfrage") { route = "#gesuch"; L48.wantReq = true; }
+      else if (L48.startParam === "chat") { route = "#anfragen"; ssSet("razom.l101.open", "1"); }   // Teil 101: Knopf „Chat öffnen“ aus @RazomApp
       else if (L48.startParam === "abo") { route = "#kabinett"; ssSet("razom.l71.abo", "1"); }   // Teil 71: Knopf „Abos“ aus @RazomApp   // Teil 54: Anfrage in 3 Schritten
       else if (/^tr-[a-z0-9-]{3,60}$/.test(L48.startParam)) { try { const q0 = new URLSearchParams(location.search); q0.set("translator", L48.startParam.slice(3)); q0.set("utm", "invite"); history.replaceState(null, "", location.pathname + "?" + q0.toString() + location.hash); } catch (e) { /* optional */ } }   // Teil 56
       if (/tgWebApp/.test(location.hash) || /tgWebApp|startapp=/.test(location.search)) {
@@ -23737,7 +23764,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       "Preisliste {0}": { uk: "За прайсом {0}", ru: "По прайсу {0}" },
       "An die Dolmetscher-Gruppe senden": { uk: "Надіслати в групу перекладачів", ru: "Отправить в группу переводчиков" },
       "Bestätigen und Anfrage senden": { uk: "Підтвердити й надіслати заявку", ru: "Подтвердить и отправить заявку" },
-      "Ihre Anfrage ist bei RAZOM angekommen. Wir bestätigen den Termin und den Preis laut Preisliste. Sie finden sie unter „Meine Anfragen“.": { uk: "Вашу заявку отримано. Ми підтвердимо час і ціну за прайсом. Її видно в розділі «Мої заявки».", ru: "Ваша заявка получена. Мы подтвердим время и цену по прайсу. Она видна в разделе «Мои заявки»." },
+      "Ihre Anfrage ist bei RAZOM angekommen. Wir bestätigen den Termin und den Preis laut Preisliste. Sie finden sie unter „Meine Anfragen“.": { uk: "Вашу заявку отримано. Ми підтвердимо час і ціну за прайсом. Її видно у вкладці «Заявки».", ru: "Ваша заявка получена. Мы подтвердим время и цену по прайсу. Она видна во вкладке «Заявки»." },
       "/ Std.": { uk: "/ год", ru: "/ час" }, "/ Min.": { uk: "/ хв", ru: "/ мин" }, "/ Seite": { uk: "/ стор.", ru: "/ стр." }, "/ Stück": { uk: "/ шт.", ru: "/ шт." }, "/ km": { uk: "/ км", ru: "/ км" },
       "Anfrage erhalten": { uk: "Заявку отримано", ru: "Заявка получена" }, "Termin bestätigt": { uk: "Термін підтверджено", ru: "Термин подтверждён" }, "Erledigt": { uk: "Виконано", ru: "Выполнено" },
       "Wir melden uns in Kürze und bestätigen Zeit und Preis.": { uk: "Ми скоро зв’яжемося й підтвердимо час і ціну.", ru: "Мы скоро свяжемся и подтвердим время и цену." },
@@ -25820,7 +25847,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const mapOk = !isCert(o) && !remote && /\d/.test(place) && place.length > 5;
     const sum = l77Sum(o), act = isActive(o) && !isCert(o);
     return `<article class="card req l77-card" data-k="${esc(o.status)}">
-      <div class="l77-r1"><b class="l77-when">📅 ${esc(dateOrDash(o.datum))}${o.zeit ? " · " + esc(String(o.zeit).slice(0, 5)) : ""}</b>${l77Badge(o)}</div>
+      <div class="l77-r1"><b class="l77-when">📅 ${esc(dateOrDash(o.datum))}${l101Zeit(o) ? " · " + esc(l101Zeit(o)) : ""}</b>${l77Badge(o)}</div>
       <div class="l77-r2"><span class="l77-svc">${esc(l77Svc(o))}</span>${sum ? `<b class="l77-sum">💶 ${esc(sum)}</b>` : ""}</div>
       ${place ? `<div class="l77-r3"><span class="l77-addr">📍 ${esc(place)}</span>${mapOk ? `<a class="mark-btn l77-map" href="https://maps.google.com/?q=${encodeURIComponent(place)}" target="_blank" rel="noopener">🗺 ${esc(t("Karte öffnen"))}</a>` : ""}</div>` : ""}
       ${o.status === "storniert" && o.cancelReason ? `<p class="hint">${esc(t("Grund: {0}", t(o.cancelReason) + (o.cancelNote ? " – " + o.cancelNote : "")))}</p>` : ""}
@@ -25866,7 +25893,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     if (!o) return;
     if (r) l77RemOpen(o, r);
     else if (ru) l77RulesOpen(o, ru);
-    else if (m) { if (hasChat(o)) openChat(o.id, m); else openSupport(m, "new", { orderId: o.id, type: "order" }); }
+    else if (m) l101Open(m, { orderId: o.id });   // Teil 101
   });
 
 
@@ -26411,8 +26438,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         → einfaches Fenster. Name/Telefon/gesetzter Geburtstag gehen als Änderungsantrag an RAZOM (Teil 66), Rest sofort.
      3) Reihenfolge: Meine Daten → Guthaben/Gutscheine/Rabatt (2×2) → Abo → Weiteres → Datenschutz (Einwilligung widerrufen,
         Daten löschen) → Freunde einladen.
-     4) „💬 Einfach schreiben / Frage stellen“: KI-Assistent (telegram-bot method aiChat) beantwortet Fragen und bereitet
-        eine Anfrage vor; angelegt wird sie erst mit „✅ Anfrage senden“. Ohne Schlüssel → bisheriger Assistent.
+     4) „💬 Einfach schreiben / Frage stellen“ öffnet seit Teil 101 den gemeinsamen Chat (l101Open).
      ======================================================================================================== */
   const L81 = { stack: [], back: false, cur: "", card: null, chat: null };
   (() => {
@@ -26652,79 +26678,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     };
   }
   document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-l81-chat]"); if (b) { e.preventDefault(); l81ChatOpen(b); } });
-  function l81ChatOpen(opener) {
-    if (!l66Remote()) { openAi(opener); return; }   // Demo/offline: bisheriger Assistent
-    const C = L81.chat = { msgs: [{ role: "assistant", content: t("Hallo! Wie kann ich helfen? Schreiben Sie einfach, was Sie brauchen.") }], draft: null, busy: false };
-    const m = ocMount(`<div class="modal oc-modal modal-sm l80-ai-m l81-chat-m" role="dialog" aria-modal="true" aria-labelledby="oc-title">
-      ${ocHead("💬 " + t("Einfach schreiben / Frage stellen"), t("Schreiben Sie wie in einer Nachricht – z. B. „Ich brauche am Montag einen Dolmetscher beim Arzt“ oder „Was kostet eine Übersetzung?“"))}
-      <div class="oc-body l80-chat" id="l81-log" role="log" aria-live="polite"></div>
-      <form class="l80-in" id="l81-in" novalidate><textarea id="l81-msg" class="textarea" rows="2" maxlength="1000" placeholder="${esc(t("Ihre Nachricht …"))}"></textarea><button type="submit" class="btn-primary" aria-label="${esc(t("Senden"))}">➤</button></form></div>`, opener);
-    l81ChatPaint();
-    const inp = m.querySelector("#l81-msg");
-    setTimeout(() => inp.focus(), 50);
-    m.querySelector("#l81-in").addEventListener("submit", e => { e.preventDefault(); l81ChatSend(); });
-    inp.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); l81ChatSend(); } });
-    m.addEventListener("click", e => {
-      if (e.target.closest("#l81-send-req")) l81ChatCreate();
-      if (e.target.closest("#l81-fb")) { ocClose(); openAi(opener); }
-    });
-  }
-  function l81ChatPaint() {
-    const C = L81.chat, box = document.getElementById("l81-log"); if (!C || !box) return;
-    const d = C.draft;
-    const health = d && HEALTH_RE.test([d.place, d.summary].join(" "));
-    box.innerHTML = C.msgs.map(x => `<p class="l80-b ${x.role === "user" ? "me" : x.role === "err" ? "err" : "bot"}">${esc(x.content)}</p>`).join("")
-      + (d ? `<div class="l80-sumbox l81-draft"><b>📝 ${esc(t("Ihre Anfrage"))}</b>
-          <p>📅 ${esc(d.date ? dateOrDash(d.date) + (d.time ? " · " + d.time : "") : t("so bald wie möglich"))}${d.place || d.address ? "\n📍 " + esc([d.place, d.address].filter(Boolean).join(", ")) : ""}\n${esc(d.summary)}</p>
-          ${health ? checkHTML("l81-health", HEALTH_TXT) : ""}
-          <p class="hint">${esc(t("Mit dem Senden akzeptieren Sie die AGB."))} <button type="button" class="linklike" data-legal="agb">${esc(t("AGB lesen"))}</button></p>
-          <button type="button" class="btn-primary l81-big" id="l81-send-req">✅ ${esc(t("Anfrage senden"))}</button></div>` : "")
-      + (C.fb ? `<p><button type="button" class="mark-btn" id="l81-fb">💬 ${esc(t("KI-Assistent"))}</button></p>` : "")
-      + (C.busy ? `<p class="l80-b bot l80-typing">${esc(t("Assistent schreibt …"))}</p>` : "");
-    applyLang(box);
-    box.scrollTop = box.scrollHeight;
-  }
-  async function l81ChatSend() {
-    const C = L81.chat, inp = document.getElementById("l81-msg"); if (!C || !inp || C.busy) return;
-    const txt = inp.value.replace(/\s+/g, " ").trim(); if (!txt) return;
-    const hit = l48DiagHit(txt);
-    if (hit) { C.msgs.push({ role: "err", content: t("Erkannt: „{0}“. Bitte entfernen – Diagnosen dürfen nicht gespeichert werden (Art. 9 DSGVO).", hit) }); l81ChatPaint(); return; }
-    inp.value = ""; C.msgs.push({ role: "user", content: txt }); C.busy = true; l81ChatPaint();
-    let res = null;
-    try {
-      const msgs = C.msgs.filter(x => x.role === "user" || x.role === "assistant").slice(1);
-      const r = await Store.sb.functions.invoke("telegram-bot", { body: { method: "aiChat", payload: { messages: msgs } } });
-      res = r && r.data && r.data.ok ? r.data.result : null;
-    } catch (e) { res = null; }
-    C.busy = false;
-    if (!res || res.fallback) { C.fb = true; C.msgs.push({ role: "assistant", content: t("Bitte später erneut versuchen.") }); }
-    else { if (res.reply) C.msgs.push({ role: "assistant", content: res.reply }); if (res.create && res.request) C.draft = res.request; }
-    l81ChatPaint();
-  }
-  function l81ChatCreate() {
-    const C = L81.chat, d = C && C.draft; if (!d) return;
-    const me = Store.me || {}, now = new Date().toISOString();
-    const hc = document.getElementById("l81-health");
-    if (hc && !hc.checked) { hc.focus(); toast(t(HEALTH_ERR), "err"); return; }
-    if (l48DiagHit(d.summary + " " + d.place)) { toast(t(L48_DIAG_ERR), "err"); return; }
-    const created = {
-      id: uuid(), created: now, clientId: myClientId(), clientEmail: me.email || "", status: "offen", translatorId: "", dolmetscher: "", dolmetscherInfo: "", dolmetscherSworn: false,
-      acceptedAt: "", cancelledAt: "", completedAt: "", paidAt: "", price: "", rating: "", preferredTranslatorId: L62.defTid && L62.defTid !== myClientId() ? L62.defTid : "",
-      privacyStrict: privStrict(me), reminderOffsets: l66RemDefault(),
-      kunde: me.full_name || me.company_name || "Telegram", datum: d.date || todayISO(), zeit: d.time || "", ort: d.address || d.place || "Nach Absprache (persönlich)",
-      sprache: d.language || (currentLang === "uk" ? "Ukrainisch" : "Russisch"), beschreibung: [d.place, d.date ? "" : t("so bald wie möglich"), "💬 " + d.summary].filter(Boolean).join(" · ").slice(0, 1400),
-      serviceType: "oral_onsite", requiresSworn: false, umfang: "", umfangEinheit: "", urgent: false, contactPhone: (phoneOk(me) && me.phone) || "",
-      l41Cat: "sonst", durationMin: null, estimateMin: null, estimateMax: null,
-      estimateBreakdown: { src: "l67", pending: true, svc: "", sub: "", how: "", rate: "", dur: 0, items: [], list: null, from: false, discount: null, total: null, place: d.place || "", via: "app_ai", at: now, agb_at: now, min: L67.cfg.min },
-      healthConsentAt: hc && hc.checked ? now : ""
-    };
-    const list = loadOrders(); list.push(created);
-    if (!saveOrders(list)) { toast(t("Speichern nicht möglich: Der Browser blockiert den lokalen Speicher."), "err"); return; }
-    try { notifyNewOrder(created); } catch (er) { /* optional */ }
-    ocClose();
-    flashFn = () => t("Anfrage gesendet – wir bestätigen den Termin in Kürze.");
-    go("#anfragen"); try { render(); } catch (e) { /* optional */ }
-  }
+  function l81ChatOpen(opener) { l101Open(opener); }   // Teil 101: ein Chat für alles
 
   /* ===================== Teil 84: DSGVO-Datenkopie, verschlüsselte Sicherung, Sicherheitsprotokoll, abgelaufene Telegram-Anmeldung =====================
      1) „Meine Karte“ → DSGVO-Gruppe: „📥 Meine Daten herunterladen“ (RPC razom_my_data_export, Art. 15/20 DSGVO).
@@ -28513,7 +28467,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
      darunter nur „Anfrage selbst ausfüllen“ – die Art der Leistung muss der Kunde nicht kennen */
   function l92ActsHTML() {
     return `<nav class="l92-acts" aria-label="${esc(t("Was brauchen Sie?"))}">
-      <button type="button" class="l92-act l94-main" data-l81-chat><span class="l92-ic" aria-hidden="true">💬</span><span class="l92-tx"><b>${esc(t("Schreiben Sie uns"))}</b><span>${esc(t("Einfach in eigenen Worten – wir fragen nach Datum, Uhrzeit und Ort"))}</span></span></button>
+      <button type="button" class="l92-act l94-main" data-l81-chat><span class="l92-ic" aria-hidden="true">💬</span><span class="l92-tx"><b>${esc(t("Schreiben Sie uns"))} <span class="l101-n" data-l101-n${L101.unread ? "" : " hidden"}>${L101.unread || ""}</span></b><span>${esc(t("Einfach in eigenen Worten – wir fragen nach Datum, Uhrzeit und Ort"))}</span></span></button>
       <button type="button" class="l92-act" data-l92-go=""><span class="l92-ic" aria-hidden="true">📝</span><span class="l92-tx"><b>${esc(t("Anfrage selbst ausfüllen"))}</b><span>${esc(t("Termin, Beratung oder Brief – wir wählen die passende Leistung"))}</span></span></button>
     </nav>`;
   }
@@ -29667,6 +29621,353 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
                 uk: "У формі «Заявка без реєстрації» ми обробляємо ім’я, номер телефону, мову, опис і (за бажанням) бажану дату, щоб опрацювати заявку та зателефонувати вам. Правова підстава: ваша згода (ст. 6 абз. 1 lit. a DSGVO) і переддоговірні заходи (ст. 6 абз. 1 lit. b DSGVO), для даних про здоров’я – ваша явна згода (ст. 9 абз. 2 lit. a DSGVO). Власник RAZOM додатково отримує заявку як повідомлення в Telegram. Для захисту від спаму ми рахуємо заявки за IP-адресою та номером телефону; для цього обидва зберігаються лише як хеш, який зазвичай видаляється через день (ст. 6 абз. 1 lit. f DSGVO). Якщо замовлення не відбулося, ми видаляємо заявку через 180 днів. Відкликати згоду або вимагати видалення можна будь-коли: info@razomhilfe.de; законність попередньої обробки це не змінює.",
                 ru: "В форме «Заявка без регистрации» мы обрабатываем имя, номер телефона, язык, описание и (по желанию) желаемую дату, чтобы обработать заявку и перезвонить вам. Правовое основание: ваше согласие (ст. 6 абз. 1 lit. a DSGVO) и преддоговорные меры (ст. 6 абз. 1 lit. b DSGVO), для данных о здоровье – ваше явное согласие (ст. 9 абз. 2 lit. a DSGVO). Владелец RAZOM дополнительно получает заявку сообщением в Telegram. Для защиты от спама мы считаем заявки по IP-адресу и номеру телефона; для этого оба хранятся только в виде хеша, который обычно удаляется через день (ст. 6 абз. 1 lit. f DSGVO). Если заказ не состоялся, мы удаляем заявку через 180 дней. Отозвать согласие или потребовать удаления можно в любой момент: info@razomhilfe.de; законность прежней обработки это не меняет." }] });
       }
+    } catch (e) { /* optional */ }
+  })();
+
+  /* ===================== Teil 101: Ein Chat für alles – direkt mit RAZOM, außerhalb der Zeiten KI-Assistent im selben Fenster =====================
+     „Schreiben Sie uns“, „Schreiben zur Anfrage“ und der KI-Assistent öffnen dasselbe Vollbild (l101Open).
+     - Nachricht → telegram-bot dmSend → Bot-Chat des Inhabers; seine Antwort holt razom_dm_poll (alle 4 s, solange der Chat offen ist).
+     - Wann die KI antwortet, entscheidet der Server (Einstellungen → 💬 Chat). Ohne KI-Schlüssel oder bei einem Fehler führt der
+       regelbasierte Assistent (Teil 23, aiHandle) das Gespräch im selben Fenster weiter; seine Texte bleiben auf dem Gerät.
+     - Demo ohne Cloud: nur der regelbasierte Assistent.
+     Server: supabase/migrations/20261221220101_teil101_direktchat.sql
+     ======================================================================================================== */
+  const L101 = { el: null, uid: "", msgs: [], out: [], draft: null, open: true, ai: false, timeout: 15, order: "", inflight: 0, tickAt: 0, html: "", timer: 0, unread: 0, unreadAt: 0, show: false, ps: null };
+  (() => {
+    const add = {
+      "Chat mit RAZOM": { uk: "Чат з RAZOM", ru: "Чат с RAZOM" },
+      "Wir sind da – wir antworten hier im Chat.": { uk: "Ми на зв’язку – відповімо тут у чаті.", ru: "Мы на связи – ответим здесь, в чате." },
+      "Gerade nicht im Dienst – der KI-Assistent hilft sofort.": { uk: "Зараз неробочий час – ШІ-асистент допоможе одразу.", ru: "Сейчас нерабочее время – ИИ-ассистент поможет сразу." },
+      "Der KI-Assistent hilft sofort, wir lesen mit.": { uk: "ШІ-асистент допомагає одразу, ми читаємо чат.", ru: "ИИ-ассистент помогает сразу, мы читаем чат." },
+      "Hallo! Schreiben Sie einfach, was Sie brauchen – zum Beispiel wohin, wann und worum es geht. Bitte keine Diagnosen.": { uk: "Вітаємо! Просто напишіть, що вам потрібно – наприклад, куди, коли і в чому справа. Будь ласка, без діагнозів.", ru: "Здравствуйте! Просто напишите, что вам нужно – например, куда, когда и в чём вопрос. Пожалуйста, без диагнозов." },
+      "KI-Assistent": { uk: "ШІ-асистент", ru: "ИИ-ассистент" },
+      "Zugestellt. Wir antworten hier.": { uk: "Доставлено. Ми відповімо тут.", ru: "Доставлено. Мы ответим здесь." },
+      "Nicht gesendet – keine Verbindung.": { uk: "Не надіслано – немає з’єднання.", ru: "Не отправлено – нет соединения." },
+      "Nicht gesendet – zu viele Nachrichten. Rufen Sie uns gern an: {0}": { uk: "Не надіслано – забагато повідомлень. Зателефонуйте нам: {0}", ru: "Не отправлено – слишком много сообщений. Позвоните нам: {0}" },
+      "Nicht gesendet: Bitte keine Diagnosen oder Gesundheitsangaben schreiben.": { uk: "Не надіслано: будь ласка, не пишіть діагнози та дані про здоров’я.", ru: "Не отправлено: пожалуйста, не пишите диагнозы и данные о здоровье." },
+      "Nochmal senden": { uk: "Надіслати ще раз", ru: "Отправить ещё раз" },
+      "Zur Anfrage: {0}": { uk: "Щодо заявки: {0}", ru: "По заявке: {0}" },
+      "Bezug zur Anfrage entfernen": { uk: "Прибрати прив’язку до заявки", ru: "Убрать привязку к заявке" },
+      "Chat mit dem Dolmetscher ({0})": { uk: "Чат з перекладачем ({0})", ru: "Чат с переводчиком ({0})" },
+      "Ihre Nachricht zur Anfrage ist bei uns. Änderungen und Absagen bestätigen wir Ihnen persönlich. Für eine neue Anfrage tippen Sie oben auf × und schreiben, was Sie brauchen.": { uk: "Ваше повідомлення щодо заявки в нас. Зміни та скасування ми підтвердимо особисто. Для нової заявки натисніть × угорі й напишіть, що потрібно.", ru: "Ваше сообщение по заявке у нас. Изменения и отмену мы подтвердим лично. Для новой заявки нажмите × вверху и напишите, что нужно." },
+      "Anfrage gesendet. Wir bestätigen Termin und Preis – Sie sehen alles unter „Anfragen“.": { uk: "Заявку надіслано. Ми підтвердимо термін і ціну – усе видно у вкладці «Заявки».", ru: "Заявка отправлена. Мы подтвердим термин и цену – всё видно во вкладке «Заявки»." },
+      "Bitte prüfen Sie Ihre Anfrage unten. Stimmt etwas nicht? Schreiben Sie die Korrektur einfach hierher.": { uk: "Перевірте, будь ласка, заявку нижче. Щось не так? Просто напишіть виправлення сюди.", ru: "Проверьте, пожалуйста, заявку ниже. Что-то не так? Просто напишите исправление сюда." },
+      "Gern! Schreiben Sie mir: welche Hilfe Sie brauchen, wann (Datum, Uhrzeit) und wo (Adresse). Ich bereite die Anfrage für Sie vor.": { uk: "Із задоволенням! Напишіть, яка допомога потрібна, коли (дата, час) і де (адреса). Я підготую заявку.", ru: "С удовольствием! Напишите, какая помощь нужна, когда (дата, время) и где (адрес). Я подготовлю заявку." },
+      "Neue Antwort von RAZOM im Chat.": { uk: "Нова відповідь від RAZOM у чаті.", ru: "Новый ответ от RAZOM в чате." },
+      "{0} neue Nachrichten": { uk: "Нових повідомлень: {0}", ru: "Новых сообщений: {0}" },
+      "Zurück": { uk: "Назад", ru: "Назад" },
+      "💬 Chat": { uk: "💬 Чат", ru: "💬 Чат" },
+      "Kundenchat: Sind Sie gerade da?": { uk: "Чат з клієнтами: ви на зв’язку?", ru: "Чат с клиентами: вы на связи?" },
+      "🕘 Nach Arbeitszeit": { uk: "🕘 За графіком", ru: "🕘 Рабочие часы" },
+      "🌙 Nicht im Dienst": { uk: "🌙 Зараз не в мережі", ru: "🌙 Сейчас не в сети" },
+      "🟢 Immer da": { uk: "🟢 Завжди на зв’язку", ru: "🟢 Всегда на связи" },
+      "Jetzt antwortet: Sie. Der KI-Assistent übernimmt nach {0} Min. ohne Antwort.": { uk: "Зараз відповідаєте ви. ШІ підключиться через {0} хв без відповіді.", ru: "Сейчас отвечаете вы. ИИ подключится через {0} мин. без ответа." },
+      "Jetzt antwortet: Sie. Der KI-Assistent übernimmt nicht.": { uk: "Зараз відповідаєте ви. ШІ не підключається.", ru: "Сейчас отвечаете вы. ИИ не подключается." },
+      "Jetzt antwortet: der KI-Assistent. Sie bekommen jede Nachricht lautlos in Telegram.": { uk: "Зараз відповідає ШІ. Кожне повідомлення приходить вам у Telegram без звуку.", ru: "Сейчас отвечает ИИ. Каждое сообщение приходит вам в Telegram без звука." },
+      "Arbeitstage": { uk: "Робочі дні", ru: "Рабочие дни" },
+      "von": { uk: "з", ru: "с" }, "bis": { uk: "до", ru: "до" },
+      "KI-Assistent übernimmt nach … Min. ohne Ihre Antwort (0 = nie)": { uk: "ШІ підключається через … хв без вашої відповіді (0 = ніколи)", ru: "ИИ подключается через … мин. без вашего ответа (0 = никогда)" },
+      "Feiertage in Baden-Württemberg zählen als frei. Kundennachrichten kommen im Chat mit @{0} an: Antworten Sie dort auf die Nachricht (nach links wischen) – der Kunde sieht es sofort in der App.": { uk: "Свята Баден-Вюртемберга вважаються вихідними. Повідомлення клієнтів приходять у чат з @{0}: відповідайте там на повідомлення (свайп ліворуч) – клієнт одразу бачить це в застосунку.", ru: "Праздники Баден-Вюртемберга считаются выходными. Сообщения клиентов приходят в чат с @{0}: отвечайте там на сообщение (свайп влево) – клиент сразу видит ответ в приложении." },
+      "Ende muss nach dem Beginn liegen.": { uk: "Кінець має бути пізніше за початок.", ru: "Конец должен быть позже начала." },
+      "Bitte 0 bis 720 Minuten eingeben.": { uk: "Введіть від 0 до 720 хвилин.", ru: "Введите от 0 до 720 минут." },
+      "{0} Uhr": { uk: "{0}", ru: "{0}" }
+    };
+    Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = add[k]; });
+  })();
+
+  /* ---------- Uhrzeit auf der Karte: steht sie bei einer Chat-Anfrage nur im Text, wird sie übernommen ---------- */
+  function l101Zeit(o) {
+    if (/^\d{1,2}:\d{2}/.test(String(o.zeit || ""))) return String(o.zeit).replace(/^(\d):/, "0$1:").slice(0, 5);
+    if (!/_ai$/.test(String((o.estimateBreakdown || {}).via || ""))) return "";
+    const hits = [...String(o.beschreibung || "").matchAll(/(?<![\p{L}\d:.])(?:(\p{L}+)\s+)?([01]?\d|2[0-3]):([0-5]\d)(?![\d:])/giu)].filter(m => !/^(bis|до|nach|после|після|ab|vor)$/iu.test(m[1] || "")).map(m => m[2].padStart(2, "0") + ":" + m[3]);
+    return new Set(hits).size === 1 ? hits[0] : "";
+  }
+
+  /* ---------- Fenster ---------- */
+  const l101Role = () => { try { return !!Store.me && getRole() === "kunde"; } catch (e) { return false; } };
+  const l101OrderLine = o => [dateOrDash(o.datum), l101Zeit(o), String(o.ort || "").slice(0, 60)].filter(Boolean).join(" · ");
+  function l101Open(opener, opt) {
+    if (!l101Role()) return;
+    const C = L101, orderId = (opt && opt.orderId) || "";
+    if (C.uid !== myUid()) Object.assign(C, { uid: myUid(), msgs: [], out: [], draft: null, ai: false });
+    C.order = orderId;
+    if (C.el) { l101Head(); l101Paint(); return; }
+    const m = document.createElement("div");
+    m.className = "modal-back l101"; m.id = "l101"; m._opener = opener || document.activeElement; m._ov = document.body.style.overflow;
+    m.innerHTML = `<section class="l101-win" role="dialog" aria-modal="true" aria-labelledby="l101-t">
+      <header class="l101-head"><button type="button" class="modal-x" data-l101-close aria-label="${esc(t("Zurück"))}">${svgI('<path d="M15 5l-7 7 7 7"/>')}</button>
+        <div class="min-w-0"><h2 id="l101-t">${esc(t("Chat mit RAZOM"))}</h2><p class="hint" id="l101-st" aria-live="polite"></p></div></header>
+      <div class="l101-ord" id="l101-ord" hidden></div>
+      <div class="chat-log l101-log" id="l101-log" role="log" aria-live="polite" tabindex="0"></div>
+      <div class="ai-chips l101-chips" id="l101-chips"></div>
+      <form class="l101-form" id="l101-form" novalidate><textarea id="l101-in" class="textarea" rows="1" maxlength="1000" placeholder="${esc(t("Ihre Nachricht …"))}" aria-label="${esc(t("Ihre Nachricht …"))}"></textarea><button type="submit" class="btn-primary" aria-label="${esc(t("Senden"))}">➤</button></form></section>`;
+    document.body.appendChild(m); document.body.style.overflow = "hidden";
+    C.el = m; C.html = ""; C.unread = 0; l101Badge();
+    ocTrap(m, l101Close);
+    m.addEventListener("click", e => {
+      const q = s => e.target.closest(s); let x;
+      if (q("[data-l101-close]")) l101Close();
+      else if (q("[data-l101-noord]")) { C.order = ""; l101Head(); }
+      else if ((x = q("[data-l101-tr]"))) { const id = x.dataset.l101Tr; l101Close(); openChat(id, null); }
+      else if ((x = q("[data-l101-retry]"))) { const o = C.out.find(y => y.id === x.dataset.l101Retry); if (o) l101Push(o); }
+      else if (q("[data-l101-create]")) l101Create();
+      else if ((x = q("[data-ai-btn]"))) { if (x.dataset.aiBtn === "requests") { l101Close(); go("#anfragen"); } else aiAction(x.dataset.aiBtn); }
+      else if ((x = q("[data-l101-q]"))) { C.show = true; try { aiHandle(x.dataset.l101Q); } finally { C.show = false; } }   // Schnellfrage: Antwort sofort aus der Wissensbasis
+    });
+    const inp = m.querySelector("#l101-in"), form = m.querySelector("#l101-form");
+    const grow = () => { inp.style.height = "auto"; inp.style.height = Math.min(inp.scrollHeight + 2, 130) + "px"; };
+    inp.addEventListener("input", grow);
+    inp.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); } });
+    form.addEventListener("submit", e => { e.preventDefault(); if (l101Send(inp.value)) { inp.value = ""; grow(); } });
+    /* iOS: Höhe folgt dem sichtbaren Bereich, sonst schiebt die Tastatur die erste Nachricht aus dem Bild */
+    const vv = window.visualViewport, fit = () => {
+      const h = vv ? vv.height : window.innerHeight;
+      m.style.setProperty("--l101-h", h + "px"); m.style.setProperty("--l101-t", (vv ? vv.offsetTop : 0) + "px");
+      m.toggleAttribute("data-kb", window.innerHeight - h > 120); l101Scroll();
+    };
+    if (vv) { vv.addEventListener("resize", fit); vv.addEventListener("scroll", fit); }
+    window.addEventListener("resize", fit);
+    m._off = () => { if (vv) { vv.removeEventListener("resize", fit); vv.removeEventListener("scroll", fit); } window.removeEventListener("resize", fit); };
+    aiState(); l101Head(); l101Paint(); fit();
+    if (window.matchMedia && matchMedia("(pointer: fine)").matches) inp.focus(); else m.querySelector("#l101-log").focus();
+    if (l66Remote()) { l101Poll(); C.timer = setInterval(() => { if (!document.hidden) l101Poll(); }, 4000); }
+  }
+  function l101Close() {
+    const m = L101.el; if (!m) return;
+    clearInterval(L101.timer); L101.timer = 0; L101.el = null; L101.unreadAt = Date.now();
+    m._off(); m.remove(); document.body.style.overflow = m._ov || "";
+    if (m._opener && document.contains(m._opener)) m._opener.focus({ preventScroll: true });
+  }
+  function l101Head() {
+    const m = L101.el; if (!m) return;
+    const remote = l66Remote(), st = m.querySelector("#l101-st");
+    st.textContent = !remote ? t("KI-Assistent") : !L101.open ? "🌙 " + t("Gerade nicht im Dienst – der KI-Assistent hilft sofort.") : L101.ai ? "🤖 " + t("Der KI-Assistent hilft sofort, wir lesen mit.") : "🟢 " + t("Wir sind da – wir antworten hier im Chat.");
+    const o = L101.order && loadOrders().find(x => x.id === L101.order), box = m.querySelector("#l101-ord"), n = o && hasChat(o) ? chatCount(o.id) : 0;
+    box.hidden = !o;
+    box.innerHTML = o ? `<span>📅 ${esc(t("Zur Anfrage: {0}", l101OrderLine(o)))}${n ? ` <button type="button" class="linklike" data-l101-tr="${esc(o.id)}">${esc(t("Chat mit dem Dolmetscher ({0})", n))}</button>` : ""}</span><button type="button" class="l101-x" data-l101-noord aria-label="${esc(t("Bezug zur Anfrage entfernen"))}">×</button>` : "";
+  }
+  /* Lange Antworten von oben zeigen, sonst ans Ende */
+  function l101Scroll() {
+    const log = L101.el && L101.el.querySelector("#l101-log"); if (!log) return;
+    const it = log.querySelectorAll(".msg, .l101-draft"), last = it[it.length - 1];
+    log.scrollTop = it.length < 2 ? 0 : last.offsetHeight > log.clientHeight - 24 ? last.offsetTop - log.offsetTop - 12 : log.scrollHeight;
+  }
+
+  /* ---------- Verlauf: Nachrichten vom Server + Texte des regelbasierten Assistenten (hinter der Nachricht, auf die sie antworten) ---------- */
+  const l101LastId = () => { const o = L101.out[L101.out.length - 1], s = L101.msgs[L101.msgs.length - 1]; return o ? o.id : s ? s.id : ""; };
+  {
+    const push0 = aiPush, render0 = aiRender, text0 = aiBotText, open0 = openAi;
+    aiPush = function (m) { return push0(Object.assign({ after: l101LastId(), show: L101.show || !l66Remote() }, m)); };
+    aiRender = function () { if (L101.el) l101Paint(); render0(); };
+    aiBotText = function (m, tf, loc) {
+      if (m && m.kind === "l101ord") return tf("Ihre Nachricht zur Anfrage ist bei uns. Änderungen und Absagen bestätigen wir Ihnen persönlich. Für eine neue Anfrage tippen Sie oben auf × und schreiben, was Sie brauchen.");
+      if (m && m.kind === "l101done") return tf("Anfrage gesendet. Wir bestätigen Termin und Preis – Sie sehen alles unter „Anfragen“.");
+      if (L101.el && m && m.kind === "summary") return tf("Bitte prüfen Sie Ihre Anfrage unten. Stimmt etwas nicht? Schreiben Sie die Korrektur einfach hierher.");   // Angaben stehen im Entwurf
+      if (L101.el && m && m.kind === "unknown") return tf("Gern! Schreiben Sie mir: welche Hilfe Sie brauchen, wann (Datum, Uhrzeit) und wo (Adresse). Ich bereite die Anfrage für Sie vor.");
+      return text0(m, tf, loc);
+    };
+    openAi = function (opener) { if (l77On()) return l101Open(opener); return open0(opener); };
+  }
+  function l101LocalDraft() {
+    const st = aiState(), d = st.draft; if (st.stage !== "confirm" || st.done) return null;
+    const cert = d.svc === "written_doc";
+    return { date: d.datum, time: cert ? "" : d.zeit, place: "", address: cert ? "" : REMOTE_PLACE[d.svc] || aiAddr(d), language: d.lang, summary: String(d.desc || "").trim() || t(SVC_LABEL[d.svc]), svc: d.svc, pages: cert ? parseInt(d.umfang, 10) : "", phone: d.phone };
+  }
+  const L101_BTNS = { faq: ["order"], summary: ["reset"], done: ["requests"], l101done: ["requests"] };
+  function l101Bub(cls, body, meta) { return `<div class="msg ${cls}"><div class="bubble">${body}</div>${meta ? `<span class="msg-meta">${meta}</span>` : ""}</div>`; }
+  function l101Paint() {
+    const C = L101, m = C.el; if (!m) return;
+    const st = aiState(), log = m.querySelector("#l101-log"), known = new Set(C.msgs.map(x => x.id));
+    C.out = C.out.filter(x => !known.has(x.id));
+    const loc = st.msgs.filter((x, i) => (x.r === "me" ? x.show : i > 0 || x.kind !== "greet")), lastLoc = st.msgs[st.msgs.length - 1], H = [], used = new Set();
+    const local = id => loc.forEach(x => {
+      if (used.has(x) || (id !== null && (x.after || "") !== id)) return; used.add(x);
+      if (x.r === "me") { H.push(l101Bub("me", escBr(x.text))); return; }
+      const b = x === lastLoc && !st.busy ? L101_BTNS[x.kind] || [] : [];
+      H.push(l101Bub("other", escBr(aiBotText(x, t, LOCALES[currentLang])) + (b.length ? `<div class="ai-btns">${b.map(k => `<button type="button" class="mark-btn" data-ai-btn="${k}">${esc(t(AI_BTN_LABEL[k]))}</button>`).join("")}</div>` : ""), "🤖 " + esc(t("KI-Assistent"))));
+    });
+    H.push(l101Bub("other", esc(t("Hallo! Schreiben Sie einfach, was Sie brauchen – zum Beispiel wohin, wann und worum es geht. Bitte keine Diagnosen.")), "RAZOM"));
+    local("");
+    C.msgs.forEach((x, i) => {
+      const tm = esc(chatTime(Date.parse(x.at))), wait = x.role === "client" && i === C.msgs.length - 1 && !C.out.length && C.open && !C.ai;
+      H.push(x.role === "client" ? l101Bub("me", escBr(x.body), tm + (wait ? " · ✓ " + esc(t("Zugestellt. Wir antworten hier.")) : "")) : l101Bub("other", escBr(x.body), (x.role === "ai" ? "🤖 " + esc(t("KI-Assistent")) : "RAZOM") + " · " + tm));
+      local(x.id);
+    });
+    C.out.forEach(x => {
+      H.push(l101Bub("me" + (x.err ? " l101-err" : ""), escBr(x.text), x.err ? `${esc(x.err)} ${x.diag ? "" : `<button type="button" class="linklike" data-l101-retry="${esc(x.id)}">${esc(t("Nochmal senden"))}</button>`}` : esc(t("Wird gesendet …"))));
+      local(x.id);
+    });
+    local(null);
+    const d = l101LocalDraft() || C.draft;
+    if (d) H.push(`<div class="l80-sumbox l81-draft l101-draft"><b>📝 ${esc(t("Ihre Anfrage"))}</b>
+      <p>📅 ${esc(d.date ? dateOrDash(d.date) + (d.time ? " · " + d.time : "") : t("so bald wie möglich"))}${d.place || d.address ? "\n📍 " + esc([d.place, REMOTE_PLACE[d.svc] ? t(d.address) : d.address].filter(Boolean).join(", ")) : ""}${d.language ? "\n🗣 " + esc(t(d.language)) : ""}\n${esc(d.summary)}</p>
+      ${HEALTH_RE.test([d.place, d.summary].join(" ")) ? checkHTML("l101-health", HEALTH_TXT) : ""}
+      <p class="hint">${esc(t("Mit dem Senden akzeptieren Sie die AGB."))} <button type="button" class="linklike" data-legal="agb">${esc(t("AGB lesen"))}</button></p>
+      <button type="button" class="btn-primary l81-big" data-l101-create>✅ ${esc(t("Anfrage senden"))}</button></div>`);
+    if (st.busy || (C.inflight && C.ai)) H.push(`<div class="msg other"><div class="bubble ai-typing" aria-label="${esc(t("Assistent schreibt …"))}"><span></span><span></span><span></span></div></div>`);
+    const html = H.join("");
+    if (html !== C.html) { C.html = html; log.innerHTML = html; applyLang(log); l101Scroll(); }
+    const chips = m.querySelector("#l101-chips"), few = !C.msgs.length && !C.out.length && !loc.length;
+    chips.hidden = !few; if (few) chips.innerHTML = l69AiChips().map(q => `<button type="button" class="ai-q" data-l101-q="${esc(q)}">${esc(q)}</button>`).join("");
+  }
+
+  /* ---------- Senden und Empfangen ---------- */
+  function l101Send(raw) {
+    const txt = String(raw || "").replace(/[ \t]+/g, " ").trim().slice(0, 1000); if (!txt) return false;
+    const hit = l48DiagHit(txt);
+    if (hit) { toast(t("Erkannt: „{0}“. Bitte entfernen – Diagnosen dürfen nicht gespeichert werden (Art. 9 DSGVO).", hit), "err"); return false; }
+    if (!l66Remote()) { if (aiState().busy) return false; l101Rules(txt); return true; }
+    const o = { id: uuid(), text: txt, orderId: L101.order, err: "" };
+    L101.out.push(o); l101Push(o); return true;
+  }
+  /* Regelbasierter Assistent (Teil 23); zu einer bestehenden Anfrage legt er nichts Neues an */
+  function l101Rules(txt) {
+    const st = aiState();
+    if (L101.order) { const l = st.msgs[st.msgs.length - 1]; if (!(l && l.kind === "l101ord")) aiPush({ r: "bot", kind: "l101ord" }); aiRender(); return; }
+    if (st.done) { aiS = Object.assign(aiFresh(), { msgs: st.msgs }); }   // nach einer gesendeten Anfrage von vorn
+    aiHandle(txt);
+  }
+  async function l101Push(o) {
+    const C = L101, uid = C.uid; o.err = ""; C.inflight++; l101Paint();
+    let r = null;
+    try { const x = await withTimeout(Store.sb.functions.invoke("telegram-bot", { body: { method: "dmSend", payload: { id: o.id, text: o.text, orderId: o.orderId, lang: currentLang } } }), 70000); r = x && x.data; } catch (e) { r = null; }
+    C.inflight--;
+    if (C.uid !== uid) return;
+    if (!r || !r.ok) {
+      const why = r && r.reason; o.diag = why === "diag";
+      o.err = o.diag ? t("Nicht gesendet: Bitte keine Diagnosen oder Gesundheitsangaben schreiben.") : why === "rate" ? t("Nicht gesendet – zu viele Nachrichten. Rufen Sie uns gern an: {0}", RAZOM_CONFIG.legal.phone || "+4917626819653") : t("Nicht gesendet – keine Verbindung.");
+      l101Paint(); return;
+    }
+    await l101Poll();
+    if (r.result && r.result.ai && r.result.fallback) l101Rules(o.text);
+  }
+  async function l101Poll() {
+    const C = L101, uid = C.uid; if (!C.el || !l66Remote()) return;
+    let d = null; try { const r = await Store.sb.rpc("razom_dm_poll"); d = r && !r.error ? r.data : null; } catch (e) { d = null; }
+    if (!d || !d.ok || C.uid !== uid) return;
+    C.msgs = d.msgs || []; C.open = d.open !== false; C.ai = !!d.ai; C.draft = d.draft || null; C.timeout = d.timeout;
+    l101Head(); l101Paint();
+    if (d.due_s === 0 && Date.now() - C.tickAt > 20000) {   // Wartezeit vorbei → KI übernimmt
+      C.tickAt = Date.now();
+      const last = [...C.msgs].reverse().find(x => x.role === "client"); C.inflight++;
+      let r = null; try { r = (await Store.sb.functions.invoke("telegram-bot", { body: { method: "dmTick" } })).data; } catch (e) { r = null; }
+      C.inflight--; await l101Poll();
+      if (r && r.ok && r.result && r.result.taken && r.result.fallback && last) l101Rules(last.body);
+    }
+  }
+
+  /* ---------- Anfrage aus dem Entwurf anlegen (erst nach „✅ Anfrage senden“) ---------- */
+  function l101Create() {
+    const loc = l101LocalDraft(), d = loc || L101.draft; if (!d) return;
+    const me = Store.me || {}, now = new Date().toISOString(), cert = d.svc === "written_doc";
+    const hc = document.getElementById("l101-health");
+    if (hc && !hc.checked) { hc.focus(); toast(t(HEALTH_ERR), "err"); return; }
+    if (l48DiagHit([d.summary, d.place].join(" "))) { toast(t(L48_DIAG_ERR), "err"); return; }
+    if (d.date && d.date < todayISO()) d.date = "";
+    const created = {
+      id: uuid(), created: now, clientId: myClientId(), clientEmail: me.email || "", status: "offen", translatorId: "", dolmetscher: "", dolmetscherInfo: "", dolmetscherSworn: false,
+      acceptedAt: "", cancelledAt: "", completedAt: "", paidAt: "", price: "", rating: "", preferredTranslatorId: L62.defTid && L62.defTid !== myClientId() ? L62.defTid : "",
+      privacyStrict: privStrict(me), reminderOffsets: l66RemDefault(),
+      kunde: me.full_name || me.company_name || "Telegram", datum: d.date || todayISO(), zeit: d.time || "", ort: d.address || d.place || (cert ? "" : "Nach Absprache (persönlich)"),
+      sprache: d.language || (currentLang === "uk" ? "Ukrainisch" : "Russisch"), beschreibung: [d.place, d.date ? "" : t("so bald wie möglich"), "💬 " + d.summary].filter(Boolean).join(" · ").slice(0, 1400),
+      serviceType: d.svc || "oral_onsite", requiresSworn: cert, umfang: cert ? d.pages : "", umfangEinheit: cert ? "Seiten" : "", urgent: false, contactPhone: d.phone || (phoneOk(me) && me.phone) || "",
+      l41Cat: "sonst", durationMin: null, estimateMin: null, estimateMax: null,
+      estimateBreakdown: { src: "l67", pending: true, svc: "", sub: "", how: "", rate: "", dur: 0, items: [], list: null, from: false, discount: null, total: null, place: d.place || "", via: "app_ai", at: now, agb_at: now, min: L67.cfg.min },
+      healthConsentAt: hc && hc.checked ? now : ""
+    };
+    const list = loadOrders(); list.push(created);
+    if (!saveOrders(list)) { toast(t("Speichern nicht möglich: Der Browser blockiert den lokalen Speicher."), "err"); return; }
+    try { notifyNewOrder(created); } catch (er) { /* optional */ }
+    const st = aiState(); st.done = true; st.stage = "done"; st.ask = [];
+    L101.draft = null;
+    if (l66Remote()) Promise.resolve(Store.sb.rpc("razom_dm_draft_done")).catch(() => {});
+    aiPush({ r: "bot", kind: "l101done" }); aiRender();
+    try { if (refreshOrderViews) refreshOrderViews(); } catch (e) { /* optional */ }
+  }
+
+  /* ---------- Neue Antworten außerhalb des Chats: Zähler am Knopf, Link t.me/<bot>?startapp=chat ---------- */
+  function l101Badge() { document.querySelectorAll("[data-l101-n]").forEach(b => { b.hidden = !L101.unread; b.textContent = L101.unread || ""; b.setAttribute("aria-label", t("{0} neue Nachrichten", L101.unread)); }); }
+  async function l101Tick() {
+    if (document.hidden || L101.el || !l101Role()) return;
+    if (ssGet("razom.l101.open")) { ssSet("razom.l101.open", null); l101Open(null); return; }
+    if (!l66Remote() || Date.now() - L101.unreadAt < 30000) return;
+    L101.unreadAt = Date.now();
+    try {
+      const r = await Store.sb.rpc("razom_dm_unread"), n = r && !r.error ? Number(r.data) || 0 : 0;
+      if (L101.el) return;
+      if (n > L101.unread) toast("💬 " + t("Neue Antwort von RAZOM im Chat."), "ok");
+      L101.unread = n; l101Badge();
+    } catch (e) { /* optional */ }
+  }
+  setInterval(l101Tick, 1500);
+
+  /* ---------- Admin → Einstellungen → 💬 Chat ---------- */
+  L73_TABSETS.l73set.splice(1, 0, ["chat", "💬 Chat"]);
+  {
+    const paint0 = l66Paint;
+    l66Paint = function () {
+      const pane = document.getElementById("l66-pane");
+      if (pane && !L66.err && L66.tab === "chat" && l73Adm()) { l66Counts(); l101AdmPaint(pane); return; }
+      return paint0.apply(this, arguments);
+    };
+  }
+  function l101OpenNow(ps) {   // gleiche Regel wie razom_dm_open
+    if (ps.chat_mode === "online") return true; if (ps.chat_mode === "offline") return false;
+    const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date()).map(x => [x.type, x.value]));
+    const iso = `${p.year}-${p.month}-${p.day}`, hm = `${p.hour}:${p.minute}`, [a, b] = ps.chat_hours.split("-");
+    return ps.chat_days.split(",").includes(String(new Date(iso + "T12:00:00Z").getUTCDay() || 7)) && hm >= a && hm < b && !l67Holiday(iso);
+  }
+  async function l101AdmPaint(pane) {
+    const s = await l73Ps(true); if (!document.contains(pane) || L66.tab !== "chat") return;
+    const ps = { chat_mode: s.chat_mode || "auto", chat_days: s.chat_days == null ? "1,2,3,4,5" : s.chat_days, chat_hours: s.chat_hours || "09:00-18:00", chat_timeout_min: s.chat_timeout_min == null ? 15 : Number(s.chat_timeout_min) };
+    const [a, b] = ps.chat_hours.split("-"), days = ps.chat_days.split(",").filter(Boolean), wd = i => new Date(Date.UTC(2026, 5, i)).toLocaleDateString(LOCALES[currentLang], { weekday: "short", timeZone: "UTC" });   // 1.6.2026 = Montag
+    pane.innerHTML = `<section class="card"><div class="card-body flex flex-col gap-3" id="l101-adm">
+      <h2 class="city-h">💬 ${esc(t("Kundenchat: Sind Sie gerade da?"))}</h2>
+      <div class="l101-seg" role="group">${[["auto", "🕘 Nach Arbeitszeit"], ["offline", "🌙 Nicht im Dienst"], ["online", "🟢 Immer da"]].map(([k, l]) => `<button type="button" class="mark-btn" data-l101-mode="${k}" aria-pressed="${ps.chat_mode === k}">${esc(t(l))}</button>`).join("")}</div>
+      <p class="hint" id="l101-now" role="status"></p>
+      <form class="flex flex-col gap-3" id="l101-af" novalidate>
+        <div class="field"><span class="label">${esc(t("Arbeitstage"))}</span><div class="l66-chips" role="group">${[1, 2, 3, 4, 5, 6, 7].map(i => `<button type="button" class="l66-chip" data-l101-d="${i}" aria-pressed="${days.includes(String(i))}">${esc(wd(i))}</button>`).join("")}</div></div>
+        <div class="l100-two">${fieldHTML("l101-a", "von", `<input id="l101-a" class="input" type="time" value="${esc(a)}">`)}${fieldHTML("l101-b", "bis", `<input id="l101-b" class="input" type="time" value="${esc(b === "24:00" ? "23:59" : b)}">`)}</div>
+        ${fieldHTML("l101-to", "KI-Assistent übernimmt nach … Min. ohne Ihre Antwort (0 = nie)", `<input id="l101-to" class="input" inputmode="numeric" maxlength="3" value="${esc(String(ps.chat_timeout_min))}">`)}
+        <p class="hint">${esc(t("Feiertage in Baden-Württemberg zählen als frei. Kundennachrichten kommen im Chat mit @{0} an: Antworten Sie dort auf die Nachricht (nach links wischen) – der Kunde sieht es sofort in der App.", l70Bot()))}</p>
+        <div class="action-bar"><span class="status" id="l101-ast" role="status" aria-live="polite"></span><button type="submit" class="btn-primary">${esc(t("Speichern"))}</button></div>
+      </form></div></section>`;
+    applyLang(pane);
+    const box = pane.querySelector("#l101-adm"), say = (m, k) => { const n = box.querySelector("#l101-ast"); n.textContent = m; n.dataset.state = k || ""; };
+    const now = () => { box.querySelector("#l101-now").textContent = !l101OpenNow(ps) ? "🤖 " + t("Jetzt antwortet: der KI-Assistent. Sie bekommen jede Nachricht lautlos in Telegram.") : ps.chat_timeout_min ? "👤 " + t("Jetzt antwortet: Sie. Der KI-Assistent übernimmt nach {0} Min. ohne Antwort.", ps.chat_timeout_min) : "👤 " + t("Jetzt antwortet: Sie. Der KI-Assistent übernimmt nicht."); };
+    now();
+    const save = async patch => {
+      say(t("Wird gespeichert …"));
+      try {
+        const r = await psUpsert({ ...patch, updated_at: new Date().toISOString() }); if (r && r.error) throw new Error(r.error.message);
+        Object.assign(ps, patch); if (L73.ps) Object.assign(L73.ps, patch); now(); say(t("Gespeichert."), "ok");
+        try { auditAdd("platform_settings", "teil101", JSON.stringify(patch)); } catch (e) { /* optional */ }
+        return true;
+      } catch (e) { say(t("Speichern fehlgeschlagen: {0}", (e && e.message) || ""), "err"); return false; }
+    };
+    box.addEventListener("click", async e => {
+      const d = e.target.closest("[data-l101-d]"), md = e.target.closest("[data-l101-mode]");
+      if (d) d.setAttribute("aria-pressed", String(d.getAttribute("aria-pressed") !== "true"));
+      if (md && (await save({ chat_mode: md.dataset.l101Mode }))) box.querySelectorAll("[data-l101-mode]").forEach(x => x.setAttribute("aria-pressed", String(x === md)));   // Schalter wirkt sofort
+    });
+    box.querySelector("#l101-af").addEventListener("submit", e => {
+      e.preventDefault();
+      const v = id => box.querySelector("#l101-" + id).value.trim(), n = Number(v("to") || NaN);
+      if (!/^\d{2}:\d{2}$/.test(v("a")) || !/^\d{2}:\d{2}$/.test(v("b")) || v("a") >= v("b")) return say(t("Ende muss nach dem Beginn liegen."), "err");
+      if (!Number.isInteger(n) || n < 0 || n > 720) return say(t("Bitte 0 bis 720 Minuten eingeben."), "err");
+      save({ chat_days: [...box.querySelectorAll('[data-l101-d][aria-pressed="true"]')].map(x => x.dataset.l101D).join(","), chat_hours: v("a") + "-" + (v("b") === "23:59" ? "24:00" : v("b")), chat_timeout_min: n });
+    });
+  }
+
+  /* ---------- Datenschutz 10h ---------- */
+  (function l101Legal() {
+    try {
+      const ds = LEGAL_DOCS.datenschutz; if (!ds || ds.some(s => /^10h\./.test(s.h.de))) return;
+      const i = ds.findIndex(s => /^11\./.test(s.h.de));
+      ds.splice(i < 0 ? ds.length - 1 : i, 0, { h: { de: "10h. Chat mit RAZOM in der App", uk: "10h. Чат з RAZOM у застосунку", ru: "10h. Чат с RAZOM в приложении" },
+        p: [{ de: "Nachrichten, die Sie im Chat der App schreiben, speichern wir bei Supabase (Frankfurt am Main) und leiten sie mit Ihrem Namen, Ihrer Telefonnummer und ggf. Datum und Ort der betroffenen Anfrage über unseren Bot @RazomApp an den Inhaber von RAZOM in Telegram weiter, damit er Ihnen antworten kann. Ist Ihr Telegram verknüpft und der Chat geschlossen, erhalten Sie die Antwort zusätzlich dort. Außerhalb unserer Arbeitszeit oder wenn wir nicht rechtzeitig antworten, beantwortet ein KI-Assistent (gekennzeichnet mit 🤖) Ihre Nachrichten; dafür werden die letzten höchstens 14 Nachrichten der vergangenen 24 Stunden an die Claude API der Anthropic PBC (USA) übermittelt (Auftragsverarbeitung, kein Training, EU-Standardvertragsklauseln nach Art. 46 Abs. 2 lit. c DSGVO). Der Assistent trifft keine Entscheidungen; eine Anfrage entsteht erst, wenn Sie auf „Anfrage senden“ tippen. Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO (Bearbeitung Ihrer Anfrage) und lit. f (schnelle Antworten; Widerspruch nach Art. 21 DSGVO an info@razomhilfe.de). Den Chat löschen wir nach 180 Tagen oder sofort mit Ihrem Konto. Bitte schreiben Sie keine Diagnosen oder Gesundheitsangaben.",
+              uk: "Повідомлення, які ви пишете в чаті застосунку, ми зберігаємо в Supabase (Франкфурт-на-Майні) і разом з вашим ім’ям, номером телефону та, за потреби, датою й місцем відповідної заявки передаємо через нашого бота @RazomApp власнику RAZOM у Telegram, щоб він міг вам відповісти. Якщо ваш Telegram прив’язано, а чат закрито, відповідь додатково надійде туди. У неробочий час або якщо ми не відповіли вчасно, на повідомлення відповідає ШІ-асистент (позначка 🤖); для цього щонайбільше 14 останніх повідомлень за 24 години передаються до Claude API компанії Anthropic PBC (США) (обробка за дорученням, без навчання, стандартні договірні положення ЄС за ст. 46 абз. 2 lit. c DSGVO). Асистент не ухвалює рішень; заявка виникає лише тоді, коли ви натискаєте «Надіслати заявку». Правова підстава: ст. 6 абз. 1 lit. b DSGVO (опрацювання запиту) і lit. f (швидкі відповіді; заперечення за ст. 21 DSGVO на info@razomhilfe.de). Чат видаляємо через 180 днів або одразу разом з акаунтом. Будь ласка, не пишіть діагнози та дані про здоров’я.",
+              ru: "Сообщения, которые вы пишете в чате приложения, мы храним в Supabase (Франкфурт-на-Майне) и вместе с вашим именем, номером телефона и, при необходимости, датой и местом соответствующей заявки передаём через нашего бота @RazomApp владельцу RAZOM в Telegram, чтобы он мог вам ответить. Если ваш Telegram привязан, а чат закрыт, ответ дополнительно придёт туда. В нерабочее время или если мы не ответили вовремя, на сообщения отвечает ИИ-ассистент (пометка 🤖); для этого не более 14 последних сообщений за 24 часа передаются в Claude API компании Anthropic PBC (США) (обработка по поручению, без обучения, стандартные договорные положения ЕС по ст. 46 абз. 2 lit. c DSGVO). Ассистент не принимает решений; заявка возникает только тогда, когда вы нажимаете «Отправить заявку». Правовое основание: ст. 6 абз. 1 lit. b DSGVO (обработка запроса) и lit. f (быстрые ответы; возражение по ст. 21 DSGVO на info@razomhilfe.de). Чат удаляем через 180 дней или сразу вместе с аккаунтом. Пожалуйста, не пишите диагнозы и данные о здоровье." }] });
     } catch (e) { /* optional */ }
   })();
 

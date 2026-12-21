@@ -78,6 +78,56 @@ const round = await page.evaluate(async () => {
 });
 ok("AES-GCM/PBKDF2 im Browser verfügbar (Hin und zurück)", round === '{"clients":[1]}');
 
+// Teil 101: ein Chat – Inhaber/KI im selben Vollbild, Entwurf → Anfrage, Schalter in den Einstellungen
+const t101 = await page.evaluate(async () => {
+  if (typeof l101Open !== "function") return null;
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms)), lang0 = currentLang, keep = { me: Store.me, mode: Store.mode, sb: Store.sb }, $ = (s) => document.querySelector(s);
+  changeLanguage("ru");
+  Store.me = { id: "00000000-0000-4000-8000-0000000000c1", role: "client", full_name: "Olena", phone: "+491511234567", phone_verified: true, email: "o@x.de" };
+  const srv = { open: true, ai: false, due_s: null, draft: null, msgs: [] }, sent = []; let reply = () => ({ ai: false }), saved = null;
+  const add = (role, body, id) => srv.msgs.push({ id: id || uuid(), role, body, at: new Date().toISOString() });
+  Store.mode = "remote";
+  const q = () => new Proxy({ then: (f) => Promise.resolve({ data: [], error: null }).then(f) }, { get: (o, k) => (k === "then" ? o.then : () => q()) });
+  Store.sb = { rpc: async (n) => ({ data: n === "razom_dm_poll" ? { ok: true, timeout: 15, ...srv, msgs: srv.msgs.slice() } : n === "razom_dm_unread" ? 0 : null, error: null }), from: () => q(),
+    functions: { invoke: async (_f, { body }) => { sent.push(body); if (body.method !== "dmSend") return { data: { ok: true, result: {} } }; const r = reply(body.payload); if (!r) throw new Error("offline"); add("client", body.payload.text, body.payload.id); if (r.notice) add("notice", r.notice); return { data: { ok: true, result: r } }; } } };
+  const say = async (v) => { $("#l101-in").value = v; $("#l101-form").requestSubmit(); await wait(450); };
+  const log = () => $("#l101-log").innerText, r = {};
+  l101Open(null); await wait(80);
+  const box = $(".l101-win").getBoundingClientRect(), first = $("#l101-log .msg").getBoundingClientRect(), lg = $("#l101-log").getBoundingClientRect();
+  r.full = Math.round(box.width) === innerWidth && Math.round(box.height) === innerHeight; r.top = first.top >= lg.top; r.one = document.querySelectorAll(".modal-back").length;
+  await say("Добрый день"); r.sent = sent[0].method === "dmSend" && sent[0].payload.lang === "ru" && /Доставлено/.test(log());
+  add("owner", "Здравствуйте, это RAZOM"); await l101Poll(); r.owner = /это RAZOM/.test(log());
+  reply = () => null; await say("Нет сети"); r.retry = !!$("[data-l101-retry]") && !/позже/i.test(log());
+  reply = () => ({ ai: true, fallback: true, notice: "Сейчас наше нерабочее время" }); srv.open = false; srv.ai = true;
+  $("[data-l101-retry]").click(); await wait(500); r.again = !$("[data-l101-retry]") && srv.msgs.filter((x) => x.body === "Нет сети").length === 1 && /нерабочее время/.test(log());
+  const far = new Date(Date.now() + 40 * 864e5), dd = `${far.getDate()}.${far.getMonth() + 1}.${far.getFullYear()}`;
+  await say(`Нужен переводчик с украинского ${dd} в 10:00, Stuttgart, Königstraße 10, 70173`); r.draft = !!$("[data-l101-create]"); r.uhr = !/Uhr/.test(log()) && /10:00/.test(log());
+  const n0 = loadOrders().length; const hc = $("#l101-health"); if (hc) hc.checked = true; if ($("[data-l101-create]")) $("[data-l101-create]").click(); await wait(100);
+  const o = loadOrders().slice(-1)[0]; r.order = loadOrders().length === n0 + 1 && o.zeit === "10:00" && /Königstra/.test(o.ort) && o.estimateBreakdown.pending; r.btn = [...document.querySelectorAll("#l101 [data-ai-btn]")].map((b) => b.textContent).join();
+  r.stay = !!$("#l101") && !$("[data-l101-create]");
+  l101Close(); r.closed = !$("#l101");
+  r.card = l77CardHTML(o).includes("· 10:00"); r.cardTxt = l101Zeit({ zeit: "", estimateBreakdown: { via: "bot_ai" }, beschreibung: "приём в 9:30" }) + "|" + l101Zeit({ zeit: "", estimateBreakdown: { via: "bot_ai" }, beschreibung: "звонить до 14:00" }) + "|" + l101Zeit({ zeit: "10:00:00" });
+  l101Open(null, { orderId: o.id }); await wait(50); r.ord = /По заявке/.test($("#l101-ord").innerText); l101Close();
+  // Einstellungen
+  Store.me = { id: "adm", role: "admin" }; L73.ps = null; const up0 = psUpsert; psUpsert = async (x) => { saved = x; return {}; };
+  const pane = document.createElement("div"); pane.id = "t101"; document.body.prepend(pane); const tab0 = L66.tab; L66.tab = "chat"; await l101AdmPaint(pane);
+  pane.querySelector('[data-l101-mode="offline"]').click(); await wait(30); r.off = saved && saved.chat_mode === "offline" && /ИИ/.test(pane.querySelector("#l101-now").textContent);
+  pane.querySelector('[data-l101-d="6"]').click(); pane.querySelector("#l101-to").value = "10"; pane.querySelector("#l101-af").requestSubmit(); await wait(30);
+  r.plan = saved.chat_days === "1,2,3,4,5,6" && saved.chat_hours === "09:00-18:00" && saved.chat_timeout_min === 10;
+  pane.querySelector("#l101-b").value = "08:00"; saved = null; pane.querySelector("#l101-af").requestSubmit(); r.bad = saved === null;
+  psUpsert = up0; L66.tab = tab0; pane.remove(); saveOrders(loadOrders().filter((x) => x.id !== o.id));
+  Object.assign(Store, keep); changeLanguage(lang0);
+  return r;
+});
+ok("Chat: ein Vollbild, Begrüßung nicht abgeschnitten", !!t101 && t101.full && t101.top && t101.one === 1, JSON.stringify(t101));
+ok("Chat: Nachricht geht an RAZOM, Antwort erscheint", !!t101 && t101.sent && t101.owner);
+ok("Chat: ohne Netz „Nochmal senden“ statt „später“, keine Doppelung", !!t101 && t101.retry && t101.again);
+ok("Chat: Assistent sammelt Angaben im selben Fenster → Anfrage", !!t101 && t101.draft && t101.order && t101.stay && t101.closed);
+ok("RU: kein „Uhr“, Knopf „К заявкам“", !!t101 && t101.uhr && t101.btn === "К заявкам", t101 && t101.btn);
+ok("Karte: Uhrzeit neben dem Datum", !!t101 && t101.card && t101.cardTxt === "09:30||10:00", t101 && t101.cardTxt);
+ok("Chat zur Anfrage zeigt den Termin", !!t101 && t101.ord);
+ok("Einstellungen: Schalter und Arbeitszeit", !!t101 && t101.off && t101.plan && t101.bad);
+
 // Teil 86: Rechnungsanschrift – Haken öffnet 4 Pflichtfelder, PLZ ergänzt die Stadt, fehlende Hausnummer wird abgewiesen
 const bill = await page.evaluate(async () => {
   if (typeof l86BoxHTML !== "function") return null;
