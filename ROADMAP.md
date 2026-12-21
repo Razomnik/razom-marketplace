@@ -170,3 +170,8 @@ Alles Frontend liegt weiter in `dolmetscherhub_standalone.html`, Datenbank-Ände
 - [x] Gekaufte Zeit in `client_hour_packages`, getrennt von Abo-Minuten; die Minuten-Knöpfe der Kundenkarte ziehen automatisch ab. Gutschreiben (bar/Überweisung) und Storno in der Kundenkarte.
 - [x] Kunde: „Hilfe und Tickets“ öffnet den gemeinsamen Chat; „Schnellzugriff“ entfällt. AGB § 11 angepasst.
 - [ ] Später (/hub): Jeder Dolmetscher legt eigene Pakete und Stundensätze fest.
+
+### Teil 106: Neue Anfrage im Chat, Beleg an der Anfrage, Archiv je Anfrage (2026-12-22)
+- [x] „+“ öffnet den gemeinsamen Chat: Der KI-Assistent antwortet sofort (auch in der Arbeitszeit), fragt die Angaben ab und bietet einen Kommentar an; unten „Selbst ausfüllen“. Der Mini-Chat im Formular ist entfallen.
+- [x] Rechnung oder Quittung nur noch an der Anfrage; die Art folgt der Anfrage (Admin-Auswahl → vorhandener Beleg → Haken „Rechnung nötig“ → Quittung).
+- [x] `order_requests`: Kommentar und Chat je Anfrage bis Ende des dritten Folgejahres; Kunde kann jede Anfrage einzeln ansehen und als Datei speichern (Datenschutz 10j).

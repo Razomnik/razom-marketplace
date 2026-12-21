@@ -401,7 +401,7 @@ const t104 = await page.evaluate(async () => {
   for (const id of ["l62-me", "l87-docs", "l71-sub", "l81-dsgvo"]) { $(`[data-l104-open="${id}"]`).click(); back[id] = vis(id) && !!$(".l104-modal #" + id); ocClose(); await wait(20); back[id] = back[id] && document.getElementById(id).parentNode.id === "l62-kab" && !$("#oc-modal"); }
   r.pockets = Object.values(back).every(Boolean); r.back = JSON.stringify(back);
   $('[data-l104-open="l62-me"]').click(); $('#l62-me [data-l81-edit=""]').click(); r.edit = !!$("#l81-form") && !$(".l104-modal"); ocClose(); await wait(50); r.returns = vis("l62-me") && !!$(".l104-modal"); ocClose(); await wait(50);
-  $('[data-l104-open="l87-docs"]').click(); $("#l87-docs-b [data-l87-new]") && $('#l87-docs .l81-big[data-l87-new]').click(); r.req = !!$("#l87-form"); ocClose(); await wait(50); ocClose(); await wait(50); r.closed = !$("#oc-modal");
+  $('[data-l104-open="l87-docs"]').click(); r.noGen = !$("#l87-docs [data-l87-new]"); $('#l87-docs [data-l106-ord="o1"]').click(); await wait(80); r.req = !!$(".l106-win"); ocClose(); await wait(50); ocClose(); await wait(50); r.closed = !$("#oc-modal");
   $('[data-l104-open="l81-dsgvo"]').click(); $("#l84-export").click(); await wait(300);
   const e = $(".l104-exp"); r.exp = !!e && !/[{}]|created_at/.test(e.textContent) && /Olena Petrenko/.test(e.textContent) && /стоматолог/.test(e.textContent) && !!e.querySelector("[data-l104-json]");
   const pg = l104Page(exp, l104Model(exp.data)); r.page = /^<!DOCTYPE html>/.test(pg) && pg.includes("&lt;b&gt;Здравствуйте") && !pg.includes("<b>Здравствуйте"); r.text = l104Text(l104Model(exp.data)).includes("Olena Petrenko");
@@ -425,7 +425,7 @@ const t104 = await page.evaluate(async () => {
   return r;
 });
 ok("Meine Karte: Guthaben zuerst, dann Taschen, ein Handy-Knopf, Freunde offen", !!t104 && t104.order.startsWith("l81-money,l104-menu,l89-app,l62-ref") && t104.hidden && t104.app === "1:📲 Загрузить на телефон", JSON.stringify(t104));
-ok("Meine Karte: Taschen öffnen als Fenster und gehen zurück", !!t104 && t104.pockets && t104.edit && t104.returns && t104.req && t104.closed);
+ok("Meine Karte: Taschen öffnen als Fenster und gehen zurück", !!t104 && t104.pockets && t104.edit && t104.returns && t104.noGen && t104.req && t104.closed);
 ok("Meine Karte: offener Betrag schon auf der Tasche sichtbar", !!t104 && /15,00/.test(t104.due));
 ok("Freunde einladen: nur Teilen + ein Link", !!t104 && t104.ref === "2/1");
 ok("Datenkopie: lesbar, maskiert, JSON als zweite Wahl", !!t104 && t104.exp && t104.page && t104.text);
@@ -443,6 +443,74 @@ if (process.env.SHOT104 && t104) for (const k of ["__t105shot", "__t105adm"]) {
   await page.screenshot({ path: `${process.env.SHOT104}-${k}.png` });
 }
 await page.evaluate(() => window.__t104end && window.__t104end());
+
+// Teil 106: „+“ = Chat mit KI, „Selbst ausfüllen“, Kommentar, Beleg nur an der Anfrage, einzelne Anfrage speichern
+const t106 = await page.evaluate(async () => {
+  if (typeof l106Open !== "function") return null;
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms)), $ = (s) => document.querySelector(s), r = {}, cid = "00000000-0000-4000-8000-0000000000e1", lang0 = currentLang, hash0 = location.hash;
+  const keep = { me: Store.me, mode: Store.mode, sb: Store.sb, orders: Store.orders }, card0 = L66.card, cl0 = L66.cardLoaded, sent = [], calls = [], msgs = [], old = "2026-01-05T10:00:00Z";
+  changeLanguage("ru");
+  const mk = (id, date, status, price, more) => orderFromRow({ id, client_id: cid, status, order_date: date, event_time: "10:00:00", event_address: "Musterweg 5, 71638 Ludwigsburg", language: "Russisch", description: "Приём у стоматолога\n✏️ Код двери 12", client_name: "Olena", service_type: "oral_onsite", price, created_at: "2026-09-28T10:00:00Z", estimate_breakdown: { src: "l67", comment: "Код двери 12" }, ...more });
+  const rec = { comment: "Код двери 12", created_at: "2026-09-28T10:00:00Z", chat: [{ role: "client", body: "Нужен <b>переводчик</b>", at: "2026-09-28T09:58:00Z" }, { role: "ai", body: "Куда и когда?", at: "2026-09-28T09:58:10Z" }] };
+  let docs = [], draft = null;
+  const q = (data) => new Proxy(function () {}, { get: (_, k) => (k === "then" ? (f) => f({ data, error: null }) : () => q(data)), apply: () => q(data) });
+  Store.mode = "remote";
+  Store.sb = { rpc: async (n, a) => { calls.push([n, a]); return { data: n === "razom_dm_poll" ? { ok: true, open: true, ai: true, timeout: 15, due_s: null, draft, msgs: msgs.slice() } : n === "my_doc_requests" ? docs : n === "my_doc_request" ? { ok: true, id: "n1", kind: "quittung" } : null, error: null }; }, from: (t) => q(t === "order_requests" ? rec : null), channel: () => q(null), removeChannel() {}, auth: q(null),
+    functions: { invoke: async (_f, { body }) => { sent.push(body); if (body.method === "dmSend") { msgs.push({ id: body.payload.id, role: "client", body: body.payload.text, at: new Date().toISOString() }, { id: uuid(), role: "ai", body: "Готово. Хотите добавить комментарий?", at: new Date().toISOString() }); draft = { date: "2099-03-04", time: "09:30", place: "Jobcenter", address: "", language: "Russisch", summary: "Сопровождение в Jobcenter", comment: "" }; } return { data: { ok: true, result: { ai: true } } }; } } };
+  Store.me = { id: cid, role: "client", full_name: "Olena", phone: "+491701234567", phone_verified: true }; L66.card = { needs_invoice: false }; L66.cardLoaded = true; L87.mine = null;
+  Store.orders = [mk("s106-a", "2026-10-05", "abgeschlossen", 60)];
+  const save0 = saveOrders, note0 = notifyNewOrder; saveOrders = (l) => { Store.orders = l; return true; }; notifyNewOrder = () => {};
+  const host = document.createElement("div"); host.id = "s106"; host.style.cssText = "padding:12px;background:var(--bg,#fff)"; document.body.prepend(host);
+  // „+“ → Chat, darunter das Formular
+  history.replaceState(null, "", "#gesuch"); L106.mode = ""; L92.kind = ""; msgs.push({ id: "x0", role: "client", body: "Старое", at: old });
+  host.innerHTML = l67GesuchHTML(); l67InitGesuch(); await wait(150);
+  r.chat = !!$("#l101") && L101.intake && !$("#l106-self").hidden && /Новая заявка/.test($("#l101-t").textContent) && /в этот раз/.test($("#l101-log").innerText); r.selfTxt = $("#l106-self").innerText.trim();
+  $("#l101-in").value = "Нужно в Jobcenter 4 марта"; $("#l101-form").requestSubmit(); await wait(300);
+  r.intake = sent[0].payload.intake === true; r.draft = !!$("[data-l101-create]") && !!$("#l106-cmt");
+  window.__t106chat = $("#l101").outerHTML;
+  const c = $("#l106-cmt"); c.focus(); c.value = "Встреча у входа"; c.dispatchEvent(new Event("input", { bubbles: true })); msgs.push({ id: "x9", role: "owner", body: "Здравствуйте", at: new Date().toISOString() }); await l101Poll();
+  r.keep = $("#l106-cmt").value === "Встреча у входа" && document.activeElement.id === "l106-cmt";
+  $("[data-l101-create]").click(); await wait(100);
+  const o = Store.orders[Store.orders.length - 1]; r.cmt = o.estimateBreakdown.comment === "Встреча у входа" && o.beschreibung.endsWith("\n✏️ Встреча у входа") && o.datum === "2099-03-04";
+  Store.orders = Store.orders.slice(0, 1); draft = null;
+  // Zurück aus dem Chat → Anfragen; „Selbst ausfüllen“ → Formular
+  const go0 = go; let went = ""; go = (h) => { went = h; }; l101Close(); r.back = went === "#anfragen"; went = "";
+  $("[data-l106-chat]").click(); await wait(50); $("[data-l106-self]").click(); await wait(50); r.self = !$("#l101") && went === "" && L106.mode === "form"; host.innerHTML = l67GesuchHTML(); l67InitGesuch(); await wait(30); r.stay = !$("#l101");
+  $("#l67-desc").value = "Письмо из Jobcenter"; $("#l106-note").value = "Позвонить заранее"; $("#l67-datum").value = "2099-05-06"; $("#l69-agb").checked = true; $("#l67-form").requestSubmit(); await wait(50);
+  const f = Store.orders[Store.orders.length - 1]; r.form = Store.orders.length === 2 && f.estimateBreakdown.comment === "Позвонить заранее" && f.beschreibung.endsWith("\n✏️ Позвонить заранее"); r.formSt = ($("#l67-st") || {}).textContent;
+  go = go0; Store.orders = Store.orders.slice(0, 1);
+  // Karte: Belegart laut Anfrage
+  const a = Store.orders[0], kindBtn = () => { host.innerHTML = l77CardHTML(a); return ($("#s106 [data-l87-new]") || {}).textContent || $("#s106 [data-l106-doc]").textContent; };
+  await l87LoadMine(true); r.q = kindBtn(); L66.card = { needs_invoice: true }; r.r = kindBtn(); a.docKind = "quittung"; r.adm = kindBtn(); a.docKind = ""; L66.card = { needs_invoice: false };
+  kindBtn(); $("#s106 [data-l87-new]").click(); r.req = /Запросить квитанцию/.test($(".l87-modal").innerText) && !$("[data-l87-kind]") && !$("#l87-what"); window.__t106req = $(".l87-modal").outerHTML;
+  docs = [{ id: "n1", kind: "quittung", order_id: "s106-a", status: "offen", created_at: "2026-10-06T10:00:00Z" }]; $("#l87-form").requestSubmit(); await wait(200);
+  const rq = calls.find((x) => x[0] === "my_doc_request"); r.rpc = rq && rq[1].p_order === "s106-a"; r.wait = /В работе/.test($("#s106 [data-l106-doc]").textContent) && !$("#s106 [data-l87-new]");
+  // Fenster und Datei
+  $("#s106 [data-l106-ord]").click(); await wait(150); const w = $(".l106-win").innerText; r.win = /05\.10\.2026/.test(w) && /Код двери 12/.test(w) && !/✏️/.test(w) && !!$(".l106-win .l106-chat") && !$(".l106-win .l106-chat p b b"); window.__t106win = $(".l106-win").outerHTML.replace("<details", "<details open");
+  let file = null; const nav = (k, v) => Object.defineProperty(navigator, k, { value: v, configurable: true }); nav("canShare", () => true); nav("share", async (d) => { file = [d.files[0].name, await d.files[0].text()]; }); $("#l106-save").click(); await wait(100); delete navigator.canShare; delete navigator.share;
+  r.file = !!file && file[0] === "RAZOM-Anfrage-2026-10-05.html" && file[1].includes("Куда и когда?") && file[1].includes("&lt;b&gt;переводчик") && file[1].includes("Код двери 12") && file[1].includes("Razom Hilfe"); r.name = file && file[0];
+  ocClose(); host.innerHTML = l77CardHTML(a); window.__t106card = host.innerHTML;
+  r.ds = LEGAL_DOCS.datenschutz.some((s) => /^10j\./.test(s.h.de)) && LEGAL_DOCS.datenschutz.some((s) => s.p && s.p[0] && /10j/.test(s.p[0].ru || "") && /10h/.test(s.p[0].ru || ""));
+  host.innerHTML = l67GesuchHTML(); window.__t106form = host.innerHTML;
+  host.remove(); saveOrders = save0; notifyNewOrder = note0; L66.card = card0; L66.cardLoaded = cl0; L87.mine = null; L106.mode = ""; L92.kind = ""; history.replaceState(null, "", hash0 || location.pathname); Object.assign(Store, keep); const tn = $("#toast"); if (tn) tn.hidden = true;
+  if (!window.__t106shot) changeLanguage(lang0);
+  return r;
+});
+const j106 = JSON.stringify(t106);
+ok("„+“: Chat mit KI-Assistent und Knopf „Selbst ausfüllen“", !!t106 && t106.chat && t106.intake && t106.draft && /Заполнить самостоятельно/.test(t106.selfTxt), j106);
+ok("Chat: Kommentar bleibt beim Nachladen stehen und kommt in die Anfrage", !!t106 && t106.keep && t106.cmt, j106);
+ok("Chat schließen → Anfragen, „Selbst ausfüllen“ → Formular mit Kommentar", !!t106 && t106.back && t106.self && t106.stay && t106.form, j106);
+ok("Beleg: Quittung oder Rechnung laut Anfrage, ohne Auswahl", !!t106 && /Запросить квитанцию/.test(t106.q) && /Запросить счёт/.test(t106.r) && /Запросить квитанцию/.test(t106.adm) && t106.req && t106.rpc && t106.wait, j106);
+ok("Einzelne Anfrage: ansehen und als Datei speichern", !!t106 && t106.win && t106.file, j106);
+ok("Datenschutz 10j: Archiv je Anfrage", !!t106 && t106.ds);
+if (process.env.SHOT104 && t106) {
+  await page.evaluate(() => { changeLanguage("ru"); const st = document.createElement("style"); st.textContent = ".flex{display:flex}.flex-col{flex-direction:column}.gap-2{gap:8px}.gap-3{gap:12px}.pt-2{padding-top:8px}.grid{display:grid}.grid-cols-2{grid-template-columns:1fr 1fr}p{margin:0}.modal-back,.modal{animation:none!important;transition:none!important}#s106b{position:fixed;inset:0;overflow:auto;z-index:9998;background:var(--bg,#fff)}"; document.head.appendChild(st); });
+  for (const k of ["chat", "req", "win", "card", "form"]) {
+    await page.evaluate((k) => { document.querySelectorAll("#s106b,#l101").forEach((x) => x.remove()); if (document.getElementById("oc-modal")) ocClose(); const h = window["__t106" + k]; if (k === "req" || k === "win") { ocMount(h); return; } const d = document.createElement("div"); d.id = "s106b"; if (k !== "chat") d.style.padding = "12px"; d.innerHTML = h; document.body.append(d); }, k);
+    await page.screenshot({ path: `${process.env.SHOT104}-t106-${k}.png` });
+  }
+  await page.evaluate(() => { document.querySelectorAll("#s106b").forEach((x) => x.remove()); changeLanguage("de"); });
+}
 ok("keine JavaScript-Fehler nach Teil 104", errors.length === 0, errors.slice(0, 3).join(" | "));
 
 await browser.close();

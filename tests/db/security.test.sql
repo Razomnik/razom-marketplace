@@ -246,14 +246,15 @@ select pg_temp.t('AppSheet-Warteschlange enthält Rechnungsanschrift', exists (s
 reset role; reset request.jwt.claim.sub;
 
 -- ========== 7c. Teil 87: Belege anfordern, automatische Verknüpfung ==========
+update public.clients set needs_invoice = false where profile_id = :A;
 set role authenticated; set request.jwt.claim.sub = :A;
 select pg_temp.t('Beleg ohne Anfrage/Zeitraum abgelehnt', public.my_doc_request('quittung', null, '', '') ->> 'reason' = 'what');
-select pg_temp.t('Beleg: unbekannte Art abgelehnt', public.my_doc_request('steuer', 'ord-a-1', '', '') ->> 'reason' = 'invalid');
+select pg_temp.t('Beleg anlegen nur als Admin', public.crm_doc_add(gen_random_uuid(), 'steuer') ->> 'reason' = 'admin');
 select pg_temp.t('Beleg zu fremder Anfrage abgelehnt', public.my_doc_request('quittung', 'ord-b-1', '', '') ->> 'reason' = 'order');
 select pg_temp.t('Quittung zur eigenen Anfrage angefordert', (public.my_doc_request('quittung', 'ord-a-1', '', 'bitte per Telegram') ->> 'ok')::boolean);
 select pg_temp.t('gleiche offene Anforderung nicht doppelt', (public.my_doc_request('quittung', 'ord-a-1', '', '') ->> 'dup')::boolean);
-select pg_temp.t('Zahlungsbestätigung für Zeitraum', (public.my_doc_request('zahlung', null, 'November 2026', '') ->> 'ok')::boolean);
-select pg_temp.t('Kunde sieht eigene Anforderungen', jsonb_array_length(public.my_doc_requests()) = 2);
+select pg_temp.t('Teil 106: kein Beleg ohne Anfrage', public.my_doc_request('zahlung', null, 'November 2026', '') ->> 'reason' = 'what');
+select pg_temp.t('Kunde sieht eigene Anforderungen', jsonb_array_length(public.my_doc_requests()) = 1);
 select pg_temp.denied('Kunde legt Anforderung direkt an', $q$insert into public.client_doc_requests (client_id, kind) select id, 'rechnung' from public.clients limit 1$q$);
 select pg_temp.denied('Kunde setzt eigene Anforderung auf erledigt', $q$update public.client_doc_requests set status = 'erledigt'$q$);
 select pg_temp.t('Kunde darf crm_doc_request_set nicht', public.crm_doc_request_set(gen_random_uuid(), '{"status":"erledigt"}') ->> 'reason' = 'admin');
@@ -263,12 +264,13 @@ select pg_temp.t('B sieht keine Anforderungen von A', jsonb_array_length(public.
 select pg_temp.denied('B ruft Admin-Liste der Belege', 'select public.crm_doc_requests()');
 reset role; reset request.jwt.claim.sub;
 set role authenticated; set request.jwt.claim.sub = :ADM;
-select pg_temp.t('Admin sieht offene Anforderungen mit Anfrage-Betrag', (select count(*) = 2 and bool_or((e -> 'order' ->> 'amount')::numeric > 0) from jsonb_array_elements(public.crm_doc_requests('offen')) e));
+select pg_temp.t('Admin sieht offene Anforderungen mit Anfrage-Betrag', (select count(*) = 1 and bool_or((e -> 'order' ->> 'amount')::numeric > 0) from jsonb_array_elements(public.crm_doc_requests('offen')) e));
 select pg_temp.t('Admin: fremder Dateipfad abgelehnt', public.crm_doc_request_set((select id from public.client_doc_requests where kind = 'quittung'), '{"file_path":"x/y/z.pdf"}') ->> 'reason' = 'invalid');
 select pg_temp.t('Admin: erledigt mit PDF', (public.crm_doc_request_set((select id from public.client_doc_requests where kind = 'quittung'),
   jsonb_build_object('status', 'erledigt', 'file_path', (select client_id::text || '/' || id::text || '/Quittung.pdf' from public.client_doc_requests where kind = 'quittung'), 'file_name', 'Quittung.pdf', 'appsheet', true)) ->> 'ok')::boolean);
 select pg_temp.t('erledigt: Zeitpunkt, AppSheet-Vermerk, PDF-Pfad gespeichert', (select done_at is not null and appsheet_at is not null and file_path like '%/Quittung.pdf' from public.client_doc_requests where kind = 'quittung'));
 reset role; reset request.jwt.claim.sub;
+update public.clients set needs_invoice = true where profile_id = :A;
 -- ========== 7c-2. Teil 103: Weitergabe an Kollegen, Anschrift freiwillig, Belege durch den Admin ==========
 insert into public.order_handovers (order_id, taker_name) values ('ord-a-1', 'Test');
 select pg_temp.denied('Zweite offene Weitergabe derselben Anfrage', $q$insert into public.order_handovers (order_id) values ('ord-a-1')$q$);
@@ -503,6 +505,50 @@ update public.client_chat set created_at = now() - interval '181 days' where id 
 select pg_temp.t('Chat nach 180 Tagen gelöscht', public.razom_dm_cleanup() = 1);
 select pg_temp.mode('auto');
 
+-- ========== 7k. Teil 106: Neue Anfrage im Chat, Archiv je Anfrage, Beleg passend zur Anfrage ==========
+select pg_temp.mode('online');
+update public.client_chat_threads set last_owner_at = now() - interval '2 hours', ai_kind = null where client_id = :A;
+select pg_temp.t('„Neue Anfrage“: KI übernimmt sofort, auch in der Arbeitszeit', (pg_temp.dm(20) ->> 'ai') = 'false' and public.razom_dm_intake(:A));
+select pg_temp.t('… ohne offene Wartezeit', (select ai_kind = 'intake' and waiting_since is null from public.client_chat_threads where client_id = :A));
+insert into public.client_chat (client_id, role, body) values (:A, 'ai', 'Wohin und wann?'), (:A, 'notice', 'Hinweis');
+set role authenticated; set request.jwt.claim.sub = :A;
+insert into public.orders (id, client_id, status, estimate_breakdown, doc_kind) values ('ord-a-106', auth.uid(), 'offen', '{"src":"l67","pending":true,"via":"app_ai","comment":"Türcode 12"}', 'rechnung');
+select pg_temp.t('Archiv: Kommentar und Chat ohne Hinweise gesichert', (select comment = 'Türcode 12' and source = 'app_ai' and chat @> '[{"role":"ai","body":"Wohin und wann?"}]' and not chat @> '[{"role":"notice"}]' from public.order_requests where order_id = 'ord-a-106'));
+select pg_temp.t('Kunde legt die Belegart nicht selbst fest', (select doc_kind is null from public.orders where id = 'ord-a-106'));
+select pg_temp.denied('Kunde ändert das Archiv', $q$update public.order_requests set comment = 'x'$q$);
+select pg_temp.denied('Kunde löscht das Archiv', $q$delete from public.order_requests$q$);
+select pg_temp.denied('Kunde ruft razom_dm_intake auf', 'select public.razom_dm_intake(auth.uid())');
+select pg_temp.t('Kunde darf crm_order_doc_kind nicht', public.crm_order_doc_kind('ord-a-106', 'rechnung') ->> 'reason' = 'admin');
+select pg_temp.t('Datenkopie enthält das Archiv', public.razom_my_data_export() #> '{data,order_requests}' @> '[{"order_id":"ord-a-106"}]');
+set request.jwt.claim.sub = :B;
+select pg_temp.t('Anderer Kunde sieht das Archiv nicht', pg_temp.cnt('select * from public.order_requests where order_id like ''ord-a-%''') = 0);
+set request.jwt.claim.sub = :T;
+select pg_temp.t('Dolmetscher sieht das Archiv nicht', pg_temp.cnt('select * from public.order_requests') = 0);
+reset role; reset request.jwt.claim.sub;
+set role anon; select pg_temp.denied('anon liest das Archiv', 'select * from public.order_requests'); reset role;
+insert into public.orders (id, client_id, status, estimate_breakdown) values ('ord-a-107', :A, 'offen', '{"via":"app_ai"}');
+select pg_temp.t('… ohne den Chat der ersten', (select chat = '[]'::jsonb from public.order_requests where order_id = 'ord-a-107'));
+select pg_temp.t('Normale Nachricht geht wieder an den Inhaber', (pg_temp.dm(21) ->> 'ai') = 'false');
+select pg_temp.t('… KI ist wieder still', (select ai_kind is null from public.client_chat_threads where client_id = :A));
+select public.razom_dm_owner_msg(:A, 'Ich bin da', null) is not null as owner;
+select pg_temp.t('Inhaber schreibt gerade: KI mischt sich nicht ein', (pg_temp.dm(22) ->> 'ai') = 'false' and not public.razom_dm_intake(:A));
+-- Belegart: Admin → Haken „Rechnung nötig“ → Quittung
+update public.clients set needs_invoice = false where profile_id = :A;
+select pg_temp.t('Ohne Angaben: Quittung', public.razom_order_doc_kind('ord-a-106') = 'quittung');
+update public.clients set needs_invoice = true where profile_id = :A;
+select pg_temp.t('Haken „Rechnung nötig“: Rechnung', public.razom_order_doc_kind('ord-a-106') = 'rechnung');
+set role authenticated; set request.jwt.claim.sub = :ADM;
+select pg_temp.t('Admin legt Quittung fest', public.crm_order_doc_kind('ord-a-106', 'quittung') ->> 'kind' = 'quittung');
+select pg_temp.t('Admin: unbekannte Art abgelehnt', public.crm_order_doc_kind('ord-a-106', 'x') ->> 'reason' = 'invalid');
+set request.jwt.claim.sub = :A;
+select pg_temp.t('Kunde bekommt die Art der Anfrage, nicht die gewünschte', public.my_doc_request('rechnung', 'ord-a-106', '', '') ->> 'kind' = 'quittung');
+reset role; reset request.jwt.claim.sub;
+update public.order_requests set created_at = (date_trunc('year', now()) - interval '3 years' + interval '2 days') where order_id = 'ord-a-106';
+select pg_temp.t('Archiv bis Ende des dritten Folgejahres vorhanden', public.razom_t106_cleanup() = 0);
+update public.order_requests set created_at = (date_trunc('year', now()) - interval '3 years' - interval '2 days') where order_id = 'ord-a-106';
+select pg_temp.t('… danach gelöscht, die Anfrage bleibt', public.razom_t106_cleanup() = 1 and exists (select 1 from public.orders where id = 'ord-a-106'));
+select pg_temp.mode('auto');
+
 -- ========== 8. DSGVO: Export und Löschung ==========
 set role authenticated; set request.jwt.claim.sub = :A;
 select pg_temp.t('Export: eigene Aufträge und Nachrichten', (select (r ->> 'ok')::boolean and (r -> 'summary' -> 'counts' ->> 'orders')::int >= 3
@@ -567,6 +613,8 @@ select pg_temp.t('Andere Kunden sehen Web-Anfragen nicht', pg_temp.cnt('select *
 reset role; reset request.jwt.claim.sub;
 update public.orders set created_at = now() - interval '181 days' where id::text = '99000000-0000-4000-8000-000000000001';
 select pg_temp.t('Web-Anfrage ohne Auftrag nach 180 Tagen gelöscht', public.razom_web_request_cleanup() = 1);
+
+select pg_temp.t('Konto-Löschung: Archiv und Kommentar entfernt', not exists (select 1 from public.order_requests where client_id = :A) and not exists (select 1 from public.orders where id like 'ord-a-%' and estimate_breakdown ? 'comment'));
 
 -- ========== 9. Aufbewahrung und Selbsttest ==========
 insert into public.rate_limits (k, win, n) values ('alt', now() - interval '3 days', 1);
