@@ -16819,7 +16819,9 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
         <ol class="l76-steps">
           <li><b>1.</b> ${esc(t("Öffnen Sie die Seite in Safari / Chrome."))}</li>
           <li><b>2.</b> ${esc(t("Tippen Sie auf „Teilen“ → „Zum Home-Bildschirm“ (Android: Menü ⋮ → „App installieren“)."))}</li>
+          <li><b>3.</b> ${esc(t("Öffnen Sie RAZOM über das neue Symbol und tippen Sie einmal auf „Mit Telegram anmelden“ – danach öffnet sich RAZOM direkt, ohne Telegram."))}</li>
         </ol>
+        ${kind === "ios" ? `<p class="hint l97-ios">${esc(t("Öffnet sich die Seite noch in Telegram? Tippen Sie unten rechts auf das Safari-Symbol (Kompass) und dann auf „Teilen“."))}</p>` : ""}
         <p class="hint l76-url">${esc(url)}</p>
       </div>
       <footer class="modal-foot"><button type="button" class="mark-btn" data-ic>${esc(t("Schließen"))}</button></footer>
@@ -25865,6 +25867,16 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     "Anmeldung mit E-Mail (Dolmetscher, Verwaltung)": { uk: "Вхід через e-mail (перекладачі, адміністрація)", ru: "Вход по e-mail (переводчики, администрация)" },
     "Sicher: kein Passwort, Bestätigung nur in Ihrem Telegram, Link 5 Minuten gültig.": { uk: "Безпечно: без пароля, підтвердження лише у вашому Telegram, посилання дійсне 5 хвилин.", ru: "Безопасно: без пароля, подтверждение только в вашем Telegram, ссылка действует 5 минут." }
   });
+  /* Teil 97: Eigene App auf dem Handy ohne Telegram – einmal mit Telegram anmelden, die Sitzung bleibt gespeichert */
+  (o => Object.keys(o).forEach(k => { if (!translations[k]) translations[k] = o[k]; }))({
+    "Nur beim ersten Mal – danach öffnet sich RAZOM direkt, ohne Telegram.": { uk: "Лише першого разу – далі RAZOM відкривається одразу, без Telegram.", ru: "Только в первый раз – дальше RAZOM открывается сразу, без Telegram." },
+    "Anmeldung bestätigt. Öffnen Sie jetzt RAZOM über das Symbol auf Ihrem Startbildschirm – dort sind Sie angemeldet.": { uk: "Вхід підтверджено. Тепер відкрийте RAZOM через значок на головному екрані – там ви вже увійшли.", ru: "Вход подтверждён. Теперь откройте RAZOM через значок на главном экране – там вы уже вошли." },
+    "Eigene App aufs Handy (ohne Telegram)": { uk: "Окремий застосунок на телефон (без Telegram)", ru: "Отдельное приложение на телефон (без Telegram)" },
+    "Eigene App ohne Telegram: einmal im Browser öffnen, auf den Startbildschirm legen und einmal mit Telegram anmelden.": { uk: "Окремий застосунок без Telegram: один раз відкрийте в браузері, додайте на головний екран і один раз увійдіть через Telegram.", ru: "Отдельное приложение без Telegram: один раз откройте в браузере, добавьте на главный экран и один раз войдите через Telegram." },
+    "Öffnen Sie RAZOM über das neue Symbol und tippen Sie einmal auf „Mit Telegram anmelden“ – danach öffnet sich RAZOM direkt, ohne Telegram.": { uk: "Відкрийте RAZOM через новий значок і один раз натисніть «Увійти через Telegram» – далі RAZOM відкривається одразу, без Telegram.", ru: "Откройте RAZOM через новый значок и один раз нажмите «Войти через Telegram» – дальше RAZOM открывается сразу, без Telegram." },
+    "Öffnet sich die Seite noch in Telegram? Tippen Sie unten rechts auf das Safari-Symbol (Kompass) und dann auf „Teilen“.": { uk: "Сторінка відкрилася всередині Telegram? Натисніть унизу праворуч значок Safari (компас), а потім «Поділитися».", ru: "Страница открылась внутри Telegram? Нажмите внизу справа значок Safari (компас), а затем «Поделиться»." },
+    "Dieses Symbol öffnet RAZOM weiterhin über Telegram.": { uk: "Цей значок і далі відкриває RAZOM через Telegram.", ru: "Этот значок по-прежнему открывает RAZOM через Telegram." }
+  });
   function l79Want() {
     try {
       if (L48.tg || Store.mode !== "remote" || !Store.sb) return false;
@@ -25882,6 +25894,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       <p class="l79-sub">${esc(t("Dolmetscher und Übersetzer in Stuttgart und im Landkreis Ludwigsburg: Deutsch ↔ Ukrainisch / Russisch."))}</p>
       <button type="button" class="btn-primary l67-big l79-tg" id="l79-go">✈️ ${esc(t("Mit Telegram anmelden"))}</button>
       <p class="hint l79-step" id="l79-st" role="status" aria-live="polite">${esc(t("Sicher: kein Passwort, Bestätigung nur in Ihrem Telegram, Link 5 Minuten gültig."))}</p>
+      <p class="hint l97-once">${esc(t("Nur beim ersten Mal – danach öffnet sich RAZOM direkt, ohne Telegram."))}</p>
       <div class="l90-code" id="l90-code" hidden></div>
       <button type="button" class="linklike l79-again" id="l79-again" hidden>${esc(t("Telegram erneut öffnen"))}</button>
       <button type="button" class="linklike l79-mail" id="l79-mail">${esc(t("Anmeldung mit E-Mail (Dolmetscher, Verwaltung)"))}</button>
@@ -25918,6 +25931,8 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const again = document.getElementById("l79-again");
     const pend = l79Get();
     if (pend) { again.hidden = false; l90CodeShow(pend); l79Say(t("Warte auf Bestätigung in Telegram …")); l79StartPoll(); }
+    // Teil 97: iPhone – „Zurück zu RAZOM“ aus dem Bot öffnet Safari statt der installierten App (getrennter Speicher)
+    else if (new URLSearchParams(location.search).has("tgweb")) l79Say(t("Anmeldung bestätigt. Öffnen Sie jetzt RAZOM über das Symbol auf Ihrem Startbildschirm – dort sind Sie angemeldet."));
     go.addEventListener("click", async () => {
       go.disabled = true; l79Say(t("Wird geladen …"));
       const win = window.open("about:blank", "_blank");   // im Klick öffnen (sonst blockt iOS das Fenster)
@@ -28056,8 +28071,9 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const w = l89W(), inTg = !!w, hsAdded = L89.hs === "added";
     const desk = devKind() === "desktop";
     const btns = [];
-    if (inTg && !desk && l89HsOk()) btns.push(hsAdded ? `<p class="hint l89-ok">${esc(t("Ist auf Ihrem Startbildschirm ✓"))}</p>` : `<button type="button" class="btn-primary l81-big" data-l89-hs>📲 ${esc(t("Symbol auf den Startbildschirm"))}</button>`);
-    if (!isStandalone()) btns.push(`<button type="button" class="${btns.length ? "mark-btn" : "btn-primary l81-big"}" data-l89-pc>💻 ${esc(t(inTg || desk ? "Auf dem Computer installieren" : "Als App installieren"))}</button>`);
+    // Teil 97: Handy → zuerst die eigene App (öffnet sich ohne Telegram), das Telegram-Symbol nur als zweite Möglichkeit
+    if (!isStandalone()) btns.push(`<button type="button" class="btn-primary l81-big" data-l89-pc>${desk ? "💻 " + esc(t("Auf dem Computer installieren")) : "📱 " + esc(t("Eigene App aufs Handy (ohne Telegram)"))}</button>`);
+    if (inTg && !desk && l89HsOk()) btns.push(hsAdded ? `<p class="hint l89-ok">${esc(t("Ist auf Ihrem Startbildschirm ✓"))}</p>` : `<button type="button" class="mark-btn" data-l89-hs>📲 ${esc(t("Symbol auf den Startbildschirm"))}</button>`);
     return `<section class="card l89-app" id="l89-app" aria-labelledby="l89-h"><div class="card-body flex flex-col gap-3">
       <h2 class="city-h" id="l89-h">📲 ${esc(t("RAZOM immer griffbereit"))}</h2>
       <p class="hint">${esc(t("RAZOM öffnet sich dann mit einem Tipp – wie eine eigene App."))}</p>
@@ -28102,9 +28118,9 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       const r = tg0.apply(this, arguments);
       const m = document.getElementById("install-modal");
       if (m && l89HsOk() && devKind() !== "desktop" && L89.hs !== "added") {
-        const p = m.querySelector(".modal-head .hint"); if (p) p.textContent = t("Handy: Symbol direkt aus Telegram auf den Startbildschirm. Computer: RAZOM im Browser öffnen und als App installieren.");
+        const p = m.querySelector(".modal-head .hint"); if (p) p.textContent = t("Eigene App ohne Telegram: einmal im Browser öffnen, auf den Startbildschirm legen und einmal mit Telegram anmelden.");
         const b = m.querySelector("#install-browser");
-        if (b) { b.classList.replace("btn-primary", "mark-btn"); b.insertAdjacentHTML("beforebegin", `<button type="button" class="btn-primary" data-l89-hs>${esc(t("📲 Symbol aufs Handy (direkt aus Telegram)"))}</button>`); m.querySelector("[data-l89-hs]").focus(); }
+        if (b) { const s3 = m.querySelector(".l76-steps"); (s3 || b).insertAdjacentHTML("afterend", `<button type="button" class="mark-btn" data-l89-hs>${esc(t("📲 Symbol aufs Handy (direkt aus Telegram)"))}</button><p class="hint">${esc(t("Dieses Symbol öffnet RAZOM weiterhin über Telegram."))}</p>`); b.focus(); }   // Teil 97: eigene App zuerst
       }
       return r;
     };
