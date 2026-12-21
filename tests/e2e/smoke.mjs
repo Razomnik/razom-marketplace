@@ -385,7 +385,8 @@ const t104 = await page.evaluate(async () => {
   const card = { linked: true, full_name: "Olena Petrenko", phone: "+491701234567", email: "", birth_date: "1980-05-05", coupons: [], requests: [] };
   const docs = [{ id: "d1", kind: "rechnung", order_id: "o1", status: "erledigt", file_path: "k/d1/R-112.pdf", file_name: "R-112.pdf", created_at: "2026-11-13T10:00:00Z" }];
   const exp = { ok: true, format: "razom-dsgvo-export/1", controller: { name: "Razom Hilfe" }, summary: { counts: {} }, data: { profile: { id: cid, full_name: "Olena Petrenko", balance_eur: 12.5, discount_percent: 10 }, client_card: card, orders: [row], messages: [], coupons: [{ title: "Подарок", amount_eur: 20, created_at: "2026-11-01" }], direct_chat: [{ role: "client", body: "<b>Здравствуйте</b>", created_at: "2026-11-02T10:00:00Z" }], invoices: [], files: [] } };
-  const answers = { my_client: card, my_doc_requests: docs, my_usage: { contacts_month: 1, open_amount_eur: 15, logs: [] }, razom_my_data_export: exp };
+  const plans = [{ key: "start", name_de: "Start", name_ru: "Старт", minutes: 300, rate_eur: 30, discount_pct: 5, months: 6, price_eur: 142.5 }, { key: "standard", name_de: "Standard / Familie", name_ru: "Стандарт / Семья", minutes: 600, rate_eur: 30, discount_pct: 10, months: 12, price_eur: 270 }];
+  const answers = { my_client: card, my_doc_requests: docs, my_usage: { contacts_month: 1, open_amount_eur: 15, logs: [] }, razom_my_data_export: exp, my_hour_packages: { minutes_left: 90, packages: [{ name: "Start", plan_key: "start", minutes_total: 300, minutes_left: 90, expires_at: "2099-01-01", status: "active" }], plans } };
   const q = new Proxy(function () {}, { get: (_, k) => (k === "then" ? (f) => f({ data: null, error: null }) : () => q), apply: () => q });
   Store.mode = "remote"; Store.sb = { rpc: async (n) => ({ data: n in answers ? answers[n] : null, error: null }), from: () => q, functions: { invoke: async () => ({ data: null, error: null }) }, channel: () => q, removeChannel() {}, auth: q };
   Store.me = { id: cid, role: "client", full_name: "Olena Petrenko", balance_eur: 12.5, discount_percent: 10, referral_code: "RAZOM-1234" }; Store.orders = [orderFromRow(row)];
@@ -405,6 +406,20 @@ const t104 = await page.evaluate(async () => {
   const e = $(".l104-exp"); r.exp = !!e && !/[{}]|created_at/.test(e.textContent) && /Olena Petrenko/.test(e.textContent) && /стоматолог/.test(e.textContent) && !!e.querySelector("[data-l104-json]");
   const pg = l104Page(exp, l104Model(exp.data)); r.page = /^<!DOCTYPE html>/.test(pg) && pg.includes("&lt;b&gt;Здравствуйте") && !pg.includes("<b>Здравствуйте"); r.text = l104Text(l104Model(exp.data)).includes("Olena Petrenko");
   ocClose(); await wait(50); ocClose(); await wait(50);
+  // Teil 105: Stundenpakete, Chat statt Tickets, Einstellungen ohne Alt-Karten
+  $('[data-l104-open="l71-sub"]').click(); r.pkSub = $("#l105-box").innerText; $("#l105-box [data-pkg-open]").click(); await wait(100);
+  r.pkTxt = $("#oc-modal").innerText; r.pkBuy = document.querySelectorAll("[data-l105-buy]").length; r.pkOld = !!document.getElementById("pkg-modal");
+  window.__t105shot = $("#oc-modal").innerHTML;
+  $("[data-l105-buy]").click(); await wait(100); r.pkErr = $("#l105-st").dataset.state; ocClose(); await wait(50); ocClose(); await wait(50);
+  openSupport(null, "list"); r.chat = !!$("#l101") && !document.querySelector(".tk-modal"); l101Close();
+  const sh = einstellungenHTML(); r.set = !/data-sup-open|data-pkg-open|set-install-card/.test(sh) && /set-tabs/.test(sh);
+  const adm = document.createElement("div"); adm.innerHTML = '<div id="l66-pane"></div>'; host.append(adm); const saved = []; L66.tab = "pakete";
+  const q0 = Store.sb.from, rpc0 = Store.sb.rpc, rows = plans.map((p, i) => ({ ...p, active: true, sort: i }));
+  Store.sb.from = (n) => (n === "hour_plans" ? { select: () => ({ order: async () => ({ data: rows, error: null }) }) } : q0(n)); Store.sb.rpc = async (n, a) => (n === "crm_hour_plans_save" ? (saved.push(a.p), { data: { ok: true, key: a.p.key, price_eur: 1 }, error: null }) : rpc0(n, a));
+  await l105AdmPaint($("#l66-pane")); r.admSum = [...document.querySelectorAll(".l105-sum")].map((x) => x.textContent).join("|");
+  window.__t105adm = $("#l66-pane").innerHTML;
+  $("#l105-r").value = "35,5"; $("#l105-rate button").click(); await wait(200); r.saved = saved.map((x) => [x.key, x.hours, x.rate_eur].join("/")).join();
+  adm.remove(); Store.sb.from = q0; Store.sb.rpc = rpc0;
   const tn = document.getElementById("toast"); if (tn) tn.hidden = true;
   window.__t104end = () => { if ($("#oc-modal")) ocClose(); L104.back = ""; host.remove(); Object.assign(Store, keep); Object.defineProperty(navigator, "userAgent", { value: ua0, configurable: true }); changeLanguage("de"); };
   return r;
@@ -414,11 +429,18 @@ ok("Meine Karte: Taschen öffnen als Fenster und gehen zurück", !!t104 && t104.
 ok("Meine Karte: offener Betrag schon auf der Tasche sichtbar", !!t104 && /15,00/.test(t104.due));
 ok("Freunde einladen: nur Teilen + ein Link", !!t104 && t104.ref === "2/1");
 ok("Datenkopie: lesbar, maskiert, JSON als zweite Wahl", !!t104 && t104.exp && t104.page && t104.text);
+ok("Stundenpakete: Preise aus der Datenbank, Restzeit, kein altes Fenster", !!t104 && /142,50/.test(t104.pkTxt) && /28,50.*30,00/.test(t104.pkTxt) && t104.pkBuy === 2 && !t104.pkOld && /1 ч 30 мин/.test(t104.pkSub) && t104.pkErr === "err", JSON.stringify([t104?.pkSub, t104?.pkErr]));
+ok("Kunde: Chat statt Tickets, Einstellungen ohne Schnellzugriff", !!t104 && t104.chat && t104.set);
+ok("Admin: Paketpreis live, Stundensatz für alle Pakete", !!t104 && /142,50.*270,00/.test(t104.admSum) && t104.saved === "start/5/35.5,standard/10/35.5", JSON.stringify([t104?.admSum, t104?.saved]));
 if (process.env.SHOT104 && t104) {
   await page.evaluate(() => { const st = document.createElement("style"); st.id = "s104css"; st.textContent = ".flex{display:flex}.flex-col{flex-direction:column}.gap-2{gap:8px}.gap-3{gap:12px}.gap-4{gap:16px}.pt-2{padding-top:8px}p{margin:0}.modal-back,.modal{animation:none!important;transition:none!important}"; document.head.appendChild(st); [...document.body.children].forEach((x) => { if (x.id !== "s104") { x.dataset.s104 = "1"; x.style.visibility = "hidden"; } }); });
   await page.locator("#s104").screenshot({ path: `${process.env.SHOT104}-karte.png` });
   for (const id of ["l62-me", "l87-docs", "l81-dsgvo"]) { await page.evaluate((x) => l104Open(x), id); await page.screenshot({ path: `${process.env.SHOT104}-${id}.png` }); await page.evaluate(() => ocClose()); }
   await page.evaluate(async () => { await l84Export(null); }); await page.evaluate(() => { const n = document.getElementById("toast"); if (n) n.hidden = true; }); await page.screenshot({ path: `${process.env.SHOT104}-export.png` });
+}
+if (process.env.SHOT104 && t104) for (const k of ["__t105shot", "__t105adm"]) {
+  await page.evaluate((x) => { ocClose(); L104.back = ""; ocMount(x === "__t105shot" ? window[x] : `<div class="modal oc-modal modal-sm"><div class="oc-body">${window[x].replace("<details class=\"l104-grp\"", "<details open class=\"l104-grp\"")}</div></div>`); }, k);
+  await page.screenshot({ path: `${process.env.SHOT104}-${k}.png` });
 }
 await page.evaluate(() => window.__t104end && window.__t104end());
 ok("keine JavaScript-Fehler nach Teil 104", errors.length === 0, errors.slice(0, 3).join(" | "));

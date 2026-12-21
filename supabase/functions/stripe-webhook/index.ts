@@ -18,10 +18,9 @@ import { isOrderId, orderAmountCents } from "../_shared/validate.ts";
 
 const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY")!, { apiVersion: "2024-06-20", httpClient: Stripe.createFetchHttpClient() });
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-const PLANS: Record<string, { name: string; minutes: number; price: number; months: number; saving: number }> = {
-  start: { name: "Start", minutes: 300, price: 285, months: 6, saving: 5 },
-  standard: { name: "Standard / Familie", minutes: 600, price: 540, months: 12, saving: 10 },
-  b2b: { name: "Corporate B2B", minutes: 1500, price: 1275, months: 12, saving: 15 },
+// Teil 105: Sitzungen aus der Zeit vor der Umstellung (ohne Minuten in den Metadaten), 1 alte Paketminute = 1 € = 2 Minuten bei 30 €/Std.
+const OLD_PLANS: Record<string, { name: string; minutes: number; months: number }> = {
+  start: { name: "Start", minutes: 600, months: 6 }, standard: { name: "Standard / Familie", minutes: 1200, months: 12 }, b2b: { name: "Corporate B2B", minutes: 3000, months: 12 },
 };
 const r2 = (n: number) => Math.round(n * 100) / 100;
 const OPEN = "payment_status.is.null,payment_status.not.in.(escrow_held,paid_out,refunded)";
@@ -85,18 +84,15 @@ Deno.serve(withCors(async (req) => {
         else if (inv?.skipped && inv.skipped !== "exists") console.info("[RAZOM] Provisionsrechnung übersprungen:", inv.skipped);
       }
     }
-    if (m.kind === "package" && PLANS[m.plan]) {
-      const p = PLANS[m.plan];
-      const { data: dup } = await admin.from("hour_packages").select("id").eq("stripe_session_id", s.id).maybeSingle();
-      if (!dup) {
-        const exp = new Date(); exp.setMonth(exp.getMonth() + p.months);
-        await admin.from("hour_packages").insert({
-          id: crypto.randomUUID(), owner_id: m.owner_id, org_key: m.org_key ?? "", plan: m.plan, name: `Paket ${p.name}`,
-          minutes_total: p.minutes, minutes_left: p.minutes, price_paid: p.price, list_value: p.minutes, saving_pct: p.saving,
-          purchased_at: new Date().toISOString(), expires_at: exp.toISOString().slice(0, 10), status: "active", source: "purchase", pay_method: "card",
-          invoice_number: `RZ-PKG-${new Date().getFullYear()}-${s.id.slice(-4).toUpperCase()}`, bill_to: "", stripe_session_id: s.id,
-        });
+    // Teil 105: Stundenpaket gutschreiben – erst nach Zahlungseingang, einmal je Sitzung (RPC razom_hour_package_paid)
+    if (m.kind === "package" && s.payment_status === "paid") {
+      const old = m.minutes ? undefined : OLD_PLANS[m.plan], minutes = old?.minutes ?? Number(m.minutes), months = old?.months ?? Number(m.months), total = Number(s.amount_total);
+      if (String(s.currency ?? "").toLowerCase() !== "eur" || !(minutes > 0) || !(months > 0) || !(total > 0) || (!old && total !== Number(m.cents))) {
+        await securityLog(admin, req, "payment_amount_mismatch", "high", { fn: "stripe-webhook", kind: "package", session: s.id, plan: String(m.plan ?? ""), amount_total: Number.isFinite(total) ? total : null });
+        return new Response(JSON.stringify({ received: true, held: "package" }), { headers: { "Content-Type": "application/json" } });
       }
+      const { error } = await admin.rpc("razom_hour_package_paid", { p_session: s.id, p_profile: m.owner_id, p_plan: m.plan, p_name: old?.name ?? m.name ?? "", p_minutes: minutes, p_months: months, p_price: total / 100 });
+      if (error) return new Response("DB-Fehler (Paket): " + error.message, { status: 500 });   // Stripe wiederholt den Webhook
     }
   }
   // Teil 71: Kunden-Abo. Minuten werden NUR bei invoice.paid aufgefüllt (Erstzahlung und jede Verlängerung, idempotent je Rechnung).
