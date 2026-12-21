@@ -378,9 +378,10 @@ async function autoGroupSweep() {
   const cfg = await groupCfg();
   if (!cfg.orders || !cfg.auto) return { posted: 0 };
   const since = new Date(Date.now() - 6 * 3600e3).toISOString();
-  const { data } = await admin.from("orders").select("id").eq("status", "offen").is("group_forwarded_at", null).gte("created_at", since).order("created_at").limit(20);
+  const { data } = await admin.from("orders").select("*").eq("status", "offen").is("group_forwarded_at", null).gte("created_at", since).order("created_at").limit(20);
   let posted = 0;
-  for (const r of data ?? []) { const x: any = await groupForward("", "admin", String(r.id), { auto: true }); if (x?.result?.forwarded) posted++; }
+  // Teil 98: Razom-Hilfe-Anfragen (kostenlos, Ehrenamt) nicht in die Gruppe der bezahlten Dolmetscher
+  for (const r of (data ?? []).filter((x: any) => !x.is_volunteer)) { const x: any = await groupForward("", "admin", String(r.id), { auto: true }); if (x?.result?.forwarded) posted++; }
   return { posted };
 }
 
@@ -393,7 +394,7 @@ async function orderNotify(uid: string, role: string, orderId: string) {
   if (o.admin_notified_at) return { ok: true, result: { sent: 0 } };
   const { data: lock } = await admin.from("orders").update({ admin_notified_at: new Date().toISOString() }).eq("id", orderId).is("admin_notified_at", null).select("id");
   if (!lock?.length) return { ok: true, result: { sent: 0 } };
-  if (String(o.status ?? "") === "offen") later(autoGroupPost(String(o.id)).catch((e) => console.error("autoGroupPost", e)));   // Teil 73
+  if (String(o.status ?? "") === "offen" && !o.is_volunteer) later(autoGroupPost(String(o.id)).catch((e) => console.error("autoGroupPost", e)));   // Teil 73
   let phone = String(o.contact_phone ?? ""), tariff = "", bday = "", addrOk = false;
   try {
     const { data: c } = await admin.from("clients").select("phone_norm,phone,tariff_key,birth_date,street,postal_code,city,needs_invoice,billing_zip").eq("profile_id", o.client_id).maybeSingle();
@@ -411,6 +412,7 @@ async function orderNotify(uid: string, role: string, orderId: string) {
     : (Number(o.estimate_max) > 0 ? eur(o.estimate_max) : "–");
   const text = [
     "🆕 Новая заявка / Neue Anfrage",
+    o.is_volunteer ? "🤝 Razom Hilfe – бесплатно, ищем волонтёра (цену не ставить)" : o.hilfe_converted_at ? "💼 Из Razom Hilfe → платно через RAZOM (волонтёр не нашёлся)" : "",
     KIND_RU[String(bd.kind ?? "")] ?? "",
     `👤 ${String(o.client_name ?? "–")}${tariff ? " · " + tariff : ""}`,
     `🎂 ${bday || "ДР не указана / kein Geburtsdatum"}${addrOk ? "" : " · 🏠 адреса нет"}`,

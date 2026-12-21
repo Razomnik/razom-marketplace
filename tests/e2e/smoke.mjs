@@ -173,6 +173,55 @@ ok("Bewertung: Stern tippen speichert und bietet Kommentar an", !!t95 && t95.rat
 ok("Bewertung: Admin sieht schlechte Bewertung an der Anfrage", !!t95 && t95.adm, JSON.stringify(t95));
 if (process.env.SHOT95) await page.locator("#t95").screenshot({ path: process.env.SHOT95 });
 await page.evaluate(() => { const h = document.getElementById("t95"); if (h) h.remove(); });
+// Teil 98: Razom Hilfe – Schalter aus = nichts Neues; Hilfe-Anfrage kostenlos, Tafel für Ehrenamtliche, Weg zur Steuernummer
+const t98 = await page.evaluate(async () => {
+  if (typeof l98Open !== "function") return null;
+  const me0 = Store.me, mode0 = Store.mode, sb0 = Store.sb, L0 = { ...L98 };
+  Store.me = { id: "cli", role: "client" };
+  L98.pub = false;
+  const off = { on: l98On(), row: "is_volunteer" in orderToRow({ id: "a", isVolunteer: false, status: "offen" }) };
+  const rowOn = orderToRow({ id: "b", isVolunteer: true, status: "offen", hilfeTakenAt: "x" });
+  const old = new Date(Date.now() - 30 * 3600e3).toISOString();
+  Object.assign(L98, { pub: true, hours: 24, orgs: [{ name: "Fonds X", url: "https://example.org/spenden" }] });
+  const base = { clientId: "cli", isVolunteer: true, datum: "2027-01-10", zeit: "09:00", ort: "Remote / Telefon", sprache: "Ukrainisch", estimateBreakdown: {} };
+  let waitC = "", convC = "", doneC = "", normalC = "";
+  try {
+    waitC = l77CardHTML({ ...base, id: "h1", status: "offen", created: new Date().toISOString() });
+    convC = l77CardHTML({ ...base, id: "h2", status: "offen", created: old });
+    doneC = l77CardHTML({ ...base, id: "h3", status: "abgeschlossen", created: old });
+    normalC = l77CardHTML({ ...base, id: "n1", isVolunteer: false, status: "offen", created: old });
+  } catch (e) { waitC = "ERR " + e.message; }
+  // Tafel der Ehrenamtlichen mit nachgebildetem Server
+  const calls = [];
+  Store.mode = "remote";
+  Store.sb = { rpc: async (fn) => { calls.push(fn);
+    if (fn === "hilfe_status") return { data: { public: true, volunteer: true, helps: 1, tax_ok: false }, error: null };
+    if (fn === "hilfe_board") return { data: [{ id: "h9", date: "2027-01-12", time: "10:00", language: "Ukrainisch", place: "71638 Ludwigsburg", text: "Brief vom Jobcenter verstehen" }], error: null };
+    if (fn === "hilfe_my") return { data: [{ id: "h8", status: "angenommen", date: "2027-01-11", time: "14:00", language: "Russisch", client_name: "Olena", phone: "+491511234567", address: "Solitudestr. 1, 71638 Ludwigsburg", text: "Arzttermin begleiten" }], error: null };
+    return { data: { ok: true }, error: null }; } };
+  l98Open(document.body);
+  await new Promise((r) => setTimeout(r, 80));
+  const m = document.getElementById("oc-modal"), body = m && m.querySelector("#l98-body");
+  const take = !!(body && body.querySelector('[data-l98-take="h9"]')), done = !!(body && body.querySelector('[data-l98-done="h8"]'));
+  const phoneVisible = !!(body && body.querySelector('a[href^="tel:"]')), boardNoPhone = !(body && body.querySelector("[data-l98-take]").closest("li").textContent.includes("+49"));
+  const lock = body ? body.querySelectorAll("[data-l98-lock]").length : 0;
+  if (body) body.querySelector("[data-l98-lock]").click();
+  await new Promise((r) => setTimeout(r, 30));
+  const pro = !!(m && m.querySelector("#l98-pro [data-l98-pro]")) && /ELSTER/.test(m ? m.textContent : "");
+  const agb = LEGAL_DOCS.agb.some((x) => /^§ 14a/.test(x.h.de)), ds = LEGAL_DOCS.datenschutz.some((x) => /^10f\./.test(x.h.de));
+  window.__t98m = !!m;
+  Store.me = me0; Store.mode = mode0; Store.sb = sb0; Object.assign(L98, L0);
+  return { off, rowOn: rowOn.is_volunteer === true && !("hilfe_taken_at" in rowOn), tag: waitC.includes("Razom Hilfe"), wait: !waitC.includes("data-l98-conv"), conv: convC.includes('data-l98-conv="h2"'),
+    donate: doneC.includes("https://example.org/spenden") && doneC.includes('rel="noopener noreferrer"'), normal: !normalC.includes("l98-"), calls: calls.join(),
+    take, done, phoneVisible, boardNoPhone, lock, pro, agb, ds, err: waitC.startsWith("ERR") ? waitC : "" };
+});
+ok("Razom Hilfe: Schalter aus – nichts Neues, Kennzeichen nicht gesendet", !!t98 && !t98.off.on && !t98.off.row && t98.rowOn, JSON.stringify(t98 && t98.off));
+ok("Razom Hilfe: Karte – suchen, nach 24 Std. „Über RAZOM“, danach Spenden-Link; normale Anfrage unverändert", !!t98 && t98.tag && t98.wait && t98.conv && t98.donate && t98.normal, JSON.stringify(t98));
+ok("Razom Hilfe: Tafel ohne Telefon, eigene Hilfe mit Telefon, Erledigt-Knopf", !!t98 && t98.take && t98.done && t98.phoneVisible && t98.boardNoPhone, JSON.stringify(t98));
+ok("Razom Hilfe: gesperrte Rechnung/bezahlte Aufträge → Weg zur Steuernummer", !!t98 && t98.lock === 2 && t98.pro, JSON.stringify(t98));
+ok("Razom Hilfe: AGB § 14a und Datenschutz 10f", !!t98 && t98.agb && t98.ds);
+if (process.env.SHOT98) await page.locator("#oc-modal .modal").screenshot({ path: process.env.SHOT98 });
+await page.evaluate(() => { try { ocClose(); } catch (e) { /* optional */ } });
 await browser.close();
 console.log(failed ? `\n${failed} Test(s) fehlgeschlagen` : "\nok  ALLE BROWSER-TESTS BESTANDEN");
 process.exit(failed ? 1 : 0);

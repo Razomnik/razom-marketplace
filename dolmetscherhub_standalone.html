@@ -614,6 +614,25 @@
   .l95-star { flex: 1 1 0; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--accent); font-size: 1.5rem; line-height: 1; cursor: pointer; }
   .l95-done { margin: 0; }
   .l95-tag.is-low { background: var(--warn-bg, #fff4e5); color: var(--warn-fg, #92400e); }
+  /* Teil 98: Razom Hilfe (Ehrenamt) */
+  .l98-modes { display: flex; gap: 6px; flex-wrap: wrap; }
+  .l98-mode { flex: 1 1 45%; min-height: 56px; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--line, #e5e7eb); background: var(--surface); color: var(--fg); font: inherit; font-size: .9rem; text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 2px; }
+  .l98-mode[aria-checked="true"] { border: 2px solid var(--accent, #2563eb); }
+  .l98-mode b { font-size: .95rem; }
+  .l98-mode span { color: var(--muted); font-size: .8rem; }
+  .l98-box { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; padding: 10px 12px; border-radius: 12px; background: var(--accent-soft); color: var(--fg); }
+  .l98-box p { margin: 0; }
+  .l98-orgs { display: flex; flex-wrap: wrap; gap: 6px; }
+  .l98-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .l98-item { border: 1px solid var(--line, #e5e7eb); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+  .l98-item p { margin: 0; }
+  .l98-acts { display: flex; flex-wrap: wrap; gap: 6px; }
+  .l98-acts .is-armed { border-color: var(--accent); color: var(--accent-ink); background: var(--accent-soft); font-weight: 700; }
+  .l98-rules { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 4px; }
+  .l98-lock { opacity: .75; }
+  .l98-pro { border: 2px dashed var(--accent, #2563eb); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+  .l98-pro ol { margin: 0; padding-left: 1.2em; }
+  .l98-vol { font-size: .9rem; }
   /* Teil 94: Einladen, kleiner Lösch-Link, Farbwelten nach Rolle */
   .l94-ref { margin: 0; padding: 8px 12px; border-radius: 12px; background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
   #l81-erase.mark-btn { width: auto; min-height: 0; padding: 4px 6px; font-size: .85rem; font-weight: 400; background: transparent; border-color: transparent; text-decoration: underline; justify-content: flex-start; color: var(--muted); }
@@ -28939,6 +28958,480 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         p: [{ de: "Nach einem durchgeführten Termin fragt RAZOM Sie einmal per Telegram oder in der App nach einer Bewertung (1–5 Sterne) und optional einem kurzen Kommentar. Die Angabe ist freiwillig und dient der Qualitätssicherung (Art. 6 Abs. 1 lit. f DSGVO). Sterne und Kommentar sehen nur Sie und die Administration von RAZOM; sie werden nicht veröffentlicht. Bei Löschung Ihres Kontos wird der Kommentar gelöscht, die Sterne bleiben ohne Bezug zu Ihrer Person für die Statistik.",
             uk: "Після проведеного терміну RAZOM один раз просить вас у Telegram або в застосунку оцінити роботу (1–5 зірок) і, за бажанням, залишити короткий коментар. Це добровільно й служить контролю якості (ст. 6 абз. 1 lit. f DSGVO). Оцінку й коментар бачите лише ви та адміністрація RAZOM; вони не публікуються. Після видалення облікового запису коментар видаляється, зірки залишаються для статистики без зв’язку з вами.",
             ru: "После проведённого термина RAZOM один раз просит вас в Telegram или в приложении оценить работу (1–5 звёзд) и, по желанию, оставить короткий комментарий. Это добровольно и служит контролю качества (ст. 6 абз. 1 lit. f DSGVO). Оценку и комментарий видите только вы и администрация RAZOM; они не публикуются. После удаления аккаунта комментарий удаляется, звёзды остаются для статистики без связи с вами." }] });
+    } catch (e) { /* optional */ }
+  })();
+
+  /* ===================== Teil 98: Razom Hilfe – kostenlose ehrenamtliche Sprachhilfe neben dem bezahlten RAZOM =====================
+     Server: supabase/migrations/20261221200098_teil98_razom_hilfe.sql (RPCs hilfe_*; Trigger: Hilfe-Anfragen sind immer 0 €).
+     Alles hinter dem Schalter platform_settings.hilfe_public (Standard aus) – bis dahin sieht der Kunde nichts Neues;
+     der Admin probiert es im Hub (Vorschau) aus.
+     1) Kunde, „Neue Anfrage“: Auswahl „RAZOM – Profi (bezahlt)“ oder „Razom Hilfe – kostenlos, Ehrenamt“.
+        Hilfe-Anfrage: orders.is_volunteer = true, ohne Standard-Dolmetscher. Nach hilfe_fallback_hours ohne Helfer:
+        Knopf „Über RAZOM beauftragen“ (RPC hilfe_to_razom → normale Anfrage beim Admin). Nach erledigter Hilfe:
+        freiwillige Spende direkt an eine gemeinnützige Organisation (Links aus dem Hub) – kein Trinkgeld.
+     2) Ehrenamtliche („Meine Karte“ → „🤝 Bei Razom Hilfe helfen“): Regeln bestätigen, Tafel ohne Kontaktdaten,
+        Übernehmen / Erledigt / Abgeben, Zähler. „Rechnung stellen“ und „Bezahlte Aufträge“ sind sichtbar, aber gesperrt:
+        Tippen erklärt den Weg zur Steuernummer (§ 18 EStG, ELSTER) – nur allgemeine Information, keine Steuerberatung.
+        „Ich möchte bezahlt arbeiten“ → Vermerk für den Admin.
+     3) Hub: Schalter, Stunden bis „Über RAZOM“, Spenden-Organisationen, Liste der Ehrenamtlichen, Vorschau der Tafel.
+     ================================================================================================================= */
+  (() => {
+    const add = {
+      "Razom Hilfe": { uk: "Razom Hilfe", ru: "Razom Hilfe" },
+      "RAZOM – Profi": { uk: "RAZOM – професіонал", ru: "RAZOM – профессионал" },
+      "bezahlt, mit Rechnung": { uk: "платно, з рахунком", ru: "платно, со счётом" },
+      "Razom Hilfe – kostenlos": { uk: "Razom Hilfe – безкоштовно", ru: "Razom Hilfe – бесплатно" },
+      "Ehrenamtliche helfen": { uk: "допомагають волонтери", ru: "помогают волонтёры" },
+      "Wer soll helfen?": { uk: "Хто має допомогти?", ru: "Кто должен помочь?" },
+      "Kostenlos. Es hilft eine ehrenamtliche Person, keine geprüfte Dolmetscherin. Nicht für beglaubigte Übersetzungen, Gericht, Polizei oder Notar. Ihre Beschreibung (ohne Telefon und Adresse) sehen die Ehrenamtlichen; Kontakt erst, wenn jemand übernimmt.": {
+        uk: "Безкоштовно. Допомагає волонтер, а не перевірений перекладач. Не для засвідчених перекладів, суду, поліції чи нотаріуса. Ваш опис (без телефону й адреси) бачать волонтери; контакт – лише коли хтось візьме заявку.",
+        ru: "Бесплатно. Помогает волонтёр, а не проверенный переводчик. Не для заверенных переводов, суда, полиции или нотариуса. Ваше описание (без телефона и адреса) видят волонтёры; контакт – только когда кто-то возьмёт заявку." },
+      "🤝 Razom Hilfe · kostenlos": { uk: "🤝 Razom Hilfe · безкоштовно", ru: "🤝 Razom Hilfe · бесплатно" },
+      "Wir suchen eine ehrenamtliche Person.": { uk: "Шукаємо волонтера.", ru: "Ищем волонтёра." },
+      "Bisher hat niemand übernommen. Möchten Sie die Anfrage an RAZOM geben? Dann hilft eine geprüfte Dolmetscherin – kostenpflichtig nach Preisliste.": {
+        uk: "Поки що ніхто не взяв заявку. Передати її в RAZOM? Тоді допоможе перевірений перекладач – платно за прайсом.",
+        ru: "Пока никто не взял заявку. Передать её в RAZOM? Тогда поможет проверенный переводчик – платно по прайсу." },
+      "Über RAZOM beauftragen": { uk: "Оформити через RAZOM", ru: "Оформить через RAZOM" },
+      "Nochmal tippen zum Bestätigen": { uk: "Натисніть ще раз для підтвердження", ru: "Нажмите ещё раз для подтверждения" },
+      "Die Anfrage ist jetzt bei RAZOM. Wir melden uns mit dem Preis.": { uk: "Заявка тепер у RAZOM. Ми зв’яжемося з ціною.", ru: "Заявка теперь в RAZOM. Мы свяжемся с ценой." },
+      "Hilfe übernommen von {0}.": { uk: "Допомогу взяв(-ла) {0}.", ru: "Помощь взял(а) {0}." },
+      "Möchten Sie Danke sagen? Ehrenamtliche nehmen kein Geld. Sie können freiwillig direkt an eine gemeinnützige Organisation spenden:": {
+        uk: "Хочете подякувати? Волонтери не беруть грошей. Можна добровільно пожертвувати напряму благодійній організації:",
+        ru: "Хотите сказать спасибо? Волонтёры не берут денег. Можно добровольно пожертвовать напрямую благотворительной организации:" },
+      "🤝 Bei Razom Hilfe helfen": { uk: "🤝 Допомагати в Razom Hilfe", ru: "🤝 Помогать в Razom Hilfe" },
+      "Kostenlos als Ehrenamtliche/r übersetzen und ausprobieren, ob Dolmetschen zu Ihnen passt.": { uk: "Безкоштовно перекладати як волонтер і спробувати, чи підходить вам ця робота.", ru: "Бесплатно переводить как волонтёр и попробовать, подходит ли вам эта работа." },
+      "Öffnen": { uk: "Відкрити", ru: "Открыть" },
+      "Regeln für Ehrenamtliche": { uk: "Правила для волонтерів", ru: "Правила для волонтёров" },
+      "Sie helfen freiwillig und kostenlos. Sie sind nicht bei RAZOM angestellt.": { uk: "Ви допомагаєте добровільно й безкоштовно. Ви не працівник RAZOM.", ru: "Вы помогаете добровольно и бесплатно. Вы не сотрудник RAZOM." },
+      "Sie wählen selbst, ob und wann Sie helfen. Es gibt keine Pflichten und keine Dienste.": { uk: "Ви самі обираєте, чи й коли допомагати. Жодних обов’язків і чергувань.", ru: "Вы сами выбираете, помогать ли и когда. Никаких обязанностей и дежурств." },
+      "Kein Geld, kein Trinkgeld, keine Gutscheine. Erlaubt: kleine Aufmerksamkeit (z. B. Schokolade) und belegte Fahrkosten.": { uk: "Жодних грошей, чайових чи ваучерів. Дозволено: дрібний знак уваги (напр. шоколадка) і підтверджені витрати на проїзд.", ru: "Никаких денег, чаевых и ваучеров. Можно: маленький знак внимания (например, шоколадка) и подтверждённые расходы на проезд." },
+      "Keine beglaubigten Übersetzungen, kein Gericht, keine Polizei, kein Notar. Keine Rechts- oder Steuerberatung – nur übersetzen und erklären, was im Text steht.": { uk: "Жодних засвідчених перекладів, суду, поліції, нотаріуса. Жодних юридичних чи податкових порад – лише перекладати й пояснювати, що написано в тексті.", ru: "Никаких заверенных переводов, суда, полиции, нотариуса. Никаких юридических и налоговых советов – только переводить и объяснять, что написано в тексте." },
+      "Kontaktdaten der Kundin/des Kunden nur für diese Hilfe verwenden und danach löschen (DSGVO).": { uk: "Контакти клієнта використовувати лише для цієї допомоги і потім видалити (DSGVO).", ru: "Контакты клиента использовать только для этой помощи и потом удалить (DSGVO)." },
+      "Wer bezahlt arbeiten möchte, braucht eine Steuernummer – RAZOM zeigt den Weg.": { uk: "Хто хоче працювати за гроші, потребує податкового номера – RAZOM покаже шлях.", ru: "Кто хочет работать за деньги, нужен налоговый номер – RAZOM покажет путь." },
+      "Ich habe die Regeln gelesen und helfe ehrenamtlich (AGB § 14a).": { uk: "Я прочитав(-ла) правила і допомагаю як волонтер (AGB § 14a).", ru: "Я прочитал(а) правила и помогаю как волонтёр (AGB § 14a)." },
+      "Mitmachen": { uk: "Приєднатися", ru: "Присоединиться" },
+      "Bitte die Regeln bestätigen.": { uk: "Підтвердіть, будь ласка, правила.", ru: "Пожалуйста, подтвердите правила." },
+      "Razom Hilfe ist noch nicht freigeschaltet.": { uk: "Razom Hilfe ще не відкрито.", ru: "Razom Hilfe ещё не открыт." },
+      "Sie haben {0}× geholfen. Danke!": { uk: "Ви допомогли {0} раз(и). Дякуємо!", ru: "Вы помогли {0} раз(а). Спасибо!" },
+      "Meine Hilfen": { uk: "Мої допомоги", ru: "Мои помощи" },
+      "Offene Anfragen": { uk: "Відкриті заявки", ru: "Открытые заявки" },
+      "Gerade keine offenen Anfragen.": { uk: "Зараз немає відкритих заявок.", ru: "Сейчас нет открытых заявок." },
+      "Noch keine übernommenen Hilfen.": { uk: "Ще немає взятих допомог.", ru: "Ещё нет взятых помощей." },
+      "🙋 Ich helfe": { uk: "🙋 Я допоможу", ru: "🙋 Я помогу" },
+      "✅ Erledigt": { uk: "✅ Виконано", ru: "✅ Готово" },
+      "↩ Abgeben": { uk: "↩ Відмовитися", ru: "↩ Отказаться" },
+      "Erledigt": { uk: "Виконано", ru: "Выполнено" },
+      "Übernommen – die Kontaktdaten stehen jetzt unter „Meine Hilfen“.": { uk: "Взято – контакти тепер у «Мої допомоги».", ru: "Взято – контакты теперь в «Мои помощи»." },
+      "Leider hat schon jemand anderes übernommen.": { uk: "На жаль, заявку вже взяв хтось інший.", ru: "К сожалению, заявку уже взял кто-то другой." },
+      "Telefon / Video": { uk: "Телефон / відео", ru: "Телефон / видео" },
+      "🔒 Rechnung stellen": { uk: "🔒 Виставити рахунок", ru: "🔒 Выставить счёт" },
+      "🔒 Bezahlte Aufträge": { uk: "🔒 Платні замовлення", ru: "🔒 Платные заказы" },
+      "Bezahlt arbeiten mit RAZOM": { uk: "Працювати за гроші з RAZOM", ru: "Работать за деньги с RAZOM" },
+      "Rechnungen, bezahlte Aufträge und Auszahlungen gibt es mit einer Steuernummer. Dolmetschen und Übersetzen sind freie Berufe (§ 18 EStG) – eine Gewerbeanmeldung ist dafür nicht nötig.": {
+        uk: "Рахунки, платні замовлення й виплати доступні з податковим номером. Усний і письмовий переклад – вільні професії (§ 18 EStG), реєстрація Gewerbe не потрібна.",
+        ru: "Счета, платные заказы и выплаты доступны с налоговым номером. Устный и письменный перевод – свободные профессии (§ 18 EStG), регистрация Gewerbe не нужна." },
+      "Beim Finanzamt online den „Fragebogen zur steuerlichen Erfassung“ ausfüllen (ELSTER).": { uk: "Онлайн заповнити у Finanzamt «Fragebogen zur steuerlichen Erfassung» (ELSTER).", ru: "Онлайн заполнить в Finanzamt «Fragebogen zur steuerlichen Erfassung» (ELSTER)." },
+      "Prüfen, ob Ihr Aufenthaltstitel selbstständige Tätigkeit erlaubt; beim Jobcenter Einkommen melden.": { uk: "Перевірити, чи дозволяє ваш дозвіл на проживання самозайнятість; повідомити Jobcenter про дохід.", ru: "Проверить, разрешает ли ваш вид на жительство самозанятость; сообщить Jobcenter о доходе." },
+      "Brief vom Finanzamt mit der Steuernummer in Ihrem Profil hochladen – RAZOM prüft und schaltet frei.": { uk: "Завантажити лист із Finanzamt з податковим номером у профіль – RAZOM перевірить і відкриє доступ.", ru: "Загрузить письмо из Finanzamt с налоговым номером в профиль – RAZOM проверит и откроет доступ." },
+      "Das ist eine allgemeine Information, keine Steuer- oder Rechtsberatung. Bei Fragen hilft eine Steuerberaterin, ein Lohnsteuerhilfeverein oder die Gründungsberatung der IHK.": {
+        uk: "Це загальна інформація, а не податкова чи юридична консультація. З питаннями допоможе Steuerberater, Lohnsteuerhilfeverein або консультація для засновників IHK.",
+        ru: "Это общая информация, а не налоговая или юридическая консультация. С вопросами поможет Steuerberater, Lohnsteuerhilfeverein или консультация для основателей IHK." },
+      "ELSTER öffnen": { uk: "Відкрити ELSTER", ru: "Открыть ELSTER" },
+      "Ich möchte bezahlt arbeiten": { uk: "Хочу працювати за гроші", ru: "Хочу работать за деньги" },
+      "Notiert – RAZOM meldet sich bei Ihnen.": { uk: "Записано – RAZOM зв’яжеться з вами.", ru: "Записано – RAZOM свяжется с вами." },
+      "Ihre Steuernummer ist bestätigt – Sie können bezahlte Aufträge annehmen.": { uk: "Ваш податковий номер підтверджено – можна брати платні замовлення.", ru: "Ваш налоговый номер подтверждён – можно брать платные заказы." },
+      "Nicht mehr helfen": { uk: "Більше не допомагати", ru: "Больше не помогать" },
+      "Danke! Nach {0} Hilfen: Möchten Sie bezahlt mit RAZOM arbeiten?": { uk: "Дякуємо! Після {0} допомог: хочете працювати за гроші з RAZOM?", ru: "Спасибо! После {0} помощей: хотите работать за деньги с RAZOM?" },
+      "Razom Hilfe (Ehrenamt)": { uk: "Razom Hilfe (волонтерство)", ru: "Razom Hilfe (волонтёрство)" },
+      "Kostenlose Sprachhilfe durch Ehrenamtliche. Ohne Schalter sieht kein Kunde etwas davon; Sie können die Tafel unten vorab ansehen.": { uk: "Безкоштовна мовна допомога волонтерів. Без перемикача клієнти нічого не бачать; дошку можна переглянути нижче.", ru: "Бесплатная языковая помощь волонтёров. Без переключателя клиенты ничего не видят; доску можно посмотреть ниже." },
+      "Razom Hilfe für alle freischalten": { uk: "Відкрити Razom Hilfe для всіх", ru: "Открыть Razom Hilfe для всех" },
+      "Stunden bis „Über RAZOM beauftragen“": { uk: "Годин до «Оформити через RAZOM»", ru: "Часов до «Оформить через RAZOM»" },
+      "Spenden-Organisationen (eine pro Zeile: Name | https://…)": { uk: "Благодійні організації (по одній у рядку: Назва | https://…)", ru: "Благотворительные организации (по одной в строке: Название | https://…)" },
+      "Nur gemeinnützige Organisationen mit deren schriftlichem Einverständnis eintragen. RAZOM nimmt kein Geld entgegen.": { uk: "Вносьте лише неприбуткові організації з їхньої письмової згоди. RAZOM не приймає гроші.", ru: "Вносите только некоммерческие организации с их письменного согласия. RAZOM не принимает деньги." },
+      "Tafel ansehen": { uk: "Переглянути дошку", ru: "Посмотреть доску" },
+      "Offen {0} · übernommen {1} · erledigt {2} · an RAZOM gegeben {3}": { uk: "Відкрито {0} · взято {1} · виконано {2} · передано в RAZOM {3}", ru: "Открыто {0} · взято {1} · выполнено {2} · передано в RAZOM {3}" },
+      "Noch keine Ehrenamtlichen.": { uk: "Ще немає волонтерів.", ru: "Ещё нет волонтёров." },
+      "möchte bezahlt arbeiten": { uk: "хоче працювати за гроші", ru: "хочет работать за деньги" },
+      "Steuernummer ✓": { uk: "Податковий номер ✓", ru: "Налоговый номер ✓" },
+      "Bitte 1 bis 720 Stunden eingeben.": { uk: "Введіть від 1 до 720 годин.", ru: "Введите от 1 до 720 часов." },
+      "Zeile {0}: bitte „Name | https://…“.": { uk: "Рядок {0}: будь ласка, «Назва | https://…».", ru: "Строка {0}: пожалуйста, «Название | https://…»." }
+    };
+    Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = add[k]; });
+  })();
+  const L98 = { pub: false, hours: 24, orgs: [], mode: "razom", st: null, armed: "", armedAt: 0 };
+  const l98On = () => L98.pub === true || (Store.me && Store.me.role === "admin" && l62Hub());
+  const l98Remote = () => Store.mode === "remote" && !!Store.sb;
+  async function l98Rpc(fn, args) { const r = await Store.sb.rpc(fn, args || {}); if (r.error) throw new Error(r.error.message); return r.data; }
+  function l98Arm(btn, key) {   // gefährliche/endgültige Knöpfe: zweimal tippen
+    if (L98.armed === key && Date.now() - L98.armedAt < 5000) { L98.armed = ""; btn.classList.remove("is-armed"); return true; }
+    L98.armed = key; L98.armedAt = Date.now(); btn.dataset.l98Label = btn.dataset.l98Label || btn.textContent; btn.textContent = t("Nochmal tippen zum Bestätigen"); btn.classList.add("is-armed");
+    setTimeout(() => { if (L98.armed === key) L98.armed = ""; if (document.contains(btn)) { btn.classList.remove("is-armed"); btn.textContent = btn.dataset.l98Label; } }, 5000);
+    return false;
+  }
+  const l98Orgs = v => (Array.isArray(v) ? v : []).filter(o => o && /^https:\/\/[^\s"'<>]+$/i.test(String(o.url || "")) && String(o.name || "").trim()).slice(0, 6);
+
+  /* Einstellungen aus platform_settings (kommen mit jedem Datenabgleich) */
+  ORDER_COLS.isVolunteer = "is_volunteer"; ORDER_COLS.hilfeTakenAt = "hilfe_taken_at"; ORDER_COLS.hilfeConvertedAt = "hilfe_converted_at";
+  BOOLS.add("isVolunteer");
+  {
+    const toRow0 = orderToRow;
+    orderToRow = function (o) {
+      const r = toRow0.apply(this, arguments);
+      if (!r.is_volunteer) delete r.is_volunteer;   // nur neue Hilfe-Anfragen senden das Kennzeichen; Umstellen per RPC
+      delete r.hilfe_taken_at; delete r.hilfe_converted_at;   // setzt nur der Server
+      return r;
+    };
+    const pull0 = l62Pull;
+    l62Pull = function (st) {
+      const r = pull0.apply(this, arguments);
+      try {
+        if (st && st.hilfe_public !== undefined) {
+          L98.pub = st.hilfe_public === true;
+          L98.hours = Math.max(1, Number(st.hilfe_fallback_hours) || 24);
+          L98.orgs = l98Orgs(st.hilfe_orgs);
+        }
+      } catch (e) { /* Teil 98 optional */ }
+      return r;
+    };
+  }
+
+  /* ---------- 1) Kunde: Auswahl im Formular ---------- */
+  function l98ModesHTML() {
+    return `<div class="field l98-field"><span class="label">${esc(t("Wer soll helfen?"))}</span>
+      <div class="l98-modes" role="radiogroup" aria-label="${esc(t("Wer soll helfen?"))}">
+        <button type="button" role="radio" class="l98-mode" data-l98-mode="razom" aria-checked="${L98.mode !== "hilfe"}"><b>💼 ${esc(t("RAZOM – Profi"))}</b><span>${esc(t("bezahlt, mit Rechnung"))}</span></button>
+        <button type="button" role="radio" class="l98-mode" data-l98-mode="hilfe" aria-checked="${L98.mode === "hilfe"}"><b>🤝 ${esc(t("Razom Hilfe – kostenlos"))}</b><span>${esc(t("Ehrenamtliche helfen"))}</span></button>
+      </div>
+      <p class="hint" id="l98-mode-hint"${L98.mode === "hilfe" ? "" : " hidden"}>${esc(t("Kostenlos. Es hilft eine ehrenamtliche Person, keine geprüfte Dolmetscherin. Nicht für beglaubigte Übersetzungen, Gericht, Polizei oder Notar. Ihre Beschreibung (ohne Telefon und Adresse) sehen die Ehrenamtlichen; Kontakt erst, wenn jemand übernimmt."))}</p></div>`;
+  }
+  {
+    const f0 = l80FormInit;
+    l80FormInit = function (form, S) {
+      const r = f0.apply(this, arguments);
+      try {
+        if (l98On() && l67Mode() && Store.me && Store.me.role === "client" && !form.querySelector(".l98-modes")) {
+          const anchor = form.querySelector(".l92-kinds") || form.querySelector(".l80-main");
+          if (anchor) anchor.insertAdjacentHTML("beforebegin", l98ModesHTML()); else form.insertAdjacentHTML("afterbegin", l98ModesHTML());
+          form.addEventListener("click", e => {
+            const b = e.target.closest("[data-l98-mode]"); if (!b) return;
+            L98.mode = b.dataset.l98Mode === "hilfe" ? "hilfe" : "razom";
+            form.querySelectorAll("[data-l98-mode]").forEach(x => x.setAttribute("aria-checked", String(x === b)));
+            const h = form.querySelector("#l98-mode-hint"); if (h) h.hidden = L98.mode !== "hilfe";
+          });
+        }
+      } catch (e) { /* Teil 98 optional */ }
+      return r;
+    };
+    const b0 = l80BeforeSave;
+    l80BeforeSave = function (o, S) {
+      try {
+        if (o && L98.mode === "hilfe" && l98On() && Store.me && Store.me.role === "client") {
+          o.isVolunteer = true; o.preferredTranslatorId = ""; o.price = "";
+          o.estimateBreakdown = { ...(o.estimateBreakdown || {}), hilfe: true };
+          o.beschreibung = ("[Hilfe] " + String(o.beschreibung || "")).slice(0, 1400);
+        }
+      } catch (e) { /* Teil 98 optional */ }
+      return b0.apply(this, arguments);
+    };
+  }
+  window.addEventListener("hashchange", () => { if (location.hash !== "#gesuch") L98.mode = "razom"; });
+
+  {
+    const nn0 = notifyNewOrder;   // E-Mail an bezahlte Dolmetscher (Börse) nicht für kostenlose Hilfe-Anfragen
+    notifyNewOrder = function (o) { if (o && o.isVolunteer) return Promise.resolve(); return nn0.apply(this, arguments); };
+  }
+
+  /* ---------- Kunde: Karte der Anfrage ---------- */
+  function l98ClientBox(o) {
+    if (o.status === "offen" && !o.translatorId) {
+      const age = (Date.now() - (Date.parse(o.created) || Date.now())) / 3600000;
+      if (age < L98.hours) return `<div class="l98-box"><p>⏳ ${esc(t("Wir suchen eine ehrenamtliche Person."))}</p></div>`;
+      return `<div class="l98-box"><p>${esc(t("Bisher hat niemand übernommen. Möchten Sie die Anfrage an RAZOM geben? Dann hilft eine geprüfte Dolmetscherin – kostenpflichtig nach Preisliste."))}</p>
+        <div class="l98-acts"><button type="button" class="btn-primary" data-l98-conv="${esc(o.id)}">💼 ${esc(t("Über RAZOM beauftragen"))}</button></div></div>`;
+    }
+    if (o.status === "angenommen" && o.dolmetscher) return `<div class="l98-box"><p>🤝 ${esc(t("Hilfe übernommen von {0}.", o.dolmetscher))}</p></div>`;
+    if ((o.status === "abgeschlossen" || o.status === "bezahlt") && L98.orgs.length) {
+      return `<div class="l98-box"><p>💛 ${esc(t("Möchten Sie Danke sagen? Ehrenamtliche nehmen kein Geld. Sie können freiwillig direkt an eine gemeinnützige Organisation spenden:"))}</p>
+        <div class="l98-orgs">${L98.orgs.map(g => `<a class="mark-btn" href="${esc(g.url)}" target="_blank" rel="noopener noreferrer">${esc(g.name)}</a>`).join("")}</div></div>`;
+    }
+    return "";
+  }
+  {
+    const card0 = l77CardHTML;
+    l77CardHTML = function (o) {
+      let h = card0.apply(this, arguments);
+      try {
+        if (!o || !o.isVolunteer) return h;
+        h = h.replace(`<div class="l77-r2">`, `<div class="l77-r2"><span class="tag ok">${esc(t("🤝 Razom Hilfe · kostenlos"))}</span>`);
+        if (o.clientId !== myClientId()) return h;
+        const box = l98ClientBox(o);
+        return box ? (h.indexOf(`<div class="l77-acts">`) >= 0 ? h.replace(`<div class="l77-acts">`, box + `<div class="l77-acts">`) : h + box) : h;
+      } catch (e) { return h; }
+    };
+  }
+  /* Admin: Kennzeichen an der Auftragskarte */
+  {
+    const card0 = l73OrdCard;
+    l73OrdCard = function (o) {
+      const h = card0.apply(this, arguments);
+      try { if (o && o.isVolunteer) return h.replace(`<span class="l74-tags">`, `<span class="l74-tags"><span class="tag ok">🤝 ${esc(t("Razom Hilfe"))}</span>`); } catch (e) { /* optional */ }
+      return h;
+    };
+  }
+
+  /* ---------- 2) Ehrenamtliche: Tafel ---------- */
+  function l98KabHTML() {
+    return `<section class="card" id="l98-kab"><div class="card-body flex flex-col gap-2">
+      <h2 class="city-h">${esc(t("🤝 Bei Razom Hilfe helfen"))}</h2>
+      <p class="hint">${esc(t("Kostenlos als Ehrenamtliche/r übersetzen und ausprobieren, ob Dolmetschen zu Ihnen passt."))}</p>
+      <p><button type="button" class="mark-btn" data-l98-open>${esc(t("Öffnen"))}</button></p>
+    </div></section>`;
+  }
+  {
+    const kab0 = l62KabinettHTML;
+    l62KabinettHTML = function () {
+      const h = kab0.apply(this, arguments);
+      try { if (l98On() && l98Remote() && Store.me && Store.me.role === "client") return h.replace(/<\/div>\s*$/, l98KabHTML() + "</div>"); } catch (e) { /* optional */ }
+      return h;
+    };
+  }
+  const l98Rules = () => [
+    "Sie helfen freiwillig und kostenlos. Sie sind nicht bei RAZOM angestellt.",
+    "Sie wählen selbst, ob und wann Sie helfen. Es gibt keine Pflichten und keine Dienste.",
+    "Kein Geld, kein Trinkgeld, keine Gutscheine. Erlaubt: kleine Aufmerksamkeit (z. B. Schokolade) und belegte Fahrkosten.",
+    "Keine beglaubigten Übersetzungen, kein Gericht, keine Polizei, kein Notar. Keine Rechts- oder Steuerberatung – nur übersetzen und erklären, was im Text steht.",
+    "Kontaktdaten der Kundin/des Kunden nur für diese Hilfe verwenden und danach löschen (DSGVO).",
+    "Wer bezahlt arbeiten möchte, braucht eine Steuernummer – RAZOM zeigt den Weg."
+  ];
+  const l98When = x => [x.date && /^\d{4}-\d{2}-\d{2}/.test(x.date) ? deDate(String(x.date).slice(0, 10)) : "", x.time ? String(x.time).slice(0, 5) : ""].filter(Boolean).join(" · ");
+  const l98Place = p => p === "remote" ? t("Telefon / Video") : String(p || "");
+  function l98ProHTML(st) {
+    if (st && st.tax_ok) return `<div class="l98-pro"><p>✅ ${esc(t("Ihre Steuernummer ist bestätigt – Sie können bezahlte Aufträge annehmen."))}</p></div>`;
+    return `<div class="l98-pro" id="l98-pro">
+      <b>${esc(t("Bezahlt arbeiten mit RAZOM"))}</b>
+      <p>${esc(t("Rechnungen, bezahlte Aufträge und Auszahlungen gibt es mit einer Steuernummer. Dolmetschen und Übersetzen sind freie Berufe (§ 18 EStG) – eine Gewerbeanmeldung ist dafür nicht nötig."))}</p>
+      <ol><li>${esc(t("Beim Finanzamt online den „Fragebogen zur steuerlichen Erfassung“ ausfüllen (ELSTER)."))}</li>
+        <li>${esc(t("Prüfen, ob Ihr Aufenthaltstitel selbstständige Tätigkeit erlaubt; beim Jobcenter Einkommen melden."))}</li>
+        <li>${esc(t("Brief vom Finanzamt mit der Steuernummer in Ihrem Profil hochladen – RAZOM prüft und schaltet frei."))}</li></ol>
+      <p class="hint">${esc(t("Das ist eine allgemeine Information, keine Steuer- oder Rechtsberatung. Bei Fragen hilft eine Steuerberaterin, ein Lohnsteuerhilfeverein oder die Gründungsberatung der IHK."))}</p>
+      <div class="l98-acts"><a class="mark-btn" href="https://www.elster.de" target="_blank" rel="noopener noreferrer">${esc(t("ELSTER öffnen"))}</a>
+        ${st && st.pro_requested_at ? `<span class="hint">✓ ${esc(t("Notiert – RAZOM meldet sich bei Ihnen."))}</span>` : `<button type="button" class="btn-primary" data-l98-pro>${esc(t("Ich möchte bezahlt arbeiten"))}</button>`}</div>
+    </div>`;
+  }
+  function l98BodyHTML(st, board, mine) {
+    if (!st || !st.volunteer) {
+      if (st && !st.public && !st.admin) return `<p>${esc(t("Razom Hilfe ist noch nicht freigeschaltet."))}</p>`;
+      return `<h3>${esc(t("Regeln für Ehrenamtliche"))}</h3>
+        <ul class="l98-rules">${l98Rules().map(r => `<li>${esc(t(r))}</li>`).join("")}</ul>
+        <p><button type="button" class="linklike" data-legal="agb">${esc(t("AGB lesen"))}</button></p>
+        <label class="check"><input type="checkbox" id="l98-terms"><span>${esc(t("Ich habe die Regeln gelesen und helfe ehrenamtlich (AGB § 14a)."))}</span></label>
+        <button type="button" class="btn-primary" data-l98-join>${esc(t("Mitmachen"))}</button>`;
+    }
+    const helps = Number(st.helps) || 0;
+    const mineHTML = (mine || []).length ? `<ul class="l98-list">${mine.map(x => `<li class="l98-item">
+        <b>${esc(l98When(x) || "–")} · ${esc(t(x.language || ""))}${x.status === "abgeschlossen" ? ` <span class="tag ok">${esc(t("Erledigt"))}</span>` : ""}</b>
+        ${x.status === "angenommen" ? `<p>👤 ${esc(x.client_name || "")}${x.phone ? ` · <a href="tel:${esc(String(x.phone).replace(/[^\d+]/g, ""))}">${esc(x.phone)}</a>` : ""}</p>
+        ${x.address ? `<p>📍 ${esc(x.address)}</p>` : ""}` : ""}
+        <p class="hint">${esc(String(x.text || "").slice(0, 400))}</p>
+        ${x.status === "angenommen" ? `<div class="l98-acts"><button type="button" class="btn-primary" data-l98-done="${esc(x.id)}">${esc(t("✅ Erledigt"))}</button><button type="button" class="mark-btn" data-l98-rel="${esc(x.id)}">${esc(t("↩ Abgeben"))}</button></div>` : ""}
+      </li>`).join("")}</ul>` : `<p class="hint">${esc(t("Noch keine übernommenen Hilfen."))}</p>`;
+    const boardHTML = (board || []).length ? `<ul class="l98-list">${board.map(x => `<li class="l98-item">
+        <b>${esc(l98When(x) || "–")} · ${esc(t(x.language || ""))}${x.place ? " · 📍 " + esc(l98Place(x.place)) : ""}</b>
+        <p class="hint">${esc(String(x.text || ""))}</p>
+        <div class="l98-acts"><button type="button" class="btn-primary" data-l98-take="${esc(x.id)}">${esc(t("🙋 Ich helfe"))}</button></div>
+      </li>`).join("")}</ul>` : `<p class="hint">${esc(t("Gerade keine offenen Anfragen."))}</p>`;
+    return `<p class="l98-box">💛 ${esc(t("Sie haben {0}× geholfen. Danke!", helps))}</p>
+      <h3>${esc(t("Meine Hilfen"))}</h3>${mineHTML}
+      <h3>${esc(t("Offene Anfragen"))}</h3>${boardHTML}
+      ${st.tax_ok ? "" : `<div class="l98-acts l98-lock"><button type="button" class="mark-btn" data-l98-lock>${esc(t("🔒 Rechnung stellen"))}</button><button type="button" class="mark-btn" data-l98-lock>${esc(t("🔒 Bezahlte Aufträge"))}</button></div>`}
+      ${helps >= 3 || st.tax_ok ? l98ProHTML(st) : `<div id="l98-pro-slot"></div>`}
+      <p><button type="button" class="linklike" data-l98-leave>${esc(t("Nicht mehr helfen"))}</button></p>`;
+  }
+  async function l98Load() {
+    const st = await l98Rpc("hilfe_status");
+    L98.st = st || {};
+    if (!L98.st.volunteer) return { st: L98.st, board: [], mine: [] };
+    const [b, m] = await Promise.all([l98Rpc("hilfe_board"), l98Rpc("hilfe_my")]);
+    return { st: L98.st, board: Array.isArray(b) ? b : [], mine: Array.isArray(m) ? m : [] };
+  }
+  async function l98Paint(m) {
+    const body = m && m.querySelector("#l98-body"); if (!body) return;
+    try { const d = await l98Load(); body.innerHTML = l98BodyHTML(d.st, d.board, d.mine); applyLang(body); }
+    catch (e) { body.innerHTML = `<p class="status" data-state="err">${esc((e && e.message) || String(e))}</p>`; }
+  }
+  function l98Open(opener) {
+    if (!l98Remote()) return;
+    const m = ocMount(`<div class="modal oc-modal" role="dialog" aria-modal="true" aria-labelledby="oc-title">
+      ${ocHead(t("Razom Hilfe"), t("Kostenlos als Ehrenamtliche/r übersetzen und ausprobieren, ob Dolmetschen zu Ihnen passt."))}
+      <div class="oc-body flex flex-col gap-3" id="l98-body"><p class="hint">…</p></div>
+      <p class="status" id="l98-st" role="status" aria-live="polite"></p>
+      <footer class="modal-foot"><button type="button" class="btn-primary" data-oc-close>${esc(t("Fertig"))}</button></footer></div>`, opener);
+    l98Paint(m);
+    const say = (x, k) => { const s = m.querySelector("#l98-st"); if (s) { s.textContent = x; s.dataset.state = k || ""; } };
+    m.addEventListener("click", async e => {
+      const b = e.target.closest("[data-l98-join],[data-l98-take],[data-l98-done],[data-l98-rel],[data-l98-pro],[data-l98-lock],[data-l98-leave]"); if (!b) return;
+      say("");
+      try {
+        if (b.hasAttribute("data-l98-lock")) {
+          const slot = m.querySelector("#l98-pro-slot"); if (slot) { slot.outerHTML = l98ProHTML(L98.st); applyLang(m); }
+          const p = m.querySelector("#l98-pro"); if (p) p.scrollIntoView({ block: "nearest", behavior: "smooth" });
+          return;
+        }
+        if (b.hasAttribute("data-l98-join")) {
+          const c = m.querySelector("#l98-terms"); if (!c || !c.checked) { if (c) c.focus(); return say(t("Bitte die Regeln bestätigen."), "err"); }
+          b.disabled = true; const r = await l98Rpc("hilfe_join", { p_accept: true });
+          if (!r || !r.ok) { b.disabled = false; return say(r && r.reason === "off" ? t("Razom Hilfe ist noch nicht freigeschaltet.") : t("Bitte später erneut versuchen."), "err"); }
+          return l98Paint(m);
+        }
+        if (b.dataset.l98Take) {
+          b.disabled = true; const r = await l98Rpc("hilfe_take", { p_order: b.dataset.l98Take });
+          await l98Paint(m); say(r && r.ok ? t("Übernommen – die Kontaktdaten stehen jetzt unter „Meine Hilfen“.") : t("Leider hat schon jemand anderes übernommen."), r && r.ok ? "ok" : "err");
+          try { pullNow(true); } catch (er) { /* optional */ }
+          return;
+        }
+        if (b.dataset.l98Done) {
+          if (!l98Arm(b, "done:" + b.dataset.l98Done)) return;
+          b.disabled = true; const r = await l98Rpc("hilfe_done", { p_order: b.dataset.l98Done });
+          await l98Paint(m);
+          const n = Number(r && r.helps) || 0;
+          if (r && r.ok && !(L98.st && L98.st.tax_ok)) say(t("Danke! Nach {0} Hilfen: Möchten Sie bezahlt mit RAZOM arbeiten?", n), "ok");
+          try { pullNow(true); } catch (er) { /* optional */ }
+          return;
+        }
+        if (b.dataset.l98Rel) {
+          if (!l98Arm(b, "rel:" + b.dataset.l98Rel)) return;
+          b.disabled = true; await l98Rpc("hilfe_release", { p_order: b.dataset.l98Rel }); await l98Paint(m);
+          try { pullNow(true); } catch (er) { /* optional */ }
+          return;
+        }
+        if (b.hasAttribute("data-l98-pro")) {
+          b.disabled = true; const r = await l98Rpc("hilfe_pro_request");
+          if (r && r.ok) { L98.st = Object.assign({}, L98.st, { pro_requested_at: new Date().toISOString() }); b.outerHTML = `<span class="hint">✓ ${esc(t("Notiert – RAZOM meldet sich bei Ihnen."))}</span>`; }
+          return;
+        }
+        if (b.hasAttribute("data-l98-leave")) {
+          if (!l98Arm(b, "leave")) return;
+          await l98Rpc("hilfe_leave"); await l98Paint(m);
+          try { pullNow(true); } catch (er) { /* optional */ }
+        }
+      } catch (err) { b.disabled = false; say((err && err.message) || String(err), "err"); }
+    });
+  }
+  document.addEventListener("click", async e => {
+    if (!e.target.closest) return;
+    const op = e.target.closest("[data-l98-open]");
+    if (op) { e.preventDefault(); l98Open(op); return; }
+    const cv = e.target.closest("[data-l98-conv]");
+    if (cv) {
+      e.preventDefault(); e.stopPropagation();
+      if (!l98Arm(cv, "conv:" + cv.dataset.l98Conv)) return;
+      cv.disabled = true;
+      try {
+        const r = await l98Rpc("hilfe_to_razom", { p_order: cv.dataset.l98Conv });
+        if (!r || !r.ok) throw new Error(t("Bitte später erneut versuchen."));
+        const o = (Store.orders || []).find(x => x.id === cv.dataset.l98Conv); if (o) o.isVolunteer = false;
+        toast(t("Die Anfrage ist jetzt bei RAZOM. Wir melden uns mit dem Preis."), "ok");
+        try { await Store.sb.functions.invoke("telegram-bot", { body: { method: "orderNotify", payload: { orderId: String(cv.dataset.l98Conv) } } }); } catch (er) { /* Bot optional */ }
+        pullNow(true).then(() => { try { refreshCurrent(); } catch (er) { /* optional */ } });
+      } catch (err) { cv.disabled = false; toast((err && err.message) || String(err), "err"); }
+    }
+  });
+
+  /* ---------- 3) Hub (Admin) ---------- */
+  function l98HubHTML() {
+    const orgs = L98.orgs.map(g => `${g.name} | ${g.url}`).join("\n");
+    return `<section class="card" id="l98-hub"><div class="card-body flex flex-col gap-3">
+      <h2 class="city-h">🤝 ${esc(t("Razom Hilfe (Ehrenamt)"))}</h2>
+      <p class="hint">${esc(t("Kostenlose Sprachhilfe durch Ehrenamtliche. Ohne Schalter sieht kein Kunde etwas davon; Sie können die Tafel unten vorab ansehen."))}</p>
+      <label class="ps-row"><input type="checkbox" id="l98-pub" role="switch"${L98.pub ? " checked" : ""}><span>${esc(t("Razom Hilfe für alle freischalten"))}</span></label>
+      ${fieldHTML("l98-hours", "Stunden bis „Über RAZOM beauftragen“", `<input id="l98-hours" class="input" inputmode="numeric" value="${esc(String(L98.hours))}">`)}
+      ${fieldHTML("l98-orgs", "Spenden-Organisationen (eine pro Zeile: Name | https://…)", `<textarea id="l98-orgs" class="textarea" rows="3" placeholder="Flüchtlingsrat BW | https://…">${esc(orgs)}</textarea>`)}
+      <p class="hint">${esc(t("Nur gemeinnützige Organisationen mit deren schriftlichem Einverständnis eintragen. RAZOM nimmt kein Geld entgegen."))}</p>
+      <div class="fee-actions"><button type="button" class="btn-primary" id="l98-save">${esc(t("Speichern"))}</button><button type="button" class="mark-btn" data-l98-open>${esc(t("Tafel ansehen"))}</button></div>
+      <p class="status" id="l98-hub-st" role="status" aria-live="polite"></p>
+      <div id="l98-adm-list" class="l98-vol"></div>
+    </div></section>`;
+  }
+  async function l98HubList() {
+    const box = document.getElementById("l98-adm-list"); if (!box || !l98Remote()) return;
+    try {
+      const d = await l98Rpc("hilfe_admin_list") || {};
+      const v = Array.isArray(d.volunteers) ? d.volunteers : [];
+      box.innerHTML = `<p class="hint">${esc(t("Offen {0} · übernommen {1} · erledigt {2} · an RAZOM gegeben {3}", d.open || 0, d.taken || 0, d.done || 0, d.converted || 0))}</p>
+        ${v.length ? `<ul class="l98-list">${v.map(x => `<li class="l98-item"><b>${esc(x.name || "–")}${x.active ? "" : " (–)"}</b>
+          <p class="hint">${esc(x.phone || "")} · 💛 ${Number(x.helps) || 0}${x.pro_requested_at ? ` · <span class="tag ok">${esc(t("möchte bezahlt arbeiten"))}</span>` : ""}${x.tax_ok ? ` · <span class="tag ok">${esc(t("Steuernummer ✓"))}</span>` : ""}</p></li>`).join("")}</ul>`
+        : `<p class="hint">${esc(t("Noch keine Ehrenamtlichen."))}</p>`}`;
+    } catch (e) { box.innerHTML = ""; }
+  }
+  {
+    const hub0 = l62HubHTML;
+    l62HubHTML = function () {
+      const h = hub0.apply(this, arguments);
+      try { return h.replace(/<\/div>\s*$/, l98HubHTML() + "</div>"); } catch (e) { return h; }
+    };
+    const init0 = l62InitHub;
+    l62InitHub = function () {
+      const r = init0.apply(this, arguments);
+      try {
+        const st = document.getElementById("l98-hub-st"), say = (m, k) => { if (st) { st.textContent = m; st.dataset.state = k || ""; } };
+        const save = document.getElementById("l98-save");
+        if (save) save.addEventListener("click", async () => {
+          const hours = Number(String(document.getElementById("l98-hours").value).trim());
+          if (!Number.isInteger(hours) || hours < 1 || hours > 720) return say(t("Bitte 1 bis 720 Stunden eingeben."), "err");
+          const lines = String(document.getElementById("l98-orgs").value || "").split("\n").map(s => s.trim()).filter(Boolean), orgs = [];
+          for (let i = 0; i < lines.length; i++) {
+            const [name, url] = lines[i].split("|").map(s => String(s || "").trim());
+            if (!name || !/^https:\/\/[^\s"'<>]+$/i.test(url || "")) return say(t("Zeile {0}: bitte „Name | https://…“.", i + 1), "err");
+            orgs.push({ name: name.slice(0, 80), url: url.slice(0, 300) });
+          }
+          const pub = !!document.getElementById("l98-pub").checked;
+          save.disabled = true; say(t("Wird gespeichert …"));
+          const res = await l62SaveSettings({ hilfe_public: pub, hilfe_fallback_hours: hours, hilfe_orgs: orgs.slice(0, 6) });
+          save.disabled = false;
+          if (res && res.error) return say(t("Speichern fehlgeschlagen: {0}", res.error), "err");
+          Object.assign(L98, { pub, hours, orgs: l98Orgs(orgs) });
+          say(t("Gespeichert."), "ok");
+          try { auditAdd("platform_settings", "hilfe", `${pub ? "on" : "off"} · ${hours} h · ${orgs.length}`); } catch (e) { /* optional */ }
+        });
+        l98HubList();
+      } catch (e) { /* Teil 98 optional */ }
+      return r;
+    };
+  }
+
+  /* ---------- AGB § 14a und Datenschutz 10f ---------- */
+  (function l98Legal() {
+    try {
+      const agb = LEGAL_DOCS.agb, ds = LEGAL_DOCS.datenschutz;
+      if (agb && !agb.some(s => /^§ 14a/.test(s.h.de))) {
+        const i15 = agb.findIndex(s => /^§ 15/.test(s.h.de));
+        agb.splice(i15 < 0 ? agb.length : i15, 0, { h: { de: "§ 14a Ehrenamtliche Sprachhilfe (Razom Hilfe)", uk: "§ 14a Волонтерська мовна допомога (Razom Hilfe)", ru: "§ 14a Волонтёрская языковая помощь (Razom Hilfe)" },
+          p: [{ de: "(1) Neben beruflichen Dolmetscherinnen und Übersetzern können auf RAZOM ehrenamtliche Helferinnen und Helfer tätig sein („Razom Hilfe“). Sie sind als solche gekennzeichnet, sind keine Mitarbeitenden von Razom Hilfe und übernehmen keine beeidigten oder beglaubigten Übersetzungen sowie keine Rechts-, Steuer- oder Gesundheitsberatung.",
+                uk: "(1) Окрім професійних перекладачів, на RAZOM можуть допомагати волонтери («Razom Hilfe»). Вони позначені окремо, не є працівниками Razom Hilfe і не виконують присяжних чи засвідчених перекладів, а також юридичних, податкових чи медичних консультацій.",
+                ru: "(1) Помимо профессиональных переводчиков, на RAZOM могут помогать волонтёры («Razom Hilfe»). Они отмечены отдельно, не являются сотрудниками Razom Hilfe и не выполняют присяжных или заверенных переводов, а также юридических, налоговых или медицинских консультаций." },
+            { de: "(2) Ehrenamtliche Sprachhilfe ist für Kundinnen und Kunden unentgeltlich. Razom Hilfe erhebt dafür keine Gebühren, keine Buchungsgebühr und rechnet kein Guthaben, keine Gutscheine und keine Minuten an.",
+              uk: "(2) Волонтерська мовна допомога для клієнтів безкоштовна. Razom Hilfe не стягує за неї жодних зборів, плати за запис і не списує баланс, ваучери чи хвилини.",
+              ru: "(2) Волонтёрская языковая помощь для клиентов бесплатна. Razom Hilfe не берёт за неё сборов, платы за запись и не списывает баланс, ваучеры или минуты." },
+            { de: "(3) Ehrenamtliche dürfen kein Geld, kein Trinkgeld, keine Gutscheine und keine anderen geldwerten Leistungen annehmen. Ausgenommen sind kleine Aufmerksamkeiten von geringem Wert sowie die Erstattung tatsächlich entstandener und belegter Auslagen (z. B. Fahrkarte). Wer bezahlt tätig sein möchte, kann sich als berufliche Dolmetscherin oder beruflicher Dolmetscher mit Steuernummer registrieren.",
+              uk: "(3) Волонтери не можуть брати гроші, чайові, ваучери чи інші грошові вигоди. Виняток – дрібні знаки уваги та відшкодування фактичних підтверджених витрат (напр. квиток). Хто хоче працювати платно, може зареєструватися як професійний перекладач із податковим номером.",
+              ru: "(3) Волонтёры не могут брать деньги, чаевые, ваучеры или иные денежные выгоды. Исключение – маленькие знаки внимания и возмещение фактических подтверждённых расходов (например, билет). Кто хочет работать платно, может зарегистрироваться как профессиональный переводчик с налоговым номером." },
+            { de: "(4) Kundinnen und Kunden können freiwillig an eine von RAZOM genannte gemeinnützige Organisation spenden. Die Spende ist keine Gegenleistung und keine Voraussetzung für die Hilfe und wird direkt an die Organisation gezahlt. Razom Hilfe nimmt keine Spenden entgegen und erhält keine Vergütung von der Organisation.",
+              uk: "(4) Клієнти можуть добровільно пожертвувати названій RAZOM неприбутковій організації. Пожертва не є оплатою і не є умовою допомоги; вона сплачується напряму організації. Razom Hilfe не приймає пожертв і не отримує винагороди від організації.",
+              ru: "(4) Клиенты могут добровольно пожертвовать названной RAZOM некоммерческой организации. Пожертвование не является оплатой и не является условием помощи; оно платится напрямую организации. Razom Hilfe не принимает пожертвований и не получает вознаграждения от организации." },
+            { de: "(5) Zwischen Kundin/Kunde und ehrenamtlicher Hilfe besteht ein unentgeltliches Gefälligkeitsverhältnis. Die Haftung der ehrenamtlichen Hilfe ist auf Vorsatz und grobe Fahrlässigkeit beschränkt, außer bei Verletzung von Leben, Körper oder Gesundheit. Razom Hilfe vermittelt nur und haftet nicht für die Hilfe selbst, sondern nur für eigene Pflichtverletzungen. Findet sich keine ehrenamtliche Hilfe, kann die Kundin/der Kunde die Anfrage als kostenpflichtige RAZOM-Anfrage weitergeben.",
+              uk: "(5) Між клієнтом і волонтером існують безоплатні відносини взаємодопомоги. Відповідальність волонтера обмежена умислом і грубою необережністю, крім шкоди життю, тілу чи здоров’ю. Razom Hilfe лише зводить сторони й відповідає тільки за власні порушення. Якщо волонтера не знайшлося, клієнт може передати заявку як платну заявку RAZOM.",
+              ru: "(5) Между клиентом и волонтёром существуют безвозмездные отношения взаимопомощи. Ответственность волонтёра ограничена умыслом и грубой неосторожностью, кроме вреда жизни, телу или здоровью. Razom Hilfe только сводит стороны и отвечает лишь за собственные нарушения. Если волонтёр не нашёлся, клиент может передать заявку как платную заявку RAZOM." },
+            { de: "(6) Bei Verstößen gegen Absatz 3 kann Razom Hilfe den Zugang als ehrenamtliche Hilfe sperren.",
+              uk: "(6) У разі порушення абзацу 3 Razom Hilfe може заблокувати доступ волонтера.",
+              ru: "(6) При нарушении абзаца 3 Razom Hilfe может заблокировать доступ волонтёра." }] });
+      }
+      if (ds && !ds.some(s => /^10f\./.test(s.h.de))) {
+        const i11 = ds.findIndex(s => /^11\./.test(s.h.de));
+        ds.splice(i11 < 0 ? ds.length - 1 : i11, 0, { h: { de: "10f. Razom Hilfe (ehrenamtliche Sprachhilfe)", uk: "10f. Razom Hilfe (волонтерська мовна допомога)", ru: "10f. Razom Hilfe (волонтёрская языковая помощь)" },
+          p: [{ de: "Wählen Sie bei einer Anfrage „Razom Hilfe – kostenlos“, sehen angemeldete Ehrenamtliche Datum, Uhrzeit, Sprache, Postleitzahl/Ort und Ihre Beschreibung – ohne Name, Telefon und Straße. Erst die Person, die übernimmt, erhält Name, Telefonnummer und Adresse, nur für diese Hilfe. Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO. Bei Ehrenamtlichen speichern wir die Bestätigung der Regeln, die Zahl der Hilfen und den Wunsch, bezahlt zu arbeiten (Art. 6 Abs. 1 lit. b DSGVO). Spenden-Links führen direkt zur jeweiligen Organisation; RAZOM erhält dabei keine Daten.",
+                uk: "Якщо ви обираєте «Razom Hilfe – безкоштовно», зареєстровані волонтери бачать дату, час, мову, поштовий індекс/місто та ваш опис – без імені, телефону й вулиці. Лише та людина, яка бере заявку, отримує ім’я, номер телефону й адресу і тільки для цієї допомоги. Правова підстава: ст. 6 абз. 1 lit. b DSGVO. Про волонтерів ми зберігаємо підтвердження правил, кількість допомог і бажання працювати платно (ст. 6 абз. 1 lit. b DSGVO). Посилання для пожертв ведуть напряму до організації; RAZOM при цьому не отримує даних.",
+                ru: "Если вы выбираете «Razom Hilfe – бесплатно», зарегистрированные волонтёры видят дату, время, язык, почтовый индекс/город и ваше описание – без имени, телефона и улицы. Только тот, кто берёт заявку, получает имя, номер телефона и адрес и только для этой помощи. Правовое основание: ст. 6 абз. 1 lit. b DSGVO. О волонтёрах мы храним подтверждение правил, количество помощей и желание работать платно (ст. 6 абз. 1 lit. b DSGVO). Ссылки для пожертвований ведут напрямую в организацию; RAZOM при этом не получает данных." }] });
+      }
     } catch (e) { /* optional */ }
   })();
 
