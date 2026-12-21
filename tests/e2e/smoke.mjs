@@ -15,7 +15,7 @@ let failed = 0;
 const ok = (label, cond, extra = "") => { console.log(`${cond ? "ok  " : "FAIL"} ${label}${extra ? " – " + extra : ""}`); if (!cond) failed++; };
 
 const browser = await chromium.launch();
-const page = await browser.newPage({ viewport: { width: 390, height: 800 }, deviceScaleFactor: process.env.SHOT103 ? 2 : 1 });
+const page = await browser.newPage({ viewport: { width: 390, height: 800 }, deviceScaleFactor: process.env.SHOT103 || process.env.SHOT104 ? 2 : 1 });
 const errors = [];
 page.on("pageerror", (e) => errors.push(String(e.message || e)));
 await page.route(/^https?:\/\//, (r) => r.abort());   // kein Netz: App muss trotzdem fehlerfrei starten
@@ -352,7 +352,7 @@ const t103 = await page.evaluate(async () => {
   Store.me = { id: cid, role: "client", full_name: "Olena Petrenko" };
   const docs = [{ id: "d1", kind: "rechnung", order_id: "t103-2", status: "erledigt", file_path: "k1/d1/Rechnung-112.pdf", file_name: "Rechnung-112.pdf", created_at: "2026-11-13T10:00:00Z", done_at: "2026-11-13T12:00:00Z" }, { id: "d2", kind: "zahlung", period: "11/2026", status: "offen", created_at: "2026-12-01T10:00:00Z" }];
   const h = l87ListHTML(docs); host.innerHTML = h;
-  r.items = host.querySelectorAll(".l87-item").length; r.inOrder = !!host.querySelector('[data-l103-ord="t103-2"] [data-l87-file]'); r.first = host.querySelector(".l87-item").dataset.l103Ord;
+  r.items = host.querySelectorAll(".l87-item").length; r.inOrder = !!host.querySelector('[data-l103-ord="t103-2"] [data-l87-file]'); r.first = host.querySelector("[data-l103-ord]").dataset.l103Ord; r.groups = [...host.querySelectorAll("[data-l104-grp]")].map((g) => g.dataset.l104Grp).join();
   r.many = (host.innerHTML = l87ListHTML(Array.from({ length: 9 }, (_, i) => ({ ...docs[1], id: "m" + i }))), host.querySelectorAll(".l103-all .l87-item").length);
   r.clientHTML = `<section class="card"><div class="card-body flex flex-col gap-3"><h2 class="city-h">📄 ${t("Meine Rechnungen und Termine")}</h2>${h}</div></section>` + l86BoxHTML("t103b", { needs_invoice: true });
   host.innerHTML = `<form>${l86BoxHTML("t103b", { needs_invoice: true })}</form>`; const f = host.firstChild; l86Init(f, "t103b", {});
@@ -366,7 +366,7 @@ const t103 = await page.evaluate(async () => {
 ok("Admin: AppSheet-Karte zeigt nur Ausgefülltes, Zeile behält 8 Spalten", !!t103 && t103.dt === 2 && t103.tsv === 8, JSON.stringify(t103));
 ok("Admin: Auftragskarte ohne Geburtsdatum, Felder zugeklappt, Weitergabe-Knopf", !!t103 && t103.ho && t103.cancel && !t103.birth && t103.more);
 ok("Admin: Rechnung an Kunden senden (2 Anfragen + Monat)", !!t103 && t103.send === 3);
-ok("Kunde: Termine mit Rechnungen in einer Liste, ältere zugeklappt", !!t103 && t103.items === 3 && t103.inOrder && t103.first === "t103-1" && t103.many > 0);
+ok("Kunde: Rechnungen und Termine gruppiert, ältere zugeklappt", !!t103 && t103.groups === "rechnung,zahlung,termine" && t103.items === 4 && t103.inOrder && t103.first === "t103-1" && t103.many > 0);
 ok("Rechnung: ohne Anschrift erlaubt, halb ausgefüllt nicht", !!t103 && t103.empty && t103.half && !t103.star);
 ok("Datenschutz 10i: Weitergabe an Kollegen", !!t103 && t103.ds);
 if (process.env.SHOT103) for (const k of ["a", "c"]) {
@@ -374,6 +374,54 @@ if (process.env.SHOT103) for (const k of ["a", "c"]) {
   await page.locator("#s103").screenshot({ path: `${process.env.SHOT103}-${k}.png` });
   await page.evaluate(() => { document.getElementById("s103").remove(); changeLanguage("de"); });
 }
+
+// Teil 104: „Meine Karte“ mit Taschen, lesbare Datenkopie
+const t104 = await page.evaluate(async () => {
+  if (typeof l104Open !== "function") return null;
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms)), $ = (s) => document.querySelector(s), vis = (id) => { const n = document.getElementById(id); return !!n && n.offsetParent !== null; };
+  const keep = { me: Store.me, mode: Store.mode, sb: Store.sb, orders: Store.orders }, ua0 = navigator.userAgent, r = {}, cid = "00000000-0000-4000-8000-0000000000d1";
+  Object.defineProperty(navigator, "userAgent", { value: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)", configurable: true }); changeLanguage("ru");
+  const row = { id: "o1", client_id: cid, status: "abgeschlossen", order_date: "2026-11-12", event_time: "10:00:00", event_address: "Musterweg 5, 71638 Ludwigsburg", language: "Russisch", description: "Приём у стоматолога", service_type: "oral_onsite", price: 60, created_at: "2026-11-01T10:00:00Z" };
+  const card = { linked: true, full_name: "Olena Petrenko", phone: "+491701234567", email: "", birth_date: "1980-05-05", coupons: [], requests: [] };
+  const docs = [{ id: "d1", kind: "rechnung", order_id: "o1", status: "erledigt", file_path: "k/d1/R-112.pdf", file_name: "R-112.pdf", created_at: "2026-11-13T10:00:00Z" }];
+  const exp = { ok: true, format: "razom-dsgvo-export/1", controller: { name: "Razom Hilfe" }, summary: { counts: {} }, data: { profile: { id: cid, full_name: "Olena Petrenko", balance_eur: 12.5, discount_percent: 10 }, client_card: card, orders: [row], messages: [], coupons: [{ title: "Подарок", amount_eur: 20, created_at: "2026-11-01" }], direct_chat: [{ role: "client", body: "<b>Здравствуйте</b>", created_at: "2026-11-02T10:00:00Z" }], invoices: [], files: [] } };
+  const answers = { my_client: card, my_doc_requests: docs, my_usage: { contacts_month: 1, open_amount_eur: 15, logs: [] }, razom_my_data_export: exp };
+  const q = new Proxy(function () {}, { get: (_, k) => (k === "then" ? (f) => f({ data: null, error: null }) : () => q), apply: () => q });
+  Store.mode = "remote"; Store.sb = { rpc: async (n) => ({ data: n in answers ? answers[n] : null, error: null }), from: () => q, functions: { invoke: async () => ({ data: null, error: null }) }, channel: () => q, removeChannel() {}, auth: q };
+  Store.me = { id: cid, role: "client", full_name: "Olena Petrenko", balance_eur: 12.5, discount_percent: 10, referral_code: "RAZOM-1234" }; Store.orders = [orderFromRow(row)];
+  const host = document.createElement("div"); host.id = "s104"; host.style.cssText = "padding:12px;background:var(--bg,#fff)"; document.body.prepend(host);
+  host.innerHTML = l62KabinettHTML(); l62InitKabinett(); await l66KabInit(); await l71KabAfter(); await wait(200); applyLang(host);
+  r.order = [...$("#l62-kab").children].filter((x) => x.offsetParent !== null).map((x) => x.id).join();
+  r.hidden = ["l62-me", "l87-docs", "l71-sub", "l81-dsgvo"].every((id) => document.getElementById(id) && !vis(id));
+  r.ref = $("#l62-ref").querySelectorAll("button").length + "/" + $("#l62-ref").querySelectorAll("[data-l62-copy]").length;
+  r.app = $("#l89-app").querySelectorAll("button").length + ":" + $("#l89-app").innerText.trim();
+  r.due = $('[data-l104-open="l71-sub"]').innerText;
+  const back = {};
+  for (const id of ["l62-me", "l87-docs", "l71-sub", "l81-dsgvo"]) { $(`[data-l104-open="${id}"]`).click(); back[id] = vis(id) && !!$(".l104-modal #" + id); ocClose(); await wait(20); back[id] = back[id] && document.getElementById(id).parentNode.id === "l62-kab" && !$("#oc-modal"); }
+  r.pockets = Object.values(back).every(Boolean); r.back = JSON.stringify(back);
+  $('[data-l104-open="l62-me"]').click(); $('#l62-me [data-l81-edit=""]').click(); r.edit = !!$("#l81-form") && !$(".l104-modal"); ocClose(); await wait(50); r.returns = vis("l62-me") && !!$(".l104-modal"); ocClose(); await wait(50);
+  $('[data-l104-open="l87-docs"]').click(); $("#l87-docs-b [data-l87-new]") && $('#l87-docs .l81-big[data-l87-new]').click(); r.req = !!$("#l87-form"); ocClose(); await wait(50); ocClose(); await wait(50); r.closed = !$("#oc-modal");
+  $('[data-l104-open="l81-dsgvo"]').click(); $("#l84-export").click(); await wait(300);
+  const e = $(".l104-exp"); r.exp = !!e && !/[{}]|created_at/.test(e.textContent) && /Olena Petrenko/.test(e.textContent) && /стоматолог/.test(e.textContent) && !!e.querySelector("[data-l104-json]");
+  const pg = l104Page(exp, l104Model(exp.data)); r.page = /^<!DOCTYPE html>/.test(pg) && pg.includes("&lt;b&gt;Здравствуйте") && !pg.includes("<b>Здравствуйте"); r.text = l104Text(l104Model(exp.data)).includes("Olena Petrenko");
+  ocClose(); await wait(50); ocClose(); await wait(50);
+  const tn = document.getElementById("toast"); if (tn) tn.hidden = true;
+  window.__t104end = () => { if ($("#oc-modal")) ocClose(); L104.back = ""; host.remove(); Object.assign(Store, keep); Object.defineProperty(navigator, "userAgent", { value: ua0, configurable: true }); changeLanguage("de"); };
+  return r;
+});
+ok("Meine Karte: Guthaben zuerst, dann Taschen, ein Handy-Knopf, Freunde offen", !!t104 && t104.order.startsWith("l81-money,l104-menu,l89-app,l62-ref") && t104.hidden && t104.app === "1:📲 Загрузить на телефон", JSON.stringify(t104));
+ok("Meine Karte: Taschen öffnen als Fenster und gehen zurück", !!t104 && t104.pockets && t104.edit && t104.returns && t104.req && t104.closed);
+ok("Meine Karte: offener Betrag schon auf der Tasche sichtbar", !!t104 && /15,00/.test(t104.due));
+ok("Freunde einladen: nur Teilen + ein Link", !!t104 && t104.ref === "2/1");
+ok("Datenkopie: lesbar, maskiert, JSON als zweite Wahl", !!t104 && t104.exp && t104.page && t104.text);
+if (process.env.SHOT104 && t104) {
+  await page.evaluate(() => { const st = document.createElement("style"); st.id = "s104css"; st.textContent = ".flex{display:flex}.flex-col{flex-direction:column}.gap-2{gap:8px}.gap-3{gap:12px}.gap-4{gap:16px}.pt-2{padding-top:8px}p{margin:0}.modal-back,.modal{animation:none!important;transition:none!important}"; document.head.appendChild(st); [...document.body.children].forEach((x) => { if (x.id !== "s104") { x.dataset.s104 = "1"; x.style.visibility = "hidden"; } }); });
+  await page.locator("#s104").screenshot({ path: `${process.env.SHOT104}-karte.png` });
+  for (const id of ["l62-me", "l87-docs", "l81-dsgvo"]) { await page.evaluate((x) => l104Open(x), id); await page.screenshot({ path: `${process.env.SHOT104}-${id}.png` }); await page.evaluate(() => ocClose()); }
+  await page.evaluate(async () => { await l84Export(null); }); await page.evaluate(() => { const n = document.getElementById("toast"); if (n) n.hidden = true; }); await page.screenshot({ path: `${process.env.SHOT104}-export.png` });
+}
+await page.evaluate(() => window.__t104end && window.__t104end());
+ok("keine JavaScript-Fehler nach Teil 104", errors.length === 0, errors.slice(0, 3).join(" | "));
 
 await browser.close();
 console.log(failed ? `\n${failed} Test(s) fehlgeschlagen` : "\nok  ALLE BROWSER-TESTS BESTANDEN");
