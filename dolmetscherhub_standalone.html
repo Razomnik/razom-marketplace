@@ -502,6 +502,8 @@
   /* Teil 87: Belege */
   .l87-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
   .l87-item { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; background: var(--surface); }
+  .l103-doc { border-top: 1px dashed var(--line); margin-top: 4px; padding-top: 8px; display: flex; flex-direction: column; gap: 4px; }
+  .l103-all summary { cursor: pointer; padding: 10px 0; }
   .l87-r1 { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
   .l87-kinds { display: grid; gap: 8px; }
   .l87-kind { text-align: left; display: flex; flex-direction: column; gap: 2px; }
@@ -23852,13 +23854,19 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   function l69FieldRows(cols, row, copyIdx) {
     return `<dl class="l69-dl">${cols.map((c, i) => `<div><dt>${esc(t(c))}</dt><dd><span>${esc(row[i] || "–")}</span>${copyIdx.includes(i) ? l69CopyBtn(row[i], c) : ""}</dd></div>`).join("")}</dl>`;
   }
+  /* Teil 103: auf der Karte nur, was ausgefüllt und für den Termin nötig ist; die kopierte Zeile (TSV/CSV) behält alle Spalten der Tabelle */
+  const L103_SHOW = [0, 1, 2, 6];   // Datum, Leistung, Adresse, Gesamt
+  function l103Rows(row, skip) {
+    const ix = L103_SHOW.filter(i => row[i] && i !== skip);
+    return l69FieldRows(ix.map(i => L69_ORDER_COLS[i]), ix.map(i => row[i]), ix.map((_, k) => k));
+  }
   function l69SheetCardHTML(kind, x) {
     const isC = kind === "client", row = isC ? l69ClientRow(x) : l69OrderRow(x), cols = isC ? L69_CLIENT_COLS : L69_ORDER_COLS;
     const head = isC ? `👤 ${esc(x.full_name || "–")}${x.is_new ? ` <span class="tag ok">${esc(t("neu"))}</span>` : ` <span class="tag">${esc(t("geändert"))}</span>`}`
-      : `🧾 ${esc(l69Day(x.order_date))} · ${esc((x.client && x.client.full_name) || x.client_name || "–")}${x.client && x.client.phone ? ` · ${esc(x.client.phone)}` : ""}`;
+      : `🧾 ${esc(row[0])} · ${esc((x.client && x.client.full_name) || x.client_name || "–")}${x.client && x.client.phone ? ` · ${esc(x.client.phone)}` : ""}`;
     return `<li class="l69-sc card" data-l69-kind="${kind}" data-l69-id="${esc(x.id)}"><div class="card-body flex flex-col gap-2">
       <h3 class="l69-sch">${head}</h3>
-      ${l69FieldRows(cols, row, isC ? [0, 1, 3, 4] : [2, 6])}
+      ${isC ? l69FieldRows(cols, row, [0, 1, 3, 4]) : l103Rows(row, 0)}
       ${isC && x.extra_contacts ? `<p class="hint">☎️ ${esc(x.extra_contacts)}</p>` : ""}
       <div class="l69-scb"><button type="button" class="btn-primary" data-l69-tsv="${esc(l69Tsv(row))}">📋 ${esc(t("Zeile für die Tabelle kopieren (TSV)"))}</button>
         ${L69.sheetArch ? `<button type="button" class="mark-btn" data-l69-mark="0">↩️ ${esc(t("Zurück in „Neu“"))}</button>` : `<button type="button" class="mark-btn l69-done" data-l69-mark="1">✅ ${esc(t("Erledigt: in AppSheet eingetragen"))}</button>`}</div>
@@ -25163,11 +25171,10 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const ph = o.contactPhone || (cl && (cl.phone_norm || cl.phone)) || "";
     const isNew = o.status !== "storniert" && l74IsNew(o, cl);
     const live = o.status === "offen" || o.status === "angenommen";
-    const row = l69OrderRow(l73DbRow(o));
     return `<article class="l66-ord l73-ord${o.status === "storniert" ? " is-storno" : ""}" data-l73-oid="${esc(o.id)}">
       <div class="l73-ord-h"><b>📅 ${esc(dateOrDash(o.datum))}${o.zeit ? " · " + esc(String(o.zeit).slice(0, 5)) : ""}</b><span class="l74-tags">${isNew ? `<span class="tag l74-new">🆕 ${esc(t("Neuer Kunde"))}</span>` : ""}<span class="tag l73-s-${esc(o.status)}">${esc(t(STATUS_LABEL[o.status] || o.status || "–"))}</span></span></div>
       ${o.webRequest ? `<p class="l99-web">🌐 ${esc(t("Von der Website, ohne Registrierung – Telefonnummer nicht geprüft."))} ${esc(t("Angegebener Name: {0}", o.kunde || "–"))}</p>` : ""}
-      <p>🧾 <b>${esc(l73Svc(o) || "–")}</b>${Number(o.durationMin) ? " · ⏱ " + esc(durText(Number(o.durationMin))) : ""}</p>
+      ${l73Svc(o) || Number(o.durationMin) ? `<p>🧾 <b>${esc(l73Svc(o))}</b>${Number(o.durationMin) ? " · ⏱ " + esc(durText(Number(o.durationMin))) : ""}</p>` : ""}
       <p>🗣 ${esc(t("Deutsch"))} ↔ ${esc(t(o.sprache || "–"))}</p>
       <p>📍 ${esc(placeOf(o) || "–")}${l73Bd(o).place ? ` <span class="hint">(${esc(String(l73Bd(o).place).slice(0, 100))})</span>` : ""}</p>
       ${l73PriceHTML(o)}
@@ -25179,13 +25186,13 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       <div class="l66-acts">
         ${o.status === "offen" ? `<button type="button" class="btn-primary" data-l66-take="${esc(o.id)}">🙋 ${esc(t("Selbst übernehmen"))}</button>` : ""}
         ${live ? `<button type="button" class="${l73Bd(o).pending ? "btn-primary" : "mark-btn"}" data-l78-price="${esc(o.id)}">💶 ${esc(t("Leistung und Preis festlegen"))}</button>` : ""}
+        ${live && !o.isVolunteer ? `<button type="button" class="mark-btn" data-l103-ho="${esc(o.id)}">👥 ${esc(t("An Kollegen weitergeben"))}</button>` : ""}
         ${live ? `<button type="button" class="mark-btn" data-l73-grp="${esc(o.id)}">📤 ${esc(t(o.groupForwardedAt ? "Erneut in die Gruppe senden" : "In die Gruppe senden"))}</button>` : ""}
         <button type="button" class="mark-btn" data-l73-tsv="${esc(o.id)}">📋 ${esc(t("Für AppSheet kopieren"))}</button>
         ${o.webRequest ? "" : chatBtn(o.id, "Chat lesen")}
       </div>
-      ${l74CopyHTML(o, cl, isNew)}
-      <details class="l67-gprev"><summary class="hint">${esc(t("Vorschau der Gruppen-Nachricht · Zeile für die Tabelle"))}</summary>
-        ${l69FieldRows(L69_ORDER_COLS, row, [0, 1, 2, 6])}
+      <details class="l67-gprev l103-more"><summary class="hint">📋 ${esc(t("Einzelne Felder und Gruppen-Nachricht"))}</summary>
+        ${l74CopyHTML(o, cl, isNew)}
         <p class="l67-gtxt">${esc(l67GroupText(o))}</p>
       </details>
       ${o.status === "angenommen" ? `<div class="l66-acts l74-acts">
@@ -27385,7 +27392,8 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   (() => {
     const add = {
       "Ich brauche eine offizielle Rechnung": { uk: "Мені потрібен офіційний рахунок (Rechnung)", ru: "Мне нужен официальный счёт (Rechnung)" },
-      "hierfür benötigen wir Ihre Anschrift": { uk: "для цього вкажіть вашу домашню адресу", ru: "для этого укажите ваш домашний адрес" },
+      "Anschrift nur ab 250 € nötig, sonst freiwillig": { uk: "адреса потрібна лише від 250 €, інакше за бажанням", ru: "адрес нужен только от 250 €, иначе по желанию" },
+      "Nummer": { uk: "Номер будинку", ru: "Номер дома" }, "Postleitzahl": { uk: "Поштовий індекс", ru: "Индекс" },
       "Straße *": { uk: "Вулиця *", ru: "Улица *" },
       "Nummer *": { uk: "Номер будинку *", ru: "Номер дома *" },
       "Postleitzahl *": { uk: "Індекс (PLZ) *", ru: "Индекс (PLZ) *" },
@@ -27449,15 +27457,15 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   /* ---------- Bausteine: Haken + vier Felder ---------- */
   function l86BoxHTML(pre, c, compact) {
     const on = !!(c && c.needs_invoice), v = k => esc(String((c && c[k]) || ""));
-    const fld = (id, lbl, attrs, cls) => `<div class="field ${cls}"><label class="label" for="${pre}-${id}" data-i18n="${esc(lbl)}">${esc(t(lbl))}</label><input id="${pre}-${id}" class="input" type="text" required aria-required="true" ${attrs}></div>`;
+    const fld = (id, lbl, attrs, cls) => `<div class="field ${cls}"><label class="label" for="${pre}-${id}" data-i18n="${esc(lbl)}">${esc(t(lbl))}</label><input id="${pre}-${id}" class="input" type="text" ${attrs}></div>`;
     return `<div class="l86-box${compact ? " l86-compact" : ""}" data-l86-pre="${esc(pre)}">
       <label class="check l86-chk" for="${pre}-inv"><input id="${pre}-inv" type="checkbox"${on ? " checked" : ""} aria-controls="${pre}-bill" aria-expanded="${on}">
-        <span><b>🧾 <span data-i18n="Ich brauche eine offizielle Rechnung">${esc(t("Ich brauche eine offizielle Rechnung"))}</span></b> <span class="l86-sub">– <span data-i18n="hierfür benötigen wir Ihre Anschrift">${esc(t("hierfür benötigen wir Ihre Anschrift"))}</span></span></span></label>
+        <span><b>🧾 <span data-i18n="Ich brauche eine offizielle Rechnung">${esc(t("Ich brauche eine offizielle Rechnung"))}</span></b> <span class="l86-sub">– <span data-i18n="Anschrift nur ab 250 € nötig, sonst freiwillig">${esc(t("Anschrift nur ab 250 € nötig, sonst freiwillig"))}</span></span></span></label>
       <div class="l86-bill${on ? " is-open" : ""}" id="${pre}-bill"${on ? "" : " inert"}><div class="l86-in"><div class="addr-grid">
-        ${fld("street", "Straße *", `autocomplete="address-line1" maxlength="120" placeholder="Musterstraße" value="${v("billing_street")}"`, "addr-street")}
-        ${fld("hno", "Nummer *", `autocomplete="off" maxlength="12" placeholder="12a" value="${v("billing_house_number")}"`, "addr-hno")}
-        ${fld("plz", "Postleitzahl *", `inputmode="numeric" autocomplete="postal-code" maxlength="5" pattern="[0-9]{5}" placeholder="71638" value="${v("billing_zip")}"`, "addr-plz")}
-        ${fld("city", "Stadt *", `autocomplete="address-level2" maxlength="80" placeholder="Ludwigsburg" value="${v("billing_city")}"`, "addr-city")}
+        ${fld("street", "Straße", `autocomplete="address-line1" maxlength="120" placeholder="Musterstraße" value="${v("billing_street")}"`, "addr-street")}
+        ${fld("hno", "Nummer", `autocomplete="off" maxlength="12" placeholder="12a" value="${v("billing_house_number")}"`, "addr-hno")}
+        ${fld("plz", "Postleitzahl", `inputmode="numeric" autocomplete="postal-code" maxlength="5" pattern="[0-9]{5}" placeholder="71638" value="${v("billing_zip")}"`, "addr-plz")}
+        ${fld("city", "Stadt", `autocomplete="address-level2" maxlength="80" placeholder="Ludwigsburg" value="${v("billing_city")}"`, "addr-city")}
       </div><p class="hint l86-zh" id="${pre}-zh" aria-live="polite"></p></div></div></div>`;
   }
   function l86Init(root, pre, home) {
@@ -27504,6 +27512,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   /* -> null oder { field, key }; markiert und fokussiert das Feld */
   function l86Check(root, pre, b) {
     if (!b || !b.needs_invoice) return null;
+    if (![b.billing_street, b.billing_house_number, b.billing_zip, b.billing_city].some(Boolean)) return null;   // Teil 103: ohne Anschrift bis 250 € erlaubt
     const e = addrError({ street: b.billing_street, house_number: b.billing_house_number, postal_code: b.billing_zip, city: b.billing_city });
     if (!e) return null;
     const n = root.querySelector("#" + pre + "-" + e.field);
@@ -27526,9 +27535,9 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     l66MeHTML = function (c) {
       let h = me0(c);
       const row = c && c.needs_invoice
-        ? `<div class="l81-row"><dt>🧾 ${esc(t("Rechnung an"))}</dt><dd>${l86Has(c) ? esc(l86Full(c)) : `<span class="l86-miss">${esc(t("Rechnungsanschrift fehlt noch"))}</span>`}</dd></div>` : "";
+        ? `<div class="l81-row"><dt>🧾 ${esc(t("Rechnung an"))}</dt><dd>${l86Has(c) ? esc(l86Full(c)) : `<button type="button" class="linklike" data-l81-edit="bill">${esc(t("Anschrift eintragen"))}</button>`}</dd></div>` : "";
       const chk = `<label class="check l86-chk l86-mechk" for="l86m-inv"><input id="l86m-inv" type="checkbox"${c && c.needs_invoice ? " checked" : ""}>
-        <span><b>🧾 ${esc(t("Ich brauche eine offizielle Rechnung"))}</b> <span class="l86-sub">– ${esc(t("hierfür benötigen wir Ihre Anschrift"))}</span></span></label>`;
+        <span><b>🧾 ${esc(t("Ich brauche eine offizielle Rechnung"))}</b> <span class="l86-sub">– ${esc(t("Anschrift nur ab 250 € nötig, sonst freiwillig"))}</span></span></label>`;
       h = h.replace("</dl>", row + "</dl>");
       return h.replace(`<button type="button" class="btn-primary l81-big" data-l81-edit="">`, chk + `<button type="button" class="btn-primary l81-big" data-l81-edit="">`);
     };
@@ -27537,14 +27546,14 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const x = e.target; if (!x || x.id !== "l86m-inv") return;
     const c = L81.card || L66.card;
     if (!c) { x.checked = !x.checked; return; }
-    if (x.checked) { x.checked = !!c.needs_invoice; L81.card = c; l81EditOpen("bill", x); return; }   // Anschrift im Fenster eintragen
+    const on = x.checked;   // Teil 103: sofort gespeichert, die Anschrift ist erst ab 250 € nötig
     x.disabled = true;
     try {
-      const r = await l66Rpc("my_client_save", { p: { needs_invoice: false } });
-      if (!r || !r.ok) { x.checked = true; toast(l66Reason(r), "err"); return; }
-      toast(t("Keine Rechnung nötig – gespeichert."), "ok");
+      const r = await l66Rpc("my_client_save", { p: { needs_invoice: on } });
+      if (!r || !r.ok) { x.checked = !on; toast(l66Reason(r), "err"); return; }
+      toast(t(on ? "Gespeichert: Sie bekommen eine Rechnung." : "Keine Rechnung nötig – gespeichert."), "ok");
       L66.cardLoaded = false; l66KabInit();
-    } catch (er) { x.checked = true; toast(t("Speichern fehlgeschlagen: {0}", (er && er.message) || ""), "err"); }
+    } catch (er) { x.checked = !on; toast(t("Speichern fehlgeschlagen: {0}", (er && er.message) || ""), "err"); }
     finally { x.disabled = false; }
   });
 
@@ -27585,7 +27594,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     setTimeout(async () => {        // erst nach dem eigentlichen Absenden (Anfrage geht in jedem Fall raus)
       try {
         const r = await l66Rpc("my_client_save", { p: b });
-        if (r && r.ok) { if (L66.card) Object.assign(L66.card, b); toast(t("Rechnung: Anschrift gespeichert."), "ok"); }
+        if (r && r.ok) { if (L66.card) Object.assign(L66.card, b); toast(t(l86Has(b) ? "Rechnung: Anschrift gespeichert." : "Gespeichert: Sie bekommen eine Rechnung."), "ok"); }
       } catch (x) { /* nicht kritisch – Kunde kann es in „Meine Karte“ nachtragen */ }
     }, 0);
   }, true);
@@ -27597,7 +27606,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       const r = f0.apply(this, arguments);
       try {
         const put = c => {
-          if (!c || l86Has(c) || !document.contains(form) || form.querySelector(".l86-box")) return;
+          if (!c || c.needs_invoice || l86Has(c) || !document.contains(form) || form.querySelector(".l86-box")) return;
           const agb = form.querySelector(".l69-agb");
           const html = l86BoxHTML("l86o", { ...c, needs_invoice: false }, true);
           if (agb) agb.insertAdjacentHTML("beforebegin", html); else form.insertAdjacentHTML("beforeend", html);
@@ -27678,7 +27687,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     l74CopyHTML = function (o, cl, isNew) {
       const h = cp0.apply(this, arguments);
       if (!cl || !cl.needs_invoice) return h;
-      const box = `<details class="l74-cpbox l86-cpbox" open><summary>🧾 ${esc(t("Rechnung nötig"))} · ${esc(t("Rechnungsanschrift"))}${l86Has(cl) ? "" : ` <span class="tag">⚠️ ${esc(t("Rechnungsanschrift fehlt noch"))}</span>`}</summary><div class="l74-grid">${l86CopyChips(cl, cl.full_name || o.kunde)}</div></details>`;
+      const box = `<details class="l74-cpbox l86-cpbox" open><summary>🧾 ${esc(t("Rechnung nötig"))} · ${esc(t("Rechnungsanschrift"))}${l86Has(cl) || l103Amount(o) < L69_BILL_FROM ? "" : ` <span class="tag">⚠️ ${esc(t("Rechnungsanschrift fehlt noch"))}</span>`}</summary><div class="l74-grid">${l86CopyChips(cl, cl.full_name || o.kunde)}</div></details>`;
       return h.replace(`<p class="l74-ash">📋 ${esc(t("Felder für AppSheet kopieren (1 Tipp)"))}</p>`, `<p class="l74-ash">📋 ${esc(t("Felder für AppSheet kopieren (1 Tipp)"))} ${l86Badge(cl)}</p>`).replace(/<\/div>$/, box + "</div>");
     };
   }
@@ -27770,19 +27779,26 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     })();
     return L87.loading;
   }
+  function l87DocHTML(r, what) {
+    const k = l87Kind(r.kind), st = L87_ST[r.status] || L87_ST.offen;
+    return `<div class="l87-r1"><b>${k[1]} ${esc(t(k[2]))}</b>${r.file_path ? "" : `<span class="l77-badge" data-k="${r.status === "erledigt" ? "done" : r.status === "abgelehnt" ? "off" : "wait"}">${st[0]} ${esc(t(st[1]))}</span>`}</div>
+      <div class="hint">${esc([what, l87Dt(r.done_at || r.created_at)].filter(Boolean).join(" · "))}</div>
+      ${r.status === "abgelehnt" && r.admin_note ? `<div class="hint">💬 ${esc(r.admin_note)}</div>` : ""}
+      ${r.file_path ? `<button type="button" class="btn-primary l87-open" data-l87-file="${esc(r.file_path)}">📥 ${esc(t("Öffnen"))}${r.file_name ? " · " + esc(r.file_name) : ""}</button>` : ""}`;
+  }
+  /* Teil 103: eine Liste – jeder Termin mit seinen Belegen, dazwischen Belege für einen Monat; neueste zuerst */
   function l87ListHTML(rows) {
-    if (!rows || !rows.length) return `<p class="hint">${esc(t("Noch keine Belege angefordert."))}</p>`;
-    const ords = loadOrders();
-    return `<ul class="l87-list">${rows.slice(0, 20).map(r => {
-      const k = l87Kind(r.kind), st = L87_ST[r.status] || L87_ST.offen, o = r.order_id ? ords.find(x => x.id === r.order_id) : null;
-      const what = o ? t("Anfrage vom {0}", dateOrDash(o.datum)) : r.period ? r.period : "";
-      return `<li class="l87-item" data-k="${esc(r.status)}">
-        <div class="l87-r1"><b>${k[1]} ${esc(t(k[2]))}</b><span class="l77-badge" data-k="${r.status === "erledigt" ? "done" : r.status === "abgelehnt" ? "off" : "wait"}">${st[0]} ${esc(t(st[1]))}</span></div>
-        <div class="hint">${esc([what, l87Dt(r.created_at)].filter(Boolean).join(" · "))}</div>
-        ${r.status === "abgelehnt" && r.admin_note ? `<div class="hint">💬 ${esc(r.admin_note)}</div>` : ""}
-        ${r.file_path ? `<button type="button" class="btn-primary l87-open" data-l87-file="${esc(r.file_path)}">📥 ${esc(t("Öffnen"))}${r.file_name ? " · " + esc(r.file_name) : ""}</button>` : ""}
-      </li>`;
-    }).join("")}</ul>`;
+    const docs = rows || [], ords = l87Orders(), ids = new Set(ords.map(o => o.id));
+    const items = ords.map(o => ({ d: String(o.datum || o.created || "").slice(0, 10), h: `<li class="l87-item" data-l103-ord="${esc(o.id)}">
+        <div class="l87-r1"><b>📅 ${esc(dateOrDash(o.datum))}${o.zeit ? " · " + esc(String(o.zeit).slice(0, 5)) : ""}</b>${l77Badge(o)}</div>
+        <div>${esc([l77Svc(o), l77Sum(o)].filter(Boolean).join(" · "))}</div>
+        ${o.created ? `<div class="hint">${esc(t("Anfrage vom {0}", l87Dt(o.created)))}</div>` : ""}
+        ${docs.filter(r => r.order_id === o.id).map(r => `<div class="l103-doc">${l87DocHTML(r, "")}</div>`).join("")}
+      </li>` })).concat(docs.filter(r => !r.order_id || !ids.has(r.order_id)).map(r => ({ d: String(r.created_at || "").slice(0, 10), h: `<li class="l87-item" data-k="${esc(r.status)}">${l87DocHTML(r, r.period || "")}</li>` })))
+      .sort((a, b) => b.d.localeCompare(a.d)).map(x => x.h);
+    if (!items.length) return `<p class="hint">${esc(t("Hier erscheinen Ihre Termine und Rechnungen."))}</p>`;
+    const N = 5, ul = a => `<ul class="l87-list">${a.join("")}</ul>`;
+    return ul(items.slice(0, N)) + (items.length > N ? `<details class="l103-all"><summary>${esc(t("Ältere anzeigen ({0})", items.length - N))}</summary>${ul(items.slice(N))}</details>` : "");
   }
   async function l87KabPaint() {
     const kab = document.getElementById("l62-kab"); if (!kab || !l87Client() || !l67Mode()) return;
@@ -27790,9 +27806,9 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     if (!sec) {
       const money = document.getElementById("l81-money");
       const html = `<section class="card l87-docs" id="l87-docs" aria-labelledby="l87-docs-h"><div class="card-body flex flex-col gap-3">
-        <h2 class="city-h" id="l87-docs-h">📄 ${esc(t("Meine Belege"))}</h2>
-        <button type="button" class="btn-primary l81-big" data-l87-new="">📄 ${esc(t("Rechnung, Quittung oder Zahlungsbestätigung anfordern"))}</button>
+        <h2 class="city-h" id="l87-docs-h">📄 ${esc(t("Meine Rechnungen und Termine"))}</h2>
         <div id="l87-docs-b"><p class="hint">${esc(t("Wird geladen …"))}</p></div>
+        <button type="button" class="mark-btn l81-big" data-l87-new="">📄 ${esc(t("Rechnung, Quittung oder Zahlungsbestätigung anfordern"))}</button>
       </div></section>`;
       if (money && money.parentNode === kab) money.insertAdjacentHTML("afterend", html); else kab.insertAdjacentHTML("afterbegin", html);
       sec = document.getElementById("l87-docs");
@@ -27925,7 +27941,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       <div class="l87-r1"><b>${k[1]} ${esc(t(k[2]))}</b><span class="l77-badge" data-k="${r.status === "erledigt" ? "done" : r.status === "abgelehnt" ? "off" : "wait"}">${st[0]} ${esc(t(st[1]))}</span></div>
       <div>👤 <b>${esc(r.full_name || "–")}</b>${r.legacy_crm_id ? ` <span class="hint">${esc(r.legacy_crm_id)}</span>` : ""} ${r.phone ? `<a href="tel:${esc(r.phone)}">${esc(r.phone)}</a>` : ""}${r.in_app ? "" : ` <span class="tag">${esc(t("ohne App"))}</span>`}</div>
       <div>${esc(what)} <span class="hint">· ${esc(t("angefordert {0}", l87Dt(r.created_at)))}</span></div>
-      ${addr ? `<div>🏠 ${esc(addr)} ${l69CopyBtn(addr, "Rechnungsanschrift")}</div>` : r.needs_invoice ? `<div class="l86-miss">⚠️ ${esc(t("Rechnungsanschrift fehlt noch"))}</div>` : ""}
+      ${addr ? `<div>🏠 ${esc(addr)} ${l69CopyBtn(addr, "Rechnungsanschrift")}</div>` : r.needs_invoice && Number(o.amount) >= L69_BILL_FROM ? `<div class="l86-miss">⚠️ ${esc(t("Rechnungsanschrift fehlt noch"))}</div>` : ""}
       ${r.note ? `<div>💬 ${esc(r.note)}</div>` : ""}
       ${r.admin_note && r.status !== "offen" ? `<div class="hint">📝 ${esc(r.admin_note)}</div>` : ""}
       <div class="l81-acts">
@@ -28005,17 +28021,93 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   });
   document.addEventListener("change", async e => {
     const inp = e.target.closest && e.target.closest("[data-l87-up]"); if (!inp || !l73Adm() || !inp.files || !inp.files[0]) return;
-    const file = inp.files[0], id = inp.dataset.l87Up, r = (L87.adm || []).find(x => x.id === id); if (!r) return;
-    if (!/^(application\/pdf|image\/jpeg|image\/png)$/.test(file.type)) { toast(t("Bitte PDF, JPG oder PNG wählen."), "err"); return; }
-    if (file.size > 10 * 1024 * 1024) { toast(t("Die Datei ist größer als 10 MB."), "err"); return; }
-    const base = String(file.name || "Beleg").replace(/\.[A-Za-z0-9]{1,5}$/, "").replace(/[^A-Za-z0-9._-]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 60) || "Beleg";
-    const name = `${base}.${file.type === "application/pdf" ? "pdf" : file.type === "image/png" ? "png" : "jpg"}`, path = `${r.client_id}/${r.id}/${name}`;
+    const id = inp.dataset.l87Up, r = (L87.adm || []).find(x => x.id === id); if (!r) return;
     const lab = inp.closest("label"); if (lab) lab.classList.add("is-busy");
+    if (!(await l87Upload(inp.files[0], r.client_id, async () => id)) && lab) lab.classList.remove("is-busy");
+  });
+  /* Datei prüfen → Beleg-Zeile holen (getId) → hochladen → erledigt + Kunde bekommt sie */
+  async function l87Upload(file, clientId, getId) {
+    if (!/^(application\/pdf|image\/jpeg|image\/png)$/.test(file.type)) { toast(t("Bitte PDF, JPG oder PNG wählen."), "err"); return false; }
+    if (file.size > 10 * 1024 * 1024) { toast(t("Die Datei ist größer als 10 MB."), "err"); return false; }
+    const base = String(file.name || "Beleg").replace(/\.[A-Za-z0-9]{1,5}$/, "").replace(/[^A-Za-z0-9._-]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 60) || "Beleg";
+    const name = `${base}.${file.type === "application/pdf" ? "pdf" : file.type === "image/png" ? "png" : "jpg"}`;
+    const id = await getId(); if (!id) return false;
+    const path = `${clientId}/${id}/${name}`;
     toast(t("Wird hochgeladen …"), "");
     const up = await Store.sb.storage.from(L87_BUCKET).upload(path, file, { contentType: file.type, upsert: true });
-    if (up.error) { if (lab) lab.classList.remove("is-busy"); toast(t("Hochladen fehlgeschlagen: {0}", up.error.message), "err"); return; }
-    if (await l87AdmSet(id, { status: "erledigt", file_path: path, file_name: name }, null)) toast(t("Beleg gespeichert und an den Kunden gesendet."), "ok");
+    if (up.error) { toast(t("Hochladen fehlgeschlagen: {0}", up.error.message), "err"); return false; }
+    if (!(await l87AdmSet(id, { status: "erledigt", file_path: path, file_name: name }, null))) return false;
+    toast(t("Beleg gespeichert und an den Kunden gesendet."), "ok");
+    return true;
+  }
+
+  /* ---------- Teil 103: Kundenkarte → „📎 Rechnung oder Quittung senden“ (ohne vorherigen Wunsch des Kunden) ---------- */
+  function l103Amount(o) { const bd = (o && o.estimateBreakdown) || {}; return Number(o && o.price) || (bd.pending ? 0 : Number(bd.total) || Number(o && o.estimateMin) || 0); }
+  {
+    const card0 = l66CardHTML;
+    l66CardHTML = function (c) {
+      const h = card0.apply(this, arguments);
+      if (!c || !c.id) return h;
+      const ords = c.profile_id ? loadOrders().filter(o => o.clientId === c.profile_id && !o.teamParentId && o.status !== "storniert").sort((a, b) => String(b.datum || "").localeCompare(String(a.datum || ""))).slice(0, 60) : [];
+      return h.replace(`<div class="l66-qas">`, `<details class="l86-adm l103-send"><summary>📎 ${esc(t("Rechnung oder Quittung senden"))}</summary><div class="flex flex-col gap-3 pt-2">
+        ${fieldHTML("l103-kind", "Was ist das?", `<div class="select-wrap"><select id="l103-kind" class="select">${["rechnung", "quittung", "zahlung"].map(k => `<option value="${k}">${esc(t(l87Kind(k)[2]))}</option>`).join("")}</select></div>`)}
+        ${fieldHTML("l103-ord", "Wofür?", `<div class="select-wrap"><select id="l103-ord" class="select">${ords.map(o => `<option value="${esc(o.id)}">${esc(l87OrdLabel(o))}</option>`).join("")}<option value="">🗓 ${esc(t("Für einen Monat"))}</option></select></div>`)}
+        <div id="l103-mon-f"${ords.length ? " hidden" : ""}>${fieldHTML("l103-mon", "Monat", `<input id="l103-mon" class="input" type="month" value="${esc(berlinToday().slice(0, 7))}">`)}</div>
+        <label class="btn-primary l87-up">📎 ${esc(t("PDF hochladen und senden"))}<input type="file" accept="application/pdf,image/jpeg,image/png" hidden data-l103-up="${esc(c.id)}"></label>
+        <p class="hint">${esc(t(c.profile_id ? "Der Kunde sieht die Datei sofort in „Meine Karte“ und bekommt sie in Telegram." : "Der Kunde nutzt die App noch nicht. Er sieht die Datei, sobald er sich mit dieser Telefonnummer anmeldet."))}</p>
+      </div></details><div class="l66-qas">`);
+    };
+  }
+  document.addEventListener("change", async e => {
+    const x = e.target; if (!x || !l73Adm()) return;
+    if (x.id === "l103-ord") { document.getElementById("l103-mon-f").hidden = !!x.value; return; }
+    if (!x.matches || !x.matches("[data-l103-up]") || !x.files || !x.files[0]) return;
+    const cid = x.dataset.l103Up, ord = document.getElementById("l103-ord").value, mon = document.getElementById("l103-mon").value, lab = x.closest("label");
+    if (!ord && !/^\d{4}-\d{2}$/.test(mon)) { toast(t("Bitte wählen Sie eine Anfrage oder einen Monat."), "err"); x.value = ""; return; }
+    lab.classList.add("is-busy");
+    try {
+      await l87Upload(x.files[0], cid, async () => {
+        const r = await l66Rpc("crm_doc_add", { p_client: cid, p_kind: document.getElementById("l103-kind").value, p_order: ord || null, p_period: ord ? "" : l87Mon(mon) });
+        if (!r || !r.ok) { toast(l66Reason(r), "err"); return ""; }
+        return r.id;
+      });
+    } catch (er) { toast((er && er.message) || String(er), "err"); }
+    lab.classList.remove("is-busy"); x.value = "";
   });
+  /* Auftragskarte → „👥 An Kollegen weitergeben“: der Bot legt die Nachricht zum Weiterleiten in den Chat des Admins */
+  document.addEventListener("click", async e => {
+    const b = e.target.closest && e.target.closest("[data-l103-ho]"); if (!b || !l73Adm()) return;
+    b.disabled = true;
+    try { await tgbApi("orderHandover", { orderId: b.dataset.l103Ho }); toast(t("Nachricht liegt im Chat mit @{0} – dort an den Kollegen weiterleiten.", l70Bot()), "ok"); try { auditAdd("order_handover", b.dataset.l103Ho, ""); } catch (x) { /* optional */ } }
+    catch (x) { toast((x && x.message) || String(x), "err"); }
+    b.disabled = false;
+  });
+  (() => {
+    const add = {
+      "Meine Rechnungen und Termine": { uk: "Мої рахунки та записи", ru: "Мои счета и записи" },
+      "Hier erscheinen Ihre Termine und Rechnungen.": { uk: "Тут з’являться ваші записи та рахунки.", ru: "Здесь появятся ваши записи и счета." },
+      "Ältere anzeigen ({0})": { uk: "Показати старіші ({0})", ru: "Показать более старые ({0})" },
+      "Gespeichert: Sie bekommen eine Rechnung.": { uk: "Збережено: ви отримаєте рахунок.", ru: "Сохранено: вы получите счёт." },
+      "Einzelne Felder und Gruppen-Nachricht": { uk: "Окремі поля та повідомлення для групи", ru: "Отдельные поля и сообщение для группы" },
+      "An Kollegen weitergeben": { uk: "Переслати колезі", ru: "Переслать коллеге" },
+      "Nachricht liegt im Chat mit @{0} – dort an den Kollegen weiterleiten.": { uk: "Повідомлення у чаті з @{0} – перешліть його колезі.", ru: "Сообщение в чате с @{0} – перешлите его коллеге." },
+      "Rechnung oder Quittung senden": { uk: "Надіслати рахунок або квитанцію", ru: "Отправить счёт или квитанцию" },
+      "Was ist das?": { uk: "Що це?", ru: "Что это?" },
+      "Der Kunde sieht die Datei sofort in „Meine Karte“ und bekommt sie in Telegram.": { uk: "Клієнт одразу побачить файл у «Моя картка» й отримає його в Telegram.", ru: "Клиент сразу увидит файл в «Моя карточка» и получит его в Telegram." },
+      "Der Kunde nutzt die App noch nicht. Er sieht die Datei, sobald er sich mit dieser Telefonnummer anmeldet.": { uk: "Клієнт ще не користується застосунком. Він побачить файл, щойно увійде з цим номером телефону.", ru: "Клиент ещё не пользуется приложением. Он увидит файл, как только войдёт с этим номером телефона." }
+    };
+    Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = add[k]; });
+  })();
+  (function l103Legal() {
+    try {
+      const ds = LEGAL_DOCS.datenschutz; if (!ds || ds.some(s => /^10i\./.test(s.h.de))) return;
+      const i = ds.findIndex(s => /^11\./.test(s.h.de));
+      ds.splice(i < 0 ? ds.length - 1 : i, 0, { h: { de: "10i. Weitergabe eines Termins an eine andere Dolmetscherin / einen anderen Dolmetscher", uk: "10i. Передача терміну іншому перекладачеві", ru: "10i. Передача термина другому переводчику" },
+        p: [{ de: "Kann RAZOM einen Termin nicht selbst übernehmen, fragen wir Kolleginnen und Kollegen über Telegram an. Die Anfrage enthält Datum, Uhrzeit, Postleitzahl und Stadt, Sprache, Leistung und Ihre Beschreibung; Name, Telefonnummer, E-Mail und Straße werden automatisch entfernt. Bitte nennen Sie in der Beschreibung keine weiteren persönlichen Angaben. Ihren Namen, Ihre Telefonnummer und die genaue Adresse erhält nur die Person, die den Termin übernimmt – nachdem sie die Vertraulichkeit bestätigt und RAZOM die Weitergabe freigegeben hat. Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO (Durchführung Ihres Auftrags). Den Nachweis der Weitergabe (Telegram-Name der Person, Zeitpunkte) speichern wir 180 Tage (Art. 6 Abs. 1 lit. f, Art. 5 Abs. 2 DSGVO).",
+              uk: "Якщо RAZOM не може виконати термін самостійно, ми звертаємося до колег через Telegram. Запит містить дату, час, індекс і місто, мову, послугу та ваш опис; ім’я, номер телефону, e-mail і вулиця видаляються автоматично. Будь ласка, не вказуйте в описі інших особистих даних. Ваше ім’я, телефон і точну адресу отримує лише та особа, яка бере термін, — після того, як вона підтвердила конфіденційність, а RAZOM дозволив передачу. Правова підстава: ст. 6 абз. 1 lit. b DSGVO (виконання вашого замовлення). Підтвердження передачі (ім’я особи в Telegram, час) зберігаємо 180 днів (ст. 6 абз. 1 lit. f, ст. 5 абз. 2 DSGVO).",
+              ru: "Если RAZOM не может выполнить термин сам, мы обращаемся к коллегам через Telegram. Запрос содержит дату, время, индекс и город, язык, услугу и ваше описание; имя, номер телефона, e-mail и улица удаляются автоматически. Пожалуйста, не указывайте в описании другие личные данные. Ваше имя, телефон и точный адрес получает только тот, кто берёт термин, — после того как он подтвердил конфиденциальность, а RAZOM разрешил передачу. Правовое основание: ст. 6 абз. 1 lit. b DSGVO (выполнение вашего заказа). Подтверждение передачи (имя в Telegram, время) храним 180 дней (ст. 6 абз. 1 lit. f, ст. 5 абз. 2 DSGVO)." }] });
+    } catch (e) { /* optional */ }
+  })();
   (() => {
     const add = {
       "Zeile für AppSheet": { uk: "Рядок для AppSheet", ru: "Строка для AppSheet" },
@@ -28622,7 +28714,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         const bd = l73Bd(o), k = L93_KIND[bd.kind];
         const cl = l74Client(o);
         const live = o.status === "offen" || o.status === "angenommen";
-        const miss = cl && live ? [!cl.birth_date ? "🎂 " + t("kein Geburtsdatum") : "", !((cl.street && cl.postal_code && cl.city) || (cl.needs_invoice && cl.billing_zip)) ? "🏠 " + t("keine Anschrift") : ""].filter(Boolean) : [];
+        const miss = cl && live && l103Amount(o) >= L69_BILL_FROM ? [!((cl.street && cl.postal_code && cl.city) || (cl.needs_invoice && cl.billing_zip)) ? "🏠 " + t("keine Anschrift") : ""].filter(Boolean) : [];
         if (k || miss.length) h = h.replace(`<span class="l74-tags">`, `<span class="l74-tags">${k ? `<span class="tag l93-kind">${esc(t(k))}</span>` : ""}${miss.map(x => `<span class="tag l93-miss">${esc(x)}</span>`).join("")}`);
         if (live) h = h.replace(`<button type="button" class="mark-btn" data-l73-tsv="${esc(o.id)}">`, `<button type="button" class="mark-btn danger" data-l93-cancel="${esc(o.id)}">❌ ${esc(t("Absagen"))}</button><button type="button" class="mark-btn" data-l73-tsv="${esc(o.id)}">`);
       } catch (e) { /* Teil 93 optional */ }
