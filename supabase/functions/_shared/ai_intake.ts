@@ -217,3 +217,63 @@ export async function aiChat(db: Db, payload: Record<string, unknown> | undefine
     return { ok: true, result: { fallback: true } };
   }
 }
+
+// ---------- Teil 96: Antwortentwurf für den Inhaber (Telegram Business, persönlicher Chat) ----------
+// Der Inhaber prüft jeden Entwurf und sendet ihn selbst per Knopf. skip=true, wenn keine Antwort nötig ist
+// (Dank, Emoji, Bestätigung) oder die Nachricht nichts mit RAZOM zu tun hat (privat/Familie).
+const BIZ_SCHEMA = {
+  type: "object",
+  properties: { reply: { type: "string" }, skip: { type: "boolean" }, is_request: { type: "boolean" } },
+  required: ["reply", "skip", "is_request"],
+  additionalProperties: false,
+};
+const BIZ_SYSTEM = (k: { prices: string; faq: string }, app: string) => `Du schreibst Antwortentwürfe für Mykola, den Inhaber von RAZOM
+(Vermittlung geprüfter Dolmetscher und Übersetzer Deutsch ↔ Ukrainisch/Russisch in Stuttgart und im Landkreis Ludwigsburg).
+Kunden schreiben ihm in seinem persönlichen Telegram. Er liest jeden Entwurf und sendet ihn selbst – schreibe also so, wie er antworten würde.
+
+So schreibst du:
+- In der Sprache des Kunden (Russisch, Ukrainisch oder Deutsch), kurz (höchstens 4 Sätze), warm und einfach; Anrede wie der Kunde (du/Sie, ты/вы).
+- „Wir“ für RAZOM; keine Floskeln wie „als KI“. Unterschreibe nicht.
+- Braucht der Kunde einen Dolmetscher/Übersetzer: frage höchstens 2 fehlende Angaben (Datum und Uhrzeit, Ort/Adresse oder Telefon/Video, worum es geht).
+  Sind die Angaben da: bestätige, dass wir uns um einen Dolmetscher kümmern und die Zeit und den Preis bestätigen. Sage NIE fest zu, dass ein Termin klappt.
+- Preise nur aus der Preisliste; Endbetrag bestätigt RAZOM. Mindestbetrag 20 €. Fahrt: erste 10 km frei, dann 0,30 €/km hin und zurück.
+- Erwähne höchstens einmal im Gespräch, dass Anfragen, Erinnerungen und Rabatt auch in der App gehen: ${app || "@RazomApp"} – nur wenn es passt.
+- Keine Rechts- oder medizinische Beratung, frage nie nach Diagnosen, Ausweis-, Steuer- oder Kontonummern.
+- skip=true und reply="" wenn keine Antwort nötig ist (Danke, OK, Emoji, Sticker-Text) oder die Nachricht privat ist und nichts mit Dolmetschen/RAZOM zu tun hat.
+- is_request=true, wenn der Kunde einen Dolmetscher oder eine Übersetzung braucht.
+
+PREISLISTE:
+${k.prices || "- (nicht geladen – nenne keine Preise)"}
+
+WISSEN VON RAZOM:
+${k.faq || "-"}`;
+
+export async function aiBizDraft(db: Db, messages: Msg[], app: string) {
+  const key = Deno.env.get("ANTHROPIC_API_KEY");
+  if (!key) return { ok: false as const, reason: "no_key" };
+  const msgs = clean(messages);
+  if (!msgs.length || msgs[msgs.length - 1].role !== "user") return { ok: false as const, reason: "empty" };
+  try {
+    const k = await knowledge(db);
+    const now = berlinNow();
+    const { default: Anthropic } = await import("https://esm.sh/@anthropic-ai/sdk@1.20.0");
+    const client = new Anthropic({ apiKey: key, maxRetries: 1, timeout: 45_000 });
+    const res = await client.messages.create({
+      model: Deno.env.get("AI_MODEL") || "claude-opus-5-5",
+      max_tokens: 1500,
+      output_config: { effort: "low", format: { type: "json_schema", schema: BIZ_SCHEMA } },
+      system: [
+        { type: "text", text: BIZ_SYSTEM(k, app), cache_control: { type: "ephemeral" } },
+        { type: "text", text: `Heute ist ${now.wd}, ${now.date}, ${now.time} Uhr (Europe/Berlin).` },
+      ],
+      messages: msgs,
+    });
+    if (res?.stop_reason === "refusal") return { ok: false as const, reason: "refusal" };
+    const text = (res?.content ?? []).filter((b: { type: string }) => b.type === "text").map((b: { text: string }) => b.text).join("");
+    const j = JSON.parse(text || "{}");
+    return { ok: true as const, reply: String(j.reply ?? "").slice(0, 1500), skip: j.skip === true || !String(j.reply ?? "").trim(), isRequest: j.is_request === true };
+  } catch (e) {
+    console.error("aiBizDraft", (e as Error)?.message ?? e);
+    return { ok: false as const, reason: "error" };
+  }
+}

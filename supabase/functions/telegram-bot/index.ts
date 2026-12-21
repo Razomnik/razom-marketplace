@@ -23,6 +23,7 @@
 //    ohne Kundendaten, Knopf „Übernehmen“) – sofort per orderNotify und als Nachhol-Lauf im Erinnerungs-Cron. groupForward {force} = erneut senden.
 // 9) Teil 95: Nach dem Termin fragt der Bot nach 1–5 Sternen (+ Kommentar als Antwort), Admins erfahren es sofort;
 //    groupInvite (Admin) postet die Einladung in die App in die Kundengruppe (optional angeheftet).
+// 10) Teil 96: Telegram Business – Antwortentwürfe für Kundennachrichten im persönlichen Telegram des Inhabers (nur pinned_tg_id).
 // 2) Admin-Proxy (Teil 48): angemeldete Admins (profiles.role = 'admin') rufen freigegebene Bot-API-Methoden auf.
 //    Der Bot-Token liegt nur als Secret TELEGRAM_BOT_TOKEN in Supabase – nie im Browser.
 //
@@ -32,7 +33,7 @@
 // Deploy: supabase functions deploy telegram-bot --no-verify-jwt   (Prüfung erfolgt hier im Code; automatisch per GitHub Action)
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { withCors } from "../_shared/cors.ts";
-import { aiChat, aiIntake } from "../_shared/ai_intake.ts";   // Teil 80/81
+import { aiBizDraft, aiChat, aiIntake } from "../_shared/ai_intake.ts";   // Teil 80/81/96
 import { rateOk, securityLog } from "../_shared/security.ts";   // Teil 82: securityLog
 
 const BOT = Deno.env.get("TELEGRAM_BOT_TOKEN") ?? "";
@@ -42,7 +43,7 @@ const admin = createClient(SB_URL, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
 const cors = { "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info", "Access-Control-Allow-Methods": "GET, POST, OPTIONS" };
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
 const ALLOWED = new Set(["getMe", "getUpdates", "sendMessage", "getChat", "getWebhookInfo", "setChatMenuButton", "getChatMenuButton"]);
-const UPDATES = ["message", "callback_query"];
+const UPDATES = ["message", "callback_query", "business_connection", "business_message"];   // Teil 96: Telegram Business
 
 async function tg(method: string, payload: Record<string, unknown> = {}) {
   const r = await fetch(`https://api.telegram.org/bot${BOT}/${method}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
@@ -92,7 +93,8 @@ async function ensureWebhook(force = false): Promise<Record<string, unknown>> {
   const cur = info.ok ? info.result ?? {} : {};
   const authErr = /40[13]|unauthori|forbidden|secret/i.test(String(cur.last_error_message ?? ""));
   let changed = false;
-  if (force || cur.url !== SELF_URL || authErr) {
+  const updOk = Array.isArray(cur.allowed_updates) && UPDATES.every((x) => (cur.allowed_updates as string[]).includes(x));   // Teil 96
+  if (force || cur.url !== SELF_URL || authErr || !updOk) {
     const r = await tg("setWebhook", { url: SELF_URL, secret_token: secret, allowed_updates: UPDATES, max_connections: 20 });
     if (!r.ok) return { webhook_ok: false, error: r.description ?? "setWebhook fehlgeschlagen" };
     changed = true;
@@ -594,6 +596,144 @@ async function groupInvite(text: string, pin: boolean) {
   return { ok: !!r.ok, description: r.ok ? "" : String(r.description ?? ""), result: { sent: !!r.ok } };
 }
 
+// ---------- Teil 96: KI-Assistent im persönlichen Telegram des Inhabers (Telegram Business, nur Entwürfe) ----------
+// Verbindung nur für die festgelegte Superadmin-ID (admin_bootstrap.pinned_tg_id). Kundennachricht im privaten Chat des Inhabers →
+// Entwurf (aiBizDraft) → Nachricht an den Inhaber im Bot-Chat mit bz:ok|ed|no|mute:<draftId>. Gesendet wird nur nach seinem Tipp,
+// über sendMessage mit business_connection_id (erscheint beim Kunden als Nachricht des Inhabers).
+// Antwortet der Inhaber selbst im Kundenchat, werden offene Entwürfe für diesen Chat als „selbst beantwortet“ markiert.
+async function superTg(): Promise<number> {
+  const { data } = await admin.from("admin_bootstrap").select("pinned_tg_id").not("pinned_tg_id", "is", null).limit(1).maybeSingle();
+  return Number(data?.pinned_tg_id ?? 0) || 0;
+}
+type BizMsg = { role: "user" | "assistant"; content: string };
+async function bizHistory(conn: string, chat: number) {
+  const { data } = await admin.from("biz_chats").select("messages, muted").eq("connection_id", conn).eq("chat_id", chat).maybeSingle();
+  return { messages: (Array.isArray(data?.messages) ? data!.messages : []) as BizMsg[], muted: data?.muted === true };
+}
+async function bizPush(conn: string, chat: number, role: BizMsg["role"], content: string) {
+  const h = await bizHistory(conn, chat);
+  const list = h.messages.slice();
+  const text = content.trim().slice(0, 1000);
+  if (!text) return list;
+  if (list.length && list[list.length - 1].role === role) list[list.length - 1] = { role, content: (list[list.length - 1].content + "\n" + text).slice(-1500) };
+  else list.push({ role, content: text });
+  const keep = list.slice(-12);
+  await admin.from("biz_chats").upsert({ connection_id: conn, chat_id: chat, messages: keep, updated_at: new Date().toISOString() }, { onConflict: "connection_id,chat_id" });
+  return keep;
+}
+const BZ_KB = (id: string) => ({ inline_keyboard: [
+  [{ text: "✅ Отправить", callback_data: "bz:ok:" + id }, { text: "✏ Изменить", callback_data: "bz:ed:" + id }],
+  [{ text: "❌ Не отвечать", callback_data: "bz:no:" + id }, { text: "🔕 Не для этого чата", callback_data: "bz:mute:" + id }],
+] });
+async function bizNotifyEdit(d: any, suffix: string) {
+  const { data: c } = await admin.from("biz_connections").select("user_chat_id").eq("id", d.connection_id).maybeSingle();
+  if (!c?.user_chat_id || !d.notify_msg_id) return;
+  await tg("editMessageText", { chat_id: c.user_chat_id, message_id: d.notify_msg_id, text: bizCard(d) + "\n\n" + suffix });
+}
+const bizCard = (d: any) => `💬 ${d.client_name || "Клиент"} пишет:\n«${String(d.incoming).slice(0, 1200)}»\n\n🤖 Черновик ответа:\n${String(d.draft).slice(0, 1500)}`;
+
+async function handleBizConnection(bc: any) {
+  const owner = Number(bc?.user?.id ?? 0), pinned = await superTg();
+  const canReply = bc?.rights ? bc.rights.can_reply === true : bc?.can_reply === true;
+  if (!pinned || owner !== pinned) {
+    await securityLog(admin, null, "biz_connect_foreign", "warn", { telegram_id: owner });
+    if (bc?.user_chat_id && bc?.is_enabled) await tg("sendMessage", { chat_id: bc.user_chat_id, text: "Этот бот подключается только к аккаунту RAZOM. / Dieser Bot ist nur für das RAZOM-Konto." });
+    return;
+  }
+  await admin.from("biz_connections").upsert({ id: String(bc.id), owner_tg: owner, user_chat_id: Number(bc.user_chat_id), enabled: bc.is_enabled === true, can_reply: canReply, updated_at: new Date().toISOString() }, { onConflict: "id" });
+  const text = bc.is_enabled !== true ? "⏸ ИИ-помощник в личном Telegram отключён."
+    : ["✅ ИИ-помощник подключён (режим черновика).", "Когда клиент пишет тебе лично, я пришлю сюда готовый ответ. Клиенту ничего не уходит, пока ты не нажмёшь «✅ Отправить».",
+      canReply ? "" : "⚠️ Включи у бота право «Отвечать на сообщения» (Telegram Business → Чат-боты → RazomApp), иначе отправить ответ не получится.",
+      "Совет: в настройках чат-бота выбери, к каким чатам у него доступ (например, без семьи и друзей). Для отдельного чата можно нажать «🔕 Не для этого чата»."].filter(Boolean).join("\n\n");
+  await tg("sendMessage", { chat_id: bc.user_chat_id, text });
+}
+async function handleBizMessage(m: any) {
+  const connId = String(m?.business_connection_id ?? "");
+  if (!connId || m.chat?.type !== "private") return;
+  const { data: conn } = await admin.from("biz_connections").select("*").eq("id", connId).maybeSingle();
+  if (!conn || !conn.enabled) return;
+  const chat = Number(m.chat.id), text = String(m.text ?? m.caption ?? "").trim();
+  if (Number(m.from?.id) === Number(conn.owner_tg)) {   // Inhaber (oder Bot in seinem Namen)
+    if (m.sender_business_bot) return;
+    if (text) await bizPush(connId, chat, "assistant", text);
+    const { data: open } = await admin.from("biz_drafts").select("*").eq("connection_id", connId).eq("chat_id", chat).in("status", ["pending", "edit"]);
+    for (const d of open ?? []) { await admin.from("biz_drafts").update({ status: "manual", decided_at: new Date().toISOString() }).eq("id", d.id); await bizNotifyEdit(d, "✍️ Ты ответил сам."); }
+    return;
+  }
+  if (m.from?.is_bot || !text) return;
+  const h = await bizHistory(connId, chat);
+  if (h.muted) return;
+  if (/^\s*(ohne\s+ki|без\s+(ии|ші|шi))\s*[.!]?\s*$/i.test(text)) {   // Widerspruch Art. 21 DSGVO (Datenschutz 10d)
+    await admin.from("biz_chats").upsert({ connection_id: connId, chat_id: chat, muted: true, messages: [], updated_at: new Date().toISOString() }, { onConflict: "connection_id,chat_id" });
+    await tg("sendMessage", { chat_id: conn.user_chat_id, text: `🔕 ${[m.from?.first_name, m.from?.last_name].filter(Boolean).join(" ")} написал(а) «без ИИ» – черновиков для этого чата больше не будет. Ответь сам.` });
+    return;
+  }
+  if (!(await rateOk(admin, `biz:chat:${chat}`, 20, 3600))) return;
+  const hist = await bizPush(connId, chat, "user", text);
+  const name = [m.from?.first_name, m.from?.last_name].filter(Boolean).join(" ").slice(0, 80) + (m.from?.username ? ` (@${m.from.username})` : "");
+  const bot = (await groupCfg()).bot || "RazomApp";
+  const ai = await aiBizDraft(admin, hist, `https://t.me/${bot}?start=kabinett`);
+  if (!ai.ok) {
+    if (ai.reason === "no_key") await tg("sendMessage", { chat_id: conn.user_chat_id, text: `💬 ${name} пишет тебе. ИИ-ключ (ANTHROPIC_API_KEY) не настроен – черновик не создан.` });
+    return;
+  }
+  if (ai.skip) return;
+  // ältere offene Entwürfe für diesen Chat ersetzen (Kunde schreibt mehrere Nachrichten hintereinander)
+  const { data: old } = await admin.from("biz_drafts").select("*").eq("connection_id", connId).eq("chat_id", chat).in("status", ["pending", "edit"]);
+  for (const d of old ?? []) { await admin.from("biz_drafts").update({ status: "replaced", decided_at: new Date().toISOString() }).eq("id", d.id); await bizNotifyEdit(d, "⤵️ Заменён новым черновиком ниже."); }
+  const incoming = hist.filter((x) => x.role === "user").slice(-1)[0]?.content ?? text;
+  const { data: d } = await admin.from("biz_drafts").insert({ connection_id: connId, chat_id: chat, client_name: name, incoming, draft: ai.reply }).select("*").single();
+  if (!d) return;
+  const r = await tg("sendMessage", { chat_id: conn.user_chat_id, text: (ai.isRequest ? "🆕 Похоже на заявку\n" : "") + bizCard(d), reply_markup: BZ_KB(String(d.id)) });
+  if (r.ok) await admin.from("biz_drafts").update({ notify_msg_id: r.result?.message_id ?? null }).eq("id", d.id);
+}
+async function bizSend(d: any, text: string) {
+  const r = await tg("sendMessage", { business_connection_id: d.connection_id, chat_id: d.chat_id, text: text.slice(0, 4000) });
+  if (!r.ok) return { ok: false, description: String(r.description ?? "") };
+  await admin.from("biz_drafts").update({ status: "sent", draft: text.slice(0, 4000), decided_at: new Date().toISOString() }).eq("id", d.id);
+  await bizPush(d.connection_id, Number(d.chat_id), "assistant", text);
+  return { ok: true, description: "" };
+}
+async function handleBizButton(cq: any) {
+  const m = /^bz:(ok|ed|no|mute):([0-9a-f-]{36})$/i.exec(String(cq.data ?? ""));
+  const answer = (text = "", alert = false) => tg("answerCallbackQuery", { callback_query_id: cq.id, ...(text ? { text, show_alert: alert } : {}) });
+  if (!m || Number(cq.from?.id) !== (await superTg())) return answer("⛔");
+  const [, act, id] = m;
+  const { data: d } = await admin.from("biz_drafts").select("*").eq("id", id).maybeSingle();
+  if (!d) return answer("Черновик устарел");
+  if (act === "mute") {
+    await admin.from("biz_chats").upsert({ connection_id: d.connection_id, chat_id: d.chat_id, muted: true, messages: [], updated_at: new Date().toISOString() }, { onConflict: "connection_id,chat_id" });
+    await admin.from("biz_drafts").update({ status: "skipped", decided_at: new Date().toISOString() }).eq("connection_id", d.connection_id).eq("chat_id", d.chat_id).in("status", ["pending", "edit"]);
+    await answer("🔕");
+    return bizNotifyEdit(d, "🔕 Для этого чата черновиков больше не будет.");
+  }
+  if (!["pending", "edit"].includes(d.status)) return answer("Уже обработано");
+  if (act === "no") {
+    await admin.from("biz_drafts").update({ status: "skipped", decided_at: new Date().toISOString() }).eq("id", id);
+    await answer("❌");
+    return bizNotifyEdit(d, "❌ Без ответа.");
+  }
+  if (act === "ed") {
+    const q = await tg("sendMessage", { chat_id: cq.from.id, text: `✏ Напиши свой ответ для ${d.client_name || "клиента"} – отправлю его от твоего имени.`, reply_markup: { force_reply: true, input_field_placeholder: "Твой ответ" } });
+    await admin.from("biz_drafts").update({ status: "edit", edit_prompt_msg: q.result?.message_id ?? null }).eq("id", id);
+    return answer();
+  }
+  const r = await bizSend(d, String(d.draft));
+  if (!r.ok) return answer("Не отправлено: " + r.description.slice(0, 150), true);
+  await answer("✅");
+  return bizNotifyEdit(d, "✅ Отправлено.");
+}
+async function handleBizEditReply(m: any): Promise<boolean> {
+  const rep = m.reply_to_message?.message_id;
+  if (!rep || typeof m.text !== "string" || Number(m.from?.id) !== (await superTg())) return false;
+  const { data: d } = await admin.from("biz_drafts").select("*").eq("edit_prompt_msg", rep).eq("status", "edit").maybeSingle();
+  if (!d) return false;
+  const r = await bizSend(d, m.text.trim());
+  await tg("sendMessage", { chat_id: m.chat.id, text: r.ok ? "✅ Отправлено." : "Не отправлено: " + r.description.slice(0, 200) });
+  if (r.ok) await bizNotifyEdit({ ...d, draft: m.text.trim() }, "✅ Отправлено (твой вариант).");
+  return true;
+}
+
 async function handleGroupUpdate(u: any) {
   if (u?.callback_query && String(u.callback_query.data ?? "").startsWith("gtake:")) { await handleTake(u.callback_query); return true; }
   if (u?.callback_query && /^pcr:(ok|no):/.test(String(u.callback_query.data ?? ""))) { await handlePcrButton(u.callback_query); return true; }   // Teil 66
@@ -685,11 +825,15 @@ async function handleUpdate(u: any) {
   if (u?.callback_query && /^wl:(ok|no):/.test(String(u.callback_query.data ?? ""))) { await wlDecide(u.callback_query); return; }   // Teil 79
   if (u?.callback_query && /^ai:(ok|no)$/.test(String(u.callback_query.data ?? ""))) { await aiBotDecide(u.callback_query); return; }   // Teil 81
   if (u?.callback_query && /^fb:/.test(String(u.callback_query.data ?? ""))) { await handleFeedbackButton(u.callback_query); return; }   // Teil 95
+  if (u?.business_connection) { await handleBizConnection(u.business_connection); return; }   // Teil 96
+  if (u?.business_message) { await handleBizMessage(u.business_message); return; }   // Teil 96
+  if (u?.callback_query && /^bz:/.test(String(u.callback_query.data ?? ""))) { await handleBizButton(u.callback_query); return; }   // Teil 96
   if (await handleGroupUpdate(u)) return;
   const m = u?.message;
   if (m && m.chat?.type === "private" && m.contact) { await handleContact(m); return; }   // Teil 66
   if (m && m.chat?.type === "private" && m.reply_to_message && (m.document || m.photo) && (await handleCdrFile(m))) return;   // Teil 87: PDF für den Kunden
   if (!m || m.chat?.type !== "private" || typeof m.text !== "string") return;
+  if (m.reply_to_message && (await handleBizEditReply(m))) return;   // Teil 96: eigener Text des Inhabers
   if (m.reply_to_message && (await handleFeedbackReply(m))) return;   // Teil 95: Kommentar zur Bewertung
   const L = TXT[langOf(m.from?.language_code)];
   const [cmd0, arg0] = m.text.trim().split(/\s+/, 2);
