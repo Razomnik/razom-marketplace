@@ -347,6 +347,13 @@ set role anon;
 select pg_temp.denied('anon liest Bewertungen', $q$select * from public.order_feedback$q$);
 reset role;
 
+-- ========== 7g. Teil 96: Telegram-Business-Entwürfe nur für den Server ==========
+select pg_temp.t('Business-Tabellen: kein Zugriff für anon/authenticated', not has_table_privilege('authenticated', 'public.biz_drafts', 'select')
+  and not has_table_privilege('authenticated', 'public.biz_chats', 'select') and not has_table_privilege('anon', 'public.biz_connections', 'select'));
+set role authenticated; set request.jwt.claim.sub = :ADM;
+select pg_temp.denied('auch Admin liest Entwürfe nicht direkt (nur Bot)', $q$select * from public.biz_drafts$q$);
+reset role; reset request.jwt.claim.sub;
+
 -- ========== 8. DSGVO: Export und Löschung ==========
 set role authenticated; set request.jwt.claim.sub = :A;
 select pg_temp.t('Export: eigene Aufträge und Nachrichten', (select (r ->> 'ok')::boolean and (r -> 'summary' -> 'counts' ->> 'orders')::int >= 3
