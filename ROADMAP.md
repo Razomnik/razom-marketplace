@@ -140,3 +140,7 @@ Alles Frontend liegt weiter in `dolmetscherhub_standalone.html`, Datenbank-Ände
 - [x] Speicherung nur über `telegram-bot?web=request` → RPC `razom_web_request` (service_role). Spamschutz: verstecktes Feld, Mindestzeit, 5/Std. und 10/Tag je IP, 3/Tag je Telefonnummer, 60/Std. gesamt.
 - [x] Admin: Bot-Meldung und Karte mit „🌐 Von der Website“; keine automatische Weitergabe in die Dolmetscher-Gruppe (Nummer ungeprüft).
 - [x] Datenschutz 10g; Anfragen ohne Auftrag werden nach 180 Tagen gelöscht.
+
+### Teil 100: Preisliste am Handy (2026-12-21)
+- [x] Admin → Einstellungen → Preisliste: Gruppen als Akkordeon mit Anzahl, Suche (DE/RU/UA), Gruppen-Filter.
+- [x] Felder öffnen sich erst beim Antippen einer Leistung; gespeichert wird nur diese. „+ Leistung hinzufügen“ oben, Schlüssel automatisch.

@@ -246,6 +246,38 @@ const t99 = await page.evaluate(() => {
 ok("Web-Anfrage: gesendet mit +49-Nummer, gleiche ID bei Wiederholung", t99.fn === "telegram-bot?web=request" && t99.phone === "+4915123456789" && t99.consent && t99.same, JSON.stringify(t99));
 ok("Web-Anfrage: Admin-Karte mit Kennzeichen, Datenschutz 10g", t99.card && t99.ds && t99.row, JSON.stringify(t99));
 ok("keine Fehler bei der Web-Anfrage", errors.length === 0, errors.slice(0, 3).join(" | "));
+// Teil 100: Preisliste – Gruppen zugeklappt, Suche in DE/RU/UA, Fenster speichert nur eine Leistung, neue Leistung mit eigenem Schlüssel
+const t100 = await page.evaluate(async () => {
+  if (typeof l100Open !== "function") return null;
+  const me0 = Store.me, mode0 = Store.mode, sb0 = Store.sb, pr0 = L67.prices, wait = (ms) => new Promise((r) => setTimeout(r, ms)), sent = [];
+  const db = L67_DEF.map((p) => ({ ...p, active: p.key !== "umschlag" }));
+  Store.me = { id: "adm", role: "admin" }; Store.mode = "remote";
+  Store.sb = { rpc: async () => ({ data: null, error: null }), from: (tb) => ({
+    select: () => ({ order: async () => ({ data: db.map((p) => ({ ...p })), error: null }) }),
+    upsert: async (r) => { if (tb === "price_list") { sent.push(r); Object.assign(db.find((p) => p.key === r.key), r); } return { error: null }; },
+    insert: async (r) => { if (tb === "price_list") { sent.push(r); db.push(r); } return { error: null }; } }) };
+  const host = document.createElement("div"); host.id = "t100"; host.className = "l66-crm"; host.innerHTML = '<div id="l66-pane" class="flex flex-col gap-3"></div>'; document.body.prepend(host);
+  await l67PricesInit();
+  const $ = (s) => host.querySelector(s), rows = () => [...host.querySelectorAll("[data-l100-k]")].map((b) => b.dataset.l100K);
+  const find = (v) => { $("#l100-q").value = v; $("#l100-q").dispatchEvent(new Event("input", { bubbles: true })); return rows().join(); };
+  const r = { closed: rows().length === 0 && host.querySelectorAll("[data-l100-g]").length === 8 && !$("[id^=l67p-]") };
+  $('[data-l100-g="telefon"]').click(); r.open = rows().join(); $('[data-l100-g="telefon"]').click(); r.shut = rows().length;
+  r.de = find("umschlag"); r.off = $('[data-l100-k="umschlag"]').classList.contains("is-off") && !$(".l100-form"); r.ru = find("конверт"); r.uk = find("допомога в побуті"); r.none = find("xyzxyz"); find("");
+  $('[data-l100-f="extra"]').click(); r.filter = rows().length; r.heads = host.querySelectorAll("[data-l100-g]").length;
+  $('[data-l100-k="porto"]').click();
+  const M = (id) => document.querySelector("#oc-modal #l100-" + id), send = async () => { M("f").requestSubmit(); await wait(60); };
+  M("pr").value = ""; await send(); r.empty = sent.length === 0 && M("st").dataset.state === "err";
+  M("pr").value = "5,55"; await send(); r.saved = sent.length === 1 && sent[0].key === "porto" && sent[0].price === 5.55 && sent[0].sort === 210; r.gone = !document.getElementById("oc-modal"); r.shown = /5,55/.test($('[data-l100-k="porto"]').textContent);
+  $("[data-l100-new]").click(); M("de").value = "Übersetzung Prüfung"; M("pr").value = "12"; await send();
+  r.neu = sent.length === 2 && sent[1].key === "uebersetzung_pruefung" && sent[1].grp === "extra" && sent[1].sort === 320; r.again = l100Key("Porto");
+  Store.me = me0; Store.mode = mode0; Store.sb = sb0; L67.prices = pr0; Object.assign(L100, { q: "", grp: "all", open: {}, shut: {} }); host.remove();
+  return r;
+});
+ok("Preisliste: Gruppen zugeklappt, Antippen öffnet und schließt", !!t100 && t100.closed && t100.open === "telefon" && t100.shut === 0, JSON.stringify(t100));
+ok("Preisliste: Suche DE/RU/UA, inaktive ohne Formular-Kennzeichen", !!t100 && t100.de === "umschlag" && t100.off && t100.ru.includes("umschlag") && t100.uk === "alltagshilfe" && t100.none === "", JSON.stringify(t100));
+ok("Preisliste: Gruppen-Filter zeigt nur diese Gruppe", !!t100 && t100.filter === 7 && t100.heads === 1, JSON.stringify(t100));
+ok("Preisliste: leerer Preis abgewiesen, nur diese Leistung gespeichert", !!t100 && t100.empty && t100.saved && t100.gone && t100.shown, JSON.stringify(t100));
+ok("Preisliste: neue Leistung mit automatischem, eindeutigem Schlüssel", !!t100 && t100.neu && t100.again === "porto_2", JSON.stringify(t100));
 await browser.close();
 console.log(failed ? `\n${failed} Test(s) fehlgeschlagen` : "\nok  ALLE BROWSER-TESTS BESTANDEN");
 process.exit(failed ? 1 : 0);
