@@ -222,6 +222,29 @@ ok("Razom Hilfe: gesperrte Rechnung/bezahlte Aufträge → Weg zur Steuernummer"
 ok("Razom Hilfe: AGB § 14a und Datenschutz 10f", !!t98 && t98.agb && t98.ds);
 if (process.env.SHOT98) await page.locator("#oc-modal .modal").screenshot({ path: process.env.SHOT98 });
 await page.evaluate(() => { try { ocClose(); } catch (e) { /* optional */ } });
+// Teil 99: Anfrage ohne Registrierung – Prüfungen, Versand ohne Konto, Dank-Seite, Datenschutz 10g, Admin-Karte
+await page.evaluate(() => { window.__c99 = []; window.__sb99 = Store.sb; Store.me = null; Store.ready = true;
+  Store.sb = { functions: { invoke: async (fn, o) => { window.__c99.push([fn, o.body]); return window.__c99.length === 1 ? { data: null, error: { context: { json: async () => ({ ok: false, reason: "rate" }) } } } : { data: { ok: true }, error: null }; } } };
+  location.hash = "#anfrage"; });
+await page.waitForSelector("#l99-form");
+if (process.env.SHOT99) { await page.click('.lang-btn[data-lang="ru"]'); await page.screenshot({ path: process.env.SHOT99, fullPage: true }); await page.click('.lang-btn[data-lang="de"]'); }
+await page.fill("#l99-name", "Olena Test"); await page.fill("#l99-phone", "0151 23456789"); await page.fill("#l99-desc", "Begleitung zum Jobcenter");
+await page.click("#l99-go");
+ok("Web-Anfrage: ohne Einwilligung nicht gesendet", await page.evaluate(() => window.__c99.length === 0 && document.getElementById("l99-consent").getAttribute("aria-invalid") === "true"));
+await page.evaluate(() => document.getElementById("l99-consent").click());
+await page.click("#l99-go"); await page.waitForFunction(() => !document.getElementById("l99-go").disabled);
+ok("Web-Anfrage: Grenze erreicht → Hinweis mit Telefonnummer, Eingaben bleiben", await page.evaluate(() => /176 26819653/.test(document.getElementById("l99-st").textContent) && document.getElementById("l99-name").value === "Olena Test"));
+await page.click("#l99-go"); await page.waitForSelector("#l99-ok");
+const t99 = await page.evaluate(() => {
+  const [a, b] = window.__c99; const me0 = Store.me; Store.me = { id: "adm", role: "admin" };
+  const o = orderFromRow({ id: "w1", status: "offen", client_id: null, client_name: "Olena Test", contact_phone: "+4915123456789", order_date: null, web_request: true, estimate_breakdown: { src: "l67", pending: true, web: true } });
+  let card = ""; try { card = l73OrdCard(o); } catch (e) { card = "ERR " + e.message; }
+  Store.me = me0; const row = orderToRow(o); Store.sb = window.__sb99;
+  return { fn: b[0], phone: b[1].phone, consent: b[1].consent, same: a[1].id === b[1].id, ds: LEGAL_DOCS.datenschutz.some((x) => /^10g\./.test(x.h.de)), card: card.includes("l99-web") && card.includes("tel:+4915123456789") && !card.includes('data-act="chat"'), row: !("web_request" in row), err: card.startsWith("ERR") ? card : "" };
+});
+ok("Web-Anfrage: gesendet mit +49-Nummer, gleiche ID bei Wiederholung", t99.fn === "telegram-bot?web=request" && t99.phone === "+4915123456789" && t99.consent && t99.same, JSON.stringify(t99));
+ok("Web-Anfrage: Admin-Karte mit Kennzeichen, Datenschutz 10g", t99.card && t99.ds && t99.row, JSON.stringify(t99));
+ok("keine Fehler bei der Web-Anfrage", errors.length === 0, errors.slice(0, 3).join(" | "));
 await browser.close();
 console.log(failed ? `\n${failed} Test(s) fehlgeschlagen` : "\nok  ALLE BROWSER-TESTS BESTANDEN");
 process.exit(failed ? 1 : 0);

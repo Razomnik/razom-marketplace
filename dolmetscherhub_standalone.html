@@ -580,6 +580,11 @@
   .l79-tg { width: 100%; justify-content: center; background: #2AABEE; border-color: #2AABEE; color: #fff; }
   .l79-step[data-state="err"] { color: var(--danger); }
   .l79-mail { font-size: .85rem; color: var(--muted); margin-top: 12px; }
+  /* Teil 99: Anfrage ohne Registrierung */
+  .l99-link { width: 100%; justify-content: center; }
+  .l99-web { padding: 8px 10px; border-radius: 10px; background: var(--accent-soft); color: var(--accent-ink); }
+  .l99-hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+  #l99-form .btn-primary { width: 100%; justify-content: center; }
   .l90-code { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 18px; border: 2px dashed var(--accent, #2AABEE); border-radius: 14px; }
   /* Teil 92: Startseite – Guthaben/Rabatt und drei Wege */
   .l92-money { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 14px; color: var(--fg); border-radius: 16px; border: 1px solid var(--line, #e5e7eb); background: var(--surface); color: inherit; text-align: left; cursor: pointer; font: inherit; }
@@ -5848,6 +5853,7 @@
       if (k === "serviceType") v = normSvc(v);
       o[k] = v;
     });
+    if (r.web_request === true) o.webRequest = true;   // Teil 99: nur gelesen, nie gesendet
     return o;
   }
   const msgToRow = m => ({ [MSG_COLS.id]: m.id, [MSG_COLS.orderId]: m.orderId, [MSG_COLS.senderId]: m.senderId || null, [MSG_COLS.senderRole]: m.senderRole, [MSG_COLS.text]: m.text, [MSG_COLS.created]: new Date(m.timestamp).toISOString() });
@@ -6119,6 +6125,7 @@
       try { l62SyncMarket(); l62Route(); } catch (e) { /* Teil 62 optional */ }
       if (Store.pendingEmail) { app.innerHTML = pendingHTML(); initPending(); }
       else if (ptParam()) { pubPageRender(ptParam()); }
+      else if (l99Want()) { app.innerHTML = l99HTML(); l99Init(); }   // Teil 99: Anfrage ohne Registrierung
       else if (l88Want()) { app.innerHTML = l88StartHTML() + loginHTML(true); initLogin(); l88Init(); }   // Teil 88: Telegram – nur „Mit Telefonnummer anmelden“
       else if (l79Want()) { app.innerHTML = l79LoginHTML(); l79InitLogin(); }   // Teil 79: installierte App ohne Telegram → „Mit Telegram anmelden“
       else { app.innerHTML = loginHTML(); initLogin(); try { l48AfterLogin(); } catch (e) { /* Teil 48 optional */ } }
@@ -6139,6 +6146,7 @@
     try { if (prefConsume()) return; } catch (e) { /* optional */ }
     try { if (l41Consume()) return; } catch (e) { /* optional */ }
     try { l62SyncMarket(); if (l62Route()) return; } catch (e) { /* Teil 62 optional */ }
+    if (location.hash === "#anfrage" && role === "kunde") history.replaceState(null, "", location.pathname + location.search + "#gesuch");   // Teil 99: angemeldet → normales Formular
     reconcileHistory();
     const key = (location.hash || "").replace("#", "");
     const id = navFor(role).includes(key) ? key : homeFor(role);
@@ -25033,6 +25041,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const row = l69OrderRow(l73DbRow(o));
     return `<article class="l66-ord l73-ord${o.status === "storniert" ? " is-storno" : ""}" data-l73-oid="${esc(o.id)}">
       <div class="l73-ord-h"><b>📅 ${esc(dateOrDash(o.datum))}${o.zeit ? " · " + esc(String(o.zeit).slice(0, 5)) : ""}</b><span class="l74-tags">${isNew ? `<span class="tag l74-new">🆕 ${esc(t("Neuer Kunde"))}</span>` : ""}<span class="tag l73-s-${esc(o.status)}">${esc(t(STATUS_LABEL[o.status] || o.status || "–"))}</span></span></div>
+      ${o.webRequest ? `<p class="l99-web">🌐 ${esc(t("Von der Website, ohne Registrierung – Telefonnummer nicht geprüft."))} ${esc(t("Angegebener Name: {0}", o.kunde || "–"))}</p>` : ""}
       <p>🧾 <b>${esc(l73Svc(o) || "–")}</b>${Number(o.durationMin) ? " · ⏱ " + esc(durText(Number(o.durationMin))) : ""}</p>
       <p>🗣 ${esc(t("Deutsch"))} ↔ ${esc(t(o.sprache || "–"))}</p>
       <p>📍 ${esc(placeOf(o) || "–")}${l73Bd(o).place ? ` <span class="hint">(${esc(String(l73Bd(o).place).slice(0, 100))})</span>` : ""}</p>
@@ -25047,7 +25056,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         ${live ? `<button type="button" class="${l73Bd(o).pending ? "btn-primary" : "mark-btn"}" data-l78-price="${esc(o.id)}">💶 ${esc(t("Leistung und Preis festlegen"))}</button>` : ""}
         ${live ? `<button type="button" class="mark-btn" data-l73-grp="${esc(o.id)}">📤 ${esc(t(o.groupForwardedAt ? "Erneut in die Gruppe senden" : "In die Gruppe senden"))}</button>` : ""}
         <button type="button" class="mark-btn" data-l73-tsv="${esc(o.id)}">📋 ${esc(t("Für AppSheet kopieren"))}</button>
-        ${chatBtn(o.id, "Chat lesen")}
+        ${o.webRequest ? "" : chatBtn(o.id, "Chat lesen")}
       </div>
       ${l74CopyHTML(o, cl, isNew)}
       <details class="l67-gprev"><summary class="hint">${esc(t("Vorschau der Gruppen-Nachricht · Zeile für die Tabelle"))}</summary>
@@ -25915,6 +25924,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       <p class="hint l79-step" id="l79-st" role="status" aria-live="polite">${esc(t("Sicher: kein Passwort, Bestätigung nur in Ihrem Telegram, Link 5 Minuten gültig."))}</p>
       <p class="hint l97-once">${esc(t("Nur beim ersten Mal – danach öffnet sich RAZOM direkt, ohne Telegram."))}</p>
       <div class="l90-code" id="l90-code" hidden></div>
+      <a class="mark-btn l99-link" href="#anfrage">📝 ${esc(t("Anfrage ohne Registrierung"))}</a>
       <button type="button" class="linklike l79-again" id="l79-again" hidden>${esc(t("Telegram erneut öffnen"))}</button>
       <button type="button" class="linklike l79-mail" id="l79-mail">${esc(t("Anmeldung mit E-Mail (Dolmetscher, Verwaltung)"))}</button>
     </div>`;
@@ -29431,6 +29441,133 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
           p: [{ de: "Wählen Sie bei einer Anfrage „Razom Hilfe – kostenlos“, sehen angemeldete Ehrenamtliche Datum, Uhrzeit, Sprache, Postleitzahl/Ort und Ihre Beschreibung – ohne Name, Telefon und Straße. Erst die Person, die übernimmt, erhält Name, Telefonnummer und Adresse, nur für diese Hilfe. Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO. Bei Ehrenamtlichen speichern wir die Bestätigung der Regeln, die Zahl der Hilfen und den Wunsch, bezahlt zu arbeiten (Art. 6 Abs. 1 lit. b DSGVO). Spenden-Links führen direkt zur jeweiligen Organisation; RAZOM erhält dabei keine Daten.",
                 uk: "Якщо ви обираєте «Razom Hilfe – безкоштовно», зареєстровані волонтери бачать дату, час, мову, поштовий індекс/місто та ваш опис – без імені, телефону й вулиці. Лише та людина, яка бере заявку, отримує ім’я, номер телефону й адресу і тільки для цієї допомоги. Правова підстава: ст. 6 абз. 1 lit. b DSGVO. Про волонтерів ми зберігаємо підтвердження правил, кількість допомог і бажання працювати платно (ст. 6 абз. 1 lit. b DSGVO). Посилання для пожертв ведуть напряму до організації; RAZOM при цьому не отримує даних.",
                 ru: "Если вы выбираете «Razom Hilfe – бесплатно», зарегистрированные волонтёры видят дату, время, язык, почтовый индекс/город и ваше описание – без имени, телефона и улицы. Только тот, кто берёт заявку, получает имя, номер телефона и адрес и только для этой помощи. Правовое основание: ст. 6 абз. 1 lit. b DSGVO. О волонтёрах мы храним подтверждение правил, количество помощей и желание работать платно (ст. 6 абз. 1 lit. b DSGVO). Ссылки для пожертвований ведут напрямую в организацию; RAZOM при этом не получает данных." }] });
+      }
+    } catch (e) { /* optional */ }
+  })();
+
+  /* ================= Teil 99: Öffentliche Anfrage ohne Registrierung (#anfrage) =================
+     Sendet an telegram-bot?web=request (ohne Anmeldung); gespeichert wird nur über die Server-RPC razom_web_request.
+     Angemeldete Kundinnen und Kunden landen automatisch im normalen Formular (#gesuch). */
+  const L99_CONSENT_VERSION = "2026-12-21";
+  const L99 = { id: "", at: 0, done: false };
+  const l99Want = () => (location.hash || "") === "#anfrage";
+  const l99Phone = raw => { const x = String(raw || "").trim().replace(/[\s\-().\/]/g, ""); return normPhone(/^0[1-9]/.test(x) ? "+49" + x.slice(1) : x); };
+  function l99HTML() {
+    if (L99.done) return `<div class="l79-login" id="l99-ok" role="status">
+      <div class="l79-logo" aria-hidden="true"><img src="${esc(PWA_PNG[192])}" alt="" width="72" height="72"></div>
+      <h1 class="l79-h" data-i18n="Danke! Ihre Anfrage ist da.">Danke! Ihre Anfrage ist da.</h1>
+      <p class="l79-sub" data-i18n="Wir melden uns telefonisch bei Ihnen und nennen Termin und Preis. Die Anfrage ist kostenlos und unverbindlich.">Wir melden uns telefonisch bei Ihnen und nennen Termin und Preis. Die Anfrage ist kostenlos und unverbindlich.</p>
+      <button type="button" class="mark-btn" id="l99-new" data-i18n="Weitere Anfrage senden">Weitere Anfrage senden</button>
+      <a class="linklike l79-mail" href="#start" data-i18n="Zur Startseite">Zur Startseite</a>
+    </div>`;
+    return `<section class="view flex flex-col gap-4" aria-labelledby="view-title">
+      <header class="flex flex-col gap-2">
+        <p class="eyebrow">RAZOM</p>
+        <h1 class="title" id="view-title" data-i18n="Anfrage ohne Registrierung">Anfrage ohne Registrierung</h1>
+        <p class="lead" data-i18n="Beschreiben Sie kurz, wobei Sie Hilfe brauchen – wir rufen Sie zurück.">Beschreiben Sie kurz, wobei Sie Hilfe brauchen – wir rufen Sie zurück.</p>
+      </header>
+      <form id="l99-form" class="card" novalidate><div class="card-body flex flex-col gap-3">
+        ${fieldHTML("l99-name", "Ihr Name", `<input id="l99-name" class="input" type="text" autocomplete="name" maxlength="120" required>`)}
+        ${fieldHTML("l99-phone", "Telefonnummer", `<input id="l99-phone" class="input" type="tel" inputmode="tel" autocomplete="tel" maxlength="24" placeholder="+49 151 23456789" required>`)}
+        ${fieldHTML("l99-lang", "Sprache", `<div class="select-wrap"><select id="l99-lang" class="select">${["Ukrainisch", "Russisch"].map(l => `<option value="${l}" data-i18n="${l}"${currentLang === "ru" && l === "Russisch" ? " selected" : ""}>${l}</option>`).join("")}</select></div>`)}
+        ${fieldHTML("l99-date", "Wunschtermin (optional)", `<input id="l99-date" class="input" type="date" min="${todayISO()}">`)}
+        ${fieldHTML("l99-desc", "Wobei brauchen Sie Hilfe?", `<textarea id="l99-desc" class="textarea" rows="4" maxlength="1200" required data-i18n-placeholder="z. B. Begleitung zum Jobcenter, Brief vom Amt verstehen, Termin beim Arzt vereinbaren"></textarea>`)}
+        <div class="l99-hp" aria-hidden="true"><label for="l99-hp">Bitte leer lassen</label><input id="l99-hp" type="text" tabindex="-1" autocomplete="off"></div>
+        <div id="l99-health-f" hidden>${checkHTML("l99-health", HEALTH_TXT)}</div>
+        ${checkHTML("l99-consent", "Ich willige ein, dass RAZOM (Razom Hilfe, Inh. Mykola Fedorinskyi) meine Angaben verarbeitet, um meine Anfrage zu bearbeiten und mich anzurufen. Widerruf jederzeit an info@razomhilfe.de.")}
+        <p class="hint"><button type="button" class="linklike" data-legal="datenschutz" data-i18n="Datenschutzerklärung lesen">Datenschutzerklärung lesen</button></p>
+        <p class="status" id="l99-st" role="alert"></p>
+        <button type="submit" class="btn-primary l67-big" id="l99-go" data-i18n="Anfrage absenden">Anfrage absenden</button>
+        <p class="hint" data-i18n="Kostenlos und unverbindlich. Ein Vertrag entsteht erst, wenn wir Termin und Preis mit Ihnen vereinbart haben.">Kostenlos und unverbindlich. Ein Vertrag entsteht erst, wenn wir Termin und Preis mit Ihnen vereinbart haben.</p>
+      </div></form>
+      <p class="hint"><span data-i18n="Schon Kunde bei RAZOM?">Schon Kunde bei RAZOM?</span> <a class="linklike" href="#start" data-i18n="Anmelden">Anmelden</a></p>
+    </section>`;
+  }
+  const L99_ERR = {
+    name: ["l99-name", "Bitte Ihren Namen eintragen."], phone: ["l99-phone", "Bitte eine gültige Telefonnummer eintragen, z. B. 0151 23456789 oder +49 151 23456789."],
+    description: ["l99-desc", "Bitte kurz beschreiben, wobei Sie Hilfe brauchen (mindestens 10 Zeichen)."], date: ["l99-date", "Bitte ein Datum ab heute wählen."],
+    consent: ["l99-consent", "Ohne Ihre Einwilligung dürfen wir die Anfrage nicht bearbeiten."], health: ["l99-health", HEALTH_ERR],
+    rate: ["", "Zu viele Anfragen in kurzer Zeit. Bitte später erneut versuchen oder anrufen: {0}"], other: ["", "Die Anfrage konnte nicht gesendet werden. Bitte erneut versuchen oder anrufen: {0}"]
+  };
+  function l99Init() {
+    const el = id => document.getElementById(id);
+    if (L99.done) { el("l99-new").addEventListener("click", () => { L99.done = false; L99.id = ""; render(); }); return; }
+    const form = el("l99-form"); if (!form) return;
+    L99.at = Date.now(); if (!L99.id) L99.id = uuid();   // gleiche ID bei Wiederholung → kein doppelter Auftrag
+    const say = (m, k) => { const s = el("l99-st"); if (s) { s.textContent = m; s.dataset.state = k || ""; } };
+    const fail = why => {
+      const [id, key] = L99_ERR[why] || L99_ERR.other, n = id && el(id);
+      form.querySelectorAll("[aria-invalid]").forEach(x => x.removeAttribute("aria-invalid"));
+      if (n) { n.setAttribute("aria-invalid", "true"); n.focus(); }
+      say(t(key, "+49 176 26819653"), "err");
+    };
+    const health = () => { const on = HEALTH_RE.test(el("l99-desc").value); el("l99-health-f").hidden = !on; return on; };
+    el("l99-desc").addEventListener("input", health);
+    form.addEventListener("submit", async e => {
+      e.preventDefault();
+      const go = el("l99-go"); if (go.disabled) return;
+      const v = { id: L99.id, name: el("l99-name").value.trim(), phone: l99Phone(el("l99-phone").value), language: el("l99-lang").value, date: el("l99-date").value,
+        description: el("l99-desc").value.trim(), consent: el("l99-consent").checked, consent_version: L99_CONSENT_VERSION, hp: el("l99-hp").value, ms: Date.now() - L99.at };
+      if (v.name.length < 2) return fail("name");
+      if (!v.phone) return fail("phone");
+      if (v.date && v.date < todayISO()) return fail("date");
+      if (v.description.length < 10) return fail("description");
+      if (l48DiagHit(v.description)) { el("l99-desc").focus(); return say(t(L48_DIAG_ERR), "err"); }
+      if (health() && !el("l99-health").checked) return fail("health");
+      v.health = health() && el("l99-health").checked;
+      if (!v.consent) return fail("consent");
+      go.disabled = true; say(t("Wird gesendet …"));
+      let why = "other";
+      try {
+        if (Store.sb) {
+          const r = await withTimeout(Store.sb.functions.invoke("telegram-bot?web=request", { body: v }), 20000);
+          let d = r && r.data;
+          if (r && r.error && r.error.context && typeof r.error.context.json === "function") { try { d = await r.error.context.json(); } catch (x) { /* ohne Inhalt */ } }
+          if (d && d.ok === true) { L99.done = true; L99.id = ""; if (l99Want() && !Store.me) { render(); window.scrollTo({ top: 0 }); } return; }
+          if (d && d.reason) why = d.reason;
+        }
+      } catch (x) { /* Netzwerk: Meldung unten, gleiche ID beim nächsten Versuch */ }
+      go.disabled = false; fail(why);
+    });
+  }
+  (() => {
+    const add = {
+      "Anfrage ohne Registrierung": { uk: "Заявка без реєстрації", ru: "Заявка без регистрации" },
+      "Beschreiben Sie kurz, wobei Sie Hilfe brauchen – wir rufen Sie zurück.": { uk: "Коротко опишіть, з чим потрібна допомога, – ми вам зателефонуємо.", ru: "Коротко опишите, с чем нужна помощь, – мы вам перезвоним." },
+      "Ihr Name": { uk: "Ваше ім’я", ru: "Ваше имя" },
+      "Telefonnummer": { uk: "Номер телефону", ru: "Номер телефона" },
+      "Wunschtermin (optional)": { uk: "Бажана дата (необов’язково)", ru: "Желаемая дата (необязательно)" },
+      "Wobei brauchen Sie Hilfe?": { uk: "З чим потрібна допомога?", ru: "С чем нужна помощь?" },
+      "Ich willige ein, dass RAZOM (Razom Hilfe, Inh. Mykola Fedorinskyi) meine Angaben verarbeitet, um meine Anfrage zu bearbeiten und mich anzurufen. Widerruf jederzeit an info@razomhilfe.de.": { uk: "Я погоджуюся, щоб RAZOM (Razom Hilfe, Inh. Mykola Fedorinskyi) обробляв мої дані для опрацювання заявки та дзвінка мені. Відкликати згоду можна будь-коли: info@razomhilfe.de.", ru: "Я соглашаюсь, чтобы RAZOM (Razom Hilfe, Inh. Mykola Fedorinskyi) обрабатывал мои данные для обработки заявки и звонка мне. Отозвать согласие можно в любой момент: info@razomhilfe.de." },
+      "Datenschutzerklärung lesen": { uk: "Прочитати політику конфіденційності", ru: "Прочитать политику конфиденциальности" },
+      "Anfrage absenden": { uk: "Надіслати заявку", ru: "Отправить заявку" },
+      "Kostenlos und unverbindlich. Ein Vertrag entsteht erst, wenn wir Termin und Preis mit Ihnen vereinbart haben.": { uk: "Безкоштовно й ні до чого не зобов’язує. Договір виникає лише після того, як ми узгодимо з вами дату та ціну.", ru: "Бесплатно и ни к чему не обязывает. Договор возникает только после того, как мы согласуем с вами дату и цену." },
+      "Schon Kunde bei RAZOM?": { uk: "Уже клієнт RAZOM?", ru: "Уже клиент RAZOM?" },
+      "Anmelden": { uk: "Увійти", ru: "Войти" },
+      "Danke! Ihre Anfrage ist da.": { uk: "Дякуємо! Заявку отримано.", ru: "Спасибо! Заявка получена." },
+      "Wir melden uns telefonisch bei Ihnen und nennen Termin und Preis. Die Anfrage ist kostenlos und unverbindlich.": { uk: "Ми зателефонуємо вам і повідомимо дату та ціну. Заявка безкоштовна й ні до чого не зобов’язує.", ru: "Мы позвоним вам и назовём дату и цену. Заявка бесплатная и ни к чему не обязывает." },
+      "Weitere Anfrage senden": { uk: "Надіслати ще одну заявку", ru: "Отправить ещё одну заявку" },
+      "Zur Startseite": { uk: "На головну", ru: "На главную" },
+      "Bitte Ihren Namen eintragen.": { uk: "Вкажіть, будь ласка, ваше ім’я.", ru: "Укажите, пожалуйста, ваше имя." },
+      "Bitte eine gültige Telefonnummer eintragen, z. B. 0151 23456789 oder +49 151 23456789.": { uk: "Вкажіть правильний номер, напр. 0151 23456789 або +49 151 23456789.", ru: "Укажите правильный номер, например 0151 23456789 или +49 151 23456789." },
+      "Bitte kurz beschreiben, wobei Sie Hilfe brauchen (mindestens 10 Zeichen).": { uk: "Коротко опишіть, з чим потрібна допомога (щонайменше 10 символів).", ru: "Коротко опишите, с чем нужна помощь (не меньше 10 символов)." },
+      "Bitte ein Datum ab heute wählen.": { uk: "Оберіть дату від сьогодні.", ru: "Выберите дату начиная с сегодняшней." },
+      "Ohne Ihre Einwilligung dürfen wir die Anfrage nicht bearbeiten.": { uk: "Без вашої згоди ми не можемо опрацювати заявку.", ru: "Без вашего согласия мы не можем обработать заявку." },
+      "Zu viele Anfragen in kurzer Zeit. Bitte später erneut versuchen oder anrufen: {0}": { uk: "Забагато заявок за короткий час. Спробуйте пізніше або зателефонуйте: {0}", ru: "Слишком много заявок за короткое время. Попробуйте позже или позвоните: {0}" },
+      "Die Anfrage konnte nicht gesendet werden. Bitte erneut versuchen oder anrufen: {0}": { uk: "Не вдалося надіслати заявку. Спробуйте ще раз або зателефонуйте: {0}", ru: "Не удалось отправить заявку. Попробуйте ещё раз или позвоните: {0}" },
+      "Wird gesendet …": { uk: "Надсилаємо …", ru: "Отправляем …" },
+      "Von der Website, ohne Registrierung – Telefonnummer nicht geprüft.": { uk: "З сайту, без реєстрації – номер телефону не перевірено.", ru: "С сайта, без регистрации – номер телефона не проверен." },
+      "Angegebener Name: {0}": { uk: "Вказане ім’я: {0}", ru: "Указанное имя: {0}" }
+    };
+    Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = add[k]; });
+    try {
+      const ds = LEGAL_DOCS.datenschutz;
+      if (ds && !ds.some(s => /^10g\./.test(s.h.de))) {
+        const i11 = ds.findIndex(s => /^11\./.test(s.h.de));
+        ds.splice(i11 < 0 ? ds.length - 1 : i11, 0, { h: { de: "10g. Anfrage auf der Website ohne Registrierung", uk: "10g. Заявка на сайті без реєстрації", ru: "10g. Заявка на сайте без регистрации" },
+          p: [{ de: "Im Formular „Anfrage ohne Registrierung“ verarbeiten wir Name, Telefonnummer, Sprache, Beschreibung und (freiwillig) Ihren Wunschtermin, um die Anfrage zu bearbeiten und Sie anzurufen. Rechtsgrundlage: Ihre Einwilligung (Art. 6 Abs. 1 lit. a DSGVO) und vorvertragliche Maßnahmen (Art. 6 Abs. 1 lit. b DSGVO), bei Gesundheitsangaben Ihre ausdrückliche Einwilligung (Art. 9 Abs. 2 lit. a DSGVO). Die Inhaberin bzw. der Inhaber von RAZOM erhält die Anfrage zusätzlich als Telegram-Nachricht. Zum Schutz vor Spam zählen wir Anfragen je IP-Adresse und Telefonnummer; beide speichern wir dafür nur als Prüfwert (Hash), der in der Regel nach einem Tag gelöscht wird (Art. 6 Abs. 1 lit. f DSGVO). Kommt kein Auftrag zustande, löschen wir die Anfrage nach 180 Tagen. Widerruf und Löschung jederzeit formlos an info@razomhilfe.de; die Rechtmäßigkeit der bisherigen Verarbeitung bleibt unberührt.",
+                uk: "У формі «Заявка без реєстрації» ми обробляємо ім’я, номер телефону, мову, опис і (за бажанням) бажану дату, щоб опрацювати заявку та зателефонувати вам. Правова підстава: ваша згода (ст. 6 абз. 1 lit. a DSGVO) і переддоговірні заходи (ст. 6 абз. 1 lit. b DSGVO), для даних про здоров’я – ваша явна згода (ст. 9 абз. 2 lit. a DSGVO). Власник RAZOM додатково отримує заявку як повідомлення в Telegram. Для захисту від спаму ми рахуємо заявки за IP-адресою та номером телефону; для цього обидва зберігаються лише як хеш, який зазвичай видаляється через день (ст. 6 абз. 1 lit. f DSGVO). Якщо замовлення не відбулося, ми видаляємо заявку через 180 днів. Відкликати згоду або вимагати видалення можна будь-коли: info@razomhilfe.de; законність попередньої обробки це не змінює.",
+                ru: "В форме «Заявка без регистрации» мы обрабатываем имя, номер телефона, язык, описание и (по желанию) желаемую дату, чтобы обработать заявку и перезвонить вам. Правовое основание: ваше согласие (ст. 6 абз. 1 lit. a DSGVO) и преддоговорные меры (ст. 6 абз. 1 lit. b DSGVO), для данных о здоровье – ваше явное согласие (ст. 9 абз. 2 lit. a DSGVO). Владелец RAZOM дополнительно получает заявку сообщением в Telegram. Для защиты от спама мы считаем заявки по IP-адресу и номеру телефона; для этого оба хранятся только в виде хеша, который обычно удаляется через день (ст. 6 абз. 1 lit. f DSGVO). Если заказ не состоялся, мы удаляем заявку через 180 дней. Отозвать согласие или потребовать удаления можно в любой момент: info@razomhilfe.de; законность прежней обработки это не меняет." }] });
       }
     } catch (e) { /* optional */ }
   })();

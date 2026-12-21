@@ -34,7 +34,8 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { withCors } from "../_shared/cors.ts";
 import { aiBizDraft, aiChat, aiIntake } from "../_shared/ai_intake.ts";   // Teil 80/81/96
-import { rateOk, securityLog } from "../_shared/security.ts";   // Teil 82: securityLog
+import { clientIp, hashKey, rateOk, securityLog } from "../_shared/security.ts";   // Teil 82: securityLog
+import { cleanJsonBody, str } from "../_shared/validate.ts";   // Teil 99
 
 const BOT = Deno.env.get("TELEGRAM_BOT_TOKEN") ?? "";
 const SB_URL = (Deno.env.get("SUPABASE_URL") ?? "").replace(/\/+$/, "");
@@ -381,7 +382,7 @@ async function autoGroupSweep() {
   const { data } = await admin.from("orders").select("*").eq("status", "offen").is("group_forwarded_at", null).gte("created_at", since).order("created_at").limit(20);
   let posted = 0;
   // Teil 98: Razom-Hilfe-Anfragen (kostenlos, Ehrenamt) nicht in die Gruppe der bezahlten Dolmetscher
-  for (const r of (data ?? []).filter((x: any) => !x.is_volunteer)) { const x: any = await groupForward("", "admin", String(r.id), { auto: true }); if (x?.result?.forwarded) posted++; }
+  for (const r of (data ?? []).filter((x: any) => !x.is_volunteer && !x.web_request))   /* Teil 99: Web-Anfragen prüft zuerst der Admin */ { const x: any = await groupForward("", "admin", String(r.id), { auto: true }); if (x?.result?.forwarded) posted++; }
   return { posted };
 }
 
@@ -394,7 +395,7 @@ async function orderNotify(uid: string, role: string, orderId: string) {
   if (o.admin_notified_at) return { ok: true, result: { sent: 0 } };
   const { data: lock } = await admin.from("orders").update({ admin_notified_at: new Date().toISOString() }).eq("id", orderId).is("admin_notified_at", null).select("id");
   if (!lock?.length) return { ok: true, result: { sent: 0 } };
-  if (String(o.status ?? "") === "offen" && !o.is_volunteer) later(autoGroupPost(String(o.id)).catch((e) => console.error("autoGroupPost", e)));   // Teil 73
+  if (String(o.status ?? "") === "offen" && !o.is_volunteer && !o.web_request) later(autoGroupPost(String(o.id)).catch((e) => console.error("autoGroupPost", e)));   // Teil 73
   let phone = String(o.contact_phone ?? ""), tariff = "", bday = "", addrOk = false;
   try {
     const { data: c } = await admin.from("clients").select("phone_norm,phone,tariff_key,birth_date,street,postal_code,city,needs_invoice,billing_zip").eq("profile_id", o.client_id).maybeSingle();
@@ -412,10 +413,11 @@ async function orderNotify(uid: string, role: string, orderId: string) {
     : (Number(o.estimate_max) > 0 ? eur(o.estimate_max) : "–");
   const text = [
     "🆕 Новая заявка / Neue Anfrage",
+    o.web_request ? "🌐 С сайта, без регистрации – номер телефона не проверен, ответить можно только звонком/SMS" : "",
     o.is_volunteer ? "🤝 Razom Hilfe – бесплатно, ищем волонтёра (цену не ставить)" : o.hilfe_converted_at ? "💼 Из Razom Hilfe → платно через RAZOM (волонтёр не нашёлся)" : "",
     KIND_RU[String(bd.kind ?? "")] ?? "",
     `👤 ${String(o.client_name ?? "–")}${tariff ? " · " + tariff : ""}`,
-    `🎂 ${bday || "ДР не указана / kein Geburtsdatum"}${addrOk ? "" : " · 🏠 адреса нет"}`,
+    o.web_request ? "" : `🎂 ${bday || "ДР не указана / kein Geburtsdatum"}${addrOk ? "" : " · 🏠 адреса нет"}`,
     `📞 ${phone || "–"}`,
     `📍 ${String(o.event_address ?? "–")}${bd.place ? " (" + String(bd.place).slice(0, 100) + ")" : ""}`,
     `📅 ${o.order_date ? deDay(String(o.order_date)) : "–"}${o.event_time ? " " + String(o.event_time).slice(0, 5) : ""}`,
@@ -1456,7 +1458,37 @@ async function retentionSweep() {
       else removed += Array.isArray(rm) ? rm.length : 0;
     }
   }
-  return { ok: true, deleted: data?.deleted ?? {}, storage_removed: removed, storage_failed: failed };
+  const { data: web, error: we } = await admin.rpc("razom_web_request_cleanup");   // Teil 99: Web-Anfragen ohne Auftrag nach 180 Tagen
+  if (we) console.error("retention web_request", we.message);
+  return { ok: true, deleted: data?.deleted ?? {}, storage_removed: removed, storage_failed: failed, web_requests: web ?? 0 };
+}
+
+// ---------- Teil 99: öffentliche Anfrage auf der Website ohne Registrierung (POST ?web=request, ohne Anmeldung) ----------
+// Spamschutz: verstecktes Feld, Mindestzeit, Größenlimit; Grenzen je IP/Telefon/gesamt und alle Pflichtprüfungen in der
+// RPC razom_web_request (nur service_role). Antwort verrät nie, ob eine Telefonnummer schon Kunde ist.
+async function webRequest(req: Request) {
+  const c = await cleanJsonBody(req, 16 * 1024, false);
+  if (!c.ok) return json({ ok: false, reason: "invalid" }, c.status);
+  const b = c.body as Record<string, unknown>;
+  if (str(b.hp, 200) || !(Number(b.ms) >= 2500)) {
+    await securityLog(admin, req, "web_request_spam", "info", { fn: "telegram-bot" });
+    return json({ ok: false, reason: "spam" }, 400);
+  }
+  const ip = clientIp(req);
+  const { data, error } = await admin.rpc("razom_web_request", {
+    p: {
+      id: str(b.id, 36), name: str(b.name, 120), phone: str(b.phone, 20), description: typeof b.description === "string" ? b.description.slice(0, 1200) : "",
+      language: str(b.language, 20), date: str(b.date, 10), consent: b.consent === true, consent_version: str(b.consent_version, 20), health: b.health === true,
+    },
+    p_ip_hash: ip ? await hashKey(ip) : "",
+  });
+  if (error) { console.error("webRequest", error.message); return json({ ok: false, reason: "server" }, 500); }
+  if (!data?.ok) {
+    if (data?.reason === "rate") await securityLog(admin, req, "web_request_rate", "warn", { fn: "telegram-bot", scope: data.scope });
+    return json({ ok: false, reason: String(data?.reason ?? "invalid") }, data?.reason === "rate" ? 429 : 400);
+  }
+  if (BOT && data.id) later(orderNotify("", "admin", String(data.id)).catch((e) => console.error("webRequest notify", e)));
+  return json({ ok: true });
 }
 
 // Teil 75: CORS nur für eigene Herkünfte (_shared/cors.ts), fremde Browser-Herkunft → 403
@@ -1506,6 +1538,8 @@ Deno.serve(withCors(async (req) => {
     try { await handleUpdate(await req.json()); } catch (e) { console.error("telegram update", e); }
     return new Response("ok");   // immer 200, sonst wiederholt Telegram die Zustellung
   }
+
+  if (url.searchParams.get("web") === "request") return await webRequest(req);   // Teil 99: vor der Anmeldung
 
   // Erster Aufruf nach Kaltstart: Webhook sicherstellen (wartet nicht)
   if (BOT) ensureOnce();
