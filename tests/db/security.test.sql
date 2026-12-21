@@ -441,6 +441,35 @@ select pg_temp.t('Löschung protokolliert (nur pseudonyme ID)', exists (select 1
   and target_id = '00000000-0000-0000-0000-00000000000a' and position('Anna' in details::text) = 0));
 select pg_temp.t('Admin-Konto kann nicht selbst gelöscht werden', public.razom_erase_profile('00000000-0000-0000-0000-0000000000ad', 'x') ->> 'reason' = 'admin_profile');
 
+-- ========== 8b. Teil 99: Anfrage auf der Website ohne Registrierung ==========
+set role anon;
+select pg_temp.denied('anon ruft razom_web_request direkt auf', $q$select public.razom_web_request('{}'::jsonb, '')$q$);
+reset role;
+set role authenticated; set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+select pg_temp.denied('Kunde ruft razom_web_request direkt auf', $q$select public.razom_web_request('{}'::jsonb, '')$q$);
+reset role; reset request.jwt.claim.sub;
+create function pg_temp.web(p_id text, p_phone text, p_ip text, p_more jsonb default '{}') returns jsonb language sql as $$
+  select public.razom_web_request(jsonb_build_object('id', p_id, 'name', 'Web Test', 'phone', p_phone, 'language', 'Ukrainisch',
+    'description', 'Begleitung zum Amt', 'consent', true, 'consent_version', 't') || p_more, p_ip) $$;
+set role service_role;
+select pg_temp.t('Web-Anfrage gespeichert', (pg_temp.web('99000000-0000-4000-8000-000000000001', '+491510000001', 'ip1') ->> 'ok')::boolean);
+select pg_temp.t('Web-Anfrage: offen, ohne Konto, ohne Preis, Einwilligung mit Zeitpunkt', (select status = 'offen' and client_id is null and agreed_price is null
+  and web_request and web_consent_at is not null and contact_phone = '+491510000001' from public.orders where id::text = '99000000-0000-4000-8000-000000000001'));
+select pg_temp.t('Web-Anfrage: gleiche ID = kein zweiter Auftrag', (pg_temp.web('99000000-0000-4000-8000-000000000001', '+491510000001', 'ip1') ->> 'duplicate')::boolean);
+select pg_temp.t('Web-Anfrage ohne Einwilligung abgelehnt', pg_temp.web('99000000-0000-4000-8000-000000000002', '+491510000002', 'ip2', '{"consent": false}') ->> 'reason' = 'consent');
+select pg_temp.t('Web-Anfrage mit falscher Telefonnummer abgelehnt', pg_temp.web('99000000-0000-4000-8000-000000000002', '0151', 'ip2') ->> 'reason' = 'phone');
+select pg_temp.t('Web-Anfrage mit altem Datum abgelehnt', pg_temp.web('99000000-0000-4000-8000-000000000002', '+491510000002', 'ip2', '{"date": "2020-01-01"}') ->> 'reason' = 'date');
+do $$ begin for i in 1..3 loop perform pg_temp.web('99000000-0000-4000-8000-0000000001' || lpad(i::text, 2, '0'), '+491510000003', 'ip-t' || i); end loop; end $$;
+select pg_temp.t('4. Web-Anfrage derselben Telefonnummer am Tag blockiert', pg_temp.web('99000000-0000-4000-8000-000000000104', '+491510000003', 'ip-t4') ->> 'scope' = 'phone');
+do $$ begin for i in 1..5 loop perform pg_temp.web('99000000-0000-4000-8000-0000000002' || lpad(i::text, 2, '0'), '+49151000001' || i, 'ip-x'); end loop; end $$;
+select pg_temp.t('6. Web-Anfrage derselben IP pro Stunde blockiert', pg_temp.web('99000000-0000-4000-8000-000000000206', '+491510000019', 'ip-x') ->> 'scope' = 'ip');
+reset role;
+set role authenticated; set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+select pg_temp.t('Andere Kunden sehen Web-Anfragen nicht', pg_temp.cnt('select * from public.orders where web_request') = 0);
+reset role; reset request.jwt.claim.sub;
+update public.orders set created_at = now() - interval '181 days' where id::text = '99000000-0000-4000-8000-000000000001';
+select pg_temp.t('Web-Anfrage ohne Auftrag nach 180 Tagen gelöscht', public.razom_web_request_cleanup() = 1);
+
 -- ========== 9. Aufbewahrung und Selbsttest ==========
 insert into public.rate_limits (k, win, n) values ('alt', now() - interval '3 days', 1);
 select pg_temp.t('Aufbewahrung löscht alte Zähler', (public.razom_retention_run() -> 'deleted' ->> 'rate_limits')::int >= 1);

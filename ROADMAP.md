@@ -133,3 +133,10 @@ Alles Frontend liegt weiter in `dolmetscherhub_standalone.html`, Datenbank-Ände
 - Geburtsdatum ist freiwillig, wird nur für den Geburtstagsgutschein genutzt und kann jederzeit gelöscht werden.
 - Gutscheine/Rabatte mindern das Entgelt (§ 17 UStG) – auf der Rechnung des Dolmetschers als Rabatt ausweisen.
 - Guthaben (Überzahlung) wird auf die nächste Rechnung angerechnet oder auf Wunsch erstattet.
+
+### Teil 99: Anfrage ohne Registrierung (2026-12-21)
+
+- [x] Öffentliche Seite `#anfrage` (DE/UA/RU): Name, Telefon, Sprache, Wunschtermin (freiwillig), Beschreibung, DSGVO-Einwilligung. Angemeldete Kunden landen im normalen Formular.
+- [x] Speicherung nur über `telegram-bot?web=request` → RPC `razom_web_request` (service_role). Spamschutz: verstecktes Feld, Mindestzeit, 5/Std. und 10/Tag je IP, 3/Tag je Telefonnummer, 60/Std. gesamt.
+- [x] Admin: Bot-Meldung und Karte mit „🌐 Von der Website“; keine automatische Weitergabe in die Dolmetscher-Gruppe (Nummer ungeprüft).
+- [x] Datenschutz 10g; Anfragen ohne Auftrag werden nach 180 Tagen gelöscht.
