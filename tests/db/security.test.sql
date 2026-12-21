@@ -354,6 +354,58 @@ set role authenticated; set request.jwt.claim.sub = :ADM;
 select pg_temp.denied('auch Admin liest Entwürfe nicht direkt (nur Bot)', $q$select * from public.biz_drafts$q$);
 reset role; reset request.jwt.claim.sub;
 
+-- ========== 7h. Teil 98: Razom Hilfe – kostenlose ehrenamtliche Hilfe ==========
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-00000000000f', 'v@x.de');
+insert into public.profiles (id, email, full_name, role, gdpr_consent) values ('00000000-0000-0000-0000-00000000000f', 'v@x.de', 'Vera Ehrenamt', 'client', true);
+set role authenticated; set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000f';
+select pg_temp.t('Hilfe aus: Mitmachen nicht möglich', public.hilfe_join(true) ->> 'reason' = 'off');
+select pg_temp.denied('Ehrenamtliche setzt Zähler selbst', $q$update public.profiles set hilfe_helps = 99, hilfe_volunteer = true where id = '00000000-0000-0000-0000-00000000000f' and hilfe_helps = 99$q$);
+select pg_temp.t('Zähler/Kennzeichen nicht selbst änderbar', (select hilfe_helps = 0 and not hilfe_volunteer from public.profiles where id = '00000000-0000-0000-0000-00000000000f'));
+reset role; reset request.jwt.claim.sub;
+update public.platform_settings set hilfe_public = true, hilfe_fallback_hours = 24;
+delete from public.rate_limits;   -- Testkunde B hat sein Stundenlimit für Anfragen schon erreicht
+set role authenticated; set request.jwt.claim.sub = :B;
+insert into public.orders (id, client_id, status, is_volunteer, client_name, contact_phone, event_address, description, order_date)
+  values ('ord-h-1', '00000000-0000-0000-0000-00000000000b', 'offen', true, 'Bob Angreifer', '+491722222222', 'Böseweg 1, 71638 Ludwigsburg', 'Brief vom Jobcenter verstehen', '2027-01-10');
+select pg_temp.denied('Hilfe-Anfrage mit Preis', $q$insert into public.orders (id, client_id, status, is_volunteer, agreed_price) values ('ord-h-x', '00000000-0000-0000-0000-00000000000b', 'offen', true, 30)$q$);
+select pg_temp.denied('Kunde setzt später Preis auf Hilfe-Anfrage', $q$update public.orders set agreed_price = 25 where id = 'ord-h-1'$q$);
+update public.orders set is_volunteer = false where id = 'ord-h-1';
+select pg_temp.t('Kunde kann Kennzeichen nicht direkt umstellen', (select is_volunteer from public.orders where id = 'ord-h-1'));
+select pg_temp.t('Kunde sieht die Tafel ohne Ehrenamt nicht', pg_temp.cnt('select * from public.hilfe_board()') = 0);
+reset role; reset request.jwt.claim.sub;
+set role authenticated; set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000f';
+select pg_temp.t('Mitmachen ohne Regeln abgelehnt', public.hilfe_join(false) ->> 'reason' = 'terms');
+select pg_temp.t('Mitmachen mit Regeln', (public.hilfe_join(true) ->> 'ok')::boolean);
+select pg_temp.t('Tafel zeigt Anfrage ohne Telefon und Straße', (select count(*) = 1 and bool_and(not (b ? 'phone') and b ->> 'place' = '71638 Ludwigsburg')
+  from public.hilfe_board() b where b ->> 'id' = 'ord-h-1'));
+select pg_temp.denied('Ehrenamtliche liest Auftrag vor Übernahme', $q$select * from public.orders where id = 'ord-h-1'$q$);
+select pg_temp.t('Übernehmen', (public.hilfe_take('ord-h-1') ->> 'ok')::boolean);
+select pg_temp.t('Zweites Übernehmen abgelehnt', public.hilfe_take('ord-h-1') ->> 'reason' = 'taken');
+select pg_temp.t('Eigene Hilfe mit Telefon des Kunden', (select b ->> 'phone' = '+491722222222' from public.hilfe_my() b where b ->> 'id' = 'ord-h-1'));
+select pg_temp.denied('Ehrenamtliche setzt Preis', $q$update public.orders set agreed_price = 40 where id = 'ord-h-1'$q$);
+select pg_temp.t('Erledigt + Zähler', (public.hilfe_done('ord-h-1') ->> 'helps')::int = 1);
+select pg_temp.t('Wunsch „bezahlt arbeiten“ gesendet', (public.hilfe_pro_request() ->> 'ok')::boolean);
+select pg_temp.t('Wunsch „bezahlt arbeiten“ vermerkt', (public.hilfe_status() ->> 'pro_requested_at') is not null and (public.hilfe_status() ->> 'helps')::int = 1);
+select pg_temp.denied('Ehrenamtliche ruft Admin-Liste', 'select public.hilfe_admin_list()');
+reset role; reset request.jwt.claim.sub;
+-- Niemand übernimmt → Kunde wechselt zu RAZOM (bezahlt)
+set role authenticated; set request.jwt.claim.sub = :B;
+insert into public.orders (id, client_id, status, is_volunteer, description) values ('ord-h-2', '00000000-0000-0000-0000-00000000000b', 'offen', true, 'Formular');
+reset role; reset request.jwt.claim.sub;
+set role authenticated; set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000f';
+select pg_temp.t('Fremde Anfrage: Umstellen abgelehnt', not (public.hilfe_to_razom('ord-h-2') ->> 'ok')::boolean);
+reset role; reset request.jwt.claim.sub;
+set role authenticated; set request.jwt.claim.sub = :B;
+select pg_temp.t('Über RAZOM beauftragen', (public.hilfe_to_razom('ord-h-2') ->> 'ok')::boolean);
+select pg_temp.t('Anfrage ist jetzt normale RAZOM-Anfrage', (select not is_volunteer and hilfe_converted_at is not null from public.orders where id = 'ord-h-2'));
+reset role; reset request.jwt.claim.sub;
+set role authenticated; set request.jwt.claim.sub = :ADM;
+select pg_temp.t('Admin-Liste: 1 Ehrenamtliche, 1 erledigt, 1 umgestellt', (select (r -> 'volunteers' -> 0 ->> 'helps')::int = 1 and (r ->> 'done')::int = 1 and (r ->> 'converted')::int = 1
+  from (select public.hilfe_admin_list() r) x));
+select pg_temp.denied('Admin setzt Preis auf Hilfe-Anfrage', $q$update public.orders set agreed_price = 10 where id = 'ord-h-1'$q$);
+reset role; reset request.jwt.claim.sub;
+update public.platform_settings set hilfe_public = false;
+
 -- ========== 8. DSGVO: Export und Löschung ==========
 set role authenticated; set request.jwt.claim.sub = :A;
 select pg_temp.t('Export: eigene Aufträge und Nachrichten', (select (r ->> 'ok')::boolean and (r -> 'summary' -> 'counts' ->> 'orders')::int >= 3
