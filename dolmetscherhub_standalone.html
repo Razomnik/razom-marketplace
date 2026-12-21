@@ -29673,7 +29673,6 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       "Chat mit RAZOM": { uk: "Чат з RAZOM", ru: "Чат с RAZOM" },
       "Wir sind da – wir antworten hier im Chat.": { uk: "Ми на зв’язку – відповімо тут у чаті.", ru: "Мы на связи – ответим здесь, в чате." },
       "Gerade nicht im Dienst – der KI-Assistent hilft sofort.": { uk: "Зараз неробочий час – ШІ-асистент допоможе одразу.", ru: "Сейчас нерабочее время – ИИ-ассистент поможет сразу." },
-      "Der KI-Assistent hilft sofort, wir lesen mit.": { uk: "ШІ-асистент допомагає одразу, ми читаємо чат.", ru: "ИИ-ассистент помогает сразу, мы читаем чат." },
       "Hallo! Schreiben Sie einfach, was Sie brauchen – zum Beispiel wohin, wann und worum es geht. Bitte keine Diagnosen.": { uk: "Вітаємо! Просто напишіть, що вам потрібно – наприклад, куди, коли і в чому справа. Будь ласка, без діагнозів.", ru: "Здравствуйте! Просто напишите, что вам нужно – например, куда, когда и в чём вопрос. Пожалуйста, без диагнозов." },
       "KI-Assistent": { uk: "ШІ-асистент", ru: "ИИ-ассистент" },
       "Zugestellt. Wir antworten hier.": { uk: "Доставлено. Ми відповімо тут.", ru: "Доставлено. Мы ответим здесь." },
@@ -29698,7 +29697,6 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       "🟢 Immer da": { uk: "🟢 Завжди на зв’язку", ru: "🟢 Всегда на связи" },
       "Jetzt antwortet: Sie. Der KI-Assistent übernimmt nach {0} Min. ohne Antwort.": { uk: "Зараз відповідаєте ви. ШІ підключиться через {0} хв без відповіді.", ru: "Сейчас отвечаете вы. ИИ подключится через {0} мин. без ответа." },
       "Jetzt antwortet: Sie. Der KI-Assistent übernimmt nicht.": { uk: "Зараз відповідаєте ви. ШІ не підключається.", ru: "Сейчас отвечаете вы. ИИ не подключается." },
-      "Jetzt antwortet: der KI-Assistent. Sie bekommen jede Nachricht lautlos in Telegram.": { uk: "Зараз відповідає ШІ. Кожне повідомлення приходить вам у Telegram без звуку.", ru: "Сейчас отвечает ИИ. Каждое сообщение приходит вам в Telegram без звука." },
       "Arbeitstage": { uk: "Робочі дні", ru: "Рабочие дни" },
       "von": { uk: "з", ru: "с" }, "bis": { uk: "до", ru: "до" },
       "KI-Assistent übernimmt nach … Min. ohne Ihre Antwort (0 = nie)": { uk: "ШІ підключається через … хв без вашої відповіді (0 = ніколи)", ru: "ИИ подключается через … мин. без вашего ответа (0 = никогда)" },
@@ -29782,7 +29780,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const remote = l66Remote(), st = m.querySelector("#l101-st");
     m.querySelector("#l106-self").hidden = !L101.intake;
     m.querySelector("#l101-t").textContent = t(L101.intake ? "Neue Anfrage" : "Chat mit RAZOM");
-    st.textContent = L101.intake ? "🤖 " + t("Schreiben Sie, was Sie brauchen – der KI-Assistent fragt den Rest.") : !remote ? t("KI-Assistent") : !L101.open ? "🌙 " + t("Gerade nicht im Dienst – der KI-Assistent hilft sofort.") : L101.ai ? "🤖 " + t("Der KI-Assistent hilft sofort, wir lesen mit.") : "🟢 " + t("Wir sind da – wir antworten hier im Chat.");
+    st.textContent = L101.intake ? "🤖 " + t("Schreiben Sie, was Sie brauchen – der KI-Assistent fragt den Rest.") : !remote ? t("KI-Assistent") : !L101.open ? "🌙 " + t("Gerade nicht im Dienst – der KI-Assistent hilft sofort.") : L101.ai ? "🤖 " + t("Der KI-Assistent hilft sofort. Wenn nötig, antworten wir selbst.") : "🟢 " + t("Wir sind da – wir antworten hier im Chat.");
     const o = L101.order && loadOrders().find(x => x.id === L101.order), box = m.querySelector("#l101-ord"), n = o && hasChat(o) ? chatCount(o.id) : 0;
     box.hidden = !o;
     box.innerHTML = o ? `<span>📅 ${esc(t("Zur Anfrage: {0}", l101OrderLine(o)))}${n ? ` <button type="button" class="linklike" data-l101-tr="${esc(o.id)}">${esc(t("Chat mit dem Dolmetscher ({0})", n))}</button>` : ""}</span><button type="button" class="l101-x" data-l101-noord aria-label="${esc(t("Bezug zur Anfrage entfernen"))}">×</button>` : "";
@@ -29843,7 +29841,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     if (C.intake && C.msgs.length && !C.out.length && !loc.length && !(Date.parse(C.msgs[C.msgs.length - 1].at) > C.intakeAt)) H.push(l101Bub("other", esc(t("Welche Hilfe brauchen Sie diesmal? Schreiben Sie wohin, wann und worum es geht.")), "🤖 " + esc(t("KI-Assistent"))));
     const d = l101LocalDraft() || C.draft, cmt = d ? (C.cmt != null ? C.cmt : String(d.comment || "")) : "";
     if (d) H.push(`<div class="l80-sumbox l81-draft l101-draft"><b>📝 ${esc(t("Ihre Anfrage"))}</b>
-      <p>📅 ${esc(d.date ? dateOrDash(d.date) + (d.time ? " · " + d.time : "") : t("so bald wie möglich"))}${d.place || d.address ? "\n📍 " + esc([d.place, REMOTE_PLACE[d.svc] ? t(d.address) : d.address].filter(Boolean).join(", ")) : ""}${d.language ? "\n🗣 " + esc(t(d.language)) : ""}\n${esc(d.summary)}</p>
+      <p>📅 ${esc(d.date ? dateOrDash(d.date) + (d.time ? " · " + d.time : "") : t("so bald wie möglich"))}${d.place || d.address ? "\n📍 " + esc([t(d.place || ""), REMOTE_PLACE[d.svc] ? t(d.address) : d.address].filter(Boolean).join(", ")) : ""}${d.language ? "\n🗣 " + esc(t(d.language) + " ↔ " + t("Deutsch")) : ""}\n${esc(d.summary)}</p>
       ${fieldHTML("l106-cmt", "Kommentar zum Auftrag (freiwillig)", `<textarea id="l106-cmt" class="textarea" rows="2" maxlength="500" placeholder="${esc(t("z. B. Treffpunkt, Türcode, Unterlagen"))}"></textarea>`)}
       ${HEALTH_RE.test([d.place, d.summary, cmt].join(" ")) ? checkHTML("l101-health", HEALTH_TXT) : ""}
       <p class="hint">${esc(t("Mit dem Senden akzeptieren Sie die AGB."))} <button type="button" class="linklike" data-legal="agb">${esc(t("AGB lesen"))}</button></p>
@@ -29987,7 +29985,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       </form></div></section>`;
     applyLang(pane);
     const box = pane.querySelector("#l101-adm"), say = (m, k) => { const n = box.querySelector("#l101-ast"); n.textContent = m; n.dataset.state = k || ""; };
-    const now = () => { box.querySelector("#l101-now").textContent = !l101OpenNow(ps) ? "🤖 " + t("Jetzt antwortet: der KI-Assistent. Sie bekommen jede Nachricht lautlos in Telegram.") : ps.chat_timeout_min ? "👤 " + t("Jetzt antwortet: Sie. Der KI-Assistent übernimmt nach {0} Min. ohne Antwort.", ps.chat_timeout_min) : "👤 " + t("Jetzt antwortet: Sie. Der KI-Assistent übernimmt nicht."); };
+    const now = () => { box.querySelector("#l101-now").textContent = !l101OpenNow(ps) ? "🤖 " + t("Jetzt antwortet: der KI-Assistent. In Telegram bekommen Sie nur fertige Anfragen und Nachrichten, die Sie selbst beantworten müssen.") : ps.chat_timeout_min ? "👤 " + t("Jetzt antwortet: Sie. Der KI-Assistent übernimmt nach {0} Min. ohne Antwort.", ps.chat_timeout_min) : "👤 " + t("Jetzt antwortet: Sie. Der KI-Assistent übernimmt nicht."); };
     now();
     const save = async patch => {
       say(t("Wird gespeichert …"));
@@ -30018,9 +30016,9 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       const ds = LEGAL_DOCS.datenschutz; if (!ds || ds.some(s => /^10h\./.test(s.h.de))) return;
       const i = ds.findIndex(s => /^11\./.test(s.h.de));
       ds.splice(i < 0 ? ds.length - 1 : i, 0, { h: { de: "10h. Chat mit RAZOM in der App", uk: "10h. Чат з RAZOM у застосунку", ru: "10h. Чат с RAZOM в приложении" },
-        p: [{ de: "Nachrichten, die Sie im Chat der App schreiben, speichern wir bei Supabase (Frankfurt am Main) und leiten sie mit Ihrem Namen, Ihrer Telefonnummer und ggf. Datum und Ort der betroffenen Anfrage über unseren Bot @RazomApp an den Inhaber von RAZOM in Telegram weiter, damit er Ihnen antworten kann. Ist Ihr Telegram verknüpft und der Chat geschlossen, erhalten Sie die Antwort zusätzlich dort. Im Fenster „Neue Anfrage“, außerhalb unserer Arbeitszeit oder wenn wir nicht rechtzeitig antworten, beantwortet ein KI-Assistent (gekennzeichnet mit 🤖) Ihre Nachrichten; dafür werden die letzten höchstens 14 Nachrichten der vergangenen 24 Stunden an die Claude API der Anthropic PBC (USA) übermittelt (Auftragsverarbeitung, kein Training, EU-Standardvertragsklauseln nach Art. 46 Abs. 2 lit. c DSGVO). Der Assistent trifft keine Entscheidungen; eine Anfrage entsteht erst, wenn Sie auf „Anfrage senden“ tippen. Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO (Bearbeitung Ihrer Anfrage) und lit. f (schnelle Antworten; Widerspruch nach Art. 21 DSGVO an info@razomhilfe.de). Den Chat löschen wir nach 180 Tagen oder sofort mit Ihrem Konto; was wir zu einer gesendeten Anfrage länger aufbewahren, steht in 10j. Bitte schreiben Sie keine Diagnosen oder Gesundheitsangaben.",
-              uk: "Повідомлення, які ви пишете в чаті застосунку, ми зберігаємо в Supabase (Франкфурт-на-Майні) і разом з вашим ім’ям, номером телефону та, за потреби, датою й місцем відповідної заявки передаємо через нашого бота @RazomApp власнику RAZOM у Telegram, щоб він міг вам відповісти. Якщо ваш Telegram прив’язано, а чат закрито, відповідь додатково надійде туди. У вікні «Нова заявка», у неробочий час або якщо ми не відповіли вчасно, на повідомлення відповідає ШІ-асистент (позначка 🤖); для цього щонайбільше 14 останніх повідомлень за 24 години передаються до Claude API компанії Anthropic PBC (США) (обробка за дорученням, без навчання, стандартні договірні положення ЄС за ст. 46 абз. 2 lit. c DSGVO). Асистент не ухвалює рішень; заявка виникає лише тоді, коли ви натискаєте «Надіслати заявку». Правова підстава: ст. 6 абз. 1 lit. b DSGVO (опрацювання запиту) і lit. f (швидкі відповіді; заперечення за ст. 21 DSGVO на info@razomhilfe.de). Чат видаляємо через 180 днів або одразу разом з акаунтом; що ми зберігаємо довше до надісланої заявки, описано в 10j. Будь ласка, не пишіть діагнози та дані про здоров’я.",
-              ru: "Сообщения, которые вы пишете в чате приложения, мы храним в Supabase (Франкфурт-на-Майне) и вместе с вашим именем, номером телефона и, при необходимости, датой и местом соответствующей заявки передаём через нашего бота @RazomApp владельцу RAZOM в Telegram, чтобы он мог вам ответить. Если ваш Telegram привязан, а чат закрыт, ответ дополнительно придёт туда. В окне «Новая заявка», в нерабочее время или если мы не ответили вовремя, на сообщения отвечает ИИ-ассистент (пометка 🤖); для этого не более 14 последних сообщений за 24 часа передаются в Claude API компании Anthropic PBC (США) (обработка по поручению, без обучения, стандартные договорные положения ЕС по ст. 46 абз. 2 lit. c DSGVO). Ассистент не принимает решений; заявка возникает только тогда, когда вы нажимаете «Отправить заявку». Правовое основание: ст. 6 абз. 1 lit. b DSGVO (обработка запроса) и lit. f (быстрые ответы; возражение по ст. 21 DSGVO на info@razomhilfe.de). Чат удаляем через 180 дней или сразу вместе с аккаунтом; что мы храним дольше к отправленной заявке, описано в 10j. Пожалуйста, не пишите диагнозы и данные о здоровье." }] });
+        p: [{ de: "Nachrichten, die Sie im Chat der App schreiben, speichern wir bei Supabase (Frankfurt am Main) und leiten sie mit Ihrem Namen, Ihrer Telefonnummer und ggf. Datum und Ort der betroffenen Anfrage über unseren Bot @RazomApp an den Inhaber von RAZOM in Telegram weiter, damit er Ihnen antworten kann. Beantwortet der KI-Assistent eine Nachricht selbst, leiten wir sie nicht weiter; im Fenster „Neue Anfrage“ erhält der Inhaber nur die fertige Anfrage und Nachrichten, die er selbst beantworten muss. Ist Ihr Telegram verknüpft und der Chat geschlossen, erhalten Sie die Antwort zusätzlich dort. Im Fenster „Neue Anfrage“, außerhalb unserer Arbeitszeit oder wenn wir nicht rechtzeitig antworten, beantwortet ein KI-Assistent (gekennzeichnet mit 🤖) Ihre Nachrichten; dafür werden die letzten höchstens 14 Nachrichten der vergangenen 24 Stunden an die Claude API der Anthropic PBC (USA) übermittelt (Auftragsverarbeitung, kein Training, EU-Standardvertragsklauseln nach Art. 46 Abs. 2 lit. c DSGVO). Der Assistent trifft keine Entscheidungen; eine Anfrage entsteht erst, wenn Sie auf „Anfrage senden“ tippen. Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO (Bearbeitung Ihrer Anfrage) und lit. f (schnelle Antworten; Widerspruch nach Art. 21 DSGVO an info@razomhilfe.de). Den Chat löschen wir nach 180 Tagen oder sofort mit Ihrem Konto; was wir zu einer gesendeten Anfrage länger aufbewahren, steht in 10j. Bitte schreiben Sie keine Diagnosen oder Gesundheitsangaben.",
+              uk: "Повідомлення, які ви пишете в чаті застосунку, ми зберігаємо в Supabase (Франкфурт-на-Майні) і разом з вашим ім’ям, номером телефону та, за потреби, датою й місцем відповідної заявки передаємо через нашого бота @RazomApp власнику RAZOM у Telegram, щоб він міг вам відповісти. Якщо на повідомлення відповів ШІ-асистент, ми його не пересилаємо; у вікні «Нова заявка» власник отримує лише готову заявку та повідомлення, на які має відповісти сам. Якщо ваш Telegram прив’язано, а чат закрито, відповідь додатково надійде туди. У вікні «Нова заявка», у неробочий час або якщо ми не відповіли вчасно, на повідомлення відповідає ШІ-асистент (позначка 🤖); для цього щонайбільше 14 останніх повідомлень за 24 години передаються до Claude API компанії Anthropic PBC (США) (обробка за дорученням, без навчання, стандартні договірні положення ЄС за ст. 46 абз. 2 lit. c DSGVO). Асистент не ухвалює рішень; заявка виникає лише тоді, коли ви натискаєте «Надіслати заявку». Правова підстава: ст. 6 абз. 1 lit. b DSGVO (опрацювання запиту) і lit. f (швидкі відповіді; заперечення за ст. 21 DSGVO на info@razomhilfe.de). Чат видаляємо через 180 днів або одразу разом з акаунтом; що ми зберігаємо довше до надісланої заявки, описано в 10j. Будь ласка, не пишіть діагнози та дані про здоров’я.",
+              ru: "Сообщения, которые вы пишете в чате приложения, мы храним в Supabase (Франкфурт-на-Майне) и вместе с вашим именем, номером телефона и, при необходимости, датой и местом соответствующей заявки передаём через нашего бота @RazomApp владельцу RAZOM в Telegram, чтобы он мог вам ответить. Если на сообщение ответил ИИ-ассистент, мы его не пересылаем; в окне «Новая заявка» владелец получает только готовую заявку и сообщения, на которые должен ответить сам. Если ваш Telegram привязан, а чат закрыт, ответ дополнительно придёт туда. В окне «Новая заявка», в нерабочее время или если мы не ответили вовремя, на сообщения отвечает ИИ-ассистент (пометка 🤖); для этого не более 14 последних сообщений за 24 часа передаются в Claude API компании Anthropic PBC (США) (обработка по поручению, без обучения, стандартные договорные положения ЕС по ст. 46 абз. 2 lit. c DSGVO). Ассистент не принимает решений; заявка возникает только тогда, когда вы нажимаете «Отправить заявку». Правовое основание: ст. 6 абз. 1 lit. b DSGVO (обработка запроса) и lit. f (быстрые ответы; возражение по ст. 21 DSGVO на info@razomhilfe.de). Чат удаляем через 180 дней или сразу вместе с аккаунтом; что мы храним дольше к отправленной заявке, описано в 10j. Пожалуйста, не пишите диагнозы и данные о здоровье." }] });
     } catch (e) { /* optional */ }
   })();
 
@@ -30628,6 +30626,236 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         ru: "ИИ-ассистент для новых заявок работает в чате приложения. Какие данные при этом передаются в Claude API компании Anthropic PBC (США), описано в 10h; что мы храним к вашей заявке – в 10j. Использование добровольное: через «Заполнить самостоятельно» можно отправить заявку без ИИ." };
     } catch (e) { /* optional */ }
   })();
+
+  /* ================================================================================================================================
+     Teil 107: Assistent erkennt die Angaben sofort
+     Gilt für den regelbasierten Assistenten im Kundenchat (wenn der Server keine KI-Antwort hat). Vorher fragte er nach Sprache, Datum
+     und Adresse, obwohl alles in der ersten Nachricht stand („… к кардиохирургу в людвигсюурге на аспергерштрассе 48 в 10:00 27.12“).
+     - Sprache: Der Kunde schreibt Ukrainisch oder Russisch → diese Sprache ↔ Deutsch, ohne Frage.
+     - Datum ohne Jahr (27.12), Straßen und Orte in Kyrillisch oder klein geschrieben, Tippfehler in Ortsnamen, Stelle bzw. Fachrichtung.
+     - Nötig ist nur das Datum; Anliegen, Uhrzeit, Ort und Telefon werden höchstens einmal erfragt. PLZ nie.
+     - Ist der Entwurf fertig, wird weiterer Text zum Kommentar.
+     ================================================================================================================================ */
+  /* Stelle: [Muster, Deutsch (steht in der Anfrage), Ukrainisch, Russisch]; das erste passende gilt */
+  const L107_PLACES = [
+    [/кардио\s?-?хирург|кардіо\s?-?хірург|herzchirurg|kardiochirurg/iu, "Arzttermin – Herzchirurgie", "Лікар – кардіохірургія", "Врач – кардиохирургия"],
+    [/кардиолог|кардіолог|kardiolog/iu, "Arzttermin – Kardiologie", "Лікар – кардіологія", "Врач – кардиология"],
+    [/стоматолог|зубн\p{L}*|дантист|zahnarzt|zahnärzt/iu, "Zahnarzt", "Стоматолог", "Стоматолог"],
+    [/гинеколог|гінеколог|frauenarzt|frauenärzt|gynäkolog/iu, "Arzttermin – Frauenarzt", "Лікар – гінекологія", "Врач – гинекология"],
+    [/ортопед|orthopäd/iu, "Arzttermin – Orthopädie", "Лікар – ортопедія", "Врач – ортопедия"],
+    [/невролог|невропатолог|neurolog/iu, "Arzttermin – Neurologie", "Лікар – неврологія", "Врач – неврология"],
+    [/офтальмолог|окулист|окуліст|augenarzt|augenärzt/iu, "Arzttermin – Augenarzt", "Лікар – офтальмологія", "Врач – офтальмология"],
+    [/дерматолог|hautarzt|hautärzt/iu, "Arzttermin – Hautarzt", "Лікар – дерматологія", "Врач – дерматология"],
+    [/педиатр|педіатр|детск\p{L}*\s+врач|дитяч\p{L}*\s+лікар|kinderarzt|kinderärzt/iu, "Arzttermin – Kinderarzt", "Дитячий лікар", "Детский врач"],
+    [/уролог|urolog/iu, "Arzttermin – Urologie", "Лікар – урологія", "Врач – урология"],
+    [/(?<!\p{L})лор(?:а|у|ом)?(?!\p{L})|отоларинголог|hno-?\s?(?:arzt|praxis)/iu, "Arzttermin – HNO", "Лікар – ЛОР", "Врач – ЛОР"],
+    [/хирург|хірург|chirurg/iu, "Arzttermin – Chirurgie", "Лікар – хірургія", "Врач – хирургия"],
+    [/терапевт|семейн\p{L}*\s+врач|сімейн\p{L}*\s+лікар|хаус\s?арцт|hausarzt|hausärzt/iu, "Arzttermin – Hausarzt", "Сімейний лікар", "Семейный врач"],
+    [/больниц|клиник|клінік|лікарн|госпитал|шпитал|krankenhaus|klinik/iu, "Klinik", "Лікарня", "Больница"],
+    [/(?<!\p{L})врач|(?<!\p{L})лікар(?!н)|доктор|(?<!\p{L})arzt|(?<!\p{L})ärzt/iu, "Arzttermin", "Лікар", "Врач"],
+    [/джоб\s?-?центр|жоб\s?-?центр|job\s?-?center/iu, "Jobcenter", "Jobcenter", "Jobcenter"],
+    [/ауслендер\p{L}*|иммиграц|міграц|миграц|ausländer(?:behörde|amt)/iu, "Ausländerbehörde", "Ausländerbehörde", "Ausländerbehörde"],
+    [/зоциаль?амт|соцамт|социальн\p{L}*\s+(?:служб|ведомств)|соціальн\p{L}*\s+(?:служб|відомств)|sozialamt/iu, "Sozialamt", "Sozialamt", "Sozialamt"],
+    [/фамилиенкасс|фаміліенкас|киндергельд|кіндергельд|familienkasse|kindergeld/iu, "Familienkasse", "Familienkasse", "Familienkasse"],
+    [/загс|рацс|штандесамт|standesamt/iu, "Standesamt", "Standesamt", "Standesamt"],
+    [/ландратсамт|landratsamt/iu, "Landratsamt", "Landratsamt", "Landratsamt"],
+    [/бирж\p{L}*\s+труда|арбайтсамт|агентур\p{L}*\s+(?:фюр\s+арбайт|труда)|agentur\s+für\s+arbeit|arbeitsagentur|arbeitsamt/iu, "Agentur für Arbeit", "Agentur für Arbeit", "Agentur für Arbeit"],
+    [/ратхаус|ратуш|бюргер\s?бюро|rathaus|bürgerbüro/iu, "Rathaus / Bürgerbüro", "Ратуша / Bürgerbüro", "Ратуша / Bürgerbüro"],
+    [/консульств|konsulat/iu, "Konsulat", "Консульство", "Консульство"],
+    [/нотариус|нотаріус|(?<!\p{L})notar(?!\p{L})/iu, "Notar", "Нотаріус", "Нотариус"],
+    [/адвокат|юрист|anwalt|anwält/iu, "Anwalt", "Адвокат", "Адвокат"],
+    [/(?<!\p{L})суд(?:а|у|е|і|ом)?(?!\p{L})|gericht/iu, "Gericht", "Суд", "Суд"],
+    [/полици|поліці|polizei/iu, "Polizei", "Поліція", "Полиция"],
+    [/детск\p{L}*\s+сад|дитяч\p{L}*\s+сад|садик|kindergarten|(?<!\p{L})kita(?!\p{L})/iu, "Kindergarten", "Дитячий садок", "Детский сад"],
+    [/(?<!\p{L})школ|(?<!\p{L})schule/iu, "Schule", "Школа", "Школа"],
+    [/страхов\p{L}*|krankenkasse|versicherung/iu, "Versicherung / Krankenkasse", "Страхова / Krankenkasse", "Страховая / Krankenkasse"],
+    [/(?<!\p{L})банк(?:а|у|е|ом)?(?!\p{L})|sparkasse|(?<!\p{L})bank(?!\p{L})/iu, "Bank", "Банк", "Банк"]
+  ];
+  (() => {
+    const add = {
+      "Notiert:": { uk: "Записав:", ru: "Записал:" },
+      "Noch eine Frage:": { uk: "Ще одне питання:", ru: "Ещё один вопрос:" },
+      "Bitte noch kurz:": { uk: "Ще кілька питань:", ru: "Осталось уточнить:" },
+      "Wofür brauchen Sie den Dolmetscher? Zum Beispiel Arzt, Jobcenter, Brief.": { uk: "Для чого потрібен перекладач? Наприклад: лікар, Jobcenter, лист.", ru: "Для чего нужен переводчик? Например: врач, Jobcenter, письмо." },
+      "An welchem Tag? Wenn es eilt, schreiben Sie „so bald wie möglich“.": { uk: "На який день? Якщо терміново, напишіть «якнайшвидше».", ru: "На какой день? Если срочно, напишите «как можно скорее»." },
+      "Um wie viel Uhr?": { uk: "О котрій годині?", ru: "Во сколько?" },
+      "Wo ist der Termin? Ort und Straße reichen, die PLZ ist nicht nötig.": { uk: "Де зустріч? Достатньо міста й вулиці, індекс не потрібен.", ru: "Где встреча? Достаточно города и улицы, индекс не нужен." },
+      "Welche Sprache brauchen Sie neben Deutsch: Ukrainisch oder Russisch?": { uk: "Яка мова потрібна крім німецької: українська чи російська?", ru: "Какой язык нужен кроме немецкого: украинский или русский?" },
+      "Ihre Anfrage ist fertig. Bitte prüfen Sie sie unten und tippen Sie auf „Anfrage senden“. Möchten Sie etwas ergänzen oder ändern? Schreiben Sie es einfach hierher.": { uk: "Заявка готова. Перевірте її нижче й натисніть «Надіслати заявку». Хочете щось додати або змінити? Просто напишіть сюди.", ru: "Заявка готова. Проверьте её ниже и нажмите «Отправить заявку». Хотите что-то добавить или изменить? Просто напишите сюда." },
+      "Als Kommentar zur Anfrage notiert.": { uk: "Записав як коментар до заявки.", ru: "Записал как комментарий к заявке." },
+      "Der KI-Assistent hilft sofort. Wenn nötig, antworten wir selbst.": { uk: "ШІ-асистент допомагає одразу. За потреби відповімо самі.", ru: "ИИ-ассистент помогает сразу. Если нужно, ответим сами." },
+      "Jetzt antwortet: der KI-Assistent. In Telegram bekommen Sie nur fertige Anfragen und Nachrichten, die Sie selbst beantworten müssen.": { uk: "Зараз відповідає ШІ. У Telegram приходять лише готові заявки та повідомлення, на які маєте відповісти ви.", ru: "Сейчас отвечает ИИ. В Telegram приходят только готовые заявки и сообщения, на которые нужно ответить вам." },
+      "KI-Assistent: arbeitet.": { uk: "ШІ-асистент: працює.", ru: "ИИ-ассистент: работает." },
+      "KI-Assistent: noch nicht benutzt.": { uk: "ШІ-асистент: ще не використовувався.", ru: "ИИ-ассистент: ещё не использовался." },
+      "KI-Assistent: nicht verbunden. Es fehlt der Schlüssel ANTHROPIC_API_KEY (Supabase → Edge Functions → Secrets). Bis dahin antwortet der einfache Assistent mit festen Fragen.": { uk: "ШІ-асистент: не підключено. Бракує ключа ANTHROPIC_API_KEY (Supabase → Edge Functions → Secrets). Поки що відповідає простий асистент із готовими питаннями.", ru: "ИИ-ассистент: не подключён. Не хватает ключа ANTHROPIC_API_KEY (Supabase → Edge Functions → Secrets). Пока отвечает простой ассистент с готовыми вопросами." },
+      "KI-Assistent: Der Schlüssel ANTHROPIC_API_KEY ist ungültig.": { uk: "ШІ-асистент: ключ ANTHROPIC_API_KEY недійсний.", ru: "ИИ-ассистент: ключ ANTHROPIC_API_KEY недействителен." },
+      "KI-Assistent: Das Guthaben bei Anthropic ist aufgebraucht.": { uk: "ШІ-асистент: закінчилися кошти на рахунку Anthropic.", ru: "ИИ-ассистент: закончились средства на счёте Anthropic." },
+      "KI-Assistent: Die letzte Antwort ist fehlgeschlagen ({0}). Es antwortet der einfache Assistent.": { uk: "ШІ-асистент: остання відповідь не вдалася ({0}). Відповідає простий асистент.", ru: "ИИ-ассистент: последний ответ не удался ({0}). Отвечает простой ассистент." }
+    };
+    L107_PLACES.forEach(([, de, uk, ru]) => { add[de] = { uk, ru }; });
+    Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = add[k]; });
+  })();
+
+  /* Orte: [Deutsch, Schreibweisen klein]. Bis 6 Buchstaben nur genau, sonst mit kleinen Tippfehlern */
+  const L107_CITIES = [
+    ["Ludwigsburg", "людвигсбург", "людвігсбург"], ["Stuttgart", "штутгарт"], ["Kornwestheim", "корнвестхайм", "корнвестгайм"], ["Bietigheim-Bissingen", "битигхайм", "бітігхайм", "битигхайм-биссинген", "bietigheim"],
+    ["Asperg", "асперг"], ["Möglingen", "мёглинген", "меглинген", "меглінген"], ["Markgröningen", "маркгрёнинген", "маркгренинген"], ["Schwieberdingen", "швибердинген"], ["Tamm", "тамм"], ["Freiberg am Neckar", "фрайберг", "freiberg"],
+    ["Marbach am Neckar", "марбах", "marbach"], ["Remseck", "ремзек"], ["Ditzingen", "дитцинген", "дицинген"], ["Gerlingen", "герлинген"], ["Korntal-Münchingen", "корнталь", "korntal"], ["Vaihingen an der Enz", "файхинген", "файинген", "vaihingen"],
+    ["Besigheim", "безигхайм"], ["Benningen", "беннинген"], ["Steinheim", "штайнхайм"], ["Sachsenheim", "заксенхайм"], ["Waiblingen", "вайблинген"], ["Fellbach", "фельбах", "феллбах"], ["Backnang", "бакнанг"], ["Winnenden", "винненден"], ["Schorndorf", "шорндорф"],
+    ["Böblingen", "бёблинген", "беблинген", "беблінген"], ["Sindelfingen", "зиндельфинген", "зіндельфінген"], ["Leonberg", "леонберг"], ["Esslingen", "эсслинген", "есслінген", "есслинген"], ["Göppingen", "гёппинген", "геппинген"], ["Heilbronn", "хайльбронн", "гейльбронн"],
+    ["Pforzheim", "пфорцхайм"], ["Reutlingen", "ройтлинген"], ["Tübingen", "тюбинген", "тюбінген"], ["Karlsruhe", "карлсруэ", "карлсруе"], ["Mannheim", "мангейм", "маннхайм"], ["Heidelberg", "гейдельберг", "хайдельберг"], ["Freiburg", "фрайбург"], ["Ulm", "ульм"],
+    ["Berlin", "берлин", "берлін"], ["München", "мюнхен"], ["Köln", "кёльн", "кельн"], ["Frankfurt", "франкфурт"], ["Hamburg", "гамбург"], ["Düsseldorf", "дюссельдорф"], ["Nürnberg", "нюрнберг"], ["Hannover", "ганновер"], ["Augsburg", "аугсбург"], ["Leipzig", "лейпциг"], ["Dresden", "дрезден"]
+  ].map(([n, ...v]) => [n, [n.toLowerCase(), ...v]]);
+  function l107Dist(a, b, max) {   // Levenshtein
+    if (Math.abs(a.length - b.length) > max) return max + 1;
+    let p = Array.from({ length: b.length + 1 }, (_, i) => i);
+    for (let i = 1; i <= a.length; i++) { const c = [i]; for (let j = 1; j <= b.length; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; }
+    return p[b.length];
+  }
+  function l107City(txt) {
+    let best = null;
+    for (const m of txt.matchAll(/[\p{L}][\p{L}\-]{2,}/gu)) {
+      const w = m[0].toLowerCase(), forms = /[а-яіїєґ]/.test(w) && /[еуаі]$/.test(w) ? [w, w.slice(0, -1)] : [w];
+      for (const [name, keys] of L107_CITIES) for (const k of keys) for (const f of forms) {
+        const max = k.length <= 6 ? 0 : k.length === 7 ? 1 : k.length < 11 ? 2 : 3, d = l107Dist(f, k, max);
+        if (d <= max && (!best || d < best.d)) best = { d, name, i: m.index, len: m[0].length };
+      }
+    }
+    return best;
+  }
+  /* Kyrillisch → deutsche Schreibweise eines Straßennamens */
+  const L107_NAMES = [[/^к[её]н[иі]г/, "könig"], [/^(?:хаупт|гаупт)/, "haupt"], [/^ш[иі]ллер/, "schiller"], [/^сол[иі]т[юу]д/, "solitud"], [/^в[иі]льгельм/, "wilhelm"], [/^фр[иі]др[иі]х/, "friedrich"], [/^ба[нх]?хоф/, "bahnhof"], [/^к[иі]рх/, "kirch"], [/^шлосс?/, "schloss"], [/^гёте|^гете/, "goethe"], [/^м[иі]ттель/, "mittel"], [/^рай?нхольд/, "reinhold"], [/^робер[тд]/, "robert"], [/^ш[тд]ут+гарт/, "stuttgart"], [/^людв[иі]г/, "ludwig"], [/^майер/, "mayer"]];
+  const L107_ABC = { а: "a", б: "b", в: "w", г: "g", ґ: "g", д: "d", е: "e", ё: "ö", є: "je", ж: "sch", з: "s", и: "i", і: "i", ї: "i", й: "j", к: "k", л: "l", м: "m", н: "n", о: "o", п: "p", р: "r", с: "s", т: "t", у: "u", ф: "f", х: "h", ц: "z", ч: "tsch", ш: "sch", щ: "sch", ъ: "", ы: "y", ь: "", э: "e", ю: "ü", я: "ja" };
+  function l107Latin(s) {
+    let w = s.toLowerCase(), head = "";
+    for (const [re, de] of L107_NAMES) if (re.test(w)) { head = de; w = w.replace(re, ""); break; }
+    if (!head) w = w.replace(/^шт/, "st").replace(/^шп/, "sp");
+    w = w.replace(/[аэ]й/g, "ei").replace(/ой/g, "eu").replace(/([аеиоуіюяё])х/g, "$1ch");
+    const out = head + [...w].map(c => (c in L107_ABC ? L107_ABC[c] : c)).join("");
+    return out.charAt(0).toUpperCase() + out.slice(1);
+  }
+  const L107_SUF = [[/^(?:ш?т?рас|штр|str)/, "straße"], [/^(?:пла|platz)/, "platz"], [/^(?:ал|allee)/, "allee"], [/^(?:вег|weg)/, "weg"], [/^(?:гас|gasse)/, "gasse"], [/^(?:ринг|ring)/, "ring"], [/^(?:дам|damm)/, "damm"]];
+  const L107_ST = String.raw`(?<!\p{L})(\p{L}[\p{L}\-]{2,}?)([\s\-]?)`, L107_NO = String.raw`\.?\s*,?\s*(?:№|nr\.?|дом|буд\.?|д\.)?\s*(\d{1,4}[a-zа-д]?)(?!\p{L}|\d|[:.\/]\d)`;
+  const L107_STR = String.raw`(штрас+\p{L}{0,2}|шрас+\p{L}{0,2}|штр|stra(?:ß|ss|s)e|str)(?!\p{L})`;
+  const L107_STREETS = [new RegExp(L107_ST + L107_STR + L107_NO, "iu"), new RegExp(L107_ST + String.raw`(плат?ц\p{L}{0,2}|platz|алл?е[ея]|allee|вег\p{L}{0,2}|weg|гасс\p{L}|gasse|ринг\p{L}{0,2}|ring|дамм\p{L}{0,2}|damm)(?!\p{L})` + L107_NO, "iu"), new RegExp(L107_ST + L107_STR, "iu")];
+
+  /* Text für den vorhandenen Parser (parseOrderText) vorbereiten: volles Datum, Straße und Ort herausgelöst */
+  function l107Norm(raw) {
+    const out = { txt: " " + String(raw || "").replace(/\s+/g, " ") + " ", street: "", hno: "", city: "", dur: "" };
+    const cut = (i, n, by) => { out.txt = out.txt.slice(0, i) + (by || " ") + out.txt.slice(i + n); };
+    const std = OT_STREET.exec(out.txt);
+    if (std) { out.street = std[1].replace(/\s+/g, " ").trim(); out.hno = std[2].replace(/\s+/g, ""); cut(std.index, std[0].length); }
+    else for (const re of L107_STREETS) {
+      const m = re.exec(out.txt); if (!m || /^(?:der|die|das|auf|bei|для|или|это|улиц\p{L}*|вулиц\p{L}*)$/iu.test(m[1])) continue;
+      const suf = L107_SUF.find(([r]) => r.test(m[3].toLowerCase()))[1], name = l107Latin(m[1]);
+      out.street = m[2] ? name + (m[2] === "-" ? "-" : " ") + suf.charAt(0).toUpperCase() + suf.slice(1) : name + suf;
+      out.hno = m[4] || ""; cut(m.index, m[0].length); break;
+    }
+    const c = l107City(out.txt); if (c) { out.city = c.name; cut(c.i, c.len); }
+    const today = todayISO(), y = +today.slice(0, 4), iso = (yy, mo, d) => { const x = new Date(Date.UTC(yy, mo - 1, d)); return x.getUTCMonth() === mo - 1 && x.getUTCDate() === d ? x.toISOString().slice(0, 10) : ""; };
+    for (const m of out.txt.matchAll(/(?<![\d.:\/])(\d{1,2})([.\/])(\d{1,2})(?:[.\/](\d{4}|\d{2})(?!\d))?(?![\d:]|[.\/]\d)\.?/gu)) {
+      const d = +m[1], mo = +m[3], before = out.txt.slice(0, m.index), after = out.txt.slice(m.index + m[0].length);
+      if (d < 1 || d > 31 || mo < 1 || mo > 12) continue;
+      if (!m[4] && m[2] === "." && d < 24 && m[3].length === 2 && (/(?<!\p{L})(?:в|во|о|об|um|at)\s$/iu.test(before) || /^\s*(?:uhr|час|годин|утра|ранку|вечера|вечора)/iu.test(after))) continue;   // „в 10.05“ ist eine Uhrzeit
+      let v = m[4] ? iso(m[4].length === 2 ? 2000 + +m[4] : +m[4], mo, d) : iso(y, mo, d);
+      if (!m[4] && (!v || v < today)) v = iso(y + 1, mo, d);
+      if (!v) continue;
+      cut(m.index, m[0].length, ` ${v.slice(8)}.${v.slice(5, 7)}.${v.slice(0, 4)} `); break;
+    }
+    out.txt = out.txt.replace(/(?<![\p{L}\d])(?:на|около|примерно|приблизно|für|ca\.?)\s+[1-4](?:[.,]\d)?\s*(?:час|годин|stunde)\p{L}*/iu, m => { out.dur = m.trim(); return " "; })   // Dauer, keine Uhrzeit
+      .replace(/(?<!\p{L})(в|во|о|об|на|к|um)\s+([01]?\d|2[0-3])-([0-5]\d)(?!\d)/giu, "$1 $2:$3")
+      .replace(/(?<!\p{L})(?:на|к|с|з)\s+([01]?\d|2[0-3])(?=\s*(?:$|[,;!.](?!\d))|\s+(?:до|по|в|у|на)\s)/giu, "в $1");
+    return out;
+  }
+  function l107Extract(raw, ask) {
+    const n = l107Norm(raw), x = aiExtract(n.txt, ask.filter(k => k === "phone" || k === "umfang" || k === "zeit")), low = String(raw);
+    const pl = L107_PLACES.find(([re]) => re.test(low));
+    if (x.city && L107_PLACES.some(([re]) => re.test(x.city))) x.city = "";   // „в Jobcenter“ ist kein Ort
+    const old = x.city && AI_CITIES.find(c => c[1] === x.city);   // Teil 23 nimmt jedes Wort mit diesem Anfang („бремени“ → Bremen)
+    if (old && !new RegExp("(?<!\\p{L})(?:" + old[0].source.replace("[\\p{L}]*", "") + "|" + old[1] + ")[еуаі]?(?!\\p{L})", "iu").test(low)) x.city = "";
+    if (n.street) { x.street = n.street; x.hno = n.hno; }
+    if (n.city) x.city = n.city;
+    if (pl) x.place = pl[1];
+    const h = /^0?([1-6]):(\d\d)$/.exec(x.zeit || "");   // „в 2 часа“ → 14:00
+    if (h && !/утр|ранк|ноч|ніч|morgens|nachts|früh/iu.test(low) && !low.includes("0" + h[1] + ":")) x.zeit = +h[1] + 12 + ":" + h[2];
+    if (!x.datum && /как\s+можно\s+(?:скорее|быстрее)|срочно|якнайшвидше|якомога\s+швидше|терміново|so\s+bald|dringend|asap/iu.test(low)) x.asap = true;
+    if (!x.lang) x.auto = /[іїєґ]/i.test(low) ? "Ukrainisch" : /[а-яё]/i.test(low) ? (/[ыэъё]/i.test(low) || currentLang !== "uk" ? "Russisch" : "Ukrainisch") : currentLang === "uk" ? "Ukrainisch" : currentLang === "ru" ? "Russisch" : "";
+    const p = parseOrderText(n.txt).desc.replace(/^(?:здравствуйте|добрый\s+(?:день|вечер)|доброе\s+утро|привет|добрий\s+(?:день|вечір)|вітаю|доброго\s+дня|hallo|guten\s+tag|нет|да|ні|так|ok|ок|извините|вибачте|лучше|краще|besser)(?!\p{L})[\s,.!]*/iu, "").trim();
+    x.rest = /\p{L}{3}/u.test(p) ? [p.length > 60 ? low.trim().slice(0, 300) : p.charAt(0).toUpperCase() + p.slice(1), p.length > 60 ? "" : n.dur].filter(Boolean).join(", ") : n.dur;
+    return x;
+  }
+  /* Nötig ist nur das Datum (oder „so bald wie möglich“). Der Rest wird höchstens einmal erfragt */
+  function l107Missing(d) {
+    const cert = d.svc === "written_doc", once = d.asked || {}, m = [], opt = (k, miss) => { if (miss && !once[k]) m.push(k); };
+    opt("what", !d.place && !d.desc);
+    if (!d.datum && !d.asap) m.push("datum");
+    opt("zeit", !cert && !d.zeit);
+    opt("where", d.svc === "oral_onsite" && !d.street && !d.city && !d.plz);
+    opt("umfang", cert && !(Number(d.umfang) >= 1));
+    opt("lang", !d.lang);
+    opt("phone", !d.phone);
+    return m;
+  }
+  const L107_ASK = { what: "Wofür brauchen Sie den Dolmetscher? Zum Beispiel Arzt, Jobcenter, Brief.", datum: "An welchem Tag? Wenn es eilt, schreiben Sie „so bald wie möglich“.", zeit: "Um wie viel Uhr?", where: "Wo ist der Termin? Ort und Straße reichen, die PLZ ist nicht nötig.", lang: "Welche Sprache brauchen Sie neben Deutsch: Ukrainisch oder Russisch?" };
+  function l107Handle(text) {
+    const st = aiState(), d = st.draft, raw = String(text || "").trim().slice(0, 1000); if (!raw || st.busy) return;
+    aiPush({ r: "me", text: raw }); aiRender();
+    aiReply(() => {
+      const x = l107Extract(raw, st.ask), need = /нуж[енч]|надо|требует|потріб|треба|brauch|benötig|suche/iu.test(raw), isQ = /\?|сколько|скільки|wie\s*viel/iu.test(raw);
+      const data = ["datum", "zeit", "street", "city", "plz", "lang", "phone", "umfang", "place"].filter(k => x[k]).length + (x.asap ? 1 : 0) + (x.svc && x.found.includes("svc") ? 1 : 0);
+      const faq = (AI_FAQ.find(([, re]) => re.test(raw)) || [])[0];
+      if (faq && !x.datum && (isQ || (!need && !x.place && !st.ask.length))) { aiPush({ r: "bot", kind: "faq", id: faq }); return; }
+      if (st.stage === "confirm" && !data) {
+        if (!/^(?:нет|да|ні|так|nein|ja|ok|ок|спасибо|дякую|danke|хорошо|добре)[\s.!]*$/iu.test(raw)) { L101.cmt = [L101.cmt, raw].filter(Boolean).join("\n").slice(0, 500); aiPush({ r: "bot", kind: "l107cmt" }); }
+        else aiPush({ r: "bot", kind: "l107sum" });
+        return;
+      }
+      if (!data && !need && !st.ask.length) { aiPush({ r: "bot", kind: "unknown" }); return; }
+      if (x.street || (x.city && x.city !== d.city)) { d.street = x.street || ""; d.hno = x.hno || ""; d.plz = x.plz || ""; if (!x.city && !x.plz) x.city = d.city; }
+      const notes = aiMerge(d, x);
+      if (x.place) d.place = x.place;
+      if (x.asap || (st.ask.includes("datum") && !x.datum && /не\s+знаю|пока\s+не|не\s+важно|weiß\s+(?:ich\s+)?nicht|egal/iu.test(raw))) d.asap = true;
+      if (d.datum) d.asap = false;
+      if (!d.lang && x.auto) d.lang = x.auto;
+      if (x.rest && !d.desc.includes(x.rest)) d.desc = [d.desc, x.rest].filter(Boolean).join(". ").slice(0, 600);
+      const miss = l107Missing(d);
+      if (miss.length) {
+        d.asked = { ...(d.asked || {}) }; miss.forEach(k => { d.asked[k] = 1; });
+        st.ask = miss; st.stage = "collect"; aiPush({ r: "bot", kind: "l107ask", d: { ...d }, miss, notes });
+      } else { st.ask = []; st.stage = "confirm"; aiPush({ r: "bot", kind: "l107sum", notes }); }
+    });
+  }
+  {
+    const handle0 = aiHandle, text0 = aiBotText, draft0 = l101LocalDraft, adm0 = l101AdmPaint;
+    aiHandle = function (text) { return l77On() ? l107Handle(text) : handle0(text); };
+    aiBotText = function (m, tf, loc) {
+      if (m && m.kind === "l107sum") return tf("Ihre Anfrage ist fertig. Bitte prüfen Sie sie unten und tippen Sie auf „Anfrage senden“. Möchten Sie etwas ergänzen oder ändern? Schreiben Sie es einfach hierher.");
+      if (m && m.kind === "l107cmt") return tf("Als Kommentar zur Anfrage notiert.");
+      if (m && m.kind === "l107ask") {
+        const d = m.d, L = [], got = [d.datum ? "📅 " + `${aiWd(d.datum, loc)} ${deDate(d.datum)}`.trim() + (d.zeit ? ", " + d.zeit : "") : d.zeit ? "🕘 " + d.zeit : "", d.place || aiAddr(d) ? "📍 " + [d.place && tf(d.place), aiAddr(d)].filter(Boolean).join(", ") : ""].filter(Boolean);
+        (m.notes || []).forEach(n => L.push(tf(n === "past" ? "Das Datum liegt in der Vergangenheit – bitte nennen Sie ein neues Datum." : "Diese Uhrzeit ist heute schon vorbei – bitte nennen Sie eine spätere Uhrzeit.")));
+        if (got.length) L.push(tf("Notiert:"), ...got, "");
+        const q = m.miss.map(k => (L107_ASK[k] ? tf(L107_ASK[k]) : aiAskLabel(k, d, tf)));
+        if (q.length === 1) L.push(tf("Noch eine Frage:") + " " + q[0]); else L.push(tf("Bitte noch kurz:"), ...q.map((s, i) => `${i + 1}) ${s}`));
+        return L.join("\n");
+      }
+      return text0(m, tf, loc);
+    };
+    l101LocalDraft = function () {
+      const r = draft0(), d = aiState().draft; if (!r) return r;
+      return { ...r, place: d.place || "", summary: String(d.desc || "").trim() || t(SVC_LABEL[d.svc]), pages: Number(r.pages) >= 1 ? r.pages : "" };
+    };
+    /* Einstellungen → 💬 Chat: arbeitet die KI? */
+    l101AdmPaint = async function (pane) {
+      await adm0(pane);
+      const now = pane.querySelector("#l101-now"); if (!now || !l66Remote()) return;
+      let s = null; try { const r = (await Store.sb.functions.invoke("telegram-bot", { body: { method: "aiStatus" } })).data; s = r && r.ok && r.result ? String(r.result.state || "") : null; } catch (e) { s = null; }
+      if (s === null || !now.isConnected || pane.querySelector("#l107-ai")) return;
+      const p = document.createElement("p"); p.id = "l107-ai"; p.className = "hint";
+      p.textContent = (s === "ok" ? "✅ " : s ? "⚠️ " : "") + (s === "ok" ? t("KI-Assistent: arbeitet.") : !s ? t("KI-Assistent: noch nicht benutzt.") : s === "no_key" ? t("KI-Assistent: nicht verbunden. Es fehlt der Schlüssel ANTHROPIC_API_KEY (Supabase → Edge Functions → Secrets). Bis dahin antwortet der einfache Assistent mit festen Fragen.") : s === "auth" ? t("KI-Assistent: Der Schlüssel ANTHROPIC_API_KEY ist ungültig.") : s === "billing" ? t("KI-Assistent: Das Guthaben bei Anthropic ist aufgebraucht.") : t("KI-Assistent: Die letzte Antwort ist fehlgeschlagen ({0}). Es antwortet der einfache Assistent.", s));
+      now.after(p);
+    };
+  }
 
   /* ---------- Start ---------- */
   document.querySelector(".lang").addEventListener("click", e => {

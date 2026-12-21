@@ -104,6 +104,7 @@ const CHAT_SCHEMA = {
   properties: {
     reply: { type: "string" },
     create: { type: "boolean" },
+    needs_owner: { type: "boolean" },
     request: {
       type: "object",
       properties: {
@@ -119,7 +120,7 @@ const CHAT_SCHEMA = {
       additionalProperties: false,
     },
   },
-  required: ["reply", "create", "request"],
+  required: ["reply", "create", "needs_owner", "request"],
   additionalProperties: false,
 };
 
@@ -165,8 +166,15 @@ So antwortest du:
 - Wenn du etwas nicht weißt: sag, dass RAZOM sich meldet, und biete an, eine Anfrage zu stellen.
 
 Anfrage vorbereiten:
-- Wenn der Kunde einen Dolmetscher/Übersetzer braucht (Termin beim Arzt, Amt, Brief, Formular, Anruf …), sammle mit höchstens 2–3 kurzen Rückfragen:
-  Datum (und Uhrzeit, falls bekannt), Stelle (Behörde/Praxis/Organisation), Adresse falls bekannt, worum es geht.
+- Wenn der Kunde einen Dolmetscher/Übersetzer braucht (Termin beim Arzt, Amt, Brief, Formular, Anruf …), übernimm zuerst ALLES, was er schon
+  geschrieben hat: Datum, Uhrzeit, Stelle (Behörde/Praxis/Organisation), Adresse, worum es geht. Frage nie nach etwas, das schon dasteht.
+  Fehlt noch etwas, frage alles in EINER kurzen Nachricht. Nötig sind nur Datum und Anliegen; Uhrzeit und Ort höchstens einmal erfragen.
+- „27.12“, „27/12“ oder „27 декабря“ ist ein Datum (nächster solcher Tag), „10:00“ eine Uhrzeit. Eine PLZ ist nie nötig: Straße mit Hausnummer und Ort reichen.
+- Schreibfehler und deutsche Namen in kyrillischer Schrift still berichtigen und deutsch schreiben, z. B. „людвигсюург, аспергерштрассе 48“
+  → „Aspergerstraße 48, Ludwigsburg“. Bist du bei einem Namen unsicher, übernimm ihn so, wie der Kunde ihn schrieb.
+- Sprache NIE erfragen, wenn der Kunde Russisch oder Ukrainisch schreibt: Dann wird zwischen dieser Sprache und Deutsch gedolmetscht.
+  Nur wenn der Kunde Deutsch schreibt und keine Sprache nennt, frage danach.
+- Die Fachrichtung (z. B. „Kardiochirurg“) ist keine Diagnose: als Stelle „Arzttermin – Herzchirurgie“ übernehmen und ohne Nachfrage weitermachen.
 - Relative Angaben („Montag“, „morgen“) rechnest du in ein Datum YYYY-MM-DD um (siehe heutiges Datum unten); Uhrzeit als HH:MM.
 - Sobald Datum (oder „so bald wie möglich“ → leeres Datum) und Anliegen klar sind: create=true, request ausfüllen
   (summary = 2–4 Zeilen in der Sprache des Kunden: Anliegen, Stelle, Aufgabe für den Dolmetscher), und in reply kurz zusammenfassen und
@@ -174,7 +182,11 @@ Anfrage vorbereiten:
 - Kommentar (freiwillig): Frage in derselben Nachricht (mit create=true) genau einmal, ob der Kunde noch etwas für den Dolmetscher dazuschreiben möchte,
   z. B. Treffpunkt, Türcode oder Unterlagen – er kann es einfach schreiben oder gleich senden. Seine Antwort kommt möglichst wörtlich in comment
   (nicht in summary) und create bleibt true. Ohne Kommentar comment leer lassen; warte nie auf einen Kommentar.
-- language: „Ukrainisch“ oder „Russisch“ je nach Sprache des Kunden (bei Deutsch leer).
+- language: die Sprache, die neben Deutsch gebraucht wird. Nennt der Kunde keine, die Sprache, in der er schreibt (bei Deutsch leer).
+
+needs_owner: true nur, wenn RAZOM persönlich antworten muss: Beschwerde, Änderung oder Absage eines Termins, Frage zu einer Zahlung oder Rechnung,
+Wunsch nach einem Menschen oder Rückruf, oder etwas, das du nicht beantworten kannst. Bei allgemeinen Fragen, die du beantwortet hast, und beim
+Sammeln der Angaben für eine Anfrage immer false.
 
 PREISLISTE (Stand aus der Datenbank):
 ${k.prices || "- (Preisliste nicht geladen – nenne keine Preise, RAZOM bestätigt den Preis)"}
@@ -182,10 +194,19 @@ ${k.prices || "- (Preisliste nicht geladen – nenne keine Preise, RAZOM bestät
 WISSEN VON RAZOM (Fragen und Antworten):
 ${k.faq || "-"}`;
 
+// Teil 107: Grund, warum die KI nicht geantwortet hat – ohne Inhalte, für Einstellungen → 💬 Chat und das Deploy-Protokoll
+function aiWhy(e: unknown) {
+  const st = Number((e as { status?: number })?.status ?? 0), type = String((e as { type?: string })?.type ?? "");
+  if (st === 401 || st === 403) return "auth";
+  if (type === "billing_error" || st === 402 || (st === 400 && /credit balance/i.test(String((e as Error)?.message ?? "")))) return "billing";
+  if (st === 404) return "model";
+  return st === 429 || st >= 500 ? "busy" : "error";
+}
+
 // note (Teil 101): Zusatz vom Server für dieses Gespräch, nie vom Kunden
 export async function aiChat(db: Db, payload: Record<string, unknown> | undefined, note = "") {
   const key = Deno.env.get("ANTHROPIC_API_KEY");
-  if (!key) return { ok: true, result: { fallback: true } };
+  if (!key) return { ok: true, result: { fallback: true, why: "no_key" } };
   const messages = clean(payload?.messages);
   if (!messages.length) return { ok: false, description: "Leere Nachricht" };
   try {
@@ -195,7 +216,7 @@ export async function aiChat(db: Db, payload: Record<string, unknown> | undefine
     const client = new Anthropic({ apiKey: key, maxRetries: 1, timeout: 45_000 });
     const res = await client.messages.create({
       model: Deno.env.get("AI_MODEL") || "claude-opus-5-5",
-      max_tokens: 2000,
+      max_tokens: 6000,   // Teil 107: das Modell denkt mit; bei 2000 konnte das JSON abreißen
       output_config: { effort: "low", format: { type: "json_schema", schema: CHAT_SCHEMA } },
       system: [
         { type: "text", text: CHAT_SYSTEM(k), cache_control: { type: "ephemeral" } },
@@ -203,7 +224,7 @@ export async function aiChat(db: Db, payload: Record<string, unknown> | undefine
       ],
       messages,
     });
-    if (res?.stop_reason === "refusal") return { ok: true, result: { fallback: true } };
+    if (res?.stop_reason === "refusal") return { ok: true, result: { fallback: true, why: "refusal" } };
     const text = (res?.content ?? []).filter((b: { type: string }) => b.type === "text").map((b: { text: string }) => b.text).join("");
     const j = JSON.parse(text || "{}");
     const r = j.request ?? {};
@@ -218,10 +239,10 @@ export async function aiChat(db: Db, payload: Record<string, unknown> | undefine
       summary: String(r.summary ?? "").slice(0, 700),
       comment: String(r.comment ?? "").trim().slice(0, 500),
     };
-    return { ok: true, result: { reply: String(j.reply ?? "").slice(0, 1500), create: j.create === true && !!request.summary, request } };
+    return { ok: true, result: { reply: String(j.reply ?? "").slice(0, 1500), create: j.create === true && !!request.summary, needsOwner: j.needs_owner === true, request } };
   } catch (e) {
     console.error("aiChat", (e as Error)?.message ?? e);
-    return { ok: true, result: { fallback: true } };
+    return { ok: true, result: { fallback: true, why: aiWhy(e) } };
   }
 }
 

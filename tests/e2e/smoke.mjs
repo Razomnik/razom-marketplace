@@ -101,7 +101,7 @@ const t101 = await page.evaluate(async () => {
   reply = () => ({ ai: true, fallback: true, notice: "Сейчас наше нерабочее время" }); srv.open = false; srv.ai = true;
   $("[data-l101-retry]").click(); await wait(500); r.again = !$("[data-l101-retry]") && srv.msgs.filter((x) => x.body === "Нет сети").length === 1 && /нерабочее время/.test(log());
   const far = new Date(Date.now() + 40 * 864e5), dd = `${far.getDate()}.${far.getMonth() + 1}.${far.getFullYear()}`;
-  await say(`Нужен переводчик с украинского ${dd} в 10:00, Stuttgart, Königstraße 10, 70173`); r.draft = !!$("[data-l101-create]"); r.uhr = !/Uhr/.test(log()) && /10:00/.test(log());
+  await say(`Нужен переводчик с украинского в Jobcenter ${dd} в 10:00, Stuttgart, Königstraße 10, 70173`); r.draft = !!$("[data-l101-create]"); r.uhr = !/Uhr/.test(log()) && /10:00/.test(log());
   const n0 = loadOrders().length; const hc = $("#l101-health"); if (hc) hc.checked = true; if ($("[data-l101-create]")) $("[data-l101-create]").click(); await wait(100);
   const o = loadOrders().slice(-1)[0]; r.order = loadOrders().length === n0 + 1 && o.zeit === "10:00" && /Königstra/.test(o.ort) && o.estimateBreakdown.pending; r.btn = [...document.querySelectorAll("#l101 [data-ai-btn]")].map((b) => b.textContent).join();
   r.stay = !!$("#l101") && !$("[data-l101-create]");
@@ -496,6 +496,46 @@ const t106 = await page.evaluate(async () => {
   if (!window.__t106shot) changeLanguage(lang0);
   return r;
 });
+// Teil 107: Angaben aus der ersten Nachricht, keine Frage nach der Sprache, nur Fehlendes erfragen
+const t107 = await page.evaluate(async () => {
+  if (typeof l107Extract !== "function") return null;
+  const lang0 = currentLang, keep = { me: Store.me, mode: Store.mode, sb: Store.sb }, $ = (s) => document.querySelector(s), wait = (ms) => new Promise((r) => setTimeout(r, ms)), r = { bad: [] };
+  changeLanguage("ru"); Store.me = { id: "00000000-0000-4000-8000-0000000000f7", role: "client", full_name: "Olena", phone: "+491701234567", phone_verified: true }; Store.mode = "demo"; Store.sb = null;
+  const next = (d, m) => { const y = +todayISO().slice(0, 4), v = `${y}-${m}-${d}`; return v >= todayISO() ? v : `${y + 1}-${m}-${d}`; };
+  const T = [
+    ["Мне нужно переводчик к кардиохирургу в людвигсюурге на аспергерштрассе 48 в 10:00 27.12", { datum: next("27", "12"), zeit: "10:00", street: "Aspergerstraße", hno: "48", city: "Ludwigsburg", place: "Arzttermin – Herzchirurgie", auto: "Russisch" }],
+    ["Потрібен перекладач до лікаря 15.03 о 14:30, Штутгарт, Кенігштрассе 10", { datum: next("15", "03"), zeit: "14:30", street: "Königstraße", hno: "10", city: "Stuttgart", place: "Arzttermin", auto: "Ukrainisch" }],
+    ["нужен переводчик в джобцентр 5 марта в 9", { datum: next("05", "03"), zeit: "09:00", place: "Jobcenter", city: undefined, auto: "Russisch" }],
+    ["ludwigsburg, asperger str. 48, 27.12. um 10 uhr zahnarzt", { datum: next("27", "12"), zeit: "10:00", street: "Asperger Straße", hno: "48", city: "Ludwigsburg", place: "Zahnarzt" }],
+    ["Termin am 27.12.2099 um 9:30 in Ludwigsburg, Solitudestraße 59, Sozialamt", { datum: "2099-12-27", zeit: "09:30", street: "Solitudestraße", hno: "59", city: "Ludwigsburg", place: "Sozialamt" }],
+    ["в загс 03.04 в 10.30 на 2 часа, нужен украинский", { datum: next("03", "04"), zeit: "10:30", place: "Standesamt", lang: "Ukrainisch" }],
+    ["к врачу 12/01 в 2 часа дня", { datum: next("12", "01"), zeit: "14:00" }],
+    ["срочно нужен переводчик в больницу в Корнвестхайме", { asap: true, place: "Klinik", city: "Kornwestheim", datum: undefined }],
+    ["время бремени и человек 10", { city: undefined, street: undefined, datum: undefined }]
+  ];
+  T.forEach(([txt, want]) => { const x = l107Extract(txt, []); Object.entries(want).forEach(([k, v]) => { if ((x[k] || undefined) !== v) r.bad.push([txt.slice(0, 30), k, x[k], v]); }); });
+  aiS = null; L101.cmt = null; l101Open(null, { intake: true }); await wait(50);
+  const say = async (v) => { $("#l101-in").value = v; $("#l101-form").requestSubmit(); await wait(420); }, log = () => $("#l101-log").innerText;
+  await say(T[0][0]); r.log = log(); r.draft = !!$("[data-l101-create]") && !/С какого языка|индекс/i.test(r.log) && /Aspergerstraße 48, Ludwigsburg/.test(r.log) && /↔/.test(r.log); r.health = !!$("#l101-health");
+  window.__t107 = $("#l101").outerHTML;
+  await say("код двери 12"); r.cmt = L101.cmt === "код двери 12" && $("#l106-cmt").value === "код двери 12";
+  await say("лучше в 11:30"); r.fix = /11:30/.test($(".l101-draft").innerText) && L101.cmt === "код двери 12";
+  const n0 = loadOrders().length; $("#l101-health").checked = true; $("[data-l101-create]").click(); await wait(100);
+  const o = loadOrders().slice(-1)[0]; r.order = loadOrders().length === n0 + 1 && o.datum === T[0][1].datum && o.zeit === "11:30" && o.ort === "Aspergerstraße 48, Ludwigsburg" && o.sprache === "Russisch" && /Herzchirurgie/.test(o.beschreibung) && /код двери 12/.test(o.beschreibung) && !/Лучше/.test(o.beschreibung) && !!o.healthConsentAt; r.o = o.beschreibung;
+  saveOrders(loadOrders().filter((x) => x.id !== o.id)); l101Close();
+  // Fehlt etwas: eine Nachricht, Uhrzeit und Ort höchstens einmal
+  aiS = null; l101Open(null, { intake: true }); await say("Нужен переводчик в Jobcenter"); r.ask = /На какой день/.test(log()) && /Во сколько/.test(log()) && /индекс не нужен/.test(log()) && !/язык/i.test(log().split("Осталось")[1] || "");
+  await say("27 декабря"); r.once = !!$("[data-l101-create]"); r.log2 = log(); l101Close(); aiS = null;
+  l101Open(null); await say("Сколько стоит перевод?"); r.faq = !$("[data-l101-create]") && !/На какой день/.test(log()); l101Close(); aiS = null; L101.cmt = null;
+  Object.assign(Store, keep); if (!window.__keepRu) changeLanguage(lang0);
+  return r;
+});
+const j107 = JSON.stringify(t107);
+ok("Teil 107: Datum, Uhrzeit, Straße, Ort und Stelle aus freiem Text", !!t107 && !t107.bad.length, j107);
+ok("Teil 107: vollständige erste Nachricht → sofort Entwurf ohne Rückfrage", !!t107 && t107.draft && t107.health && t107.order, j107);
+ok("Teil 107: Korrektur und Kommentar per Nachricht", !!t107 && t107.cmt && t107.fix, j107);
+ok("Teil 107: nur Fehlendes erfragen, Uhrzeit und Ort einmal; Preisfrage bleibt Frage", !!t107 && t107.ask && t107.once && t107.faq, j107);
+
 const j106 = JSON.stringify(t106);
 ok("„+“: Chat mit KI-Assistent und Knopf „Selbst ausfüllen“", !!t106 && t106.chat && t106.intake && t106.draft && /Заполнить самостоятельно/.test(t106.selfTxt), j106);
 ok("Chat: Kommentar bleibt beim Nachladen stehen und kommt in die Anfrage", !!t106 && t106.keep && t106.cmt, j106);
@@ -505,8 +545,8 @@ ok("Einzelne Anfrage: ansehen und als Datei speichern", !!t106 && t106.win && t1
 ok("Datenschutz 10j: Archiv je Anfrage", !!t106 && t106.ds);
 if (process.env.SHOT104 && t106) {
   await page.evaluate(() => { changeLanguage("ru"); const st = document.createElement("style"); st.textContent = ".flex{display:flex}.flex-col{flex-direction:column}.gap-2{gap:8px}.gap-3{gap:12px}.pt-2{padding-top:8px}.grid{display:grid}.grid-cols-2{grid-template-columns:1fr 1fr}p{margin:0}.modal-back,.modal{animation:none!important;transition:none!important}#s106b{position:fixed;inset:0;overflow:auto;z-index:9998;background:var(--bg,#fff)}"; document.head.appendChild(st); });
-  for (const k of ["chat", "req", "win", "card", "form"]) {
-    await page.evaluate((k) => { document.querySelectorAll("#s106b,#l101").forEach((x) => x.remove()); if (document.getElementById("oc-modal")) ocClose(); const h = window["__t106" + k]; if (k === "req" || k === "win") { ocMount(h); return; } const d = document.createElement("div"); d.id = "s106b"; if (k !== "chat") d.style.padding = "12px"; d.innerHTML = h; document.body.append(d); }, k);
+  for (const k of ["chat", "107", "req", "win", "card", "form"]) {
+    await page.evaluate((k) => { document.querySelectorAll("#s106b,#l101").forEach((x) => x.remove()); if (document.getElementById("oc-modal")) ocClose(); const h = window[k === "107" ? "__t107" : "__t106" + k]; if (k === "req" || k === "win") { ocMount(h); return; } const d = document.createElement("div"); d.id = "s106b"; if (k !== "chat" && k !== "107") d.style.padding = "12px"; d.innerHTML = h; document.body.append(d); }, k);
     await page.screenshot({ path: `${process.env.SHOT104}-t106-${k}.png` });
   }
   await page.evaluate(() => { document.querySelectorAll("#s106b").forEach((x) => x.remove()); changeLanguage("de"); });

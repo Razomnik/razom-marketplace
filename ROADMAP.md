@@ -175,3 +175,9 @@ Alles Frontend liegt weiter in `dolmetscherhub_standalone.html`, Datenbank-Ände
 - [x] „+“ öffnet den gemeinsamen Chat: Der KI-Assistent antwortet sofort (auch in der Arbeitszeit), fragt die Angaben ab und bietet einen Kommentar an; unten „Selbst ausfüllen“. Der Mini-Chat im Formular ist entfallen.
 - [x] Rechnung oder Quittung nur noch an der Anfrage; die Art folgt der Anfrage (Admin-Auswahl → vorhandener Beleg → Haken „Rechnung nötig“ → Quittung).
 - [x] `order_requests`: Kommentar und Chat je Anfrage bis Ende des dritten Folgejahres; Kunde kann jede Anfrage einzeln ansehen und als Datei speichern (Datenschutz 10j).
+
+### Teil 107: Nur fertige Anfragen an den Inhaber, Angaben sofort erkennen (2026-12-22)
+- [x] Nachrichten aus dem Chat gehen nicht mehr einzeln an den Inhaber: Er bekommt die fertige Anfrage. Weitergeleitet wird nur, was er selbst beantworten muss (Nachricht zu einer Anfrage, Bitte um Rückruf, Beschwerde, KI ohne Antwort im normalen Chat).
+- [x] Russisch oder Ukrainisch geschrieben → diese Sprache ↔ Deutsch, ohne Rückfrage.
+- [x] Der einfache Assistent erkennt Datum ohne Jahr, Uhrzeit, Straße und Ort in Kyrillisch und mit Tippfehlern, Stelle bzw. Fachrichtung; er fragt nur Fehlendes, jede Angabe höchstens einmal, nie die PLZ. KI-Vorgaben ebenso.
+- [x] Einstellungen → „💬 Chat“ zeigt, ob die KI arbeitet oder warum nicht (`razom_cron_cfg.ai_state`; auch im Deploy-Protokoll als `ai`).

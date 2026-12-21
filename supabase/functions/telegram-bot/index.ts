@@ -880,20 +880,27 @@ async function dmRef(chat: number, msg: unknown, uid: string, orderId: string | 
   if (msg) await admin.from("client_chat_refs").upsert({ tg_chat: chat, tg_msg: Number(msg), client_id: uid, order_id: orderId }, { onConflict: "tg_chat,tg_msg" });
 }
 // Nachricht des Kunden an alle Admins; relayed_at bleibt leer, wenn sie niemanden erreicht (Cron versucht es erneut)
-async function dmRelay(row: any, kind: string | null): Promise<{ chat: number; msg: number; text: string }[]> {
-  if (!BOT) return [];
+// ai (Teil 107) = Antwort, die der Assistent schon gegeben hat
+async function dmRelay(row: any, kind: string | null, ai = "") {
+  if (!BOT) return;
   const uid = String(row.client_id);
   const { data: p } = await admin.from("profiles").select("full_name,company_name,phone").eq("id", uid).maybeSingle();
   const o = await dmOrder(uid, String(row.order_id ?? ""));
   const text = ["💬 Сообщение из приложения", `👤 ${p?.full_name || p?.company_name || "Клиент"}${p?.phone ? " · " + p.phone : ""}`, o ? "📅 По заявке: " + dmOrderLine(o) : "", "",
-    `«${row.body}»`, "", "↩️ Ответь на это сообщение – клиент сразу увидит ответ в приложении."].filter((x, i) => x || i > 2).join("\n").slice(0, 3000);
-  const sent: { chat: number; msg: number; text: string }[] = [];
+    `«${row.body}»`, "", ai ? "🤖 ИИ уже ответил: " + ai.slice(0, 1200) + "\n" : "", "↩️ Ответь на это сообщение – клиент сразу увидит ответ в приложении."].filter((x, i) => x || i > 2).join("\n").slice(0, 3900);
+  let sent = 0;
   for (const chat of await adminChats()) {
     const r = await tg("sendMessage", { chat_id: chat, text, disable_web_page_preview: true, disable_notification: kind === "off", reply_markup: { inline_keyboard: [[{ text: "✍️ Ответить", callback_data: "dm:re" }]] } });
-    if (r.ok) { sent.push({ chat, msg: Number(r.result?.message_id), text }); await dmRef(chat, r.result?.message_id, uid, row.order_id ?? null); }
+    if (r.ok) { sent++; await dmRef(chat, r.result?.message_id, uid, row.order_id ?? null); }
   }
-  if (sent.length) await admin.from("client_chat").update({ relayed_at: new Date().toISOString() }).eq("id", row.id);
-  return sent;
+  if (sent) await dmSettled(String(row.id));
+}
+// Teil 107: nichts (mehr) weiterzuleiten – auch dmSweep fasst die Nachricht nicht mehr an
+const dmSettled = (id: string) => admin.from("client_chat").update({ relayed_at: new Date().toISOString() }).eq("id", id);
+// Teil 107: Kunde will ausdrücklich einen Menschen – gilt auch, wenn die KI ausgefallen ist
+const WANTS_OWNER = /(?:позвони|набери|напиши)те\s+(?:мне|нам)|перезвони|зателефонуйте|передзвон|оператор|жив(?:ой|ым|ого|ому)\s+человек|жив(?:а|ою|ої)\s+людин|жалоб|скарг|отмените|отменить\s+(?:мо|за|тер)|скасуйте|скасувати\s+(?:мо|за|тер)|rufen\s+sie\s+(?:mich|uns)|rückruf|beschwer|(?:termin|anfrage)\s+(?:absagen|stornier|verschieb)/iu;
+async function aiState(state: string) {
+  try { await admin.from("razom_cron_cfg").update({ ai_state: state, ai_state_at: new Date().toISOString() }).eq("id", 1); } catch { /* Migration Teil 107 fehlt */ }
 }
 // Kunde hat den Chat nicht offen → Nachricht zusätzlich per Telegram
 async function dmPushClient(uid: string, lang: Lang, text: string) {
@@ -906,7 +913,7 @@ async function dmPushClient(uid: string, lang: Lang, text: string) {
 }
 // Hinweis (falls neu) und Antwort der KI speichern. fallback = kein Schlüssel oder Fehler → die App fragt mit festen Fragen weiter
 // intake (Teil 106) = Chat „Neue Anfrage“: gezielt nach den Angaben für die Anfrage fragen
-async function dmAi(uid: string, lang: Lang, notice: string | null, relayed: { chat: number; msg: number; text: string }[], push: boolean, intake = false) {
+async function dmAi(uid: string, lang: Lang, notice: string | null, push: boolean, intake = false) {
   const out: string[] = [];
   if (notice) { const body = DM[lang][notice === "off" ? "off" : "late"]; await admin.from("client_chat").insert({ client_id: uid, role: "notice", body }); out.push(body); }
   // Teil 106: schon gesendete Anfragen nicht noch einmal vorbereiten – das Gespräch beginnt nach der letzten Anfrage neu
@@ -920,11 +927,12 @@ async function dmAi(uid: string, lang: Lang, notice: string | null, relayed: { c
   if (last?.role === "client" && (await rateOk(admin, `ai:user:${uid}`, 40, 3600))) {
     const o = await dmOrder(uid, String(last.order_id ?? ""));
     const po = prev && !o ? await dmOrder(uid, String(prev.order_id)) : null;
-    const note = (intake ? "Der Kunde hat „Neue Anfrage“ geöffnet: Sammle freundlich die Angaben für die Anfrage. " : "") + "Der Kunde schreibt im Chat der App. Der Inhaber von RAZOM liest mit und meldet sich, sobald er frei ist; versprich keine Uhrzeit dafür."
+    const note = (intake ? "Der Kunde hat „Neue Anfrage“ geöffnet: Sammle freundlich die Angaben für die Anfrage. " : "") + "Der Kunde schreibt im Chat der App. Der Inhaber von RAZOM sieht fertige Anfragen und Nachrichten mit needs_owner=true und meldet sich, sobald er frei ist; versprich keine Uhrzeit dafür."
       + (o ? ` Die letzte Nachricht betrifft eine bereits bestehende Anfrage (${dmOrderLine(o)}). Bereite dafür keine zweite Anfrage vor (create=false): Änderungen und Absagen bestätigt RAZOM persönlich.` : "")
       + (po ? ` Kurz zuvor hat der Kunde bereits eine Anfrage gesendet (${dmOrderLine(po)}). Bereite sie nicht noch einmal vor; Änderungen dazu bestätigt RAZOM persönlich. Nur für einen weiteren Termin gilt create=true.` : "");
     const r: any = await aiChat(admin, { messages: hist.map((x: any) => ({ role: x.role === "client" ? "user" : "assistant", content: x.body })) }, note);
     if (r?.ok && !r.result?.fallback && r.result?.reply) res = r.result;
+    if (r?.ok) await aiState(String(r.result?.why ?? "ok"));   // Teil 107
   }
   // Der Inhaber hat inzwischen selbst geantwortet → KI schweigt
   const { data: th } = await admin.from("client_chat_threads").select("ai_kind").eq("client_id", uid).maybeSingle();
@@ -932,10 +940,9 @@ async function dmAi(uid: string, lang: Lang, notice: string | null, relayed: { c
     await admin.from("client_chat").insert({ client_id: uid, role: "ai", body: String(res.reply) });
     if (res.create && res.request) await admin.from("client_chat_threads").update({ draft: res.request, updated_at: new Date().toISOString() }).eq("client_id", uid);
     out.push(DM[lang].ai + ": " + res.reply + (res.create && res.request ? "\n\n" + DM[lang].draft : ""));
-    for (const x of relayed) later(tg("editMessageText", { chat_id: x.chat, message_id: x.msg, text: (x.text + "\n\n🤖 ИИ уже ответил: " + res.reply).slice(0, 4000), disable_web_page_preview: true, reply_markup: { inline_keyboard: [[{ text: "✍️ Ответить", callback_data: "dm:re" }]] } }));
   }
   if (push && out.length) await dmPushClient(uid, lang, out.join("\n\n"));
-  return { fallback: !res && !!th?.ai_kind };
+  return { fallback: !res && !!th?.ai_kind, reply: res && th?.ai_kind ? String(res.reply) : "", needsOwner: res?.needsOwner === true };
 }
 async function dmIncoming(uid: string, p: { id: string; text: string; orderId: string; lang: unknown; intake?: boolean }, viaBot: boolean) {
   const text = p.text.trim().slice(0, 1000), lang = dmLang(p.lang);
@@ -951,9 +958,15 @@ async function dmIncoming(uid: string, p: { id: string; text: string; orderId: s
   let intake = false;
   if (p.intake && !o) { const { data: x } = await admin.rpc("razom_dm_intake", { p_client: uid }); intake = x === true; }
   const ai = intake || r.ai === true;
-  const sent = await dmRelay({ id: p.id, client_id: uid, body: text, order_id: o ? String(o.id) : null }, ai ? "off" : null);
-  if (!ai) return { ok: true, result: { ai: false } };
-  const a = await dmAi(uid, lang, intake ? null : r.notice ?? null, sent, viaBot, intake);
+  const row = { id: p.id, client_id: uid, body: text, order_id: o ? String(o.id) : null };
+  if (!ai) { await dmRelay(row, null); return { ok: true, result: { ai: false } }; }
+  // Teil 107: Der Inhaber bekommt die fertige Anfrage (orderNotify), nicht jede Nachricht. Weitergeleitet wird nur, was er selbst
+  // beantworten muss: Nachricht zu einer Anfrage, Wunsch nach einem Menschen oder – im normalen Chat – wenn die KI nicht antworten konnte.
+  const own = !!o || WANTS_OWNER.test(text);
+  if (intake && !own) await dmSettled(p.id);   // vor der KI, damit der Cron nicht dazwischenkommt
+  const a = await dmAi(uid, lang, intake ? null : r.notice ?? null, viaBot, intake);
+  if (own || a.needsOwner || (!intake && !a.reply)) await dmRelay(row, "off", a.reply);
+  else if (!intake) await dmSettled(p.id);
   return { ok: true, result: { ai: true, fallback: a.fallback } };
 }
 // Wartezeit vorbei (App: nur eigener Chat; Cron: alle) und nicht zugestellte Nachrichten nachholen
@@ -963,7 +976,7 @@ async function dmSweep(uid = "") {
   for (const d of due ?? []) {
     const { data: th } = await admin.from("client_chat_threads").select("seen_at").eq("client_id", d.client_id).maybeSingle();
     const watching = !!th?.seen_at && Date.now() - new Date(th.seen_at).getTime() < 30000;
-    const a = await dmAi(String(d.client_id), dmLang(d.lang), String(d.kind), [], !watching); fallback = a.fallback;
+    const a = await dmAi(String(d.client_id), dmLang(d.lang), String(d.kind), !watching); fallback = a.fallback;
   }
   if (!uid) {
     const { data: open } = await admin.from("client_chat").select("id,client_id,body,order_id").eq("role", "client").is("relayed_at", null)
@@ -1789,7 +1802,7 @@ Deno.serve(withCors(async (req) => {
 
   // Einrichtung: GET ?setup=1 (öffentlich, idempotent – trägt nur die eigene URL ein, gibt kein Geheimnis preis)
   if (req.method === "GET") {
-    if (url.searchParams.has("setup")) { ensured = null; const r = await ensureOnce(); return json({ ok: r.webhook_ok === true, ...r }); }
+    if (url.searchParams.has("setup")) { ensured = null; const r = await ensureOnce(); let ai = "?"; try { const { data: c } = await admin.from("razom_cron_cfg").select("ai_state").eq("id", 1).maybeSingle(); ai = Deno.env.get("ANTHROPIC_API_KEY") ? String(c?.ai_state || "unbenutzt") : "no_key"; } catch { /* Migration Teil 107 fehlt */ } return json({ ok: r.webhook_ok === true, ...r, ai }); }   // Teil 107: nur Status, kein Geheimnis
     return json({ ok: true, service: "razom-telegram-bot" });
   }
   if (req.method !== "POST") return json({ ok: false, description: "Nur POST" }, 405);
@@ -1909,6 +1922,10 @@ Deno.serve(withCors(async (req) => {
   if (method === "feedbackSweep") return json({ ok: true, result: await feedbackSweep() });   // Teil 95: Admin-Testlauf
   if (method === "reminderSweep") return json({ ok: true, result: await reminderSweep() });   // Teil 56: Admin-Testlauf
   if (method === "birthdaySweep") return json({ ok: true, result: await birthdaySweep() });   // Teil 64: Admin-Testlauf
+  if (method === "aiStatus") {   // Teil 107: Einstellungen → 💬 Chat
+    const { data: c } = await admin.from("razom_cron_cfg").select("ai_state,ai_state_at").eq("id", 1).maybeSingle();
+    return json({ ok: true, result: { state: Deno.env.get("ANTHROPIC_API_KEY") ? String(c?.ai_state ?? "") : "no_key", at: c?.ai_state_at ?? null } });
+  }
   if (method === "setupWebhook") { appCache = null; ensured = null; return json({ ok: true, result: await ensureWebhook(true) }); }
   if (!ALLOWED.has(method)) return json({ ok: false, description: "Methode nicht erlaubt" }, 400);
   try { return json(await tg(method, b?.payload ?? {}), 200); }
