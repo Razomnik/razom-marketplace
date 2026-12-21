@@ -227,6 +227,7 @@ await page.evaluate(() => { window.__c99 = []; window.__sb99 = Store.sb; Store.m
   Store.sb = { functions: { invoke: async (fn, o) => { window.__c99.push([fn, o.body]); return window.__c99.length === 1 ? { data: null, error: { context: { json: async () => ({ ok: false, reason: "rate" }) } } } : { data: { ok: true }, error: null }; } } };
   location.hash = "#anfrage"; });
 await page.waitForSelector("#l99-form");
+ok("Web-Anfrage: Felder bleiben in der Karte (390 px)", await page.evaluate(() => { const r = document.querySelector("#l99-form .card-body").getBoundingClientRect().right; return [...document.querySelectorAll("#l99-form .input, #l99-form .textarea, #l99-form .select")].filter((x) => x.id !== "l99-hp").every((x) => x.getBoundingClientRect().right <= r); }));
 if (process.env.SHOT99) { await page.click('.lang-btn[data-lang="ru"]'); await page.screenshot({ path: process.env.SHOT99, fullPage: true }); await page.click('.lang-btn[data-lang="de"]'); }
 await page.fill("#l99-name", "Olena Test"); await page.fill("#l99-phone", "0151 23456789"); await page.fill("#l99-desc", "Begleitung zum Jobcenter");
 await page.click("#l99-go");
