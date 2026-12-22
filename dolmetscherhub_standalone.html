@@ -2433,7 +2433,7 @@
      zusätzlich vom Admin in platform_settings überschrieben werden (legal_name, legal_addr, legal_vat, legal_email). */
   const RAZOM_CONFIG = {
     legal: {
-      name: "Razom Hilfe, Inh. Mykola Fedorinskyi",        // Vor- und Nachname bzw. Firmenname
+      name: "Razom, Inh. Mykola Fedorinskyi",        // Vor- und Nachname bzw. Firmenname
       form: "Einzelunternehmen",                           // Rechtsform, z. B. Einzelunternehmen / UG (haftungsbeschränkt)
       rep: "Mykola Fedorinskyi",                           // Inhaber bzw. Geschäftsführer (Vor- und Nachname)
       addr: "Solitudestraße 59, 71638 Ludwigsburg",        // Straße Hausnummer, PLZ Ort, Deutschland (ladungsfähige Anschrift, kein Postfach)
@@ -20729,7 +20729,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
   const l56AbBtn = o => l56AbOk(o) ? `<button type="button" class="mark-btn" data-l56-ab="${esc(o.id)}">${esc(t("Auftragsbestätigung (PDF)"))}</button>` : "";
   function l56AbHTML(o) {
     const mine = o.translatorId === myUid(), p = mine ? loadProfile() : {}, tr = trRow(o.translatorId) || {};
-    const own = l109Own(), who = (mine && p.name) || tr.full_name || o.dolmetscher || "Dolmetscher", name = own ? LEGAL.name : (mine && p.name) || tr.company_name || who;   // Teil 109: Vertragspartner ist Razom Hilfe
+    const own = l109Own(), who = (mine && p.name) || tr.full_name || o.dolmetscher || "Dolmetscher", name = own ? LEGAL.name : (mine && p.name) || tr.company_name || who;   // Teil 109: Vertragspartner ist Razom
     const addr = own ? LEGAL.addr : (mine && p.addr) || ocAddr(tr) || tr.city || "";
     const kl = mine ? !!p.kleinu : !!tr.is_kleinunternehmer;
     const taxNo = own ? LEGAL.vat : mine ? String(p.tax || "") : "";
@@ -22896,14 +22896,14 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   })();
 
   /* ===================== Teil 67: Saubere Concierge-Kunden-App, Preisliste, Rabattregeln, Vorlage für die Dolmetscher-Gruppe =====================
-     Server: supabase/migrations/20261201220067_teil67_preisliste_rabatte.sql, telegram-bot (groupForward mit Vorlage von Razom Hilfe)
+     Server: supabase/migrations/20261201220067_teil67_preisliste_rabatte.sql, telegram-bot (groupForward mit Vorlage von Razom)
      * Gilt, solange der Marktplatz ausgeblendet ist (l62Market() = false) und der Kunde kein B2B-Konto hat.
      * Startseite „Anfragen“: 3 Schritte (Concierge), „Neue Anfrage“, KI-Assistent, Liste der eigenen Anfragen.
      * Unten nur 3 Reiter: Anfragen · Neu · Meine Karte (Einstellungen/DSGVO bleiben über „Meine Karte“ erreichbar).
      * Formular „Neue Anfrage“: 5 Leistungen, Preis exakt nach price_list, eine (die beste) Vergünstigung, nie unter 20 €.
      * Admin: CRM → „Preise“ (Preisliste, Rabatt-Einstellungen), Tarife mit Euro-Stufen; Vorschau der Gruppen-Nachricht. */
   const L67 = { prices: null, loading: null, tariffs: null, tLoading: null, cfg: { welcome: 5, from: 25, firstOnly: true, min: 20, hours: "09:00-17:00", contact: "@razom_hilfe", roundTrip: true } };
-  const L67_BASE_PLZ = "71638";   // Razom Hilfe, Ludwigsburg (Fahrtkosten ab hier)
+  const L67_BASE_PLZ = "71638";   // Razom, Ludwigsburg (Fahrtkosten ab hier)
   const L67_DEF = [
     ["begleitung", "begleitung", "Persönliche Begleitung / Dolmetschen vor Ort", "Личный перевод (на месте / с термином)", "Особистий переклад (на місці / з терміном)", "hour", 30, 20, false, 0, 10],
     ["alltagshilfe", "begleitung", "Alltagshilfe", "Помощь в быту (Alltagshilfe)", "Допомога в побуті (Alltagshilfe)", "hour", 30, 0, false, 0, 20],
@@ -23000,7 +23000,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     if (p.free_qty > 0 && p.unit === "km") s += " · " + t("die ersten {0} km frei", String(p.free_qty).replace(".", ","));
     return s;
   }
-  /* Rate für die Gruppen-Nachricht (Russisch, wie die Vorlage von Razom Hilfe) */
+  /* Rate für die Gruppen-Nachricht (Russisch, wie die Vorlage von Razom) */
   function l67RateRu(p) {
     if (!p) return "";
     const v = String(round2(p.price)).replace(".", ",");
@@ -23678,7 +23678,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   if (!L66_TABS.some(x => x[0] === "prices")) L66_TABS.push(["prices", "Preise"]);
 
   /* ===================== Teil 68: Verbindung zu AppSheet =====================
-     Finanzen, Quittungen und Rechnungen führt Razom Hilfe vorerst in AppSheet. Die App liefert dafür:
+     Finanzen, Quittungen und Rechnungen führt Razom vorerst in AppSheet. Die App liefert dafür:
      * nach jeder neuen Anfrage eine Telegram-Zusammenfassung an den Admin (Name, Telefon, Adresse, Termin, Leistung, Endbetrag)
        mit Knopf „📤 In die Dolmetscher-Gruppe“ (telegram-bot: orderNotify, Callback gfwd:<id>)
      * CSV-Export der Kunden und Anfragen in der CRM (UTF-8 mit BOM, Komma-getrennt – Google Sheets / AppSheet). */
@@ -23740,7 +23740,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       "Wir begleiten Sie oder rufen an – Ihre Boni werden berücksichtigt.": { uk: "Проведемо зустріч або дзвінок – ваші бонуси буде враховано.", ru: "Проведём встречу или звонок – ваши бонусы будут учтены." },
       "Neue Anfrage erstellen": { uk: "Створити нову заявку", ru: "Создать новую заявку" },
       "KI-Assistent": { uk: "ІІ-помічник", ru: "ИИ-помощник" },
-      "Neue Anfrage": { uk: "Нова заявка", ru: "Новая заявка" }, "RAZOM Hilfe": { uk: "RAZOM Hilfe", ru: "RAZOM Hilfe" },
+      "Neue Anfrage": { uk: "Нова заявка", ru: "Новая заявка" }, "RAZOM": { uk: "RAZOM", ru: "RAZOM" },
       "Leistung wählen – der Preis wird sofort nach unserer Preisliste berechnet.": { uk: "Оберіть послугу – ціну одразу розраховано за нашим прайсом.", ru: "Выберите услугу – цена сразу рассчитывается по нашему прайсу." },
       "Was brauchen Sie?": { uk: "Що вам потрібно?", ru: "Что вам нужно?" }, "Leistung": { uk: "Послуга", ru: "Услуга" },
       "Persönliche Begleitung": { uk: "Особистий переклад", ru: "Личный перевод" }, "vor Ort / zum Termin": { uk: "на місці / з терміном", ru: "на месте / с термином" },
@@ -24426,7 +24426,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       "Warteschlange nicht geladen: {0}": { uk: "Черга не завантажилась: {0}", ru: "Очередь не загрузилась: {0}" },
       "Ins Archiv „In AppSheet übertragen“ verschoben.": { uk: "Перенесено в архів «Перенесено в AppSheet».", ru: "Перенесено в архив «Перенесено в AppSheet»." },
       "Wieder unter „Neu“.": { uk: "Знову в «Нових».", ru: "Снова в «Новых»." },
-      "Willkommen bei RAZOM Hilfe": { uk: "Ласкаво просимо до RAZOM Hilfe", ru: "Добро пожаловать в RAZOM Hilfe" },
+      "Willkommen bei RAZOM": { uk: "Ласкаво просимо до RAZOM", ru: "Добро пожаловать в RAZOM" },
       "Ein Schritt noch – dann können Sie Anfragen senden. Ihre Telefonnummer ist bereits über Telegram bestätigt.": { uk: "Ще один крок – і можна надсилати заявки. Ваш номер уже підтверджено через Telegram.", ru: "Ещё один шаг – и можно отправлять заявки. Ваш номер уже подтверждён через Telegram." },
       "Vor- und Nachname auf Deutsch (lateinische Schrift, wie im Ausweis)": { uk: "Ім’я та прізвище німецькою (латиницею, wie im Ausweis)", ru: "Имя и фамилия на немецком (латиницей, wie im Ausweis)" },
       "Für korrekte Quittungen und Rechnungen.": { uk: "Для коректного оформлення квитанцій і рахунків.", ru: "Для корректного выставления квитанций и счетов." },
@@ -25705,7 +25705,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const w = l74When(o); if (!w) return "";
     const x = l74EvText(o, cl), e = v => String(v || "").replace(/\\/g, "\\\\").replace(/;/g, "\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
     const fold = l => { const out = []; let r = l; while (r.length > 74) { out.push(r.slice(0, 74)); r = " " + r.slice(74); } out.push(r); return out.join("\r\n"); };
-    return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Razom Hilfe//RAZOM Termine//DE", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "BEGIN:VEVENT",
+    return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Razom//RAZOM Termine//DE", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "BEGIN:VEVENT",
       `UID:razom-${o.id}@razomhilfe.de`, `DTSTAMP:${l74Utc(new Date())}`,
       w.allDay ? `DTSTART;VALUE=DATE:${w.a}` : `DTSTART:${w.a}`, w.allDay ? `DTEND;VALUE=DATE:${w.b}` : `DTEND:${w.b}`,
       `SUMMARY:${e(x.title)}`, x.place ? `LOCATION:${e(x.place)}` : "", `DESCRIPTION:${e(x.desc)}`,
@@ -29506,24 +29506,24 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       if (agb && !agb.some(s => /^§ 14a/.test(s.h.de))) {
         const i15 = agb.findIndex(s => /^§ 15/.test(s.h.de));
         agb.splice(i15 < 0 ? agb.length : i15, 0, { h: { de: "§ 14a Ehrenamtliche Sprachhilfe (Razom Hilfe)", uk: "§ 14a Волонтерська мовна допомога (Razom Hilfe)", ru: "§ 14a Волонтёрская языковая помощь (Razom Hilfe)" },
-          p: [{ de: "(1) Neben beruflichen Dolmetscherinnen und Übersetzern können auf RAZOM ehrenamtliche Helferinnen und Helfer tätig sein („Razom Hilfe“). Sie sind als solche gekennzeichnet, sind keine Mitarbeitenden von Razom Hilfe und übernehmen keine beeidigten oder beglaubigten Übersetzungen sowie keine Rechts-, Steuer- oder Gesundheitsberatung.",
-                uk: "(1) Окрім професійних перекладачів, на RAZOM можуть допомагати волонтери («Razom Hilfe»). Вони позначені окремо, не є працівниками Razom Hilfe і не виконують присяжних чи засвідчених перекладів, а також юридичних, податкових чи медичних консультацій.",
-                ru: "(1) Помимо профессиональных переводчиков, на RAZOM могут помогать волонтёры («Razom Hilfe»). Они отмечены отдельно, не являются сотрудниками Razom Hilfe и не выполняют присяжных или заверенных переводов, а также юридических, налоговых или медицинских консультаций." },
-            { de: "(2) Ehrenamtliche Sprachhilfe ist für Kundinnen und Kunden unentgeltlich. Razom Hilfe erhebt dafür keine Gebühren, keine Buchungsgebühr und rechnet kein Guthaben, keine Gutscheine und keine Minuten an.",
-              uk: "(2) Волонтерська мовна допомога для клієнтів безкоштовна. Razom Hilfe не стягує за неї жодних зборів, плати за запис і не списує баланс, ваучери чи хвилини.",
-              ru: "(2) Волонтёрская языковая помощь для клиентов бесплатна. Razom Hilfe не берёт за неё сборов, платы за запись и не списывает баланс, ваучеры или минуты." },
+          p: [{ de: "(1) Neben beruflichen Dolmetscherinnen und Übersetzern können auf RAZOM ehrenamtliche Helferinnen und Helfer tätig sein („Razom Hilfe“). Sie sind als solche gekennzeichnet, sind keine Mitarbeitenden von RAZOM und übernehmen keine beeidigten oder beglaubigten Übersetzungen sowie keine Rechts-, Steuer- oder Gesundheitsberatung.",
+                uk: "(1) Окрім професійних перекладачів, на RAZOM можуть допомагати волонтери («Razom Hilfe»). Вони позначені окремо, не є працівниками RAZOM і не виконують присяжних чи засвідчених перекладів, а також юридичних, податкових чи медичних консультацій.",
+                ru: "(1) Помимо профессиональных переводчиков, на RAZOM могут помогать волонтёры («Razom Hilfe»). Они отмечены отдельно, не являются сотрудниками RAZOM и не выполняют присяжных или заверенных переводов, а также юридических, налоговых или медицинских консультаций." },
+            { de: "(2) Ehrenamtliche Sprachhilfe ist für Kundinnen und Kunden unentgeltlich. RAZOM erhebt dafür keine Gebühren, keine Buchungsgebühr und rechnet kein Guthaben, keine Gutscheine und keine Minuten an.",
+              uk: "(2) Волонтерська мовна допомога для клієнтів безкоштовна. RAZOM не стягує за неї жодних зборів, плати за запис і не списує баланс, ваучери чи хвилини.",
+              ru: "(2) Волонтёрская языковая помощь для клиентов бесплатна. RAZOM не берёт за неё сборов, платы за запись и не списывает баланс, ваучеры или минуты." },
             { de: "(3) Ehrenamtliche dürfen kein Geld, kein Trinkgeld, keine Gutscheine und keine anderen geldwerten Leistungen annehmen. Ausgenommen sind kleine Aufmerksamkeiten von geringem Wert sowie die Erstattung tatsächlich entstandener und belegter Auslagen (z. B. Fahrkarte). Wer bezahlt tätig sein möchte, kann sich als berufliche Dolmetscherin oder beruflicher Dolmetscher mit Steuernummer registrieren.",
               uk: "(3) Волонтери не можуть брати гроші, чайові, ваучери чи інші грошові вигоди. Виняток – дрібні знаки уваги та відшкодування фактичних підтверджених витрат (напр. квиток). Хто хоче працювати платно, може зареєструватися як професійний перекладач із податковим номером.",
               ru: "(3) Волонтёры не могут брать деньги, чаевые, ваучеры или иные денежные выгоды. Исключение – маленькие знаки внимания и возмещение фактических подтверждённых расходов (например, билет). Кто хочет работать платно, может зарегистрироваться как профессиональный переводчик с налоговым номером." },
-            { de: "(4) Kundinnen und Kunden können freiwillig an eine von RAZOM genannte gemeinnützige Organisation spenden. Die Spende ist keine Gegenleistung und keine Voraussetzung für die Hilfe und wird direkt an die Organisation gezahlt. Razom Hilfe nimmt keine Spenden entgegen und erhält keine Vergütung von der Organisation.",
-              uk: "(4) Клієнти можуть добровільно пожертвувати названій RAZOM неприбутковій організації. Пожертва не є оплатою і не є умовою допомоги; вона сплачується напряму організації. Razom Hilfe не приймає пожертв і не отримує винагороди від організації.",
-              ru: "(4) Клиенты могут добровольно пожертвовать названной RAZOM некоммерческой организации. Пожертвование не является оплатой и не является условием помощи; оно платится напрямую организации. Razom Hilfe не принимает пожертвований и не получает вознаграждения от организации." },
-            { de: "(5) Zwischen Kundin/Kunde und ehrenamtlicher Hilfe besteht ein unentgeltliches Gefälligkeitsverhältnis. Die Haftung der ehrenamtlichen Hilfe ist auf Vorsatz und grobe Fahrlässigkeit beschränkt, außer bei Verletzung von Leben, Körper oder Gesundheit. Razom Hilfe vermittelt nur und haftet nicht für die Hilfe selbst, sondern nur für eigene Pflichtverletzungen. Findet sich keine ehrenamtliche Hilfe, kann die Kundin/der Kunde die Anfrage als kostenpflichtige RAZOM-Anfrage weitergeben.",
-              uk: "(5) Між клієнтом і волонтером існують безоплатні відносини взаємодопомоги. Відповідальність волонтера обмежена умислом і грубою необережністю, крім шкоди життю, тілу чи здоров’ю. Razom Hilfe лише зводить сторони й відповідає тільки за власні порушення. Якщо волонтера не знайшлося, клієнт може передати заявку як платну заявку RAZOM.",
-              ru: "(5) Между клиентом и волонтёром существуют безвозмездные отношения взаимопомощи. Ответственность волонтёра ограничена умыслом и грубой неосторожностью, кроме вреда жизни, телу или здоровью. Razom Hilfe только сводит стороны и отвечает лишь за собственные нарушения. Если волонтёр не нашёлся, клиент может передать заявку как платную заявку RAZOM." },
-            { de: "(6) Bei Verstößen gegen Absatz 3 kann Razom Hilfe den Zugang als ehrenamtliche Hilfe sperren.",
-              uk: "(6) У разі порушення абзацу 3 Razom Hilfe може заблокувати доступ волонтера.",
-              ru: "(6) При нарушении абзаца 3 Razom Hilfe может заблокировать доступ волонтёра." }] });
+            { de: "(4) Kundinnen und Kunden können freiwillig an eine von RAZOM genannte gemeinnützige Organisation spenden. Die Spende ist keine Gegenleistung und keine Voraussetzung für die Hilfe und wird direkt an die Organisation gezahlt. RAZOM nimmt keine Spenden entgegen und erhält keine Vergütung von der Organisation.",
+              uk: "(4) Клієнти можуть добровільно пожертвувати названій RAZOM неприбутковій організації. Пожертва не є оплатою і не є умовою допомоги; вона сплачується напряму організації. RAZOM не приймає пожертв і не отримує винагороди від організації.",
+              ru: "(4) Клиенты могут добровольно пожертвовать названной RAZOM некоммерческой организации. Пожертвование не является оплатой и не является условием помощи; оно платится напрямую организации. RAZOM не принимает пожертвований и не получает вознаграждения от организации." },
+            { de: "(5) Zwischen Kundin/Kunde und ehrenamtlicher Hilfe besteht ein unentgeltliches Gefälligkeitsverhältnis. Die Haftung der ehrenamtlichen Hilfe ist auf Vorsatz und grobe Fahrlässigkeit beschränkt, außer bei Verletzung von Leben, Körper oder Gesundheit. RAZOM vermittelt nur und haftet nicht für die Hilfe selbst, sondern nur für eigene Pflichtverletzungen. Findet sich keine ehrenamtliche Hilfe, kann die Kundin/der Kunde die Anfrage als kostenpflichtige RAZOM-Anfrage weitergeben.",
+              uk: "(5) Між клієнтом і волонтером існують безоплатні відносини взаємодопомоги. Відповідальність волонтера обмежена умислом і грубою необережністю, крім шкоди життю, тілу чи здоров’ю. RAZOM лише зводить сторони й відповідає тільки за власні порушення. Якщо волонтера не знайшлося, клієнт може передати заявку як платну заявку RAZOM.",
+              ru: "(5) Между клиентом и волонтёром существуют безвозмездные отношения взаимопомощи. Ответственность волонтёра ограничена умыслом и грубой неосторожностью, кроме вреда жизни, телу или здоровью. RAZOM только сводит стороны и отвечает лишь за собственные нарушения. Если волонтёр не нашёлся, клиент может передать заявку как платную заявку RAZOM." },
+            { de: "(6) Bei Verstößen gegen Absatz 3 kann RAZOM den Zugang als ehrenamtliche Hilfe sperren.",
+              uk: "(6) У разі порушення абзацу 3 RAZOM може заблокувати доступ волонтера.",
+              ru: "(6) При нарушении абзаца 3 RAZOM может заблокировать доступ волонтёра." }] });
       }
       if (ds && !ds.some(s => /^10f\./.test(s.h.de))) {
         const i11 = ds.findIndex(s => /^11\./.test(s.h.de));
@@ -29564,7 +29564,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         ${fieldHTML("l99-desc", "Wobei brauchen Sie Hilfe?", `<textarea id="l99-desc" class="textarea" rows="4" maxlength="1200" required data-i18n-placeholder="z. B. Begleitung zum Jobcenter, Brief vom Amt verstehen, Termin beim Arzt vereinbaren"></textarea>`)}
         <div class="l99-hp" aria-hidden="true"><label for="l99-hp">Bitte leer lassen</label><input id="l99-hp" type="text" tabindex="-1" autocomplete="off"></div>
         <div id="l99-health-f" hidden>${checkHTML("l99-health", HEALTH_TXT)}</div>
-        ${checkHTML("l99-consent", "Ich willige ein, dass RAZOM (Razom Hilfe, Inh. Mykola Fedorinskyi) meine Angaben verarbeitet, um meine Anfrage zu bearbeiten und mich anzurufen. Widerruf jederzeit an info@razomhilfe.de.")}
+        ${checkHTML("l99-consent", "Ich willige ein, dass RAZOM (Razom, Inh. Mykola Fedorinskyi) meine Angaben verarbeitet, um meine Anfrage zu bearbeiten und mich anzurufen. Widerruf jederzeit an info@razomhilfe.de.")}
         <p class="hint"><button type="button" class="linklike" data-legal="datenschutz" data-i18n="Datenschutzerklärung lesen">Datenschutzerklärung lesen</button></p>
         <p class="status" id="l99-st" role="alert"></p>
         <button type="submit" class="btn-primary l67-big" id="l99-go" data-i18n="Anfrage absenden">Anfrage absenden</button>
@@ -29628,7 +29628,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       "Telefonnummer": { uk: "Номер телефону", ru: "Номер телефона" },
       "Wunschtermin (optional)": { uk: "Бажана дата (необов’язково)", ru: "Желаемая дата (необязательно)" },
       "Wobei brauchen Sie Hilfe?": { uk: "З чим потрібна допомога?", ru: "С чем нужна помощь?" },
-      "Ich willige ein, dass RAZOM (Razom Hilfe, Inh. Mykola Fedorinskyi) meine Angaben verarbeitet, um meine Anfrage zu bearbeiten und mich anzurufen. Widerruf jederzeit an info@razomhilfe.de.": { uk: "Я погоджуюся, щоб RAZOM (Razom Hilfe, Inh. Mykola Fedorinskyi) обробляв мої дані для опрацювання заявки та дзвінка мені. Відкликати згоду можна будь-коли: info@razomhilfe.de.", ru: "Я соглашаюсь, чтобы RAZOM (Razom Hilfe, Inh. Mykola Fedorinskyi) обрабатывал мои данные для обработки заявки и звонка мне. Отозвать согласие можно в любой момент: info@razomhilfe.de." },
+      "Ich willige ein, dass RAZOM (Razom, Inh. Mykola Fedorinskyi) meine Angaben verarbeitet, um meine Anfrage zu bearbeiten und mich anzurufen. Widerruf jederzeit an info@razomhilfe.de.": { uk: "Я погоджуюся, щоб RAZOM (Razom, Inh. Mykola Fedorinskyi) обробляв мої дані для опрацювання заявки та дзвінка мені. Відкликати згоду можна будь-коли: info@razomhilfe.de.", ru: "Я соглашаюсь, чтобы RAZOM (Razom, Inh. Mykola Fedorinskyi) обрабатывал мои данные для обработки заявки и звонка мне. Отозвать согласие можно в любой момент: info@razomhilfe.de." },
       "Datenschutzerklärung lesen": { uk: "Прочитати політику конфіденційності", ru: "Прочитать политику конфиденциальности" },
       "Anfrage absenden": { uk: "Надіслати заявку", ru: "Отправить заявку" },
       "Kostenlos und unverbindlich. Ein Vertrag entsteht erst, wenn wir Termin und Preis mit Ihnen vereinbart haben.": { uk: "Безкоштовно й ні до чого не зобов’язує. Договір виникає лише після того, як ми узгодимо з вами дату та ціну.", ru: "Бесплатно и ни к чему не обязывает. Договор возникает только после того, как мы согласуем с вами дату и цену." },
@@ -30955,8 +30955,8 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     };
   }
 
-  /* ===================== Teil 109: Razom Hilfe ist selbst Vertragspartner =====================
-     Solange der Marktplatz nicht öffentlich ist, erbringt Razom Hilfe die Leistung selbst: eigene AGB, passende Texte in Impressum,
+  /* ===================== Teil 109: Razom ist selbst Vertragspartner =====================
+     Solange der Marktplatz nicht öffentlich ist, erbringt Razom die Leistung selbst: eigene AGB, passende Texte in Impressum,
      Widerrufsbelehrung und Datenschutz. LEGAL_DOCS (Marktplatz-Fassung) bleibt für Dolmetscher-Konten und für marketplace_public = true.
      Die Nummern § 6 (Storno), § 11 (Pakete) und § 14a (Ehrenamt) sind in beiden Fassungen gleich, weil andere Texte darauf verweisen. */
   function l109Own() { try { return !l62Market(); } catch (e) { return true; } }
@@ -31065,7 +31065,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   ];
   /* Übrige Rechtstexte: nur die Stellen, die den Marktplatz beschreiben. [Dokument, Abschnitt, Absatz, neuer Text oder Ersetzungen je Sprache] */
   const L109_FIX = [
-    ["impressum", /^Angaben gemäß/, 1, { de: "„RAZOM“ ist die App von Razom Hilfe für Dolmetschleistungen Deutsch, Ukrainisch und Russisch.", uk: "«RAZOM» — застосунок Razom Hilfe для усного перекладу німецькою, українською та російською.", ru: "«RAZOM» — приложение Razom Hilfe для устного перевода на немецкий, украинский и русский." }],
+    ["impressum", /^Angaben gemäß/, 1, { de: "„RAZOM“ ist die App von {NAME} für Dolmetschleistungen Deutsch, Ukrainisch und Russisch.", uk: "«RAZOM» — застосунок {NAME} для усного перекладу німецькою, українською та російською.", ru: "«RAZOM» — приложение {NAME} для устного перевода на немецкий, украинский и русский." }],
     ["impressum", /^Rolle der Plattform/, 0, { de: "Die über RAZOM angefragten Dolmetschleistungen erbringt {NAME} selbst und ist dafür Vertragspartner der Kundinnen und Kunden.", uk: "Послуги перекладу, замовлені через RAZOM, надає сам {NAME} і є стороною договору з клієнтами.", ru: "Услуги перевода, заказанные через RAZOM, оказывает сам {NAME} и является стороной договора с клиентами." }, { de: "Leistung und Vertragspartner", uk: "Послуга та сторона договору", ru: "Услуга и сторона договора" }],
     ["widerruf", /^Widerrufsbelehrung/, 0, { de: "Diese Belehrung gilt für Verbraucher. Vertragspartner für Dolmetschleistungen, Stundenpakete, Abos und Gutscheine ist {NAME}, {ADDR} („wir“ bzw. „uns“).", uk: "Ця інформація стосується споживачів. Стороною договору щодо послуг перекладу, пакетів годин, підписок і ваучерів є {NAME}, {ADDR} («ми»).", ru: "Эта информация касается потребителей. Стороной договора об услугах перевода, пакетах часов, подписках и ваучерах является {NAME}, {ADDR} («мы»)." }],
     ["widerruf", /^Widerrufsrecht$/, 1, { de: [" – für den jeweiligen Dolmetscher als Empfangsbote – bzw. den in der Auftragsbestätigung genannten Dolmetscher)", ")"], uk: [" — як отримувача для відповідного перекладача — або перекладача, вказаного в підтвердженні замовлення)", ")"], ru: [" — как получателю для соответствующего переводчика — или переводчику, указанному в подтверждении заказа)", ")"] }],
