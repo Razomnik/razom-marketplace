@@ -193,3 +193,8 @@ Alles Frontend liegt weiter in `dolmetscherhub_standalone.html`, Datenbank-Ände
 - [x] Kunden sehen eigene AGB: Vertragspartner ist Razom Hilfe (keine Vermittlung). Impressum, Widerrufsbelehrung, Datenschutz, Zahlungsseite und Auftragsbestätigung (PDF) passen dazu (`l109Doc`, `l109Own`).
 - [x] Die Marktplatz-Fassung in `LEGAL_DOCS` bleibt für Dolmetscher-Konten und für `marketplace_public = true`.
 - [ ] Vor dem Start des Marktplatzes: AGB für beide Fälle (eigene Leistung und Vermittlung) nebeneinander regeln; anwaltliche Prüfung.
+
+### Teil 110: Neuer Firmenname „Razom“ (2026-12-22)
+- [x] Betreiber heißt „Razom, Inh. Mykola Fedorinskyi“: Impressum, AGB, Widerruf, Datenschutz, Einwilligungen, neue Rechnungen und XRechnung, Auftragsbestätigung, DSGVO-Datenkopie, Kalender.
+- [x] Ausgestellte Rechnungen bleiben unverändert. E-Mail info@razomhilfe.de und Domain razomhilfe.de bleiben.
+- [ ] Offen: Name der ehrenamtlichen Hilfe („Razom Hilfe“, noch nicht freigeschaltet).

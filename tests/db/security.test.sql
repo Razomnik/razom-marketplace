@@ -621,4 +621,8 @@ insert into public.rate_limits (k, win, n) values ('alt', now() - interval '3 da
 select pg_temp.t('Aufbewahrung löscht alte Zähler', (public.razom_retention_run() -> 'deleted' ->> 'rate_limits')::int >= 1);
 select pg_temp.t('Selbsttest: keine Tabelle ohne RLS, kein anon-Schreibrecht, keine offenen Politiken',
   (select (r ->> 'ok')::boolean from (select public.razom_security_selfcheck() r) x));
+select pg_temp.t('Teil 110: Firmenname „Razom“ in Einstellungen und Datenkopie',
+  not exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace and prosrc like '%Razom Hilfe, Inh.%')
+  and exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace and prosrc like '%Razom, Inh. Mykola%')
+  and (select legal_name from public.platform_settings limit 1) = 'Razom, Inh. Mykola Fedorinskyi');
 \echo ok   ALLE TESTS BESTANDEN

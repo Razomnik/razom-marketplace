@@ -384,7 +384,7 @@ const t104 = await page.evaluate(async () => {
   const row = { id: "o1", client_id: cid, status: "abgeschlossen", order_date: "2026-11-12", event_time: "10:00:00", event_address: "Musterweg 5, 71638 Ludwigsburg", language: "Russisch", description: "Приём у стоматолога", service_type: "oral_onsite", price: 60, created_at: "2026-11-01T10:00:00Z" };
   const card = { linked: true, full_name: "Olena Petrenko", phone: "+491701234567", email: "", birth_date: "1980-05-05", coupons: [], requests: [] };
   const docs = [{ id: "d1", kind: "rechnung", order_id: "o1", status: "erledigt", file_path: "k/d1/R-112.pdf", file_name: "R-112.pdf", created_at: "2026-11-13T10:00:00Z" }];
-  const exp = { ok: true, format: "razom-dsgvo-export/1", controller: { name: "Razom Hilfe" }, summary: { counts: {} }, data: { profile: { id: cid, full_name: "Olena Petrenko", balance_eur: 12.5, discount_percent: 10 }, client_card: card, orders: [row], messages: [], coupons: [{ title: "Подарок", amount_eur: 20, created_at: "2026-11-01" }], direct_chat: [{ role: "client", body: "<b>Здравствуйте</b>", created_at: "2026-11-02T10:00:00Z" }], invoices: [], files: [] } };
+  const exp = { ok: true, format: "razom-dsgvo-export/1", controller: { name: "Razom" }, summary: { counts: {} }, data: { profile: { id: cid, full_name: "Olena Petrenko", balance_eur: 12.5, discount_percent: 10 }, client_card: card, orders: [row], messages: [], coupons: [{ title: "Подарок", amount_eur: 20, created_at: "2026-11-01" }], direct_chat: [{ role: "client", body: "<b>Здравствуйте</b>", created_at: "2026-11-02T10:00:00Z" }], invoices: [], files: [] } };
   const plans = [{ key: "start", name_de: "Start", name_ru: "Старт", minutes: 300, rate_eur: 30, discount_pct: 5, months: 6, price_eur: 142.5 }, { key: "standard", name_de: "Standard / Familie", name_ru: "Стандарт / Семья", minutes: 600, rate_eur: 30, discount_pct: 10, months: 12, price_eur: 270 }];
   const answers = { my_client: card, my_doc_requests: docs, my_usage: { contacts_month: 1, open_amount_eur: 15, logs: [] }, razom_my_data_export: exp, my_hour_packages: { minutes_left: 90, packages: [{ name: "Start", plan_key: "start", minutes_total: 300, minutes_left: 90, expires_at: "2099-01-01", status: "active" }], plans } };
   const q = new Proxy(function () {}, { get: (_, k) => (k === "then" ? (f) => f({ data: null, error: null }) : () => q), apply: () => q });
@@ -488,7 +488,7 @@ const t106 = await page.evaluate(async () => {
   // Fenster und Datei
   $("#s106 [data-l106-ord]").click(); await wait(150); const w = $(".l106-win").innerText; r.win = /05\.10\.2026/.test(w) && /Код двери 12/.test(w) && !/✏️/.test(w) && !!$(".l106-win .l106-chat") && !$(".l106-win .l106-chat p b b"); window.__t106win = $(".l106-win").outerHTML.replace("<details", "<details open");
   let file = null; const nav = (k, v) => Object.defineProperty(navigator, k, { value: v, configurable: true }); nav("canShare", () => true); nav("share", async (d) => { file = [d.files[0].name, await d.files[0].text()]; }); $("#l106-save").click(); await wait(100); delete navigator.canShare; delete navigator.share;
-  r.file = !!file && file[0] === "RAZOM-Anfrage-2026-10-05.html" && file[1].includes("Куда и когда?") && file[1].includes("&lt;b&gt;переводчик") && file[1].includes("Код двери 12") && file[1].includes("Razom Hilfe"); r.name = file && file[0];
+  r.file = !!file && file[0] === "RAZOM-Anfrage-2026-10-05.html" && file[1].includes("Куда и когда?") && file[1].includes("&lt;b&gt;переводчик") && file[1].includes("Код двери 12") && file[1].includes("Razom, Inh.") && !file[1].includes("Razom Hilfe"); r.name = file && file[0];
   ocClose(); host.innerHTML = l77CardHTML(a); window.__t106card = host.innerHTML;
   r.ds = LEGAL_DOCS.datenschutz.some((s) => /^10j\./.test(s.h.de)) && LEGAL_DOCS.datenschutz.some((s) => s.p && s.p[0] && /10j/.test(s.p[0].ru || "") && /10h/.test(s.p[0].ru || ""));
   host.innerHTML = l67GesuchHTML(); window.__t106form = host.innerHTML;
@@ -550,7 +550,7 @@ ok("Teil 108: Fragen und Terminänderungen starten keine Anfrage", !!t107 && t10
 const t109 = await page.evaluate(() => {
   const all = (id) => JSON.stringify(l109Doc(id)), me = Store.me, m0 = L62.market, r = {};
   Store.me = { ...(me || {}), role: "client" }; L62.market = false;
-  r.agb = l109Doc("agb") !== LEGAL_DOCS.agb && /im eigenen Namen/.test(all("agb")) && !/Provision|weder Auftragnehmer|посредник/.test(all("agb"));
+  r.agb = LEGAL.name === "Razom, Inh. Mykola Fedorinskyi" && !/Razom Hilfe/.test(legalBodyHTML("impressum") + legalBodyHTML("widerruf")) && l109Doc("agb") !== LEGAL_DOCS.agb && /im eigenen Namen/.test(all("agb")) && !/Provision|weder Auftragnehmer|посредник/.test(all("agb"));
   r.nums = ["§ 6 ", "§ 11 ", "§ 13 "].every((n) => l109Doc("agb").some((s) => s.h.de.startsWith(n)));
   r.lang = l109Doc("agb").every((s) => s.h.uk && s.h.ru && s.p.every((p) => typeof p === "string" || (p.de && p.uk && p.ru)));
   r.stale = ["impressum", "widerruf"].filter((k) => /Vermittlungsplattform|jeweilige[nr]? Dolmetscher|kein Dolmetscher|посредник/.test(all(k))).concat(/Vermittlungsvertrag|Vermittlungs- und|Marktplatzes|маркетплейс|zu vermitteln|посредничеств|посередництв/.test(all("datenschutz")) ? "datenschutz" : []);
@@ -559,7 +559,7 @@ const t109 = await page.evaluate(() => {
   Store.me.role = "dolmetscher"; r.tr = l109Doc("agb") === LEGAL_DOCS.agb; Store.me.role = "client"; L62.market = true; r.market = l109Doc("agb") === LEGAL_DOCS.agb;
   L62.market = m0; Store.me = me; return r;
 });
-ok("Teil 109: Kunden sehen AGB, Impressum, Widerruf und Datenschutz mit Razom Hilfe als Vertragspartner", t109.agb && t109.nums && t109.lang && !t109.stale.length && !t109.fix.length && t109.src && t109.tr && t109.market, JSON.stringify(t109));
+ok("Teil 109: Kunden sehen AGB, Impressum, Widerruf und Datenschutz mit Razom als Vertragspartner", t109.agb && t109.nums && t109.lang && !t109.stale.length && !t109.fix.length && t109.src && t109.tr && t109.market, JSON.stringify(t109));
 
 const j106 = JSON.stringify(t106);
 ok("„+“: Chat mit KI-Assistent und Knopf „Selbst ausfüllen“", !!t106 && t106.chat && t106.intake && t106.draft && /Заполнить самостоятельно/.test(t106.selfTxt), j106);
