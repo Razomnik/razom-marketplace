@@ -6,12 +6,12 @@ import { join, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", ".."), UID = "00000000-0000-4000-8000-0000000000c1";
-let calls = [], intake = true, clientMsg = { ok: true, ai: false, notice: null };
+let calls = [], guard = null, intake = true, clientMsg = { ok: true, ai: false, notice: null };
 let tgOut = [], updates = [];   // Teil 107: Nachrichten an Telegram, Änderungen in client_chat
 const q = (data) => new Proxy({}, { get: (_, k) => (k === "then" ? (a, b) => Promise.resolve({ data, error: null }).then(a, b) : () => q(data)) });
 globalThis.__sb = {
   from: (n) => n === "client_chat" ? new Proxy({}, { get: (_, k) => k === "update" ? (v) => { updates.push(v); return q(null); } : () => q([]) }) : q(n === "admin_telegram" || n === "telegram_links" ? [{ telegram_id: 777, user_id: UID }] : n === "client_chat_threads" ? { ai_kind: "intake" } : n === "profiles" ? Object.assign([{ id: UID }], { id: UID, role: "client" }) : null),
-  rpc: async (n, a) => { calls.push([n, a]); return { data: n === "razom_dm_client_msg" ? clientMsg : n === "razom_dm_intake" ? intake : n === "razom_has_diagnosis" ? false : true, error: null }; },
+  rpc: async (n, a) => { calls.push([n, a]); return { data: n === "razom_dm_client_msg" ? clientMsg : n === "razom_dm_intake" ? intake : n === "razom_dm_guard" ? guard : n === "razom_has_diagnosis" ? false : true, error: null }; },
   auth: { getUser: async () => ({ data: { user: { id: UID } }, error: null }) },
 };
 let handler = null;
@@ -56,4 +56,14 @@ test("Teil 108: Was der Assistent in der App selbst beantwortet, geht nicht an d
   await send({ local: true, text: "Перезвоните мне" }); assert.ok(relayed() >= 1);
   await send({ intake: true, local: false, text: "А кто придёт?" }); assert.ok(relayed() >= 1);
   clientMsg = { ok: true, ai: false, notice: null }; await send({ local: true }); assert.ok(relayed() >= 1);   // Arbeitszeit: der Inhaber antwortet
+});
+
+test("Teil 111: abgewiesene Nachricht wird weder gespeichert noch weitergeleitet; Knopf „Заблокировать“ an jeder Weiterleitung", async () => {
+  for (const g of ["blocked", "junk", "repeat"]) {
+    guard = g; const r = await send({});
+    assert.deepEqual([r.ok, r.reason, tgOut.length, calls.some((c) => c[0] === "razom_dm_client_msg")], [false, g, 0, false]);
+  }
+  guard = null; clientMsg = { ok: true, ai: false, notice: null };
+  assert.equal((await send({})).ok, true);
+  assert.equal(tgOut[0].reply_markup.inline_keyboard[0][1].callback_data, "sb:ask:c:" + UID);
 });

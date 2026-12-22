@@ -228,7 +228,9 @@ const t98 = await page.evaluate(async () => {
   if (typeof l98Open !== "function") return null;
   const me0 = Store.me, mode0 = Store.mode, sb0 = Store.sb, L0 = { ...L98 };
   Store.me = { id: "cli", role: "client" };
-  L98.pub = false;
+  const agb = LEGAL_DOCS.agb.some((x) => /^§ 14a/.test(x.h.de)), ds = LEGAL_DOCS.datenschutz.some((x) => /^10f\./.test(x.h.de));
+  L98.pub = true; const paused = L98.paused && !l98On() && !l62HubHTML().includes("l98-hub");   // Teil 111: auch mit Schalter unsichtbar
+  L98.paused = false; L98.pub = false;
   const off = { on: l98On(), row: "is_volunteer" in orderToRow({ id: "a", isVolunteer: false, status: "offen" }) };
   const rowOn = orderToRow({ id: "b", isVolunteer: true, status: "offen", hilfeTakenAt: "x" });
   const old = new Date(Date.now() - 30 * 3600e3).toISOString();
@@ -258,18 +260,17 @@ const t98 = await page.evaluate(async () => {
   if (body) body.querySelector("[data-l98-lock]").click();
   await new Promise((r) => setTimeout(r, 30));
   const pro = !!(m && m.querySelector("#l98-pro [data-l98-pro]")) && /ELSTER/.test(m ? m.textContent : "");
-  const agb = LEGAL_DOCS.agb.some((x) => /^§ 14a/.test(x.h.de)), ds = LEGAL_DOCS.datenschutz.some((x) => /^10f\./.test(x.h.de));
   window.__t98m = !!m;
   Store.me = me0; Store.mode = mode0; Store.sb = sb0; Object.assign(L98, L0);
   return { off, rowOn: rowOn.is_volunteer === true && !("hilfe_taken_at" in rowOn), tag: waitC.includes("Razom Hilfe"), wait: !waitC.includes("data-l98-conv"), conv: convC.includes('data-l98-conv="h2"'),
     donate: doneC.includes("https://example.org/spenden") && doneC.includes('rel="noopener noreferrer"'), normal: !normalC.includes("l98-"), calls: calls.join(),
-    take, done, phoneVisible, boardNoPhone, lock, pro, agb, ds, err: waitC.startsWith("ERR") ? waitC : "" };
+    take, done, phoneVisible, boardNoPhone, lock, pro, agb, ds, paused, err: waitC.startsWith("ERR") ? waitC : "" };
 });
 ok("Razom Hilfe: Schalter aus – nichts Neues, Kennzeichen nicht gesendet", !!t98 && !t98.off.on && !t98.off.row && t98.rowOn, JSON.stringify(t98 && t98.off));
 ok("Razom Hilfe: Karte – suchen, nach 24 Std. „Über RAZOM“, danach Spenden-Link; normale Anfrage unverändert", !!t98 && t98.tag && t98.wait && t98.conv && t98.donate && t98.normal, JSON.stringify(t98));
 ok("Razom Hilfe: Tafel ohne Telefon, eigene Hilfe mit Telefon, Erledigt-Knopf", !!t98 && t98.take && t98.done && t98.phoneVisible && t98.boardNoPhone, JSON.stringify(t98));
 ok("Razom Hilfe: gesperrte Rechnung/bezahlte Aufträge → Weg zur Steuernummer", !!t98 && t98.lock === 2 && t98.pro, JSON.stringify(t98));
-ok("Razom Hilfe: AGB § 14a und Datenschutz 10f", !!t98 && t98.agb && t98.ds);
+ok("Teil 111: Ehrenamt pausiert – kein Schalter, kein § 14a, kein 10f", !!t98 && t98.paused && !t98.agb && !t98.ds, JSON.stringify(t98));
 if (process.env.SHOT98) await page.locator("#oc-modal .modal").screenshot({ path: process.env.SHOT98 });
 await page.evaluate(() => { try { ocClose(); } catch (e) { /* optional */ } });
 // Teil 99: Anfrage ohne Registrierung – Prüfungen, Versand ohne Konto, Dank-Seite, Datenschutz 10g, Admin-Karte
@@ -560,6 +561,39 @@ const t109 = await page.evaluate(() => {
   L62.market = m0; Store.me = me; return r;
 });
 ok("Teil 109: Kunden sehen AGB, Impressum, Widerruf und Datenschutz mit Razom als Vertragspartner", t109.agb && t109.nums && t109.lang && !t109.stale.length && !t109.fix.length && t109.src && t109.tr && t109.market, JSON.stringify(t109));
+
+const t111 = await page.evaluate(async () => {
+  const keep = { me: Store.me, mode: Store.mode, sb: Store.sb, orders: Store.orders }, r = {}, calls = [], lang0 = currentLang;
+  const now = Date.now(), ord = (i, x) => ({ id: "s" + i, clientId: "c9", status: "offen", datum: "2030-01-0" + (i % 9 + 1), zeit: "", beschreibung: "Termin " + i, created: new Date(now - 2 * 86400e3).toISOString(), ...x });
+  Store.mode = "remote"; Store.me = { id: "c9", role: "client" };
+  const chk = (list, x) => { Store.orders = list; return l111Check(ord(99, { created: new Date(now).toISOString(), ...x })); };
+  changeLanguage("ru");
+  r.ok = chk([], { beschreibung: "Кардиолог, Людвигсбург · 💬 На приём" }) === "" && chk([], { beschreibung: "" }) === "";
+  r.junk = /словами/.test(chk([], { beschreibung: "ыыыыыыыыыыыыыыыыы" })) && l111Junk("хахахахахахахаха") && !l111Junk("Да") && !l111Junk("https://maps.app.goo.gl/x");
+  r.dup = /уже отправили/.test(chk([ord(1, { datum: "2030-02-02", beschreibung: "Jobcenter", created: new Date(now - 6e5).toISOString() })], { datum: "2030-02-02", beschreibung: " jobcenter " }));
+  r.open = /8 открытых/.test(chk([1, 2, 3, 4, 5, 6, 7, 8].map((i) => ord(i)), {})) && chk([1, 2, 3, 4, 5, 6, 7, 8].map((i) => ord(i, { status: "abgeschlossen" })), {}) === "";
+  r.rate = /Слишком много/.test(chk([1, 2, 3, 4, 5].map((i) => ord(i, { created: new Date(now - 6e5).toISOString() })), {}));
+  r.srv = /заблокирован|недоступны/.test(l111Text("RAZOM_BLOCKED: Bitte wenden")) && l111Text("network") === "";
+  // Abgewiesene Chat-Nachricht bleibt mit Hinweis stehen
+  const L0 = { ...L101 };
+  Store.sb = { functions: { invoke: async () => ({ data: { ok: false, reason: "blocked" } }) }, rpc: async () => ({ data: null, error: null }) };
+  L101.uid = "c9"; const o = { id: "m1", text: "Hallo", orderId: "", err: "", local: true }; await l101Push(o); r.chat = /заблокирован/.test(o.err); Object.assign(L101, L0);
+  // Admin: Knopf an der Anfrage (zweimal tippen), Liste mit „Разблокировать“
+  Store.me = { id: "adm", role: "admin" }; Store.orders = [];
+  const box = document.createElement("div"); box.id = "t111"; document.body.appendChild(box);
+  Store.sb = { rpc: async (fn, a) => { calls.push([fn, a]); return { data: { ok: true, name: "X", cancelled: 2 }, error: null }; }, functions: { invoke: async () => ({ data: null }) },
+    from: (tb) => ({ select: () => ({ eq: () => ({ limit: async () => ({ data: [{ full_name: "Karte <b>", phone_norm: "+491701", profile_id: "p1" }], error: null }) }), limit: async () => ({ data: [{ phone: "+491701", name: "doppelt" }, { phone: "+491702", name: "Web" }], error: null }) }) }) };
+  const pull0 = pullNow; pullNow = async () => {};
+  box.innerHTML = l73OrdCard(ord(1, { kunde: "Spam" })) + l111AdmHTML();
+  const b = box.querySelector("[data-l111-o]"); b.click(); await new Promise((x) => setTimeout(x, 20)); r.arm = calls.length === 0;
+  b.click(); await new Promise((x) => setTimeout(x, 20)); r.block = JSON.stringify(calls[0]) === '["razom_spam_block",{"p_order":"s1","p_on":true}]';
+  await l111List(); r.list = box.querySelectorAll("#l111-list li").length === 2 && !box.querySelector("#l111-list li b b");
+  box.querySelector('[data-l111-ph="+491702"]').click(); await new Promise((x) => setTimeout(x, 20)); r.free = JSON.stringify(calls[1]) === '["razom_spam_block",{"p_phone":"+491702","p_on":false}]';
+  pullNow = pull0; box.remove();
+  r.ds = LEGAL_DOCS.datenschutz.some((x) => /^10k\./.test(x.h.de) && x.p.every((p) => p.uk && p.ru));
+  Object.assign(Store, keep); changeLanguage(lang0); return r;
+});
+ok("Teil 111: Spamschutz – Hinweise, Chat, Sperren und Freigeben, Datenschutz 10k", Object.values(t111).every((x) => x === true), JSON.stringify(t111));
 
 const j106 = JSON.stringify(t106);
 ok("„+“: Chat mit KI-Assistent und Knopf „Selbst ausfüllen“", !!t106 && t106.chat && t106.intake && t106.draft && /Заполнить самостоятельно/.test(t106.selfTxt), j106);

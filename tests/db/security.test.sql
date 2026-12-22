@@ -127,10 +127,9 @@ select pg_temp.t('Neue Anfrage: offen, ohne Dolmetscher, unbezahlt',
   (select status = 'offen' and translator_id is null and payment_status is null from public.orders where id = 'ord-b-1'));
 set role authenticated; set request.jwt.claim.sub = :B;
 do $$ begin
-  for i in 2..9 loop insert into public.orders (id, client_id, status) values ('ord-b-' || i, '00000000-0000-0000-0000-00000000000b', 'offen'); end loop;
+  for i in 2..5 loop insert into public.orders (id, client_id, status) values ('ord-b-' || i, '00000000-0000-0000-0000-00000000000b', 'offen'); end loop;
 end $$;
-insert into public.orders (id, client_id, status) values ('ord-b-10', '00000000-0000-0000-0000-00000000000b', 'offen');
-select pg_temp.denied('11. Anfrage in einer Stunde wird blockiert', $q$insert into public.orders (id, client_id, status) values ('ord-b-11', '00000000-0000-0000-0000-00000000000b', 'offen')$q$);
+select pg_temp.denied('Teil 111: 6. Anfrage in einer Stunde wird blockiert', $q$insert into public.orders (id, client_id, status) values ('ord-b-11', '00000000-0000-0000-0000-00000000000b', 'offen')$q$);
 reset role; reset request.jwt.claim.sub;
 
 -- ========== 6. Gutscheine: Geburtstag 20 €, Willkommen 5 €, keine Doppelnutzung ==========
@@ -594,7 +593,7 @@ select pg_temp.denied('Kunde ruft razom_web_request direkt auf', $q$select publi
 reset role; reset request.jwt.claim.sub;
 create function pg_temp.web(p_id text, p_phone text, p_ip text, p_more jsonb default '{}') returns jsonb language sql as $$
   select public.razom_web_request(jsonb_build_object('id', p_id, 'name', 'Web Test', 'phone', p_phone, 'language', 'Ukrainisch',
-    'description', 'Begleitung zum Amt', 'consent', true, 'consent_version', 't') || p_more, p_ip) $$;
+    'description', 'Begleitung zum Amt ' || p_id, 'consent', true, 'consent_version', 't') || p_more, p_ip) $$;
 set role service_role;
 select pg_temp.t('Web-Anfrage gespeichert', (pg_temp.web('99000000-0000-4000-8000-000000000001', '+491510000001', 'ip1') ->> 'ok')::boolean);
 select pg_temp.t('Web-Anfrage: offen, ohne Konto, ohne Preis, Einwilligung mit Zeitpunkt', (select status = 'offen' and client_id is null and agreed_price is null
@@ -625,4 +624,53 @@ select pg_temp.t('Teil 110: Firmenname „Razom“ in Einstellungen und Datenkop
   not exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace and prosrc like '%Razom Hilfe, Inh.%')
   and exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace and prosrc like '%Razom, Inh. Mykola%')
   and (select legal_name from public.platform_settings limit 1) = 'Razom, Inh. Mykola Fedorinskyi');
+-- ========== 10. Teil 111: Spamschutz ==========
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000000111', 's@x.de');
+insert into public.profiles (id, email, full_name, phone, role, gdpr_consent) values ('00000000-0000-0000-0000-000000000111', 's@x.de', 'Spam Tester', '+491701110111', 'client', true);
+\set S '''00000000-0000-0000-0000-000000000111'''
+select pg_temp.t('Ehrenamt pausiert', not (select hilfe_public from public.platform_settings limit 1));
+select pg_temp.t('Müll erkannt', public.razom_junk('аааааааааааааааа') and public.razom_junk('хахахахахахахахаха') and public.razom_junk('http://a.b http://c.d www.e.f')
+  and public.razom_junk('kaufen Sie jetzt https://x.y', true) and public.razom_junk('1234567890', true) and public.razom_junk('ааааааааа ааа', true));
+select pg_temp.t('Echte Texte bleiben', not public.razom_junk('Кардиолог, Aspergerstraße 48, 71634 Ludwigsburg · 27.12. 10:00', true) and not public.razom_junk('Да') and not public.razom_junk('')
+  and not public.razom_junk('----------------------') and not public.razom_junk('https://maps.app.goo.gl/abcdefghijklmnopqrstuvwxyz0123456789abcdefghijklmnopqrstuvwxyz') and not public.razom_junk('Jobcenter', true));
+set role authenticated; set request.jwt.claim.sub = :S;
+insert into public.orders (id, client_id, status, description, order_date) values ('ord-s-1', auth.uid(), 'offen', 'Jobcenter Termin', '2027-03-01');
+select pg_temp.denied('Doppelte Anfrage', $q$insert into public.orders (id, client_id, status, description, order_date) values ('ord-s-2', auth.uid(), 'offen', ' jobcenter termin', '2027-03-01')$q$);
+insert into public.orders (id, client_id, status, description, order_date) values ('ord-s-3', auth.uid(), 'offen', 'Jobcenter Termin', '2027-03-02');
+select pg_temp.denied('Müll-Anfrage', $q$insert into public.orders (id, client_id, status, description) values ('ord-s-4', auth.uid(), 'offen', 'ффффффффффффффффф')$q$);
+select pg_temp.denied('Kunde ruft razom_dm_guard auf', $q$select public.razom_dm_guard(auth.uid(), 'x')$q$);
+select pg_temp.t('Kunde kann niemanden sperren', public.razom_spam_block(null, '00000000-0000-0000-0000-00000000000a', null, true) ->> 'reason' = 'admin');
+select pg_temp.t('Kunde sieht Sperrliste nicht', pg_temp.cnt('select * from public.spam_blocks') = 0);
+reset role; reset request.jwt.claim.sub;
+insert into public.orders (id, client_id, status, description, order_date) select 'ord-s-o' || i, :S, 'offen', 'Termin ' || i, '2027-04-01' from generate_series(1, 6) i;
+delete from public.rate_limits;
+set role authenticated; set request.jwt.claim.sub = :S;
+select pg_temp.denied('9. offene Anfrage', $q$insert into public.orders (id, client_id, status, description) values ('ord-s-5', auth.uid(), 'offen', 'Noch ein Termin')$q$);
+reset role; reset request.jwt.claim.sub;
+insert into public.client_chat (client_id, role, body) select :S, 'client', 'Wann kommen Sie endlich?' from generate_series(1, 2);
+set role service_role;
+select pg_temp.t('Chat: Wiederholung, Müll, normal', public.razom_dm_guard(:S, 'wann kommen Sie endlich? ') = 'repeat' and public.razom_dm_guard(:S, 'ыыыыыыыыыыыыыыыы') = 'junk' and public.razom_dm_guard(:S, 'Danke') is null);
+select pg_temp.t('Nachsehen ändert nichts', (select (r ->> 'ok')::boolean and not (r ->> 'blocked')::boolean from (select public.razom_spam_block('ord-s-1') r) x));
+select pg_temp.t('Sperren per Anfrage storniert offene Anfragen', (select (r ->> 'blocked')::boolean and (r ->> 'cancelled')::int = 8 from (select public.razom_spam_block('ord-s-1', null, null, true) r) x));
+select pg_temp.t('Chat gesperrt', public.razom_dm_guard(:S, 'Danke') = 'blocked');
+select pg_temp.t('Gesperrte Nummer auch auf der Website', pg_temp.web('99000000-0000-4000-8000-000000000301', '+491701110111', 'ip-s') ->> 'scope' = 'blocked');
+reset role;
+set role authenticated; set request.jwt.claim.sub = :S;
+select pg_temp.denied('Gesperrter Kunde sendet Anfrage', $q$insert into public.orders (id, client_id, status, description) values ('ord-s-6', auth.uid(), 'offen', 'Hallo')$q$);
+reset role; reset request.jwt.claim.sub;
+set role authenticated; set request.jwt.claim.sub = :ADM;
+select pg_temp.t('Admin gibt frei', not (public.razom_spam_block(null, :S, null, false) ->> 'blocked')::boolean);
+select pg_temp.t('Admin-Konto nicht sperrbar', public.razom_spam_block(null, :ADM, null, true) ->> 'reason' = 'admin_profile');
+reset role; reset request.jwt.claim.sub;
+set role service_role;
+select pg_temp.t('Website: Müll und Link abgelehnt', pg_temp.web('99000000-0000-4000-8000-000000000302', '+491701110112', 'ip-s', '{"description": "Casino https://x.example"}') ->> 'reason' = 'junk');
+select pg_temp.t('Website: Anfrage ohne Kundenkarte', (pg_temp.web('99000000-0000-4000-8000-000000000303', '+491701110113', 'ip-s', '{"description": "Begleitung zur Schule"}') ->> 'ok')::boolean);
+select pg_temp.t('Website: gleicher Text = kein zweiter Auftrag', (pg_temp.web('99000000-0000-4000-8000-000000000304', '+491701110113', 'ip-s', '{"description": "Begleitung zur Schule"}') ->> 'duplicate')::boolean);
+select pg_temp.t('Nummer sperren', (public.razom_spam_block('99000000-0000-4000-8000-000000000303', null, null, true) ->> 'cancelled')::int = 1
+  and pg_temp.web('99000000-0000-4000-8000-000000000305', '+491701110113', 'ip-s') ->> 'scope' = 'blocked');
+reset role;
+insert into public.clients (full_name, phone) values ('Neu mit alter Nummer', '0170 1110113');
+select pg_temp.t('Neue Kundenkarte mit gesperrter Nummer ist gesperrt', (select is_blocked from public.clients where phone_norm = '+491701110113'));
+select pg_temp.t('Freigabe per Nummer', not (public.razom_spam_block(null, null, '+491701110113', false) ->> 'blocked')::boolean);
+select pg_temp.t('… hebt Nummer und Kundenkarte auf', not exists (select 1 from public.spam_blocks) and not (select is_blocked from public.clients where phone_norm = '+491701110113'));
 \echo ok   ALLE TESTS BESTANDEN

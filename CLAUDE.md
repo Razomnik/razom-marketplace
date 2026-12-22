@@ -9,7 +9,7 @@
 - Оператор: **Razom, Inh. Mykola Fedorinskyi** (Einzelunternehmen, без записи в Handelsregister; до 22.12.2026 — «Razom Hilfe», старые счета не менять).
 - Адрес: Solitudestraße 59, 71638 Ludwigsburg. Телефон: `+4917626819653`. E-Mail: info@razomhilfe.de.
 - USt-IdNr.: `DE455689406`. Надзор: Regierungspräsidium Stuttgart; жалобы по DSGVO: LfDI Baden-Württemberg.
-- Бренд в приложении и боте — просто **RAZOM** (без «Hilfe»); юридическое имя оператора — «Razom, Inh. Mykola Fedorinskyi» (Impressum, счета, AGB). «Razom Hilfe» осталось только названием волонтёрской помощи (Teil 98).
+- Бренд в приложении и боте — просто **RAZOM** (без «Hilfe»); юридическое имя оператора — «Razom, Inh. Mykola Fedorinskyi» (Impressum, счета, AGB). Волонтёрская помощь «Razom Hilfe» (Teil 98) на паузе и нигде не видна (`L98.paused = true`, `hilfe_public = false`, Teil 111); включать только по просьбе Nik.
 - Бот / Mini App: `@RazomApp`. Суперадмин в Telegram: `@razom_hilfe`.
   Права админа даёт только закреплённый числовой Telegram-ID (`admin_bootstrap.pinned_tg_id`), никогда не username.
 - Немецкое право строго: DSGVO, Impressum (§ 5 DDG, § 18 MStV), AGB, счета по § 14/§ 19 UStG, Widerruf § 356a BGB.
@@ -41,6 +41,7 @@
 - Очередь выгрузки для AppSheet: `crm_appsheet_queue` / `crm_appsheet_mark` (TSV/CSV).
 - Telegram-бот: `supabase/functions/telegram-bot` (напоминания, дни рождения, модерация групп).
 - Чат клиента один (`l101Open`, Teil 101): `telegram-bot` dmSend/dmTick → чат бота с Nik, ответ реплаем → приложение; вне рабочего времени отвечает ассистент с готовыми вопросами в приложении (Teil 108, без платного ИИ). Второе окно чата не заводить.
+- Спам (Teil 111): правила на сервере (`orders_teil111_spam`, `razom_dm_guard`, `razom_web_request`), блокировка `razom_spam_block` (кнопка в Telegram и на карточке заявки, список в Настройки → Чат).
 
 ## 5. Структура репозитория
 

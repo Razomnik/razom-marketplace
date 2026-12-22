@@ -5978,6 +5978,7 @@
       .catch(err => {
         const m = (err && err.message) || String(err);
         if (m === "conflict") { Store.notice = "Ein Datensatz wurde inzwischen geändert. Die Ansicht wurde aktualisiert."; setTimeout(() => { Store.notice = ""; renderBanner(); }, 8000); }
+        else if (l111Text(m)) toast(l111Text(m), "err");   // Teil 111: Spamschutz des Servers, kein Speicherfehler
         else { Store.error = m; toast(t("Speichern fehlgeschlagen: {0}", m), "err"); }
         renderBanner();
         return pullNow(true);
@@ -23345,6 +23346,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         healthConsentAt: el("l67-health").checked ? new Date().toISOString() : ""
       };
       try { l80BeforeSave(created, S); } catch (er) { /* Teil 80: Foto des Briefs */ }
+      const stop = l111Check(created); if (stop) return say(stop, "err");   // Teil 111
       const list = loadOrders(); list.push(created);
       if (!saveOrders(list)) return say(t("Speichern nicht möglich: Der Browser blockiert den lokalen Speicher."), "err");
       try { l80AfterSave(created, S, a, place); } catch (er) { /* Teil 80: Foto hochladen, Adresse für die Statistik */ }
@@ -25239,6 +25241,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         ${live ? `<button type="button" class="mark-btn" data-l73-grp="${esc(o.id)}">📤 ${esc(t(o.groupForwardedAt ? "Erneut in die Gruppe senden" : "In die Gruppe senden"))}</button>` : ""}
         <button type="button" class="mark-btn" data-l73-tsv="${esc(o.id)}">📋 ${esc(t("Für AppSheet kopieren"))}</button>
         ${o.webRequest ? "" : chatBtn(o.id, "Chat lesen")}
+        <button type="button" class="mark-btn" data-l111-o="${esc(o.id)}">🚫 ${esc(t("Absender sperren"))}</button>
       </div>
       <details class="l67-gprev l103-more"><summary class="hint">📋 ${esc(t("Einzelne Felder und Gruppen-Nachricht"))}</summary>
         ${l74CopyHTML(o, cl, isNew)}
@@ -29158,8 +29161,8 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     };
     Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = add[k]; });
   })();
-  const L98 = { pub: false, hours: 24, orgs: [], mode: "razom", st: null, armed: "", armedAt: 0 };
-  const l98On = () => L98.pub === true || (Store.me && Store.me.role === "admin" && l62Hub());
+  const L98 = { paused: true, pub: false, hours: 24, orgs: [], mode: "razom", st: null, armed: "", armedAt: 0 };
+  const l98On = () => !L98.paused && (L98.pub === true || (Store.me && Store.me.role === "admin" && l62Hub()));   // Teil 111: paused = nirgends sichtbar (Entscheidung Nik, 22.12.2026)
   const l98Remote = () => Store.mode === "remote" && !!Store.sb;
   async function l98Rpc(fn, args) { const r = await Store.sb.rpc(fn, args || {}); if (r.error) throw new Error(r.error.message); return r.data; }
   function l98Arm(btn, key) {   // gefährliche/endgültige Knöpfe: zweimal tippen
@@ -29467,6 +29470,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const hub0 = l62HubHTML;
     l62HubHTML = function () {
       const h = hub0.apply(this, arguments);
+      if (L98.paused) return h;
       try { return h.replace(/<\/div>\s*$/, l98HubHTML() + "</div>"); } catch (e) { return h; }
     };
     const init0 = l62InitHub;
@@ -29503,7 +29507,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   (function l98Legal() {
     try {
       const agb = LEGAL_DOCS.agb, ds = LEGAL_DOCS.datenschutz;
-      if (agb && !agb.some(s => /^§ 14a/.test(s.h.de))) {
+      if (!L98.paused && agb && !agb.some(s => /^§ 14a/.test(s.h.de))) {
         const i15 = agb.findIndex(s => /^§ 15/.test(s.h.de));
         agb.splice(i15 < 0 ? agb.length : i15, 0, { h: { de: "§ 14a Ehrenamtliche Sprachhilfe (Razom Hilfe)", uk: "§ 14a Волонтерська мовна допомога (Razom Hilfe)", ru: "§ 14a Волонтёрская языковая помощь (Razom Hilfe)" },
           p: [{ de: "(1) Neben beruflichen Dolmetscherinnen und Übersetzern können auf RAZOM ehrenamtliche Helferinnen und Helfer tätig sein („Razom Hilfe“). Sie sind als solche gekennzeichnet, sind keine Mitarbeitenden von RAZOM und übernehmen keine beeidigten oder beglaubigten Übersetzungen sowie keine Rechts-, Steuer- oder Gesundheitsberatung.",
@@ -29525,7 +29529,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
               uk: "(6) У разі порушення абзацу 3 RAZOM може заблокувати доступ волонтера.",
               ru: "(6) При нарушении абзаца 3 RAZOM может заблокировать доступ волонтёра." }] });
       }
-      if (ds && !ds.some(s => /^10f\./.test(s.h.de))) {
+      if (!L98.paused && ds && !ds.some(s => /^10f\./.test(s.h.de))) {
         const i11 = ds.findIndex(s => /^11\./.test(s.h.de));
         ds.splice(i11 < 0 ? ds.length - 1 : i11, 0, { h: { de: "10f. Razom Hilfe (ehrenamtliche Sprachhilfe)", uk: "10f. Razom Hilfe (волонтерська мовна допомога)", ru: "10f. Razom Hilfe (волонтёрская языковая помощь)" },
           p: [{ de: "Wählen Sie bei einer Anfrage „Razom Hilfe – kostenlos“, sehen angemeldete Ehrenamtliche Datum, Uhrzeit, Sprache, Postleitzahl/Ort und Ihre Beschreibung – ohne Name, Telefon und Straße. Erst die Person, die übernimmt, erhält Name, Telefonnummer und Adresse, nur für diese Hilfe. Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO. Bei Ehrenamtlichen speichern wir die Bestätigung der Regeln, die Zahl der Hilfen und den Wunsch, bezahlt zu arbeiten (Art. 6 Abs. 1 lit. b DSGVO). Spenden-Links führen direkt zur jeweiligen Organisation; RAZOM erhält dabei keine Daten.",
@@ -29577,6 +29581,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     name: ["l99-name", "Bitte Ihren Namen eintragen."], phone: ["l99-phone", "Bitte eine gültige Telefonnummer eintragen, z. B. 0151 23456789 oder +49 151 23456789."],
     description: ["l99-desc", "Bitte kurz beschreiben, wobei Sie Hilfe brauchen (mindestens 10 Zeichen)."], date: ["l99-date", "Bitte ein Datum ab heute wählen."],
     consent: ["l99-consent", "Ohne Ihre Einwilligung dürfen wir die Anfrage nicht bearbeiten."], health: ["l99-health", HEALTH_ERR],
+    junk: ["l99-desc", "Bitte beschreiben Sie in Worten, wobei Sie Hilfe brauchen, ohne Internet-Links."],
     rate: ["", "Zu viele Anfragen in kurzer Zeit. Bitte später erneut versuchen oder anrufen: {0}"], other: ["", "Die Anfrage konnte nicht gesendet werden. Bitte erneut versuchen oder anrufen: {0}"]
   };
   function l99Init() {
@@ -29888,7 +29893,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     if (C.uid !== uid) return;
     if (!r || !r.ok) {
       const why = r && r.reason; o.diag = why === "diag";
-      o.err = o.diag ? t("Nicht gesendet: Bitte keine Diagnosen oder Gesundheitsangaben schreiben.") : why === "rate" ? t("Nicht gesendet – zu viele Nachrichten. Rufen Sie uns gern an: {0}", RAZOM_CONFIG.legal.phone || "+4917626819653") : t("Nicht gesendet – keine Verbindung.");
+      o.err = o.diag ? t("Nicht gesendet: Bitte keine Diagnosen oder Gesundheitsangaben schreiben.") : L111_CHAT[why] ? t(L111_CHAT[why], RAZOM_CONFIG.legal.phone || "+4917626819653") : why === "rate" ? t("Nicht gesendet – zu viele Nachrichten. Rufen Sie uns gern an: {0}", RAZOM_CONFIG.legal.phone || "+4917626819653") : t("Nicht gesendet – keine Verbindung.");
       l101Paint(); return;
     }
     await l101Poll();
@@ -29931,6 +29936,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       healthConsentAt: hc && hc.checked ? now : ""
     };
     l106Comment(created, cmt);
+    const stop = l111Check(created); if (stop) { toast(stop, "err"); return; }   // Teil 111
     const list = loadOrders(); list.push(created);
     if (!saveOrders(list)) { toast(t("Speichern nicht möglich: Der Browser blockiert den lokalen Speicher."), "err"); return; }
     try { notifyNewOrder(created); } catch (er) { /* optional */ }
@@ -29987,8 +29993,8 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         ${fieldHTML("l101-to", "Assistent übernimmt nach … Min. ohne Ihre Antwort (0 = nie)", `<input id="l101-to" class="input" inputmode="numeric" maxlength="3" value="${esc(String(ps.chat_timeout_min))}">`)}
         <p class="hint">${esc(t("Feiertage in Baden-Württemberg zählen als frei. Kundennachrichten kommen im Chat mit @{0} an: Antworten Sie dort auf die Nachricht (nach links wischen) – der Kunde sieht es sofort in der App.", l70Bot()))}</p>
         <div class="action-bar"><span class="status" id="l101-ast" role="status" aria-live="polite"></span><button type="submit" class="btn-primary">${esc(t("Speichern"))}</button></div>
-      </form></div></section>`;
-    applyLang(pane);
+      </form></div></section>${l111AdmHTML()}`;
+    applyLang(pane); l111List();
     const box = pane.querySelector("#l101-adm"), say = (m, k) => { const n = box.querySelector("#l101-ast"); n.textContent = m; n.dataset.state = k || ""; };
     const now = () => { box.querySelector("#l101-now").textContent = !l101OpenNow(ps) ? "🤖 " + t("Jetzt antwortet: der Assistent. In Telegram bekommen Sie nur fertige Anfragen und Nachrichten, die Sie selbst beantworten müssen.") : ps.chat_timeout_min ? "👤 " + t("Jetzt antwortet: Sie. Der Assistent übernimmt nach {0} Min. ohne Antwort.", ps.chat_timeout_min) : "👤 " + t("Jetzt antwortet: Sie. Der Assistent übernimmt nicht."); };
     now();
@@ -31105,6 +31111,109 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = add[k]; });
     const own = { pay: "Den Preis nennen wir Ihnen, bevor Sie zusagen. Bezahlt wird in der Regel nach dem Termin; Sie erhalten eine Quittung oder Rechnung.", how: "So funktioniert RAZOM: 1) Sie senden eine Anfrage, hier im Chat oder im Formular. 2) Wir melden uns und nennen Termin und Preis. 3) Sie sagen zu. 4) Wir dolmetschen, persönlich, per Telefon oder per Video. 5) Sie bezahlen und erhalten eine Quittung oder Rechnung." };
     Object.keys(own).forEach(k => { const f0 = AI_FAQ_TEXT[k]; AI_FAQ_TEXT[k] = tf => l109Own() ? tf(own[k]) : f0(tf); });
+  })();
+
+  /* ================================================================================================================================
+     Teil 111: Spamschutz
+     Entscheidend sind die Prüfungen auf dem Server (Migration teil111: orders_teil111_spam, razom_dm_guard, razom_web_request);
+     hier dieselben Regeln vorab, damit der Kunde sofort einen verständlichen Hinweis sieht, und die Sperr-Knöpfe des Admins.
+     ================================================================================================================================ */
+  const L111_ERR = {
+    RAZOM_BLOCKED: "Online-Anfragen sind für dieses Konto nicht möglich. Bitte rufen Sie uns an: {0}",
+    RAZOM_LIMIT: "Zu viele Anfragen in kurzer Zeit. Bitte versuchen Sie es später noch einmal oder rufen Sie uns an: {0}",
+    RAZOM_OPEN: "Sie haben schon 8 offene Anfragen. Wir melden uns dazu. Wenn es eilt, rufen Sie uns bitte an: {0}",
+    RAZOM_DUP: "Diese Anfrage haben Sie schon gesendet. Sie steht unter „Anfragen“.",
+    RAZOM_JUNK: "Bitte beschreiben Sie in Worten, wobei Sie Hilfe brauchen."
+  };
+  const L111_CHAT = {
+    blocked: "Nicht gesendet: Der Chat ist für dieses Konto gesperrt. Bitte rufen Sie uns an: {0}",
+    junk: "Nicht gesendet: Bitte schreiben Sie in Worten, worum es geht.",
+    repeat: "Diese Nachricht haben wir schon bekommen. Wir melden uns."
+  };
+  function l111Text(msg) {
+    const k = Object.keys(L111_ERR).find(x => String(msg || "").includes(x)) || (/RAZOM_RATE/.test(String(msg || "")) ? "RAZOM_LIMIT" : "");
+    return k ? t(L111_ERR[k], RAZOM_CONFIG.legal.phone || "+4917626819653") : "";
+  }
+  function l111Junk(p) {   // wie razom_junk (nicht streng)
+    const v = String(p || "").trim().toLowerCase(); if (!v) return false;
+    const links = (v.match(/https?:\/\/|www\.|t\.me\//g) || []).length, letters = [...v.replace(/[^\p{L}]/gu, "")];
+    return links >= 3 || /([^\s_.…=*–-])\1{11,}/u.test(v) || (!links && /[^\s/]{60,}/.test(v)) || (letters.length >= 15 && new Set(letters).size <= 3);
+  }
+  function l111Check(o) {   // Hinweis oder "" (= senden)
+    if (Store.me && Store.me.role === "admin") return "";
+    const same = x => String(x || "").trim().toLowerCase(), age = x => Date.now() - new Date(x.created || 0).getTime();
+    const mine = loadOrders().filter(x => x.clientId === o.clientId && x.id !== o.id), open = mine.filter(x => x.status === "offen");
+    const n = ms => mine.filter(x => age(x) < ms).length;
+    const k = l111Junk(o.beschreibung) ? "RAZOM_JUNK"
+      : same(o.beschreibung) && open.some(x => age(x) < 86400000 && same(x.beschreibung) === same(o.beschreibung) && x.datum === o.datum && String(x.zeit || "").slice(0, 5) === String(o.zeit || "").slice(0, 5)) ? "RAZOM_DUP"
+      : open.filter(x => !x.datum || x.datum >= todayISO()).length >= 8 ? "RAZOM_OPEN"
+      : n(3600000) >= 5 || n(86400000) >= 10 ? "RAZOM_LIMIT" : "";
+    return k ? l111Text(k) : "";
+  }
+
+  /* ---------- Admin: Sperren an der Anfrage, Liste in Einstellungen → 💬 Chat ---------- */
+  function l111AdmHTML() {
+    return `<section class="card"><div class="card-body flex flex-col gap-3" id="l111-adm">
+      <h2 class="city-h">🛡 ${esc(t("Spamschutz"))}</h2>
+      <p class="hint">${esc(t("Je Kunde höchstens 5 Anfragen pro Stunde, 10 pro Tag und 8 offene. Doppelte Anfragen und sinnlose Zeichen werden abgewiesen. Sperren können Sie an jeder Anfrage und unter jeder Meldung in Telegram."))}</p>
+      <div id="l111-list"></div></div></section>`;
+  }
+  async function l111List() {
+    const box = document.getElementById("l111-list"); if (!box || !l66Remote()) return;
+    try {
+      const [a, b] = await Promise.all([Store.sb.from("clients").select("full_name,phone_norm,profile_id").eq("is_blocked", true).limit(200), Store.sb.from("spam_blocks").select("phone,name").limit(200)]);
+      if (a.error || b.error) throw new Error((a.error || b.error).message);
+      const seen = new Set(), rows = [];
+      (a.data || []).forEach(c => { seen.add(c.phone_norm); rows.push({ name: c.full_name, phone: c.phone_norm, id: c.profile_id }); });
+      (b.data || []).forEach(x => { if (!seen.has(x.phone)) rows.push({ name: x.name, phone: x.phone, id: "" }); });
+      box.innerHTML = rows.length ? `<ul class="l98-list">${rows.map(x => `<li class="l98-item"><b>🚫 ${esc(x.name || "–")}</b><p class="hint">${esc(x.phone || "")}</p>${x.id || x.phone ? `<button type="button" class="mark-btn" data-l111-free="${esc(x.id || "")}" data-l111-ph="${esc(x.phone || "")}">${esc(t("Sperre aufheben"))}</button>` : ""}</li>`).join("")}</ul>`
+        : `<p class="hint">${esc(t("Niemand ist gesperrt."))}</p>`;
+    } catch (e) { box.innerHTML = `<p class="hint">${esc(t("Liste konnte nicht geladen werden."))}</p>`; }
+  }
+  document.addEventListener("click", async e => {
+    const b = e.target.closest && e.target.closest("[data-l111-o],[data-l111-free]"); if (!b || !l73Adm() || !l66Remote()) return;
+    e.preventDefault();
+    const free = b.dataset.l111O === undefined;
+    if (!free && !l98Arm(b, "l111" + b.dataset.l111O)) return;   // zweimal tippen
+    b.disabled = true;
+    try {
+      const r = await l66Rpc("razom_spam_block", free ? { ...(b.dataset.l111Free ? { p_client: b.dataset.l111Free } : { p_phone: b.dataset.l111Ph }), p_on: false } : { p_order: b.dataset.l111O, p_on: true });
+      if (!r || !r.ok) throw new Error(r && r.reason === "admin_profile" ? t("Ein Admin-Konto kann nicht gesperrt werden.") : t("Bitte später erneut versuchen."));
+      toast(free ? t("Sperre aufgehoben.") : t("Gesperrt: {0}. Abgesagte offene Anfragen: {1}. Aufheben: Einstellungen → Chat.", r.name || "–", r.cancelled || 0), "ok");
+      if (free) return l111List();
+      await pullNow(true); try { l66Paint(); } catch (x) { /* Ansicht gewechselt */ }
+    } catch (x) { toast((x && x.message) || String(x), "err"); }
+    b.disabled = false;
+  });
+  (() => {
+    const add = {
+      [L111_ERR.RAZOM_BLOCKED]: { uk: "Для цього облікового запису онлайн-заявки недоступні. Зателефонуйте нам: {0}", ru: "Для этого аккаунта онлайн-заявки недоступны. Позвоните нам: {0}" },
+      [L111_ERR.RAZOM_LIMIT]: { uk: "Забагато заявок за короткий час. Спробуйте пізніше або зателефонуйте нам: {0}", ru: "Слишком много заявок за короткое время. Попробуйте позже или позвоните нам: {0}" },
+      [L111_ERR.RAZOM_OPEN]: { uk: "У вас уже 8 відкритих заявок. Ми відповімо на них. Якщо терміново, зателефонуйте нам: {0}", ru: "У вас уже 8 открытых заявок. Мы ответим по ним. Если срочно, позвоните нам: {0}" },
+      [L111_ERR.RAZOM_DUP]: { uk: "Цю заявку ви вже надіслали. Вона у вкладці «Заявки».", ru: "Эту заявку вы уже отправили. Она во вкладке «Заявки»." },
+      [L111_ERR.RAZOM_JUNK]: { uk: "Опишіть, будь ласка, словами, яка допомога вам потрібна.", ru: "Опишите, пожалуйста, словами, какая помощь вам нужна." },
+      [L111_CHAT.blocked]: { uk: "Не надіслано: чат для цього облікового запису заблоковано. Зателефонуйте нам: {0}", ru: "Не отправлено: чат для этого аккаунта заблокирован. Позвоните нам: {0}" },
+      [L111_CHAT.junk]: { uk: "Не надіслано: напишіть, будь ласка, словами, про що йдеться.", ru: "Не отправлено: напишите, пожалуйста, словами, о чём речь." },
+      [L111_CHAT.repeat]: { uk: "Це повідомлення ми вже отримали. Ми відповімо.", ru: "Это сообщение мы уже получили. Мы ответим." },
+      [L99_ERR.junk[1]]: { uk: "Опишіть, будь ласка, словами, яка допомога вам потрібна, без посилань на сайти.", ru: "Опишите, пожалуйста, словами, какая помощь вам нужна, без ссылок на сайты." },
+      "Absender sperren": { uk: "Заблокувати відправника", ru: "Заблокировать отправителя" },
+      "Spamschutz": { uk: "Захист від спаму", ru: "Защита от спама" },
+      "Je Kunde höchstens 5 Anfragen pro Stunde, 10 pro Tag und 8 offene. Doppelte Anfragen und sinnlose Zeichen werden abgewiesen. Sperren können Sie an jeder Anfrage und unter jeder Meldung in Telegram.": { uk: "Для одного клієнта не більше 5 заявок на годину, 10 на день і 8 відкритих. Повторні заявки й беззмістовні символи відхиляються. Заблокувати можна в кожній заявці та під кожним повідомленням у Telegram.", ru: "Для одного клиента не больше 5 заявок в час, 10 в день и 8 открытых. Повторные заявки и бессмысленные символы отклоняются. Заблокировать можно в каждой заявке и под каждым сообщением в Telegram." },
+      "Sperre aufheben": { uk: "Розблокувати", ru: "Разблокировать" },
+      "Niemand ist gesperrt.": { uk: "Нікого не заблоковано.", ru: "Никто не заблокирован." },
+      "Liste konnte nicht geladen werden.": { uk: "Не вдалося завантажити список.", ru: "Не удалось загрузить список." },
+      "Ein Admin-Konto kann nicht gesperrt werden.": { uk: "Обліковий запис адміністратора не можна заблокувати.", ru: "Аккаунт администратора нельзя заблокировать." },
+      "Sperre aufgehoben.": { uk: "Розблоковано.", ru: "Разблокировано." },
+      "Gesperrt: {0}. Abgesagte offene Anfragen: {1}. Aufheben: Einstellungen → Chat.": { uk: "Заблоковано: {0}. Скасовано відкритих заявок: {1}. Розблокувати: Налаштування → Чат.", ru: "Заблокировано: {0}. Отменено открытых заявок: {1}. Разблокировать: Настройки → Чат." }
+    };
+    Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = add[k]; });
+    try {
+      const ds = LEGAL_DOCS.datenschutz, i = ds.findIndex(s => /^11\./.test(s.h.de));
+      if (!ds.some(s => /^10k\./.test(s.h.de))) ds.splice(i < 0 ? ds.length - 1 : i, 0, { h: { de: "10k. Schutz vor Spam und Missbrauch", uk: "10k. Захист від спаму та зловживань", ru: "10k. Защита от спама и злоупотреблений" },
+        p: [{ de: "Damit uns echte Anfragen erreichen, zählen wir Anfragen und Chat-Nachrichten je Konto und prüfen sie automatisch auf Wiederholungen, sinnlose Zeichenfolgen und Link-Listen. Solche Nachrichten werden nicht angenommen; Sie sehen dann einen Hinweis und können uns anrufen. Die Zähler löschen wir in der Regel nach einem Tag. Bei Missbrauch kann RAZOM ein Konto oder eine Telefonnummer sperren; das entscheidet immer ein Mensch. Zu gesperrten Nummern ohne Kundenkonto speichern wir Nummer und angegebenen Namen höchstens 12 Monate, bei einem Kundenkonto bis zur Aufhebung der Sperre oder Löschung des Kontos. Rechtsgrundlage ist unser berechtigtes Interesse am Schutz vor Missbrauch (Art. 6 Abs. 1 lit. f DSGVO). Sie können widersprechen und die Sperre überprüfen lassen: info@razomhilfe.de.",
+              uk: "Щоб до нас доходили справжні заявки, ми рахуємо заявки й повідомлення чату для кожного облікового запису та автоматично перевіряємо їх на повтори, беззмістовні символи й списки посилань. Такі повідомлення не приймаються; ви побачите підказку й зможете нам зателефонувати. Лічильники зазвичай видаляються через день. У разі зловживання RAZOM може заблокувати обліковий запис або номер телефону; це завжди вирішує людина. Для заблокованих номерів без облікового запису ми зберігаємо номер і вказане ім’я щонайбільше 12 місяців, для облікового запису – до зняття блокування або видалення запису. Правова підстава – наш законний інтерес у захисті від зловживань (ст. 6 абз. 1 lit. f DSGVO). Ви можете заперечити й попросити перевірити блокування: info@razomhilfe.de.",
+              ru: "Чтобы до нас доходили настоящие заявки, мы считаем заявки и сообщения чата для каждого аккаунта и автоматически проверяем их на повторы, бессмысленные символы и списки ссылок. Такие сообщения не принимаются; вы увидите подсказку и сможете нам позвонить. Счётчики обычно удаляются через день. При злоупотреблении RAZOM может заблокировать аккаунт или номер телефона; это всегда решает человек. Для заблокированных номеров без аккаунта мы храним номер и указанное имя не более 12 месяцев, для аккаунта – до снятия блокировки или удаления аккаунта. Правовое основание – наш законный интерес в защите от злоупотреблений (ст. 6 абз. 1 lit. f DSGVO). Вы можете возразить и попросить проверить блокировку: info@razomhilfe.de." }] });
+    } catch (e) { /* optional */ }
   })();
 
   /* ---------- Start ---------- */
