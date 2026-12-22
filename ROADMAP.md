@@ -187,3 +187,9 @@ Alles Frontend liegt weiter in `dolmetscherhub_standalone.html`, Datenbank-Ände
 - [x] Fragen aus der Wissensbasis beantwortet die App selbst; was sie nicht kann, geht an den Inhaber.
 - [x] Name überall nur noch RAZOM (Kopfzeile, `#anfrage`, Fußzeile, Titel, Rechtstexte, PDFs) statt DolmetscherHub.
 - [x] Hinweise auf KI und Schlüssel entfernt. Wird `ANTHROPIC_API_KEY` später gesetzt, antwortet wieder die KI; dann den Absatz „ausgeschaltet“ im Datenschutz (Teil 108) entfernen.
+
+### Teil 109: Anliegen freiwillig, AGB für die eigene Leistung (2026-12-22)
+- [x] Assistent: erste Frage ist nur noch „persönlich, Telefon oder Video“; „Worum geht es?“ ist freiwillig („Klären wir später“). Briefe und Dokumente sind kein Angebot mehr im Assistenten: wer danach fragt, bekommt zuerst ein Gespräch.
+- [x] Kunden sehen eigene AGB: Vertragspartner ist Razom Hilfe (keine Vermittlung). Impressum, Widerrufsbelehrung, Datenschutz, Zahlungsseite und Auftragsbestätigung (PDF) passen dazu (`l109Doc`, `l109Own`).
+- [x] Die Marktplatz-Fassung in `LEGAL_DOCS` bleibt für Dolmetscher-Konten und für `marketplace_public = true`.
+- [ ] Vor dem Start des Marktplatzes: AGB für beide Fälle (eigene Leistung und Vermittlung) nebeneinander regeln; anwaltliche Prüfung.
