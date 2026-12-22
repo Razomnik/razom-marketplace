@@ -49,3 +49,11 @@ test("Teil 107: normaler Chat ohne KI-Antwort wird weitergeleitet", async () => 
   clientMsg = { ok: true, ai: true, notice: null }; await send({}); clientMsg = { ok: true, ai: false, notice: null }; assert.ok(relayed() >= 1);
   await send({}); assert.ok(relayed() >= 1);
 });
+test("Teil 108: Was der Assistent in der App selbst beantwortet, geht nicht an den Inhaber; was er nicht kann, schon", async () => {
+  clientMsg = { ok: true, ai: true, notice: "off" };
+  await send({ local: true }); assert.equal(relayed(), 0); assert.ok(updates.some((u) => u.relayed_at));
+  await send({ local: false }); assert.ok(relayed() >= 1);
+  await send({ local: true, text: "Перезвоните мне" }); assert.ok(relayed() >= 1);
+  await send({ intake: true, local: false, text: "А кто придёт?" }); assert.ok(relayed() >= 1);
+  clientMsg = { ok: true, ai: false, notice: null }; await send({ local: true }); assert.ok(relayed() >= 1);   // Arbeitszeit: der Inhaber antwortet
+});

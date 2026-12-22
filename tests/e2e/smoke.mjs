@@ -111,7 +111,7 @@ const t101 = await page.evaluate(async () => {
   // Einstellungen
   Store.me = { id: "adm", role: "admin" }; L73.ps = null; const up0 = psUpsert; psUpsert = async (x) => { saved = x; return {}; };
   const pane = document.createElement("div"); pane.id = "t101"; document.body.prepend(pane); const tab0 = L66.tab; L66.tab = "chat"; await l101AdmPaint(pane);
-  pane.querySelector('[data-l101-mode="offline"]').click(); await wait(30); r.off = saved && saved.chat_mode === "offline" && /ИИ/.test(pane.querySelector("#l101-now").textContent);
+  pane.querySelector('[data-l101-mode="offline"]').click(); await wait(30); r.off = saved && saved.chat_mode === "offline" && /отвечает ассистент/.test(pane.querySelector("#l101-now").textContent);
   pane.querySelector('[data-l101-d="6"]').click(); pane.querySelector("#l101-to").value = "10"; pane.querySelector("#l101-af").requestSubmit(); await wait(30);
   r.plan = saved.chat_days === "1,2,3,4,5,6" && saved.chat_hours === "09:00-18:00" && saved.chat_timeout_min === 10;
   pane.querySelector("#l101-b").value = "08:00"; saved = null; pane.querySelector("#l101-af").requestSubmit(); r.bad = saved === null;
@@ -523,10 +523,20 @@ const t107 = await page.evaluate(async () => {
   const n0 = loadOrders().length; $("#l101-health").checked = true; $("[data-l101-create]").click(); await wait(100);
   const o = loadOrders().slice(-1)[0]; r.order = loadOrders().length === n0 + 1 && o.datum === T[0][1].datum && o.zeit === "11:30" && o.ort === "Aspergerstraße 48, Ludwigsburg" && o.sprache === "Russisch" && /Herzchirurgie/.test(o.beschreibung) && /код двери 12/.test(o.beschreibung) && !/Лучше/.test(o.beschreibung) && !!o.healthConsentAt; r.o = o.beschreibung;
   saveOrders(loadOrders().filter((x) => x.id !== o.id)); l101Close();
-  // Fehlt etwas: eine Nachricht, Uhrzeit und Ort höchstens einmal
-  aiS = null; l101Open(null, { intake: true }); await say("Нужен переводчик в Jobcenter"); r.ask = /На какой день/.test(log()) && /Во сколько/.test(log()) && /индекс не нужен/.test(log()) && !/язык/i.test(log().split("Осталось")[1] || "");
-  await say("27 декабря"); r.once = !!$("[data-l101-create]"); r.log2 = log(); l101Close(); aiS = null;
-  l101Open(null); await say("Сколько стоит перевод?"); r.faq = !$("[data-l101-create]") && !/На какой день/.test(log()); l101Close(); aiS = null; L101.cmt = null;
+  // Teil 108: Schritt für Schritt mit Knöpfen bis zur vollständigen Anfrage
+  aiS = null; L101.cmt = null; l101Open(null, { intake: true }); await wait(50);
+  const tap = async (txt) => { const b = [...document.querySelectorAll("#l101 [data-l108-a]")].find((x) => x.textContent === txt); if (!b) { r.miss = (r.miss || []).concat(txt); return; } b.click(); await wait(420); }, last = () => [...document.querySelectorAll("#l101-log .msg.other .bubble")].pop().innerText;
+  r.steps = []; const q = () => r.steps.push(last().split("\n").slice(0, 1)[0]);
+  await tap("Врач"); q(); await tap("Лично на месте"); q(); window.__t108 = $("#l101").outerHTML; await say("27"); q(); await say("10 30"); q(); await tap("Ludwigsburg"); q(); await say("???"); await say("аспергерштрассе"); q(); await say("48а");
+  const dr = () => $(".l101-draft") ? $(".l101-draft").innerText : ""; r.card = dr();
+  r.guided = /10:30/.test(dr()) && /Aspergerstraße 48a/.test(dr()) && /Ludwigsburg/.test(dr()) && !r.miss;
+  $('[data-l108-e="zeit"]').click(); await wait(50); r.edit = !$("[data-l101-create]") && !!$("#l108-in[type=time]"); $("#l108-in").value = "11:15"; $("[data-l108-ok]").click(); await wait(420); r.edit = r.edit && /11:15/.test(dr());
+  r.noAi = !/ИИ|ANTHROPIC/i.test($("#l101").innerText); l101Close();
+  aiS = null; l101Open(null, { intake: true }); await wait(50); await tap("Перевести письмо или документ"); await say("до 15.03"); await tap("2"); r.doc = !!$("[data-l101-create]") && !/В каком городе|Beglaubigt|завер/i.test(log()); r.docCard = dr(); l101Close();
+  aiS = null; l101Open(null, { intake: true }); await wait(50); await tap("Телефонный звонок"); await tap("Завтра"); await tap("Время пока неизвестно"); r.tel = !!$("[data-l101-create]") && /Время пока неизвестно/.test(dr()); l101Close();
+  // Wissensfrage, normale Unterhaltung, Terminverschiebung: was der Assistent selbst kann
+  aiS = null; l101Open(null); await wait(30); await say("Сколько стоит перевод?"); r.faq = !$("[data-l101-create]") && !/На какой день/.test(log());
+  r.can = ["Сколько стоит перевод?", "Нужен переводчик завтра", "Мне нужно перенести термин на завтра", "Завтра меня не будет", "Добрый день"].map((x) => +l108Read(x).can).join(""); await say("Завтра меня не будет"); r.own = /у RAZOM/.test(last()); l101Close(); aiS = null; L101.cmt = null;
   Object.assign(Store, keep); if (!window.__keepRu) changeLanguage(lang0);
   return r;
 });
@@ -534,7 +544,9 @@ const j107 = JSON.stringify(t107);
 ok("Teil 107: Datum, Uhrzeit, Straße, Ort und Stelle aus freiem Text", !!t107 && !t107.bad.length, j107);
 ok("Teil 107: vollständige erste Nachricht → sofort Entwurf ohne Rückfrage", !!t107 && t107.draft && t107.health && t107.order, j107);
 ok("Teil 107: Korrektur und Kommentar per Nachricht", !!t107 && t107.cmt && t107.fix, j107);
-ok("Teil 107: nur Fehlendes erfragen, Uhrzeit und Ort einmal; Preisfrage bleibt Frage", !!t107 && t107.ask && t107.once && t107.faq, j107);
+ok("Teil 108: geführt mit Knöpfen bis zur vollständigen Anfrage, Änderung per Knopf", !!t107 && t107.guided && t107.edit && t107.noAi, j107);
+ok("Teil 108: Dokument und Telefontermin ohne Adressfrage", !!t107 && t107.doc && t107.tel, j107);
+ok("Teil 108: Fragen und Terminänderungen starten keine Anfrage", !!t107 && t107.faq && t107.can === "11000" && t107.own, j107);
 
 const j106 = JSON.stringify(t106);
 ok("„+“: Chat mit KI-Assistent und Knopf „Selbst ausfüllen“", !!t106 && t106.chat && t106.intake && t106.draft && /Заполнить самостоятельно/.test(t106.selfTxt), j106);
@@ -545,8 +557,8 @@ ok("Einzelne Anfrage: ansehen und als Datei speichern", !!t106 && t106.win && t1
 ok("Datenschutz 10j: Archiv je Anfrage", !!t106 && t106.ds);
 if (process.env.SHOT104 && t106) {
   await page.evaluate(() => { changeLanguage("ru"); const st = document.createElement("style"); st.textContent = ".flex{display:flex}.flex-col{flex-direction:column}.gap-2{gap:8px}.gap-3{gap:12px}.pt-2{padding-top:8px}.grid{display:grid}.grid-cols-2{grid-template-columns:1fr 1fr}p{margin:0}.modal-back,.modal{animation:none!important;transition:none!important}#s106b{position:fixed;inset:0;overflow:auto;z-index:9998;background:var(--bg,#fff)}"; document.head.appendChild(st); });
-  for (const k of ["chat", "107", "req", "win", "card", "form"]) {
-    await page.evaluate((k) => { document.querySelectorAll("#s106b,#l101").forEach((x) => x.remove()); if (document.getElementById("oc-modal")) ocClose(); const h = window[k === "107" ? "__t107" : "__t106" + k]; if (k === "req" || k === "win") { ocMount(h); return; } const d = document.createElement("div"); d.id = "s106b"; if (k !== "chat" && k !== "107") d.style.padding = "12px"; d.innerHTML = h; document.body.append(d); }, k);
+  for (const k of ["chat", "107", "108", "req", "win", "card", "form"]) {
+    await page.evaluate((k) => { document.querySelectorAll("#s106b,#l101").forEach((x) => x.remove()); if (document.getElementById("oc-modal")) ocClose(); const h = window[k === "107" || k === "108" ? "__t" + k : "__t106" + k]; if (k === "req" || k === "win") { ocMount(h); return; } const d = document.createElement("div"); d.id = "s106b"; if (k !== "chat" && !/^10/.test(k)) d.style.padding = "12px"; d.innerHTML = h; document.body.append(d); }, k);
     await page.screenshot({ path: `${process.env.SHOT104}-t106-${k}.png` });
   }
   await page.evaluate(() => { document.querySelectorAll("#s106b").forEach((x) => x.remove()); changeLanguage("de"); });

@@ -181,3 +181,9 @@ Alles Frontend liegt weiter in `dolmetscherhub_standalone.html`, Datenbank-Ände
 - [x] Russisch oder Ukrainisch geschrieben → diese Sprache ↔ Deutsch, ohne Rückfrage.
 - [x] Der einfache Assistent erkennt Datum ohne Jahr, Uhrzeit, Straße und Ort in Kyrillisch und mit Tippfehlern, Stelle bzw. Fachrichtung; er fragt nur Fehlendes, jede Angabe höchstens einmal, nie die PLZ. KI-Vorgaben ebenso.
 - [x] Einstellungen → „💬 Chat“ zeigt, ob die KI arbeitet oder warum nicht (`razom_cron_cfg.ai_state`; auch im Deploy-Protokoll als `ai`).
+
+### Teil 108: Geführte Anfrage ohne kostenpflichtige KI (2026-12-22)
+- [x] Entscheidung des Inhabers: vorerst keine bezahlte KI. Der Assistent mit festen Fragen ist der normale Weg: ein Satz genügt, Fehlendes wird einzeln mit Knöpfen erfragt (Anliegen, Art, Datum, Uhrzeit, Stadt, Straße, Hausnummer, Seiten), dann Entwurf mit Kommentar und „ändern“-Knöpfen.
+- [x] Fragen aus der Wissensbasis beantwortet die App selbst; was sie nicht kann, geht an den Inhaber.
+- [x] Name überall nur noch RAZOM (Kopfzeile, `#anfrage`, Fußzeile, Titel, Rechtstexte, PDFs) statt DolmetscherHub.
+- [x] Hinweise auf KI und Schlüssel entfernt. Wird `ANTHROPIC_API_KEY` später gesetzt, antwortet wieder die KI; dann den Absatz „ausgeschaltet“ im Datenschutz (Teil 108) entfernen.
