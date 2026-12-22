@@ -204,3 +204,7 @@ Alles Frontend liegt weiter in `dolmetscherhub_standalone.html`, Datenbank-Ände
 - [x] Chat: Grenzen je Minute/Stunde/Tag, Wiederholungen und Zeichenmüll gehen nicht an Telegram.
 - [x] „🚫 Заблокировать“ in Telegram und an der Anfrage; Liste und Freigabe in Einstellungen → 💬 Chat. Datenschutz 10k.
 - [x] Ehrenamt (Teil 98) pausiert: `L98.paused`, `hilfe_public = false`; Daten und Code bleiben.
+
+## Teil 112: Abgelaufene Anfragen (22.12.2026)
+- [x] Termin vorbei und nicht übernommen: automatisch geschlossen, Anzeige „Abgelaufen – nicht übernommen“ (`razom_orders_expire`, stündlich). Vom Kunden abgesagt bleibt „Storniert“.
+- [x] Bestätigter Termin in der Vergangenheit: „Termin vorbei“, keine Absage und Erinnerung mehr; Admin wird an „Termin durchgeführt“ erinnert.
