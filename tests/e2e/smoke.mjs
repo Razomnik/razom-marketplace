@@ -527,13 +527,13 @@ const t107 = await page.evaluate(async () => {
   aiS = null; L101.cmt = null; l101Open(null, { intake: true }); await wait(50);
   const tap = async (txt) => { const b = [...document.querySelectorAll("#l101 [data-l108-a]")].find((x) => x.textContent === txt); if (!b) { r.miss = (r.miss || []).concat(txt); return; } b.click(); await wait(420); }, last = () => [...document.querySelectorAll("#l101-log .msg.other .bubble")].pop().innerText;
   r.steps = []; const q = () => r.steps.push(last().split("\n").slice(0, 1)[0]);
-  await tap("Врач"); q(); await tap("Лично на месте"); q(); window.__t108 = $("#l101").outerHTML; await say("27"); q(); await say("10 30"); q(); await tap("Ludwigsburg"); q(); await say("???"); await say("аспергерштрассе"); q(); await say("48а");
+  await tap("Лично на месте"); q(); await tap("Врач"); q(); window.__t108 = $("#l101").outerHTML; await say("27"); q(); await say("10 30"); q(); await tap("Ludwigsburg"); q(); await say("???"); await say("аспергерштрассе"); q(); await say("48а");
   const dr = () => $(".l101-draft") ? $(".l101-draft").innerText : ""; r.card = dr();
   r.guided = /10:30/.test(dr()) && /Aspergerstraße 48a/.test(dr()) && /Ludwigsburg/.test(dr()) && !r.miss;
   $('[data-l108-e="zeit"]').click(); await wait(50); r.edit = !$("[data-l101-create]") && !!$("#l108-in[type=time]"); $("#l108-in").value = "11:15"; $("[data-l108-ok]").click(); await wait(420); r.edit = r.edit && /11:15/.test(dr());
   r.noAi = !/ИИ|ANTHROPIC/i.test($("#l101").innerText); l101Close();
-  aiS = null; l101Open(null, { intake: true }); await wait(50); await tap("Перевести письмо или документ"); await say("до 15.03"); await tap("2"); r.doc = !!$("[data-l101-create]") && !/В каком городе|Beglaubigt|завер/i.test(log()); r.docCard = dr(); l101Close();
-  aiS = null; l101Open(null, { intake: true }); await wait(50); await tap("Телефонный звонок"); await tap("Завтра"); await tap("Время пока неизвестно"); r.tel = !!$("[data-l101-create]") && /Время пока неизвестно/.test(dr()); l101Close();
+  aiS = null; l101Open(null, { intake: true }); await wait(50); r.noDoc = !/письмо|документ/i.test($("#l101-chips").innerText); await say("Перевести письмо"); r.doc = r.noDoc && /Письма и документы сначала обсуждаем/.test(last()) && /лично или онлайн/.test(last()); await tap("По телефону"); await tap("Завтра"); await tap("10:00"); r.docCard = dr(); r.doc = r.doc && /Перевести письмо/.test(r.docCard) && !/Beglaubigt|завер|Страниц/i.test(r.docCard); l101Close();
+  aiS = null; l101Open(null, { intake: true }); await wait(50); await tap("По видео"); await tap("Разберёмся потом"); await tap("Завтра"); await tap("Время пока неизвестно"); r.tel = !!$("[data-l101-create]") && /Время пока неизвестно · Тему уточним потом/.test(dr()) && dr().split(/по видеосвязи/i).length === 2; r.telCard = dr(); $("[data-l101-create]").click(); await wait(100); { const v = loadOrders().slice(-1)[0]; r.tel = r.tel && v.serviceType === "oral_video" && /Тему уточним потом/.test(v.beschreibung); saveOrders(loadOrders().filter((x) => x.id !== v.id)); } l101Close();
   // Wissensfrage, normale Unterhaltung, Terminverschiebung: was der Assistent selbst kann
   aiS = null; l101Open(null); await wait(30); await say("Сколько стоит перевод?"); r.faq = !$("[data-l101-create]") && !/На какой день/.test(log());
   r.can = ["Сколько стоит перевод?", "Нужен переводчик завтра", "Мне нужно перенести термин на завтра", "Завтра меня не будет", "Добрый день"].map((x) => +l108Read(x).can).join(""); await say("Завтра меня не будет"); r.own = /у RAZOM/.test(last()); l101Close(); aiS = null; L101.cmt = null;
@@ -545,8 +545,21 @@ ok("Teil 107: Datum, Uhrzeit, Straße, Ort und Stelle aus freiem Text", !!t107 &
 ok("Teil 107: vollständige erste Nachricht → sofort Entwurf ohne Rückfrage", !!t107 && t107.draft && t107.health && t107.order, j107);
 ok("Teil 107: Korrektur und Kommentar per Nachricht", !!t107 && t107.cmt && t107.fix, j107);
 ok("Teil 108: geführt mit Knöpfen bis zur vollständigen Anfrage, Änderung per Knopf", !!t107 && t107.guided && t107.edit && t107.noAi, j107);
-ok("Teil 108: Dokument und Telefontermin ohne Adressfrage", !!t107 && t107.doc && t107.tel, j107);
+ok("Teil 109: Anliegen überspringbar, Briefe erst nach dem Gespräch, Videotermin ohne Adressfrage", !!t107 && t107.doc && t107.tel, j107);
 ok("Teil 108: Fragen und Terminänderungen starten keine Anfrage", !!t107 && t107.faq && t107.can === "11000" && t107.own, j107);
+const t109 = await page.evaluate(() => {
+  const all = (id) => JSON.stringify(l109Doc(id)), me = Store.me, m0 = L62.market, r = {};
+  Store.me = { ...(me || {}), role: "client" }; L62.market = false;
+  r.agb = l109Doc("agb") !== LEGAL_DOCS.agb && /im eigenen Namen/.test(all("agb")) && !/Provision|weder Auftragnehmer|посредник/.test(all("agb"));
+  r.nums = ["§ 6 ", "§ 11 ", "§ 13 "].every((n) => l109Doc("agb").some((s) => s.h.de.startsWith(n)));
+  r.lang = l109Doc("agb").every((s) => s.h.uk && s.h.ru && s.p.every((p) => typeof p === "string" || (p.de && p.uk && p.ru)));
+  r.stale = ["impressum", "widerruf"].filter((k) => /Vermittlungsplattform|jeweilige[nr]? Dolmetscher|kein Dolmetscher|посредник/.test(all(k))).concat(/Vermittlungsvertrag|Vermittlungs- und|Marktplatzes|маркетплейс|zu vermitteln|посредничеств|посередництв/.test(all("datenschutz")) ? "datenschutz" : []);
+  r.fix = L109_FIX.filter(([id, re, i, tx]) => { const a = LEGAL_DOCS[id].find((s) => re.test(s.h.de)), b = l109Doc(id).find((s) => re.test(s.h.de) || a.h.de === s.h.de) || l109Doc(id)[LEGAL_DOCS[id].indexOf(a)]; return Object.keys(tx).some((l) => a.p[i][l] === b.p[i][l]); }).map((f) => f[0] + f[1]);
+  r.src = /Vermittlungsplattform/.test(JSON.stringify(LEGAL_DOCS.impressum));
+  Store.me.role = "dolmetscher"; r.tr = l109Doc("agb") === LEGAL_DOCS.agb; Store.me.role = "client"; L62.market = true; r.market = l109Doc("agb") === LEGAL_DOCS.agb;
+  L62.market = m0; Store.me = me; return r;
+});
+ok("Teil 109: Kunden sehen AGB, Impressum, Widerruf und Datenschutz mit Razom Hilfe als Vertragspartner", t109.agb && t109.nums && t109.lang && !t109.stale.length && !t109.fix.length && t109.src && t109.tr && t109.market, JSON.stringify(t109));
 
 const j106 = JSON.stringify(t106);
 ok("„+“: Chat mit KI-Assistent und Knopf „Selbst ausfüllen“", !!t106 && t106.chat && t106.intake && t106.draft && /Заполнить самостоятельно/.test(t106.selfTxt), j106);
