@@ -8841,7 +8841,17 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
   const whenCell = o => `${dateOrDash(o.datum)}${o.zeit ? `<br><span class="sub-col">${esc(o.zeit)}</span>` : ""}`;
   const stateCell = (key, kind) => `<span class="state" data-s="${kind}">${esc(t(key))}</span>`;
   const STATUS_LABEL = { offen: "Wartet auf Bestätigung", angenommen: "Bestätigt", abgeschlossen: "Abgeschlossen", bezahlt: "Bezahlt", storniert: "Storniert" };
-  const orderState = o => (STATUS_LABEL[o.status] ? stateCell(STATUS_LABEL[o.status], o.status) : stateCell(STATUS_LABEL.offen, "offen"));
+  /* Teil 112: Termin vorbei. "exp" = niemand hat übernommen (der Server schließt stündlich, razom_orders_expire), "past" = bestätigter Termin liegt zurück */
+  const L112_WHY = "Termin verstrichen, nicht übernommen";
+  function l112State(o) {
+    if (o.status === "storniert") return o.cancelReason === L112_WHY ? "exp" : "";
+    if ((o.status !== "offen" && o.status !== "angenommen") || !/^\d{4}-\d{2}-\d{2}$/.test(o.datum || "")) return "";
+    if (o.status === "angenommen") return !isCert(o) && o.datum < todayISO() ? "past" : "";
+    const d = new Date(); if (isCert(o) || /so bald wie möglich|как можно скорее|якнайшвидше/i.test(o.beschreibung || "")) d.setDate(d.getDate() - 7);
+    return !["escrow_held", "paid_out", "invoice_open", "invoice_paid"].includes(o.paymentStatus || "") && o.datum < isoOf(d) ? "exp" : "";
+  }
+  const l112Label = o => ({ exp: "Abgelaufen – nicht übernommen", past: "Termin vorbei" })[l112State(o)] || "";
+  const orderState = o => l112Label(o) ? stateCell(l112Label(o), "storniert") : (STATUS_LABEL[o.status] ? stateCell(STATUS_LABEL[o.status], o.status) : stateCell(STATUS_LABEL.offen, "offen"));
   const LANG_CODE = { Ukrainisch: "UK", Russisch: "RU", Englisch: "EN", Arabisch: "AR", Türkisch: "TR", Polnisch: "PL", Rumänisch: "RO", Persisch: "FA", Deutsch: "DE" };
   const langChip = l => `<span class="lang-chip"><b>${esc(LANG_CODE[l] || String(l).slice(0, 2).toUpperCase())}</b>${esc(t(l))}</span>`;
   const whenText = o => `${dateOrDash(o.datum)}${o.zeit ? ", " + o.zeit : ""}`;
@@ -8997,7 +9007,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
   }
   const ICON_CAL = '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>';
   const ICON_PIN = '<path d="M12 21s7-5.2 7-11a7 7 0 1 0-14 0c0 5.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>';
-  const isActive = o => o.status === "offen" || o.status === "angenommen";
+  const isActive = o => (o.status === "offen" || o.status === "angenommen") && !l112State(o);   // Teil 112: nach dem Termin keine Absage und keine Erinnerung mehr
   const repeatBtn = o => `<button type="button" class="btn-primary" data-act="repeat" data-order="${esc(o.id)}">${esc(t("Bestellung wiederholen"))}</button>`;
   const hasChat = o => o.status === "angenommen" || o.status === "abgeschlossen" || o.status === "bezahlt";
 
@@ -25223,7 +25233,8 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const isNew = o.status !== "storniert" && l74IsNew(o, cl);
     const live = o.status === "offen" || o.status === "angenommen";
     return `<article class="l66-ord l73-ord${o.status === "storniert" ? " is-storno" : ""}" data-l73-oid="${esc(o.id)}">
-      <div class="l73-ord-h"><b>📅 ${esc(dateOrDash(o.datum))}${o.zeit ? " · " + esc(String(o.zeit).slice(0, 5)) : ""}</b><span class="l74-tags">${isNew ? `<span class="tag l74-new">🆕 ${esc(t("Neuer Kunde"))}</span>` : ""}<span class="tag l73-s-${esc(o.status)}">${esc(t(STATUS_LABEL[o.status] || o.status || "–"))}</span></span></div>
+      <div class="l73-ord-h"><b>📅 ${esc(dateOrDash(o.datum))}${o.zeit ? " · " + esc(String(o.zeit).slice(0, 5)) : ""}</b><span class="l74-tags">${isNew ? `<span class="tag l74-new">🆕 ${esc(t("Neuer Kunde"))}</span>` : ""}<span class="tag l73-s-${l112State(o) ? "storniert" : esc(o.status)}">${esc(t(l112Label(o) || STATUS_LABEL[o.status] || o.status || "–"))}</span></span></div>
+      ${l112State(o) ? `<p class="warn-box">⏰ ${esc(t(l112State(o) === "past" ? "Der Termin ist vorbei. Hat er stattgefunden? Dann „Termin durchgeführt“ antippen, sonst „Absagen“." : "Der Termin ist vorbei, niemand hat die Anfrage übernommen. Hat er doch stattgefunden, tippen Sie auf „Termin durchgeführt“."))}</p>${o.status === "storniert" ? `<div class="l66-acts"><button type="button" class="mark-btn" data-l74-done="${esc(o.id)}">🏁 ${esc(t("Termin durchgeführt"))}</button></div>` : ""}` : ""}
       ${o.webRequest ? `<p class="l99-web">🌐 ${esc(t("Von der Website, ohne Registrierung – Telefonnummer nicht geprüft."))} ${esc(t("Angegebener Name: {0}", o.kunde || "–"))}</p>` : ""}
       ${l73Svc(o) || Number(o.durationMin) ? `<p>🧾 <b>${esc(l73Svc(o))}</b>${Number(o.durationMin) ? " · ⏱ " + esc(durText(Number(o.durationMin))) : ""}</p>` : ""}
       <p>🗣 ${esc(t("Deutsch"))} ↔ ${esc(t(o.sprache || "–"))}</p>
@@ -25755,7 +25766,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         const r = await l66Rpc("crm_order_done", { p_order: id });
         if (!r || !r.ok) throw new Error(r && r.reason === "state" ? t("Der Termin ist nicht (mehr) bestätigt.") : l66Reason(r));
         const now = new Date().toISOString(), o = (Store.orders || []).find(x => x.id === id);
-        if (o) { o.status = "abgeschlossen"; o.completedAt = now; }
+        if (o) { o.status = "abgeschlossen"; o.completedAt = now; o.cancelReason = ""; o.cancelledAt = ""; }
         toast(t("Termin durchgeführt – Status „Abgeschlossen“."), "ok");
         try { auditAdd("crm_order_done", id, ""); } catch (x) { /* optional */ }
         l66Paint();
@@ -25882,7 +25893,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     return k.length ? "⏰ " + t("{0} vorher", (k.length > 1 ? k.slice(0, -1).map(x => (L77_SHORT[currentLang] || L77_SHORT.de)[x]).join(", ") + t(" und ") : "") + (L77_SHORT[currentLang] || L77_SHORT.de)[k[k.length - 1]]) : "⏰ " + t("Erinnern");
   }
   function l77Badge(o) {
-    const st = o.status === "angenommen" ? ["Bestätigt", "ok"] : o.status === "abgeschlossen" || o.status === "bezahlt" ? ["Erledigt", "done"] : o.status === "storniert" ? ["Storniert", "off"] : ["Wartet", "wait"];
+    const st = l112Label(o) ? [l112Label(o), l112State(o) === "exp" ? "off" : "done"] : o.status === "angenommen" ? ["Bestätigt", "ok"] : o.status === "abgeschlossen" || o.status === "bezahlt" ? ["Erledigt", "done"] : o.status === "storniert" ? ["Storniert", "off"] : ["Wartet", "wait"];
     return `<span class="l77-badge" data-k="${st[1]}">${esc(t(st[0]))}</span>`;
   }
   function l77Sum(o) {
@@ -25909,7 +25920,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       <div class="l77-r1"><b class="l77-when">📅 ${esc(dateOrDash(o.datum))}${l101Zeit(o) ? " · " + esc(l101Zeit(o)) : ""}</b>${l77Badge(o)}</div>
       <div class="l77-r2"><span class="l77-svc">${esc(l77Svc(o))}</span>${sum ? `<b class="l77-sum">💶 ${esc(sum)}</b>` : ""}</div>
       ${place ? `<div class="l77-r3"><span class="l77-addr">📍 ${esc(place)}</span>${mapOk ? `<a class="mark-btn l77-map" href="https://maps.google.com/?q=${encodeURIComponent(place)}" target="_blank" rel="noopener">🗺 ${esc(t("Karte öffnen"))}</a>` : ""}</div>` : ""}
-      ${o.status === "storniert" && o.cancelReason ? `<p class="hint">${esc(t("Grund: {0}", t(o.cancelReason) + (o.cancelNote ? " – " + o.cancelNote : "")))}</p>` : ""}
+      ${l112State(o) === "exp" ? `<p class="hint">${esc(t("Der Termin ist vorbei, leider konnte ihn niemand übernehmen. Brauchen Sie noch Hilfe? Senden Sie eine neue Anfrage."))}</p>` : o.status === "storniert" && o.cancelReason ? `<p class="hint">${esc(t("Grund: {0}", t(o.cancelReason) + (o.cancelNote ? " – " + o.cancelNote : "")))}</p>` : ""}
       <div class="l77-acts">
         ${act && o.clientId === myClientId() ? `<button type="button" class="mark-btn l77-rem" data-l77-rem="${esc(o.id)}">${esc(l77RemLabel(o))}</button>` : ""}
         <button type="button" class="mark-btn" data-l77-msg="${esc(o.id)}">💬 ${esc(t("Schreiben zur Anfrage"))}${chatCount(o.id) ? ` (${chatCount(o.id)})` : ""}</button>
@@ -30175,7 +30186,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       ["Rechnungsanschrift", c.billing_street ? l86Full(c) : ""], ["Geburtstag", day(v("birth_date"))], ["Notiz", c.extra_contacts], ["Telegram", x.telegram && (x.telegram.username || x.telegram.telegram_username || x.telegram.telegram_id)],
       ["Guthaben", eur(p.balance_eur)], ["Ihr Rabatt", Number(p.discount_percent) ? String(p.discount_percent).replace(".", ",") + " %" : ""], ["Empfehlungscode", p.referral_code]]);
     sec("Termine und Anfragen", [], byDate(arr("orders"), "order_date").map(r => {
-      const o = orderFromRow(r), st = { offen: "Wartet", angenommen: "Bestätigt", abgeschlossen: "Erledigt", bezahlt: "Erledigt", storniert: "Storniert" }[o.status];
+      const o = orderFromRow(r), st = (l112Label(o) || { offen: "Wartet", angenommen: "Bestätigt", abgeschlossen: "Erledigt", bezahlt: "Erledigt", storniert: "Storniert" }[o.status]);
       return [join(dateOrDash(o.datum), o.zeit, st ? t(st) : o.status), [join(l77Svc(o), l77Sum(o)), join(o.sprache ? t(o.sprache) : "", placeOf(o)), o.beschreibung].filter(Boolean).join("\n")];
     }));
     sec("Gespräch und Kommentar zur Anfrage", [], byDate(arr("order_requests"), "created_at").filter(q => q.comment || (Array.isArray(q.chat) && q.chat.length)).map(q => [dt(q.created_at), [q.comment ? "✏️ " + q.comment : ""].concat((Array.isArray(q.chat) ? q.chat : []).map(c => t(L106_WHO[c.role] || "RAZOM") + ": " + c.body)).filter(Boolean).join("\n")]));
@@ -30569,7 +30580,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     return r.data || null;
   }
   function l106Model(o, rec, docs) {
-    const st = { offen: "Wartet", angenommen: "Bestätigt", abgeschlossen: "Erledigt", bezahlt: "Erledigt", storniert: "Storniert" }[o.status], c = (rec && rec.comment) || (o.estimateBreakdown || {}).comment || "";
+    const st = l112Label(o) || { offen: "Wartet", angenommen: "Bestätigt", abgeschlossen: "Erledigt", bezahlt: "Erledigt", storniert: "Storniert" }[o.status], c = (rec && rec.comment) || (o.estimateBreakdown || {}).comment || "";
     const chat = rec && Array.isArray(rec.chat) ? rec.chat : [], tail = "\n✏️ " + c, d = String(o.beschreibung || ""), desc = c && d.endsWith(tail) ? d.slice(0, -tail.length) : d;
     const rows = [["Termin", [dateOrDash(o.datum), l101Zeit(o)].filter(Boolean).join(" · ")], ["Status", st ? t(st) : o.status], ["Anfrage gesendet", o.created ? l87Dt(o.created) : ""], ["Leistung", l77Svc(o)], ["Adresse", placeOf(o)], ["Sprache", o.sprache ? t(o.sprache) : ""],
       ["Name", o.kunde], ["Telefon", o.contactPhone], ["Beschreibung", desc], ["Kommentar", c], ["Betrag", l77Sum(o)]].filter(x => x[1]).map(x => [t(x[0]), String(x[1])]);
@@ -31214,6 +31225,19 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
               uk: "Щоб до нас доходили справжні заявки, ми рахуємо заявки й повідомлення чату для кожного облікового запису та автоматично перевіряємо їх на повтори, беззмістовні символи й списки посилань. Такі повідомлення не приймаються; ви побачите підказку й зможете нам зателефонувати. Лічильники зазвичай видаляються через день. У разі зловживання RAZOM може заблокувати обліковий запис або номер телефону; це завжди вирішує людина. Для заблокованих номерів без облікового запису ми зберігаємо номер і вказане ім’я щонайбільше 12 місяців, для облікового запису – до зняття блокування або видалення запису. Правова підстава – наш законний інтерес у захисті від зловживань (ст. 6 абз. 1 lit. f DSGVO). Ви можете заперечити й попросити перевірити блокування: info@razomhilfe.de.",
               ru: "Чтобы до нас доходили настоящие заявки, мы считаем заявки и сообщения чата для каждого аккаунта и автоматически проверяем их на повторы, бессмысленные символы и списки ссылок. Такие сообщения не принимаются; вы увидите подсказку и сможете нам позвонить. Счётчики обычно удаляются через день. При злоупотреблении RAZOM может заблокировать аккаунт или номер телефона; это всегда решает человек. Для заблокированных номеров без аккаунта мы храним номер и указанное имя не более 12 месяцев, для аккаунта – до снятия блокировки или удаления аккаунта. Правовое основание – наш законный интерес в защите от злоупотреблений (ст. 6 абз. 1 lit. f DSGVO). Вы можете возразить и попросить проверить блокировку: info@razomhilfe.de." }] });
     } catch (e) { /* optional */ }
+  })();
+
+  /* ---------- Teil 112: Texte zu abgelaufenen Anfragen (Logik: l112State bei STATUS_LABEL) ---------- */
+  (() => {
+    const add = {
+      "Abgelaufen – nicht übernommen": { uk: "Прострочено – ніхто не взяв", ru: "Просрочена – никто не взял" },
+      "Termin vorbei": { uk: "Термін минув", ru: "Термин прошёл" },
+      [L112_WHY]: { uk: "термін минув, заявку ніхто не взяв", ru: "термин прошёл, заявку никто не взял" },
+      "Der Termin ist vorbei, leider konnte ihn niemand übernehmen. Brauchen Sie noch Hilfe? Senden Sie eine neue Anfrage.": { uk: "Термін минув, на жаль, ніхто не зміг його взяти. Допомога ще потрібна? Надішліть нову заявку.", ru: "Термин прошёл, к сожалению, никто не смог его взять. Помощь ещё нужна? Отправьте новую заявку." },
+      "Der Termin ist vorbei. Hat er stattgefunden? Dann „Termin durchgeführt“ antippen, sonst „Absagen“.": { uk: "Термін минув. Він відбувся? Натисніть «{done}», якщо ні – «{cancel}».", ru: "Термин прошёл. Он состоялся? Нажмите «{done}», если нет – «{cancel}»." },
+      "Der Termin ist vorbei, niemand hat die Anfrage übernommen. Hat er doch stattgefunden, tippen Sie auf „Termin durchgeführt“.": { uk: "Термін минув, заявку ніхто не взяв. Якщо він усе ж відбувся, натисніть «{done}».", ru: "Термин прошёл, заявку никто не взял. Если он всё же состоялся, нажмите «{done}»." }
+    };
+    Object.keys(add).forEach(k => { const v = add[k]; ["uk", "ru"].forEach(l => { v[l] = v[l].replace("{done}", (translations["Termin durchgeführt"] || {})[l] || "Termin durchgeführt").replace("{cancel}", (translations["Absagen"] || {})[l] || "Absagen"); }); if (!translations[k]) translations[k] = v; });
   })();
 
   /* ---------- Start ---------- */

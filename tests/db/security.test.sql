@@ -673,4 +673,20 @@ insert into public.clients (full_name, phone) values ('Neu mit alter Nummer', '0
 select pg_temp.t('Neue Kundenkarte mit gesperrter Nummer ist gesperrt', (select is_blocked from public.clients where phone_norm = '+491701110113'));
 select pg_temp.t('Freigabe per Nummer', not (public.razom_spam_block(null, null, '+491701110113', false) ->> 'blocked')::boolean);
 select pg_temp.t('… hebt Nummer und Kundenkarte auf', not exists (select 1 from public.spam_blocks) and not (select is_blocked from public.clients where phone_norm = '+491701110113'));
+
+-- ========== 11. Teil 112: abgelaufene Anfragen ==========
+insert into public.orders (id, client_id, status, order_date, description, service_type, payment_status) select x.id, :S, x.st, ((now() at time zone 'Europe/Berlin')::date - x.d), x.t, x.sv, x.pay from (values
+  ('ord-x-1', 'offen', 1, 'Termin', 'oral_onsite', null), ('ord-x-2', 'offen', 0, 'Heute', 'oral_onsite', null), ('ord-x-3', 'offen', 1, 'Amt · so bald wie möglich', 'oral_onsite', null),
+  ('ord-x-4', 'offen', 8, 'Amt · как можно скорее', 'oral_onsite', null), ('ord-x-5', 'angenommen', 9, 'Bestätigt', 'oral_onsite', null), ('ord-x-6', 'offen', 9, 'Bezahlt', 'oral_onsite', 'invoice_paid'),
+  ('ord-x-7', 'offen', 2, 'Urkunde', 'written_doc', null)) x(id, st, d, t, sv, pay);
+insert into public.orders (id, client_id, status, order_date, cancel_reason) values ('ord-x-8', :S, 'storniert', '2026-01-01', 'Termin entfällt');
+select public.razom_orders_expire();
+select pg_temp.t('Abgelaufen: nur nicht übernommene; asap und schriftlich mit Frist; bestätigt, bezahlt, abgesagt bleiben',
+  (select string_agg(id::text, ',' order by id::text) = 'ord-x-1,ord-x-4' from public.orders where id::text like 'ord-x-%' and cancel_reason = 'Termin verstrichen, nicht übernommen' and status = 'storniert'));
+set role authenticated; set request.jwt.claim.sub = :S;
+select pg_temp.denied('Kunde ruft razom_orders_expire auf', 'select public.razom_orders_expire()');
+reset role; reset request.jwt.claim.sub;
+set role authenticated; set request.jwt.claim.sub = :ADM;
+select pg_temp.t('Admin: doch stattgefunden → abgeschlossen; vom Kunden abgesagt nicht', (public.crm_order_done('ord-x-1') ->> 'ok')::boolean and public.crm_order_done('ord-x-8') ->> 'reason' = 'state');
+reset role; reset request.jwt.claim.sub;
 \echo ok   ALLE TESTS BESTANDEN

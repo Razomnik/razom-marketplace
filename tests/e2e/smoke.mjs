@@ -595,6 +595,24 @@ const t111 = await page.evaluate(async () => {
 });
 ok("Teil 111: Spamschutz – Hinweise, Chat, Sperren und Freigeben, Datenschutz 10k", Object.values(t111).every((x) => x === true), JSON.stringify(t111));
 
+const t112 = await page.evaluate(() => {
+  const me = Store.me, mode = Store.mode, orders = Store.orders, lang0 = currentLang, r = {}, day = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return isoOf(d); };
+  Store.me = { id: "c9", role: "client" }; Store.mode = "remote"; changeLanguage("ru");
+  const o = (x) => ({ id: "e1", clientId: "c9", status: "offen", datum: day(1), beschreibung: "Amt", serviceType: "oral_onsite", ort: "Weg 1, 71638 Ludwigsburg", kunde: "T", sprache: "Ukrainisch", ...x });
+  const card = (x) => l77CardHTML(o(x)), WHY = "Termin verstrichen, nicht übernommen";
+  r.exp = [{}, { status: "storniert", cancelReason: WHY }].every((x) => /Просрочена – никто не взял/.test(card(x)) && !/data-act="cancel"|data-l77-rem/.test(card(x)));
+  r.own = /Отменено/.test(card({ status: "storniert", cancelReason: "Termin entfällt" })) && !/Просрочена/.test(card({ status: "storniert", cancelReason: "Termin entfällt" }));
+  r.past = /Термин прошёл/.test(card({ status: "angenommen" })) && !/data-act="cancel"/.test(card({ status: "angenommen" }));
+  r.live = [{ datum: day(0) }, { datum: day(0), status: "angenommen" }, { beschreibung: "Amt · как можно скорее" }].every((x) => /data-act="cancel"/.test(card(x)) && !/Просрочена|Термин прошёл/.test(card(x)));
+  Store.orders = [o({ status: "angenommen", translatorId: "t1", dolmetscher: "D" })]; openRequest("e1", false, "detail");
+  const m = document.getElementById("chat-modal"); r.win = /Термин прошёл/.test(m.textContent) && !m.querySelector('[data-act="cancel"]') && !!m.querySelector('[data-act="specialist"]'); closeChat(true);
+  Store.me = { id: "adm", role: "admin" };
+  const a = l73OrdCard(o({ status: "angenommen" })), b = l73OrdCard(o({ status: "storniert", cancelReason: WHY }));
+  r.adm = /Он состоялся/.test(a) && (a.match(/data-l74-done/g) || []).length === 1 && (b.match(/data-l74-done/g) || []).length === 1 && !/[{}]/.test(a.match(/⏰[^<]*/)[0]);
+  Object.assign(Store, { me, mode, orders }); changeLanguage(lang0); return r;
+});
+ok("Teil 112: abgelaufen, Termin vorbei, vom Kunden storniert", Object.values(t112).every((x) => x === true), JSON.stringify(t112));
+
 const j106 = JSON.stringify(t106);
 ok("„+“: Chat mit KI-Assistent und Knopf „Selbst ausfüllen“", !!t106 && t106.chat && t106.intake && t106.draft && /Заполнить самостоятельно/.test(t106.selfTxt), j106);
 ok("Chat: Kommentar bleibt beim Nachladen stehen und kommt in die Anfrage", !!t106 && t106.keep && t106.cmt, j106);
