@@ -793,7 +793,6 @@ async function handleBizMessage(m: any) {
   const bot = (await groupCfg()).bot || "RazomApp";
   const ai = await aiBizDraft(admin, hist, `https://t.me/${bot}?start=kabinett`);
   if (!ai.ok) {
-    if (ai.reason === "no_key") await tg("sendMessage", { chat_id: conn.user_chat_id, text: `💬 ${name} пишет тебе. ИИ-ключ (ANTHROPIC_API_KEY) не настроен – черновик не создан.` });
     return;
   }
   if (ai.skip) return;
@@ -868,6 +867,8 @@ const DM: Record<Lang, Record<string, string>> = {
         late: "Wir sind gerade beschäftigt und bearbeiten Ihre Nachricht, sobald wir frei sind. Schon jetzt können Sie sich kurz beraten lassen, Details klären oder direkt mit unserem KI-Assistenten eine Anfrage stellen!",
         open: "💬 Chat öffnen", ai: "🤖 KI-Assistent", draft: "📝 Der Entwurf Ihrer Anfrage ist fertig. Öffnen Sie den Chat und tippen Sie auf „Anfrage senden“." },
 };
+// Teil 108: ohne KI-Schlüssel antwortet der Assistent mit festen Fragen in der App – dann nicht „KI“ nennen
+const dmNotice = (lang: Lang, kind: string) => { const s = DM[lang][kind === "off" ? "off" : "late"]; return Deno.env.get("ANTHROPIC_API_KEY") ? s : s.replace(/(?:ИИ|ШІ)-/g, "").replace("KI-Assistent", "Assistent"); };
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const dmLang = (l: unknown): Lang => (l === "de" || l === "uk" ? l : "ru");
 async function dmOrder(uid: string, id: string) {
@@ -915,7 +916,7 @@ async function dmPushClient(uid: string, lang: Lang, text: string) {
 // intake (Teil 106) = Chat „Neue Anfrage“: gezielt nach den Angaben für die Anfrage fragen
 async function dmAi(uid: string, lang: Lang, notice: string | null, push: boolean, intake = false) {
   const out: string[] = [];
-  if (notice) { const body = DM[lang][notice === "off" ? "off" : "late"]; await admin.from("client_chat").insert({ client_id: uid, role: "notice", body }); out.push(body); }
+  if (notice) { const body = dmNotice(lang, notice); await admin.from("client_chat").insert({ client_id: uid, role: "notice", body }); out.push(body); }
   // Teil 106: schon gesendete Anfragen nicht noch einmal vorbereiten – das Gespräch beginnt nach der letzten Anfrage neu
   const day = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
   const { data: arch } = await admin.from("order_requests").select("order_id,created_at").eq("client_id", uid).eq("source", "app_ai").gt("created_at", day).order("created_at", { ascending: false }).limit(1);
@@ -944,7 +945,7 @@ async function dmAi(uid: string, lang: Lang, notice: string | null, push: boolea
   if (push && out.length) await dmPushClient(uid, lang, out.join("\n\n"));
   return { fallback: !res && !!th?.ai_kind, reply: res && th?.ai_kind ? String(res.reply) : "", needsOwner: res?.needsOwner === true };
 }
-async function dmIncoming(uid: string, p: { id: string; text: string; orderId: string; lang: unknown; intake?: boolean }, viaBot: boolean) {
+async function dmIncoming(uid: string, p: { id: string; text: string; orderId: string; lang: unknown; intake?: boolean; local?: boolean }, viaBot: boolean) {
   const text = p.text.trim().slice(0, 1000), lang = dmLang(p.lang);
   if (!text) return { ok: false, reason: "empty" };
   if (!UUID_RE.test(p.id)) return { ok: false, reason: "invalid" };
@@ -963,10 +964,11 @@ async function dmIncoming(uid: string, p: { id: string; text: string; orderId: s
   // Teil 107: Der Inhaber bekommt die fertige Anfrage (orderNotify), nicht jede Nachricht. Weitergeleitet wird nur, was er selbst
   // beantworten muss: Nachricht zu einer Anfrage, Wunsch nach einem Menschen oder – im normalen Chat – wenn die KI nicht antworten konnte.
   const own = !!o || WANTS_OWNER.test(text);
-  if (intake && !own) await dmSettled(p.id);   // vor der KI, damit der Cron nicht dazwischenkommt
+  // Teil 108: local = die App beantwortet die Nachricht selbst (feste Fragen, Wissensbasis); false = sie konnte es nicht → Inhaber
+  if (intake && !own && p.local !== false) await dmSettled(p.id);   // vor der KI, damit der Cron nicht dazwischenkommt
   const a = await dmAi(uid, lang, intake ? null : r.notice ?? null, viaBot, intake);
-  if (own || a.needsOwner || (!intake && !a.reply)) await dmRelay(row, "off", a.reply);
-  else if (!intake) await dmSettled(p.id);
+  if (own || a.needsOwner || (!a.reply && (intake ? p.local === false : p.local !== true))) await dmRelay(row, "off", a.reply);
+  else await dmSettled(p.id);
   return { ok: true, result: { ai: true, fallback: a.fallback } };
 }
 // Wartezeit vorbei (App: nur eigener Chat; Cron: alle) und nicht zugestellte Nachrichten nachholen
@@ -1878,7 +1880,7 @@ Deno.serve(withCors(async (req) => {
   }
   if (method === "dmSend") {   // Teil 101: Kunde schreibt im Chat der App
     const q = b?.payload ?? {};
-    return json(await dmIncoming(user.id, { id: String(q.id ?? ""), text: typeof q.text === "string" ? q.text : "", orderId: String(q.orderId ?? "").slice(0, 64), lang: q.lang, intake: q.intake === true }, false));
+    return json(await dmIncoming(user.id, { id: String(q.id ?? ""), text: typeof q.text === "string" ? q.text : "", orderId: String(q.orderId ?? "").slice(0, 64), lang: q.lang, local: typeof q.local === "boolean" ? q.local : undefined, intake: q.intake === true }, false));
   }
   if (method === "dmTick") return json({ ok: true, result: await dmSweep(user.id) });   // Teil 101: Wartezeit des eigenen Chats vorbei
   if (method === "aiIntake") {   // Teil 80: KI-Assistent im Formular „Neue Anfrage“ (Chat wird nicht gespeichert)
