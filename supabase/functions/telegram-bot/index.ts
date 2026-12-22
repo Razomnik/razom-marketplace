@@ -417,7 +417,8 @@ async function orderNotify(uid: string, role: string, orderId: string) {
   const open = app.web ? { text: "🛠 Открыть в Админке", web_app: { url: withParam(app.web, "startapp", "appsheet") } } : app.tme ? { text: "🛠 Открыть в Админке", url: withParam(app.tme, "startapp", "appsheet") } : null;
   const kb = { inline_keyboard: [
     ...(o.is_volunteer ? [] : [[{ text: "👥 Переслать коллеге", callback_data: "ho:new:" + o.id }]]),
-    [{ text: "📤 Отправить в группу заказов", callback_data: "gfwd:" + o.id }], ...(open ? [[open]] : [])] };
+    [{ text: "📤 Отправить в группу заказов", callback_data: "gfwd:" + o.id }], ...(open ? [[open]] : []),
+    [{ text: "🚫 Заблокировать", callback_data: "sb:ask:o:" + o.id }]] };   // Teil 111
   let sent = 0;
   for (const chat of await adminChats()) { const x = await tg("sendMessage", { chat_id: chat, text, reply_markup: kb, disable_web_page_preview: true }); if (x.ok) sent++; }
   return { ok: true, result: { sent } };
@@ -891,7 +892,7 @@ async function dmRelay(row: any, kind: string | null, ai = "") {
     `«${row.body}»`, "", ai ? "🤖 ИИ уже ответил: " + ai.slice(0, 1200) + "\n" : "", "↩️ Ответь на это сообщение – клиент сразу увидит ответ в приложении."].filter((x, i) => x || i > 2).join("\n").slice(0, 3900);
   let sent = 0;
   for (const chat of await adminChats()) {
-    const r = await tg("sendMessage", { chat_id: chat, text, disable_web_page_preview: true, disable_notification: kind === "off", reply_markup: { inline_keyboard: [[{ text: "✍️ Ответить", callback_data: "dm:re" }]] } });
+    const r = await tg("sendMessage", { chat_id: chat, text, disable_web_page_preview: true, disable_notification: kind === "off", reply_markup: { inline_keyboard: [[{ text: "✍️ Ответить", callback_data: "dm:re" }, { text: "🚫 Заблокировать", callback_data: "sb:ask:c:" + uid }]] } });
     if (r.ok) { sent++; await dmRef(chat, r.result?.message_id, uid, row.order_id ?? null); }
   }
   if (sent) await dmSettled(String(row.id));
@@ -949,7 +950,10 @@ async function dmIncoming(uid: string, p: { id: string; text: string; orderId: s
   const text = p.text.trim().slice(0, 1000), lang = dmLang(p.lang);
   if (!text) return { ok: false, reason: "empty" };
   if (!UUID_RE.test(p.id)) return { ok: false, reason: "invalid" };
-  if (!(await rateOk(admin, `dm:user:${uid}`, 40, 3600))) return { ok: false, reason: "rate" };
+  // Teil 111: gesperrt / Müll / Wiederholung, dazu Grenzen je Minute, Stunde und Tag
+  const { data: bad } = await admin.rpc("razom_dm_guard", { p_client: uid, p_body: text });
+  if (bad) return { ok: false, reason: String(bad) };
+  if (!(await rateOk(admin, `dm:min:${uid}`, 12, 60)) || !(await rateOk(admin, `dm:user:${uid}`, 40, 3600)) || !(await rateOk(admin, `dm:day:${uid}`, 120, 86400))) return { ok: false, reason: "rate" };
   try { const { data: hit } = await admin.rpc("razom_has_diagnosis", { p: text }); if (hit === true) return { ok: false, reason: "diag" }; } catch (_e) { /* Prüfung optional */ }
   const o = await dmOrder(uid, p.orderId);
   const { data: r, error } = await admin.rpc("razom_dm_client_msg", { p_client: uid, p_id: p.id, p_body: text, p_order: o ? String(o.id) : null, p_lang: lang });
@@ -1018,7 +1022,7 @@ async function dmFromBot(m: any, uid: string): Promise<boolean> {
   const lang = langOf(m.from?.language_code);
   const r: any = await dmIncoming(uid, { id: crypto.randomUUID(), text: String(m.text ?? ""), orderId: "", lang }, true);
   if (!r.ok && r.reason === "diag") await tg("sendMessage", { chat_id: m.chat.id, text: AIB[lang].diag });
-  return r.ok || r.reason === "diag";
+  return r.ok || ["diag", "blocked", "junk", "repeat", "rate"].includes(String(r.reason));   // Teil 111: Abgewiesenes auch nicht an die KI geben
 }
 // Kunde schreibt dem Bot ohne „Antworten“, während der Inhaber gerade mit ihm spricht → gleicher Chat, nicht die KI
 async function dmActiveClient(m: any): Promise<string> {
@@ -1036,6 +1040,25 @@ async function handleDmButton(cq: any) {
   const q = await tg("sendMessage", { chat_id: cq.message.chat.id, text: `✍️ Ответ для: ${p?.full_name || "клиент"}`, reply_to_message_id: cq.message.message_id, reply_markup: { force_reply: true, input_field_placeholder: "Твой ответ" } });
   if (q.ok) await dmRef(Number(cq.message.chat.id), q.result?.message_id, String(ref.client_id), ref.order_id ?? null);
   return done();
+}
+
+// ---------- Teil 111: „🚫 Заблокировать“ an neuer Anfrage und Chat-Nachricht (nur Admin, mit Rückfrage) ----------
+//   sb:ask|on|off:o:<Anfrage> bzw. :c:<Kunde>; sb:no = Rückfrage schließen
+async function handleSpamButton(cq: any) {
+  const [, act, kind, id] = String(cq.data ?? "").split(":"), chat = cq.message?.chat?.id;
+  const done = (text = "") => tg("answerCallbackQuery", { callback_query_id: cq.id, ...(text ? { text: text.slice(0, 190), show_alert: true } : {}) });
+  if (!chat || !(await adminByTg(Number(cq.from?.id), String(cq.from?.username ?? "")))) return done("Только для администратора");
+  if (act === "no") { await done(); return tg("deleteMessage", { chat_id: chat, message_id: cq.message.message_id }); }
+  if (!UUID36.test(id ?? "")) return done();
+  const { data: r, error } = await admin.rpc("razom_spam_block", { ...(kind === "c" ? { p_client: id } : { p_order: id }), p_on: act === "ask" ? null : act === "on" });
+  if (error || !r?.ok) return done(r?.reason === "admin_profile" ? "Это аккаунт администратора, его нельзя заблокировать." : r?.reason === "not_found" ? "Клиент или заявка не найдены." : "Не получилось, попробуй ещё раз.");
+  await done();
+  const who = String(r.name || "клиент"), ref = `${kind === "c" ? "c" : "o"}:${id}`, free = { inline_keyboard: [[{ text: "↩️ Разблокировать", callback_data: "sb:off:" + ref }]] };
+  if (act === "ask") return tg("sendMessage", { chat_id: chat, reply_to_message_id: cq.message.message_id,
+    text: r.blocked ? `🚫 ${who}: уже в блокировке.` : `Заблокировать: ${who}?\nНовые заявки и сообщения больше не придут, неподтверждённые заявки отменятся.`,
+    reply_markup: r.blocked ? free : { inline_keyboard: [[{ text: "🚫 Да, заблокировать", callback_data: "sb:on:" + ref }, { text: "Нет", callback_data: "sb:no" }]] } });
+  return tg("editMessageText", { chat_id: chat, message_id: cq.message.message_id,
+    text: act === "on" ? `🚫 ${who}: в блокировке.${r.cancelled ? ` Отменено заявок: ${r.cancelled}.` : ""}` : `✅ ${who}: блокировка снята. Отменённые заявки не восстанавливаются.`, ...(act === "on" ? { reply_markup: free } : {}) });
 }
 
 async function handleGroupUpdate(u: any) {
@@ -1136,6 +1159,7 @@ async function handleUpdate(u: any) {
   if (u?.business_message) { await handleBizMessage(u.business_message); return; }   // Teil 96
   if (u?.callback_query && /^bz:/.test(String(u.callback_query.data ?? ""))) { await handleBizButton(u.callback_query); return; }   // Teil 96
   if (u?.callback_query && String(u.callback_query.data ?? "") === "dm:re") { await handleDmButton(u.callback_query); return; }   // Teil 101
+  if (u?.callback_query && /^sb:(?:no$|(?:ask|on|off):)/.test(String(u.callback_query.data ?? ""))) { await handleSpamButton(u.callback_query); return; }   // Teil 111
   if (u?.callback_query && /^ho:(new|take|ok|no):/.test(String(u.callback_query.data ?? ""))) { await handleHoButton(u.callback_query); return; }   // Teil 103
   if (await handleGroupUpdate(u)) return;
   const m = u?.message;

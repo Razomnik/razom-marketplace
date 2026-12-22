@@ -33,8 +33,8 @@ function from(name) {
   } });
   return q;
 }
-const sent = []; let blocked = 0, handler = null;
-globalThis.__sb = { from, rpc: async () => ({ data: true, error: null }), auth: { getUser: async () => ({ data: null }) } };
+const sent = [], spam = []; let blocked = 0, handler = null;
+globalThis.__sb = { from, rpc: async (n, a) => { if (n === "razom_spam_block") { spam.push(a); return { data: { ok: true, name: "Olena", blocked: a.p_on === true, cancelled: 2 }, error: null }; } return { data: true, error: null }; }, auth: { getUser: async () => ({ data: null }) } };
 globalThis.Deno = { env: { get: (k) => ({ TELEGRAM_BOT_TOKEN: "t", SUPABASE_URL: "https://x.test", SUPABASE_SERVICE_ROLE_KEY: "k" })[k] }, serve: (f) => { handler = f; } };
 globalThis.fetch = async (u, i) => { const method = String(u).split("/").pop(), p = JSON.parse(i?.body ?? "{}"); sent.push({ method, ...p }); return new Response(JSON.stringify(blocked && p.chat_id === blocked ? { ok: false, description: "blocked" } : { ok: true, result: { message_id: sent.length, url: "" } })); };
 const dir = mkdtempSync(join(ROOT, "tests", "unit", ".tmp-"));
@@ -81,4 +81,15 @@ test("Abgelehnt: Link bleibt für andere offen; stornierte Anfrage ist nicht meh
   assert.match(text(await press(KOL, "ho:take:" + h.id)), /занят/);
   assert.match(text(await start(KOL2, "job_" + h.id)), /Условия/);
   db.orders[0].status = "storniert"; assert.match(text(await start(KOL2, "job_" + h.id)), /не актуален/);
+});
+
+test("Teil 111: Absender sperren – nur Admin, erst nach Rückfrage, wieder freigeben", async () => {
+  await press(KOL, "sb:on:o:" + OID); assert.equal(spam.length, 0);
+  await press(ADM, "sb:ask:o:" + OID);
+  assert.deepEqual(spam.pop(), { p_order: OID, p_on: null });
+  assert.equal(sent.find((x) => x.method === "sendMessage").reply_markup.inline_keyboard[0][0].callback_data, "sb:on:o:" + OID);
+  await press(ADM, "sb:no"); assert.equal(spam.length, 0); assert.ok(sent.some((x) => x.method === "deleteMessage"));
+  await press(ADM, "sb:on:o:" + OID); assert.equal(spam.pop().p_on, true);
+  const e = sent.find((x) => x.method === "editMessageText"); assert.match(e.text, /Olena[\s\S]*2/); assert.equal(e.reply_markup.inline_keyboard[0][0].callback_data, "sb:off:o:" + OID);
+  await press(ADM, "sb:off:o:" + OID); assert.equal(spam.pop().p_on, false);
 });

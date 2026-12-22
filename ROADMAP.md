@@ -197,4 +197,10 @@ Alles Frontend liegt weiter in `dolmetscherhub_standalone.html`, Datenbank-Ände
 ### Teil 110: Neuer Firmenname „Razom“ (2026-12-22)
 - [x] Betreiber heißt „Razom, Inh. Mykola Fedorinskyi“: Impressum, AGB, Widerruf, Datenschutz, Einwilligungen, neue Rechnungen und XRechnung, Auftragsbestätigung, DSGVO-Datenkopie, Kalender.
 - [x] Ausgestellte Rechnungen bleiben unverändert. E-Mail info@razomhilfe.de und Domain razomhilfe.de bleiben.
-- [ ] Offen: Name der ehrenamtlichen Hilfe („Razom Hilfe“, noch nicht freigeschaltet).
+- [x] Ehrenamtliche Hilfe: pausiert, nirgends sichtbar (Teil 111).
+
+## Teil 111: Spamschutz, Pause der ehrenamtlichen Hilfe (22.12.2026)
+- [x] Kunde: höchstens 5 Anfragen je Stunde, 10 je Tag, 8 offene; doppelte und sinnlose Anfragen werden abgewiesen. Website: gesperrte Nummern, Links, Wiederholungen, insgesamt 30 je Stunde.
+- [x] Chat: Grenzen je Minute/Stunde/Tag, Wiederholungen und Zeichenmüll gehen nicht an Telegram.
+- [x] „🚫 Заблокировать“ in Telegram und an der Anfrage; Liste und Freigabe in Einstellungen → 💬 Chat. Datenschutz 10k.
+- [x] Ehrenamt (Teil 98) pausiert: `L98.paused`, `hilfe_public = false`; Daten und Code bleiben.
