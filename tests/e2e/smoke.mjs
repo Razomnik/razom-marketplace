@@ -630,6 +630,49 @@ if (process.env.SHOT104 && t106) {
 }
 ok("keine JavaScript-Fehler nach Teil 104", errors.length === 0, errors.slice(0, 3).join(" | "));
 
+// Teil 113: Anmeldung in der installierten App (ohne Telegram) – erst Zahl, dann Knopf; t.me nie automatisch
+{
+  const p = await browser.newPage({ viewport: { width: 390, height: 664 }, deviceScaleFactor: process.env.SHOT113 ? 2 : 1 });
+  const errs = []; p.on("pageerror", (e) => errs.push(String(e.message || e)));
+  await p.route(/^https?:\/\//, (r) => r.abort());
+  await p.goto(URL, { waitUntil: "load" }); await p.waitForTimeout(1200);
+  await p.evaluate(() => {
+    window.__s = { answer: "pending", polls: 0, opened: 0, n: 0 };
+    window.open = () => { __s.opened++; return null; };
+    Store.me = null; Store.mode = "remote";
+    Store.sb = { functions: { invoke: async (_f, { body }) => {
+      if (body.mode === "web_start") return { data: { ok: true, id: `0000000${++__s.n}-0000-4000-8000-000000000000`, secret: "ab", code: 42, bot: "RazomApp" } };
+      if (body.mode !== "web_poll") return { data: {} };
+      __s.polls++;
+      if (__s.answer === "hang") return new Promise(() => {});
+      return { data: __s.answer === "ready" ? { ok: true, token_hash: "th" } : __s.answer === "denied" ? { denied: true } : { ok: true, pending: true } };
+    } }, auth: { verifyOtp: async (x) => { __s.otp = x.token_hash; return {}; } } };
+    window.hydrate = async () => { Store.me = { id: "00000000-0000-4000-8000-0000000000c1", role: "client", full_name: "Olena", phone: "+491511234567", phone_verified: true, email_verified: true, email: "o@x.de" }; };
+    changeLanguage("ru"); render();
+  });
+  const shot = async (n) => { if (process.env.SHOT113) await p.screenshot({ path: `${process.env.SHOT113}-t113-${n}.png` }); };
+  const back = () => p.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  const url0 = p.url().split("#")[0];
+  ok("Teil 113: Schritt 1 ohne Zahl", await p.locator("#l79-go").isVisible() && !(await p.locator("#l90-num").count())); await shot("1");
+  await p.click("#l79-go"); await p.waitForSelector("#l90-num");
+  ok("Teil 113: Schritt 2 – Zahl, Anleitung, Knopf im sichtbaren Bereich", await p.evaluate(() => {
+    const a = document.getElementById("l79-open"), txt = document.getElementById("l79-login").textContent;
+    return document.getElementById("l90-num").textContent === "42" && /Запомните это число/.test(txt) && /выберите его в Telegram/.test(txt) && !document.getElementById("l79-go")
+      && a.getAttribute("href") === "https://t.me/RazomApp?start=wl_00000001-0000-4000-8000-000000000000" && a.getBoundingClientRect().bottom < innerHeight; })); await shot("2");
+  ok("Teil 113: t.me öffnet sich nicht von selbst", await p.evaluate(() => __s.opened) === 0 && p.url().split("#")[0] === url0 && p.context().pages().length >= 1);
+  await p.evaluate(() => { changeLanguage("de"); }); 
+  ok("Teil 113: Zahl bleibt nach Sprachwechsel", /42/.test(await p.locator("#l90-num").textContent()) && /Merken Sie sich diese Zahl/.test(await p.locator("#l79-login").textContent()));
+  await p.evaluate(() => { __s.answer = "denied"; }); await p.waitForSelector("#l79-go");
+  ok("Teil 113: abgelehnt → zurück zu Schritt 1 mit Hinweis", /abgelehnt/.test(await p.locator("#l79-st").textContent()));
+  // im Hintergrund eingefrorene Abfrage darf die Anmeldung nach der Rückkehr nicht blockieren
+  await p.evaluate(() => { __s.answer = "hang"; }); await p.click("#l79-go"); await p.waitForSelector("#l90-num");
+  await p.evaluate(() => { clearInterval(L79.timer); L79.timer = 1; L79.busy = Date.now() - 9000; __s.answer = "ready"; });
+  await back(); await p.waitForFunction(() => !!Store.me && !document.getElementById("l79-login"), null, { timeout: 1500 }).catch(() => {});
+  const end = await p.evaluate(() => ({ otp: __s.otp, me: !!Store.me, login: !!document.getElementById("l79-login"), key: localStorage.getItem("razom.l79.wl"), txt: document.getElementById("app").innerText.slice(0, 80) }));
+  ok("Teil 113: Rückkehr → sofort angemeldet", end.otp === "th" && end.me && !end.login && !end.key && !/Konto bestätigen/.test(end.txt), JSON.stringify(end)); await shot("3");
+  ok("Teil 113: keine JavaScript-Fehler", errs.length === 0, errs.slice(0, 3).join(" | "));
+}
+
 await browser.close();
 console.log(failed ? `\n${failed} Test(s) fehlgeschlagen` : "\nok  ALLE BROWSER-TESTS BESTANDEN");
 process.exit(failed ? 1 : 0);
