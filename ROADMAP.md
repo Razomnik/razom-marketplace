@@ -212,3 +212,8 @@ Alles Frontend liegt weiter in `dolmetscherhub_standalone.html`, Datenbank-Ände
 ## Teil 113: Telegram-Anmeldung in zwei Schritten (23.12.2026)
 - [x] Installierte App: „Mit Telegram anmelden“ zeigt zuerst groß die zweistellige Zahl; t.me öffnet sich erst mit dem Knopf „Telegram öffnen“ (auf dem iPhone verdeckte das Fenster die Zahl).
 - [x] Abfrage läuft weiter; bei Rückkehr in die App wird sofort nachgefragt, eine von iOS eingefrorene Abfrage blockiert nicht mehr.
+
+## Teil 114: „Meine Rechnungen und Termine“ mit Reitern (23.12.2026)
+- [x] Reiter „Aufträge“: Monate mit Zahlen (erledigt, wartend, Summe), aktueller Monat offen, Filter; Reiter „Rechnungen“: offener Betrag, Filter, Status, PDF.
+- [x] „PDF anfordern“ mit einem Tipp; Meldung im Bot mit Art, Auftrag und Rechnungsanschrift. Die Art (Rechnung/Quittung) folgt weiter dem Auftrag (Teil 106).
+- [x] Zahlungsvermerk des Admins an der Auftragskarte (`orders.pay_mark`, `crm_order_pay_mark`); ohne Beleg keine Behauptung „nicht bezahlt“.

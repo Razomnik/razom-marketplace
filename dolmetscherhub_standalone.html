@@ -555,6 +555,24 @@
   .l87-open { align-self: flex-start; }
   .l87-up { cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
   .l87-up.is-busy { opacity: .6; pointer-events: none; }
+  /* Teil 114: Reiter „Aufträge“ / „Rechnungen“ */
+  .l114-tabs { flex-wrap: nowrap; } .l114-tabs button { flex: 1 1 0; min-height: 44px; }
+  .l114-p { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+  .l114-p .l104-grp + .l104-grp { margin-top: 0; }
+  .l114-chips { display: flex; flex-wrap: wrap; gap: 6px 4px; }
+  .l114-chips .l83-chip { font: inherit; font-size: .82rem; padding: 6px 8px; min-height: 36px; }
+  .l104-grp.l114-mon { border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 0; }
+  .l114-mh { display: flex; flex-direction: column; gap: 2px; padding: 9px 0; min-width: 0; }
+  .l114-stat { display: flex; flex-wrap: wrap; gap: 0 12px; font-weight: 400; font-size: .85rem; color: var(--muted); }
+  .l114-mon > summary::after { content: "›"; flex: none; width: 1em; height: 1em; overflow: hidden; text-align: center; font-size: 1.4rem; line-height: 1; color: var(--muted); transform: rotate(90deg); }
+  .l114-mon[open] > summary::after { transform: rotate(-90deg); }
+  .l114-tap { cursor: pointer; display: flex; flex-direction: column; gap: 4px; }
+  .l114-r2 { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; } .l114-r2 span { min-width: 0; overflow-wrap: anywhere; } .l114-r2 b { flex: none; }
+  .l114-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; } .l114-acts:empty { display: none; }
+  .l114-acts .mark-btn { min-height: 40px; white-space: normal; display: inline-flex; align-items: center; font-size: .82rem; padding: 6px 9px; }
+  .l114-due { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 12px; padding: 10px 14px; border-radius: 12px; background: var(--accent-soft); color: var(--accent-ink); }
+  .l114-due b { font-size: 1.1rem; } .l114-due span { font-size: .85rem; }
+  .l114-due[data-due] { background: var(--warn-bg, #FFF4DA); color: var(--warn-fg, #7A5300); }
   .l86-mechk { padding: 8px 0 2px; }
   .l86-paynote { margin: 6px 0 0; }
   .l86-badge { background: #FFF3D6; color: #7A4B00; border-color: #F5C26B; }
@@ -5899,7 +5917,8 @@
     reminderOffsets: "reminder_offsets",   // Teil 63: Erinnerungen 1w / 24h / 2h / 1h (text[])
     groupForwardedAt: "group_forwarded_at",   // Teil 65: nur lesen (telegram-bot)
     couponTitle: "coupon_title", couponEur: "coupon_eur", couponPercent: "coupon_percent",   // Teil 66: nur lesen (RPC apply_client_coupon)
-    docKind: "doc_kind"   // Teil 106: nur lesen (RPC crm_order_doc_kind)
+    docKind: "doc_kind",   // Teil 106: nur lesen (RPC crm_order_doc_kind)
+    payMark: "pay_mark"   // Teil 114: nur lesen (RPC crm_order_pay_mark)
   };
   /* Angebote: eigene Tabelle `offers`. Spaltennamen anpassen, falls sie bei Ihnen anders heißen. */
   const OFFER_COLS = { id: "id", orderId: "order_id", translatorId: "translator_id", translatorName: "translator_name", sworn: "translator_is_sworn", pro: "translator_is_pro", price: "price", note: "note", status: "status", created: "created_at", data: "translator_data" };
@@ -27737,7 +27756,6 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       "Hinweis für RAZOM (freiwillig)": { uk: "Примітка для RAZOM (необов’язково)", ru: "Примечание для RAZOM (необязательно)" },
       "z. B. „bitte mit meiner Adresse“ oder „für das Jobcenter“": { uk: "напр. «з моєю адресою» або «для Jobcenter»", ru: "напр. «с моим адресом» или «для Jobcenter»" },
       "Anfordern": { uk: "Запросити", ru: "Запросить" },
-      "Angefordert! RAZOM schickt Ihnen den Beleg hier in der App und per Telegram.": { uk: "Запит надіслано! RAZOM надішле документ тут у застосунку й у Telegram.", ru: "Запрос отправлен! RAZOM пришлёт документ здесь в приложении и в Telegram." },
       "Diesen Beleg haben Sie schon angefordert – er ist in Bearbeitung.": { uk: "Цей документ ви вже запросили – він в обробці.", ru: "Этот документ вы уже запросили – он в работе." },
       "In Bearbeitung": { uk: "В обробці", ru: "В работе" },
       "Fertig": { uk: "Готово", ru: "Готово" },
@@ -27777,33 +27795,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     })();
     return L87.loading;
   }
-  function l87DocHTML(r, what) {
-    const k = l87Kind(r.kind), st = L87_ST[r.status] || L87_ST.offen;
-    return `<div class="l87-r1"><b>${k[1]} ${esc(t(k[2]))}</b>${r.file_path ? "" : `<span class="l77-badge" data-k="${r.status === "erledigt" ? "done" : r.status === "abgelehnt" ? "off" : "wait"}">${st[0]} ${esc(t(st[1]))}</span>`}</div>
-      <div class="hint">${esc([what, l87Dt(r.done_at || r.created_at)].filter(Boolean).join(" · "))}</div>
-      ${r.status === "abgelehnt" && r.admin_note ? `<div class="hint">💬 ${esc(r.admin_note)}</div>` : ""}
-      ${r.file_path ? `<button type="button" class="btn-primary l87-open" data-l87-file="${esc(r.file_path)}">📥 ${esc(t("Öffnen"))}${r.file_name ? " · " + esc(r.file_name) : ""}</button>` : ""}`;
-  }
-  /* Teil 104: nach Art gruppiert (Rechnungen, Quittungen, Zahlungsbestätigungen, Termine) – jede Gruppe klappt auf; neueste zuerst */
-  function l87ListHTML(rows) {
-    const docs = (rows || []).slice().sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || ""))), ords = l87Orders();
-    const what = r => { const o = r.order_id && ords.find(x => x.id === r.order_id); return o ? t("Termin am {0}", dateOrDash(o.datum)) : r.period || ""; };
-    const N = 5, ul = a => `<ul class="l87-list">${a.join("")}</ul>`;
-    const more = a => ul(a.slice(0, N)) + (a.length > N ? `<details class="l103-all"><summary>${esc(t("Ältere anzeigen ({0})", a.length - N))}</summary>${ul(a.slice(N))}</details>` : "");
-    const small = r => r.file_path ? `<button type="button" class="mark-btn" data-l87-file="${esc(r.file_path)}">📥 ${esc(t(l87Kind(r.kind)[2]))}</button>`
-      : `<span class="hint">${(L87_ST[r.status] || L87_ST.offen)[0]} ${esc(t(l87Kind(r.kind)[2]))}</span>`;
-    const groups = [["rechnung", "📄", "Rechnungen"], ["quittung", "🧾", "Quittungen"], ["zahlung", "✅", "Zahlungsbestätigungen"]]
-      .map(([k, ic, lab]) => [k, ic, lab, docs.filter(r => l87Kind(r.kind)[0] === k).map(r => `<li class="l87-item" data-k="${esc(r.status)}">${l87DocHTML(r, what(r))}</li>`)]);
-    groups.push(["termine", "📅", "Ihre Termine", ords.map(o => { const own = docs.filter(r => r.order_id === o.id); return `<li class="l87-item" data-l103-ord="${esc(o.id)}">
-        <div class="l87-r1"><b>${esc(dateOrDash(o.datum))}${o.zeit ? " · " + esc(String(o.zeit).slice(0, 5)) : ""}</b>${l77Badge(o)}</div>
-        <div>${esc([l77Svc(o), l77Sum(o)].filter(Boolean).join(" · "))}</div>
-        ${o.created ? `<div class="hint">${esc(t("Anfrage vom {0}", l87Dt(o.created)))}</div>` : ""}
-        <div class="l81-acts">${own.map(small).join("")}<button type="button" class="mark-btn" data-l106-ord="${esc(o.id)}">📂 ${esc(t("Anfrage öffnen"))}</button></div>
-      </li>`; })]);
-    const full = groups.filter(g => g[3].length);
-    if (!full.length) return `<p class="hint">${esc(t("Hier erscheinen Ihre Termine und Rechnungen."))}</p>`;
-    return full.map((g, i) => `<details class="l104-grp" data-l104-grp="${g[0]}"${i ? "" : " open"}><summary><span>${g[1]} ${esc(t(g[2]))}</span><b class="l104-n">${g[3].length}</b></summary>${more(g[3])}</details>`).join("");
-  }
+  const l87ListHTML = rows => l114HTML(rows || []);   // Teil 114: Reiter „Aufträge“ und „Rechnungen“
   async function l87KabPaint() {
     const kab = document.getElementById("l62-kab"); if (!kab || !l87Client() || !l67Mode()) return;
     let sec = document.getElementById("l87-docs");
@@ -27816,9 +27808,10 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       if (money && money.parentNode === kab) money.insertAdjacentHTML("afterend", html); else kab.insertAdjacentHTML("afterbegin", html);
       sec = document.getElementById("l87-docs");
     }
-    const rows = await l87LoadMine(true);
+    const [rows] = await Promise.all([l87LoadMine(true), l66LoadCard(), l71Load()]);   // Teil 114: Karte (Belegart) und offener Betrag
     const box = document.getElementById("l87-docs-b");
     if (box) box.innerHTML = l87ListHTML(rows);
+    try { l104Menu(); } catch (e) { /* nur Untertitel */ }
   }
 
   /* ---------- 2. Kunde: Fenster „Rechnung anfordern“ / „Quittung anfordern“ – nur zu einer Anfrage, Art laut Anfrage (Teil 106) ---------- */
@@ -27853,7 +27846,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         L87.mine = null;
         ocClose();
         try { l48Haptic("ok"); } catch (x) { /* optional */ }
-        toast(t(r.dup ? "Diesen Beleg haben Sie schon angefordert – er ist in Bearbeitung." : "Angefordert! RAZOM schickt Ihnen den Beleg hier in der App und per Telegram."), "ok");
+        toast(t(r.dup ? "Diesen Beleg haben Sie schon angefordert – er ist in Bearbeitung." : "Anfrage gesendet. Das PDF kommt innerhalb von 24 Stunden per Telegram."), "ok");
         if (document.getElementById("l87-docs")) l87KabPaint(); else l106Docs(true);
       } catch (x) { btn.disabled = false; say(t("Speichern fehlgeschlagen: {0}", (x && x.message) || ""), "err"); }
     });
@@ -30068,7 +30061,6 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       "Termin am {0}": { uk: "Запис на {0}", ru: "Запись на {0}" },
       "Datenkopie, Einwilligung, Konto löschen": { uk: "Копія даних, згода, видалення акаунта", ru: "Копия данных, согласие, удаление аккаунта" },
       "Ansehen oder Beleg anfordern": { uk: "Переглянути або запросити документ", ru: "Посмотреть или запросить документ" },
-      "{0} Termine · {1} Belege": { uk: "Записів: {0} · документів: {1}", ru: "Записей: {0} · документов: {1}" },
       "Noch nicht bezahlt: {0}": { uk: "Ще не оплачено: {0}", ru: "Ещё не оплачено: {0}" },
       "Noch {0} von {1} Min.": { uk: "Залишилося {0} з {1} хв", ru: "Осталось {0} из {1} мин" },
       "Abo-Zahlung fehlgeschlagen": { uk: "Оплата підписки не пройшла", ru: "Оплата подписки не прошла" },
@@ -30121,7 +30113,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       const it = l91Items(c), n = it.filter(x => x.ok).length;
       return [n < it.length ? t("{0} von {1} Angaben vollständig", n, it.length) : [c.full_name, c.phone].filter(Boolean).join(" · "), false];
     }
-    if (id === "l87-docs") return [L87.mine ? t("{0} Termine · {1} Belege", l87Orders().length, L87.mine.length) : t("Anfragen, Rechnungen und Quittungen ansehen"), false];
+    if (id === "l87-docs") return [L87.mine ? l114Sub() : t("Anfragen, Rechnungen und Quittungen ansehen"), false];
     if (id === "l71-sub") {
       const u = L71.u || {}, open = Number(u.open_amount_eur) || 0;
       if (u.sub_status === "past_due") return [t("Abo-Zahlung fehlgeschlagen"), true];
@@ -31245,6 +31237,190 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     };
     Object.keys(add).forEach(k => { const v = add[k]; ["uk", "ru"].forEach(l => { v[l] = v[l].replace("{done}", (translations["Termin durchgeführt"] || {})[l] || "Termin durchgeführt").replace("{cancel}", (translations["Absagen"] || {})[l] || "Absagen"); }); if (!translations[k]) translations[k] = v; });
   })();
+
+  /* ================================================================================================================================
+     Teil 114: „Meine Rechnungen und Termine“ mit zwei Reitern
+     1) „Aufträge“: je Monat eine Zeile mit Zahlen (erledigt, wartend, Summe), der aktuelle Monat ist offen; Filter nach Stand.
+     2) „Rechnungen“: offener Gesamtbetrag, Filter bezahlt / nicht bezahlt, PDF laden oder mit einem Tipp anfordern.
+     3) Anfordern: my_doc_request (Teil 106) + telegram-bot docReqNotify → Admin bekommt Kunde, Art, Auftrag und Rechnungsanschrift.
+     4) „Nicht bezahlt“ steht nur, wo es belegt ist: Vermerk des Admins, ausgestellte Rechnung oder erfasste Leistungen (my_usage).
+        Bezahlt: Vermerk, Online-Zahlung oder ausgestellte Quittung. Sonst „Zahlung nicht vermerkt“, ohne Betrag in der Summe.
+     Server: supabase/migrations/20261223200114_teil114_zahlungsvermerk.sql
+     ================================================================================================================================ */
+  (() => {
+    const add = {
+      "Wartende": { uk: "Очікують", ru: "Ожидают" },
+      "Erledigte": { uk: "Виконані", ru: "Выполненные" },
+      "Stornierte": { uk: "Скасовані", ru: "Отменённые" },
+      "Unbezahlte": { uk: "Неоплачені", ru: "Неоплаченные" },
+      "Bezahlte": { uk: "Оплачені", ru: "Оплаченные" },
+      "Erledigt: {0}": { uk: "Виконано: {0}", ru: "Выполнено: {0}" },
+      "Wartend: {0}": { uk: "Очікує: {0}", ru: "Ожидает: {0}" },
+      "Storniert: {0}": { uk: "Скасовано: {0}", ru: "Отменено: {0}" },
+      "Ohne Datum": { uk: "Без дати", ru: "Без даты" },
+      "Auftrag öffnen": { uk: "Відкрити замовлення", ru: "Открыть заказ" },
+      "PDF anfordern ({0})": { uk: "Запросити PDF ({0})", ru: "Запросить PDF ({0})" },
+      "PDF herunterladen": { uk: "Завантажити PDF", ru: "Скачать PDF" },
+      "Datei herunterladen": { uk: "Завантажити файл", ru: "Скачать файл" },
+      "PDF angefordert ({0})": { uk: "PDF запитано ({0})", ru: "PDF запрошен ({0})" },
+      "Zu zahlen: {0}": { uk: "До сплати: {0}", ru: "К оплате: {0}" },
+      "Offene Rechnungen: {0}": { uk: "Неоплачених рахунків: {0}", ru: "Неоплаченных счетов: {0}" },
+      "Keine offenen Rechnungen": { uk: "Неоплачених рахунків немає", ru: "Неоплаченных счетов нет" },
+      "Zahlung nicht vermerkt": { uk: "Оплату не відмічено", ru: "Оплата не отмечена" },
+      "Hier ist nichts.": { uk: "Тут нічого немає.", ru: "Здесь ничего нет." },
+      "Nach dem ersten Termin erscheinen hier Ihre Rechnungen und Quittungen.": { uk: "Після першого запису тут з’являться ваші рахунки та квитанції.", ru: "После первой записи здесь появятся ваши счета и квитанции." },
+      "Anfrage gesendet. Das PDF kommt innerhalb von 24 Stunden per Telegram.": { uk: "Запит надіслано. PDF надійде вам у Telegram протягом 24 годин.", ru: "Запрос отправлен. PDF придёт вам в Telegram в течение 24 часов." },
+      "Erledigt: {0} · wartend: {1} · Rechnungen und Belege: {2}": { uk: "Виконано: {0} · очікує: {1} · рахунків і документів: {2}", ru: "Выполнено: {0} · ожидает: {1} · счетов и документов: {2}" },
+      "Zahlung des Kunden": { uk: "Оплата клієнта", ru: "Оплата клиента" }
+    };
+    Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = add[k]; });
+  })();
+  const L114 = { tab: "orders", of: "all", bf: "all", open: {}, busy: false };
+  const L114_OF = [["all", "Alle"], ["wait", "Wartende"], ["done", "Erledigte"], ["off", "Stornierte"]];
+  const L114_BF = [["all", "Alle"], ["open", "Unbezahlte"], ["paid", "Bezahlte"]];
+  const l114Orders = () => loadOrders().filter(o => o.clientId === myClientId() && !o.teamParentId)
+    .sort((a, b) => (String(b.datum || "") + String(b.zeit || "")).localeCompare(String(a.datum || "") + String(a.zeit || "")));
+  /* Stand wie auf der Anfrage-Karte (l77Badge): abgelaufen = storniert, bestätigter Termin in der Vergangenheit = erledigt */
+  function l114State(o) {
+    const x = l112State(o);
+    if (o.status === "storniert" || x === "exp") return "off";
+    return o.status === "abgeschlossen" || o.status === "bezahlt" || x === "past" ? "done" : "wait";
+  }
+  /* Betrag als Zahl, gleiche Regeln wie l77Sum; null = noch nicht festgelegt */
+  function l114Amt(o) {
+    const bd = o.estimateBreakdown || {}, p = Number(o.price);
+    if (p > 0) return p;
+    if (bd.pending) return null;
+    if (bd.src === "l67" && Number.isFinite(Number(bd.total))) return Number(bd.total);
+    return Number(o.estimateMin) > 0 ? Number(o.estimateMin) : null;
+  }
+  function l114Pay(o, docs) {   // paid | open | none
+    if (o.payMark) return o.payMark === "bezahlt" ? "paid" : "open";
+    if (o.status === "bezahlt" || o.paidAt || ["escrow_held", "paid_out", "invoice_paid"].includes(o.paymentStatus || "")) return "paid";
+    const fin = k => docs.some(r => r.kind === k && r.status === "erledigt");
+    if (fin("quittung") || fin("zahlung")) return "paid";
+    return o.paymentStatus === "invoice_open" || fin("rechnung") ? "open" : "none";
+  }
+  function l114Bills(rows) {
+    const ords = l114Orders(), out = [], known = new Set(ords.map(o => o.id)), open = Number((L71.u || {}).open_amount_eur) || 0;
+    ords.forEach(o => {
+      const docs = rows.filter(r => r.order_id === o.id), st = l114State(o), pay = l114Pay(o, docs);
+      if (st === "off" ? !docs.some(r => r.file_path) && !o.payMark : !(o.status === "abgeschlossen" || o.status === "bezahlt" || docs.length || pay !== "none")) return;
+      out.push({ at: o.datum || String(o.created || "").slice(0, 10), title: l77Svc(o), nr: o.invoiceNr || "", kind: l106Kind(o), amt: l114Amt(o), sum: l77Sum(o), pay, docs, order: o });
+    });
+    rows.filter(r => !r.order_id || !known.has(r.order_id)).forEach(r => out.push({ at: String(r.done_at || r.created_at || "").slice(0, 10), title: [t(l87Kind(r.kind)[2]), r.period].filter(Boolean).join(" · "), nr: "", kind: r.kind, amt: null, sum: "",
+      pay: r.kind !== "rechnung" && r.status === "erledigt" ? "paid" : "none", docs: [r], order: null }));
+    out.sort((a, b) => String(b.at).localeCompare(String(a.at)));
+    if (open > 0) out.unshift({ at: "", title: t("Anrufe, Terminbuchungen, Minuten"), nr: "", kind: "rechnung", amt: open, sum: eurFmt(open), pay: "open", docs: [], order: null });
+    return out;
+  }
+  const l114Low = k => { const s = t(l87Kind(k)[2]); return currentLang === "de" ? s : s.charAt(0).toLowerCase() + s.slice(1); };
+  function l114DocHTML(o, docs) {
+    const files = docs.filter(r => r.file_path), k = o ? l106Kind(o) : "", wait = docs.filter(r => r.status === "offen");
+    return files.map(r => `<button type="button" class="mark-btn" data-l87-file="${esc(r.file_path)}">📥 ${esc(t(/\.pdf$/i.test(r.file_path) ? "PDF herunterladen" : "Datei herunterladen"))}${files.length > 1 ? ` (${esc(l114Low(r.kind))})` : ""}</button>`).join("")
+      + wait.map(r => `<span class="l77-badge" data-k="wait">⏳ ${esc(t("PDF angefordert ({0})", l114Low(r.kind)))}</span>`).join("")
+      + (o && !o.isVolunteer && ["angenommen", "abgeschlossen", "bezahlt"].includes(o.status) && !docs.some(r => r.kind === k && (r.file_path || r.status === "offen"))
+        ? `<button type="button" class="mark-btn" data-l114-req="${esc(o.id)}">${esc(t("PDF anfordern ({0})", l114Low(k)))}</button>` : "");
+  }
+  const l114Note = docs => docs.filter(r => r.status === "abgelehnt").slice(0, 1).map(r => `<div class="hint">❌ ${esc(t(l87Kind(r.kind)[2]))}: ${esc(t("Nicht möglich"))}${r.admin_note ? " · " + esc(r.admin_note) : ""}</div>`).join("");
+  const l114Chips = (list, cur) => `<div class="l114-chips" role="group">${list.map(([k, l]) => `<button type="button" class="l83-chip" data-l114-f="${k}" aria-pressed="${cur === k}">${esc(t(l))}</button>`).join("")}</div>`;
+  function l114Month(k) {
+    if (!k) return t("Ohne Datum");
+    const s = new Date(Number(k.slice(0, 4)), Number(k.slice(5, 7)) - 1, 1).toLocaleDateString(LOCALES[currentLang] || "de-DE", { month: "long" });
+    return s.charAt(0).toUpperCase() + s.slice(1) + " " + k.slice(0, 4);
+  }
+  function l114OrdersHTML(rows) {
+    const by = new Map();
+    l114Orders().forEach(o => { const d = /^\d{4}-\d{2}/.test(o.datum || "") ? o.datum : String(o.created || ""), k = /^\d{4}-\d{2}/.test(d) ? d.slice(0, 7) : ""; if (!by.has(k)) by.set(k, []); by.get(k).push(o); });
+    if (!by.size) return `<p class="hint">${esc(t("Hier erscheinen Ihre Termine und Rechnungen."))}</p>`;
+    const months = [...by.keys()].sort().reverse().map(k => ({ k, all: by.get(k), hit: by.get(k).filter(o => L114.of === "all" || l114State(o) === L114.of) })).filter(m => m.hit.length);
+    const now = berlinToday().slice(0, 7), next = months.filter(m => m.k > now).pop();   // sonst der nächste Monat mit Terminen, sonst der letzte
+    const def = months.some(m => m.k === now) ? now : next ? next.k : months.length ? months[0].k : "";
+    const item = o => { const docs = rows.filter(r => r.order_id === o.id), sum = l77Sum(o); return `<li class="l87-item" data-l103-ord="${esc(o.id)}">
+        <div class="l114-tap" data-l106-ord="${esc(o.id)}"><div class="l87-r1"><b>${esc(dateOrDash(o.datum))}${o.zeit ? " · " + esc(String(o.zeit).slice(0, 5)) : ""}</b>${l77Badge(o)}</div>
+        <div class="l114-r2"><span>${esc(l77Svc(o))}</span>${sum ? `<b>${esc(sum)}</b>` : ""}</div></div>${l114Note(docs)}
+        <div class="l114-acts"><button type="button" class="mark-btn" data-l106-ord="${esc(o.id)}">${esc(t("Auftrag öffnen"))}</button>${l114DocHTML(o, docs)}</div>
+      </li>`; };
+    return l114Chips(L114_OF, L114.of) + (months.length ? months.map(m => {
+      const n = s => m.all.filter(o => l114State(o) === s).length, sum = m.all.reduce((s, o) => s + (l114State(o) === "off" ? 0 : l114Amt(o) || 0), 0);
+      const stat = [["Erledigt: {0}", n("done")], ["Wartend: {0}", n("wait")], ["Storniert: {0}", n("off")]].filter((x, i) => i < 2 || x[1]).map(x => t(x[0], x[1])).concat(sum > 0 ? [t("Summe: {0}", eurFmt(sum))] : []);
+      return `<details class="l104-grp l114-mon" data-l114-mon="${m.k}"${(m.k in L114.open ? L114.open[m.k] : m.k === def) ? " open" : ""}><summary><span class="l114-mh"><span>${esc(l114Month(m.k))}</span><span class="l114-stat">${stat.map(x => `<span>${esc(x)}</span>`).join("")}</span></span></summary><ul class="l87-list">${m.hit.map(item).join("")}</ul></details>`;
+    }).join("") : `<p class="hint">${esc(t("Hier ist nichts."))}</p>`);
+  }
+  function l114BillsHTML(rows) {
+    const all = l114Bills(rows), due = all.filter(b => b.pay === "open"), sum = due.reduce((s, b) => s + (b.amt || 0), 0), N = 10;
+    if (!all.length) return `<p class="hint">${esc(t("Nach dem ersten Termin erscheinen hier Ihre Rechnungen und Quittungen."))}</p>`;
+    const list = all.filter(b => L114.bf === "all" || b.pay === L114.bf).map(b => `<li class="l87-item" data-l114-pay="${b.pay}">
+        <div class="l87-r1"><b>${l87Kind(b.kind)[1]} ${esc(b.at ? dateOrDash(b.at) : t(l87Kind(b.kind)[2]))}</b><span class="l77-badge" data-k="${b.pay === "paid" ? "done" : b.pay === "open" ? "wait" : "off"}">${esc(t(b.pay === "paid" ? "Bezahlt" : b.pay === "open" ? "Nicht bezahlt" : "Zahlung nicht vermerkt"))}</span></div>
+        <div class="l114-r2"><span>${esc([b.title, b.nr && "№ " + b.nr].filter(Boolean).join(" · "))}</span>${b.sum ? `<b>${esc(b.sum)}</b>` : ""}</div>${l114Note(b.docs)}
+        <div class="l114-acts">${l114DocHTML(b.order, b.docs)}</div>
+      </li>`), ul = a => `<ul class="l87-list">${a.join("")}</ul>`;
+    return `<div class="l114-due"${due.length ? " data-due" : ""}><b>${esc(t("Zu zahlen: {0}", eurFmt(sum)))}</b><span>${esc(due.length ? t("Offene Rechnungen: {0}", due.length) : t("Keine offenen Rechnungen"))}</span></div>`
+      + l114Chips(L114_BF, L114.bf)
+      + (list.length ? ul(list.slice(0, N)) + (list.length > N ? `<details class="l103-all"><summary>${esc(t("Ältere anzeigen ({0})", list.length - N))}</summary>${ul(list.slice(N))}</details>` : "") : `<p class="hint">${esc(t("Hier ist nichts."))}</p>`);
+  }
+  function l114HTML(rows) {
+    const tab = (k, l) => `<button type="button" role="tab" id="l114-t-${k}" data-l114-tab="${k}" aria-controls="l114-p" aria-selected="${L114.tab === k}">${esc(t(l))}</button>`;
+    return `<div class="seg l114-tabs" role="tablist">${tab("orders", "Aufträge")}${tab("bills", "Rechnungen")}</div>
+      <div class="l114-p" id="l114-p" role="tabpanel" aria-labelledby="l114-t-${L114.tab}">${L114.tab === "bills" ? l114BillsHTML(rows) : l114OrdersHTML(rows)}</div>`;
+  }
+  function l114Paint(focus) {
+    const box = document.getElementById("l87-docs-b"); if (!box) return;
+    box.innerHTML = l87ListHTML(L87.mine);
+    const n = focus && box.querySelector(focus); if (n) n.focus({ preventScroll: true });
+  }
+  function l114Sub() {
+    const n = s => l114Orders().filter(o => l114State(o) === s).length;
+    return t("Erledigt: {0} · wartend: {1} · Rechnungen und Belege: {2}", n("done"), n("wait"), l114Bills(L87.mine || []).length);
+  }
+  async function l114Request(id, btn) {
+    if (L114.busy || !l87Client()) return;
+    L114.busy = true; btn.disabled = true;
+    try {
+      const r = await l66Rpc("my_doc_request", { p_kind: "quittung", p_order: id, p_period: "", p_note: "" });   // die Art legt der Server fest
+      if (!r || !r.ok) {
+        const why = r && r.reason;
+        toast(why === "billing" ? t("Für eine Rechnung ab 250 € brauchen wir Ihre Anschrift. Bitte unter „Daten ändern“ eintragen.") : why === "too_many" ? t("Sie haben schon 10 offene Anforderungen. Bitte warten Sie kurz.") : why === "order" ? t("Diese Anfrage wurde nicht gefunden.") : l66Reason(r), "err");
+        if (why === "billing") { const c = await l66LoadCard(); if (c) { L81.card = c; l81EditOpen("bill", btn); } }
+        return;
+      }
+      /* auch bei „schon angefordert“: der Bot meldet jede Anforderung nur einmal, eine verlorene Meldung wird so nachgeholt */
+      try { await Store.sb.functions.invoke("telegram-bot", { body: { method: "docReqNotify", payload: { id: r.id } } }); } catch (x) { /* Admin sieht es unter Aufträge → Belege */ }
+      if (!r.dup) { try { auditAdd("doc_request", r.id, r.kind || ""); } catch (x) { /* optional */ } }
+      try { l48Haptic("ok"); } catch (x) { /* optional */ }
+      toast(t(r.dup ? "Diesen Beleg haben Sie schon angefordert – er ist in Bearbeitung." : "Anfrage gesendet. Das PDF kommt innerhalb von 24 Stunden per Telegram."), "ok");
+      await l87KabPaint();
+    } catch (x) { toast(t("Speichern fehlgeschlagen: {0}", (x && x.message) || ""), "err"); }
+    finally { L114.busy = false; btn.disabled = false; }
+  }
+  document.addEventListener("click", e => {
+    const q = s => e.target.closest && e.target.closest(s); let x;
+    if ((x = q("[data-l114-tab]"))) { L114.tab = x.dataset.l114Tab; l114Paint(`[data-l114-tab="${L114.tab}"]`); }
+    else if ((x = q("[data-l114-f]"))) { L114[L114.tab === "bills" ? "bf" : "of"] = x.dataset.l114F; if (L114.tab === "orders") L114.open = {}; l114Paint(`[data-l114-f="${x.dataset.l114F}"]`); }
+    else if ((x = q("[data-l114-req]"))) l114Request(x.dataset.l114Req, x);
+    else if ((x = q(".l114-mon > summary"))) L114.open[x.parentNode.dataset.l114Mon] = !x.parentNode.open;   // Zustand vor dem Umschalten
+  });
+  /* Admin: Zahlungsvermerk je Auftrag */
+  {
+    const card0 = l73OrdCard;
+    l73OrdCard = function (o) {
+      const h = card0.apply(this, arguments);
+      if (!o || o.webRequest || o.isVolunteer || !l66Remote()) return h;
+      return h.replace(`<details class="l67-gprev l103-more">`, `<label class="l106-kind hint">💶 ${esc(t("Zahlung des Kunden"))}: <select class="select" data-l114-mark="${esc(o.id)}">${[["", "Automatisch"], ["offen", "Nicht bezahlt"], ["bezahlt", "Bezahlt"]].map(([k, l]) => `<option value="${k}"${(o.payMark || "") === k ? " selected" : ""}>${esc(t(l))}</option>`).join("")}</select></label><details class="l67-gprev l103-more">`);
+    };
+  }
+  document.addEventListener("change", async e => {
+    const x = e.target; if (!x || !x.matches || !x.matches("[data-l114-mark]") || !l73Adm()) return;
+    const id = x.dataset.l114Mark, o = loadOrders().find(y => y.id === id), was = (o && o.payMark) || "";
+    x.disabled = true;
+    try {
+      const r = await l66Rpc("crm_order_pay_mark", { p_order: id, p_mark: x.value });
+      if (!r || !r.ok) throw new Error(l66Reason(r));
+      const o2 = (Store.orders || []).find(y => y.id === id); if (o2) o2.payMark = x.value;
+      toast(t("Gespeichert."), "ok");
+    } catch (er) { x.value = was; toast((er && er.message) || String(er), "err"); }
+    x.disabled = false;
+  });
 
   /* ---------- Start ---------- */
   document.querySelector(".lang").addEventListener("click", e => {

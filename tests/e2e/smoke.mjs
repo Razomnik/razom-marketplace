@@ -353,8 +353,8 @@ const t103 = await page.evaluate(async () => {
   Store.me = { id: cid, role: "client", full_name: "Olena Petrenko" };
   const docs = [{ id: "d1", kind: "rechnung", order_id: "t103-2", status: "erledigt", file_path: "k1/d1/Rechnung-112.pdf", file_name: "Rechnung-112.pdf", created_at: "2026-11-13T10:00:00Z", done_at: "2026-11-13T12:00:00Z" }, { id: "d2", kind: "zahlung", period: "11/2026", status: "offen", created_at: "2026-12-01T10:00:00Z" }];
   const h = l87ListHTML(docs); host.innerHTML = h;
-  r.items = host.querySelectorAll(".l87-item").length; r.inOrder = !!host.querySelector('[data-l103-ord="t103-2"] [data-l87-file]'); r.first = host.querySelector("[data-l103-ord]").dataset.l103Ord; r.groups = [...host.querySelectorAll("[data-l104-grp]")].map((g) => g.dataset.l104Grp).join();
-  r.many = (host.innerHTML = l87ListHTML(Array.from({ length: 9 }, (_, i) => ({ ...docs[1], id: "m" + i }))), host.querySelectorAll(".l103-all .l87-item").length);
+  r.items = host.querySelectorAll(".l87-item").length; r.inOrder = !!host.querySelector('[data-l103-ord="t103-2"] [data-l87-file]'); r.first = host.querySelector("[data-l103-ord]").dataset.l103Ord; r.groups = [...host.querySelectorAll("[data-l114-mon]")].map((g) => g.dataset.l114Mon).join();
+  L114.tab = "bills"; r.bills = (host.innerHTML = l87ListHTML(docs), host.querySelectorAll(".l87-item").length); r.many = (host.innerHTML = l87ListHTML(Array.from({ length: 12 }, (_, i) => ({ ...docs[1], id: "m" + i }))), host.querySelectorAll(".l103-all .l87-item").length); L114.tab = "orders";
   r.clientHTML = `<section class="card"><div class="card-body flex flex-col gap-3"><h2 class="city-h">📄 ${t("Meine Rechnungen und Termine")}</h2>${h}</div></section>` + l86BoxHTML("t103b", { needs_invoice: true });
   host.innerHTML = `<form>${l86BoxHTML("t103b", { needs_invoice: true })}</form>`; const f = host.firstChild; l86Init(f, "t103b", {});
   r.empty = l86Check(f, "t103b", l86Read(f, "t103b")) === null; f.querySelector("#t103b-plz").value = "71638"; const er = l86Check(f, "t103b", l86Read(f, "t103b")); r.half = !!er; r.star = /\*/.test(f.innerText);
@@ -367,7 +367,7 @@ const t103 = await page.evaluate(async () => {
 ok("Admin: AppSheet-Karte zeigt nur Ausgefülltes, Zeile behält 8 Spalten", !!t103 && t103.dt === 2 && t103.tsv === 8, JSON.stringify(t103));
 ok("Admin: Auftragskarte ohne Geburtsdatum, Felder zugeklappt, Weitergabe-Knopf", !!t103 && t103.ho && t103.cancel && !t103.birth && t103.more);
 ok("Admin: Rechnung an Kunden senden (2 Anfragen + Monat)", !!t103 && t103.send === 3);
-ok("Kunde: Rechnungen und Termine gruppiert, ältere zugeklappt", !!t103 && t103.groups === "rechnung,zahlung,termine" && t103.items === 4 && t103.inOrder && t103.first === "t103-1" && t103.many > 0);
+ok("Kunde: Termine nach Monaten, Rechnungen mit älteren zugeklappt", !!t103 && t103.groups === "2027-01,2026-11,2026-10" && t103.items === 3 && t103.bills === 2 && t103.inOrder && t103.first === "t103-1" && t103.many > 0);
 ok("Rechnung: ohne Anschrift erlaubt, halb ausgefüllt nicht", !!t103 && t103.empty && t103.half && !t103.star);
 ok("Datenschutz 10i: Weitergabe an Kollegen", !!t103 && t103.ds);
 if (process.env.SHOT103) for (const k of ["a", "c"]) {
@@ -402,7 +402,7 @@ const t104 = await page.evaluate(async () => {
   for (const id of ["l62-me", "l87-docs", "l71-sub", "l81-dsgvo"]) { $(`[data-l104-open="${id}"]`).click(); back[id] = vis(id) && !!$(".l104-modal #" + id); ocClose(); await wait(20); back[id] = back[id] && document.getElementById(id).parentNode.id === "l62-kab" && !$("#oc-modal"); }
   r.pockets = Object.values(back).every(Boolean); r.back = JSON.stringify(back);
   $('[data-l104-open="l62-me"]').click(); $('#l62-me [data-l81-edit=""]').click(); r.edit = !!$("#l81-form") && !$(".l104-modal"); ocClose(); await wait(50); r.returns = vis("l62-me") && !!$(".l104-modal"); ocClose(); await wait(50);
-  $('[data-l104-open="l87-docs"]').click(); r.noGen = !$("#l87-docs [data-l87-new]"); $('#l87-docs [data-l106-ord="o1"]').click(); await wait(80); r.req = !!$(".l106-win"); ocClose(); await wait(50); ocClose(); await wait(50); r.closed = !$("#oc-modal");
+  $('[data-l104-open="l87-docs"]').click(); r.noGen = !$("#l87-docs [data-l87-new]"); r.docSub = $('[data-l104-open="l87-docs"]').innerText; $('#l87-docs [data-l106-ord="o1"]').click(); await wait(80); r.req = !!$(".l106-win"); ocClose(); await wait(50); ocClose(); await wait(50); r.closed = !$("#oc-modal");
   $('[data-l104-open="l81-dsgvo"]').click(); $("#l84-export").click(); await wait(300);
   const e = $(".l104-exp"); r.exp = !!e && !/[{}]|created_at/.test(e.textContent) && /Olena Petrenko/.test(e.textContent) && /стоматолог/.test(e.textContent) && !!e.querySelector("[data-l104-json]");
   const pg = l104Page(exp, l104Model(exp.data)); r.page = /^<!DOCTYPE html>/.test(pg) && pg.includes("&lt;b&gt;Здравствуйте") && !pg.includes("<b>Здравствуйте"); r.text = l104Text(l104Model(exp.data)).includes("Olena Petrenko");
@@ -497,6 +497,51 @@ const t106 = await page.evaluate(async () => {
   if (!window.__t106shot) changeLanguage(lang0);
   return r;
 });
+// Teil 114: „Meine Rechnungen und Termine“ – Reiter, Monate, Filter, offener Betrag, PDF mit einem Tipp anfordern
+const t114 = await page.evaluate(async () => {
+  if (typeof l114HTML !== "function") return null;
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms)), $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)], r = {}, cid = "00000000-0000-4000-8000-0000000000e4";
+  const keep = { me: Store.me, mode: Store.mode, sb: Store.sb, orders: Store.orders }, k0 = [L66.card, L66.cardLoaded, L71.u, L71.loaded, L81.card], sent = [], calls = [], today = berlinToday(), mon = today.slice(0, 7), prev = isoOf(new Date(+mon.slice(0, 4), +mon.slice(5) - 2, 15));
+  changeLanguage("ru");
+  const mk = (id, date, status, price, more) => orderFromRow({ id, client_id: cid, status, order_date: date, event_time: "10:00:00", event_address: "Musterweg 5, 71638 Ludwigsburg", language: "Russisch", description: "Приём у стоматолога", client_name: "Olena Petrenko", service_type: "oral_onsite", agreed_price: price, created_at: "2026-09-28T10:00:00Z", estimate_breakdown: { src: "l67", place: "Стоматолог" }, ...more });
+  let docs = [{ id: "d1", kind: "rechnung", order_id: "b", status: "erledigt", file_path: "k/d1/R-112.pdf", created_at: prev + "T10:00:00Z" }], reason = "";
+  const q = new Proxy(function () {}, { get: (_, k) => (k === "then" ? (f) => f({ data: null, error: null }) : () => q), apply: () => q });
+  Store.mode = "remote"; Store.me = { id: cid, role: "client", full_name: "Olena Petrenko" };
+  Store.sb = { rpc: async (n, a) => { calls.push([n, a]); if (n === "my_doc_request") { if (reason) return { data: { ok: false, reason }, error: null }; docs = [{ id: "n1", kind: "quittung", order_id: a.p_order, status: "offen", created_at: new Date().toISOString() }, ...docs]; return { data: { ok: true, id: "n1", kind: "quittung" }, error: null }; }
+    return { data: { my_client: { linked: true, full_name: "Olena Petrenko", coupons: [], requests: [] }, my_doc_requests: docs, my_usage: { open_amount_eur: 15, logs: [] } }[n] || null, error: null }; }, from: () => q, channel: () => q, removeChannel() {}, auth: q, functions: { invoke: async (_f, { body }) => { sent.push(body); return { data: { ok: true } }; } } };
+  Store.orders = [mk("a", today, "angenommen", 40), mk("c", mon + "-01", "abgeschlossen", 60), mk("x", mon + "-01", "storniert", 99), mk("b", prev, "abgeschlossen", 70, { invoice_number: "R-112" }), mk("p", prev, "abgeschlossen", 30, { pay_mark: "bezahlt" }), mk("n", prev, "abgeschlossen", 20)];
+  L66.cardLoaded = false; L71.loaded = false; L87.mine = null; Object.assign(L114, { tab: "orders", of: "all", bf: "all", open: {} });
+  const host = document.createElement("div"); host.id = "s114"; host.style.cssText = "padding:12px;background:var(--bg,#fff)"; document.body.prepend(host);
+  host.innerHTML = l62KabinettHTML(); l62InitKabinett(); await l66KabInit(); await l71KabAfter(); await wait(300);
+  r.sub = $('[data-l104-open="l87-docs"]').innerText.replace(/\s+/g, " ");
+  $('[data-l104-open="l87-docs"]').click(); const B = "#l87-docs-b ";
+  r.tabs = $$(B + "[role=tab]").map((x) => x.textContent).join(); r.months = $$(B + "[data-l114-mon]").map((x) => x.dataset.l114Mon + (x.open ? "+" : "")).join(); r.stat = $(B + ".l114-stat").innerText.replace(/\s+/g, " ");
+  r.mon = mon; r.prev = prev.slice(0, 7); r.wide = $("#l87-docs-b").scrollWidth <= $("#l87-docs-b").clientWidth;
+  const f = (k) => { $(B + `[data-l114-f="${k}"]`).click(); return $$(B + "[data-l103-ord]").map((x) => x.dataset.l103Ord).join(""); };
+  r.f = ["wait", "done", "off", "all"].map(f).join("|"); r.focus = document.activeElement.dataset.l114F === "all";
+  $(B + '[data-l114-mon="' + r.prev + '"] summary').click(); await wait(20); $(B + "[data-l114-req=c]").click(); await wait(200);
+  r.req = calls.filter((x) => x[0] === "my_doc_request").map((x) => x[1].p_order).join() + "/" + sent.map((x) => x.method + x.payload.id).join(); r.toast = $("#toast").textContent; r.wait = $(B + "[data-l103-ord=c]").innerText; r.keep = $(B + '[data-l114-mon="' + r.prev + '"]').open;
+  window.__t114 = { orders: $("#oc-modal").innerHTML };
+  $(B + "[data-l114-tab=bills]").click(); r.due = $(B + ".l114-due").innerText.replace(/\s+/g, " "); const pays = () => $$(B + "[data-l114-pay]").map((x) => x.dataset.l114Pay).join(); r.bills = pays(); r.dl = $(B + '[data-l87-file="k/d1/R-112.pdf"]').textContent; r.nr = /№ R-112/.test($("#l87-docs-b").innerText);
+  window.__t114.bills = $("#oc-modal").innerHTML; $(B + "[data-l114-f=open]").click(); r.open = pays(); $(B + "[data-l114-f=paid]").click(); r.paid = pays();
+  $(B + "[data-l114-f=all]").click(); reason = "billing"; $(B + "[data-l114-req=n]").click(); await wait(300); r.bill = !!$("#l81-form #l86e-street") && /250/.test($("#toast").textContent); ocClose(); await wait(50); r.back = !!$(".l104-modal #l87-docs"); reason = "";
+  $(B + "[data-l114-tab=orders]").click(); $(B + ".l114-tap").click(); await wait(80); r.win = !!$(".l106-win"); ocClose(); await wait(50); if ($("#oc-modal")) ocClose(); await wait(50);
+  r.i18n = ["uk", "de"].map((l) => { changeLanguage(l); L114.tab = "bills"; const h = document.createElement("div"); h.innerHTML = l87ListHTML(docs); L114.tab = "orders"; h.innerHTML += l87ListHTML(docs); return h.textContent; }).map((x, i) => (i ? /Aufträge.*Zu zahlen.*Unbezahlte.*PDF anfordern \(Quittung\)/s : /Замовлення.*До сплати.*Неоплачені.*Запросити PDF \(квитанція\)/s).test(x)).join();
+  Store.me = { id: "adm", role: "admin" }; host.innerHTML = l73OrdCard(Store.orders[4]); r.mark = ($("[data-l114-mark]") || {}).value;
+  host.remove(); [L66.card, L66.cardLoaded, L71.u, L71.loaded, L81.card] = k0; L87.mine = null; L104.back = ""; Object.assign(Store, keep); Object.assign(L114, { tab: "orders", of: "all", bf: "all", open: {} }); $("#toast").hidden = true; changeLanguage("de");
+  return r;
+});
+ok("Teil 114: zwei Reiter, Monate mit Zahlen, aktueller Monat offen", !!t114 && t114.tabs === "Заказы,Счета" && t114.months === `${t114.mon}+,${t114.prev}` && /Выполнено: 1 Ожидает: 1 Отменено: 1 Итого: 100,00/.test(t114.stat) && t114.wide, JSON.stringify(t114));
+ok("Teil 114: Filter der Aufträge", !!t114 && /^a\|[cbpn]{4}\|x\|[acxbpn]{6}$/.test(t114.f) && t114.focus);
+ok("Teil 114: PDF mit einem Tipp angefordert, Meldung an den Admin, Hinweis 24 Stunden", !!t114 && t114.req === "c/docReqNotifyn1" && /Запрос отправлен\. PDF придёт вам в Telegram в течение 24 часов/.test(t114.toast) && /PDF запрошен \(квитанция\)/.test(t114.wait) && t114.keep);
+ok("Teil 114: Rechnungen – offener Betrag nur aus belegten Posten, Filter, Download", !!t114 && /К оплате: 85,00.*Неоплаченных счетов: 2/.test(t114.due) && t114.bills.split(",").sort().join() === "none,none,open,open,paid" && t114.open === "open,open" && t114.paid === "paid" && /Скачать PDF/.test(t114.dl) && t114.nr);
+ok("Teil 114: Anschrift fehlt ab 250 € → Formular, danach zurück; Auftrag öffnet sich", !!t114 && t114.bill && t114.back && t114.win);
+ok("Teil 114: Untertitel in „Meine Karte“, Sprachen, Zahlungsvermerk des Admins", !!t114 && /Выполнено: 4 · ожидает: 1 · счетов и документов: 5/.test(t114.sub) && t114.i18n === "true,true" && t114.mark === "bezahlt");
+if (process.env.SHOT104 && t114) for (const [k, i] of [["orders", 0], ["bills", 1]]) {
+  await page.evaluate((x) => { changeLanguage("ru"); ocMount(window.__t114[x]); }, k);
+  await page.screenshot({ path: `${process.env.SHOT104}-t114-${k}.png` });
+  await page.evaluate(() => { ocClose(); changeLanguage("de"); });
+}
 // Teil 107: Angaben aus der ersten Nachricht, keine Frage nach der Sprache, nur Fehlendes erfragen
 const t107 = await page.evaluate(async () => {
   if (typeof l107Extract !== "function") return null;
