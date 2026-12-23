@@ -208,3 +208,7 @@ Alles Frontend liegt weiter in `dolmetscherhub_standalone.html`, Datenbank-Ände
 ## Teil 112: Abgelaufene Anfragen (22.12.2026)
 - [x] Termin vorbei und nicht übernommen: automatisch geschlossen, Anzeige „Abgelaufen – nicht übernommen“ (`razom_orders_expire`, stündlich). Vom Kunden abgesagt bleibt „Storniert“.
 - [x] Bestätigter Termin in der Vergangenheit: „Termin vorbei“, keine Absage und Erinnerung mehr; Admin wird an „Termin durchgeführt“ erinnert.
+
+## Teil 113: Telegram-Anmeldung in zwei Schritten (23.12.2026)
+- [x] Installierte App: „Mit Telegram anmelden“ zeigt zuerst groß die zweistellige Zahl; t.me öffnet sich erst mit dem Knopf „Telegram öffnen“ (auf dem iPhone verdeckte das Fenster die Zahl).
+- [x] Abfrage läuft weiter; bei Rückkehr in die App wird sofort nachgefragt, eine von iOS eingefrorene Abfrage blockiert nicht mehr.
