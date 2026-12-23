@@ -1504,16 +1504,22 @@ const CDR_BUCKET = "client-docs";
 const CDR_MIME = new Set(["application/pdf", "image/jpeg", "image/png"]);
 const UUID36 = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 async function cdrHead(r: any) {
-  const { data: c } = await admin.from("clients").select("full_name,phone,phone_norm,legacy_crm_id,needs_invoice,billing_street,billing_house_number,billing_zip,billing_city,profile_id").eq("id", r.client_id).maybeSingle();
+  const { data: c } = await admin.from("clients").select("full_name,phone,phone_norm,legacy_crm_id,needs_invoice,billing_street,billing_house_number,billing_zip,billing_city,street,house_number,postal_code,city,profile_id").eq("id", r.client_id).maybeSingle();
   let what = r.period ? `🗓 ${r.period}` : "";
   if (r.order_id) {
     const { data: o } = await admin.from("orders").select("*").eq("id", r.order_id).maybeSingle();
     if (o) {
-      const amt = Number(o.gross_amount) || Number(o.agreed_price) || Number(o.price) || Number(o.total) || 0;
-      what = `📅 ${deDay(String(o.date ?? o.order_date ?? "")) || "–"}${amt ? " · " + eur(amt) : ""}${o.invoice_number ? " · № " + o.invoice_number : ""}`;
+      const bd = o.estimate_breakdown ?? {};
+      const amt = Number(o.gross_amount) || Number(o.agreed_price) || Number(o.price) || Number(o.total) || (bd.src === "l67" && !bd.pending ? Number(bd.total) : 0) || 0;
+      const svc = String(bd.place || String(o.description ?? "").split("\n")[0]).trim().slice(0, 100);   // Teil 114: Uhrzeit und Anliegen
+      what = [`📅 ${[deDay(String(o.date ?? o.order_date ?? "")) || "–", String(o.event_time ?? "").slice(0, 5)].filter(Boolean).join(" ")}${amt ? " · " + eur(amt) : ""}${o.invoice_number ? " · № " + o.invoice_number : ""}`,
+        svc ? `📝 ${svc}` : ""].filter(Boolean).join("\n");
     }
   }
-  const bill = c?.needs_invoice ? `🏠 ${[[c.billing_street, c.billing_house_number].filter(Boolean).join(" "), [c.billing_zip, c.billing_city].filter(Boolean).join(" ")].filter(Boolean).join(", ") || "адрес для счёта не указан"}` : "";
+  // Teil 114: Anschrift für die Rechnung (Straße, Nummer, PLZ, Stadt); ohne eigene Rechnungsanschrift die Wohnadresse
+  const adr = (st: unknown, no: unknown, zip: unknown, city: unknown) => [[st, no].filter(Boolean).join(" "), [zip, city].filter(Boolean).join(" ")].filter(Boolean).join(", ");
+  const bAdr = adr(c?.billing_street, c?.billing_house_number, c?.billing_zip, c?.billing_city), hAdr = adr(c?.street, c?.house_number, c?.postal_code, c?.city);
+  const bill = r.kind === "rechnung" || c?.needs_invoice ? `🏠 Адрес для счёта: ${bAdr || (hAdr ? hAdr + " (домашний адрес)" : "не указан")}` : "";
   const lines = [
     "📄 Запрос документа / Beleg angefordert",
     CDR_KIND[r.kind] ?? r.kind,

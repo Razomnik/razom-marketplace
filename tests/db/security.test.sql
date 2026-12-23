@@ -539,8 +539,14 @@ select pg_temp.t('Haken „Rechnung nötig“: Rechnung', public.razom_order_doc
 set role authenticated; set request.jwt.claim.sub = :ADM;
 select pg_temp.t('Admin legt Quittung fest', public.crm_order_doc_kind('ord-a-106', 'quittung') ->> 'kind' = 'quittung');
 select pg_temp.t('Admin: unbekannte Art abgelehnt', public.crm_order_doc_kind('ord-a-106', 'x') ->> 'reason' = 'invalid');
+-- Teil 114: Zahlungsvermerk nur durch den Admin
+select pg_temp.t('Teil 114: Admin vermerkt „nicht bezahlt“', public.crm_order_pay_mark('ord-a-106', 'offen') ->> 'mark' = 'offen');
+select pg_temp.t('Teil 114: unbekannter Vermerk abgelehnt', public.crm_order_pay_mark('ord-a-106', 'x') ->> 'reason' = 'invalid');
 set request.jwt.claim.sub = :A;
 select pg_temp.t('Kunde bekommt die Art der Anfrage, nicht die gewünschte', public.my_doc_request('rechnung', 'ord-a-106', '', '') ->> 'kind' = 'quittung');
+select pg_temp.t('Teil 114: Kunde darf crm_order_pay_mark nicht', public.crm_order_pay_mark('ord-a-106', 'bezahlt') ->> 'reason' = 'admin');
+update public.orders set pay_mark = 'bezahlt' where id = 'ord-a-106';
+select pg_temp.t('Teil 114: Kunde ändert den Vermerk nicht selbst', (select pay_mark = 'offen' from public.orders where id = 'ord-a-106'));
 reset role; reset request.jwt.claim.sub;
 update public.order_requests set created_at = (date_trunc('year', now()) - interval '3 years' + interval '2 days') where order_id = 'ord-a-106';
 select pg_temp.t('Archiv bis Ende des dritten Folgejahres vorhanden', public.razom_t106_cleanup() = 0);
