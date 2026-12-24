@@ -475,6 +475,16 @@
   .l106-chat p { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
   .l106-doc { display: contents; }
   .l101-n { display: inline-block; min-width: 22px; padding: 0 6px; border-radius: 11px; background: var(--danger, #c0392b); color: #fff; font-size: .8rem; line-height: 22px; text-align: center; }
+  .l120-off { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 14px; background: var(--accent-soft); color: var(--accent-ink); border-bottom: 1px solid var(--line); font-size: .86rem; line-height: 1.35; }
+  .l120-off[hidden], .l92-act [data-l120-home][hidden] { display: none; }
+  .l120-off p { margin: 0; flex: 1 1 280px; min-width: 0; }
+  .l120-off .mark-btn { flex: none; min-height: 44px; background: var(--surface); }
+  .l120-off.is-urg { background: #FDE2E1; color: #8E1B13; }
+  .l120-st { flex: none; margin: 0; padding: 6px 16px; }
+  .l120-r { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+  .l120-urg { color: #8E1B13; font-weight: 700; font-size: .8rem; }
+  #main-nav .tab { position: relative; }
+  .l120-nb { position: absolute; top: 2px; right: 8px; }
   .l101-seg { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; }
   .l101-seg .mark-btn { min-height: 52px; justify-content: center; }
   .l101-seg .mark-btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
@@ -19530,6 +19540,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       else if (L48.startParam === "anfrage") { route = "#gesuch"; L48.wantReq = true; }
       else if (L48.startParam === "adresse") { route = "#anfragen"; ssSet("razom.l119.open", "1"); }   // Teil 119: Knopf „Anschrift eintragen“ aus @RazomApp
       else if (L48.startParam === "chat") { route = "#anfragen"; ssSet("razom.l101.open", "1"); }   // Teil 101: Knopf „Chat öffnen“ aus @RazomApp
+      else if (/^achat_[0-9a-f-]{36}$/.test(L48.startParam)) ssSet("razom.l120.open", L48.startParam.slice(6));   // Teil 120: Admin, Knopf „Открыть чат в приложении“
       else if (L48.startParam === "abo") { route = "#kabinett"; ssSet("razom.l71.abo", "1"); }   // Teil 71: Knopf „Abos“ aus @RazomApp   // Teil 54: Anfrage in 3 Schritten
       else if (/^tr-[a-z0-9-]{3,60}$/.test(L48.startParam)) { try { const q0 = new URLSearchParams(location.search); q0.set("translator", L48.startParam.slice(3)); q0.set("utm", "invite"); history.replaceState(null, "", location.pathname + "?" + q0.toString() + location.hash); } catch (e) { /* optional */ } }   // Teil 56
       if (/tgWebApp/.test(location.hash) || /tgWebApp|startapp=/.test(location.search)) {
@@ -22519,6 +22530,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
           ${qa("bal", "💶", "Guthaben / Überzahlung")}${qa("tar", "🏷", "Tarif / Rabatt")}${qa("gift", "🎁", "Gutschein ausgeben", "is-ok")}${qa("cpn", "🎟", "Gutschein mit Bedingungen")}${qa("gdpr", c.gdpr_consent ? "✅" : "📝", c.gdpr_consent ? "DSGVO erteilt" : "DSGVO bestätigen", c.gdpr_consent ? "is-ok" : "is-warn")}
           ${tel ? `<a class="l66-qa" href="tel:${esc(tel)}"><span aria-hidden="true">📞</span>${esc(t("Anrufen"))}</a><a class="l66-qa" href="https://wa.me/${esc(l66Digits(tel))}" target="_blank" rel="noopener"><span aria-hidden="true">🟢</span>WhatsApp</a>` : ""}
           ${tgu ? `<a class="l66-qa" href="https://t.me/${esc(tgu)}" target="_blank" rel="noopener"><span aria-hidden="true">✈️</span>Telegram</a>` : ""}
+          ${c.profile_id ? `<button type="button" class="l66-qa" data-l120-chat="${esc(c.profile_id)}"><span aria-hidden="true">💬</span>${esc(t("Chat in der App"))}</button>` : ""}
         </div>
         <div id="l66-act" class="l66-act" hidden></div>`}
         <form id="l66-cf" class="flex flex-col gap-3" novalidate>
@@ -23920,7 +23932,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   function l69AdminStart() {
     if (L69.admTried || !L48.tg || !l66Remote() || !L66.adminTg) return;
     const sp = String(L48.startParam || "");
-    if (sp !== "appsheet" && sp !== "admin") return;
+    if (sp !== "appsheet" && sp !== "admin" && !/^achat_/.test(sp)) return;
     L69.admTried = true;
     L66.tab = sp === "appsheet" ? "appsheet" : L66.tab;
     if (Store.me && Store.me.role === "admin") { go(L66.tab === "appsheet" ? "#l73ord" : "#crm"); return; }   // Teil 73: AppSheet liegt unter „Aufträge“
@@ -28429,7 +28441,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
      darunter nur „Anfrage selbst ausfüllen“ – die Art der Leistung muss der Kunde nicht kennen */
   function l92ActsHTML() {
     return `<nav class="l92-acts" aria-label="${esc(t("Was brauchen Sie?"))}">
-      <button type="button" class="l92-act l94-main" data-l81-chat><span class="l92-ic" aria-hidden="true">💬</span><span class="l92-tx"><b>${esc(t("Schreiben Sie uns"))} <span class="l101-n" data-l101-n${L101.unread ? "" : " hidden"}>${L101.unread || ""}</span></b><span>${esc(t("Einfach in eigenen Worten – wir fragen nach Datum, Uhrzeit und Ort"))}</span></span></button>
+      <button type="button" class="l92-act l94-main" data-l81-chat><span class="l92-ic" aria-hidden="true">💬</span><span class="l92-tx"><b>${esc(t("Schreiben Sie uns"))} <span class="l101-n" data-l101-n${L101.unread ? "" : " hidden"}>${L101.unread || ""}</span></b><span>${esc(t("Einfach in eigenen Worten – wir fragen nach Datum, Uhrzeit und Ort"))}</span><span data-l120-home${l120HomeTxt() ? "" : " hidden"}>${esc(l120HomeTxt())}</span></span></button>
       <button type="button" class="l92-act" data-l92-go=""><span class="l92-ic" aria-hidden="true">📝</span><span class="l92-tx"><b>${esc(t("Anfrage selbst ausfüllen"))}</b><span>${esc(t("Termin, Beratung oder Brief – wir wählen die passende Leistung"))}</span></span></button>
     </nav>`;
   }
@@ -29641,6 +29653,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     m.innerHTML = `<section class="l101-win" role="dialog" aria-modal="true" aria-labelledby="l101-t">
       <header class="l101-head"><button type="button" class="modal-x" data-l101-close aria-label="${esc(t("Zurück"))}">${svgI('<path d="M15 5l-7 7 7 7"/>')}</button>
         <div class="min-w-0"><h2 id="l101-t">${esc(t("Chat mit RAZOM"))}</h2><p class="hint" id="l101-st" aria-live="polite"></p></div></header>
+      <div class="l120-off" id="l120-off" hidden></div>
       <div class="l101-ord" id="l101-ord" hidden></div>
       <div class="chat-log l101-log" id="l101-log" role="log" aria-live="polite" tabindex="0"></div>
       <div class="ai-chips l101-chips" id="l101-chips"></div>
@@ -29666,22 +29679,25 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     inp.addEventListener("input", grow);
     inp.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); } });
     form.addEventListener("submit", e => { e.preventDefault(); if (l101Send(inp.value)) { inp.value = ""; grow(); } });
-    /* iOS: Höhe folgt dem sichtbaren Bereich, sonst schiebt die Tastatur die erste Nachricht aus dem Bild */
-    const vv = window.visualViewport, fit = () => {
-      const h = vv ? vv.height : window.innerHeight;
-      m.style.setProperty("--l101-h", h + "px"); m.style.setProperty("--l101-t", (vv ? vv.offsetTop : 0) + "px");
-      m.toggleAttribute("data-kb", window.innerHeight - h > 120); l101Scroll();
-    };
-    if (vv) { vv.addEventListener("resize", fit); vv.addEventListener("scroll", fit); }
-    window.addEventListener("resize", fit);
-    m._off = () => { if (vv) { vv.removeEventListener("resize", fit); vv.removeEventListener("scroll", fit); } window.removeEventListener("resize", fit); };
-    aiState(); l101Head(); l101Paint(); fit();
+    aiState(); l101Head(); l101Paint(); m._off = l101Fit(m, l101Scroll);
+    if (l66Remote() && !L120.st) l120State();   // Teil 120: Arbeitszeit für den Hinweis
     if (window.matchMedia && matchMedia("(pointer: fine)").matches) inp.focus(); else m.querySelector("#l101-log").focus();
     if (l66Remote()) { l101Poll(); C.timer = setInterval(() => { if (!document.hidden) l101Poll(); }, 4000); }
   }
+  /* iOS: Höhe folgt dem sichtbaren Bereich, sonst schiebt die Tastatur die erste Nachricht aus dem Bild. Liefert die Abmelde-Funktion */
+  function l101Fit(m, after) {
+    const vv = window.visualViewport, fit = () => {
+      const h = vv ? vv.height : window.innerHeight;
+      m.style.setProperty("--l101-h", h + "px"); m.style.setProperty("--l101-t", (vv ? vv.offsetTop : 0) + "px");
+      m.toggleAttribute("data-kb", window.innerHeight - h > 120); after();
+    };
+    if (vv) { vv.addEventListener("resize", fit); vv.addEventListener("scroll", fit); }
+    window.addEventListener("resize", fit); fit();
+    return () => { if (vv) { vv.removeEventListener("resize", fit); vv.removeEventListener("scroll", fit); } window.removeEventListener("resize", fit); };
+  }
   function l101Close() {
     const m = L101.el; if (!m) return;
-    clearInterval(L101.timer); L101.timer = 0; L101.el = null; L101.unreadAt = Date.now();
+    clearInterval(L101.timer); L101.timer = 0; L101.el = null; L120.urgent = false; L101.unreadAt = Date.now();
     m._off(); m.remove(); document.body.style.overflow = m._ov || "";
     if (m._opener && document.contains(m._opener)) m._opener.focus({ preventScroll: true });
     if (L101.intake) { L101.intake = false; if (location.hash === "#gesuch" && L106.mode !== "form") go("#anfragen"); }   // Teil 106
@@ -29689,7 +29705,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   function l101Head() {
     const m = L101.el; if (!m) return;
     const remote = l66Remote(), st = m.querySelector("#l101-st");
-    m.querySelector("#l106-self").hidden = !L101.intake;
+    m.querySelector("#l106-self").hidden = !L101.intake; l120Strip();
     m.querySelector("#l101-t").textContent = t(L101.intake ? "Neue Anfrage" : "Chat mit RAZOM");
     st.textContent = L101.intake ? "🤖 " + t("Schreiben Sie in einem Satz, was Sie brauchen, oder tippen Sie auf einen Knopf.") : !remote ? t("Assistent") : !L101.open ? "🌙 " + t("Gerade nicht im Dienst – der Assistent hilft sofort.") : L101.ai ? "🤖 " + t("Der Assistent hilft sofort. Wenn nötig, antworten wir selbst.") : "🟢 " + t("Wir sind da – wir antworten hier im Chat.");
     const o = L101.order && loadOrders().find(x => x.id === L101.order), box = m.querySelector("#l101-ord"), n = o && hasChat(o) ? chatCount(o.id) : 0;
@@ -29740,7 +29756,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     local("");
     C.msgs.forEach((x, i) => {
       const tm = esc(chatTime(Date.parse(x.at))), wait = x.role === "client" && i === C.msgs.length - 1 && !C.out.length && C.open && !C.ai;
-      H.push(x.role === "client" ? l101Bub("me", escBr(x.body), tm + (wait ? " · ✓ " + esc(t("Zugestellt. Wir antworten hier.")) : "")) : l101Bub("other", escBr(x.body), (x.role === "ai" ? "🤖 " + esc(t("KI-Assistent")) : "RAZOM") + " · " + tm));
+      H.push(x.role === "client" ? l101Bub("me", escBr(x.body), tm + (x.urgent ? " · 🚨 " + esc(t("Dringend, an RAZOM gesendet")) : wait ? " · ✓ " + esc(t("Zugestellt. Wir antworten hier.")) : "")) : l101Bub("other", escBr(x.body), (x.role === "ai" ? "🤖 " + esc(t("KI-Assistent")) : "RAZOM") + " · " + tm));
       local(x.id);
     });
     C.out.forEach(x => {
@@ -29778,7 +29794,8 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const hit = l48DiagHit(txt);
     if (hit) { toast(t("Erkannt: „{0}“. Bitte entfernen – Diagnosen dürfen nicht gespeichert werden (Art. 9 DSGVO).", hit), "err"); return false; }
     if (!l66Remote()) { if (aiState().busy) return false; l101Rules(txt); return true; }
-    const o = { id: uuid(), text: txt, orderId: L101.order, err: "", intake: L101.intake && !L101.order, local: !L101.order && l108Read(txt).can };   // Teil 108: local = Assistent kommt allein zurecht
+    const urgent = L120.urgent && !L101.open && !L101.intake;   // Teil 120
+    const o = { id: uuid(), text: txt, orderId: L101.order, err: "", urgent, intake: L101.intake && !L101.order, local: !urgent && !L101.order && l108Read(txt).can };   // Teil 108: local = Assistent kommt allein zurecht
     L101.out.push(o); l101Push(o); return true;
   }
   /* Regelbasierter Assistent (Teil 23); zu einer bestehenden Anfrage legt er nichts Neues an */
@@ -29791,7 +29808,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   async function l101Push(o) {
     const C = L101, uid = C.uid; o.err = ""; C.inflight++; l101Paint();
     let r = null;
-    try { const x = await withTimeout(Store.sb.functions.invoke("telegram-bot", { body: { method: "dmSend", payload: { id: o.id, text: o.text, orderId: o.orderId, lang: currentLang, local: o.local, ...(o.intake ? { intake: true } : {}) } } }), 70000); r = x && x.data; } catch (e) { r = null; }
+    try { const x = await withTimeout(Store.sb.functions.invoke("telegram-bot", { body: { method: "dmSend", payload: { id: o.id, text: o.text, orderId: o.orderId, lang: currentLang, local: o.local, ...(o.intake ? { intake: true } : {}), ...(o.urgent ? { urgent: true } : {}) } } }), 70000); r = x && x.data; } catch (e) { r = null; }
     C.inflight--;
     if (C.uid !== uid) return;
     if (!r || !r.ok) {
@@ -29858,7 +29875,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     if (!l66Remote() || Date.now() - L101.unreadAt < 30000) return;
     L101.unreadAt = Date.now();
     try {
-      const r = await Store.sb.rpc("razom_dm_unread"), n = r && !r.error ? Number(r.data) || 0 : 0;
+      const d = await l120State(), n = d ? Number(d.unread) || 0 : 0;   // Teil 120: dazu Arbeitszeit
       if (L101.el) return;
       if (n > L101.unread) toast("💬 " + t("Neue Antwort von RAZOM im Chat."), "ok");
       L101.unread = n; l101Badge();
@@ -29884,7 +29901,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   }
   async function l101AdmPaint(pane) {
     const s = await l73Ps(true); if (!document.contains(pane) || L66.tab !== "chat") return;
-    const ps = { chat_mode: s.chat_mode || "auto", chat_days: s.chat_days == null ? "1,2,3,4,5" : s.chat_days, chat_hours: s.chat_hours || "09:00-18:00", chat_timeout_min: s.chat_timeout_min == null ? 15 : Number(s.chat_timeout_min) };
+    const ps = { chat_mode: s.chat_mode || "auto", chat_days: s.chat_days == null ? "1,2,3,4,5" : s.chat_days, chat_hours: s.chat_hours || "09:00-17:00", chat_timeout_min: s.chat_timeout_min == null ? 15 : Number(s.chat_timeout_min) };
     const [a, b] = ps.chat_hours.split("-"), days = ps.chat_days.split(",").filter(Boolean), wd = i => new Date(Date.UTC(2026, 5, i)).toLocaleDateString(LOCALES[currentLang], { weekday: "short", timeZone: "UTC" });   // 1.6.2026 = Montag
     pane.innerHTML = `<section class="card"><div class="card-body flex flex-col gap-3" id="l101-adm">
       <h2 class="city-h">💬 ${esc(t("Kundenchat: Sind Sie gerade da?"))}</h2>
@@ -29894,7 +29911,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         <div class="field"><span class="label">${esc(t("Arbeitstage"))}</span><div class="l66-chips" role="group">${[1, 2, 3, 4, 5, 6, 7].map(i => `<button type="button" class="l66-chip" data-l101-d="${i}" aria-pressed="${days.includes(String(i))}">${esc(wd(i))}</button>`).join("")}</div></div>
         <div class="l100-two">${fieldHTML("l101-a", "von", `<input id="l101-a" class="input" type="time" value="${esc(a)}">`)}${fieldHTML("l101-b", "bis", `<input id="l101-b" class="input" type="time" value="${esc(b === "24:00" ? "23:59" : b)}">`)}</div>
         ${fieldHTML("l101-to", "Assistent übernimmt nach … Min. ohne Ihre Antwort (0 = nie)", `<input id="l101-to" class="input" inputmode="numeric" maxlength="3" value="${esc(String(ps.chat_timeout_min))}">`)}
-        <p class="hint">${esc(t("Feiertage in Baden-Württemberg zählen als frei. Kundennachrichten kommen im Chat mit @{0} an: Antworten Sie dort auf die Nachricht (nach links wischen) – der Kunde sieht es sofort in der App.", l70Bot()))}</p>
+        <p class="hint">${esc(t("Feiertage in Baden-Württemberg zählen als frei. Kundennachrichten kommen im Chat mit @{0} an: Antworten Sie dort auf die Nachricht (nach links wischen) – der Kunde sieht es sofort in der App.", l70Bot()))} ${esc(t("Antworten können Sie auch hier in der App: Kunden → Chats. Außerhalb der Arbeitszeit steht Ihre Antwort nur in der App, Telegram meldet dem Kunden nur, dass sie da ist."))}</p>
         <div class="action-bar"><span class="status" id="l101-ast" role="status" aria-live="polite"></span><button type="submit" class="btn-primary">${esc(t("Speichern"))}</button></div>
       </form></div></section>${l111AdmHTML()}`;
     applyLang(pane); l111List();
@@ -31922,6 +31939,222 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       p: [{ de: "Ab einem Rechnungsbetrag von 250 € brauchen wir Ihre vollständige Anschrift, um die Rechnung auszustellen (Art. 6 Abs. 1 lit. b und c DSGVO in Verbindung mit § 14 Abs. 4 UStG, §§ 33, 34a UStDV). Fehlt sie, fragen wir Sie über Telegram, per E-Mail oder mit einem persönlichen Link, automatisch höchstens dreimal je Anfrage. Der Link gilt 14 Tage, enthält weder Namen noch Telefonnummer und zeigt keine gespeicherten Daten. Wir speichern, wann wir gefragt haben. Bis die Rechnung ausgestellt ist, längstens 90 Tage nach der Anfrage, können Sie die Anschrift ändern, aber nicht einzeln löschen. E-Mails versendet dabei Resend, falls dieser Versand eingerichtet ist.",
         uk: "Якщо сума рахунку від 250 €, нам потрібна ваша повна адреса, щоб його виписати (ст. 6 абз. 1 літ. b і c DSGVO разом із § 14 абз. 4 UStG, §§ 33, 34a UStDV). Якщо її немає, ми запитуємо вас через Telegram, e-mail або персональне посилання, автоматично не більше трьох разів за заявку. Посилання діє 14 днів, не містить імені чи номера телефону й не показує збережених даних. Ми зберігаємо час запиту. Доки рахунок не виставлено, але не довше 90 днів після заявки, адресу можна змінити, але не видалити окремо. Листи надсилає Resend, якщо цей спосіб налаштовано.",
         ru: "Если сумма счёта от 250 €, нам нужен ваш полный адрес, чтобы его выписать (ст. 6 абз. 1 лит. b и c DSGVO вместе с § 14 абз. 4 UStG, §§ 33, 34a UStDV). Если адреса нет, мы запрашиваем его через Telegram, по e-mail или по личной ссылке, автоматически не более трёх раз за заявку. Ссылка действует 14 дней, не содержит имени и номера телефона и не показывает сохранённые данные. Мы храним время запроса. Пока счёт не выставлен, но не дольше 90 дней после заявки, адрес можно изменить, но нельзя удалить отдельно. Письма отправляет Resend, если этот способ настроен." }] });
+  }
+
+  /* ===================== Teil 120: Chats in der Administration, „Dringend“ außerhalb der Arbeitszeit =====================
+     1) Kunden → 💬 Chats: alle Gespräche aus dem Kundenchat (Teil 101), Antwort direkt aus der App (telegram-bot dmOwner).
+        Der Chat mit einem Kunden öffnet sich auch aus Kundenkarte, Anfrage und Telegram (startapp=achat_<Kunde>).
+        Als ungelesen zählt nur, was der Inhaber selbst beantworten muss (client_chat.for_owner).
+     2) Kunde außerhalb der Arbeitszeit: Hinweis auf der Startseite und im Chat „nur hier in der App, nur in dringenden Fällen“.
+        „Dringende Frage“ geht sofort an den Inhaber, sonst hilft wie bisher der Assistent.
+     Server: supabase/migrations/20261224150120_teil120_admin_chat.sql
+     ======================================================================================================== */
+  (() => {
+    const add = {
+      "💬 Chats": { uk: "💬 Чати", ru: "💬 Чаты" },
+      "Außerhalb der Arbeitszeit antworten wir nur hier in der App und nur in dringenden Fällen.": { uk: "У неробочий час відповідаємо лише тут, у застосунку, і лише в екстрених випадках.", ru: "Вне рабочего времени отвечаем только здесь, в приложении, и только в экстренных случаях." },
+      "Arbeitszeit: {0}": { uk: "Робочий час: {0}", ru: "Рабочее время: {0}" },
+      "Dringende Frage": { uk: "Термінове питання", ru: "Срочный вопрос" },
+      "Schreiben Sie, was passiert ist. Die Nachricht geht direkt an RAZOM, wir antworten hier, sobald wir können. Bei Lebensgefahr rufen Sie 112 an.": { uk: "Напишіть, що сталося. Повідомлення одразу надійде до RAZOM, ми відповімо тут, щойно зможемо. Якщо є загроза життю, телефонуйте 112.", ru: "Напишите, что случилось. Сообщение сразу уйдёт в RAZOM, мы ответим здесь, как только сможем. При угрозе жизни звоните 112." },
+      "Nicht dringend": { uk: "Не терміново", ru: "Не срочно" },
+      "Dringend, an RAZOM gesendet": { uk: "Терміново, передано RAZOM", ru: "Срочно, передано RAZOM" },
+      "Dringend": { uk: "Терміново", ru: "Срочно" },
+      "Noch keine Nachrichten von Kunden.": { uk: "Повідомлень від клієнтів ще немає.", ru: "Сообщений от клиентов пока нет." },
+      "Selbst zuerst schreiben: Kundenkarte oder Anfrage öffnen und auf „💬 Chat in der App“ tippen.": { uk: "Щоб написати першим, відкрийте картку клієнта або заявку й натисніть «💬 Чат у застосунку».", ru: "Чтобы написать первым, откройте карточку клиента или заявку и нажмите «💬 Чат в приложении»." },
+      "Jetzt ist Arbeitszeit: Nachrichten der Kunden kommen direkt zu Ihnen.": { uk: "Зараз робочий час: повідомлення клієнтів надходять вам.", ru: "Сейчас рабочее время: сообщения клиентов приходят вам." },
+      "Jetzt ist keine Arbeitszeit: Kunden sehen den Hinweis, dass Sie nur in der App und nur in dringenden Fällen antworten.": { uk: "Зараз неробочий час: клієнти бачать позначку, що ви відповідаєте лише в застосунку й лише в екстрених випадках.", ru: "Сейчас нерабочее время: клиенты видят метку, что вы отвечаете только в приложении и только в экстренных случаях." },
+      "Chat in der App": { uk: "Чат у застосунку", ru: "Чат в приложении" },
+      "Sie": { uk: "Ви", ru: "Вы" },
+      "Kunde ohne Namen": { uk: "Клієнт без імені", ru: "Клиент без имени" },
+      "Noch keine Nachrichten. Ihre Nachricht sieht der Kunde im Chat der App.": { uk: "Повідомлень ще немає. Ваше повідомлення клієнт побачить у чаті застосунку.", ru: "Сообщений пока нет. Ваше сообщение клиент увидит в чате приложения." },
+      "Der Assistent antwortet gerade. Schreiben Sie, übernehmen Sie das Gespräch.": { uk: "Зараз відповідає асистент. Якщо ви напишете, розмову ведете ви.", ru: "Сейчас отвечает ассистент. Если вы напишете, разговор ведёте вы." },
+      "Der Kunde sieht Ihre Antwort in der App.": { uk: "Клієнт бачить вашу відповідь у застосунку.", ru: "Клиент видит ваш ответ в приложении." },
+      "Kundenkarte": { uk: "Картка клієнта", ru: "Карточка клиента" },
+      "Chat nicht geladen. Bitte noch einmal versuchen.": { uk: "Чат не завантажено. Спробуйте ще раз.", ru: "Чат не загрузился. Попробуйте ещё раз." },
+      "Gesendet. Der Kunde hat kein Telegram verknüpft und sieht die Antwort, wenn er die App öffnet.": { uk: "Надіслано. У клієнта не прив’язаний Telegram, він побачить відповідь, коли відкриє застосунок.", ru: "Отправлено. У клиента не привязан Telegram, он увидит ответ, когда откроет приложение." },
+      "Neue Nachricht von einem Kunden.": { uk: "Нове повідомлення від клієнта.", ru: "Новое сообщение от клиента." },
+      "Dringende Nachricht von einem Kunden!": { uk: "Термінове повідомлення від клієнта!", ru: "Срочное сообщение от клиента!" },
+      "Antworten können Sie auch hier in der App: Kunden → Chats. Außerhalb der Arbeitszeit steht Ihre Antwort nur in der App, Telegram meldet dem Kunden nur, dass sie da ist.": { uk: "Відповідати можна й тут, у застосунку: Клієнти → Чати. У неробочий час ваша відповідь є лише в застосунку, а Telegram тільки повідомляє клієнту, що вона надійшла.", ru: "Отвечать можно и здесь, в приложении: Клиенты → Чаты. В нерабочее время ваш ответ виден только в приложении, а Telegram лишь сообщает клиенту, что ответ пришёл." }
+    };
+    Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = add[k]; });
+  })();
+  const L120 = { st: null, urgent: false, n: 0, hot: false, nAt: 0, rows: null, open: true, listAt: 0, el: null, uid: "", d: null, out: [], order: "", timer: 0, html: "", drafts: {} };
+
+  /* ---------- Kunde: Hinweis außerhalb der Arbeitszeit ---------- */
+  function l120Hours(s) {
+    if (!s || !s.hours || !s.days || s.mode === "offline") return "";
+    const d = s.days.split(",").map(Number).sort((a, b) => a - b), wd = i => new Date(Date.UTC(2026, 5, i)).toLocaleDateString(LOCALES[currentLang], { weekday: "short", timeZone: "UTC" });   // 1.6.2026 = Montag
+    const row = d.length > 2 && d[d.length - 1] - d[0] === d.length - 1;
+    return (row ? wd(d[0]) + "–" + wd(d[d.length - 1]) : d.map(wd).join(", ")) + " " + s.hours.replace("-", "–");
+  }
+  async function l120State() {
+    try { const r = await Store.sb.rpc("razom_dm_state"), d = r && !r.error ? r.data : null; if (d && d.ok) { L120.st = d; l120Home(); if (L101.el) l120Strip(); return d; } } catch (e) { /* optional */ }
+    return null;
+  }
+  const l120HomeTxt = () => (L120.st && L120.st.open === false ? "🌙 " + t("Außerhalb der Arbeitszeit antworten wir nur hier in der App und nur in dringenden Fällen.") : "");
+  function l120Home() { document.querySelectorAll("[data-l120-home]").forEach(x => { x.textContent = l120HomeTxt(); x.hidden = !x.textContent; }); }
+  function l120Strip() {
+    const box = L101.el && L101.el.querySelector("#l120-off"); if (!box) return;
+    box.hidden = !l66Remote() || L101.open || L101.intake;
+    if (box.hidden) { box.innerHTML = ""; return; }
+    const h = l120Hours(L120.st), u = L120.urgent;
+    const html = `<p>${u ? "🚨 " + esc(t("Schreiben Sie, was passiert ist. Die Nachricht geht direkt an RAZOM, wir antworten hier, sobald wir können. Bei Lebensgefahr rufen Sie 112 an.")) : "🌙 " + esc(t("Außerhalb der Arbeitszeit antworten wir nur hier in der App und nur in dringenden Fällen.")) + (h ? " " + esc(t("Arbeitszeit: {0}", h)) : "")}</p><button type="button" class="mark-btn" data-l120-urg>${u ? esc(t("Nicht dringend")) : "🚨 " + esc(t("Dringende Frage"))}</button>`;
+    box.classList.toggle("is-urg", u);
+    if (box._h !== html) { box._h = html; box.innerHTML = html; }
+  }
+
+  /* ---------- Admin: Liste ---------- */
+  L73_TABSETS.crm.splice(1, 0, ["chats", "💬 Chats"]);
+  {
+    const paint0 = l66Paint, counts0 = l66Counts, nav0 = l67NavPost;
+    l66Paint = function () {
+      const pane = document.getElementById("l66-pane");
+      if (pane && !L66.err && L66.tab === "chats" && l73Adm()) { l66Counts(); pane.innerHTML = `<p class="hint" id="l120-now"></p><ul class="l66-list" id="l120-list"><li><p class="hint">${esc(t("Wird geladen …"))}</p></li></ul>`; l120ListPaint(); l120List(); return; }
+      return paint0.apply(this, arguments);
+    };
+    l66Counts = function () { counts0.apply(this, arguments); const x = document.querySelector('[data-l66-cnt="chats"]'); if (x) x.textContent = L120.n ? " " + L120.n : ""; };
+    l67NavPost = function () { nav0.apply(this, arguments); l120Badge(); };
+  }
+  function l120Badge() {
+    const tab = document.querySelector('#main-nav .tab[data-view="crm"]'); if (!tab) return;
+    let b = tab.querySelector(".l120-nb");
+    if (!L120.n || !l73Adm()) { if (b) b.remove(); return; }
+    if (!b) { b = document.createElement("span"); b.className = "l101-n l120-nb"; tab.appendChild(b); }
+    b.textContent = L120.n; b.setAttribute("aria-label", t("{0} neue Nachrichten", L120.n));
+  }
+  async function l120List() {
+    L120.listAt = Date.now();
+    let d = null; try { d = await l66Rpc("razom_dm_admin_list"); } catch (e) { d = null; }
+    if (d && d.ok) { L120.rows = d.rows || []; L120.open = d.open !== false; l120Count(L120.rows.reduce((s, x) => s + (Number(x.unread) || 0), 0)); }
+    l120ListPaint(!(d && d.ok));
+  }
+  function l120RowHTML(x) {
+    const nm = x.name || t("Kunde ohne Namen"), who = x.role === "owner" ? t("Sie") + ": " : x.role === "ai" ? "🤖 " : "";
+    return `<li><button type="button" class="l66-row" data-l120-chat="${esc(x.client_id)}"><span class="l66-av${x.blocked ? " is-bl" : ""}" aria-hidden="true">${esc(l66Initials(nm))}</span>
+      <span class="l66-main"><b>${x.blocked ? "⛔️ " : ""}${esc(nm)}</b><span class="l66-sub">${esc(who + x.last)}</span>${x.urgent ? `<span class="l120-urg">🚨 ${esc(t("Dringend"))}</span>` : ""}</span>
+      <span class="l120-r"><span class="hint">${esc(chatTime(Date.parse(x.at)))}</span>${x.unread ? `<span class="l101-n" aria-label="${esc(t("{0} neue Nachrichten", x.unread))}">${Number(x.unread)}</span>` : ""}</span></button></li>`;
+  }
+  function l120ListPaint(err) {
+    const ul = document.getElementById("l120-list"); if (!ul || (!L120.rows && !err)) return;
+    const rows = L120.rows || [], hint = `<li><p class="hint">${esc(t("Selbst zuerst schreiben: Kundenkarte oder Anfrage öffnen und auf „💬 Chat in der App“ tippen."))}</p></li>`;
+    const html = err && !L120.rows ? `<li><p class="warn-box">${esc(t("Chat nicht geladen. Bitte noch einmal versuchen."))}</p></li>` : (rows.length ? rows.map(l120RowHTML).join("") : `<li><p>${esc(t("Noch keine Nachrichten von Kunden."))}</p></li>`) + hint;
+    if (ul._h !== html) { ul._h = html; ul.innerHTML = html; }
+    const now = document.getElementById("l120-now");
+    if (now && L120.rows) now.textContent = L120.open ? "🟢 " + t("Jetzt ist Arbeitszeit: Nachrichten der Kunden kommen direkt zu Ihnen.") : "🌙 " + t("Jetzt ist keine Arbeitszeit: Kunden sehen den Hinweis, dass Sie nur in der App und nur in dringenden Fällen antworten.");
+  }
+  function l120Count(n) { L120.n = n; l120Badge(); const x = document.querySelector('[data-l66-cnt="chats"]'); if (x) x.textContent = n ? " " + n : ""; }
+
+  /* ---------- Admin: ein Gespräch (gleiches Vollbild wie beim Kunden) ---------- */
+  function l120Open(uid, opener, orderId) {
+    if (!l73Adm() || !l66Remote() || !uid) return;
+    if (L120.el) l120Close();
+    const C = L120, m = document.createElement("div");
+    Object.assign(C, { uid, d: null, order: orderId || "", html: "" }); C.out = C.out.filter(x => x.uid === uid && x.err);
+    m.className = "modal-back l101"; m.id = "l120"; m._opener = opener || document.activeElement; m._ov = document.body.style.overflow;
+    m.innerHTML = `<section class="l101-win" role="dialog" aria-modal="true" aria-labelledby="l120-t">
+      <header class="l101-head"><button type="button" class="modal-x" data-l120-close aria-label="${esc(t("Zurück"))}">${svgI('<path d="M15 5l-7 7 7 7"/>')}</button>
+        <div class="min-w-0"><h2 id="l120-t">${esc(t("Chat in der App"))}</h2><p class="hint" id="l120-sub"></p></div></header>
+      <div class="l101-ord" id="l120-ord" hidden></div><p class="hint l120-st" id="l120-st" role="status"></p>
+      <div class="chat-log l101-log" id="l120-log" role="log" aria-live="polite" tabindex="0"><p class="hint">${esc(t("Wird geladen …"))}</p></div>
+      <form class="l101-form" id="l120-form" novalidate><textarea id="l120-in" class="textarea" rows="1" maxlength="4000" placeholder="${esc(t("Ihre Nachricht …"))}" aria-label="${esc(t("Ihre Nachricht …"))}"></textarea><button type="submit" class="btn-primary" aria-label="${esc(t("Senden"))}">➤</button></form></section>`;
+    document.body.appendChild(m); document.body.style.overflow = "hidden"; C.el = m; ocTrap(m, l120Close);
+    const inp = m.querySelector("#l120-in"), form = m.querySelector("#l120-form");
+    const grow = () => { inp.style.height = "auto"; inp.style.height = Math.min(inp.scrollHeight + 2, 130) + "px"; };
+    inp.value = C.drafts[uid] || ""; grow();
+    inp.addEventListener("input", () => { C.drafts[uid] = inp.value; grow(); });
+    inp.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing && matchMedia("(pointer: fine)").matches) { e.preventDefault(); form.requestSubmit(); } });
+    form.addEventListener("submit", e => {
+      e.preventDefault(); const text = inp.value.trim(); if (!text) return;
+      const o = { id: uuid(), uid, text, orderId: C.order, err: "" }; C.out.push(o); inp.value = ""; C.drafts[uid] = ""; C.order = ""; grow(); l120Send(o);
+    });
+    m.addEventListener("click", e => {
+      const q = s => e.target.closest(s); let x;
+      if (q("[data-l120-close]")) l120Close();
+      else if (q("[data-l120-noord]")) { C.order = ""; l120Paint(); }
+      else if ((x = q("[data-l120-retry]"))) { const o = C.out.find(y => y.id === x.dataset.l120Retry); if (o) l120Send(o); }
+      else if ((x = q("[data-l120-card]"))) { const id = x.dataset.l120Card; l120Close(); l66OpenCard(id, null); }
+    });
+    m._off = l101Fit(m, () => { const l = m.querySelector("#l120-log"); l.scrollTop = l.scrollHeight; });
+    if (matchMedia("(pointer: fine)").matches) inp.focus(); else m.querySelector("#l120-log").focus();
+    l120Poll(); C.timer = setInterval(() => { if (!document.hidden) l120Poll(); }, 4000);
+  }
+  function l120Close() {
+    const m = L120.el; if (!m) return;
+    clearInterval(L120.timer); L120.el = null; m._off(); m.remove(); document.body.style.overflow = m._ov || "";
+    if (m._opener && document.contains(m._opener)) m._opener.focus({ preventScroll: true });
+    L120.nAt = 0; if (document.getElementById("l120-list")) l120List();
+  }
+  async function l120Poll() {
+    const uid = L120.uid, m = L120.el; if (!m) return;
+    let d = null; try { d = await l66Rpc("razom_dm_admin_thread", { p_client: uid }); } catch (e) { d = null; }
+    if (L120.el !== m) return;
+    if (d && d.ok) L120.d = d; else if (!L120.d) { m.querySelector("#l120-log").innerHTML = `<p class="warn-box">${esc(t("Chat nicht geladen. Bitte noch einmal versuchen."))}</p>`; return; }
+    l120Paint();
+  }
+  const l120Ord = id => { const o = id && loadOrders().find(x => x.id === id); return o ? l101OrderLine(o) : ""; };
+  function l120Paint() {
+    const C = L120, m = C.el, d = C.d; if (!m || !d) return;
+    const known = new Set(d.msgs.map(x => x.id)), log = m.querySelector("#l120-log"), box = m.querySelector("#l120-ord"), ol = l120Ord(C.order);
+    C.out = C.out.filter(x => !known.has(x.id));
+    m.querySelector("#l120-t").textContent = (d.blocked ? "⛔️ " : "") + (d.name || t("Kunde ohne Namen"));
+    const sub = `${d.phone ? `<a href="tel:${esc(d.phone)}">${esc(d.phone)}</a>` : ""}${d.card ? `${d.phone ? " · " : ""}<button type="button" class="linklike" data-l120-card="${esc(d.card)}">${esc(t("Kundenkarte"))}</button>` : ""}`, s = m.querySelector("#l120-sub");
+    if (s._h !== sub) { s._h = sub; s.innerHTML = sub; }
+    m.querySelector("#l120-st").textContent = d.ai ? "🤖 " + t("Der Assistent antwortet gerade. Schreiben Sie, übernehmen Sie das Gespräch.") : t("Der Kunde sieht Ihre Antwort in der App.");
+    box.hidden = !ol; box.innerHTML = ol ? `<span>📅 ${esc(t("Zur Anfrage: {0}", ol))}</span><button type="button" class="l101-x" data-l120-noord aria-label="${esc(t("Bezug zur Anfrage entfernen"))}">×</button>` : "";
+    const H = d.msgs.map(x => {
+      const tm = esc(chatTime(Date.parse(x.at))), ln = l120Ord(x.order_id), ord = ln ? " · 📅 " + esc(ln) : "";
+      return x.role === "owner" ? l101Bub("me", escBr(x.body), tm + ord) : l101Bub("other", escBr(x.body), (x.role === "client" ? (x.urgent ? "🚨 " + esc(t("Dringend")) + " · " : "") : "🤖 " + esc(t("Assistent")) + " · ") + tm + ord);
+    });
+    C.out.filter(x => x.uid === C.uid).forEach(x => H.push(l101Bub("me" + (x.err ? " l101-err" : ""), escBr(x.text), x.err ? `${esc(x.err)} <button type="button" class="linklike" data-l120-retry="${esc(x.id)}">${esc(t("Nochmal senden"))}</button>` : esc(t("Wird gesendet …")))));
+    const html = H.join("") || `<p class="hint">${esc(t("Noch keine Nachrichten. Ihre Nachricht sieht der Kunde im Chat der App."))}</p>`;
+    if (html !== C.html) { const end = !C.html || log.scrollHeight - log.scrollTop - log.clientHeight < 120 || C.out.length; C.html = html; log.innerHTML = html; if (end) log.scrollTop = log.scrollHeight; }
+  }
+  async function l120Send(o) {
+    o.err = ""; l120Paint(); let r = null;
+    try { const x = await withTimeout(Store.sb.functions.invoke("telegram-bot", { body: { method: "dmOwner", payload: { id: o.id, client: o.uid, text: o.text, orderId: o.orderId } } }), 30000); r = x && x.data; } catch (e) { r = null; }
+    if (!r || !r.ok) { o.err = t("Nicht gesendet – keine Verbindung."); if (L120.uid === o.uid && L120.el) l120Paint(); else toast(o.err, "err"); return; }
+    const tg = L120.uid === o.uid && L120.d ? L120.d.telegram : true;
+    if (!tg && r.result && !r.result.watching) toast(t("Gesendet. Der Kunde hat kein Telegram verknüpft und sieht die Antwort, wenn er die App öffnet."), "ok");
+    await l120Poll(); L120.out = L120.out.filter(x => x !== o); l120Paint();
+  }
+
+  /* ---------- Admin: Knöpfe an Kundenkarte und Anfrage, Zähler, Start aus Telegram ---------- */
+  {
+    const card0 = l73OrdCard;
+    l73OrdCard = function (o) {
+      const h = card0.apply(this, arguments);
+      if (!o || o.webRequest || !o.clientId || !l66Remote()) return h;
+      return h.replace(`<button type="button" class="mark-btn" data-l73-tsv=`, () => `<button type="button" class="mark-btn" data-l120-chat="${esc(o.clientId)}" data-l120-o="${esc(o.id)}">💬 ${esc(t("Chat in der App"))}</button><button type="button" class="mark-btn" data-l73-tsv=`);
+    };
+  }
+  document.addEventListener("click", e => {
+    const q = s => e.target.closest && e.target.closest(s), c = q("[data-l120-chat]");
+    if (q("[data-l120-urg]")) { L120.urgent = !L120.urgent; l120Strip(); const i = document.getElementById("l101-in"); if (i) i.focus(); return; }
+    if (!c || !l73Adm()) return;
+    if (c.closest("#oc-modal")) { ocClose(); l120Open(c.dataset.l120Chat, null); } else l120Open(c.dataset.l120Chat, c, c.dataset.l120O || "");
+  });
+  async function l120Tick() {
+    if (document.hidden || !l73Adm() || !l66Remote()) return;
+    const to = ssGet("razom.l120.open");
+    if (to) { ssSet("razom.l120.open", null); L66.tab = "chats"; if (location.hash !== "#crm") go("#crm"); l120Open(to, null); return; }
+    if (document.getElementById("l120-list") && !L120.el && Date.now() - L120.listAt > 8000) { L120.nAt = Date.now(); l120List(); return; }
+    if (Date.now() - L120.nAt < 20000) return;
+    L120.nAt = Date.now();
+    try {
+      const d = await l66Rpc("razom_dm_admin_unread"); if (!d || !d.ok) return;
+      if (d.n > L120.n && !L120.el) toast(d.urgent ? "🚨 " + t("Dringende Nachricht von einem Kunden!") : "💬 " + t("Neue Nachricht von einem Kunden."), d.urgent ? "err" : "ok");
+      l120Count(Number(d.n) || 0);
+    } catch (e) { /* optional */ }
+  }
+  setInterval(l120Tick, 1500);
+
+  /* ---------- Datenschutz 10n ---------- */
+  {
+    const ds = LEGAL_DOCS.datenschutz, i = ds.findIndex(s => /^11\./.test(s.h.de));
+    if (!ds.some(s => /^10n\./.test(s.h.de))) ds.splice(i < 0 ? ds.length - 1 : i, 0, { h: { de: "10n. Chat: Einsicht durch RAZOM und dringende Fragen", uk: "10n. Чат: доступ RAZOM і термінові питання", ru: "10n. Чат: доступ RAZOM и срочные вопросы" },
+      p: [{ de: "Der Inhaber von RAZOM kann den gesamten Verlauf Ihres Chats in der Verwaltung der App lesen und dort antworten, auch Nachrichten, die der Assistent beantwortet hat. Außerhalb der Arbeitszeit können Sie eine Nachricht als „Dringende Frage“ kennzeichnen; sie wird mit dieser Kennzeichnung gespeichert und wie in 10h beschrieben sofort über Telegram an den Inhaber weitergeleitet. Eine bestimmte Antwortzeit sagen wir nicht zu. Ist Ihr Telegram verknüpft und der Chat geschlossen, erhalten Sie außerhalb der Arbeitszeit dort nur den Hinweis, dass eine Antwort in der App liegt, nicht ihren Inhalt. Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO (Bearbeitung Ihrer Anfrage) und lit. f (geordnete Kommunikation mit Kunden). Speicherdauer wie in 10h. Der Chat ist kein Notruf: Bei Gefahr für Leib und Leben rufen Sie 112 an.",
+        uk: "Власник RAZOM може читати всю історію вашого чату в адміністративній частині застосунку й відповідати там, зокрема й повідомлення, на які відповів асистент. У неробочий час ви можете позначити повідомлення як «Термінове питання»; воно зберігається з цією позначкою і, як описано в 10h, одразу передається власнику через Telegram. Конкретного часу відповіді ми не обіцяємо. Якщо ваш Telegram прив’язано, а чат закрито, у неробочий час там надійде лише сповіщення, що відповідь є в застосунку, без її змісту. Правова підстава: ст. 6 абз. 1 lit. b DSGVO (опрацювання запиту) і lit. f (упорядковане спілкування з клієнтами). Строк зберігання як у 10h. Чат не є службою екстреної допомоги: якщо є загроза життю чи здоров’ю, телефонуйте 112.",
+        ru: "Владелец RAZOM может читать всю историю вашего чата в административной части приложения и отвечать там, в том числе сообщения, на которые ответил ассистент. В нерабочее время вы можете отметить сообщение как «Срочный вопрос»; оно сохраняется с этой отметкой и, как описано в 10h, сразу передаётся владельцу через Telegram. Конкретное время ответа мы не обещаем. Если ваш Telegram привязан, а чат закрыт, в нерабочее время туда придёт только уведомление, что ответ есть в приложении, без его содержания. Правовое основание: ст. 6 абз. 1 lit. b DSGVO (обработка запроса) и lit. f (упорядоченное общение с клиентами). Срок хранения как в 10h. Чат не является экстренной службой: при угрозе жизни или здоровью звоните 112." }] });
   }
 
   /* ---------- Start ---------- */
