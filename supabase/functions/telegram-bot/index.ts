@@ -896,7 +896,7 @@ async function dmRelay(row: any, kind: string | null, ai = "") {
   const { data: p } = await admin.from("profiles").select("full_name,company_name,phone").eq("id", uid).maybeSingle();
   const o = await dmOrder(uid, String(row.order_id ?? ""));
   const text = [row.urgent ? "🚨 СРОЧНО (нерабочее время) · сообщение из приложения" : "💬 Сообщение из приложения", `👤 ${p?.full_name || p?.company_name || "Клиент"}${p?.phone ? " · " + p.phone : ""}`, o ? "📅 По заявке: " + dmOrderLine(o) : "", "",
-    `«${row.body}»`, "", ai ? "🤖 ИИ уже ответил: " + ai.slice(0, 1200) + "\n" : "", "↩️ Ответь на это сообщение или в приложении – клиент увидит ответ в приложении."].filter((x, i) => x || i > 2).join("\n").slice(0, 3900);
+    `«${row.body}»`, "", ai ? "🤖 ИИ уже ответил: " + ai.slice(0, 1200) + "\n" : "", "↩️ Чтобы ответить именно этому клиенту, нажми «Ответить» под этим сообщением."].filter((x, i) => x || i === 3 || i === 5).join("\n").slice(0, 3900);
   const app = (await appKb("📱 Открыть чат в приложении", "achat_" + uid))?.inline_keyboard ?? [];   // Teil 120
   let sent = 0;
   for (const chat of await adminChats()) {
@@ -927,8 +927,53 @@ async function dmOwnerSend(uid: string, text: string, order: string | null, id: 
   const { data: r, error } = await admin.rpc("razom_dm_owner_msg", { p_client: uid, p_body: text.slice(0, 4000), p_order: order, ...(id ? { p_id: id } : {}) });
   if (error || !r?.ok) return { ok: false, reason: String(error?.message ?? r?.reason ?? "server"), watching: false, pushed: false };
   if (r.duplicate) return { ok: true, reason: "", watching: true, pushed: false };
-  const lang = dmLang(r.lang), pushed = !r.watching && (await dmPushClient(uid, lang, r.open === false ? DM[lang].inapp : "💬 RAZOM: " + text));
-  return { ok: true, reason: "", watching: r.watching === true, pushed };
+  const lang = dmLang(r.lang), push = () => dmPushClient(uid, lang, r.open === false ? DM[lang].inapp : "💬 RAZOM: " + text);
+  if (r.watching) later(dmIfUnseen(uid, push));   // Teil 123
+  return { ok: true, reason: "", watching: r.watching === true, pushed: !r.watching && (await push()) };
+}
+// Teil 123: „Chat offen“ heißt nur: in den letzten 30 s abgefragt. Hat der Kunde ihn gerade geschlossen, ginge die Meldung verloren –
+// deshalb nach 10 s nachsehen, ob die App die Antwort wirklich geholt hat (sie fragt alle 4 s), sonst doch per Telegram melden.
+async function dmIfUnseen(uid: string, push: () => Promise<boolean>) {
+  const get = async () => (await admin.from("client_chat_threads").select("seen_at,last_owner_at").eq("client_id", uid).maybeSingle()).data;
+  const sent = Date.parse(String((await get())?.last_owner_at ?? ""));
+  await new Promise((ok) => setTimeout(ok, 10000));
+  const seen = Date.parse(String((await get())?.seen_at ?? ""));
+  if (!(seen > sent)) await push();
+}
+// Teil 123: Name und letzte Ziffern der Nummer – gleiche Namen bleiben unterscheidbar
+async function dmWho(uid: string): Promise<string> {
+  const { data: p } = await admin.from("profiles").select("full_name,company_name,phone").eq("id", uid).maybeSingle();
+  const d = String(p?.phone ?? "").replace(/\D/g, "");
+  return String(p?.full_name || p?.company_name || "клиент").slice(0, 60) + (d.length > 5 ? " · …" + d.slice(-4) : "");
+}
+const dmSentTxt = (who: string, r: { watching: boolean; pushed: boolean }) => `✅ Отправлено: ${who}` + (r.watching || r.pushed ? "" : "\nВ Telegram клиенту написать не удалось, он увидит ответ, когда откроет приложение.");
+// Teil 123: Inhaber schreibt dem Bot ohne „Ответить“ → nicht raten, sondern fragen, wem die Nachricht gehört.
+// Der Text bleibt in seiner eigenen Nachricht (die Frage antwortet darauf), gesendet wird erst mit dem Knopf.
+async function dmAskWhom(m: any): Promise<boolean> {
+  if (!(await adminByTg(Number(m.from?.id), String(m.from?.username ?? "")))) return false;
+  const { data: rows } = await admin.from("client_chat").select("client_id").eq("for_owner", true)
+    .gt("created_at", new Date(Date.now() - 7 * 86400000).toISOString()).order("created_at", { ascending: false }).limit(100);
+  const ids = [...new Set<string>((rows ?? []).map((x: any) => String(x.client_id)))].slice(0, 6);
+  if (!ids.length) return false;
+  const kb = await Promise.all(ids.map(async (id) => [{ text: "👤 " + (await dmWho(id)), callback_data: "dm:to:" + id }]));
+  await tg("sendMessage", { chat_id: m.chat.id, text: "Кому отправить это сообщение? Пока оно никому не ушло.", reply_to_message_id: m.message_id,
+    reply_markup: { inline_keyboard: [...kb, [{ text: "✖️ Никому", callback_data: "dm:to:no" }]] } });
+  return true;
+}
+async function handleDmTo(cq: any) {
+  const done = (text = "") => tg("answerCallbackQuery", { callback_query_id: cq.id, ...(text ? { text, show_alert: true } : {}) });
+  if (!cq.message || !(await adminByTg(Number(cq.from?.id), String(cq.from?.username ?? "")))) return done("⛔");
+  const chat = Number(cq.message.chat.id), uid = String(cq.data).slice(6), src = cq.message.reply_to_message, text = String(src?.text ?? "").trim();
+  const edit = (t: string) => tg("editMessageText", { chat_id: chat, message_id: cq.message.message_id, text: t });
+  if (uid === "no") { await done(); return edit("Не отправлено."); }
+  if (!UUID_RE.test(uid) || !text) return done("Сообщение удалено или устарело. Напиши его ещё раз.");
+  // feste ID je Nachricht: ein Doppeltipp sendet nicht zweimal, ein zweiter Knopf nicht an einen anderen Kunden
+  const h = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`dm:${chat}:${src.message_id}`)))].map((b) => b.toString(16).padStart(2, "0")).join("");
+  const id = `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-8${h.slice(17, 20)}-${h.slice(20, 32)}`;
+  const r = await dmOwnerSend(uid, text, null, id);
+  if (!r.ok) return done(r.reason === "id" ? "Это сообщение уже отправлено другому клиенту." : "Не отправлено. Попробуй ещё раз.");
+  await done(); await dmRef(chat, src.message_id, uid, null); await dmRef(chat, cq.message.message_id, uid, null);
+  return edit(dmSentTxt(await dmWho(uid), r));
 }
 // Hinweis (falls neu) und Antwort der KI speichern. fallback = kein Schlüssel oder Fehler → die App fragt mit festen Fragen weiter
 // intake (Teil 106) = Chat „Neue Anfrage“: gezielt nach den Angaben für die Anfrage fragen
@@ -1035,8 +1080,8 @@ async function handleDmReply(m: any): Promise<boolean> {
   const r = await dmOwnerSend(uid, text, ref.order_id ?? null, null);
   if (!r.ok) { await say("⚠️ Не отправлено. Попробуй ещё раз: " + r.reason.slice(0, 150)); return true; }
   await dmRef(Number(m.chat.id), m.message_id, uid, ref.order_id ?? null);
-  const ok = await tg("setMessageReaction", { chat_id: m.chat.id, message_id: m.message_id, reaction: [{ type: "emoji", emoji: "👍" }] });
-  if (!ok.ok) await say("✅ Отправлено клиенту.");
+  const ok = await say(dmSentTxt(await dmWho(uid), r));   // Teil 123: immer sagen, bei wem die Antwort angekommen ist
+  if (ok.ok) await dmRef(Number(m.chat.id), ok.result?.message_id, uid, ref.order_id ?? null);
   return true;
 }
 async function dmFromBot(m: any, uid: string): Promise<boolean> {
@@ -1057,8 +1102,8 @@ async function handleDmButton(cq: any) {
   if (!cq.message || !(await adminByTg(Number(cq.from?.id), String(cq.from?.username ?? "")))) return done("⛔");
   const { data: ref } = await admin.from("client_chat_refs").select("client_id,order_id").eq("tg_chat", Number(cq.message.chat.id)).eq("tg_msg", Number(cq.message.message_id)).maybeSingle();
   if (!ref) return done("Сообщение устарело.");
-  const { data: p } = await admin.from("profiles").select("full_name").eq("id", ref.client_id).maybeSingle();
-  const q = await tg("sendMessage", { chat_id: cq.message.chat.id, text: `✍️ Ответ для: ${p?.full_name || "клиент"}`, reply_to_message_id: cq.message.message_id, reply_markup: { force_reply: true, input_field_placeholder: "Твой ответ" } });
+  const who = await dmWho(String(ref.client_id));
+  const q = await tg("sendMessage", { chat_id: cq.message.chat.id, text: `✍️ Ответ для: ${who}`, reply_to_message_id: cq.message.message_id, reply_markup: { force_reply: true, input_field_placeholder: ("Ответ для: " + who).slice(0, 64) } });
   if (q.ok) await dmRef(Number(cq.message.chat.id), q.result?.message_id, String(ref.client_id), ref.order_id ?? null);
   return done();
 }
@@ -1180,6 +1225,7 @@ async function handleUpdate(u: any) {
   if (u?.business_message) { await handleBizMessage(u.business_message); return; }   // Teil 96
   if (u?.callback_query && /^bz:/.test(String(u.callback_query.data ?? ""))) { await handleBizButton(u.callback_query); return; }   // Teil 96
   if (u?.callback_query && String(u.callback_query.data ?? "") === "dm:re") { await handleDmButton(u.callback_query); return; }   // Teil 101
+  if (u?.callback_query && /^dm:to:/.test(String(u.callback_query.data ?? ""))) { await handleDmTo(u.callback_query); return; }   // Teil 123
   if (u?.callback_query && /^sb:(?:no$|(?:ask|on|off):)/.test(String(u.callback_query.data ?? ""))) { await handleSpamButton(u.callback_query); return; }   // Teil 111
   if (u?.callback_query && /^ho:(new|take|ok|no):/.test(String(u.callback_query.data ?? ""))) { await handleHoButton(u.callback_query); return; }   // Teil 103
   if (await handleGroupUpdate(u)) return;
@@ -1199,6 +1245,7 @@ async function handleUpdate(u: any) {
   if (wl) { await wlStart(m, wl[1].toLowerCase()); return; }   // Teil 79: Anmeldung in der installierten App
   const job = cmd === "/start" && m.from?.id ? HO_RE.exec(arg) : null;
   if (job) { await hoStart(m, job[1].toLowerCase()); return; }   // Teil 103: Auftrag von RAZOM übernehmen
+  if (!cmd.startsWith("/") && (await dmAskWhom(m))) return;   // Teil 123: Inhaber ohne „Ответить“
   if (!cmd.startsWith("/")) { const uid = await dmActiveClient(m); if (uid && (await dmFromBot(m, uid))) return; }   // Teil 101
   if (!cmd.startsWith("/") && (await aiBotText(m))) return;   // Teil 81: normale Nachricht → KI-Assistent (ohne Schlüssel: wie bisher)
   const gift = cmd === "/start" ? GIFT_RE.exec(arg) : null, gf = gift ? await giftHello(gift[1], langOf(m.from?.language_code)) : null;   // Teil 122: Geschenk-Link
