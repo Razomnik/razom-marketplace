@@ -533,8 +533,10 @@
   .l116-v { flex: 0 1 auto; max-width: 58%; font-weight: 600; text-align: right; overflow-wrap: anywhere; }
   .l116-v[data-add] { color: var(--accent); white-space: nowrap; }
   .l116-go { flex: none; font-size: 1.3rem; line-height: 1; color: var(--muted); }
-  .l116-bd { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 12px; background: var(--accent-soft); color: var(--accent-ink); font-size: .92rem; line-height: 1.4; } .l116-bd p { margin: 0; }
-  .l116-foot { flex-wrap: wrap; } .l116-foot .status { flex: 1 0 100%; } .l116-foot .status:empty { display: none; } .l116-foot .mark-btn { flex: 1 1 0; justify-content: center; min-height: 52px; } .l116-foot .l81-big { flex: 2 1 0; width: auto; }
+  .l116-row[aria-expanded="true"] .l116-go { transform: rotate(90deg); } .l116-row[aria-expanded="true"] .l116-l { color: var(--accent); font-weight: 600; }
+  .l118-ed { display: flex; flex-direction: column; gap: 10px; padding: 4px 12px 14px; } .l118-ed p { margin: 0; } .l118-ed .status:empty { display: none; }
+  .l118-act { display: flex; gap: 10px; } .l118-act button { flex: 1 1 0; min-height: 48px; justify-content: center; } .l118-act .btn-primary { flex-grow: 2; }
+  .l118-auto > summary { cursor: pointer; padding: 10px 0; } .l118-auto p { margin: 0; padding: 8px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
   .l116-adm { margin: 0; display: grid; gap: 4px; } .l116-adm > div { display: flex; gap: 8px; } .l116-adm dt { color: var(--muted); } .l116-adm dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
   /* Teil 86: Rechnungsanschrift */
   .l86-box { display: flex; flex-direction: column; gap: 0; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--surface); }
@@ -22409,8 +22411,9 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     if (L66.crmLoading && !force) return L66.crmLoading;
     L66.crmLoading = (async () => {
       try {
-        const [c, tf, pr] = await Promise.all([l66Rpc("crm_clients"), Store.sb.from("client_tariffs").select("*").order("sort"), Store.sb.from("profile_change_requests").select("*").eq("status", "pending").order("created_at", { ascending: false })]);
-        L66.crm = Array.isArray(c) ? c : []; L66.tariffs = (tf && tf.data) || []; L66.pcr = (pr && pr.data) || []; L66.err = "";
+        const [c, tf, pr, au] = await Promise.all([l66Rpc("crm_clients"), Store.sb.from("client_tariffs").select("*").order("sort"), Store.sb.from("profile_change_requests").select("*").eq("status", "pending").order("created_at", { ascending: false }),
+          Store.sb.from("profile_change_requests").select("*").eq("decided_via", "auto").gte("decided_at", new Date(Date.now() - 30 * 864e5).toISOString()).order("decided_at", { ascending: false }).limit(200)]);   // Teil 118
+        L66.crm = Array.isArray(c) ? c : []; L66.tariffs = (tf && tf.data) || []; L66.pcr = (pr && pr.data) || []; L66.pcrAuto = (au && Array.isArray(au.data) && au.data) || []; L66.err = "";
       } catch (e) { L66.crm = L66.crm || []; L66.err = (e && e.message) || String(e); }
       L66.crmLoading = null;
       return L66.crm;
@@ -22704,25 +22707,27 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
 
   /* Änderungsanträge */
   function l66PcrHTML() {
-    if (!L66.pcr.length) return `<p class="hint">${esc(t("Keine offenen Änderungsanträge."))}</p>`;
+    const done = L66.pcrAuto || [], who = r => ((L66.crm || []).find(x => x.id === r.client_id) || {}).full_name || "–";
+    const auto = `<p class="hint">${esc(t("Kleine Korrekturen am Namen und über Telegram bestätigte Nummern prüft der Bot selbst."))}</p>${done.length ? `<details class="l118-auto"><summary>${esc(t("🤖 Vom Bot bestätigt (30 Tage): {0}", done.length))}</summary>${done.map(r => `<p><button type="button" class="linklike" data-l66-open="${esc(r.client_id)}">${esc(who(r))}</button><br><s>${esc(r.old_value || "–")}</s> → <b>${esc(r.new_value)}</b> <span class="hint">${esc(deDate(String(r.decided_at).slice(0, 10)))}</span></p>`).join("")}</details>` : ""}`;
+    if (!L66.pcr.length) return `<p class="hint">${esc(t("Keine offenen Änderungsanträge."))}</p>${auto}`;
     return L66.pcr.map(r => {
       const c = (L66.crm || []).find(x => x.id === r.client_id);
       return `<article class="l66-ord"><div class="l66-ord-h"><b>✏️ ${esc(t(L66_FIELD[r.field_name] || r.field_name))}</b> <span class="hint">${esc(deDate(String(r.created_at).slice(0, 10)))}</span></div>
         <p>👤 ${c ? `<button type="button" class="linklike" data-l66-open="${esc(c.id)}">${esc(c.full_name)}</button>` : "–"}</p>
         <p><s>${esc(r.old_value || "–")}</s> → <b>${esc(r.new_value)}</b></p>${r.field_name === "birth_date" ? `<p class="hint">🎂 ${esc(t("Bei Zweifel Dokument zeigen lassen, keine Kopie speichern. Einen zweiten Gutschein binnen 11 Monaten gibt es nicht."))}</p>` : ""}
-        <div class="l66-acts"><button type="button" class="btn-primary" data-l66-pcr="${esc(r.id)}" data-ok="1">✅ ${esc(t("Bestätigen"))}</button><button type="button" class="mark-btn" data-l66-pcr="${esc(r.id)}" data-ok="0">❌ ${esc(t("Ablehnen"))}</button></div></article>`;
-    }).join("");
+        <div class="l66-acts"><button type="button" class="btn-primary" data-l66-pcr="${esc(r.id)}" data-ver="${Date.parse(r.created_at)}" data-ok="1">✅ ${esc(t("Bestätigen"))}</button><button type="button" class="mark-btn" data-l66-pcr="${esc(r.id)}" data-ver="${Date.parse(r.created_at)}" data-ok="0">❌ ${esc(t("Ablehnen"))}</button></div></article>`;
+    }).join("") + auto;
   }
   document.addEventListener("click", async e => {
     const b = e.target.closest && e.target.closest("[data-l66-pcr]"); if (!b) return;
-    const id = b.dataset.l66Pcr, ok = b.dataset.ok === "1"; b.disabled = true;
+    const id = b.dataset.l66Pcr, ok = b.dataset.ok === "1", ver = Number(b.dataset.ver); b.disabled = true;
     try {
       let res = null;
-      try { res = await tgbApi("pcrDecide", { id, approve: ok }); } catch (x) { res = await l66Rpc("pcr_decide", { p_id: id, p_approve: ok }); }
+      try { res = await tgbApi("pcrDecide", { id, approve: ok, ver }); } catch (x) { res = await l66Rpc("pcr_decide", { p_id: id, p_approve: ok, p_ver: ver }); }
       if (!res || !res.ok) throw new Error(l66Reason(res));
       toast(t(ok ? "Änderung bestätigt – Kunde wurde benachrichtigt." : "Änderung abgelehnt."), "ok");
       await l66LoadCrm(true); l66Paint();
-    } catch (x) { toast((x && x.message) || String(x), "err"); b.disabled = false; }
+    } catch (x) { toast((x && x.message) || String(x), "err"); b.disabled = false; await l66LoadCrm(true); l66Paint(); }
   });
 
   /* Gutscheine (Promo-Codes), Tarife, Telegram-Zuordnung */
@@ -31517,7 +31522,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   /* ================================================================================================================================
      Teil 116: „Meine Daten“ – ein Fenster, jede Angabe antippen und ändern
      1) Vier Gruppen: Persönliche Daten, Kontakt, Adresse und Rechnung, Für Ihre Termine. Jede Zeile zeigt den Wert oder „+ Angeben“
-        und öffnet ein kleines Fenster nur mit den Feldern dieser Gruppe (l81EditOpen, data-l81-edit = Feld).
+        und klappt darunter genau ein Feld auf (Teil 118: l81EditOpen, data-l81-edit = Feld). Kein zweites Fenster.
      2) Neue freiwillige Angaben in clients.extras: Anrede, zweite Nummer / WhatsApp, Kontaktweg, gute Zeit, Sprachen beim Termin.
         Ein geleertes Feld ist gelöscht. Name, Telefon und gespeichertes Geburtsdatum bleiben Änderungsanträge (Teil 66).
      3) Admin: Angaben auf der Kundenkarte, zweite Nummer mit Anruf- und WhatsApp-Knopf.
@@ -31528,8 +31533,6 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     time: [["", "Jederzeit"], ["morning", "Vormittags"], ["day", "Nachmittags"], ["evening", "Abends"]],
     langs: [["uk", "Ukrainisch"], ["ru", "Russisch"], ["en", "Englisch"], ["de", "Deutsch"]]
   };
-  const L116_GROUP = { sal: "person", name: "person", last: "person", bd: "person", phone: "contact", phone2: "contact", email: "contact", via: "contact", time: "contact", note: "contact", addr: "addr", bill: "addr", langs: "term", rem: "term" };
-  const L116_HEAD = { person: ["👤", "Persönliche Daten"], contact: ["📱", "Kontakt"], addr: ["🏠", "Adresse und Rechnung"], term: ["📅", "Für Ihre Termine"] };
   (() => {
     const add = {
       "Persönliche Daten": { uk: "Особисті дані", ru: "Личные данные" },
@@ -31545,8 +31548,6 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       "Herr": { uk: "Пан (Herr)", ru: "Господин (Herr)" },
       "Keine Angabe": { uk: "Не вказувати", ru: "Не указывать" },
       "Zweite Nummer / WhatsApp": { uk: "Другий номер / WhatsApp", ru: "Второй номер / WhatsApp" },
-      "Wie erreichen wir Sie am besten?": { uk: "Як із вами краще зв’язатися?", ru: "Как с вами лучше связаться?" },
-      "Wann sind Sie gut erreichbar?": { uk: "Коли вам зручно відповідати?", ru: "Когда вам удобно отвечать?" },
       "Kontaktweg": { uk: "Як зв’язатися", ru: "Как связаться" },
       "Gut erreichbar": { uk: "Коли зручно", ru: "Когда удобно" },
       "Egal, wie": { uk: "Будь-як", ru: "Как угодно" },
@@ -31562,24 +31563,26 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       "nicht nötig": { uk: "не потрібен", ru: "не нужен" },
       "ja, an die Wohnadresse": { uk: "так, на домашню адресу", ru: "да, на домашний адрес" },
       "Ihre Sprachen": { uk: "Ваші мови", ru: "Ваши языки" },
-      "In welchen Sprachen sprechen Sie?": { uk: "Якими мовами ви розмовляєте?", ru: "На каких языках вы говорите?" },
       "Ukrainisch": { uk: "Українська", ru: "Украинский" }, "Russisch": { uk: "Російська", ru: "Русский" }, "Englisch": { uk: "Англійська", ru: "Английский" }, "Deutsch": { uk: "Німецька", ru: "Немецкий" },
       "Erinnerungen": { uk: "Нагадування", ru: "Напоминания" },
       "keine": { uk: "немає", ru: "нет" },
-      "Lateinische Buchstaben, wie im Ausweis. Eine Änderung bestätigt RAZOM nach kurzer Prüfung.": { uk: "Латинськими літерами, як у документі. Зміну RAZOM підтвердить після короткої перевірки.", ru: "Латинскими буквами, как в документе. Изменение RAZOM подтвердит после короткой проверки." },
-      "Wichtig für Terminbuchungen bei Behörden und Ärzten. Freiwillig.": { uk: "Важливо для запису у відомства й до лікарів. Необов’язково.", ru: "Важно для записи в ведомства и к врачам. Необязательно." },
       "🎁 {0} schenken wir Ihnen genau am Geburtstag, einmal im Jahr. Das Datum muss dafür mindestens 30 Tage vorher hier stehen.": { uk: "🎁 {0} ми даруємо саме в день народження, раз на рік. Для цього дата має бути вказана тут щонайменше за 30 днів.", ru: "🎁 {0} мы дарим ровно в день рождения, один раз в год. Для этого дата должна быть указана здесь минимум за 30 дней." },
       "Bitte genau prüfen: Danach ändert das Datum nur RAZOM auf Ihre Anfrage, auch wenn Sie es löschen.": { uk: "Перевірте уважно: потім дату змінює лише RAZOM за вашим запитом, навіть якщо ви її видалите.", ru: "Проверьте внимательно: потом дату меняет только RAZOM по вашему запросу, даже если вы её удалите." },
       "Eine Änderung geht als Anfrage an RAZOM. Wir können Sie bitten, ein Dokument zu zeigen; eine Kopie speichern wir nicht. Einen zweiten Gutschein gibt es durch die Änderung nicht.": { uk: "Зміна надсилається як запит до RAZOM. Ми можемо попросити показати документ; копію не зберігаємо. Другого купона через зміну дати не буде.", ru: "Изменение уходит запросом в RAZOM. Мы можем попросить показать документ; копию не храним. Второго купона из-за смены даты не будет." },
       "Gespeichert. {0} schenken wir Ihnen genau am Geburtstag.": { uk: "Збережено. {0} подаруємо саме в день народження.", ru: "Сохранено. {0} подарим ровно в день рождения." },
       "Gespeichert. Bis zum Geburtstag sind es weniger als 30 Tage, deshalb kommt der Gutschein erst im nächsten Jahr.": { uk: "Збережено. До дня народження менше ніж 30 днів, тому купон буде вже наступного року.", ru: "Сохранено. До дня рождения меньше 30 дней, поэтому купон придёт уже в следующем году." },
-      "Mit dieser Nummer melden Sie sich an. Eine neue Nummer bestätigt RAZOM nach kurzer Prüfung.": { uk: "За цим номером ви входите в застосунок. Новий номер RAZOM підтвердить після короткої перевірки.", ru: "По этому номеру вы входите в приложение. Новый номер RAZOM подтвердит после короткой проверки." },
-      "Freiwillig. Felder leeren und speichern = löschen.": { uk: "Необов’язково. Очистіть поле й збережіть, щоб видалити.", ru: "Необязательно. Очистите поле и сохраните, чтобы удалить." },
       "Für Rechnungen ab 250 € nötig (§ 14 UStG), sonst freiwillig.": { uk: "Потрібна для рахунків від 250 € (§ 14 UStG), інакше за бажанням.", ru: "Нужен для счетов от 250 € (§ 14 UStG), иначе по желанию." },
-      "Für WhatsApp brauchen wir keine zweite Nummer, wenn sie gleich ist.": { uk: "Якщо номер WhatsApp такий самий, другий не потрібен.", ru: "Если номер WhatsApp такой же, второй не нужен." },
-      "Bitte Vor- und Nachnamen eintragen.": { uk: "Вкажіть, будь ласка, ім’я та прізвище.", ru: "Укажите, пожалуйста, имя и фамилию." },
-      "Bitte die E-Mail eintragen oder einen anderen Kontaktweg wählen.": { uk: "Вкажіть e-mail або виберіть інший спосіб зв’язку.", ru: "Укажите e-mail или выберите другой способ связи." },
       "Gespeichert. Die Änderung bestätigt RAZOM in Kürze.": { uk: "Збережено. Зміну RAZOM скоро підтвердить.", ru: "Сохранено. Изменение RAZOM скоро подтвердит." },
+      "Lateinische Buchstaben, wie im Ausweis.": { uk: "Латинськими літерами, як у документі.", ru: "Латинскими буквами, как в документе." },
+      "Mit dieser Nummer melden Sie sich an. Eine neue Nummer wird erst geprüft.": { uk: "За цим номером ви входите в застосунок. Новий номер спершу перевіримо.", ru: "По этому номеру вы входите в приложение. Новый номер сначала проверим." },
+      "Bitte den Vornamen eintragen.": { uk: "Вкажіть, будь ласка, ім’я.", ru: "Укажите, пожалуйста, имя." },
+      "Bitte den Nachnamen eintragen.": { uk: "Вкажіть, будь ласка, прізвище.", ru: "Укажите, пожалуйста, фамилию." },
+      "Bitte lateinische Buchstaben verwenden, wie im Ausweis.": { uk: "Пишіть латинськими літерами, як у документі.", ru: "Пишите латинскими буквами, как в документе." },
+      "Bitte zuerst Ihre E-Mail in der Zeile darüber eintragen.": { uk: "Спочатку вкажіть свій e-mail у рядку вище.", ru: "Сначала укажите свой e-mail в строке выше." },
+      "Gespeichert. Bestätigen Sie die neue Nummer bitte im Telegram-Chat mit unserem Bot.": { uk: "Збережено. Підтвердьте новий номер у чаті з нашим ботом у Telegram.", ru: "Сохранено. Подтвердите новый номер в чате с нашим ботом в Telegram." },
+      "Der Kunde hat den Antrag inzwischen geändert. Bitte neu ansehen.": { uk: "Клієнт уже змінив запит. Перегляньте ще раз.", ru: "Клиент уже изменил запрос. Посмотрите ещё раз." },
+      "🤖 Vom Bot bestätigt (30 Tage): {0}": { uk: "🤖 Підтвердив бот (30 днів): {0}", ru: "🤖 Подтвердил бот (30 дней): {0}" },
+      "Kleine Korrekturen am Namen und über Telegram bestätigte Nummern prüft der Bot selbst.": { uk: "Дрібні виправлення імені та номери, підтверджені через Telegram, бот перевіряє сам.", ru: "Мелкие исправления имени и номера, подтверждённые через Telegram, бот проверяет сам." },
       "wartet auf Bestätigung": { uk: "очікує підтвердження", ru: "ждёт подтверждения" },
       "+{0} am Geburtstag": { uk: "+{0} у день народження", ru: "+{0} в день рождения" },
       "Bei Zweifel Dokument zeigen lassen, keine Kopie speichern. Einen zweiten Gutschein binnen 11 Monaten gibt es nicht.": { uk: "Якщо є сумнів, попросіть показати документ, копію не зберігайте. Другого купона протягом 11 місяців не буде.", ru: "Если есть сомнения, попросите показать документ, копию не храните. Второго купона в течение 11 месяцев не будет." },
@@ -31588,80 +31591,94 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = add[k]; });
   })();
   const l116X = c => (c && c.extras && typeof c.extras === "object" ? c.extras : {});
+  L66_REASON.stale = "Der Kunde hat den Antrag inzwischen geändert. Bitte neu ansehen.";
   const l116Lab = (k, v) => { const o = L116_OPT[k].find(x => x[0] === v); return v && o ? t(o[1]) : ""; };
   const l116Langs = c => (Array.isArray(l116X(c).langs) ? l116X(c).langs : []).map(v => l116Lab("langs", v)).filter(Boolean).join(", ");
   const l116Name = c => { const p = String((c && c.full_name) || "").trim().split(/\s+/); return [p[0] || "", p.slice(1).join(" ")]; };
   const l116Rem = () => { const a = Store.me && Store.me.reminder_defaults; return Array.isArray(a) ? l63Norm(a) : L63_DEFAULT.slice(); };
 
   /* ---------- 1. Übersicht ---------- */
+  /* Name und Telefon mit offenem Antrag: gezeigt und weiterbearbeitet wird der beantragte Stand (Teil 118) */
+  const l118Pend = (c, f) => { const r = ((c && c.requests) || []).find(x => x.status === "pending" && x.field === f); return r ? String(r.new_value || "") : ""; };
+  const l118Name = c => l116Name({ full_name: l118Pend(c, "full_name") || (c && c.full_name) });
   l66MeHTML = function (c) {
     L81.card = c;
-    const x = l116X(c), pend = {}, [first, last] = l116Name(c), rem = l116Rem();
-    (c.requests || []).filter(r => r.status === "pending").forEach(r => { pend[r.field] = r.field === "birth_date" ? deDate(r.new_value) : r.new_value; });
+    const x = l116X(c), rem = l116Rem(), now = l116Name(c), [first, last] = l118Name(c), pPhone = l118Pend(c, "phone"), pBd = l118Pend(c, "birth_date");
     const row = (k, label, val, o) => { o = o || {};
-      const sub = o.pend ? `⏳ ${o.pend} – ${t("wartet auf Bestätigung")}` : o.sub || "";
-      return `<button type="button" class="l116-row" data-l81-edit="${k}" aria-haspopup="dialog"><span class="l116-l">${esc(t(label))}${sub ? `<span class="hint">${esc(sub)}</span>` : ""}</span><span class="l116-v"${val ? "" : " data-add"}>${esc(val || "+ " + t("Angeben"))}</span><span class="l116-go" aria-hidden="true">›</span></button>`; };
-    const grp = (k, rows) => `<div class="l116-grp" role="group" aria-label="${esc(t(L116_HEAD[k][1]))}"><h3 class="l116-h">${L116_HEAD[k][0]} ${esc(t(L116_HEAD[k][1]))}</h3><div class="l116-rows">${rows.join("")}</div></div>`;
-    const cpn = Number(L62.couponAmt) > 0 ? t("+{0} am Geburtstag", eurFmt(L62.couponAmt)) : "", home = l81Addr(c), bill = l86Full(c);
+      const sub = o.wait ? "⏳ " + t("wartet auf Bestätigung") : o.sub || "";
+      return `<button type="button" class="l116-row" data-l81-edit="${k}" aria-expanded="false"><span class="l116-l">${esc(t(label))}${sub ? `<span class="hint">${esc(sub)}</span>` : ""}</span><span class="l116-v"${val ? "" : " data-add"}>${esc(val || "+ " + t("Angeben"))}</span><span class="l116-go" aria-hidden="true">›</span></button>`; };
+    const grp = (ic, title, rows) => `<div class="l116-grp" role="group" aria-label="${esc(t(title))}"><h3 class="l116-h">${ic} ${esc(t(title))}</h3><div class="l116-rows">${rows.join("")}</div></div>`;
+    const cpn = Number(L62.couponAmt) > 0 ? t("+{0} am Geburtstag", eurFmt(L62.couponAmt)) : "", home = l81Addr(c), bill = l86Full(c), bd = pBd || (c.birth_date ? String(c.birth_date).slice(0, 10) : "");
     return `<section class="card l81-me" id="l62-me" aria-labelledby="l81-me-h"><div class="card-body flex flex-col gap-4">
       <h2 class="city-h" id="l81-me-h">👤 ${esc(t("Meine Daten"))}</h2>
       <p class="hint l116-intro">${esc(t("Tippen Sie auf eine Zeile, um sie auszufüllen oder zu ändern. Pflicht sind nur Name und Telefon."))}</p>
-      ${grp("person", [row("name", "Vorname", first, { pend: pend.full_name }), row("last", "Nachname", last), row("sal", "Anrede", l116Lab("salutation", x.salutation)),
-        row("bd", "Geburtsdatum", c.birth_date ? deDate(String(c.birth_date).slice(0, 10)) : "", { pend: pend.birth_date, sub: c.birth_date ? "" : cpn })])}
-      ${grp("contact", [row("phone", "Telefon", c.phone, { pend: pend.phone }), row("phone2", "Zweite Nummer / WhatsApp", x.phone2), row("email", "E-Mail", c.email),
+      ${grp("👤", "Persönliche Daten", [row("name", "Vorname", first, { wait: first !== now[0] }), row("last", "Nachname", last, { wait: last !== now[1] }), row("sal", "Anrede", l116Lab("salutation", x.salutation)),
+        row("bd", "Geburtsdatum", bd ? deDate(bd) : "", { wait: !!pBd, sub: bd ? "" : cpn })])}
+      ${grp("📱", "Kontakt", [row("phone", "Telefon", pPhone || c.phone, { wait: !!pPhone }), row("phone2", "Zweite Nummer / WhatsApp", x.phone2), row("email", "E-Mail", c.email),
         row("via", "Kontaktweg", l116Lab("via", x.via)), row("time", "Gut erreichbar", l116Lab("time", x.time)), row("note", "Notiz für RAZOM", c.extra_contacts)])}
-      ${grp("addr", [row("addr", "Wohnadresse", home), row("bill", "Offizielle Rechnung", !c.needs_invoice ? t("nicht nötig") : bill ? (bill === home ? t("ja, an die Wohnadresse") : bill) : "")])}
-      ${grp("term", [row("langs", "Ihre Sprachen", l116Langs(c)), row("rem", "Erinnerungen", rem.length ? rem.map(k => t(L63_LABEL[k])).join(", ") : t("keine"))])}
+      ${grp("🏠", "Adresse und Rechnung", [row("addr", "Wohnadresse", home), row("bill", "Offizielle Rechnung", !c.needs_invoice ? t("nicht nötig") : bill ? (bill === home ? t("ja, an die Wohnadresse") : bill) : "")])}
+      ${grp("📅", "Für Ihre Termine", [row("langs", "Ihre Sprachen", l116Langs(c)), row("rem", "Erinnerungen", rem.length ? rem.map(k => t(L63_LABEL[k])).join(", ") : t("keine"))])}
       ${l91DelHTML(c)}
     </div></section>`;
   };
 
-  /* ---------- 2. Fenster je Gruppe ---------- */
-  function l116Pick(k, legend, cur, many) {
-    return `<fieldset class="l63-pick" id="l81-${k}"><legend class="label">${esc(t(legend))}</legend><div class="l63-row">${L116_OPT[k].map(([v, lab]) => `<label class="chip-check"><input type="${many ? "checkbox" : "radio"}" name="l81-${k}" value="${v}"${(many ? cur.includes(v) : (cur || "") === v) ? " checked" : ""}><span>${esc(t(lab))}</span></label>`).join("")}</div></fieldset>`;
-  }
-  function l116Fields(g, c) {
-    const x = l116X(c), inp = (id, lab, val, attrs, hint) => fieldHTML("l81-" + id, lab, `<input id="l81-${id}" class="input" ${attrs} value="${esc(val || "")}">${hint ? `<span class="hint">${esc(t(hint))}</span>` : ""}`);
-    if (g === "person") {
-      const [first, last] = l116Name(c);
-      return `${inp("name", "Vorname", first, 'autocomplete="given-name" autocapitalize="words" maxlength="60"')}
-        ${inp("last", "Nachname", last, 'autocomplete="family-name" autocapitalize="words" maxlength="59"', "Lateinische Buchstaben, wie im Ausweis. Eine Änderung bestätigt RAZOM nach kurzer Prüfung.")}
-        ${l116Pick("salutation", "Anrede", x.salutation)}
-        ${inp("bd", "Geburtsdatum", c.birth_date ? String(c.birth_date).slice(0, 10) : "", `type="date" autocomplete="bday" min="1900-01-01" max="${esc(berlinToday())}"`, "Wichtig für Terminbuchungen bei Behörden und Ärzten. Freiwillig.")}
-        <div class="l116-bd">${Number(L62.couponAmt) > 0 ? `<p>${esc(t("🎁 {0} schenken wir Ihnen genau am Geburtstag, einmal im Jahr. Das Datum muss dafür mindestens 30 Tage vorher hier stehen.", eurFmt(L62.couponAmt)))}</p>` : ""}
-          <p>${esc(t(c.birth_date || c.birth_locked ? "Eine Änderung geht als Anfrage an RAZOM. Wir können Sie bitten, ein Dokument zu zeigen; eine Kopie speichern wir nicht. Einen zweiten Gutschein gibt es durch die Änderung nicht." : "Bitte genau prüfen: Danach ändert das Datum nur RAZOM auf Ihre Anfrage, auch wenn Sie es löschen."))}</p></div>`;
+  /* ---------- 2. Bearbeiten: ein Feld direkt unter der Zeile (Teil 118) ----------
+     Ist die Liste nicht sichtbar (Anfrage-Karte, Rechnungen), steht dasselbe Feld in einem kleinen Fenster. */
+  const L118 = { name: "Vorname", last: "Nachname", sal: "Anrede", bd: "Geburtsdatum", phone: "Telefon", phone2: "Zweite Nummer / WhatsApp", email: "E-Mail", via: "Kontaktweg", time: "Gut erreichbar", note: "Notiz für RAZOM",
+    addr: "Wohnadresse", bill: "Offizielle Rechnung", langs: "Ihre Sprachen", rem: "Erinnerungen" };
+  const L118_TAP = { sal: "salutation", via: "via", time: "time" };   // Auswahl: ein Tipp speichert sofort
+  function l118Field(k, c) {
+    const x = l116X(c), lab = esc(t(L118[k])), hint = (s, ...a) => `<p class="hint">${esc(t(s, ...a))}</p>`, inp = (val, attrs) => `<input id="l81-${k}" class="input" aria-label="${lab}" enterkeyhint="done" ${attrs} value="${esc(val || "")}">`;
+    const pick = (key, cur, many) => `<div class="l63-row" id="l81-${k}" role="${many ? "group" : "radiogroup"}" aria-label="${lab}">${L116_OPT[key].map(([v, l]) => `<label class="chip-check"><input type="${many ? "checkbox" : "radio"}" name="l81-${k}" value="${v}"${(many ? cur.includes(v) : (cur || "") === v) ? " checked" : ""}><span>${esc(t(l))}</span></label>`).join("")}</div>`;
+    if (L118_TAP[k]) return pick(L118_TAP[k], x[L118_TAP[k]]);
+    switch (k) {
+      case "name": return inp(l118Name(c)[0], 'autocomplete="given-name" autocapitalize="words" maxlength="60"') + hint("Lateinische Buchstaben, wie im Ausweis.");
+      case "last": return inp(l118Name(c)[1], 'autocomplete="family-name" autocapitalize="words" maxlength="59"') + hint("Lateinische Buchstaben, wie im Ausweis.");
+      case "bd": return inp(l118Pend(c, "birth_date") || (c.birth_date ? String(c.birth_date).slice(0, 10) : ""), `type="date" autocomplete="bday" min="1900-01-01" max="${esc(berlinToday())}"`)
+        + (Number(L62.couponAmt) > 0 ? hint("🎁 {0} schenken wir Ihnen genau am Geburtstag, einmal im Jahr. Das Datum muss dafür mindestens 30 Tage vorher hier stehen.", eurFmt(L62.couponAmt)) : "")
+        + hint(c.birth_date || c.birth_locked ? "Eine Änderung geht als Anfrage an RAZOM. Wir können Sie bitten, ein Dokument zu zeigen; eine Kopie speichern wir nicht. Einen zweiten Gutschein gibt es durch die Änderung nicht." : "Bitte genau prüfen: Danach ändert das Datum nur RAZOM auf Ihre Anfrage, auch wenn Sie es löschen.");
+      case "phone": return inp(l118Pend(c, "phone") || c.phone, 'type="tel" inputmode="tel" autocomplete="tel" maxlength="24" placeholder="+49 151 …"') + hint("Mit dieser Nummer melden Sie sich an. Eine neue Nummer wird erst geprüft.");
+      case "phone2": return inp(x.phone2, 'type="tel" inputmode="tel" autocomplete="off" maxlength="24" placeholder="+49 151 …"');
+      case "email": return inp(c.email, 'type="email" inputmode="email" autocomplete="email" maxlength="160"');
+      case "note": return `<textarea id="l81-note" class="textarea" rows="2" maxlength="300" aria-label="${lab}">${esc(c.extra_contacts || "")}</textarea>` + hint("Bitte keine Angaben zu Gesundheit oder Ausweisen.");
+      case "addr": return addrFieldsHTML("l81") + hint("Für Rechnungen ab 250 € nötig (§ 14 UStG), sonst freiwillig.");
+      case "bill": return l86BoxHTML("l86e", c);
+      case "langs": return pick("langs", Array.isArray(x.langs) ? x.langs : [], true);
+      default: return l63PickHTML("l81-rem", l116Rem());
     }
-    if (g === "contact") return `${inp("phone", "Telefon", c.phone, 'type="tel" inputmode="tel" autocomplete="tel" maxlength="24" placeholder="+49 151 …"', "Mit dieser Nummer melden Sie sich an. Eine neue Nummer bestätigt RAZOM nach kurzer Prüfung.")}
-        ${inp("phone2", "Zweite Nummer / WhatsApp", x.phone2, 'type="tel" inputmode="tel" autocomplete="off" maxlength="24" placeholder="+49 151 …"', "Für WhatsApp brauchen wir keine zweite Nummer, wenn sie gleich ist.")}
-        ${inp("email", "E-Mail", c.email, 'type="email" inputmode="email" autocomplete="email" maxlength="160"')}
-        ${l116Pick("via", "Wie erreichen wir Sie am besten?", x.via)}
-        ${l116Pick("time", "Wann sind Sie gut erreichbar?", x.time)}
-        ${fieldHTML("l81-note", "Notiz für RAZOM", `<textarea id="l81-note" class="textarea" rows="2" maxlength="300">${esc(c.extra_contacts || "")}</textarea><span class="hint">${esc(t("Bitte keine Angaben zu Gesundheit oder Ausweisen."))}</span>`)}`;
-    if (g === "addr") return `<div class="flex flex-col gap-2"><span class="label">${esc(t("Wohnadresse"))}</span>${addrFieldsHTML("l81")}<span class="hint">${esc(t("Für Rechnungen ab 250 € nötig (§ 14 UStG), sonst freiwillig."))}</span></div>${l86BoxHTML("l86e", c)}`;
-    return `${l116Pick("langs", "In welchen Sprachen sprechen Sie?", Array.isArray(x.langs) ? x.langs : [], true)}${l63PickHTML("l81-rem", l116Rem())}`;
+  }
+  function l118Close(back) {
+    const f = document.querySelector("#l62-me #l81-form"); if (!f) return "";
+    const b = f.previousElementSibling, k = f.dataset.k; f.remove();
+    if (b) { b.setAttribute("aria-expanded", "false"); if (back) b.focus({ preventScroll: true }); }
+    return k;
   }
   function l81EditOpen(focus, opener) {
-    const c = L81.card || L66.card;
-    if (!c) { l66LoadCard().then(k => { if (k) { L81.card = k; l81EditOpen(focus, opener); } }); return; }   // nie mit leeren Feldern über vorhandene Daten speichern
-    const g = L116_GROUP[focus] || "person", h = L116_HEAD[g];
-    const m = ocMount(`<div class="modal oc-modal modal-sm l81-edit" role="dialog" aria-modal="true" aria-labelledby="oc-title">
-      ${ocHead(h[0] + " " + t(h[1]), "")}
-      <form class="oc-body flex flex-col gap-4" id="l81-form" data-g="${g}" novalidate>${l116Fields(g, c)}
-        <p class="hint">${esc(t("Freiwillig. Felder leeren und speichern = löschen."))}</p>
-      </form>
-      <footer class="modal-foot l116-foot"><span class="status" id="l81-st" role="status" aria-live="polite"></span><button type="button" class="mark-btn" data-oc-close>${esc(t("Abbrechen"))}</button><button type="submit" form="l81-form" class="btn-primary l81-big">${esc(t("Speichern"))}</button></footer></div>`, opener);
-    applyLang(m);
-    const el = id => m.querySelector("#" + id), f = el("l81-form");
-    if (g === "addr") {
+    const c = L81.card || L66.card, k = L118[focus] ? focus : "name";
+    if (!c) { l66LoadCard().then(x => { if (x) { L81.card = x; l81EditOpen(focus, opener); } }); return; }   // nie mit leeren Feldern über vorhandene Daten speichern
+    const row = document.querySelector(`#l62-me .l116-row[data-l81-edit="${k}"]`), inline = !!row && row.offsetParent !== null;
+    if (inline && l118Close(true) === k) return;   // zweiter Tipp auf dieselbe Zeile schließt sie
+    const html = `<form class="l118-ed" id="l81-form" data-k="${k}" novalidate>${l118Field(k, c)}<span class="status" id="l81-st" role="status" aria-live="polite"></span>${L118_TAP[k] ? "" : `<div class="l118-act"><button type="button" class="mark-btn" data-l118-x>${esc(t("Abbrechen"))}</button><button type="submit" class="btn-primary">${esc(t("Speichern"))}</button></div>`}</form>`;
+    if (inline) { row.insertAdjacentHTML("afterend", html); row.setAttribute("aria-expanded", "true"); }
+    else ocMount(`<div class="modal oc-modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="oc-title">${ocHead(t(L118[k]), "")}<div class="oc-body">${html}</div></div>`, opener);
+    const f = document.getElementById("l81-form"), el = id => f.querySelector("#" + id);
+    applyLang(f);
+    if (k === "addr") {
       fillAddr(el, "l81", { street: c.street || "", house_number: c.house_number || "", postal_code: c.postal_code || "", city: c.city || "" });
       try { l69Photon("l81"); } catch (e) { /* Adressvorschläge optional */ }
-      const home = {}; ["street", "house_number", "postal_code", "city"].forEach(k => Object.defineProperty(home, k, { get: () => readAddr(el, "l81")[k] }));   // Vorschlag aus den gerade getippten Feldern
-      l86Init(f, "l86e", home);
-      if (focus === "bill" && !l86Has(c)) { const cb = el("l86e-inv"); cb.checked = true; cb.dispatchEvent(new Event("change")); }
     }
-    const f0 = el({ sal: "l81-salutation", addr: "l81-street", bill: "l86e-inv" }[focus] || "l81-" + (focus || "name"));
-    setTimeout(() => { try { const n = f0.matches("fieldset") ? f0.querySelector("input:checked") || f0.querySelector("input") : f0; f0.scrollIntoView({ block: "center" }); n.focus({ preventScroll: true }); } catch (e) { /* optional */ } }, 80);
-    f.addEventListener("submit", e => { e.preventDefault(); l116Save(m, f, g, c); });
+    if (k === "bill") {
+      l86Init(f, "l86e", c);
+      if (!c.needs_invoice) { const cb = el("l86e-inv"); cb.checked = true; cb.dispatchEvent(new Event("change")); }
+    }
+    f.addEventListener("submit", e => { e.preventDefault(); l118Save(f, k, c, inline); });
+    if (L118_TAP[k]) f.addEventListener("change", () => f.requestSubmit());
+    f.querySelectorAll("[data-l118-x]").forEach(b => b.addEventListener("click", () => { if (inline) l118Close(true); else ocClose(); }));
+    setTimeout(() => { try {
+      const n = k === "addr" ? el("l81-street") : k === "bill" ? null : f.querySelector("input:checked, .input, .textarea, input");
+      if (n) n.focus({ preventScroll: true });
+      f.scrollIntoView({ block: "nearest" }); if (inline) row.scrollIntoView({ block: "nearest" });
+    } catch (e) { /* optional */ } }, 60);
   }
   /* Teil 117: Tage bis zum nächsten Geburtstag; unter 30 Tagen gibt es den Gutschein erst im Jahr darauf (razom_birthday_run) */
   function l117Days(bd, today) {
@@ -31669,52 +31686,72 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     return Math.round(((at(y) >= now ? at(y) : at(y + 1)) - now) / 864e5);
   }
   const l117Toast = bd => l117Days(bd, berlinToday()) < 30 ? t("Gespeichert. Bis zum Geburtstag sind es weniger als 30 Tage, deshalb kommt der Gutschein erst im nächsten Jahr.") : t("Gespeichert. {0} schenken wir Ihnen genau am Geburtstag.", eurFmt(L62.couponAmt));
-  async function l116Save(m, f, g, c) {
-    const el = id => m.querySelector("#" + id), val = id => el("l81-" + id).value.trim(), picked = k => [...el("l81-" + k).querySelectorAll("input:checked")].map(x => x.value), st = el("l81-st"), btn = m.querySelector(".l116-foot [type=submit]");
-    const say = (x, k) => { st.textContent = x; st.dataset.state = k || ""; }, bad = (id, x) => { const n = el(id); if (n) { n.setAttribute("aria-invalid", "true"); n.focus(); } say(t(x), "err"); };
-    const p = {}, forget = [], reqs = [], me = {};
+  async function l118Save(f, k, c, inline) {
+    if (f.dataset.busy) return;
+    const el = id => f.querySelector("#" + id), val = () => el("l81-" + k).value.trim().replace(/\s+/g, " "), picked = () => [...f.querySelectorAll("input:checked")].map(x => x.value), st = el("l81-st");
+    const say = (x, s) => { st.textContent = x; st.dataset.state = s || ""; }, bad = (x, id) => { const n = el(id || "l81-" + k); if (n) { n.setAttribute("aria-invalid", "true"); n.focus(); } say(t(x), "err"); };
+    const nrm = v => normPhone(v.replace(/^0(?!0)/, "+49")), p = {}, me = {};
+    let forget = "", req = null;
     f.querySelectorAll("[aria-invalid]").forEach(x => x.removeAttribute("aria-invalid"));
-    if (g === "person") {
-      const name = [val("name"), val("last")].join(" ").trim().replace(/\s+/g, " "), bd = val("bd"), bd0 = c.birth_date ? String(c.birth_date).slice(0, 10) : "";
-      if (name !== String(c.full_name || "").trim().replace(/\s+/g, " ")) {
-        if (!val("name") || !val("last")) return bad(val("name") ? "l81-last" : "l81-name", "Bitte Vor- und Nachnamen eintragen.");
-        if (!l69Latin(name)) return bad("l81-name", L66_REASON.latin);
-        reqs.push(["full_name", name]);
-      }
-      if ((bd && (!/^\d{4}-\d{2}-\d{2}$/.test(bd) || bd < "1900-01-01" || bd > berlinToday())) || (el("l81-bd").validity && el("l81-bd").validity.badInput)) return bad("l81-bd", "Bitte ein gültiges Geburtsdatum eingeben.");
-      if (bd && !bd0 && !c.birth_locked) { p.birth_date = bd; me.birth_date = bd; } else if (!bd && bd0) { forget.push("birth_date"); me.birth_date = null; } else if (bd !== bd0) reqs.push(["birth_date", bd]);
-      p.extras = { salutation: picked("salutation")[0] || "" };
-    } else if (g === "contact") {
-      const nrm = v => normPhone(v.replace(/^0(?!0)/, "+49")), ph = nrm(val("phone")), ph2 = val("phone2") ? nrm(val("phone2")) : "", em = val("email"), via = picked("via")[0] || "";
-      if (val("phone") !== String(c.phone || "").trim()) { if (!ph) return bad("l81-phone", L66_REASON.phone); if (ph !== normPhone(String(c.phone || ""))) reqs.push(["phone", ph]); }
-      if (val("phone2") && !ph2) return bad("l81-phone2", L66_REASON.phone);
-      if (em && !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(em)) return bad("l81-email", L66_REASON.email);
-      if (via === "email" && !em) return bad("l81-email", "Bitte die E-Mail eintragen oder einen anderen Kontaktweg wählen.");
-      Object.assign(p, { email: em, extra_contacts: val("note"), extras: { phone2: ph2, via, time: picked("time")[0] || "" } });
-    } else if (g === "addr") {
-      const a = readAddr(el, "l81"), b = l86Read(f, "l86e"), any = a.street || a.house_number || a.postal_code || a.city;
-      if (any) { const er = a.street || a.house_number || a.postal_code ? addrError(a) : null; if (er) return bad("l81-" + er.field, er.key); Object.assign(p, a); }
-      else if (c.street || c.house_number || c.postal_code || c.city) forget.push("address");
-      if (b.needs_invoice && a.street && !(b.billing_street || b.billing_house_number || b.billing_zip || b.billing_city)) Object.assign(b, { billing_street: a.street, billing_house_number: a.house_number.replace(/\s+/g, ""), billing_zip: a.postal_code, billing_city: a.city });
-      const er = l86Check(f, "l86e", b); if (er) return say(t(er.key), "err");
-      Object.assign(p, b); Object.assign(me, a);
-    } else {
-      Object.assign(p, { extras: { langs: picked("langs") }, reminder_defaults: l63Read("l81-rem") }); me.reminder_defaults = p.reminder_defaults;
-    }
-    btn.disabled = true; say(t("Wird gespeichert …"));
+    if (k === "name" || k === "last") {
+      const v = val(), cur = l118Name(c);
+      if (!v) return bad(k === "name" ? "Bitte den Vornamen eintragen." : "Bitte den Nachnamen eintragen.");
+      if (!/^[A-Za-zÀ-ÖØ-öø-ÿĀ-žẞ' .-]+$/.test(v)) return bad("Bitte lateinische Buchstaben verwenden, wie im Ausweis.");
+      cur[k === "name" ? 0 : 1] = v;
+      const full = cur.join(" ").trim();
+      if (full !== l118Name(c).join(" ").trim()) req = ["full_name", full];
+    } else if (k === "bd") {
+      const v = val(), old = c.birth_date ? String(c.birth_date).slice(0, 10) : "", i = el("l81-bd");
+      if ((v && (!/^\d{4}-\d{2}-\d{2}$/.test(v) || v < "1900-01-01" || v > berlinToday())) || (i.validity && i.validity.badInput)) return bad("Bitte ein gültiges Geburtsdatum eingeben.");
+      if (v && !old && !c.birth_locked) p.birth_date = me.birth_date = v; else if (!v && old) { forget = "birth_date"; me.birth_date = null; } else if (v && v !== old) req = ["birth_date", v];
+    } else if (k === "phone") {
+      const v = nrm(val());
+      if (!v) return bad(L66_REASON.phone);
+      if (v !== normPhone(String(c.phone || ""))) req = ["phone", v];
+    } else if (k === "phone2") {
+      const v = val() ? nrm(val()) : "";
+      if (val() && !v) return bad(L66_REASON.phone);
+      p.extras = { phone2: v };
+    } else if (k === "email") {
+      if (val() && !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(val())) return bad(L66_REASON.email);
+      p.email = val();
+      if (!p.email && l116X(c).via === "email") p.extras = { via: "" };
+    } else if (L118_TAP[k]) {
+      const v = picked()[0] || "";
+      if (k === "via" && v === "email" && !c.email) return say(t("Bitte zuerst Ihre E-Mail in der Zeile darüber eintragen."), "err");
+      p.extras = { [L118_TAP[k]]: v };
+    } else if (k === "note") p.extra_contacts = el("l81-note").value.trim();
+    else if (k === "addr") {
+      const a = readAddr(el, "l81"), any = a.street || a.house_number || a.postal_code;
+      if (any) { const er = addrError(a); if (er) return bad(er.key, "l81-" + er.field); }
+      if (any || a.city) Object.assign(p, a); else if (c.street || c.house_number || c.postal_code || c.city) forget = "address";
+      Object.assign(me, a);
+    } else if (k === "bill") {
+      const b = l86Read(f, "l86e"), er = l86Check(f, "l86e", b); if (er) return say(t(er.key), "err");
+      Object.assign(p, b);
+    } else if (k === "langs") p.extras = { langs: picked() };
+    else p.reminder_defaults = me.reminder_defaults = l63Read("l81-rem");
+    f.dataset.busy = "1"; f.querySelectorAll("button, input, textarea").forEach(x => { x.disabled = true; });
+    say(t("Wird gespeichert …"));
+    let bot = null;
     try {
       const must = r => { if (!r || !r.ok) throw Object.assign(new Error(), { r }); return r; };
-      must(await l66Rpc("my_client_save", { p }));
-      for (const k of forget) must(await l66Rpc("my_client_forget", { p_field: k }));
-      for (const [k, v] of reqs) {
-        const q = must(await l66Rpc("request_profile_change", { p_field: k, p_value: v }));
-        try { await Store.sb.functions.invoke("telegram-bot", { body: { method: "pcrNotify", payload: { id: q.id } } }); } catch (x) { /* Admin sieht den Antrag in der Kundenkartei */ }
+      if (Object.keys(p).length) must(await l66Rpc("my_client_save", { p }));
+      if (forget) must(await l66Rpc("my_client_forget", { p_field: forget }));
+      if (req) {
+        const q = must(await l66Rpc("request_profile_change", { p_field: req[0], p_value: req[1] }));
+        try { const r = await Store.sb.functions.invoke("telegram-bot", { body: { method: "pcrNotify", payload: { id: q.id } } }); bot = r && r.data && r.data.result; } catch (x) { /* Admin sieht den Antrag in der Kundenkartei */ }
       }
-    } catch (x) { btn.disabled = false; return say(x && "r" in x ? l66Reason(x.r) : t("Speichern fehlgeschlagen: {0}", (x && x.message) || ""), "err"); }
+    } catch (x) {
+      delete f.dataset.busy; f.querySelectorAll("button, input, textarea").forEach(n => { n.disabled = false; });
+      return say(x && "r" in x ? l66Reason(x.r) : t("Speichern fehlgeschlagen: {0}", (x && x.message) || ""), "err");
+    }
+    if (bot && bot.auto && req[0] === "full_name") me.full_name = req[1];
     if (Store.me) Object.assign(Store.me, me);
-    if (document.contains(m)) ocClose();
-    toast(reqs.length ? t("Gespeichert. Die Änderung bestätigt RAZOM in Kürze.") : p.birth_date && Number(L62.couponAmt) > 0 ? l117Toast(p.birth_date) : t("Gespeichert."), "ok");
-    if (document.getElementById("l62-kab")) l66KabInit(); else { L81.card = await l66LoadCard(true); }
+    toast(!req || (bot && bot.auto) ? (p.birth_date && Number(L62.couponAmt) > 0 ? l117Toast(p.birth_date) : t("Gespeichert.")) : t(bot && bot.ask ? "Gespeichert. Bestätigen Sie die neue Nummer bitte im Telegram-Chat mit unserem Bot." : "Gespeichert. Die Änderung bestätigt RAZOM in Kürze."), "ok");
+    if (!inline && document.contains(f)) ocClose();
+    if (document.getElementById("l62-kab")) await l66KabInit(); else L81.card = await l66LoadCard(true);
+    if (inline) { const r = document.querySelector(`#l62-me .l116-row[data-l81-edit="${k}"]`); if (r) r.focus({ preventScroll: true }); }
   }
 
   /* ---------- 3. Admin: Angaben auf der Kundenkarte ---------- */
@@ -31732,9 +31769,9 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   try {
     const ds = LEGAL_DOCS.datenschutz, i = ds.findIndex(s => /^11\./.test(s.h.de));
     if (!ds.some(s => /^10l\./.test(s.h.de))) ds.splice(i < 0 ? ds.length - 1 : i, 0, { h: { de: "10l. Freiwillige Angaben in „Meine Daten“", uk: "10l. Добровільні дані в «Мої дані»", ru: "10l. Добровольные данные в «Мои данные»" },
-      p: [{ de: "In „Meine Daten“ können Sie zusätzlich angeben: Anrede, Geburtsdatum, zweite Telefonnummer oder WhatsApp, E-Mail, bevorzugten Kontaktweg, gute Zeiten, Ihre Sprachen und eine Notiz. Wir nutzen das nur, um Sie zu erreichen und Ihre Termine vorzubereiten (Art. 6 Abs. 1 lit. b DSGVO; freiwillige Angaben: lit. a). Pflicht sind nur Name und Telefonnummer. Sie können jede freiwillige Angabe jederzeit selbst ändern oder löschen. Bitte tragen Sie dort keine Gesundheits- oder Ausweisdaten ein.",
-        uk: "У розділі «Мої дані» ви можете додатково вказати: звертання, дату народження, другий номер телефону або WhatsApp, e-mail, бажаний спосіб зв’язку, зручний час, ваші мови та примітку. Ми використовуємо це лише для зв’язку з вами та підготовки ваших записів (ст. 6 абз. 1 літ. b DSGVO; добровільні дані: літ. a). Обов’язкові лише ім’я та номер телефону. Кожну добровільну вказівку можна будь-коли змінити або видалити самостійно. Будь ласка, не вказуйте там дані про здоров’я чи документи.",
-        ru: "В разделе «Мои данные» вы можете дополнительно указать: обращение, дату рождения, второй номер телефона или WhatsApp, e-mail, удобный способ связи, удобное время, ваши языки и заметку. Мы используем это только для связи с вами и подготовки ваших терминов (ст. 6 абз. 1 лит. b DSGVO; добровольные данные: лит. a). Обязательны только имя и номер телефона. Любые добровольные данные можно в любой момент изменить или удалить самостоятельно. Пожалуйста, не указывайте там данные о здоровье и документах." }] });
+      p: [{ de: "In „Meine Daten“ können Sie zusätzlich angeben: Anrede, Geburtsdatum, zweite Telefonnummer oder WhatsApp, E-Mail, bevorzugten Kontaktweg, gute Zeiten, Ihre Sprachen und eine Notiz. Wir nutzen das nur, um Sie zu erreichen und Ihre Termine vorzubereiten (Art. 6 Abs. 1 lit. b DSGVO; freiwillige Angaben: lit. a). Pflicht sind nur Name und Telefonnummer. Sie können jede freiwillige Angabe jederzeit selbst ändern oder löschen. Bitte tragen Sie dort keine Gesundheits- oder Ausweisdaten ein. Kleine Korrekturen am Namen und eine über Telegram bestätigte neue Nummer prüft unser Programm nach festen Regeln und übernimmt sie sofort; über alles andere entscheidet ein Mensch.",
+        uk: "У розділі «Мої дані» ви можете додатково вказати: звертання, дату народження, другий номер телефону або WhatsApp, e-mail, бажаний спосіб зв’язку, зручний час, ваші мови та примітку. Ми використовуємо це лише для зв’язку з вами та підготовки ваших записів (ст. 6 абз. 1 літ. b DSGVO; добровільні дані: літ. a). Обов’язкові лише ім’я та номер телефону. Кожну добровільну вказівку можна будь-коли змінити або видалити самостійно. Будь ласка, не вказуйте там дані про здоров’я чи документи. Дрібні виправлення імені та новий номер, підтверджений через Telegram, наша програма перевіряє за сталими правилами й застосовує одразу; усе інше вирішує людина.",
+        ru: "В разделе «Мои данные» вы можете дополнительно указать: обращение, дату рождения, второй номер телефона или WhatsApp, e-mail, удобный способ связи, удобное время, ваши языки и заметку. Мы используем это только для связи с вами и подготовки ваших терминов (ст. 6 абз. 1 лит. b DSGVO; добровольные данные: лит. a). Обязательны только имя и номер телефона. Любые добровольные данные можно в любой момент изменить или удалить самостоятельно. Пожалуйста, не указывайте там данные о здоровье и документах. Мелкие исправления имени и новый номер, подтверждённый через Telegram, наша программа проверяет по фиксированным правилам и применяет сразу; всё остальное решает человек." }] });
   } catch (e) { /* optional */ }
 
   /* ---------- Start ---------- */

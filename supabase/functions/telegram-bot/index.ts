@@ -37,6 +37,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { withCors } from "../_shared/cors.ts";
 import { aiBizDraft, aiChat, aiIntake } from "../_shared/ai_intake.ts";   // Teil 80/81/96
 import { clientIp, hashKey, rateOk, securityLog } from "../_shared/security.ts";   // Teil 82: securityLog
+import { nameVerdict } from "../_shared/pcr_rules.ts";   // Teil 118
 import { cleanJsonBody, str } from "../_shared/validate.ts";   // Teil 99
 
 const BOT = Deno.env.get("TELEGRAM_BOT_TOKEN") ?? "";
@@ -1350,6 +1351,7 @@ async function handleContact(m: any) {
   const { data: norm } = await admin.rpc("razom_phone_norm", { p: String(c.phone_number) });
   if (!norm) return;
   await admin.from("telegram_phone_verifications").upsert({ telegram_id: m.from.id, phone: norm, first_name: String(c.first_name ?? "").slice(0, 60), last_name: String(c.last_name ?? "").slice(0, 60), verified_at: new Date().toISOString() }, { onConflict: "telegram_id" });
+  try { await pcrPhoneVerified(Number(m.from.id), String(norm)); } catch (e) { console.error("pcrPhoneVerified", e); }   // Teil 118
   const { data: cands } = await admin.rpc("razom_phone_candidates", { p_phone: norm });
   const known = ((cands ?? []) as any[]).some((x) => !x.linked && !x.blocked);
   await tg("sendMessage", { chat_id: m.chat.id, text: known ? P.known : P.ok, reply_markup: { remove_keyboard: true } });
@@ -1359,10 +1361,27 @@ async function handleContact(m: any) {
 }
 
 const PCR_FIELD: Record<string, string> = { full_name: "Имя / Name", phone: "Телефон / Telefon", birth_date: "Дата рождения / Geburtsdatum" };
+const PCR_WHY: Record<string, string> = { unverified: "новый номер не подтверждён через Telegram", phone_taken: "этот номер уже есть у другого клиента", limit: "имя уже дважды менялось за 30 дней", blocked: "клиент заблокирован" };
 async function pcrNotify(uid: string, id: string) {
   const { data: r } = await admin.from("profile_change_requests").select("*").eq("id", id).maybeSingle();
   if (!r || String(r.profile_id) !== uid) return { ok: false, description: "Antrag nicht gefunden." };
   if (r.status !== "pending") return { ok: true, result: { sent: 0 } };
+  // Teil 118: neuer Wert ersetzt den alten Antrag → alte Nachrichten mit Knöpfen entfernen; derselbe Stand wird nicht doppelt gemeldet
+  const ver = Date.parse(r.created_at), old = (r.admin_msgs ?? []) as { chat: number; msg: number; v?: number }[];
+  if (old.length && old.every((x) => x.v === ver)) return { ok: true, result: { sent: 0, repeat: true } };
+  for (const x of old) {
+    const d = await tg("deleteMessage", { chat_id: x.chat, message_id: x.msg });
+    if (!d.ok) await tg("editMessageText", { chat_id: x.chat, message_id: x.msg, text: "🔁 Заменено новым запросом / durch neuen Antrag ersetzt" });
+  }
+  // Sichere Änderungen bestätigt der Bot selbst; an den Admin geht nur der Rest – mit Grund
+  let why = r.field_name === "full_name" ? nameVerdict(String(r.old_value ?? ""), String(r.new_value)) : "", ask = false;
+  if (!why && r.field_name !== "birth_date") {
+    const { data: a } = await admin.rpc("razom_pcr_decide_v", { p_id: r.id, p_ver: ver, p_approve: true, p_actor: null, p_via: "auto" });
+    if (a?.ok) return { ok: true, result: { sent: 0, auto: true } };
+    if (a?.reason === "decided" || a?.reason === "stale") return { ok: true, result: { sent: 0 } };
+    why = PCR_WHY[a?.reason] ?? "автоматическая проверка не сработала";
+    if (a?.reason === "unverified") ask = await pcrAskPhone(uid, String(r.new_value));
+  }
   const { data: c } = await admin.from("clients").select("full_name,phone,legacy_crm_id,birthday_coupon_at").eq("id", r.client_id).maybeSingle();
   const text = [
     "✏️ Запрос на изменение данных / Änderungsantrag",
@@ -1370,17 +1389,35 @@ async function pcrNotify(uid: string, id: string) {
     `📝 ${PCR_FIELD[r.field_name] ?? r.field_name}`,
     `было / alt: ${r.old_value || "–"}`,
     `стало / neu: ${r.new_value}`,
+    ...(why ? [`🤖 Почему не подтвердил сам: ${why}.`] : []),
+    ...(ask ? ["📱 Я попросил клиента подтвердить номер кнопкой в Telegram. Если он это сделает, номер сменится сам."] : []),
     ...(r.field_name === "birth_date" ? [                                               // Teil 117
       ...(r.old_value ? [] : ["ℹ️ Прежнюю дату клиент удалил сам."]),
       `🎂 Последний купон ко дню рождения: ${c?.birthday_coupon_at ? deDay(String(c.birthday_coupon_at)) : "ещё не было"}. Новый – не раньше чем через 11 месяцев после него.`,
       "Если есть сомнения, попросите показать документ. Копию не храните (DSGVO).",
     ] : []),
   ].join("\n");
-  const kb = { inline_keyboard: [[{ text: "✅ Подтвердить", callback_data: "pcr:ok:" + r.id }, { text: "❌ Отклонить", callback_data: "pcr:no:" + r.id }]] };
-  const msgs: { chat: number; msg: number }[] = [];
-  for (const chat of await adminChats()) { const x = await tg("sendMessage", { chat_id: chat, text, reply_markup: kb }); if (x.ok) msgs.push({ chat, msg: Number(x.result?.message_id) }); }
+  const kb = { inline_keyboard: [[{ text: "✅ Подтвердить", callback_data: `pcr:ok:${r.id}:${ver.toString(36)}` }, { text: "❌ Отклонить", callback_data: `pcr:no:${r.id}:${ver.toString(36)}` }]] };
+  const msgs: { chat: number; msg: number; v: number }[] = [];
+  for (const chat of await adminChats()) { const x = await tg("sendMessage", { chat_id: chat, text, reply_markup: kb }); if (x.ok) msgs.push({ chat, msg: Number(x.result?.message_id), v: ver }); }
   await admin.from("profile_change_requests").update({ admin_msgs: msgs }).eq("id", r.id);
-  return { ok: true, result: { sent: msgs.length } };
+  return { ok: true, result: { sent: msgs.length, ask } };
+}
+// Teil 118: neue Nummer selbst bestätigen – Telegram liefert nur die eigene Nummer des Kontos
+async function pcrAskPhone(uid: string, phone: string) {
+  const { data: link } = await admin.from("telegram_links").select("telegram_id").eq("user_id", uid).maybeSingle();
+  if (!link?.telegram_id) return false;
+  const text = `📱 Вы меняете номер на ${phone}. Если это номер этого Telegram, нажмите кнопку ниже, и он сменится сразу. Если нет, RAZOM проверит вручную.\n\n📱 Sie ändern Ihre Nummer auf ${phone}. Gehört sie zu diesem Telegram, tippen Sie unten. Sonst prüft RAZOM sie von Hand.`;
+  const x = await tg("sendMessage", { chat_id: link.telegram_id, text, reply_markup: { keyboard: [[{ text: "📱 Подтвердить номер / Nummer bestätigen", request_contact: true }]], resize_keyboard: true, one_time_keyboard: true } });
+  return !!x.ok;
+}
+async function pcrPhoneVerified(tgId: number, phone: string) {
+  const { data: link } = await admin.from("telegram_links").select("user_id").eq("telegram_id", tgId).maybeSingle();
+  if (!link?.user_id) return;
+  const { data: r } = await admin.from("profile_change_requests").select("id,created_at").eq("profile_id", link.user_id).eq("field_name", "phone").eq("status", "pending").eq("new_value", phone).maybeSingle();
+  if (!r) return;
+  const { data: res } = await admin.rpc("razom_pcr_decide_v", { p_id: r.id, p_ver: Date.parse(r.created_at), p_approve: true, p_actor: null, p_via: "auto" });
+  if (res?.ok) await pcrAfter(res, "🤖 номер подтверждён через Telegram");
 }
 async function pcrAfter(res: any, who: string) {
   if (!res?.ok) return;
@@ -1418,12 +1455,18 @@ async function adminByTg(tgId: number, username = "") {
   return String(ad.id);
 }
 async function handlePcrButton(cq: any) {
-  const [, act, id] = String(cq.data).split(":");
+  const [, act, id, v36] = String(cq.data).split(":");
   const actor = await adminByTg(Number(cq.from?.id), String(cq.from?.username ?? ""));
   if (!actor) return tg("answerCallbackQuery", { callback_query_id: cq.id, text: "Nur für Administratoren", show_alert: true });
   if (!/^[0-9a-f-]{36}$/i.test(id ?? "")) return tg("answerCallbackQuery", { callback_query_id: cq.id });
-  const { data: res, error } = await admin.rpc("razom_pcr_decide", { p_id: id, p_approve: act === "ok", p_actor: actor, p_via: "telegram" });
-  if (error || !res?.ok) return tg("answerCallbackQuery", { callback_query_id: cq.id, text: res?.reason === "decided" ? "Уже решено / bereits entschieden" : "Fehler", show_alert: true });
+  const { data: res, error } = await admin.rpc("razom_pcr_decide_v", { p_id: id, p_ver: parseInt(v36 ?? "", 36) || 0, p_approve: act === "ok", p_actor: actor, p_via: "telegram" });
+  if (!error && (res?.reason === "decided" || res?.reason === "stale")) {   // Teil 118: Knopf unter einer überholten Nachricht ändert nichts
+    await tg("answerCallbackQuery", { callback_query_id: cq.id, text: res.reason === "decided" ? "Уже решено / bereits entschieden" : "Клиент изменил запрос. Смотрите новое сообщение.", show_alert: true });
+    if (cq.message?.message_id) await tg("editMessageReplyMarkup", { chat_id: cq.message.chat.id, message_id: cq.message.message_id });
+    if (res.reason === "stale" && res.profile_id) await pcrNotify(String(res.profile_id), id);
+    return;
+  }
+  if (error || !res?.ok) return tg("answerCallbackQuery", { callback_query_id: cq.id, text: "Fehler", show_alert: true });
   await tg("answerCallbackQuery", { callback_query_id: cq.id, text: act === "ok" ? "✅" : "❌" });
   await pcrAfter(res, cq.from?.username ? "@" + cq.from.username : String(cq.from?.first_name ?? ""));
 }
@@ -1944,7 +1987,7 @@ Deno.serve(withCors(async (req) => {
   }
   if (p?.role !== "admin") return json({ ok: false, description: "Nur für Administratoren" }, 403);
   if (method === "pcrDecide") {   // Teil 66: Entscheidung aus der Admin-App (Bot benachrichtigt Kunde und aktualisiert Admin-Nachrichten)
-    const { data: res, error } = await admin.rpc("razom_pcr_decide", { p_id: String(b?.payload?.id ?? ""), p_approve: b?.payload?.approve === true, p_actor: user.id, p_via: "app" });
+    const { data: res, error } = await admin.rpc("razom_pcr_decide_v", { p_id: String(b?.payload?.id ?? ""), p_ver: Number(b?.payload?.ver) || 0, p_approve: b?.payload?.approve === true, p_actor: user.id, p_via: "app" });
     if (error) return json({ ok: false, description: error.message }, 400);
     if (BOT) await pcrAfter(res, "App");
     return json({ ok: !!res?.ok, result: res, description: res?.ok ? "" : String(res?.reason ?? "") });

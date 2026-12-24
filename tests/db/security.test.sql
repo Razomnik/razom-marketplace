@@ -388,6 +388,46 @@ update public.profiles set birth_date = '1980-01-01' where id = '00000000-0000-0
 reset role; reset request.jwt.claim.sub;
 select pg_temp.t('Teil 117: bestätigtes Datum gilt sofort, direktes Ändern wirkungslos', (select p.birth_date = '1980-05-06' and c.birth_date = '1980-05-06' and coalesce(p.postal_code, '') = '' and c.birth_date_set_at is null
   from public.profiles p join public.clients c on c.profile_id = p.id where p.id = '00000000-0000-0000-0000-0000000000c1'));
+-- Teil 118: neuer Antrag ersetzt den alten, Entscheidung nur für den angezeigten Stand, Bot nur in engen Grenzen
+create function pg_temp.ver(p uuid) returns bigint language sql as $$ select floor(extract(epoch from created_at) * 1000)::bigint from public.profile_change_requests where id = p $$;
+create function pg_temp.auto(p uuid) returns text language sql as $$ select coalesce(public.razom_pcr_decide_v(p, pg_temp.ver(p), true, null, 'auto') ->> 'reason', 'ok') $$;
+delete from public.rate_limits;   -- mehr Anträge als das Stundenlimit
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000c1', false);
+select public.request_profile_change('full_name', 'Carla Bestandd') ->> 'id' as n1 \gset
+select pg_temp.ver(:'n1') as v1 \gset
+select pg_sleep(0.01);
+select pg_temp.t('Teil 118: derselbe Wunsch noch einmal → derselbe Antrag', public.request_profile_change('full_name', 'Carla Bestandd') ->> 'id' = :'n1' and pg_temp.ver(:'n1') = :v1);
+select pg_temp.t('Teil 118: neuer Wert ersetzt den offenen Antrag', public.request_profile_change('full_name', 'Carla Bestandt') ->> 'id' = :'n1');
+select pg_temp.t('Teil 118: alter Knopf bestätigt nichts', public.razom_pcr_decide_v(:'n1', :v1, true, null, 'telegram') ->> 'reason' = 'stale');
+select pg_temp.t('Teil 118: Name danach unverändert', (select full_name = 'Carla Bestand' from public.clients where legacy_crm_id = 'crm-carla'));
+select pg_temp.t('Teil 118: Bot bestätigt den aktuellen Stand', pg_temp.auto(:'n1') = 'ok');
+select pg_temp.t('Teil 118: Name übernommen, zweiter Tipp wirkungslos', (select full_name = 'Carla Bestandt' from public.clients where legacy_crm_id = 'crm-carla') and pg_temp.auto(:'n1') = 'decided');
+select public.request_profile_change('full_name', 'Carla Bestandx') ->> 'id' as n2 \gset
+select pg_temp.t('Teil 118: zweite automatische Änderung', pg_temp.auto(:'n2') = 'ok');
+select public.request_profile_change('full_name', 'Carla Bestand') ->> 'id' as n3 \gset
+select pg_temp.t('Teil 118: dritte in 30 Tagen nur durch den Admin', pg_temp.auto(:'n3') = 'limit');
+select pg_temp.t('Teil 118: Admin bestätigt sie', (public.razom_pcr_decide_v(:'n3', pg_temp.ver(:'n3'), true, null, 'telegram') ->> 'ok')::boolean);
+delete from public.rate_limits;
+select public.request_profile_change('birth_date', '1981-01-01') ->> 'id' as b1 \gset
+select pg_temp.t('Teil 118: Geburtsdatum nie automatisch', pg_temp.auto(:'b1') = 'field');
+delete from public.profile_change_requests where id = :'b1';
+select phone as cph from public.clients where legacy_crm_id = 'crm-carla' \gset
+select public.request_profile_change('phone', '+4915199900118') ->> 'id' as p1 \gset
+select pg_temp.t('Teil 118: Nummer ohne Telegram-Bestätigung nicht automatisch', pg_temp.auto(:'p1') = 'unverified');
+begin;
+insert into public.telegram_links (telegram_id, user_id) values (990118, '00000000-0000-0000-0000-0000000000c1') on conflict do nothing;
+insert into public.telegram_phone_verifications (telegram_id, phone, verified_at) select telegram_id, '+4915199900118', now() from public.telegram_links where user_id = '00000000-0000-0000-0000-0000000000c1'
+  on conflict (telegram_id) do update set phone = excluded.phone, verified_at = excluded.verified_at;
+insert into public.clients (full_name, phone) values ('Anderer Kunde', '+4915199900118');
+select pg_temp.t('Teil 118: Nummer eines anderen Kunden nie automatisch', pg_temp.auto(:'p1') = 'phone_taken');
+delete from public.clients where full_name = 'Anderer Kunde';
+select pg_temp.t('Teil 118: über Telegram bestätigte Nummer automatisch', pg_temp.auto(:'p1') = 'ok');
+rollback;
+delete from public.profile_change_requests where id = :'p1';
+set role authenticated;
+select pg_temp.denied('Teil 118: Kundin ruft razom_pcr_decide_v', $q$select public.razom_pcr_decide_v(gen_random_uuid(), 1, true, null, 'auto')$q$);
+select pg_temp.t('Teil 118: Kundin kann nicht über pcr_decide bestätigen', coalesce((public.pcr_decide(:'n3', true, null) ->> 'ok')::boolean, false) = false);
+reset role; reset request.jwt.claim.sub;
 set role anon;
 select pg_temp.denied('anon ruft my_client_forget', $q$select public.my_client_forget('email')$q$);
 reset role;
