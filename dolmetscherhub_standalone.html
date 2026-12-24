@@ -1213,9 +1213,12 @@
   .notif-item time { flex: none; font-size: 0.72rem; color: var(--muted); white-space: nowrap; }
   .notif-empty { padding: 18px 14px; color: var(--muted); font-size: 0.9rem; text-align: center; }
   .notif-foot { padding: 10px 14px; border-top: 1px solid var(--line); display: flex; justify-content: flex-end; }
-  #toast { position: fixed; z-index: 80; left: 50%; transform: translateX(-50%); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); width: min(560px, calc(100vw - 32px)); padding: 12px 16px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); color: var(--fg); font-size: 0.9rem; line-height: 1.4; box-shadow: 0 12px 32px rgba(0,0,0,.35); overflow-wrap: anywhere; }
+  #toast { position: fixed; z-index: 95; left: 50%; transform: translateX(-50%); top: calc(10px + env(safe-area-inset-top, 0px)); cursor: pointer; width: min(560px, calc(100vw - 32px)); padding: 12px 16px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); color: var(--fg); font-size: 0.9rem; line-height: 1.4; box-shadow: 0 12px 32px rgba(0,0,0,.35); overflow-wrap: anywhere; }
   #toast[data-kind="err"] { border-color: #E5484D; }
   #toast[hidden] { display: none; }
+  .toast-go { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 28px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  .toast-go b { flex: none; color: var(--accent); }
+  .l123-hit { outline: 3px solid var(--accent); outline-offset: 2px; }
 
   /* Teil 11: Bestätigung, Kontakttelefon */
   .phone-warn { display: flex; align-items: flex-start; gap: 10px; margin: 8px 0 0; padding: 10px 12px; border: 1px solid #D9A441; border-left-width: 4px; border-radius: 10px; background: color-mix(in srgb, #D9A441 14%, var(--surface)); color: var(--fg); font-size: 0.88rem; line-height: 1.4; font-weight: 500; }
@@ -1728,7 +1731,6 @@
     @keyframes mtPulse { 50% { transform: scale(1.35); opacity: .7; } }
     body[data-mrole="kunde"] .ai-fab { display: none !important; }
     .ai-fab { bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
-    #toast { bottom: calc(78px + env(safe-area-inset-bottom, 0px)); }
     /* Installations-Plakette unten über der Leiste */
     .gutter:has(> #install-banner) { padding: 0; }
     #install-banner:not([hidden]) { position: fixed; left: 10px; right: 10px; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); z-index: 38; margin: 0; max-width: none; box-shadow: 0 8px 24px rgba(0, 0, 0, .28); background: var(--surface); }
@@ -5878,10 +5880,13 @@
   }
 
   let toastTimer = null;
-  function toast(msg, kind) {
+  /* Teil 123: Meldung oben; Tipp schließt sie. onGo = Tipp öffnet, worum es geht (z. B. den Chat) */
+  function toast(msg, kind, onGo) {
     let n = document.getElementById("toast");
-    if (!n) { n = document.createElement("div"); n.id = "toast"; n.setAttribute("role", "alert"); document.body.appendChild(n); }
-    n.textContent = msg; n.dataset.kind = kind || "info"; n.hidden = false;
+    if (!n) { n = document.createElement("div"); n.id = "toast"; n.setAttribute("role", "alert"); document.body.appendChild(n); n.addEventListener("click", () => { n.hidden = true; const f = n._go; n._go = null; if (f) f(); }); }
+    n._go = onGo || null;
+    if (onGo) n.innerHTML = `<button type="button" class="toast-go"><span>${esc(msg)}</span><b>${esc(t("Öffnen"))} ›</b></button>`; else n.textContent = msg;
+    n.dataset.kind = kind || "info"; n.hidden = false;
     try { l48Haptic(kind); } catch (e) { /* Teil 48 optional */ }
     clearTimeout(toastTimer); toastTimer = setTimeout(() => { n.hidden = true; }, 12000);
   }
@@ -10706,6 +10711,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       ev.push({ id: "m:" + m.id, type: "chat", ts: tsOf(m.timestamp), orderId: oid, title: t("Neue Nachricht im Chat"), sub: String(chatText(m) || "").slice(0, 80) + (o ? " · " + t(o.sprache) : "") });
     });
     try { ev.push(...rmEvents()); } catch (e) { /* Erinnerungen optional */ }
+    if (role === "kunde" && L101.unread) ev.push({ id: "r:" + L101.newAt, type: "chat", ts: L101.newAt, title: t("Neue Antwort von RAZOM im Chat."), sub: t("Chat mit RAZOM") });   // Teil 123
     return ev.sort((a, b) => b.ts - a.ts).slice(0, NOTIF_MAX);
   }
   const NOTIF_ICON = { order: '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/>', offer: '<path d="M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>', chat: '<path d="M21 12a8 8 0 0 1-11.5 7.2L3 21l1.8-6A8 8 0 1 1 21 12z"/>', remind: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/>' };
@@ -10773,12 +10779,18 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     closeNotif();
     if (!e) return renderBell();
     const me = Store.me, ord = loadOrders().find(o => o.id === e.orderId);
+    if (e.id.startsWith("r:")) { renderBell(); return l101Open(document.getElementById("notif-btn")); }   // Teil 123
     if (e.id.startsWith("s:")) { lsSet(modeKey(), "client"); go("#anfragen"); return renderBell(); }
     if (e.type === "order") { if (clientMode()) lsSet(modeKey(), "translator"); go("#boerse"); return renderBell(); }
     if (me.role === "translator") { const mineAsClient = ord && ord.clientId === me.id; lsSet(modeKey(), mineAsClient ? "client" : "translator"); }
     go("#" + homeFor(getRole()) === location.hash ? location.hash : (getRole() === "kunde" ? "#anfragen" : "#" + (navFor(getRole()).includes("auftraege") ? "auftraege" : homeFor(getRole()))));
     renderBell();
     if (e.type === "chat" || e.type === "offer") setTimeout(() => openChat(e.orderId), 60);
+    if (e.type === "remind") setTimeout(() => {   // Teil 123: zur Karte dieses Termins
+      const b = document.querySelector(`[data-l77-msg="${CSS.escape(e.orderId)}"]`), c = b && b.closest("article"); if (!c) return;
+      for (let d = c.closest("details"); d; d = d.parentElement.closest("details")) d.open = true;
+      c.scrollIntoView({ block: "center" }); c.classList.add("l123-hit"); setTimeout(() => c.classList.remove("l123-hit"), 2500);
+    }, 150);
   }
   (function bindNotif() {
     const root = document.getElementById("notif");
@@ -29609,7 +29621,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
      - Demo ohne Cloud: nur der regelbasierte Assistent.
      Server: supabase/migrations/20261221220101_teil101_direktchat.sql
      ======================================================================================================== */
-  const L101 = { el: null, uid: "", msgs: [], out: [], draft: null, open: true, ai: false, timeout: 15, order: "", inflight: 0, tickAt: 0, html: "", timer: 0, unread: 0, unreadAt: 0, show: false, ps: null, intake: false, intakeAt: 0, cmt: null };
+  const L101 = { el: null, uid: "", msgs: [], out: [], draft: null, open: true, ai: false, timeout: 15, order: "", inflight: 0, tickAt: 0, html: "", timer: 0, unread: 0, unreadAt: 0, newAt: 0, show: false, ps: null, intake: false, intakeAt: 0, cmt: null };
   (() => {
     const add = {
       "Chat mit RAZOM": { uk: "Чат з RAZOM", ru: "Чат с RAZOM" },
@@ -29891,12 +29903,12 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   async function l101Tick() {
     if (document.hidden || L101.el || !l101Role()) return;
     if (ssGet("razom.l101.open")) { ssSet("razom.l101.open", null); l101Open(null); return; }
-    if (!l66Remote() || Date.now() - L101.unreadAt < 30000) return;
+    if (!l66Remote() || Date.now() - L101.unreadAt < 15000) return;
     L101.unreadAt = Date.now();
     try {
       const d = await l120State(), n = d ? Number(d.unread) || 0 : 0;   // Teil 120: dazu Arbeitszeit
       if (L101.el) return;
-      if (n > L101.unread) toast("💬 " + t("Neue Antwort von RAZOM im Chat."), "ok");
+      if (n > L101.unread) { L101.newAt = Date.now(); toast("💬 " + t("Neue Antwort von RAZOM im Chat."), "ok", () => l101Open(null)); }
       L101.unread = n; l101Badge();
     } catch (e) { /* optional */ }
   }
@@ -32158,6 +32170,13 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     if (!c || !l73Adm()) return;
     if (c.closest("#oc-modal")) { ocClose(); l120Open(c.dataset.l120Chat, null); } else l120Open(c.dataset.l120Chat, c, c.dataset.l120O || "");
   });
+  /* Teil 123: Tipp auf die Meldung → der Chat mit der neuen Nachricht, bei mehreren die Liste */
+  async function l120Go() {
+    const tab = location.hash === "#crm" && document.querySelector('[data-l66-tab="chats"]');
+    if (tab) tab.click(); else { L66.tab = "chats"; go("#crm"); }
+    await l120List();
+    const n = (L120.rows || []).filter(x => x.unread); if (n.length === 1) l120Open(n[0].client_id, null);
+  }
   async function l120Tick() {
     if (document.hidden || !l73Adm() || !l66Remote()) return;
     const to = ssGet("razom.l120.open");
@@ -32167,7 +32186,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     L120.nAt = Date.now();
     try {
       const d = await l66Rpc("razom_dm_admin_unread"); if (!d || !d.ok) return;
-      if (d.n > L120.n && !L120.el) toast(d.urgent ? "🚨 " + t("Dringende Nachricht von einem Kunden!") : "💬 " + t("Neue Nachricht von einem Kunden."), d.urgent ? "err" : "ok");
+      if (d.n > L120.n && !L120.el) toast(d.urgent ? "🚨 " + t("Dringende Nachricht von einem Kunden!") : "💬 " + t("Neue Nachricht von einem Kunden."), d.urgent ? "err" : "ok", l120Go);
       l120Count(Number(d.n) || 0);
     } catch (e) { /* optional */ }
   }

@@ -249,3 +249,9 @@ Alles Frontend liegt weiter in `dolmetscherhub_standalone.html`, Datenbank-Ände
 - [x] „Ihre Meinung zu RAZOM“ in „Meine Karte“ (`client_opinions`): freiwillig, nie Bedingung für ein Geschenk; Veröffentlichung nur mit Häkchen, Hinweise dazu für den Admin (§§ 5a, 5b UWG). Datenschutz 10o.
 - [x] Sterne aus der App (Teil 95) werden dem Inhaber jetzt wirklich gemeldet; `tgbApi` ließ Kunden nicht durch.
 - [ ] Öffentliche Anzeige von Meinungen (erst wenn Nik es möchte).
+
+## Teil 123: Antworten an den richtigen Kunden, Meldungen oben (24.12.2026)
+
+- [x] Bot: Schreibt der Inhaber ohne „Ответить“, fragt der Bot, wem die Nachricht gehört, und sendet erst nach dem Knopf. Nach jeder Antwort steht da, wer sie bekommen hat (Name und letzte Ziffern der Nummer).
+- [x] Hat der Kunde den Chat kurz vor der Antwort geschlossen, kommt die Telegram-Meldung jetzt nach 10 Sekunden (vorher ging sie verloren).
+- [x] App: Meldungen oben statt über der Leiste; „Neue Antwort von RAZOM“ öffnet den Chat und steht auch in der Glocke, Erinnerungen führen zur Karte des Termins, „Neue Nachricht von einem Kunden“ zum Gespräch.

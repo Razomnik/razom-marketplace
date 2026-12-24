@@ -918,6 +918,12 @@ ok("keine JavaScript-Fehler nach Teil 104", errors.length === 0, errors.slice(0,
   all.urg = await ev(() => /112/.test(document.getElementById("l120-off").innerText)); await p.fill("#l101-in", "Перевод через час, переводчик не пришёл!"); await shot("3-srochno");
   await ev(() => document.getElementById("l101-form").requestSubmit()); await wait(300);
   all.sent = await ev(() => { const x = __c.sent.at(-1); return x.method === "dmSend" && x.payload.urgent === true && x.payload.local === false && /Срочно, передано RAZOM/.test(document.getElementById("l101-log").innerText); });
+  await ev(() => { l101Close(); const r0 = __rpc; window.__rpc = (n, a) => (n === "razom_dm_state" ? { ...r0(n, a), unread: 1 } : r0(n, a)); window.__r0 = r0; L101.unread = 0; L101.unreadAt = 0; });
+  await p.waitForSelector("#toast .toast-go", { timeout: 4000 }).catch(() => {}); await shot("7-meldung-kunde");
+  all.toastBell = await ev(() => notifEvents().some((e) => e.id.startsWith("r:")));
+  await p.click("#toast .toast-go"); await wait(200); all.toastClient = await ev(() => !!document.getElementById("l101") && document.getElementById("toast").hidden && !notifEvents().some((e) => e.id.startsWith("r:")));
+  await ev(() => { l101Close(); L101.unread = 1; L101.newAt = Date.now(); notifGo(notifEvents().find((e) => e.id.startsWith("r:")).id); }); all.bellGo = await ev(() => !!document.getElementById("l101"));
+  await ev(() => { window.__rpc = __r0; toast("Gespeichert.", "ok"); }); await p.click("#toast"); all.toastPlain = await ev(() => document.getElementById("toast").hidden && !!document.getElementById("l101"));
   await ev(() => { __c.open = true; return l101Poll(); }); all.day = await ev(() => document.getElementById("l120-off").hidden);
   await ev(() => document.getElementById("l101-in").value = "Спасибо, всё в порядке"); await ev(() => document.getElementById("l101-form").requestSubmit()); await wait(200); all.dayNormal = await ev(() => !__c.sent.at(-1).payload.urgent);
   await ev(() => { __c.open = false; __c.msgs.pop(); l101Close(); L120.nAt = Date.now(); Store.me = { id: "adm", role: "admin", full_name: "Nik" }; L66.crm = [{ id: "k1", full_name: "Olena Petrenko", profile_id: __c.cid }]; L66.tab = "chats"; location.hash = "#crm"; });
@@ -932,6 +938,10 @@ ok("keine JavaScript-Fehler nach Teil 104", errors.length === 0, errors.slice(0,
   all.order = await ev(() => { const h = l73OrdCard(Store.orders[0]); return h.includes(`data-l120-chat="${__c.cid}" data-l120-o="z1"`) && !/data-l120-chat/.test(l73OrdCard({ ...Store.orders[0], webRequest: true })); });
   all.card = await ev(() => /data-l120-chat/.test(l66CardHTML({ id: "k1", full_name: "Olena Petrenko", profile_id: __c.cid })) && !/data-l120-chat/.test(l66CardHTML({ id: "k2", full_name: "X" })));
   await ev(() => { l120Open(__c.cid, null, "z1"); }); await wait(200); all.draft = await ev(() => document.getElementById("l120-in").value === "Черновик" && /По заявке/.test(document.getElementById("l120-ord").innerText)); await ev(() => l120Close());
+  // Teil 123: Meldung oben, Tipp öffnet das Gespräch
+  await ev(() => { L120.n = 0; L120.nAt = 0; }); await p.waitForSelector("#toast .toast-go", { timeout: 4000 }).catch(() => {}); await ev(() => { L66.tab = "clients"; });
+  all.toastTop = await ev(() => { const r = document.getElementById("toast").getBoundingClientRect(); return r.top < 40 && r.bottom < 120; }); await shot("6-meldung-admin");
+  await p.click("#toast .toast-go"); await wait(400); all.toastAdmin = await ev(() => !!document.getElementById("l120") && document.getElementById("toast").hidden && L66.tab === "chats"); await ev(() => l120Close());
   await ev(() => ssSet("razom.l120.open", __c.cid)); await wait(1800); all.link = await ev(() => !!document.getElementById("l120") && !sessionStorage.getItem("razom.l120.open"));
   await ev(() => { l120Close(); Store.me = { id: "c", role: "client" }; l120Open(__c.cid, null); }); all.onlyAdmin = await ev(() => !document.getElementById("l120") && LEGAL_DOCS.datenschutz.some((x) => /^10n\./.test(x.h.de)));
   for (const [k, v] of Object.entries(all)) ok(`Teil 120: ${k}`, v === true);
