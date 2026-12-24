@@ -36,9 +36,10 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { withCors } from "../_shared/cors.ts";
 import { aiBizDraft, aiChat, aiIntake } from "../_shared/ai_intake.ts";   // Teil 80/81/96
-import { clientIp, hashKey, rateOk, securityLog } from "../_shared/security.ts";   // Teil 82: securityLog
+import { clientIp, hashKey, ipRateOk, rateOk, securityLog } from "../_shared/security.ts";   // Teil 82: securityLog
 import { nameVerdict } from "../_shared/pcr_rules.ts";   // Teil 118
 import { cleanJsonBody, str } from "../_shared/validate.ts";   // Teil 99
+import { addrToken, addrTokenClient } from "../_shared/address_link.ts";   // Teil 119
 
 const BOT = Deno.env.get("TELEGRAM_BOT_TOKEN") ?? "";
 const SB_URL = (Deno.env.get("SUPABASE_URL") ?? "").replace(/\/+$/, "");
@@ -582,6 +583,7 @@ async function orderClientNotify(orderId: string, event: string, note: string) {
   const total = Number(bd.total) > 0 ? eur(bd.total) : Number(o.estimate_min) > 0 ? eur(o.estimate_min) : "";
   const kind = KIND_RU[String(bd.kind ?? "")] ?? "";
   const lines: string[] = [];
+  let needAddr = "";
   if (event === "price") {
     lines.push("💶 RAZOM подготовил вашу заявку / Ihre Anfrage ist vorbereitet");
     if (kind) lines.push(kind);
@@ -589,13 +591,14 @@ async function orderClientNotify(orderId: string, event: string, note: string) {
     if (where) lines.push(`📍 ${where}`);
     if (svc) lines.push(`🧾 ${svc}`);
     if (total) lines.push(`💶 Итого / Endbetrag: ${total}`);
-    const amount = Number(bd.total) || Number(o.estimate_min) || 0;
-    if (amount >= 250) {   // Teil 103: § 14 UStG / § 33 UStDV – der Kunde trägt die Anschrift selbst ein
-      const { data: c } = await admin.from("clients").select("street,postal_code,city,billing_street,billing_zip,billing_city").eq("profile_id", o.client_id).maybeSingle();
-      if (c && !(c.street && c.postal_code && c.city) && !(c.billing_street && c.billing_zip && c.billing_city))
-        lines.push("", "🏠 Для счёта от 250 € нужен ваш адрес. Добавьте его в приложении: «Моя карточка» → «Указать адрес».", "🏠 Für Rechnungen ab 250 € brauchen wir Ihre Anschrift: „Meine Karte“ → „Anschrift eintragen“.");
+    // Teil 119: ab 250 € ist die Anschrift Pflicht (§ 14 UStG, § 33 UStDV)
+    const { data: c } = await admin.from("clients").select("id").eq("profile_id", o.client_id).maybeSingle();
+    if (c && (await admin.rpc("razom_doc_addr_missing", { p_client: c.id, p_order: orderId })).data === true) {
+      needAddr = String(c.id);
+      lines.push("", "🏠 Сумма от 250 €, поэтому для счёта обязательно нужен ваш адрес. Укажите его по кнопке ниже, это займёт минуту.", "🏠 Ab 250 € ist Ihre Anschrift für die Rechnung Pflicht. Bitte über den Knopf unten eintragen.");
     }
-    lines.push("", "Если всё верно – ничего делать не нужно. Вопросы – напишите в чат заявки.", "Wenn alles passt, müssen Sie nichts tun. Fragen? Schreiben Sie im Chat zur Anfrage.");
+    if (needAddr) lines.push("", "Вопросы – напишите в чат заявки. / Fragen? Schreiben Sie im Chat zur Anfrage.");
+    else lines.push("", "Если всё верно – ничего делать не нужно. Вопросы – напишите в чат заявки.", "Wenn alles passt, müssen Sie nichts tun. Fragen? Schreiben Sie im Chat zur Anfrage.");
   } else if (event === "confirmed") {
     lines.push("✅ Термин подтверждён / Termin bestätigt");
     if (when) lines.push(`📅 ${when}`);
@@ -610,8 +613,9 @@ async function orderClientNotify(orderId: string, event: string, note: string) {
     if (note) lines.push(String(note).slice(0, 300));
     lines.push("", "Если нужно – создайте новую заявку в приложении. / Bei Bedarf stellen Sie gern eine neue Anfrage.");
   }
-  const kb = await appKb("📱 Открыть заявку / Anfrage öffnen", "anfragen");
+  const kb = needAddr ? await appKb(ADDR_BTN, "adresse") : await appKb("📱 Открыть заявку / Anfrage öffnen", "anfragen");
   const x = await tg("sendMessage", { chat_id: link.telegram_id, text: lines.join("\n").slice(0, 3900), disable_web_page_preview: true, ...(kb ? { reply_markup: kb } : {}) });
+  if (needAddr && x.ok) await admin.rpc("razom_addr_mark", { p_client: needAddr, p_order: orderId, p_auto: true });
   return { ok: true, result: { sent: !!x.ok } };
 }
 
@@ -1553,12 +1557,13 @@ const CDR_MIME = new Set(["application/pdf", "image/jpeg", "image/png"]);
 const UUID36 = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 async function cdrHead(r: any) {
   const { data: c } = await admin.from("clients").select("full_name,phone,phone_norm,legacy_crm_id,needs_invoice,billing_street,billing_house_number,billing_zip,billing_city,street,house_number,postal_code,city,profile_id").eq("id", r.client_id).maybeSingle();
-  let what = r.period ? `🗓 ${r.period}` : "";
+  let what = r.period ? `🗓 ${r.period}` : "", must = false;
   if (r.order_id) {
     const { data: o } = await admin.from("orders").select("*").eq("id", r.order_id).maybeSingle();
     if (o) {
       const bd = o.estimate_breakdown ?? {};
       const amt = Number(o.gross_amount) || Number(o.agreed_price) || Number(o.price) || Number(o.total) || (bd.src === "l67" && !bd.pending ? Number(bd.total) : 0) || 0;
+      must = amt >= 250 && r.kind !== "zahlung";   // Teil 119
       const svc = String(bd.place || String(o.description ?? "").split("\n")[0]).trim().slice(0, 100);   // Teil 114: Uhrzeit und Anliegen
       what = [`📅 ${[deDay(String(o.date ?? o.order_date ?? "")) || "–", String(o.event_time ?? "").slice(0, 5)].filter(Boolean).join(" ")}${amt ? " · " + eur(amt) : ""}${o.invoice_number ? " · № " + o.invoice_number : ""}`,
         svc ? `📝 ${svc}` : ""].filter(Boolean).join("\n");
@@ -1567,7 +1572,7 @@ async function cdrHead(r: any) {
   // Teil 114: Anschrift für die Rechnung (Straße, Nummer, PLZ, Stadt); ohne eigene Rechnungsanschrift die Wohnadresse
   const adr = (st: unknown, no: unknown, zip: unknown, city: unknown) => [[st, no].filter(Boolean).join(" "), [zip, city].filter(Boolean).join(" ")].filter(Boolean).join(", ");
   const bAdr = adr(c?.billing_street, c?.billing_house_number, c?.billing_zip, c?.billing_city), hAdr = adr(c?.street, c?.house_number, c?.postal_code, c?.city);
-  const bill = r.kind === "rechnung" || c?.needs_invoice ? `🏠 Адрес для счёта: ${bAdr || (hAdr ? hAdr + " (домашний адрес)" : "не указан")}` : "";
+  const bill = r.kind === "rechnung" || c?.needs_invoice || must ? `🏠 Адрес для счёта: ${bAdr || (hAdr ? hAdr + " (домашний адрес)" : "не указан")}` : "";
   const lines = [
     "📄 Запрос документа / Beleg angefordert",
     CDR_KIND[r.kind] ?? r.kind,
@@ -1618,11 +1623,19 @@ async function cdrFinish(id: string, who: string, fileId = "") {
   if (res.ok) await admin.from("client_doc_requests").update({ notified_at: new Date().toISOString() }).eq("id", r.id);
   return { ok: true, result: { sent: !!res.ok, reason: res.ok ? "" : (res.description ?? "") } };
 }
+// Teil 119: Rechnung/Quittung ab 250 € geht erst raus, wenn die Anschrift da ist
+const CDR_NO_ADDR = "🏠 Сумма от 250 €, а адреса клиента нет. Сначала нажмите «Запросить адрес» в заявке или впишите адрес в карточку клиента.";
+async function cdrNoAddr(id: string): Promise<boolean> {
+  const { data: r } = await admin.from("client_doc_requests").select("client_id,order_id,kind").eq("id", id).maybeSingle();
+  if (!r?.order_id || r.kind === "zahlung") return false;
+  return (await admin.rpc("razom_doc_addr_missing", { p_client: r.client_id, p_order: r.order_id })).data === true;
+}
 async function handleCdrButton(cq: any) {
   const [, act, id] = String(cq.data).split(":");
   const actor = await adminByTg(Number(cq.from?.id), String(cq.from?.username ?? ""));
   if (!actor) return tg("answerCallbackQuery", { callback_query_id: cq.id, text: "Nur für Administratoren", show_alert: true });
   if (!UUID36.test(id ?? "")) return tg("answerCallbackQuery", { callback_query_id: cq.id });
+  if (act === "ok" && await cdrNoAddr(id)) return tg("answerCallbackQuery", { callback_query_id: cq.id, text: CDR_NO_ADDR, show_alert: true });   // Teil 119
   const { data: upd } = await admin.from("client_doc_requests").update({ status: act === "ok" ? "erledigt" : "abgelehnt", done_at: new Date().toISOString(), done_by: actor })
     .eq("id", id).eq("status", "offen").select("id");
   if (!upd?.length) return tg("answerCallbackQuery", { callback_query_id: cq.id, text: "Уже обработано / bereits erledigt", show_alert: true });
@@ -1644,6 +1657,7 @@ async function handleCdrFile(m: any): Promise<boolean> {
   const say = (text: string) => tg("sendMessage", { chat_id: m.chat.id, text, reply_to_message_id: m.message_id });
   if (!CDR_MIME.has(mime)) { await say("⚠️ Нужен PDF, JPG или PNG / Bitte PDF, JPG oder PNG senden."); return true; }
   if (Number(f.file_size) > 10 * 1024 * 1024) { await say("⚠️ Файл больше 10 МБ / Datei größer als 10 MB."); return true; }
+  if (await cdrNoAddr(r.id)) { await say(CDR_NO_ADDR + " Потом ответьте PDF-файлом ещё раз."); return true; }   // Teil 119
   const gf = await tg("getFile", { file_id: f.file_id });
   if (!gf.ok || !gf.result?.file_path) { await say("⚠️ Telegram не отдал файл, попробуйте ещё раз."); return true; }
   const bin = await fetch(`https://api.telegram.org/file/bot${BOT}/${gf.result.file_path}`);
@@ -1657,6 +1671,82 @@ async function handleCdrFile(m: any): Promise<boolean> {
   const res = await cdrFinish(r.id, m.from?.username ? "@" + m.from.username : String(m.from?.first_name ?? ""), String(f.file_id));
   await say((res as any)?.result?.sent ? "✅ Документ отправлен клиенту и сохранён в приложении." : "✅ Документ сохранён в приложении (в Telegram клиенту отправить не удалось).");
   return true;
+}
+
+// ---------- Teil 119: Anschrift für Rechnungen ab 250 € anfordern ----------
+// Wege: Telegram-Knopf in die App; E-Mail mit persönlichem Link (nur mit RESEND_API_KEY); derselbe Link für WhatsApp/SMS/eigenes
+// E-Mail-Programm des Admins (addrLink). Das Gesetz schreibt für die Mitteilung der Anschrift keine Form vor.
+const ADDR_BTN = "🏠 Указать адрес / Anschrift eintragen";
+const ADDR_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+const mailOn = () => !!Deno.env.get("RESEND_API_KEY") && !!Deno.env.get("RESEND_FROM");
+const addrUrl = async (clientId: string) => "https://razomhilfe.de/#adresse=" + await addrToken(clientId, ADDR_KEY);
+async function addrAsk(clientId: string, orderId: string, auto: boolean) {
+  const { data: c } = await admin.from("clients").select("id,full_name,email,profile_id").eq("id", clientId).maybeSingle();
+  const { data: o } = await admin.from("orders").select("order_date").eq("id", orderId).maybeSingle();
+  if (!c || !o) return { telegram: false, email: false };
+  const { data: n, error } = await admin.rpc("razom_addr_mark", { p_client: c.id, p_order: orderId, p_auto: auto });
+  if (error) { console.error("addrAsk", error.message); return { telegram: false, email: false }; }   // nie ohne Vermerk senden
+  const day = o.order_date ? deDay(String(o.order_date)) : "";
+  const text = [
+    `🏠 Для счёта${day ? " за заявку от " + day : ""} нужен ваш адрес. При сумме от 250 € он обязателен, без него мы не можем выписать счёт.`, "",
+    `🏠 Для рахунку${day ? " за заявку від " + day : ""} потрібна ваша адреса. Від 250 € вона обов’язкова, без неї ми не можемо виписати рахунок.`, "",
+    `🏠 Für die Rechnung${day ? " zu Ihrer Anfrage vom " + day : ""} brauchen wir Ihre Anschrift. Ab 250 € ist sie Pflicht, ohne sie können wir keine Rechnung ausstellen.`,
+  ].join("\n");
+  const out = { telegram: false, email: false };
+  if (BOT && c.profile_id) {
+    const { data: link } = await admin.from("telegram_links").select("telegram_id").eq("user_id", c.profile_id).maybeSingle();
+    if (link?.telegram_id) { const kb = await appKb(ADDR_BTN, "adresse"); out.telegram = !!(await tg("sendMessage", { chat_id: link.telegram_id, text, ...(kb ? { reply_markup: kb } : {}) })).ok; }
+  }
+  if (c.email && mailOn()) out.email = await sendMail(String(c.email), "RAZOM: Anschrift für Ihre Rechnung / Адрес для счёта",
+    `${text}\n\n👉 ${await addrUrl(c.id)}\n\nСсылка личная, действует 14 дней. / Der Link ist persönlich und 14 Tage gültig.\n\nRazom, Inh. Mykola Fedorinskyi · Solitudestraße 59, 71638 Ludwigsburg · info@razomhilfe.de`);
+  if (auto && n === 1 && !out.telegram && !out.email && BOT) {
+    const kb = await appKb("🛠 Открыть заявки", "appsheet");
+    for (const id of await adminChats()) await tg("sendMessage", { chat_id: id, text: `🏠 ${c.full_name || "Клиент"}: сумма от 250 €, а адреса для счёта нет. Автоматически написать не удалось. Нажмите «Запросить адрес» в заявке и отправьте ссылку по WhatsApp, SMS или имейлу.`, ...(kb ? { reply_markup: kb } : {}) });
+  }
+  return out;
+}
+async function addrTell() {   // Anschrift ist da → Admin einmal informieren
+  if (!BOT) return 0;
+  const { data: rows } = await admin.from("client_address_requests").select("client_id,order_id").not("done_at", "is", null).is("told_at", null).limit(50);
+  for (const q of rows ?? []) {
+    const { data: mine } = await admin.from("client_address_requests").update({ told_at: new Date().toISOString() }).eq("client_id", q.client_id).is("told_at", null).select("client_id");
+    if (!mine?.length) continue;
+    const { data: c } = await admin.from("clients").select("full_name,needs_invoice,street,house_number,postal_code,city,billing_street,billing_house_number,billing_zip,billing_city").eq("id", q.client_id).maybeSingle();
+    if (!c) continue;
+    const a = c.billing_street ? [c.billing_street, c.billing_house_number, c.billing_zip, c.billing_city] : [c.street, c.house_number, c.postal_code, c.city];
+    for (const id of await adminChats()) await tg("sendMessage", { chat_id: id, text: `✅ ${c.full_name || "Клиент"} указал(а) адрес для счёта:\n${[a[0], a[1]].filter(Boolean).join(" ")}, ${[a[2], a[3]].filter(Boolean).join(" ")}` });
+  }
+  return rows?.length ?? 0;
+}
+async function addrSweep() {
+  const { data, error } = await admin.rpc("razom_addr_due");
+  if (error) { console.error("addrSweep", error.message); return { asked: 0 }; }
+  for (const x of data ?? []) await addrAsk(String(x.client_id), String(x.order_id), true);
+  await addrTell();
+  return { asked: data?.length ?? 0 };
+}
+// Admin-App: Link und mögliche Wege (addrLink) oder sofort über Bot und E-Mail fragen (addrAsk)
+async function addrAdmin(orderId: string, send: boolean) {
+  const { data: o } = await admin.from("orders").select("client_id").eq("id", orderId).maybeSingle();
+  const { data: c } = o?.client_id ? await admin.from("clients").select("id,email,phone,phone_norm,profile_id").eq("profile_id", o.client_id).maybeSingle() : { data: null };
+  if (!c) return { ok: false, description: "Kundenkarte nicht gefunden." };
+  if (send) return { ok: true, result: await addrAsk(String(c.id), orderId, false) };
+  const { data: l } = await admin.from("telegram_links").select("telegram_id").eq("user_id", c.profile_id).maybeSingle();
+  return { ok: true, result: { url: await addrUrl(String(c.id)), telegram: !!BOT && !!l?.telegram_id, mail: !!c.email && mailOn(), email: String(c.email ?? ""), phone: String(c.phone_norm || c.phone || "") } };
+}
+// Öffentlich (?web=address): Link prüfen und Anschrift speichern
+async function webAddress(req: Request) {
+  const b0 = await cleanJsonBody(req, 4 * 1024, false);
+  if (!b0.ok) return json({ ok: false, reason: "invalid" }, b0.status);
+  const b = b0.body as Record<string, unknown>;
+  if (!(await ipRateOk(admin, req, "web_addr", 30, 3600))) return json({ ok: false, reason: "rate" }, 429);
+  const id = await addrTokenClient(str(b.token, 120), ADDR_KEY);
+  if (!id) return json({ ok: false, reason: "link" }, 400);
+  const p = b.save === true ? { street: str(b.street, 120), house_number: str(b.house_number, 12), postal_code: str(b.postal_code, 5), city: str(b.city, 80) } : null;
+  const { data, error } = await admin.rpc("razom_addr_from_link", { p_client: id, p });
+  if (error) { console.error("webAddress", error.message); return json({ ok: false, reason: "server" }, 500); }
+  if (data?.saved) later(addrTell().catch((e) => console.error("addrTell", e)));
+  return json(data, data?.ok ? 200 : 400);
 }
 
 // ---------- Teil 69: privater Kalender (.ics) – nur belegte Zeiten eines Tages, ohne Titel/Details ----------
@@ -1882,7 +1972,7 @@ Deno.serve(withCors(async (req) => {
 
   // Einrichtung: GET ?setup=1 (öffentlich, idempotent – trägt nur die eigene URL ein, gibt kein Geheimnis preis)
   if (req.method === "GET") {
-    if (url.searchParams.has("setup")) { ensured = null; const r = await ensureOnce(); let ai = "?"; try { const { data: c } = await admin.from("razom_cron_cfg").select("ai_state").eq("id", 1).maybeSingle(); ai = Deno.env.get("ANTHROPIC_API_KEY") ? String(c?.ai_state || "unbenutzt") : "no_key"; } catch { /* Migration Teil 107 fehlt */ } return json({ ok: r.webhook_ok === true, ...r, ai }); }   // Teil 107: nur Status, kein Geheimnis
+    if (url.searchParams.has("setup")) { ensured = null; const r = await ensureOnce(); let ai = "?"; try { const { data: c } = await admin.from("razom_cron_cfg").select("ai_state").eq("id", 1).maybeSingle(); ai = Deno.env.get("ANTHROPIC_API_KEY") ? String(c?.ai_state || "unbenutzt") : "no_key"; } catch { /* Migration Teil 107 fehlt */ } return json({ ok: r.webhook_ok === true, ...r, ai, mail: mailOn() }); }   // Teil 107: nur Status, kein Geheimnis
     return json({ ok: true, service: "razom-telegram-bot" });
   }
   if (req.method !== "POST") return json({ ok: false, description: "Nur POST" }, 405);
@@ -1896,7 +1986,8 @@ Deno.serve(withCors(async (req) => {
     let grp = { posted: 0 }; try { if (BOT) grp = await autoGroupSweep(); } catch (e) { console.error("autoGroupSweep", e); }   // Teil 73
     let fb: any = { asked: 0 }; try { if (BOT) fb = await feedbackSweep(); } catch (e) { console.error("feedbackSweep", e); }   // Teil 95
     let dm: any = { taken: 0 }; try { dm = await dmSweep(); } catch (e) { console.error("dmSweep", e); }   // Teil 101
-    return json({ ...rs, group_posted: grp.posted, feedback_asked: fb.asked ?? 0, dm_taken: dm.taken });
+    let ad = { asked: 0 }; try { ad = await addrSweep(); } catch (e) { console.error("addrSweep", e); }   // Teil 119
+    return json({ ...rs, group_posted: grp.posted, feedback_asked: fb.asked ?? 0, dm_taken: dm.taken, address_asked: ad.asked });
   }
   // Teil 82: Aufbewahrung (Art. 5 Abs. 1 lit. e DSGVO) – pg_cron täglich 03:15 UTC. Löscht abgelaufene Protokolle (RPC
   // razom_retention_run) und alte bzw. verwaiste Anhänge im Storage (order-files, > 180 Tage oder Konto gelöscht).
@@ -1925,6 +2016,7 @@ Deno.serve(withCors(async (req) => {
   }
 
   if (url.searchParams.get("web") === "request") return await webRequest(req);   // Teil 99: vor der Anmeldung
+  if (url.searchParams.get("web") === "address") return await webAddress(req);   // Teil 119: persönlicher Link
 
   // Erster Aufruf nach Kaltstart: Webhook sicherstellen (wartet nicht)
   if (BOT) ensureOnce();
@@ -1947,6 +2039,10 @@ Deno.serve(withCors(async (req) => {
     if (p?.role !== "admin") return json({ ok: false, description: "Nur für Administratoren" }, 403);
     if (!BOT) return json({ ok: true, result: { sent: false, reason: "no_bot" } });
     return json(await orderClientNotify(String(b?.payload?.orderId ?? "").slice(0, 64), String(b?.payload?.event ?? ""), String(b?.payload?.note ?? "")));
+  }
+  if (method === "addrLink" || method === "addrAsk") {   // Teil 119: Anschrift für Rechnung ab 250 € anfordern
+    if (p?.role !== "admin") return json({ ok: false, description: "Nur für Administratoren" }, 403);
+    return json(await addrAdmin(String(b?.payload?.orderId ?? "").slice(0, 64), method === "addrAsk"));
   }
   if (method === "orderNotify") {   // Teil 68: Kunde meldet seine neue Anfrage (einmalig) an die Admins
     if (!BOT) return json({ ok: true, result: { sent: 0 } });

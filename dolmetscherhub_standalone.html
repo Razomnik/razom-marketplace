@@ -552,6 +552,7 @@
   .l86-zh { margin: 6px 0 0; min-height: 0; }
   .l86-zh:empty { display: none; }
   .l86-compact { padding: 8px 10px; }
+  .l119-warn { display: flex; flex-direction: column; gap: 10px; } .l119-warn p { margin: 0; } .l119-warn .btn-primary { min-height: 46px; justify-content: center; }
   .l86-miss { color: var(--warn, #C98A00); font-weight: 600; }
   /* Teil 87: Belege */
   .l87-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
@@ -6257,6 +6258,7 @@
 
     renderBanner();
     if (l55PayParam()) { renderNav(gate ? null : role); l55PayRender(); applyLang(document); return; }   // Teil 55: Zahlseite ohne Konto
+    if (l119Page()) return;   // Teil 119: Anschrift über persönlichen Link, ohne Konto
     if (!role) {
       try { l62SyncMarket(); l62Route(); } catch (e) { /* Teil 62 optional */ }
       if (Store.pendingEmail) { app.innerHTML = pendingHTML(); initPending(); }
@@ -6315,6 +6317,7 @@
     try { l67After(id); } catch (e) { /* Teil 67 optional */ }
     try { l69After(id); } catch (e) { /* Teil 69 optional */ }
     try { l71After(id); } catch (e) { /* Teil 71 optional */ }
+    try { l119After(); } catch (e) { /* Teil 119 optional */ }
   }
 
   function durText(min, ui = true) {
@@ -19525,6 +19528,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       else if (L48_CODE_RE.test(sp)) ssSet(L48_INVITE_SS, sp);
       else if (/^(gesuch|katalog|anfragen|boerse|meine|kabinett)$/.test(L48.startParam)) route = "#" + L48.startParam;   // Teil 64: kabinett (Geburtstagsgutschein)
       else if (L48.startParam === "anfrage") { route = "#gesuch"; L48.wantReq = true; }
+      else if (L48.startParam === "adresse") { route = "#anfragen"; ssSet("razom.l119.open", "1"); }   // Teil 119: Knopf „Anschrift eintragen“ aus @RazomApp
       else if (L48.startParam === "chat") { route = "#anfragen"; ssSet("razom.l101.open", "1"); }   // Teil 101: Knopf „Chat öffnen“ aus @RazomApp
       else if (L48.startParam === "abo") { route = "#kabinett"; ssSet("razom.l71.abo", "1"); }   // Teil 71: Knopf „Abos“ aus @RazomApp   // Teil 54: Anfrage in 3 Schritten
       else if (/^tr-[a-z0-9-]{3,60}$/.test(L48.startParam)) { try { const q0 = new URLSearchParams(location.search); q0.set("translator", L48.startParam.slice(3)); q0.set("utm", "invite"); history.replaceState(null, "", location.pathname + "?" + q0.toString() + location.hash); } catch (e) { /* optional */ } }   // Teil 56
@@ -27778,7 +27782,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         if (!r || !r.ok) {
           btn.disabled = false;
           const why = r && r.reason;
-          if (why === "billing") return say(t("Für eine Rechnung ab 250 € brauchen wir Ihre Anschrift. Bitte unter „Meine Daten“ eintragen."), "err");
+          if (why === "billing") { ocClose(); return l119Ask(o.id, opener); }   // Teil 119
           if (why === "too_many") return say(t("Sie haben schon 10 offene Anforderungen. Bitte warten Sie kurz."), "err");
           if (why === "order") return say(t("Diese Anfrage wurde nicht gefunden."), "err");
           return say(l66Reason(r), "err");
@@ -27843,17 +27847,17 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   function l87TsvRow(r) {
     const o = r.order || {};
     return [l87Dt(r.created_at), r.full_name, r.phone, t(l87Kind(r.kind)[2]), o.date ? deDate(String(o.date).slice(0, 10)) : r.period || "",
-      Number(o.amount) > 0 ? String(Number(o.amount).toFixed(2)).replace(".", ",") : "", o.invoice_number || "", r.needs_invoice ? l87Bill(r) : l87Home(r), r.note || "", r.legacy_crm_id || ""];
+      Number(o.amount) > 0 ? String(Number(o.amount).toFixed(2)).replace(".", ",") : "", o.invoice_number || "", (r.needs_invoice && l87Bill(r)) || l87Home(r), r.note || "", r.legacy_crm_id || ""];
   }
   function l87AdmCard(r) {
     const k = l87Kind(r.kind), st = L87_ST[r.status] || L87_ST.offen, o = r.order || {};
     const what = r.order_id ? `📅 ${o.date ? deDate(String(o.date).slice(0, 10)) : "–"}${Number(o.amount) > 0 ? " · 💶 " + eurFmt(Number(o.amount)) : ""}${o.invoice_number ? " · № " + o.invoice_number : ""}` : `🗓 ${r.period || "–"}`;
-    const addr = r.needs_invoice ? l87Bill(r) : "";
+    const must = Number(o.amount) >= L69_BILL_FROM && r.kind !== "zahlung", addr = r.needs_invoice || must ? l87Bill(r) || (must ? l87Home(r) : "") : "";   // Teil 119
     return `<article class="card l87-adm" data-k="${esc(r.status)}"><div class="card-body flex flex-col gap-2">
       <div class="l87-r1"><b>${k[1]} ${esc(t(k[2]))}</b><span class="l77-badge" data-k="${r.status === "erledigt" ? "done" : r.status === "abgelehnt" ? "off" : "wait"}">${st[0]} ${esc(t(st[1]))}</span></div>
       <div>👤 <b>${esc(r.full_name || "–")}</b>${r.legacy_crm_id ? ` <span class="hint">${esc(r.legacy_crm_id)}</span>` : ""} ${r.phone ? `<a href="tel:${esc(r.phone)}">${esc(r.phone)}</a>` : ""}${r.in_app ? "" : ` <span class="tag">${esc(t("ohne App"))}</span>`}</div>
       <div>${esc(what)} <span class="hint">· ${esc(t("angefordert {0}", l87Dt(r.created_at)))}</span></div>
-      ${addr ? `<div>🏠 ${esc(addr)} ${l69CopyBtn(addr, "Rechnungsanschrift")}</div>` : r.needs_invoice && Number(o.amount) >= L69_BILL_FROM ? `<div class="l86-miss">⚠️ ${esc(t("Rechnungsanschrift fehlt noch"))}</div>` : ""}
+      ${addr ? `<div>🏠 ${esc(addr)} ${l69CopyBtn(addr, "Rechnungsanschrift")}</div>` : must ? `<div class="l86-miss">⚠️ ${esc(t("Rechnungsanschrift fehlt noch"))}</div>${r.order_id ? l119Btn(r.order_id) : ""}` : ""}
       ${r.note ? `<div>💬 ${esc(r.note)}</div>` : ""}
       ${r.admin_note && r.status !== "offen" ? `<div class="hint">📝 ${esc(r.admin_note)}</div>` : ""}
       <div class="l81-acts">
@@ -27934,6 +27938,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   document.addEventListener("change", async e => {
     const inp = e.target.closest && e.target.closest("[data-l87-up]"); if (!inp || !l73Adm() || !inp.files || !inp.files[0]) return;
     const id = inp.dataset.l87Up, r = (L87.adm || []).find(x => x.id === id); if (!r) return;
+    if (r.kind !== "zahlung" && Number((r.order || {}).amount) >= L69_BILL_FROM && !l119Ok(r)) { inp.value = ""; toast(t(L66_REASON.addr_missing), "err"); return; }   // Teil 119: vor dem Hochladen
     const lab = inp.closest("label"); if (lab) lab.classList.add("is-busy");
     if (!(await l87Upload(inp.files[0], r.client_id, async () => id)) && lab) lab.classList.remove("is-busy");
   });
@@ -28365,9 +28370,8 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       const h = card0.apply(this, arguments);
       try {
         if (!o || o.clientId !== myClientId() || !L66.cardLoaded || !L66.card || l91AddrOk(L66.card) || o.status === "storniert") return h;
-        const bd = o.estimateBreakdown || {}, amt = Number(o.price) > 0 ? Number(o.price) : bd.pending ? 0 : Number(bd.total) || 0;
-        if (!(amt >= L69_BILL_FROM)) return h;
-        return h.replace(`<div class="l77-acts">`, `<p class="warn-box l91-warn">🧾 ${esc(t("Für eine Rechnung ab 250 € brauchen wir Ihre Anschrift."))} <button type="button" class="linklike" data-l81-edit="bill">${esc(t("Anschrift eintragen"))}</button></p><div class="l77-acts">`);
+        if (!(l119Amount(o) >= L69_BILL_FROM)) return h;
+        return h.replace(`<div class="l77-acts">`, () => `<div class="warn-box l91-warn l119-warn"><p>🏠 ${esc(t("Ab 250 € ist Ihre Anschrift Pflicht: Ohne sie können wir keine Rechnung ausstellen."))}</p><button type="button" class="btn-primary" data-l81-edit="${l119Field(L66.card)}">${esc(t("Anschrift eintragen"))}</button></div><div class="l77-acts">`);
       } catch (e) { return h; }
     };
   }
@@ -28559,7 +28563,9 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         const bd = l73Bd(o), k = L93_KIND[bd.kind];
         const cl = l74Client(o);
         const live = o.status === "offen" || o.status === "angenommen";
-        const miss = cl && live && l103Amount(o) >= L69_BILL_FROM ? [!((cl.street && cl.postal_code && cl.city) || (cl.needs_invoice && cl.billing_zip)) ? "🏠 " + t("keine Anschrift") : ""].filter(Boolean) : [];
+        const noAddr = !!cl && !!o.clientId && (live || o.status === "abgeschlossen" || o.status === "bezahlt") && l119Amount(o) >= L69_BILL_FROM && !l119Ok(cl);   // Teil 119
+        const miss = noAddr ? ["🏠 " + t("keine Anschrift")] : [];
+        if (noAddr) h = h.replace(`<button type="button" class="mark-btn" data-l73-tsv="${esc(o.id)}">`, x => l119Btn(o.id) + x);
         if (k || miss.length) h = h.replace(`<span class="l74-tags">`, `<span class="l74-tags">${k ? `<span class="tag l93-kind">${esc(t(k))}</span>` : ""}${miss.map(x => `<span class="tag l93-miss">${esc(x)}</span>`).join("")}`);
         if (live) h = h.replace(`<button type="button" class="mark-btn" data-l73-tsv="${esc(o.id)}">`, `<button type="button" class="mark-btn danger" data-l93-cancel="${esc(o.id)}">❌ ${esc(t("Absagen"))}</button><button type="button" class="mark-btn" data-l73-tsv="${esc(o.id)}">`);
       } catch (e) { /* Teil 93 optional */ }
@@ -31268,8 +31274,8 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       const r = await l66Rpc("my_doc_request", { p_kind: "quittung", p_order: id, p_period: "", p_note: "" });   // die Art legt der Server fest
       if (!r || !r.ok) {
         const why = r && r.reason;
-        toast(why === "billing" ? t("Für eine Rechnung ab 250 € brauchen wir Ihre Anschrift. Bitte unter „Meine Daten“ eintragen.") : why === "too_many" ? t("Sie haben schon 10 offene Anforderungen. Bitte warten Sie kurz.") : why === "order" ? t("Diese Anfrage wurde nicht gefunden.") : l66Reason(r), "err");
-        if (why === "billing") { const c = await l66LoadCard(); if (c) { L81.card = c; l81EditOpen("bill", btn); } }
+        if (why === "billing") { await l119Ask(id, btn); return; }   // Teil 119: Anschrift eintragen, danach geht die Anforderung von selbst raus
+        toast(why === "too_many" ? t("Sie haben schon 10 offene Anforderungen. Bitte warten Sie kurz.") : why === "order" ? t("Diese Anfrage wurde nicht gefunden.") : l66Reason(r), "err");
         return;
       }
       /* auch bei „schon angefordert“: der Bot meldet jede Anforderung nur einmal, eine verlorene Meldung wird so nachgeholt */
@@ -31591,6 +31597,8 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = add[k]; });
   })();
   const l116X = c => (c && c.extras && typeof c.extras === "object" ? c.extras : {});
+  L66_REASON.addr_missing = "Ab 250 € braucht die Rechnung die Anschrift des Kunden. Bitte zuerst anfordern oder in der Kundenkarte eintragen.";
+  L66_REASON.addr_needed = "Diese Anschrift brauchen wir noch für Ihre Rechnung ab 250 €. Ändern geht jederzeit, löschen erst nach der Rechnung.";
   L66_REASON.stale = "Der Kunde hat den Antrag inzwischen geändert. Bitte neu ansehen.";
   const l116Lab = (k, v) => { const o = L116_OPT[k].find(x => x[0] === v); return v && o ? t(o[1]) : ""; };
   const l116Langs = c => (Array.isArray(l116X(c).langs) ? l116X(c).langs : []).map(v => l116Lab("langs", v)).filter(Boolean).join(", ");
@@ -31616,7 +31624,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         row("bd", "Geburtsdatum", bd ? deDate(bd) : "", { wait: !!pBd, sub: bd ? "" : cpn })])}
       ${grp("📱", "Kontakt", [row("phone", "Telefon", pPhone || c.phone, { wait: !!pPhone }), row("phone2", "Zweite Nummer / WhatsApp", x.phone2), row("email", "E-Mail", c.email),
         row("via", "Kontaktweg", l116Lab("via", x.via)), row("time", "Gut erreichbar", l116Lab("time", x.time)), row("note", "Notiz für RAZOM", c.extra_contacts)])}
-      ${grp("🏠", "Adresse und Rechnung", [row("addr", "Wohnadresse", home), row("bill", "Offizielle Rechnung", !c.needs_invoice ? t("nicht nötig") : bill ? (bill === home ? t("ja, an die Wohnadresse") : bill) : "")])}
+      ${grp("🏠", "Adresse und Rechnung", [row("addr", "Wohnadresse", home, { sub: !c.needs_invoice && l119Need(c) ? "❗ " + t("Pflicht für Ihre Rechnung") : "" }), row("bill", "Offizielle Rechnung", !c.needs_invoice ? t("nicht nötig") : bill ? (bill === home ? t("ja, an die Wohnadresse") : bill) : "", { sub: c.needs_invoice && l119Need(c) ? "❗ " + t("Pflicht für Ihre Rechnung") : "" })])}
       ${grp("📅", "Für Ihre Termine", [row("langs", "Ihre Sprachen", l116Langs(c)), row("rem", "Erinnerungen", rem.length ? rem.map(k => t(L63_LABEL[k])).join(", ") : t("keine"))])}
       ${l91DelHTML(c)}
     </div></section>`;
@@ -31641,8 +31649,8 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       case "phone2": return inp(x.phone2, 'type="tel" inputmode="tel" autocomplete="off" maxlength="24" placeholder="+49 151 …"');
       case "email": return inp(c.email, 'type="email" inputmode="email" autocomplete="email" maxlength="160"');
       case "note": return `<textarea id="l81-note" class="textarea" rows="2" maxlength="300" aria-label="${lab}">${esc(c.extra_contacts || "")}</textarea>` + hint("Bitte keine Angaben zu Gesundheit oder Ausweisen.");
-      case "addr": return addrFieldsHTML("l81") + hint("Für Rechnungen ab 250 € nötig (§ 14 UStG), sonst freiwillig.");
-      case "bill": return l86BoxHTML("l86e", c);
+      case "addr": return (l119Need(c) ? `<p class="warn-box">${esc(t("Ab 250 € ist Ihre Anschrift Pflicht: Ohne sie können wir keine Rechnung ausstellen."))}</p>` : "") + addrFieldsHTML("l81") + (l119Need(c) ? "" : hint("Für Rechnungen ab 250 € nötig (§ 14 UStG), sonst freiwillig."));
+      case "bill": return (c.needs_invoice && l119Need(c) ? `<p class="warn-box">${esc(t("Ab 250 € ist Ihre Anschrift Pflicht: Ohne sie können wir keine Rechnung ausstellen."))}</p>` : "") + l86BoxHTML("l86e", c);
       case "langs": return pick("langs", Array.isArray(x.langs) ? x.langs : [], true);
       default: return l63PickHTML("l81-rem", l116Rem());
     }
@@ -31655,6 +31663,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   }
   function l81EditOpen(focus, opener) {
     const c = L81.card || L66.card, k = L118[focus] ? focus : "name";
+    L119.then = "";
     if (!c) { l66LoadCard().then(x => { if (x) { L81.card = x; l81EditOpen(focus, opener); } }); return; }   // nie mit leeren Feldern über vorhandene Daten speichern
     const row = document.querySelector(`#l62-me .l116-row[data-l81-edit="${k}"]`), inline = !!row && row.offsetParent !== null;
     if (inline && l118Close(true) === k) return;   // zweiter Tipp auf dieselbe Zeile schließt sie
@@ -31723,11 +31732,12 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     } else if (k === "note") p.extra_contacts = el("l81-note").value.trim();
     else if (k === "addr") {
       const a = readAddr(el, "l81"), any = a.street || a.house_number || a.postal_code;
-      if (any) { const er = addrError(a); if (er) return bad(er.key, "l81-" + er.field); }
+      if (any || l119Need(c)) { const er = addrError(a); if (er) return bad(er.key, "l81-" + er.field); }
       if (any || a.city) Object.assign(p, a); else if (c.street || c.house_number || c.postal_code || c.city) forget = "address";
       Object.assign(me, a);
     } else if (k === "bill") {
       const b = l86Read(f, "l86e"), er = l86Check(f, "l86e", b); if (er) return say(t(er.key), "err");
+      if (c.needs_invoice && l119Need(c) && b.needs_invoice && !b.billing_street) return bad("Bitte die Straße eintragen.", "l86e-street");   // Teil 119
       Object.assign(p, b);
     } else if (k === "langs") p.extras = { langs: picked() };
     else p.reminder_defaults = me.reminder_defaults = l63Read("l81-rem");
@@ -31749,8 +31759,10 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     if (bot && bot.auto && req[0] === "full_name") me.full_name = req[1];
     if (Store.me) Object.assign(Store.me, me);
     toast(!req || (bot && bot.auto) ? (p.birth_date && Number(L62.couponAmt) > 0 ? l117Toast(p.birth_date) : t("Gespeichert.")) : t(bot && bot.ask ? "Gespeichert. Bestätigen Sie die neue Nummer bitte im Telegram-Chat mit unserem Bot." : "Gespeichert. Die Änderung bestätigt RAZOM in Kürze."), "ok");
+    const then = L119.then; L119.then = "";
     if (!inline && document.contains(f)) ocClose();
     if (document.getElementById("l62-kab")) await l66KabInit(); else L81.card = await l66LoadCard(true);
+    if (k === "addr" || k === "bill") { l119Repaint(); if (then && l91AddrOk(L66.card || L81.card)) l114Request(then, document.createElement("button")); }   // Teil 119: angeforderten Beleg jetzt senden
     if (inline) { const r = document.querySelector(`#l62-me .l116-row[data-l81-edit="${k}"]`); if (r) r.focus({ preventScroll: true }); }
   }
 
@@ -31773,6 +31785,144 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         uk: "У розділі «Мої дані» ви можете додатково вказати: звертання, дату народження, другий номер телефону або WhatsApp, e-mail, бажаний спосіб зв’язку, зручний час, ваші мови та примітку. Ми використовуємо це лише для зв’язку з вами та підготовки ваших записів (ст. 6 абз. 1 літ. b DSGVO; добровільні дані: літ. a). Обов’язкові лише ім’я та номер телефону. Кожну добровільну вказівку можна будь-коли змінити або видалити самостійно. Будь ласка, не вказуйте там дані про здоров’я чи документи. Дрібні виправлення імені та новий номер, підтверджений через Telegram, наша програма перевіряє за сталими правилами й застосовує одразу; усе інше вирішує людина.",
         ru: "В разделе «Мои данные» вы можете дополнительно указать: обращение, дату рождения, второй номер телефона или WhatsApp, e-mail, удобный способ связи, удобное время, ваши языки и заметку. Мы используем это только для связи с вами и подготовки ваших терминов (ст. 6 абз. 1 лит. b DSGVO; добровольные данные: лит. a). Обязательны только имя и номер телефона. Любые добровольные данные можно в любой момент изменить или удалить самостоятельно. Пожалуйста, не указывайте там данные о здоровье и документах. Мелкие исправления имени и новый номер, подтверждённый через Telegram, наша программа проверяет по фиксированным правилам и применяет сразу; всё остальное решает человек." }] });
   } catch (e) { /* optional */ }
+
+  /* ================================================================================================================================
+     Teil 119: Ab 250 € ist die Anschrift Pflicht (§ 14 Abs. 4 UStG, §§ 33, 34a UStDV)
+     1) Kunde: deutlicher Hinweis an der Anfrage und in „Meine Daten“; „PDF anfordern“ öffnet die Anschrift und sendet danach von selbst.
+        Der Server lehnt Belege ab 250 € ohne Anschrift ab (Kunde, Admin, Bot).
+     2) Admin: „🏠 Anschrift anfordern“ an der Anfrage – über den Bot bzw. E-Mail oder mit persönlichem Link (WhatsApp, SMS, eigenes E-Mail-Programm).
+     3) #adresse=<Link>: Formular ohne Anmeldung, nur Anschrift (telegram-bot?web=address). Es zeigt keine gespeicherten Daten.
+     ================================================================================================================================ */
+  (() => {
+    const add = {
+      "Ab 250 € ist Ihre Anschrift Pflicht: Ohne sie können wir keine Rechnung ausstellen.": { uk: "Від 250 € ваша адреса обов’язкова: без неї ми не можемо виписати рахунок.", ru: "От 250 € ваш адрес обязателен: без него мы не можем выписать счёт." },
+      "Pflicht für Ihre Rechnung": { uk: "обов’язково для вашого рахунку", ru: "обязательно для вашего счёта" },
+      "Tragen Sie Ihre Anschrift ein, danach senden wir die Anforderung sofort ab.": { uk: "Вкажіть адресу, і запит надішлеться одразу.", ru: "Укажите адрес, и запрос сразу отправится." },
+      "Ab 250 € braucht die Rechnung die Anschrift des Kunden. Bitte zuerst anfordern oder in der Kundenkarte eintragen.": { uk: "Від 250 € у рахунку має бути адреса клієнта. Спочатку запросіть її або впишіть у картку клієнта.", ru: "От 250 € в счёте должен быть адрес клиента. Сначала запросите его или впишите в карточку клиента." },
+      "Diese Anschrift brauchen wir noch für Ihre Rechnung ab 250 €. Ändern geht jederzeit, löschen erst nach der Rechnung.": { uk: "Ця адреса ще потрібна для вашого рахунку від 250 €. Змінити можна будь-коли, видалити — після виставлення рахунку.", ru: "Этот адрес ещё нужен для вашего счёта от 250 €. Изменить можно в любой момент, удалить — после выставления счёта." },
+      "Anschrift anfordern": { uk: "Запросити адресу", ru: "Запросить адрес" },
+      "Der Kunde öffnet den Link und trägt nur seine Anschrift ein, ohne Anmeldung. Der Link gilt 14 Tage.": { uk: "Клієнт відкриває посилання й вписує лише адресу, без входу. Посилання діє 14 днів.", ru: "Клиент открывает ссылку и вписывает только адрес, без входа. Ссылка действует 14 дней." },
+      "Automatisch senden": { uk: "Надіслати автоматично", ru: "Отправить автоматически" },
+      "Telegram und E-Mail": { uk: "Telegram та e-mail", ru: "Telegram и e-mail" },
+      "Gesendet: {0}": { uk: "Надіслано: {0}", ru: "Отправлено: {0}" },
+      "Nicht gesendet. Bitte den Text unten selbst verschicken.": { uk: "Не надіслано. Надішліть, будь ласка, текст нижче самі.", ru: "Не отправлено. Отправьте, пожалуйста, текст ниже сами." },
+      "Anschrift für Ihre Rechnung": { uk: "Адреса для вашого рахунку", ru: "Адрес для вашего счёта" },
+      "Der Rechnungsbetrag ist 250 € oder mehr. Dafür brauchen wir Ihre Anschrift.": { uk: "Сума рахунку 250 € або більше. Для нього нам потрібна ваша адреса.", ru: "Сумма счёта 250 € или больше. Для него нам нужен ваш адрес." },
+      "Wir nutzen die Anschrift nur für Ihre Rechnung und Ihre Kundenkarte bei RAZOM.": { uk: "Адресу ми використовуємо лише для вашого рахунку та картки клієнта в RAZOM.", ru: "Адрес мы используем только для вашего счёта и карточки клиента в RAZOM." },
+      "Danke! Ihre Anschrift ist gespeichert.": { uk: "Дякуємо! Адресу збережено.", ru: "Спасибо! Адрес сохранён." },
+      "Mehr müssen Sie nicht tun. Die Rechnung bekommen Sie von RAZOM.": { uk: "Більше нічого робити не потрібно. Рахунок надішле RAZOM.", ru: "Больше ничего делать не нужно. Счёт пришлёт RAZOM." },
+      "Dieser Link ist abgelaufen oder ungültig. Bitte schreiben Sie uns: {0}": { uk: "Посилання недійсне або застаріло. Напишіть нам: {0}", ru: "Ссылка недействительна или устарела. Напишите нам: {0}" },
+      "Speichern hat nicht geklappt. Bitte noch einmal versuchen oder anrufen: {0}": { uk: "Не вдалося зберегти. Спробуйте ще раз або зателефонуйте: {0}", ru: "Не удалось сохранить. Попробуйте ещё раз или позвоните: {0}" }
+    };
+    Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = add[k]; });
+  })();
+  const L119 = { then: "", at: 0, done: false, bad: false, checked: "" };
+  /* wie razom_t87_amount: bereits gezahltes eigenes Guthaben gehört zum Rechnungsbetrag */
+  function l119Amount(o) { const bd = (o && o.estimateBreakdown) || {}, n = l103Amount(o); return !Number(o && o.price) && !bd.pending && Number(bd.total) ? round2(n + (Number((bd.credit || {}).own) || 0)) : n; }
+  /* wie razom_client_addr_ok (Kunde, CRM-Karte und Beleg-Zeile haben dieselben Feldnamen) */
+  function l119Ok(c) {
+    const ok = (s, h, z, o) => String(s || "").trim().length >= 2 && /\d/.test(`${s || ""}${h || ""}`) && /^\d{5}$/.test(z || "") && z !== "00000" && String(o || "").trim().length >= 2;
+    return !!c && (ok(c.billing_street, c.billing_house_number, c.billing_zip, c.billing_city) || ok(c.street, c.house_number, c.postal_code, c.city));
+  }
+  const l119Field = c => (c && c.needs_invoice ? "bill" : "addr");
+  function l119Need(c) {
+    try { return !!c && !l119Ok(c) && loadOrders().some(o => o.clientId === myClientId() && !o.teamParentId && ["angenommen", "abgeschlossen", "bezahlt"].includes(o.status) && l119Amount(o) >= L69_BILL_FROM); } catch (e) { return false; }
+  }
+  async function l119Ask(orderId, opener) {
+    const c = await l66LoadCard(true); if (!c) return;
+    L81.card = c;
+    toast(t("Tragen Sie Ihre Anschrift ein, danach senden wir die Anforderung sofort ab."), "info");
+    const k = l119Field(c);
+    if (document.querySelector("#l62-me #l81-form")) l118Close();
+    l81EditOpen(k, opener); L119.then = orderId;
+  }
+  function l119Repaint() { try { if ((location.hash || "") === "#anfragen" && !document.querySelector(".modal-back")) render(); } catch (e) { /* optional */ } }
+  /* Knopf aus der Bot-Nachricht: Anschrift sofort öffnen */
+  function l119After() {
+    if (!ssGet("razom.l119.open") || !l67Mode() || !Store.me || Store.me.role !== "client") return;
+    ssSet("razom.l119.open", null);
+    Promise.resolve(l66LoadCard()).then(c => { if (c) { L81.card = c; if (!l119Ok(c)) l81EditOpen(l119Field(c)); else toast(t("Danke! Ihre Anschrift ist gespeichert."), "ok"); } }, () => {});
+  }
+
+  /* ---------- Admin: Anschrift anfordern ---------- */
+  const l119Btn = id => `<button type="button" class="mark-btn l119-ask" data-l119-ask="${esc(id)}">🏠 ${esc(t("Anschrift anfordern"))}</button>`;
+  const l119Text = url => `Здравствуйте! Это RAZOM. Для счёта от 250 € обязательно нужен ваш адрес. Впишите его, пожалуйста, по личной ссылке, это займёт минуту:\n${url}\n\nGuten Tag! Hier ist RAZOM. Für eine Rechnung ab 250 € ist Ihre Anschrift Pflicht. Bitte tragen Sie sie über den persönlichen Link oben ein.\n\nRazom, Inh. Mykola Fedorinskyi`;
+  async function l119Open(id, btn) {
+    btn.disabled = true; let x;
+    try { x = await tgbApi("addrLink", { orderId: id }); } catch (e) { toast((e && e.message) || String(e), "err"); btn.disabled = false; return; }
+    btn.disabled = false;
+    const auto = [x.telegram ? "Telegram" : "", x.mail ? "E-Mail" : ""].filter(Boolean).join(" + ");
+    const m = ocMount(`<div class="modal oc-modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="oc-title">${ocHead("🏠 " + t("Anschrift anfordern"), "")}<div class="oc-body flex flex-col gap-3">
+      ${auto ? `<button type="button" class="btn-primary" data-l119-via="auto">📨 ${esc(t("Automatisch senden"))} (${esc(auto)})</button>` : ""}
+      <p class="hint">${esc(t("Der Kunde öffnet den Link und trägt nur seine Anschrift ein, ohne Anmeldung. Der Link gilt 14 Tage."))}</p>
+      ${fieldHTML("l119-txt", "Text (änderbar)", `<textarea id="l119-txt" class="textarea" rows="7" maxlength="1500">${esc(l119Text(x.url))}</textarea>`)}
+      <div class="l95-send">${x.phone ? `<button type="button" class="mark-btn" data-l119-via="wa">🟢 WhatsApp</button><button type="button" class="mark-btn" data-l119-via="sms">✉️ SMS</button>` : ""}<button type="button" class="mark-btn" data-l119-via="mail">📧 E-Mail</button><button type="button" class="mark-btn" data-l119-via="copy">📋 ${esc(t("Kopieren"))}</button></div>
+      <p class="status" id="l119-st" role="status" aria-live="polite"></p></div></div>`, btn);
+    applyLang(m);
+    m.addEventListener("click", async e => {
+      const b = e.target.closest("[data-l119-via]"); if (!b) return;
+      const txt = m.querySelector("#l119-txt").value, st = m.querySelector("#l119-st"), via = b.dataset.l119Via, say = (s, k) => { st.textContent = s; st.dataset.state = k || ""; };
+      if (via === "wa") l95Open(`https://wa.me/${l66Digits(x.phone)}?text=${encodeURIComponent(txt)}`);
+      else if (via === "sms") location.href = `sms:${x.phone}?&body=${encodeURIComponent(txt)}`;
+      else if (via === "mail") location.href = `mailto:${encodeURIComponent(x.email || "")}?subject=${encodeURIComponent("RAZOM: Anschrift für Ihre Rechnung / Адрес для счёта")}&body=${encodeURIComponent(txt)}`;
+      else if (via === "copy") say(await l95Copy(txt) ? t("Kopiert – jetzt im Chat einfügen.") : txt, "ok");
+      else {
+        b.disabled = true;
+        try {
+          const r = await tgbApi("addrAsk", { orderId: id }), sent = [r.telegram ? "Telegram" : "", r.email ? "E-Mail" : ""].filter(Boolean).join(" + ");
+          say(sent ? t("Gesendet: {0}", sent) : t("Nicht gesendet. Bitte den Text unten selbst verschicken."), sent ? "ok" : "err"); if (!sent) b.disabled = false;
+        } catch (er) { b.disabled = false; say((er && er.message) || String(er), "err"); }
+      }
+    });
+  }
+  document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-l119-ask]"); if (b && l73Adm()) { e.preventDefault(); l119Open(b.dataset.l119Ask, b); } });
+
+  /* ---------- Seite #adresse=<Link> ---------- */
+  const l119Token = () => { const m = /^#adresse=([0-9a-z.]{20,120})$/.exec(location.hash || ""); return m ? m[1] : ""; };
+  function l119PageHTML() {
+    const logo = `<div class="l79-logo" aria-hidden="true"><img src="${esc(PWA_PNG[192])}" alt="" width="72" height="72"></div>`;
+    if (L119.done || L119.bad) return `<div class="l79-login" id="l119-end" role="status">${logo}<h1 class="l79-h">${esc(L119.done ? t("Danke! Ihre Anschrift ist gespeichert.") : t("Anschrift für Ihre Rechnung"))}</h1>
+      <p class="l79-sub">${esc(L119.done ? t("Mehr müssen Sie nicht tun. Die Rechnung bekommen Sie von RAZOM.") : t("Dieser Link ist abgelaufen oder ungültig. Bitte schreiben Sie uns: {0}", "info@razomhilfe.de"))}</p></div>`;
+    return `<section class="view flex flex-col gap-4" aria-labelledby="view-title"><header class="flex flex-col gap-2"><p class="eyebrow">RAZOM</p><h1 class="title" id="view-title">${esc(t("Anschrift für Ihre Rechnung"))}</h1>
+        <p class="lead">${esc(t("Der Rechnungsbetrag ist 250 € oder mehr. Dafür brauchen wir Ihre Anschrift."))}</p></header>
+      <form id="l119-form" class="card" novalidate><div class="card-body flex flex-col gap-3">${addrFieldsHTML("l119")}
+        <p class="hint">${esc(t("Wir nutzen die Anschrift nur für Ihre Rechnung und Ihre Kundenkarte bei RAZOM."))} <button type="button" class="linklike" data-legal="datenschutz">${esc(t("Datenschutzerklärung lesen"))}</button></p>
+        <p class="status" id="l119-pst" role="alert"></p><button type="submit" class="btn-primary l67-big" id="l119-go">${esc(t("Speichern"))}</button></div></form></section>`;
+  }
+  async function l119Call(body) {
+    const r = await withTimeout(Store.sb.functions.invoke("telegram-bot?web=address", { body }), 20000); let d = r && r.data;
+    if (r && r.error && r.error.context && typeof r.error.context.json === "function") { try { d = await r.error.context.json(); } catch (x) { /* ohne Inhalt */ } }
+    return d || {};
+  }
+  function l119Page() {
+    const tok = l119Token(); if (!tok) return false;
+    if (L119.checked !== tok) Object.assign(L119, { checked: tok, done: false, bad: false, probe: true });
+    const old = document.getElementById("l119-form") ? readAddr(id => document.getElementById(id), "l119") : null;   // Sprachwechsel: Eingaben behalten
+    app.innerHTML = l119PageHTML(); applyLang(app);
+    const f = document.getElementById("l119-form"); if (!f) return true;
+    const el = id => document.getElementById(id); if (old) fillAddr(el, "l119", old);
+    if (L119.probe && Store.sb) { L119.probe = false; l119Call({ token: tok }).then(d => { if (d.have) L119.done = true; else if (d.reason === "link") L119.bad = true; else return; if (l119Token() === tok) l119Page(); }, () => {}); }
+    f.addEventListener("submit", async e => {
+      e.preventDefault();
+      const a = readAddr(el, "l119"), er = addrError(a), go = el("l119-go"), say = (s, k) => { const n = el("l119-pst"); if (n) { n.textContent = s; n.dataset.state = k; } };
+      f.querySelectorAll("[aria-invalid]").forEach(x => x.removeAttribute("aria-invalid"));
+      if (er) { const n = el("l119-" + er.field); n.setAttribute("aria-invalid", "true"); n.focus(); return say(t(er.key), "err"); }
+      go.disabled = true; say(t("Wird gespeichert …"), "");
+      let d = {}; try { if (Store.sb) d = await l119Call({ token: tok, save: true, ...a }); } catch (x) { /* Netzwerk: Meldung unten */ }
+      if (d.ok) L119.done = true; else if (d.reason === "link") L119.bad = true;
+      if (L119.done || L119.bad) { if (l119Token() === tok) { l119Page(); window.scrollTo({ top: 0 }); } return; }
+      if (el("l119-go")) el("l119-go").disabled = false;
+      say(t("Speichern hat nicht geklappt. Bitte noch einmal versuchen oder anrufen: {0}", "+49 176 26819653"), "err");
+    });
+    return true;
+  }
+  {
+    const ds = LEGAL_DOCS.datenschutz, i = ds.findIndex(s => /^11\./.test(s.h.de));
+    if (!ds.some(s => /^10m\./.test(s.h.de))) ds.splice(i < 0 ? ds.length - 1 : i, 0, { h: { de: "10m. Anschrift für Rechnungen ab 250 €", uk: "10m. Адреса для рахунків від 250 €", ru: "10m. Адрес для счетов от 250 €" },
+      p: [{ de: "Ab einem Rechnungsbetrag von 250 € brauchen wir Ihre vollständige Anschrift, um die Rechnung auszustellen (Art. 6 Abs. 1 lit. b und c DSGVO in Verbindung mit § 14 Abs. 4 UStG, §§ 33, 34a UStDV). Fehlt sie, fragen wir Sie über Telegram, per E-Mail oder mit einem persönlichen Link, automatisch höchstens dreimal je Anfrage. Der Link gilt 14 Tage, enthält weder Namen noch Telefonnummer und zeigt keine gespeicherten Daten. Wir speichern, wann wir gefragt haben. Bis die Rechnung ausgestellt ist, längstens 90 Tage nach der Anfrage, können Sie die Anschrift ändern, aber nicht einzeln löschen. E-Mails versendet dabei Resend, falls dieser Versand eingerichtet ist.",
+        uk: "Якщо сума рахунку від 250 €, нам потрібна ваша повна адреса, щоб його виписати (ст. 6 абз. 1 літ. b і c DSGVO разом із § 14 абз. 4 UStG, §§ 33, 34a UStDV). Якщо її немає, ми запитуємо вас через Telegram, e-mail або персональне посилання, автоматично не більше трьох разів за заявку. Посилання діє 14 днів, не містить імені чи номера телефону й не показує збережених даних. Ми зберігаємо час запиту. Доки рахунок не виставлено, але не довше 90 днів після заявки, адресу можна змінити, але не видалити окремо. Листи надсилає Resend, якщо цей спосіб налаштовано.",
+        ru: "Если сумма счёта от 250 €, нам нужен ваш полный адрес, чтобы его выписать (ст. 6 абз. 1 лит. b и c DSGVO вместе с § 14 абз. 4 UStG, §§ 33, 34a UStDV). Если адреса нет, мы запрашиваем его через Telegram, по e-mail или по личной ссылке, автоматически не более трёх раз за заявку. Ссылка действует 14 дней, не содержит имени и номера телефона и не показывает сохранённые данные. Мы храним время запроса. Пока счёт не выставлен, но не дольше 90 дней после заявки, адрес можно изменить, но нельзя удалить отдельно. Письма отправляет Resend, если этот способ настроен." }] });
+  }
 
   /* ---------- Start ---------- */
   document.querySelector(".lang").addEventListener("click", e => {

@@ -560,7 +560,7 @@ const t114 = await page.evaluate(async () => {
   window.__t114 = { orders: $("#oc-modal").innerHTML };
   $(B + "[data-l114-tab=bills]").click(); r.due = $(B + ".l114-due").innerText.replace(/\s+/g, " "); const pays = () => $$(B + "[data-l114-pay]").map((x) => x.dataset.l114Pay).join(); r.bills = pays(); r.dl = $(B + '[data-l87-file="k/d1/R-112.pdf"]').textContent; r.nr = /№ R-112/.test($("#l87-docs-b").innerText);
   window.__t114.bills = $("#oc-modal").innerHTML; $(B + "[data-l114-f=open]").click(); r.open = pays(); $(B + "[data-l114-f=paid]").click(); r.paid = pays();
-  $(B + "[data-l114-f=all]").click(); reason = "billing"; $(B + "[data-l114-req=n]").click(); await wait(300); r.bill = !!$("#l81-form #l86e-street") && /250/.test($("#toast").textContent); ocClose(); await wait(50); r.back = !!$(".l104-modal #l87-docs"); reason = "";
+  $(B + "[data-l114-f=all]").click(); reason = "billing"; $(B + "[data-l114-req=n]").click(); await wait(300); r.bill = !!$("#l81-form #l86e-street, #l81-form #l81-street") && /Укажите адрес/.test($("#toast").textContent);   /* Teil 119 */ ocClose(); await wait(50); r.back = !!$(".l104-modal #l87-docs"); reason = "";
   $(B + "[data-l114-tab=orders]").click(); $(B + ".l114-tap").click(); await wait(80); r.win = !!$(".l106-win"); ocClose(); await wait(50); if ($("#oc-modal")) ocClose(); await wait(50);
   r.i18n = ["uk", "de"].map((l) => { changeLanguage(l); L114.tab = "bills"; const h = document.createElement("div"); h.innerHTML = l87ListHTML(docs); L114.tab = "orders"; h.innerHTML += l87ListHTML(docs); return h.textContent; }).map((x, i) => (i ? /Aufträge.*Zu zahlen.*Unbezahlte.*PDF anfordern \(Quittung\)/s : /Замовлення.*До сплати.*Неоплачені.*Запросити PDF \(квитанція\)/s).test(x)).join();
   Store.me = { id: "adm", role: "admin" }; host.innerHTML = l73OrdCard(Store.orders[4]); r.mark = ($("[data-l114-mark]") || {}).value;
@@ -817,6 +817,70 @@ ok("keine JavaScript-Fehler nach Teil 104", errors.length === 0, errors.slice(0,
   const end = await p.evaluate(() => ({ otp: __s.otp, me: !!Store.me, login: !!document.getElementById("l79-login"), key: localStorage.getItem("razom.l79.wl"), txt: document.getElementById("app").innerText.slice(0, 80) }));
   ok("Teil 113: Rückkehr → sofort angemeldet", end.otp === "th" && end.me && !end.login && !end.key && !/Konto bestätigen/.test(end.txt), JSON.stringify(end)); await shot("3");
   ok("Teil 113: keine JavaScript-Fehler", errs.length === 0, errs.slice(0, 3).join(" | "));
+}
+
+// Teil 119: Anschrift ab 250 € Pflicht – Kunde, Admin, Seite #adresse ohne Anmeldung
+{
+  const p = await browser.newPage({ viewport: { width: 390, height: 800 }, deviceScaleFactor: process.env.SHOT119 ? 2 : 1 });
+  const errs = []; p.on("pageerror", (e) => errs.push(String(e.message || e)));
+  await p.route(/^https?:\/\//, (r) => r.abort());
+  await p.goto(URL, { waitUntil: "load" }); await p.waitForTimeout(1200);
+  const css = ".flex{display:flex}.flex-col{flex-direction:column}.gap-2{gap:8px}.gap-3{gap:12px}.gap-4{gap:16px}.gap-6{gap:24px}p{margin:0}";
+  const shot = async (n) => { if (process.env.SHOT119) { await p.addStyleTag({ content: css }); await p.waitForTimeout(250); await p.screenshot({ path: `${process.env.SHOT119}-t119-${n}.png` }); } };
+  await p.evaluate(() => {
+    const cid = "00000000-0000-4000-8000-0000000000d9", q = new Proxy(function () {}, { get: (_, k) => (k === "then" ? (f) => f({ data: null, error: null }) : () => q), apply: () => q });
+    window.__a = { calls: [], card: { id: "k9", full_name: "Olena Petrenko", phone: "+4915112345678", email: "", street: "", house_number: "", postal_code: "", city: "", needs_invoice: false, onboarded_at: "2026-12-01T00:00:00Z", gdpr_consent: true, extras: {}, coupons: [], requests: [] } };
+    Store.mode = "remote"; Store.me = { id: cid, role: "client", full_name: "Olena Petrenko", phone: "+4915112345678", phone_verified: true, email_verified: true, onboarded: true };
+    Store.sb = { rpc: async (n, a) => { __a.calls.push([n, a]); if (n === "my_client") return { data: structuredClone(__a.card), error: null }; if (n === "my_client_save") Object.assign(__a.card, a.p);
+      if (n === "my_doc_request") return { data: l119Ok(__a.card) ? { ok: true, id: "d1", kind: "rechnung" } : { ok: false, reason: "billing" }, error: null };
+      return { data: n === "my_doc_requests" ? [] : n === "my_usage" ? { logs: [] } : { ok: true }, error: null }; }, from: () => q, functions: { invoke: async (f, { body }) => { __a.calls.push([f, body]); return { data: __a.web ? __a.web(body) : { ok: true, result: __a.res || {} } }; } }, channel: () => q, removeChannel() {}, auth: q };
+    Store.orders = [{ id: "g1", clientId: cid, status: "abgeschlossen", datum: "2026-12-20", beschreibung: "Jobcenter", serviceType: "oral_onsite", ort: "Weg 1, 71638 Ludwigsburg", kunde: "Olena Petrenko", sprache: "Ukrainisch", estimateBreakdown: { src: "l67", total: 240, credit: { eur: 20, own: 20, gift: 0 } } }];
+    changeLanguage("ru");
+  });
+  const c1 = await p.evaluate(async () => {
+    const r = {}, o = Store.orders[0], $ = (s) => document.querySelector(s), wait = (ms) => new Promise((x) => setTimeout(x, ms)); await l66LoadCard(true);
+    r.amt = l119Amount(o) === 260; r.card = /ваш адрес обязателен/.test(l77CardHTML(o)); r.small = !/l119-warn/.test(l77CardHTML({ ...o, estimateBreakdown: { src: "l67", total: 249.99 } }));
+    r.me = /обязательно для вашего счёта/.test(l66MeHTML(L66.card));
+    const d = document.createElement("div"); d.id = "s119"; d.style.padding = "12px"; d.innerHTML = l77CardHTML(o); document.getElementById("app").replaceChildren(d);
+    return r;
+  });
+  await shot("1-karte");
+  const c2 = await p.evaluate(async () => {
+    const r = {}, $ = (s) => document.querySelector(s), wait = (ms) => new Promise((x) => setTimeout(x, ms));
+    await l114Request("g1", document.createElement("button")); await wait(100); r.open = !!$(".modal #l81-form #l81-street");
+    $("#l81-form").requestSubmit(); await wait(50); r.empty = $("#l81-st").dataset.state === "err" && !__a.calls.some((x) => x[0] === "my_client_save");
+    return r;
+  });
+  await shot("2-formular");
+  const c3 = await p.evaluate(async () => {
+    const r = {}, $ = (s) => document.querySelector(s), wait = (ms) => new Promise((x) => setTimeout(x, ms));
+    $("#l81-street").value = "Hauptstr."; $("#l81-hno").value = "1"; $("#l81-plz").value = "71638"; $("#l81-city").value = "Ludwigsburg"; $("#l81-form").requestSubmit(); await wait(300);
+    r.again = __a.calls.filter((x) => x[0] === "my_doc_request").length === 2 && __a.calls.some((x) => x[1] && x[1].method === "docReqNotify"); r.gone = !/l119-warn/.test(l77CardHTML(Store.orders[0]));
+    __a.card = { ...__a.card, street: "", house_number: "", postal_code: "", city: "" }; await l66LoadCard(true); sessionStorage.setItem("razom.l119.open", "1"); l119After(); await wait(100); r.bot = !!$("#l81-form #l81-street") && !sessionStorage.getItem("razom.l119.open"); if ($("#oc-modal")) ocClose();
+    // Admin
+    const o = Store.orders[0], cl = { ...__a.card, profile_id: o.clientId }; Store.me = { id: "adm", role: "admin" }; L66.crm = [cl];
+    r.adm = /data-l119-ask="g1"/.test(l73OrdCard(o)) && /нет адреса/.test(l73OrdCard(o)); L66.crm = [{ ...cl, street: "Weg 5", postal_code: "71638", city: "Ludwigsburg" }]; r.admOk = !/data-l119-ask/.test(l73OrdCard(o));
+    r.doc = /data-l119-ask/.test(l87AdmCard({ id: "x", kind: "quittung", status: "offen", order_id: "g1", order: { amount: 260 } })) && !/data-l119-ask/.test(l87AdmCard({ id: "x", kind: "quittung", status: "offen", order_id: "g1", order: { amount: 60 } }));
+    __a.res = { url: "https://razomhilfe.de/#adresse=abc", telegram: true, mail: false, email: "", phone: "+4915112345678" }; const b = document.createElement("button"); document.body.append(b); await l119Open("g1", b); r.modal = !!$('[data-l119-via="auto"]') && /razomhilfe\.de\/#adresse=abc/.test($("#l119-txt").value);
+    return r;
+  });
+  await shot("3-admin");
+  await p.evaluate(async () => { ocClose(); Store.me = null; __a.web = (b) => { __a.last = b; return b.save ? { ok: true, have: true, saved: true } : { ok: true, have: false }; }; location.hash = "#adresse=" + "a".repeat(32) + ".abcdefg." + "b".repeat(32); });
+  await p.waitForSelector("#l119-form");
+  const c4 = await p.evaluate(async () => {
+    const r = {}, $ = (s) => document.querySelector(s), wait = (ms) => new Promise((x) => setTimeout(x, ms));
+    $("#l119-form").requestSubmit(); r.err = $("#l119-pst").dataset.state === "err"; $("#l119-street").value = "Hauptstr."; changeLanguage("de"); await wait(50); r.keep = $("#l119-street").value === "Hauptstr."; changeLanguage("ru"); await wait(50);
+    r.ds = LEGAL_DOCS.datenschutz.some((x) => /^10m\./.test(x.h.de)); return r;
+  });
+  await shot("4-link");
+  const c5 = await p.evaluate(async () => {
+    const r = {}, $ = (s) => document.querySelector(s), wait = (ms) => new Promise((x) => setTimeout(x, ms));
+    $("#l119-hno").value = "1"; $("#l119-plz").value = "71638"; $("#l119-city").value = "Ludwigsburg"; $("#l119-form").requestSubmit(); await wait(150); r.done = /Адрес сохранён/.test($("#l119-end").textContent) && __a.last.save === true && __a.last.postal_code === "71638";
+    __a.web = () => ({ ok: false, reason: "link" }); location.hash = "#adresse=" + "c".repeat(32) + ".abcdefg." + "b".repeat(32); await wait(300); r.bad = /недействительна/.test($("#l119-end").textContent); location.hash = "#start"; await wait(100); r.leave = !$("#l119-end"); return r;
+  });
+  const all = { ...c1, ...c2, ...c3, ...c4, ...c5 };
+  for (const [k, v] of Object.entries(all)) ok(`Teil 119: ${k}`, v === true);
+  ok("Teil 119: keine JavaScript-Fehler", errs.length === 0, errs.slice(0, 3).join(" | "));
 }
 
 await browser.close();
