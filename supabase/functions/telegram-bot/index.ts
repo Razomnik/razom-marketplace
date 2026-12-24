@@ -1500,12 +1500,13 @@ async function couponNotify(id: string) {
   const val = Number(k.amount_eur) > 0 ? eur(k.amount_eur) : `${String(k.discount_percent).replace(".", ",")} %`;
   const until = k.expires_at ? deDay(String(k.expires_at)) : "";
   const name = String(c.full_name ?? "").split(" ")[0];
+  const min = k.kind === "gift" ? await minOrder() : "";
   const text = k.kind === "gift" ? [                                                  // Teil 69: Geschenk mit Konfetti in der App
-    `🎉 ${name ? name + ", в" : "В"}ам начислено ${val}! Сумма уже на вашем балансе, RAZOM спишет её со следующей заявки${until ? ` (до ${until})` : ""}.`,
+    `🎉 ${name ? name + ", в" : "В"}ам начислено ${val}! Сумма уже на вашем балансе, RAZOM спишет её со следующей заявки${until ? ` (до ${until})` : ""}. Минимальный заказ всегда ${min}.`,
     "Откройте RAZOM – там вас ждёт сюрприз 🎊",
     "",
-    `🎉 Вам нараховано ${val}! Сума вже на вашому балансі.`,
-    `🎉 Ihnen wurden ${val} gutgeschrieben! Der Betrag steht auf Ihrem Konto.`,
+    `🎉 Вам нараховано ${val}! Сума вже на вашому балансі. Мінімальне замовлення завжди ${min}.`,
+    `🎉 Ihnen wurden ${val} gutgeschrieben! Der Betrag steht auf Ihrem Konto. Der Mindestauftrag beträgt immer ${min}.`,
   ].join("\n") : [
     `🎁 ${name ? name + ", д" : "Д"}ля вас подарок от RAZOM: «${k.title}» – ${val}${until ? `, действует до ${until}` : ""}.`,
     Number(k.amount_eur) > 0 ? "Сумма уже на вашем балансе – откройте «Моя карточка»." : "Купон уже в разделе «Моя карточка» – напишите нам о нём при следующей заявке.",
@@ -1905,11 +1906,15 @@ async function reminderSweep() {
 
 // ---------- Teil 64: Geburtstag – Gutschein (SQL razom_birthday_run) und Glückwunsch per Telegram ----------
 const eur = (n: unknown) => new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR" }).format(Number(n) || 0);
+async function minOrder() {   // Teil 121: Mindestauftrag in Geschenk-Nachrichten
+  const { data } = await admin.from("platform_settings").select("min_total_eur").limit(1).maybeSingle();
+  return eur(data?.min_total_eur ?? 20);
+}
 async function birthdaySweep() {
   const { data, error } = await admin.rpc("razom_birthday_run");
   if (error) return { ok: false, error: error.message };
   const out = { ok: true, date: data?.date, granted: (data?.granted ?? []).length, expired: data?.expired ?? 0, telegram: 0 };
-  const app = await appTarget();
+  const app = await appTarget(), min = await minOrder();
   for (const g of data?.granted ?? []) {
     if (!g.id) continue;                                                                 // Teil 66: Karte ohne App-Konto
     const { data: link } = await admin.from("telegram_links").select("telegram_id").eq("user_id", g.id).maybeSingle();
@@ -1917,10 +1922,10 @@ async function birthdaySweep() {
     const name = String(g.name ?? "").trim(), until = deDay(String(g.until ?? "")), amount = eur(g.amount);
     const text = [
       `🎉 ${name ? name + ", с" : "С"} днём рождения! Команда RAZOM желает вам здоровья, радости и лёгких встреч без языковых барьеров.`,
-      `🎁 Ваш подарок: +${amount} на балансе, действует до ${until}. Посмотреть можно в «Моя карточка», RAZOM спишет сумму со следующей заявки.`,
+      `🎁 Ваш подарок: +${amount} на балансе, действует до ${until}. Посмотреть можно в «Моя карточка», RAZOM спишет сумму со следующей заявки. Минимальный заказ всегда ${min}.`,
       "",
-      `🎉 ${name ? name + ", з" : "З"} днем народження! Ваш подарунок: +${amount} на балансі, до ${until}.`,
-      `🎉 Alles Gute zum Geburtstag${name ? ", " + name : ""}! Ihr Geschenk: +${amount} auf Ihrem Konto, gültig bis ${until}.`,
+      `🎉 ${name ? name + ", з" : "З"} днем народження! Ваш подарунок: +${amount} на балансі, до ${until}. Мінімальне замовлення завжди ${min}.`,
+      `🎉 Alles Gute zum Geburtstag${name ? ", " + name : ""}! Ihr Geschenk: +${amount} auf Ihrem Konto, gültig bis ${until}. Der Mindestauftrag beträgt immer ${min}.`,
     ].join("\n");
     const kb = app.web ? { inline_keyboard: [[{ text: "💶 Мой баланс / Guthaben", web_app: { url: withParam(app.web, "startapp", "kabinett") } }], [{ text: "📝 Заявка / Anfrage", web_app: { url: withParam(app.web, "startapp", "anfrage") } }]] } : undefined;
     const r = await tg("sendMessage", { chat_id: link.telegram_id, text, ...(kb ? { reply_markup: kb } : {}), disable_web_page_preview: true });

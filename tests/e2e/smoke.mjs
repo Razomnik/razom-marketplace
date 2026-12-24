@@ -190,7 +190,7 @@ ok("Meine Daten: Adresse, Rechnung, Sprachen", /^err\|l81-/.test(t116.half) && t
 ok("Teil 118: Fehler beim Nachnamen steht beim Nachnamen", t116.latin === "err|l81-lasttrue" && /фамилию/.test(t116.empty), T116);
 ok("Teil 118: Bot bestätigt sofort, offener Name bleibt Grundlage", /"p_value":"Olena Petrenkko"\}Сохранено\.Olena Petrenkko$/.test(t116.auto) && t116.wait === "false,trueKoval" && t116.base === "Elena Koval" && t116.ver, T116);
 ok("Meine Daten: Leeren löscht, Löschliste, Admin-Karte, Datenschutz 10l", t116.forget === "birth_date" && t116.del === "address,billing,email,extras" && t116.closed && t116.adm && t116.ds, T116);
-ok("Teil 117: Gutschein genau am Geburtstag erklärt, gelöschtes Datum nur per Antrag", /20,00.*ровно в день рождения.*30 дней/.test(t116.bdTxt) && t116.relock && t116.days === "17,27,0,364", T116);
+ok("Teil 117: Gutschein genau am Geburtstag erklärt, gelöschtes Datum nur per Antrag", /10,00.*ровно в день рождения.*30 дней.*Минимальный заказ всегда 20,00/.test(t116.bdTxt) && t116.relock && t116.days === "17,27,0,364", T116);
 if (process.env.SHOT116) {
   await page.evaluate(() => { document.documentElement.dataset.theme = "dark"; const st = document.createElement("style"); st.id = "s116css"; st.textContent = ".flex{display:flex}.flex-col{flex-direction:column}.gap-2{gap:8px}.gap-3{gap:12px}.gap-4{gap:16px}p{margin:0}.modal-back,.modal{animation:none!important;transition:none!important}"; document.head.appendChild(st); const n = document.getElementById("toast"); if (n) n.hidden = true; });
   const snap = (k) => page.screenshot({ path: `${process.env.SHOT116}-${k}.png` });

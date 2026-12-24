@@ -236,3 +236,8 @@ Alles Frontend liegt weiter in `dolmetscherhub_standalone.html`, Datenbank-Ände
 - [x] Kunden → „💬 Chats“: Liste aller Gespräche, Antwort direkt in der App; Zähler am Reiter „Kunden“. Öffnet sich auch aus Kundenkarte, Anfrage und Telegram (`startapp=achat_<Kunde>`). Antwort per Telegram-Reply bleibt möglich.
 - [x] Arbeitszeit Mo–Fr 09:00–17:00. Außerhalb: Hinweis auf der Startseite und im Chat „nur hier in der App, nur in dringenden Fällen“; „Dringende Frage“ geht mit Ton an den Inhaber (`client_chat.urgent`), sonst hilft der Assistent.
 - [x] Außerhalb der Arbeitszeit steht die Antwort nur in der App; Telegram meldet dem Kunden nur, dass sie da ist. Datenschutz 10n.
+
+## Teil 121: Geburtstagsgeschenk 10 €, Mindestauftrag 20 € sichtbar (24.12.2026)
+
+- [x] Geburtstagsgeschenk 10 € statt 20 € (Einstellung, Standard, Vorgabe beim Verschenken); ausgegebene Gutscheine bleiben unverändert.
+- [x] Hinweis „Der Mindestauftrag beträgt immer 20 €, auch mit persönlichem Rabatt“ in Karte, Konto, Kategorie, Geburtsdatum, Geschenk-Fenster und Bot-Nachricht.

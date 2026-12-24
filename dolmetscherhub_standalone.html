@@ -21578,7 +21578,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
        an ist oder der Admin im Hub die Vorschau für seinen Browser einschaltet (sessionStorage).
      * /hub (GitHub Pages liefert /hub über 404.html) bzw. #/hub → Hub-Seite, nur Rolle admin.
      * Kabinett des Kunden: Rabatt-Stufe, Guthaben, Geburtstagsgutschein, Empfehlungen, Stammdaten (Geburtsdatum freiwillig). */
-  const L62 = { market: false, rateMin: 25, rateMax: 35, defTid: "", couponAmt: 20, couponDays: 30, log: null, note: {}, loaded: false };
+  const L62 = { market: false, rateMin: 25, rateMax: 35, defTid: "", couponAmt: 10, couponDays: 30, log: null, note: {}, loaded: false };
   const L62_HUB_SS = "razom.hub.preview", L62_REF_SS = "razom.ref.claim", L62_WANT_HUB = "razom.hub.want";
   const L62_LANGS_ALL = ["Ukrainisch", "Russisch", "Englisch", "Arabisch", "Türkisch", "Polnisch", "Rumänisch", "Persisch"];
   const L62_LANGS_CLIENT = ["Ukrainisch", "Russisch"];   // Kunden-App: nur DE ↔ UA / RU
@@ -21603,7 +21603,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   function l62Pull(st) {
     if (!st || st.quick_rate_min === undefined) return;
     l62FromStatus({ market: st.marketplace_public === true, rate_min: st.quick_rate_min, rate_max: st.quick_rate_max, default_tid: String(st.default_translator_id || "") });
-    L62.couponAmt = l62Num(st.birthday_coupon_amount, 20); L62.couponDays = l62Num(st.birthday_coupon_days, 30);
+    L62.couponAmt = l62Num(st.birthday_coupon_amount, 10); L62.couponDays = l62Num(st.birthday_coupon_days, 30);
     L62.newsGroup = String(st.news_group_id || ""); L62.trGroup = String(st.translators_group_id || "");
     try { l67Pull(st); } catch (e) { /* Teil 67 optional */ }
   }
@@ -22615,7 +22615,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       <button type="button" class="btn-primary" data-l66-go="tar">${esc(t("Zuweisen"))}</button>`;
     else if (k === "gift") box.innerHTML = `<h3>🎁 ${esc(t("Gutschein ausgeben – beliebiger Betrag"))}</h3>
       <div class="l66-acts">${[10, 20, 30, 50].map(v => `<button type="button" class="l66-chip" data-l66-cv="${v}">${v} €</button>`).join("")}</div>
-      ${fieldHTML("l66a-val", "Betrag in €", `<input id="l66a-val" class="input" inputmode="decimal" value="20">`)}
+      ${fieldHTML("l66a-val", "Betrag in €", `<input id="l66a-val" class="input" inputmode="decimal" value="10">`)}
       <p class="hint">${esc(c.profile_id ? t("@RazomApp gratuliert sofort; beim Öffnen der App sieht der Kunde Konfetti. Gültig 12 Monate, deckt auch einen ganzen Termin (bis 0 €).") : t("Der Kunde nutzt die App noch nicht – der Gutschein wartet auf seiner Karte."))}</p>
       <button type="button" class="btn-primary" data-l66-go="gift">🎉 ${esc(t("Jetzt schenken"))}</button>`;
     else if (k === "cpn") box.innerHTML = `<h3>🎁 ${esc(t("Einmal-Gutschein schenken"))}</h3>
@@ -23353,7 +23353,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       const fin = round2(q.total - (d ? d.eur : 0));
       S.q = q; S.d = d; S.fin = fin;
       const ab = q.from ? t("ab") + " " : "";
-      const minNote = d && d.full ? t("Geburtstags- und Geschenkgutscheine dürfen den Termin vollständig abdecken (bis 0,00 €).") : q.total >= L67.cfg.min ? t("Mindestbetrag nach Vergünstigung: {0}.", l67Eur(L67.cfg.min)) : "";
+      const minNote = d && d.full ? l121Min() + " " + t("Das Geschenk wird vom Preis abgezogen.") : q.total >= L67.cfg.min ? t("Mindestbetrag nach Vergünstigung: {0}.", l67Eur(L67.cfg.min)) : "";
       const why = !d && q.total > 0 && q.total < L67.cfg.from ? t("Vergünstigungen gelten ab einem Auftragswert von {0}.", l67Eur(L67.cfg.from)) : "";
       el("l67-sum").innerHTML = `<table class="l46-qt"><tbody>${q.lines.map(l => `<tr><th scope="row">${esc(l.k)}<span class="hint">${esc(l.f)}</span></th><td>${esc(l67Eur(l.a))}</td></tr>`).join("")}
         <tr><th scope="row"><b>${esc(t("Kosten laut Preisliste"))}</b></th><td>${esc(ab + l67Eur(q.total))}</td></tr>
@@ -24305,6 +24305,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       <p class="l69-celi" aria-hidden="true">${k0.kind === "birthday" ? "🎂" : "🎉"}</p>
       <h2 class="city-h" id="l69-celh">${esc(t("🎉 Ihnen wurden {0} gutgeschrieben!", val))}</h2>
       <p class="hint">${esc(t(sum > 0 ? "Der Betrag steht auf Ihrem Konto. RAZOM zieht ihn bei Ihrer nächsten Anfrage ab." : "Der Betrag steht in Ihren Boni bereit – wählen Sie ihn bei der nächsten Anfrage."))}${ks.length > 1 ? " " + esc(t("({0} Gutscheine)", ks.length)) : ""}</p>
+      <p class="hint">${esc(l121Min())}</p>
       <div class="l67-cta"><button type="button" class="btn-primary l67-big" data-l69-cel="go">🎁 ${esc(t(sum > 0 ? "Zu meinem Konto" : "Zu meinen Boni"))}</button><button type="button" class="mark-btn l67-big" data-l69-cel="x">${esc(t("Schließen"))}</button></div>
     </div></div>`;
     document.body.appendChild(box);
@@ -24527,7 +24528,6 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       "Texterkennung nicht möglich: {0}": { uk: "Розпізнавання неможливе: {0}", ru: "Распознавание невозможно: {0}" },
       "Die ersten {0} km sind im Preis des Termins enthalten (kostenlos), über {0} km – {1}/km.": { uk: "Перші {0} км входять у вартість терміну (безкоштовно), понад {0} км – {1}/км.", ru: "Первые {0} км входят в стоимость термина (бесплатно), свыше {0} км – {1}/км." },
       "Diese Zeit ist im Kalender vorläufig belegt – Sie können die Anfrage trotzdem senden.": { uk: "Цей час попередньо зайнятий у розкладі, але ви все одно можете надіслати заявку.", ru: "Это время предварительно занято в расписании, но вы всё равно можете отправить заявку." },
-      "Geburtstags- und Geschenkgutscheine dürfen den Termin vollständig abdecken (bis 0,00 €).": { uk: "Купон на день народження чи подарунковий купон може покрити термін повністю (до 0,00 €).", ru: "Купон на день рождения или подарочный купон может покрыть термин полностью (до 0,00 €)." },
       "Einmal selbst eintragen – danach nur per Änderungsantrag (Schutz vor Missbrauch des Geburtstagsgutscheins). Nur für Ihren Geburtstagsgutschein und die Glückwünsche per Telegram (Einwilligung, Art. 6 Abs. 1 lit. a DSGVO).": { uk: "Вказати можна один раз – далі лише через запит на зміну (захист купона на день народження). Лише для купона й привітань у Telegram (згода, ст. 6 ч. 1 п. a DSGVO).", ru: "Указать можно один раз – дальше только через запрос на изменение (защита купона на день рождения). Только для купона и поздравлений в Telegram (согласие, ст. 6 ч. 1 п. a DSGVO)." },
       "Geburtsdatum": { uk: "Дата народження", ru: "Дата рождения" },
       "Richtiges Geburtsdatum": { uk: "Правильна дата народження", ru: "Правильная дата рождения" },
@@ -25437,15 +25437,15 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     pane.innerHTML = `<section class="card"><div class="card-body flex flex-col gap-3">
         <h2 class="city-h">🎂 ${esc(t("Geburtstag und Willkommensrabatt"))}</h2>
         <div class="fee-grid">
-          ${fieldHTML("l73b-amt", "Geburtstagsgutschein (€)", inp("l73b-amt", ps.birthday_coupon_amount ?? 20, ' inputmode="decimal"'))}
+          ${fieldHTML("l73b-amt", "Geburtstagsgutschein (€)", inp("l73b-amt", ps.birthday_coupon_amount ?? 10, ' inputmode="decimal"'))}
           ${fieldHTML("l73b-days", "Gutschein gültig (Tage)", inp("l73b-days", ps.birthday_coupon_days ?? 30, ' inputmode="numeric"'))}
           ${fieldHTML("l73b-w", "Willkommensrabatt (€)", inp("l73b-w", ps.welcome_discount_eur ?? 5, ' inputmode="decimal"'))}
           ${fieldHTML("l73b-f", "… ab Auftragswert (€)", inp("l73b-f", ps.welcome_from_eur ?? 25, ' inputmode="decimal"'))}
           ${fieldHTML("l73b-cm", "Geschenke und Gutscheine decken höchstens (% des Auftrags)", inp("l73b-cm", ps.credit_max_percent ?? 100, ' inputmode="numeric"'))}
         </div>
-        <p class="hint">${esc(t("100 % = keine Grenze: Der Geburtstagsgutschein kann einen Termin ganz decken. Bei 50 % zahlt der Kunde immer mindestens die Hälfte selbst. Eigenes Guthaben (Überzahlung) ist nie begrenzt."))}</p>
+        <p class="hint">${esc(t("100 % = keine Grenze: Geschenke können den Preis eines Auftrags bis auf 0 € senken. Bei 50 % zahlt der Kunde immer mindestens die Hälfte selbst. Eigenes Guthaben (Überzahlung) ist nie begrenzt."))}</p>
         <label class="check" for="l73b-first"><input id="l73b-first" type="checkbox"${ps.welcome_first_only !== false ? " checked" : ""}><span>${esc(t("Willkommensrabatt nur für die erste Anfrage"))}</span></label>
-        <p class="hint">${esc(t("Der Geburtstagsgutschein darf einen Termin vollständig abdecken (bis 0,00 €). Gesendet wird er täglich um 08:00 Uhr per @RazomApp – nur an Kunden mit DSGVO-Einwilligung."))}</p>
+        <p class="hint">${esc(t("Der Geburtstagsgutschein wird vom Preis abgezogen. Gesendet wird er täglich um 08:00 Uhr per @RazomApp – nur an Kunden mit DSGVO-Einwilligung."))}</p>
         <div class="fee-actions"><button type="button" class="btn-primary" id="l73b-save">${esc(t("Speichern"))}</button></div>
         <p class="status" id="l73b-st" role="status" aria-live="polite"></p>
       </div></section>
@@ -25608,7 +25608,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       "Willkommensrabatt (€)": { uk: "Вітальна знижка (€)", ru: "Приветственная скидка (€)" },
       "… ab Auftragswert (€)": { uk: "… від суми замовлення (€)", ru: "… от суммы заказа (€)" },
       "Willkommensrabatt nur für die erste Anfrage": { uk: "Вітальна знижка лише на першу заявку", ru: "Приветственная скидка только на первую заявку" },
-      "Der Geburtstagsgutschein darf einen Termin vollständig abdecken (bis 0,00 €). Gesendet wird er täglich um 08:00 Uhr per @RazomApp – nur an Kunden mit DSGVO-Einwilligung.": { uk: "Купон на день народження може повністю покрити термін (до 0,00 €). Надсилається щодня о 08:00 через @RazomApp – лише клієнтам зі згодою DSGVO.", ru: "Купон на день рождения может полностью покрыть термин (до 0,00 €). Отправляется ежедневно в 08:00 через @RazomApp – только клиентам с согласием DSGVO." },
+      "Der Geburtstagsgutschein wird vom Preis abgezogen. Gesendet wird er täglich um 08:00 Uhr per @RazomApp – nur an Kunden mit DSGVO-Einwilligung.": { uk: "Купон на день народження віднімається від ціни. Надсилається щодня о 08:00 через @RazomApp – лише клієнтам зі згодою DSGVO.", ru: "Купон на день рождения вычитается из цены. Отправляется ежедневно в 08:00 через @RazomApp – только клиентам с согласием DSGVO." },
       "Geburtstagsgutschein: 0 bis 200 €.": { uk: "Купон на день народження: від 0 до 200 €.", ru: "Купон на день рождения: от 0 до 200 €." },
       "Gültigkeit: 1 bis 365 Tage.": { uk: "Термін дії: від 1 до 365 днів.", ru: "Срок действия: от 1 до 365 дней." },
       "Telegram-Gruppe für Aufträge": { uk: "Telegram-група для замовлень", ru: "Telegram-группа для заказов" },
@@ -26644,7 +26644,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     let money = document.getElementById("l81-money");
     if (!money) {
       kab.insertAdjacentHTML("afterbegin", `<section class="card l81-money" id="l81-money" aria-labelledby="l81-money-h"><div class="card-body flex flex-col gap-3">
-        <h2 class="city-h" id="l81-money-h">💶 ${esc(t("Mein Konto bei RAZOM"))}</h2><div id="l81-tiles"></div>
+        <h2 class="city-h" id="l81-money-h">💶 ${esc(t("Mein Konto bei RAZOM"))}</h2><div id="l81-tiles"></div><p class="hint" id="l121-min">${esc(l121Min())}</p>
         <details id="l81-cp"><summary>🎁 ${esc(t("Gutscheine und Promo-Code"))}</summary><div class="flex flex-col gap-3 pt-2" id="l81-cp-b"></div></details>
       </div></section>`);
       money = document.getElementById("l81-money");
@@ -31373,7 +31373,9 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       "−{0} ab {1} Auftragswert": { uk: "−{0} для заявки від {1}", ru: "−{0} при сумме заявки от {1}" },
       "Gilt für Ihre erste Anfrage.": { uk: "Діє для вашої першої заявки.", ru: "Действует на вашу первую заявку." },
       "Gilt für jede Anfrage.": { uk: "Діє для кожної заявки.", ru: "Действует на каждую заявку." },
-      "Nach dem Rabatt bleiben mindestens {0} zu zahlen. RAZOM berücksichtigt den Rabatt, wenn der Preis festgelegt wird.": { uk: "Після знижки до сплати залишається щонайменше {0}. RAZOM врахує знижку, коли визначить ціну.", ru: "После скидки к оплате остаётся не меньше {0}. RAZOM учтёт скидку, когда назначит цену." },
+      "RAZOM berücksichtigt den Rabatt, wenn der Preis festgelegt wird.": { uk: "RAZOM врахує знижку, коли визначить ціну.", ru: "RAZOM учтёт скидку, когда назначит цену." },
+      "Der Mindestauftrag beträgt immer {0}, auch mit persönlichem Rabatt.": { uk: "Мінімальне замовлення завжди {0}, також із персональною знижкою.", ru: "Минимальный заказ всегда {0}, в том числе с персональной скидкой." },
+      "Das Geschenk wird vom Preis abgezogen.": { uk: "Подарунок віднімається від ціни.", ru: "Подарок вычитается из цены." },
       "Zurzeit kein fester Rabatt.": { uk: "Наразі фіксованої знижки немає.", ru: "Сейчас фиксированной скидки нет." },
       "Stornierte ({0})": { uk: "Скасовані ({0})", ru: "Отменённые ({0})" },
       "Keine aktuellen Anfragen.": { uk: "Актуальних заявок немає.", ru: "Актуальных заявок нет." },
@@ -31386,7 +31388,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       "Laut AGB gilt eine Vergünstigung pro Auftrag – beides zusammen ist Ihre Entscheidung.": { uk: "За AGB діє одна знижка на замовлення – поєднати обидві вирішуєте ви.", ru: "По AGB действует одна скидка на заказ – сложить обе решаете вы." },
       "Vom Kundenkonto sind höchstens {0} möglich.": { uk: "З балансу клієнта можна списати щонайбільше {0}.", ru: "С баланса клиента можно списать не больше {0}." },
       "Geschenke und Gutscheine decken höchstens (% des Auftrags)": { uk: "Подарунки й купони покривають щонайбільше (% заявки)", ru: "Подарки и купоны покрывают не больше (% заказа)" },
-      "100 % = keine Grenze: Der Geburtstagsgutschein kann einen Termin ganz decken. Bei 50 % zahlt der Kunde immer mindestens die Hälfte selbst. Eigenes Guthaben (Überzahlung) ist nie begrenzt.": { uk: "100 % = без ліміту: купон на день народження може покрити весь термін. При 50 % клієнт завжди сам платить щонайменше половину. Власні кошти (переплата) не обмежуються.", ru: "100 % = без лимита: купон на день рождения может покрыть весь термин. При 50 % клиент всегда сам платит минимум половину. Его собственные деньги (переплата) не ограничиваются." },
+      "100 % = keine Grenze: Geschenke können den Preis eines Auftrags bis auf 0 € senken. Bei 50 % zahlt der Kunde immer mindestens die Hälfte selbst. Eigenes Guthaben (Überzahlung) ist nie begrenzt.": { uk: "100 % = без ліміту: подарунки можуть зменшити ціну замовлення до 0 €. При 50 % клієнт завжди сам платить щонайменше половину. Власні кошти (переплата) не обмежуються.", ru: "100 % = без лимита: подарки могут снизить цену заказа до 0 €. При 50 % клиент всегда сам платит минимум половину. Его собственные деньги (переплата) не ограничиваются." },
       "Konto, Geschenk/Gutschein −{0}": { uk: "Баланс, подарунок/купон −{0}", ru: "Баланс, подарок/купон −{0}" },
       "Konto, bereits bezahlt −{0}": { uk: "Баланс, вже сплачено −{0}", ru: "Баланс, уже оплачено −{0}" },
       "Promo-Code": { uk: "Промокод", ru: "Промокод" }, "Gutschein": { uk: "Купон", ru: "Купон" },
@@ -31395,6 +31397,8 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = add[k]; });
   })();
   /* ---------- 1. Konto ---------- */
+  /* Teil 121: ein Satz zum Mindestauftrag für Karte, Konto, Kategorie, Geburtsdatum und Geschenk */
+  const l121Min = () => t("Der Mindestauftrag beträgt immer {0}, auch mit persönlichem Rabatt.", l67Eur(L67.cfg.min));
   function l115Rest(k) { return round2(k.rest_eur != null ? Number(k.rest_eur) : Number(k.amount_eur) || 0); }
   const l115Cps = () => ((L66.card && L66.card.coupons) || []).filter(k => k.valid && Number(k.amount_eur) > 0 && l115Rest(k) > 0);
   function l115Sum() {   // negatives Guthaben (offener Betrag) bleibt sichtbar
@@ -31456,6 +31460,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     return `<div class="l115-top"><span>${esc(t("Kontostand"))}</span><b>${esc(eurFmt(l115Sum()))}</b></div>
       ${src.length ? `<ul class="l115-src">${src.join("")}</ul>` : ""}
       <p class="hint">${esc(t("RAZOM zieht das Guthaben ab, wenn der Preis Ihrer Anfrage festgelegt wird. Geschenke und Gutscheine werden nicht bar ausgezahlt."))}</p>
+      <p class="hint">${esc(l121Min())}</p>
       <h2 class="city-h">${esc(t("Bewegungen"))}</h2>
       ${err ? `<p class="warn-box">${esc(t("Der Verlauf konnte nicht geladen werden. Bitte später erneut versuchen."))}</p>` : rows === null ? `<p class="hint">${esc(t("Wird geladen …"))}</p>` : h || `<p class="hint">${esc(t("Noch keine Buchungen. Geschenke, Gutscheine und Zahlungen vom Konto erscheinen hier."))}</p>`}`;
   }
@@ -31488,7 +31493,8 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const c = l115Cat();
     ocMount(`<div class="modal oc-modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="oc-title">${ocHead("🏷 " + c.name, t("Ihre Kategorie"))}
       <div class="oc-body flex flex-col gap-3">${c.lines.length ? `<ul class="l115-src">${c.lines.map(x => `<li><b>${esc(x)}</b></li>`).join("")}</ul>
-        <p>${esc(t(c.first ? "Gilt für Ihre erste Anfrage." : "Gilt für jede Anfrage."))}</p><p class="hint">${esc(t("Nach dem Rabatt bleiben mindestens {0} zu zahlen. RAZOM berücksichtigt den Rabatt, wenn der Preis festgelegt wird.", l67Eur(L67.cfg.min)))}</p>` : `<p>${esc(t("Zurzeit kein fester Rabatt."))}</p>`}</div>
+        <p>${esc(t(c.first ? "Gilt für Ihre erste Anfrage." : "Gilt für jede Anfrage."))}</p><p class="hint">${esc(t("RAZOM berücksichtigt den Rabatt, wenn der Preis festgelegt wird."))}</p>` : `<p>${esc(t("Zurzeit kein fester Rabatt."))}</p>`}
+        <p>${esc(l121Min())}</p></div>
       <footer class="modal-foot"><button type="button" class="mark-btn l81-big" data-oc-close>${esc(t("Schließen"))}</button></footer></div>`, opener);
   }
   /* Admin: Rabatt der Kategorie für das Preisfenster vorschlagen; ohne Karte (Gast) wie ein neuer Kunde (ersetzt die Vorbelegung aus Teil 94) */
@@ -31660,7 +31666,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       case "name": return inp(l118Name(c)[0], 'autocomplete="given-name" autocapitalize="words" maxlength="60"') + hint("Lateinische Buchstaben, wie im Ausweis.");
       case "last": return inp(l118Name(c)[1], 'autocomplete="family-name" autocapitalize="words" maxlength="59"') + hint("Lateinische Buchstaben, wie im Ausweis.");
       case "bd": return inp(l118Pend(c, "birth_date") || (c.birth_date ? String(c.birth_date).slice(0, 10) : ""), `type="date" autocomplete="bday" min="1900-01-01" max="${esc(berlinToday())}"`)
-        + (Number(L62.couponAmt) > 0 ? hint("🎁 {0} schenken wir Ihnen genau am Geburtstag, einmal im Jahr. Das Datum muss dafür mindestens 30 Tage vorher hier stehen.", eurFmt(L62.couponAmt)) : "")
+        + (Number(L62.couponAmt) > 0 ? hint("🎁 {0} schenken wir Ihnen genau am Geburtstag, einmal im Jahr. Das Datum muss dafür mindestens 30 Tage vorher hier stehen.", eurFmt(L62.couponAmt)) + `<p class="hint">${esc(l121Min())}</p>` : "")
         + hint(c.birth_date || c.birth_locked ? "Eine Änderung geht als Anfrage an RAZOM. Wir können Sie bitten, ein Dokument zu zeigen; eine Kopie speichern wir nicht. Einen zweiten Gutschein gibt es durch die Änderung nicht." : "Bitte genau prüfen: Danach ändert das Datum nur RAZOM auf Ihre Anfrage, auch wenn Sie es löschen.");
       case "phone": return inp(l118Pend(c, "phone") || c.phone, 'type="tel" inputmode="tel" autocomplete="tel" maxlength="24" placeholder="+49 151 …"') + hint("Mit dieser Nummer melden Sie sich an. Eine neue Nummer wird erst geprüft.");
       case "phone2": return inp(x.phone2, 'type="tel" inputmode="tel" autocomplete="off" maxlength="24" placeholder="+49 151 …"');

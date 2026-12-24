@@ -132,7 +132,7 @@ end $$;
 select pg_temp.denied('Teil 111: 6. Anfrage in einer Stunde wird blockiert', $q$insert into public.orders (id, client_id, status) values ('ord-b-11', '00000000-0000-0000-0000-00000000000b', 'offen')$q$);
 reset role; reset request.jwt.claim.sub;
 
--- ========== 6. Gutscheine: Geburtstag 20 €, Willkommen 5 €, keine Doppelnutzung ==========
+-- ========== 6. Gutscheine: Geburtstag 10 € (Teil 121), Willkommen 5 €, keine Doppelnutzung ==========
 -- Geburtstag heute, vom Admin/Import eingetragen → Gutschein; vom Kunden gestern eingetragen → kein Gutschein
 update public.clients set birth_date = (now() at time zone 'Europe/Berlin')::date - interval '30 years', birthday_coupon_year = null
  where profile_id = '00000000-0000-0000-0000-00000000000a';
@@ -142,8 +142,9 @@ select public.my_client_save(jsonb_build_object('birth_date', ((now() at time zo
 reset role; reset request.jwt.claim.sub;
 select pg_temp.t('Geburtsdatum vom Kunden: Zeitstempel gesetzt', (select birth_date_set_at is not null from public.clients where profile_id = '00000000-0000-0000-0000-00000000000b'));
 select public.razom_birthday_run();
-select pg_temp.t('Geburtstagsgutschein 20 € für A', exists (select 1 from public.client_coupons k join public.clients c on c.id = k.client_id
-  where c.profile_id = '00000000-0000-0000-0000-00000000000a' and k.kind = 'birthday' and k.amount_eur = 20 and k.expires_at is not null));
+select pg_temp.t('Teil 121: früher ausgegebener Gutschein behält 20 €', (select amount_eur from public.client_coupons where code = 'BDAY-A') = 20);
+select pg_temp.t('Geburtstagsgutschein 10 € für A', exists (select 1 from public.client_coupons k join public.clients c on c.id = k.client_id
+  where c.profile_id = '00000000-0000-0000-0000-00000000000a' and k.kind = 'birthday' and k.amount_eur = 10 and k.expires_at is not null));
 select pg_temp.t('kein Gutschein für frisch eingetragenes Geburtsdatum (B)', not exists (select 1 from public.client_coupons k join public.clients c on c.id = k.client_id
   where c.profile_id = '00000000-0000-0000-0000-00000000000b' and k.kind = 'birthday'));
 select public.razom_birthday_run();
@@ -161,8 +162,8 @@ select k.id as bday from public.client_coupons k join public.clients c on c.id =
 select k.id as welc from public.client_coupons k join public.clients c on c.id = k.client_id
  where c.profile_id = '00000000-0000-0000-0000-00000000000a' and k.code = 'WELC-A' \gset
 set role authenticated; set request.jwt.claim.sub = :A;
-select pg_temp.t('Geburtstagsgutschein 20 € deckt Standardtermin (20 €) ganz', (public.apply_client_coupon('ord-a-3',
-  :'bday') ->> 'eur')::numeric = 20);
+select pg_temp.t('Geburtstagsgutschein 10 € wird vom Mindestauftrag (20 €) abgezogen', (public.apply_client_coupon('ord-a-3',
+  :'bday') ->> 'eur')::numeric = 10);
 select pg_temp.t('derselbe Gutschein kein zweites Mal', (public.apply_client_coupon('ord-a-4',
   :'bday') ->> 'ok')::boolean = false);
 select pg_temp.t('zweiter Gutschein auf denselben Auftrag verweigert', (public.apply_client_coupon('ord-a-3',
