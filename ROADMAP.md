@@ -224,3 +224,10 @@ Alles Frontend liegt weiter in `dolmetscherhub_standalone.html`, Datenbank-Ände
 - [x] Grenze für Geschenke/Gutscheine in Prozent (`credit_max_percent`, Standard 100 = aus): Einstellungen → Boni.
 - [x] „Ihre Kategorie“ (Razom Standart / Freunde / Familie) statt „−5 €“; Rabatt der Kategorie wird im Preisfenster vorgeschlagen.
 - [x] Stornierte Anfragen hinter dem Knopf „Stornierte“; abgelaufene („niemand hat übernommen“) wandern 7 Tage nach dem Termin dorthin.
+
+## Teil 116–118: „Meine Daten“ und Änderungsanträge (24.12.2026)
+- [x] Liste mit antippbaren Zeilen, freiwillige Zusatzangaben (`clients.extras`), Datenschutz 10l (Teil 116).
+- [x] Geburtstagsgutschein genau am Geburtstag, gespeichertes Datum nur per Antrag, 335 Tage Abstand (Teil 117).
+- [x] Ein Tipp öffnet genau ein Feld unter der Zeile, Fehler steht am betroffenen Feld (Teil 118).
+- [x] Der Bot bestätigt kleine Namenskorrekturen und über Telegram bestätigte Nummern selbst (`_shared/pcr_rules.ts`, `razom_pcr_decide_v`); Geburtsdatum und Zweifelsfälle entscheidet der Admin.
+- [x] Neuer Antrag ersetzt den alten; Knöpfe unter alten Nachrichten bestätigen nichts mehr.
