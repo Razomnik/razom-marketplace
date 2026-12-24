@@ -1202,12 +1202,12 @@ for (const tg of [false, true]) {
   }, tg); await wait(200);
   all.start = await p.locator(start).isVisible() && !(await old());
   await p.click(link); await p.waitForSelector("#l126-login"); await wait(150);
-  all.page = !(await old()) && !(await p.locator(start).count()) && await ev(() => document.querySelectorAll("#app input").length === 2 && document.querySelector("#login-form button").getBoundingClientRect().bottom < innerHeight && document.documentElement.scrollWidth <= innerWidth);
-  all.ru = await ev(() => /Для переводчиков и администрации/.test(app.innerText) && !/[ÄÖÜäöüß]|Anmeld/.test(app.innerText)); await shot("1-vhod");
+  all.page = !(await old()) && !(await p.locator(start).count()) && await ev(() => document.querySelectorAll("#app input").length === 2 && document.documentElement.scrollWidth <= innerWidth);
+  all.ru = await ev(() => /Добро пожаловать в RAZOM/.test(app.innerText) && !/[ÄÖÜäöüß]|Anmeld/.test(app.innerText)); await shot("1-vhod");
   all.legal = await ev(() => ["impressum", "agb", "datenschutz"].every((k) => { const b = document.querySelector(`.site-foot [data-legal="${k}"]`); return b && b.offsetHeight > 0; })) && /Политика конфиденциальности/.test(await p.locator(".site-foot").innerText());
   await p.click('.site-foot [data-legal="datenschutz"]'); await wait(200); all.legalOpen = await p.locator("[data-legal-close]").first().isVisible(); await p.locator("[data-legal-close]").first().click(); await wait(150);
   // Sprachwechsel behält die Eingabe
-  await p.fill("#l-email", "translator@example.org"); await ev(() => changeLanguage("uk")); all.keep = (await p.inputValue("#l-email")) === "translator@example.org" && /Для перекладачів/.test(await p.locator("#app").innerText()); await ev(() => changeLanguage("ru"));
+  await p.fill("#l-email", "translator@example.org"); await ev(() => changeLanguage("uk")); all.keep = (await p.inputValue("#l-email")) === "translator@example.org" && /Ласкаво просимо/.test(await p.locator("#app").innerText()); await ev(() => changeLanguage("ru"));
   await p.fill("#l-pass", "falsch"); await p.press("#l-pass", "Enter"); await wait(150); all.wrong = /невер|Неверн/i.test(await p.locator("#l-status").innerText()) && await ev(() => document.getElementById("l-status").offsetHeight < 60) && !(await ev(() => !!Store.me)); await shot("2-oshibka");
   if (tg) all.tgBack = await ev(() => { l48TgBackSync(); return L48.tg.BackButton.isVisible; });
   await p.goBack(); await wait(200); all.back = await p.locator(start).isVisible() && !(await old());
@@ -1226,6 +1226,83 @@ for (const tg of [false, true]) {
   all.market = await ev(() => { L62.market = true; render(); const r = !!document.querySelector("#l41-land") && !!document.querySelector("#register-form"); L62.market = false; render(); return r; });
   for (const [k, v] of Object.entries(all)) ok(`Teil 126 (${n}): ${k}`, v === true);
   ok(`Teil 126 (${n}): keine JavaScript-Fehler`, errs.length === 0, errs.slice(0, 3).join(" | "));
+  await p.close();
+}
+
+// Teil 128: Anmelden / Konto erstellen per E-Mail mit Bestätigung, Google/Apple, DE/EN/UK/RU, E-Mail-Vorlage
+for (const tg of [false, true]) {
+  const p = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: process.env.SHOT128 ? 2 : 1 }), n = tg ? "Telegram" : "App", errs = []; p.on("pageerror", (e) => errs.push(String(e.message || e)));
+  await p.route(/^https?:\/\//, (r) => r.abort());
+  await p.goto(URL, { waitUntil: "load" }); await p.waitForTimeout(1200);
+  await p.addStyleTag({ content: "*,:before,:after{box-sizing:border-box;border:0 solid}button{background:none}.flex{display:flex}.flex-col{flex-direction:column}.gap-2{gap:8px}.gap-3{gap:12px}.w-full{width:100%}p,h1,h2,h3,dl,dd{margin:0}" });
+  const ev = (f, a) => p.evaluate(f, a), wait = (ms) => p.waitForTimeout(ms), all = {}, txt = (s) => p.locator(s).innerText();
+  const shot = async (x) => { if (process.env.SHOT128) { await wait(300); await p.screenshot({ path: `${process.env.SHOT128}/teil128-${tg ? "tg-" : ""}${x}.png`, fullPage: true }); } };
+  await ev((isTg) => {
+    window.__c = []; window.__r = {}; window.__ext = { google: true, apple: false, email: true };
+    window.fetch = async (u) => ({ ok: true, json: async () => (String(u).endsWith("/auth/v1/settings") ? { external: __ext } : {}) });
+    if (isTg) { const b = { isVisible: false, show() { this.isVisible = true; }, hide() { this.isVisible = false; } }; L48.tg = { initData: "x", version: "7.10", isVersionAtLeast: () => true, BackButton: b, HapticFeedback: null }; }
+    const q = new Proxy(function () {}, { get: (_, k) => (k === "then" ? (f) => f({ data: null, error: null }) : () => q), apply: () => q });
+    const slow = (k, x, d) => new Promise((f) => { __c.push([k, x]); setTimeout(() => f(__r[k] || d), 250); });
+    Store.mode = "remote"; Store.me = null;
+    Store.sb = { rpc: async () => ({ data: null, error: null }), from: () => q, functions: { invoke: async () => ({ data: {} }) }, channel: () => q, removeChannel() {},
+      auth: { signOut: async () => ({}), signUp: (x) => slow("signUp", x, { data: { user: { identities: [{}] }, session: null }, error: null }), resend: (x) => slow("resend", x, { error: null }),
+        signInWithOAuth: (x) => slow("oauth", x, { data: {}, error: null }), signInWithPassword: (x) => slow("signIn", x, { error: { message: "Email not confirmed" } }) } };
+    location.hash = "#login"; render(); changeLanguage("ru");
+  }, tg); await wait(150);
+  all.login = await p.locator("#login-form").isVisible() && (await p.locator("#l128-form").count()) === 0; await shot("1-vhod");
+  await p.click("#l128-t-reg"); await wait(100);
+  all.register = await p.locator("#l128-form").isVisible() && (await ev(() => location.hash)) === "#register" && (await p.getAttribute("#l128-t-reg", "aria-selected")) === "true"; await shot("2-registraciya");
+  all.oauthShown = (await p.locator("[data-l128-oauth]").count()) === (tg ? 0 : 2);
+  all.oneAccount = /только один аккаунт/.test(await txt("#app"));
+  // Prüfung im Browser: keine Anfrage bei falscher E-Mail oder kurzem Passwort
+  await p.fill("#l128-email", "olena"); await p.fill("#l128-pass", "1234567"); await p.click("#l128-form button[type=submit]"); const m1 = await txt("#l128-st");
+  await p.fill("#l128-email", "Olena@Example.org"); await p.click("#l128-form button[type=submit]"); const m2 = await txt("#l128-st");
+  all.validate = /адрес/.test(m1) && /8 символов/.test(m2) && (await ev(() => __c.length)) === 0;
+  // vier Sprachen: Eingabe bleibt, keine deutschen Reste, keine Überbreite
+  const want = { en: /Create account[\s\S]*Choose a password/, uk: /Створити акаунт[\s\S]*Оберіть пароль/, ru: /Создать аккаунт[\s\S]*Выберите пароль/, de: /Konto erstellen[\s\S]*Passwort wählen/ }, badL = [];
+  for (const l of ["en", "uk", "ru", "de"]) { await p.click(`.lang-btn[data-lang="${l}"]`); const x = await txt("#app"); if (!want[l].test(x) || (l !== "de" && /[ÄÖÜäöüß]|Anmeld|Konto|Passwort/.test(x)) || (await p.inputValue("#l128-email")) !== "Olena@Example.org" || (await ev(() => document.documentElement.scrollWidth > innerWidth)) || (await ev(() => document.documentElement.lang)) !== l) badL.push(l); if (l === "en") await shot("3-en"); }
+  all.langs = badL.length === 0; if (badL.length) console.log("Sprachen:", badL);
+  await p.click('.lang-btn[data-lang="en"]');
+  await p.click('#l126-login [data-legal="agb"]'); await wait(150); all.agb = await p.locator("#legal-modal").isVisible(); await p.locator("[data-legal-close]").first().click();
+  // Englisch gilt nur auf dieser Seite und kommt beim Zurückkehren wieder
+  const enOut = await ev(async () => { location.hash = "#start"; render(); const a = [currentLang, getComputedStyle(document.querySelector('.lang-btn[data-lang="en"]')).display]; location.hash = "#register"; render(); return [...a, currentLang]; });
+  all.enOnlyHere = enOut.join() === "de,none,en"; await ev(() => changeLanguage("ru"));
+  // Senden: gesperrt + Ladeanzeige, Doppelklick = eine Anfrage, danach Hinweis statt Formular
+  await p.fill("#l128-email", "Olena@Example.org"); await p.fill("#l128-pass", "geheim-123");
+  await ev(() => { const f = document.getElementById("l128-form"), b = f.querySelector("button[type=submit]"); b.click(); b.click(); f.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true })); });
+  all.busy = await ev(() => { const b = document.querySelector("#l128-form button[type=submit]"); return b.disabled && b.getAttribute("aria-busy") === "true"; }); await shot("4-otpravka");
+  await p.waitForSelector("#l128-sent");
+  const c = await ev(() => __c);
+  all.once = c.length === 1 && c[0][1].email === "olena@example.org" && c[0][1].options.data.role === "client" && "emailRedirectTo" in c[0][1].options === (await ev(() => /^https?:$/.test(location.protocol)));
+  all.notice = (await p.locator("#l128-form").count()) === 0 && /olena@example\.org/.test(await txt("#l128-sent")) && await ev(() => getComputedStyle(document.getElementById("l128-sent")).borderLeftWidth === "4px" && !Store.pendingEmail); await shot("5-podtverdite");
+  await ev(() => changeLanguage("en")); all.noticeEn = /Almost done/.test(await txt("#l128-sent")); await ev(() => changeLanguage("ru"));
+  all.wait = await p.locator("#l128-again").isDisabled(); await ev(() => { L128.last = 0; }); await wait(1100);
+  await p.click("#l128-again"); await wait(400); all.resend = (await ev(() => __c.at(-1)[0])) === "resend" && (await p.getAttribute("#l128-rst", "data-state")) === "ok" && await p.locator("#l128-again").isDisabled();
+  // Anmeldung ohne Bestätigung → derselbe Hinweis
+  await p.click('.l128-acts [data-l128-to="login"]'); await wait(80); all.mailKept = (await p.inputValue("#l-email")) === "olena@example.org";
+  await p.fill("#l-pass", "geheim-123"); await p.press("#l-pass", "Enter"); await p.waitForSelector("#l128-sent"); all.unconfirmed = /ещё не подтверждён/.test(await txt("#l128-sent"));
+  // Server-Fehler übersetzt; Unbekanntes nie als Rohtext
+  const errsT = []; for (const [m, re] of [["Email address not authorized", /Не удалось отправить/], ["Signups not allowed for this instance", /нельзя/], ["User already registered", /уже зарегистрирован/], ["email rate limit exceeded", /Слишком много/], ["strange thing", /Не получилось/]]) {
+    await ev((x) => { __r.signUp = { data: {}, error: { message: x } }; L128.sent = null; location.hash = "#register"; render(); }, m); await p.fill("#l128-email", "a@example.org"); await p.fill("#l128-pass", "geheim-123"); await p.click("#l128-form button[type=submit]"); await wait(350);
+    if (!re.test(await txt("#l128-st")) || await p.locator("#l128-form button[type=submit]").isDisabled()) errsT.push(m + ": " + await txt("#l128-st")); }
+  all.errors = errsT.length === 0; if (errsT.length) console.log(errsT);
+  if (!tg) {
+    await p.click('[data-l128-oauth="apple"]'); await wait(100); all.appleOff = /Apple пока недоступен/.test(await txt("#l128-ost")) && !(await ev(() => __c.some((x) => x[0] === "oauth")));
+    await p.click('[data-l128-oauth="google"]'); await wait(100); all.google = await ev(() => { const x = __c.at(-1); return x[0] === "oauth" && x[1].provider === "google" && !!x[1].options.redirectTo && document.querySelector('[data-l128-oauth="google"]').disabled; });
+  }
+  // Kunde ohne Telefonnummer landet in der App, nicht vor der SMS-Prüfung; Dolmetscher weiterhin schon
+  all.noSms = await ev(() => { Store.authEmailOk = true; Store.me = { id: "00000000-0000-4000-8000-0000000000b1", role: "client", full_name: "", email: "olena@example.org", phone: "" }; const a = needsVerify(); Store.me.role = "translator"; const b = needsVerify(); Store.me.role = "client"; Store.authEmailOk = false; const d = needsVerify(); Store.authEmailOk = true; location.hash = ""; L128.confirmed = true; render(); return !a && b && d && !document.getElementById("verify-box") && !L128.confirmed; }); await shot("6-posle-vhoda");
+  for (const [k, v] of Object.entries(all)) ok(`Teil 128 (${n}): ${k}`, v === true);
+  ok(`Teil 128 (${n}): keine JavaScript-Fehler`, errs.length === 0, errs.slice(0, 3).join(" | "));
+  await p.close();
+}
+{ // abgelaufener Link (#error=…) und E-Mail-Vorlage
+  const p = await browser.newPage({ viewport: { width: 390, height: 844 } }); await p.route(/^https?:\/\//, (r) => r.abort());
+  await p.goto(URL + "#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired", { waitUntil: "load" }); await p.waitForTimeout(1200);
+  ok("Teil 128: abgelaufener Link → Hinweis auf der Anmeldeseite", await p.evaluate(() => { Store.mode = "remote"; Store.sb = { auth: {} }; render(); return location.hash === "#login" && /abgelaufen/.test(document.getElementById("l128-uerr").innerText); }));
+  const { readFileSync } = await import("node:fs"), tpl = readFileSync(join(ROOT, "email-templates", "confirm-signup.html"), "utf8");
+  for (const w of [360, 700]) { await p.setViewportSize({ width: w, height: 900 }); await p.setContent(tpl); ok(`Teil 128: E-Mail-Vorlage passt bei ${w}px`, await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.querySelectorAll('a[href="{{ .ConfirmationURL }}"]').length === 5)); }
+  if (process.env.SHOT128) { const q = await browser.newPage({ viewport: { width: 620, height: 900 }, deviceScaleFactor: 2 }); await q.setContent(tpl.replaceAll("{{ .ConfirmationURL }}", "https://example.org/verify?token=beispiel")); await q.waitForTimeout(800); await q.screenshot({ path: `${process.env.SHOT128}/teil128-pismo.png`, fullPage: true }); await q.close(); }
   await p.close();
 }
 
