@@ -136,6 +136,7 @@ reset role; reset request.jwt.claim.sub;
 -- Geburtstag heute, vom Admin/Import eingetragen → Gutschein; vom Kunden gestern eingetragen → kein Gutschein
 update public.clients set birth_date = (now() at time zone 'Europe/Berlin')::date - interval '30 years', birthday_coupon_year = null
  where profile_id = '00000000-0000-0000-0000-00000000000a';
+update public.client_coupons set created_at = now() - interval '400 days' where kind = 'birthday' and expires_at is null;   -- Gutschein aus dem Vorjahr (seed.sql)
 set role authenticated; set request.jwt.claim.sub = :B;
 select public.my_client_save(jsonb_build_object('birth_date', ((now() at time zone 'Europe/Berlin')::date - interval '25 years')::date));
 reset role; reset request.jwt.claim.sub;
@@ -147,6 +148,11 @@ select pg_temp.t('kein Gutschein für frisch eingetragenes Geburtsdatum (B)', no
   where c.profile_id = '00000000-0000-0000-0000-00000000000b' and k.kind = 'birthday'));
 select public.razom_birthday_run();
 select pg_temp.t('Geburtstagsgutschein nur einmal im Jahr', (select count(*) from public.client_coupons k join public.clients c on c.id = k.client_id
+  where c.profile_id = '00000000-0000-0000-0000-00000000000a' and k.kind = 'birthday' and k.expires_at is not null) = 1);
+-- Teil 117: Jahreswechsel + verschobenes Datum → trotzdem erst nach 335 Tagen
+update public.clients set birthday_coupon_year = 2000, birthday_coupon_at = null where profile_id = '00000000-0000-0000-0000-00000000000a';
+select public.razom_birthday_run();
+select pg_temp.t('Teil 117: kein zweiter Gutschein binnen 335 Tagen', (select count(*) from public.client_coupons k join public.clients c on c.id = k.client_id
   where c.profile_id = '00000000-0000-0000-0000-00000000000a' and k.kind = 'birthday' and k.expires_at is not null) = 1);
 insert into public.orders (id, client_id, status, estimate_max) values ('ord-a-3', '00000000-0000-0000-0000-00000000000a', 'offen', 20),
   ('ord-a-4', '00000000-0000-0000-0000-00000000000a', 'offen', 45), ('ord-a-5', '00000000-0000-0000-0000-00000000000a', 'offen', 22);
@@ -371,9 +377,16 @@ select pg_temp.t('Wohnadresse gelöscht', public.my_client() ->> 'street' = '' a
 select pg_temp.t('Rechnungsanschrift gelöscht', not (public.my_client() ->> 'needs_invoice')::boolean and public.my_client() ->> 'billing_zip' = '');
 select pg_temp.t('E-Mail und Notiz gelöscht', public.my_client() ->> 'email' = '' and public.my_client() ->> 'extra_contacts' = '');
 select pg_temp.t('Name und Telefon bleiben', public.my_client() ->> 'full_name' = 'Carla Bestand' and public.my_client() ->> 'phone' <> '');
-select pg_temp.t('Geburtsdatum neu eingetragen → Gutschein-Sperre 30 Tage', (public.my_client_save('{"birth_date":"1980-05-06"}') ->> 'ok')::boolean);
+select pg_temp.t('Teil 117: nach dem Löschen kein neues Datum ohne Antrag', public.my_client_save('{"birth_date":"1980-05-06"}') ->> 'reason' = 'birth_locked' and (public.my_client() ->> 'birth_locked')::boolean);
+update public.profiles set birth_date = '1980-05-06' where id = '00000000-0000-0000-0000-0000000000c1';
+select pg_temp.t('Teil 117: auch nicht direkt über das Profil', (public.my_client() ->> 'birth_date') is null);
+select public.request_profile_change('birth_date', '1980-05-06') ->> 'id' as rq \gset
 reset role; reset request.jwt.claim.sub;
-select pg_temp.t('Profil: Geburtsdatum/Adresse synchron, Sperrzeit gesetzt', (select p.birth_date = '1980-05-06' and coalesce(p.postal_code, '') = '' and c.birth_date_set_at is not null
+select public.razom_pcr_decide(:'rq', true, null, 'telegram');
+set role authenticated; set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000c1';
+update public.profiles set birth_date = '1980-01-01' where id = '00000000-0000-0000-0000-0000000000c1';
+reset role; reset request.jwt.claim.sub;
+select pg_temp.t('Teil 117: bestätigtes Datum gilt sofort, direktes Ändern wirkungslos', (select p.birth_date = '1980-05-06' and c.birth_date = '1980-05-06' and coalesce(p.postal_code, '') = '' and c.birth_date_set_at is null
   from public.profiles p join public.clients c on c.profile_id = p.id where p.id = '00000000-0000-0000-0000-0000000000c1'));
 set role anon;
 select pg_temp.denied('anon ruft my_client_forget', $q$select public.my_client_forget('email')$q$);
