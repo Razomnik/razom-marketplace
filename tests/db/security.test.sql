@@ -881,4 +881,60 @@ set role authenticated; set request.jwt.claim.sub = :N;
 select pg_temp.t('Rechnung ausgestellt → Anschrift wieder löschbar', (public.my_client_forget('address') ->> 'ok')::boolean);
 reset role; reset request.jwt.claim.sub;
 select pg_temp.t('… und danach fragt der Bot nicht erneut', not exists (select 1 from public.razom_addr_due() where client_id = :'nc'));
+-- ========== 14. Teil 122: Geschenk-Link zum Geburtstag, Meinung ==========
+\set G '\'00000000-0000-0000-0000-0000000000f2\''
+\set H '\'00000000-0000-0000-0000-0000000000f3\''
+insert into auth.users (id, email, phone) values (:G, 'g122@x.de', '+491700000122'), (:H, 'h122@x.de', '+491700000123');
+insert into public.profiles (id, email, full_name, role, phone, gdpr_consent) values (:G, 'g122@x.de', 'Gast Neu', 'client', '+491700000122', true), (:H, 'h122@x.de', 'Hans Zwei', 'client', '+491700000123', true);
+select id as gc from public.clients where profile_id = :G \gset
+select id as hc from public.clients where profile_id = :H \gset
+set role authenticated; set request.jwt.claim.sub = :G;
+select pg_temp.t('Kunde erzeugt keinen Geschenk-Link', public.crm_gift_invite_new() ->> 'reason' = 'admin' and public.crm_gift_invite_list() = '[]'::jsonb and public.crm_birthday_gift(:'gc') ->> 'reason' = 'admin');
+reset role; set role authenticated; set request.jwt.claim.sub = :ADM;
+select r ->> 'token' as tok, r ->> 'id' as gid, (r ->> 'amount')::numeric as amt from (select public.crm_gift_invite_new() r) x \gset
+select r ->> 'token' as tok2, r ->> 'id' as gid2 from (select public.crm_gift_invite_new() r) x \gset
+select pg_temp.t('Link: 10 €, ohne Personendaten, Admin löst nicht selbst ein', :amt = 10 and public.my_gift_redeem(:'tok') ->> 'reason' = 'not_client');
+reset role; reset request.jwt.claim.sub;
+set role anon;
+select pg_temp.denied('Ohne Anmeldung kein Einlösen', $q$select public.my_gift_redeem('x')$q$);
+select pg_temp.denied('Ohne Anmeldung keine Links', 'select * from public.gift_invites');
+reset role;
+set role authenticated; set request.jwt.claim.sub = :G;
+select pg_temp.t('Kunde liest keine Links', pg_temp.cnt('select * from public.gift_invites') = 0);
+select pg_temp.denied('Kunde prüft keine fremden Links', $q$select public.razom_gift_peek('x')$q$);
+select pg_temp.denied('Kunde vergibt sich nichts direkt', $q$select public.razom_birthday_grant(gen_random_uuid(), 100, null)$q$);
+select pg_temp.t('Falscher Link', public.my_gift_redeem('abc') ->> 'reason' = 'gift_link');
+select pg_temp.t('Einlösen: 10 € als Geburtstagsgutschein', (select (r ->> 'ok')::boolean and (r ->> 'amount')::numeric = 10 from (select public.my_gift_redeem(:'tok') r) x));
+select pg_temp.t('… steht in der eigenen Karte', public.my_client() -> 'coupons' -> 0 ->> 'kind' = 'birthday');
+select pg_temp.t('Zweiter Klick und zweiter Link geben nichts dazu', public.my_gift_redeem(:'tok') ->> 'reason' = 'gift_mine' and public.my_gift_redeem(:'tok2') ->> 'reason' = 'gift_gap');
+reset role; set role authenticated; set request.jwt.claim.sub = :H;
+select pg_temp.t('Anderer Mensch: Link verbraucht', public.my_gift_redeem(:'tok') ->> 'reason' = 'gift_used');
+reset role; reset request.jwt.claim.sub;
+update public.clients set birth_date = ((now() at time zone 'Europe/Berlin')::date - interval '30 years')::date where id = :'gc';
+select public.razom_birthday_run();
+select pg_temp.t('Automatik am Geburtstag schenkt nicht doppelt', (select count(*) from public.client_coupons where client_id = :'gc' and kind = 'birthday') = 1);
+update public.gift_invites set expires_at = (now() at time zone 'Europe/Berlin')::date - 1 where id = :'gid2';
+set role authenticated; set request.jwt.claim.sub = :H;
+select pg_temp.t('Abgelaufener Link', public.my_gift_redeem(:'tok2') ->> 'reason' = 'gift_expired');
+reset role; set role authenticated; set request.jwt.claim.sub = :ADM;
+select pg_temp.t('Admin: Liste, Rückzug nur ohne Einlösung', jsonb_array_length(public.crm_gift_invite_list()) = 2 and public.crm_gift_invite_revoke(:'gid') ->> 'reason' = 'gift_used' and (public.crm_gift_invite_revoke(:'gid2') ->> 'ok')::boolean);
+select pg_temp.t('Admin schenkt aus der Karte, aber nur einmal', (public.crm_birthday_gift(:'hc') ->> 'ok')::boolean and public.crm_birthday_gift(:'hc') ->> 'reason' = 'gift_gap');
+reset role; reset request.jwt.claim.sub;
+begin;
+update public.client_coupons set client_id = :'gc' where client_id = :'hc';
+select pg_temp.t('Zusammengeführte Karten: nur ein Gutschein bleibt', (select count(*) filter (where expired_at is null) = 1 and count(*) = 2 from public.client_coupons where client_id = :'gc' and kind = 'birthday'));
+rollback;
+set role authenticated; set request.jwt.claim.sub = :G;
+select pg_temp.t('Meinung: leer und Diagnose abgelehnt', public.my_opinion_save(' ', '', true) ->> 'reason' = 'opinion_empty' and public.my_opinion_save('Diagnose F32.1', 'yes', true) ->> 'reason' = 'opinion_health');
+select pg_temp.t('Meinung gespeichert, ohne Häkchen nicht öffentlich', (public.my_opinion_save('Alles klar <b>', 'yes', false) ->> 'ok')::boolean);
+select pg_temp.t('… und lesbar', public.my_opinion() ->> 'body' = 'Alles klar b' and not (public.my_opinion() ->> 'publish_ok')::boolean);
+select pg_temp.denied('Meinung nicht direkt schreibbar', $q$update public.client_opinions set body = 'x'$q$);
+select pg_temp.t('Datenkopie enthält die Meinung', jsonb_array_length(public.razom_my_data_export() -> 'data' -> 'client_opinions') = 1);
+reset role; set role authenticated; set request.jwt.claim.sub = :H;
+select pg_temp.t('Fremde Meinung unsichtbar', pg_temp.cnt('select * from public.client_opinions') = 0 and public.crm_opinions() = '[]'::jsonb and public.my_opinion() is null);
+reset role; set role authenticated; set request.jwt.claim.sub = :ADM;
+select pg_temp.t('Admin sieht Meinung mit Hinweisen', (select o ->> 'gift' = 'true' and o ->> 'customer' = 'false' from (select public.crm_opinions() -> 0 o) x));
+reset role; reset request.jwt.claim.sub;
+update public.profiles set erased_at = now() where id = :G;
+select pg_temp.t('Kontolöschung entfernt die Meinung', not exists (select 1 from public.client_opinions where profile_id = :G));
 \echo ok   ALLE TESTS BESTANDEN

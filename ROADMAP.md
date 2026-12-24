@@ -241,3 +241,11 @@ Alles Frontend liegt weiter in `dolmetscherhub_standalone.html`, Datenbank-Ände
 
 - [x] Geburtstagsgeschenk 10 € statt 20 € (Einstellung, Standard, Vorgabe beim Verschenken); ausgegebene Gutscheine bleiben unverändert.
 - [x] Hinweis „Der Mindestauftrag beträgt immer 20 €, auch mit persönlichem Rabatt“ in Karte, Konto, Kategorie, Geburtsdatum, Geschenk-Fenster und Bot-Nachricht.
+
+## Teil 122: Geburtstagskarte, Geschenk-Link, Meinung (24.12.2026)
+
+- [x] Karte mit Gutschein als Bild, im Browser gezeichnet (kein KI-Dienst): Kunde im Geschenk-Fenster, Konto und Boni; Admin an der Kundenkarte, unter Kunden → 🎂 Geschenke und per Bot-Nachricht am Geburtstag (`startapp=bcard_<Kundenkarte>`).
+- [x] Geschenk-Link für Menschen ohne App (`t.me/<Bot>?start=gift_<Code>`, `gift_invites`): 21 Tage, einmal, ohne Name und Nummer auf dem Server. Zählt als Geburtstagsgutschein (335 Tage Abstand, Teil 117), daher kein doppeltes Geschenk.
+- [x] „Ihre Meinung zu RAZOM“ in „Meine Karte“ (`client_opinions`): freiwillig, nie Bedingung für ein Geschenk; Veröffentlichung nur mit Häkchen, Hinweise dazu für den Admin (§§ 5a, 5b UWG). Datenschutz 10o.
+- [x] Sterne aus der App (Teil 95) werden dem Inhaber jetzt wirklich gemeldet; `tgbApi` ließ Kunden nicht durch.
+- [ ] Öffentliche Anzeige von Meinungen (erst wenn Nik es möchte).

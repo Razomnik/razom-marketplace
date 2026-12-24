@@ -938,6 +938,77 @@ ok("keine JavaScript-Fehler nach Teil 104", errors.length === 0, errors.slice(0,
   ok("Teil 120: keine JavaScript-Fehler", errs.length === 0, errs.slice(0, 3).join(" | "));
 }
 
+// Teil 122: Geburtstagskarte, Geschenk-Link, Meinung
+{
+  const p = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: process.env.SHOT122 ? 2 : 1 });
+  const errs = []; p.on("pageerror", (e) => errs.push(String(e.message || e)));
+  await p.route(/^https?:\/\//, (r) => r.abort());
+  await p.goto(URL, { waitUntil: "load" }); await p.waitForTimeout(1200);
+  const css = ".flex{display:flex}.flex-col{flex-direction:column}.gap-2{gap:8px}.gap-3{gap:12px}.gap-4{gap:16px}.gap-6{gap:24px}.flex-1{flex:1}.w-full{width:100%}p,h1,h2{margin:0}";
+  const shot = async (n) => { if (process.env.SHOT122) { await p.addStyleTag({ content: css }); await p.waitForTimeout(3600); await p.screenshot({ path: `${process.env.SHOT122}-t122-${n}.png` }); } };
+  const wait = (ms) => p.waitForTimeout(ms), ev = (f, a) => p.evaluate(f, a), all = {};
+  const tok = "0123456789abcdef0123456789abcdef";
+  await ev((tok) => {
+    const cid = "00000000-0000-4000-8000-0000000000e1", q = new Proxy(function () {}, { get: (_, k) => (k === "then" ? (f) => f({ data: __g.sel, error: null }) : () => q), apply: () => q });
+    const until = "2027-01-23", card = { id: "k1", full_name: "Olena Petrenko", phone: "+4915112345678", onboarded_at: "2026-12-01", gdpr_consent: true, coupons: [], requests: [], extras: {} };
+    window.__g = { cid, card, calls: [], bot: [], op: null, sel: [], res: { ok: true, id: "c1", amount: 10 }, invs: [], until };
+    window.__rpc = (n, a) => { __g.calls.push([n, a]);
+      if (n === "my_client") return JSON.parse(JSON.stringify(card));
+      if (n === "my_gift_redeem") { if (__g.res.ok) card.coupons = [{ id: "c1", kind: "birthday", title: "Geburtstagsgutschein", amount_eur: 10, rest_eur: 10, expires_at: until, valid: true, seen_at: null }]; return __g.res; }
+      if (n === "my_opinion") return __g.op; if (n === "my_opinion_save") { __g.op = { body: a.p_body, recommend: a.p_recommend, publish_ok: a.p_publish }; return { ok: true }; } if (n === "my_opinion_delete") { __g.op = null; return { ok: true }; }
+      if (n === "crm_gift_invite_new") { const r = { ok: true, id: "i1", token: tok, amount: 10, expires_at: "2027-01-14", days: 30, state: "open", created_at: new Date().toISOString() }; __g.invs.unshift(r); return r; }
+      if (n === "crm_gift_invite_list") return __g.invs.slice(); if (n === "crm_gift_invite_revoke") { __g.invs = __g.invs.filter((x) => x.id !== a.p_id); return { ok: true }; }
+      if (n === "crm_opinions") return [{ client_id: "k1", name: "Olena <i>P</i>", body: "Всё понятно, но хочу видеть цену сразу.", recommend: "yes", publish_ok: true, gift: true, customer: false, updated_at: new Date().toISOString() }];
+      if (n === "crm_birthday_gift") return { ok: true, id: "c9", amount: 10, until }; if (n === "my_usage") return { logs: [] }; if (n === "crm_clients") return L66.crm; return null; };
+    Store.mode = "remote"; Store.me = { id: cid, role: "client", full_name: "Olena Petrenko", phone: "+4915112345678", phone_verified: true, email_verified: true, onboarded: true, balance_eur: 0, referral_code: "RAZOM-1234" };
+    Store.sb = { rpc: async (n, a) => ({ data: __rpc(n, a), error: null }), from: () => q, functions: { invoke: async (f, { body }) => { __g.bot.push(body); return { data: { ok: true, result: { sent: true } } }; } }, channel: () => q, removeChannel() {}, auth: q };
+    Store.orders = []; L66.card = null; L66.cardLoaded = false; changeLanguage("ru");
+    lsSet("razom.l122.gift", tok + "|" + Date.now()); location.hash = "#kabinett"; render();
+  }, tok);
+  await p.waitForSelector("#l69-cel .l122-img", { timeout: 8000 }).catch(() => {});
+  all.redeem = await ev((tok) => { const c = __g.calls.filter((x) => x[0] === "my_gift_redeem"); return c.length === 1 && c[0][1].p_token === tok && !localStorage.getItem("razom.l122.gift") && !!document.querySelector("#l69-cel .l122-img"); }, tok);
+  await shot("1-klient-podarok");
+  await ev(() => document.querySelector("[data-l69-cel='card']").click()); await wait(200);
+  all.card = await ev(() => { const i = document.getElementById("l122-img"); return !!i && i.naturalWidth === 1080 && i.naturalHeight === 1350 && /Olena/.test(i.alt) && !document.getElementById("l122-txt"); });
+  if (process.env.SHOT122) (await import("node:fs")).writeFileSync(`${process.env.SHOT122}-t122-karte.jpg`, Buffer.from((await ev(() => document.getElementById("l122-img").src)).split(",")[1], "base64"));
+  await p.click('[data-l122-do="tg"]'); await wait(200);
+  all.toMe = await ev(() => { const x = __g.bot.find((y) => y.method === "cardToMe"); return !!x && /^\/9j\//.test(x.payload.jpg) && x.payload.jpg.length < 1400000 && x.payload.caption === ""; });
+  await ev(() => ocClose()); await wait(600);
+  all.menu = await ev(() => { const r = document.querySelector('[data-l104-open="l122-op"]'); return !!r && /По желанию/.test(r.innerText) && getComputedStyle(document.getElementById("l122-op")).display === "none"; });
+  await ev(() => document.querySelector('[data-l104-open="l122-op"]').click()); await wait(200);
+  all.noPre = await ev(() => !document.getElementById("l122-pub").checked && /не зависят/.test(document.getElementById("l122-op").innerText));
+  await shot("2-mnenie");
+  await p.fill("#l122-body", "Удобно, спасибо!"); await p.check('input[name="l122-r"][value="yes"]', { force: true }); await ev(() => document.getElementById("l122-of").requestSubmit()); await wait(300);
+  all.saved = await ev(() => __g.op.body === "Удобно, спасибо!" && __g.op.recommend === "yes" && __g.op.publish_ok === false && __g.bot.some((x) => x.method === "opinionNotify") && document.getElementById("l122-body").value === "Удобно, спасибо!");
+  all.rated = await ev(async () => { const d = document.createElement("div"); d.className = "l95-fb"; d.innerHTML = `<button data-l95-rate="z9" data-n="5"></button>`; document.body.append(d); const r0 = window.__rpc; window.__rpc = (n, a) => (n === "my_order_feedback" ? { ok: true } : r0(n, a)); d.firstChild.click(); await new Promise((x) => setTimeout(x, 200)); d.remove(); return __g.bot.some((x) => x.method === "feedbackNotify" && x.payload.orderId === "z9"); });
+  await ev(() => document.querySelector("[data-l122-odel]").click()); await wait(300); all.opDel = await ev(() => __g.op === null && document.getElementById("l122-body").value === "" && !document.querySelector("[data-l122-odel]"));
+  await ev(() => ocClose());
+  all.gate = await ev(async (tok) => { const n = __g.calls.filter((x) => x[0] === "my_gift_redeem").length; L69.gateOpen = true; lsSet("razom.l122.gift", tok + "|" + Date.now()); await l122Redeem(); const r = __g.calls.filter((x) => x[0] === "my_gift_redeem").length === n && !!l122Token(); L69.gateOpen = false; __g.res = { ok: false, reason: "gift_used" }; await l122Redeem(); document.querySelectorAll(".toast").forEach((x) => x.remove()); return r && !l122Token(); }, tok);
+  all.old = await ev((tok) => { lsSet("razom.l122.gift", tok + "|" + (Date.now() - 22 * 864e5)); return l122Token() === ""; }, tok);
+  all.start = await ev((tok) => { const a = /l122-note/.test(l88StartHTML()); lsSet("razom.l122.gift", tok + "|" + Date.now()); const b = /Вас ждёт подарок/.test(l88StartHTML()); l122Forget(); return !a && b; }, tok);
+  all.acc = await ev(() => /data-l122-card="c1"/.test(l115AccHTML([])) && /data-l122-card="c1"/.test(l66CouponHTML(L66.card.coupons[0])));
+  // Admin
+  await ev(() => { Store.me = { id: "adm", role: "admin", full_name: "Nik" }; L66.crm = [{ id: "k1", full_name: "Olena Petrenko", profile_id: __g.cid, phone_norm: "+4915112345678" }, { id: "k2", full_name: "Ivan Test" }]; L66.tab = "gifts"; location.hash = "#crm"; });
+  await p.waitForSelector("#l122-new", { timeout: 6000 }).catch(() => {}); await wait(500);
+  await p.fill("#l122-name", "Марина"); await wait(400);
+  all.pre = await ev(() => /Марина/.test(document.getElementById("l122-pre").alt)); await shot("3-admin");
+  await p.click("#l122-new"); await p.waitForSelector("#l122-win"); await wait(300);
+  all.link = await ev((tok) => { const v = document.getElementById("l122-txt").value; return v.includes("?start=gift_" + tok) && /Марина/.test(v) && /14\.01\.2027/.test(v) && /20 €/.test(v) && v.length < 1000; }, tok);
+  all.private = await ev(() => { const x = __g.calls.find((y) => y[0] === "crm_gift_invite_new"); return !JSON.stringify(__g.calls).includes("Марина") && Object.keys(x[1]).length === 0; });
+  await shot("4-otkrytka");
+  if (process.env.SHOT122) (await import("node:fs")).writeFileSync(`${process.env.SHOT122}-t122-karte-link.jpg`, Buffer.from((await ev(() => document.getElementById("l122-img").src)).split(",")[1], "base64"));
+  await p.click('#l122-win [data-l122-lang="de"]'); all.lang = await ev(() => /Alles Gute zum Geburtstag, Марина/.test(document.getElementById("l122-txt").value)); await ev(() => { L122.lang = "ru"; ocClose(); });
+  all.list = await ev(() => { const g = document.getElementById("l122-list"), o = document.getElementById("l122-ops"); return /Марина/.test(g.innerText) && /ждёт/.test(g.innerText) && /При публикации/.test(o.innerText) && /не как отзыв клиента/.test(o.innerText) && !o.querySelector("i"); });
+  await ev(() => document.getElementById("l122-list").scrollIntoView()); await shot("5-spisok");
+  await p.click("[data-l122-del]"); all.arm = await ev(() => __g.invs.length === 1); await p.click("[data-l122-del]"); await wait(300); all.del = await ev(() => __g.invs.length === 0 && !localStorage.getItem("razom.l122.names").includes("Марина"));
+  all.qa = await ev(() => /data-l122-client="k1"/.test(l66CardHTML(L66.crm[0])) && !/data-l122-client/.test(l66CardHTML({ ...L66.crm[0], is_blocked: true })));
+  await ev(() => { ssSet("razom.l122.bcard", "k2"); l122After(); }); await wait(300); all.none = await ev(() => /Подарить 10 €/.test(document.getElementById("oc-modal").innerText));
+  await p.click("#l122-give"); await wait(400); all.give = await ev(() => /Ivan/.test(document.getElementById("l122-img").alt) && /start=kabinett/.test(document.getElementById("l122-txt").value) && !__g.bot.some((x) => x.method === "couponNotify"));
+  all.legal = await ev(() => { ocClose(); return LEGAL_DOCS.datenschutz.some((x) => /^10o\./.test(x.h.de)); });
+  for (const [k, v] of Object.entries(all)) ok(`Teil 122: ${k}`, v === true);
+  ok("Teil 122: keine JavaScript-Fehler", errs.length === 0, errs.slice(0, 3).join(" | "));
+}
+
 await browser.close();
 console.log(failed ? `\n${failed} Test(s) fehlgeschlagen` : "\nok  ALLE BROWSER-TESTS BESTANDEN");
 process.exit(failed ? 1 : 0);
