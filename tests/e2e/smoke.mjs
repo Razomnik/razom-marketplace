@@ -15,7 +15,7 @@ let failed = 0;
 const ok = (label, cond, extra = "") => { console.log(`${cond ? "ok  " : "FAIL"} ${label}${extra ? " – " + extra : ""}`); if (!cond) failed++; };
 
 const browser = await chromium.launch();
-const page = await browser.newPage({ viewport: { width: 390, height: 800 }, deviceScaleFactor: process.env.SHOT103 || process.env.SHOT104 || process.env.SHOT115 ? 2 : 1 });
+const page = await browser.newPage({ viewport: { width: 390, height: 800 }, deviceScaleFactor: process.env.SHOT103 || process.env.SHOT104 || process.env.SHOT115 || process.env.SHOT116 ? 2 : 1 });
 const errors = [];
 page.on("pageerror", (e) => errors.push(String(e.message || e)));
 await page.route(/^https?:\/\//, (r) => r.abort());   // kein Netz: App muss trotzdem fehlerfrei starten
@@ -147,22 +147,45 @@ const bill = await page.evaluate(async () => {
 ok("Rechnung: Haken öffnet die vier Felder", !!bill && bill.closed && bill.open);
 ok("Rechnung: PLZ 71638 → Ludwigsburg", !!bill && bill.city === "Ludwigsburg", bill && bill.city);
 ok("Rechnung: Hausnummer Pflicht", !!bill && bill.err === "hno" && bill.okv === null);
-// Teil 91: „Meine Daten“ – Übersicht Pflicht/wichtig/freiwillig und Löschen freiwilliger Angaben
-const t91 = await page.evaluate(() => {
-  if (typeof l91StatusHTML !== "function") return null;
-  const part = { full_name: "Olena Petrenko", phone: "+491511234567", birth_date: null, street: "", postal_code: "", city: "", email: "o@x.de", extra_contacts: "" };
-  const full = { ...part, birth_date: "1980-05-05", street: "Hauptstr.", house_number: "1", postal_code: "71638", city: "Ludwigsburg" };
-  const host = document.createElement("div"); host.id = "t91"; host.className = "card"; document.body.prepend(host);
-  host.innerHTML = l91StatusHTML(part) + l91DelHTML(full);
-  host.querySelector("details").open = true;
-  const r = { missing: host.querySelectorAll('.l91-it[data-ok="false"]').length, add: [...host.querySelectorAll(".l91-add")].map((b) => b.dataset.l81Edit),
-    del: [...host.querySelectorAll("[data-l91-forget]")].map((b) => b.dataset.l91Forget), done: /4/.test(l91StatusHTML(full)) && !l91StatusHTML(full).includes("l91-add") };
+// Teil 91/116: „Meine Daten“ – jede Zeile antippbar, Fenster je Gruppe, Löschen freiwilliger Angaben
+const t116 = await page.evaluate(async () => {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms)), $ = (s) => document.querySelector(s), r = {}, calls = [];
+  const keep = { me: Store.me, mode: Store.mode, sb: Store.sb }, card0 = L66.card, cid = "00000000-0000-4000-8000-0000000000d6"; changeLanguage("ru");
+  const card = { id: "k1", full_name: "Olena Petrenko", phone: "+4915112345678", email: "", birth_date: null, street: "", house_number: "", postal_code: "", city: "", extra_contacts: "", extras: {}, coupons: [], requests: [] };
+  const q = new Proxy(function () {}, { get: (_, k) => (k === "then" ? (f) => f({ data: null, error: null }) : () => q), apply: () => q });
+  Store.mode = "remote"; Store.me = { id: cid, role: "client", full_name: "Olena Petrenko", reminder_defaults: ["24h"] };
+  Store.sb = { rpc: async (n, a) => { calls.push([n, a]); if (n === "my_client") return { data: structuredClone(card), error: null };
+    if (n === "my_client_save") { const { extras, ...x } = a.p; Object.assign(card, x); if (extras) card.extras = { ...card.extras, ...extras }; } if (n === "my_client_forget" && a.p_field === "birth_date") card.birth_date = null;
+    return { data: n === "my_doc_requests" ? [] : n === "my_usage" ? { logs: [] } : { ok: true, id: "r1" }, error: null }; }, from: () => q, functions: { invoke: async () => ({ data: null, error: null }) }, channel: () => q, removeChannel() {}, auth: q };
+  const host = document.createElement("div"); document.body.prepend(host); host.innerHTML = l62KabinettHTML(); l62InitKabinett(); await l66KabInit(); await wait(100);
+  const last = (n) => (calls.filter((x) => x[0] === n).pop() || [])[1], open = (k) => $(`#l62-me [data-l81-edit="${k}"]`).click(), send = async () => { $("#l81-form").requestSubmit(); await wait(120); }, val = (k) => $(`#l62-me [data-l81-edit="${k}"] .l116-v`).textContent;
+  l104Open("l62-me"); r.rows = [...document.querySelectorAll("#l62-me [data-l81-edit]")].map((x) => x.dataset.l81Edit).join(); r.add = document.querySelectorAll("#l62-me [data-add]").length; r.noDel = !$("#l91-del"); r.name = val("name") + "|" + val("last");
+  open("bd"); r.only = !$("#l81-phone") && !$("#l81-street"); $("#l81-bd").value = "1980-05-05"; $('#l81-salutation [value="frau"]').checked = true; await send(); r.person = JSON.stringify(last("my_client_save").p); r.back = !!$(".l104-modal #l62-me") && val("bd");
+  open("via"); await wait(100); $('#l81-via [value="email"]').checked = true; await send(); r.mail = $("#l81-st").dataset.state + document.activeElement.id; $("#l81-email").value = "o@x.de"; $("#l81-phone2").value = "0151 7654321"; $("#l81-phone").value = "+49 170 1234567"; await send();
+  r.contact = JSON.stringify(last("my_client_save").p); r.req = JSON.stringify(last("request_profile_change"));
+  open("addr"); $("#l81-street").value = "Hauptstr."; await send(); r.half = $("#l81-st").dataset.state; $("#l81-hno").value = "1"; $("#l81-plz").value = "71638"; $("#l81-city").value = "Ludwigsburg"; $("#l86e-inv").click(); await wait(20); r.pre = $("#l86e-street").value; await send(); r.bill = card.billing_zip + val("bill");
+  open("langs"); $('#l81-langs [value="uk"]').checked = true; $('#l81-langs [value="ru"]').checked = true; await send(); r.langs = val("langs");
+  open("name"); $("#l81-last").value = "Петренко"; await send(); r.latin = $("#l81-st").dataset.state; $("#l81-last").value = "Petrenko"; $("#l81-bd").value = ""; await send(); r.forget = (last("my_client_forget") || {}).p_field;
+  r.del = [...document.querySelectorAll("[data-l91-forget]")].map((b) => b.dataset.l91Forget).join();
+  ocClose(); await wait(30); r.closed = !$("#oc-modal");
+  const adm = l66CardHTML({ ...card, id: "k1" }); r.adm = adm.includes('href="https://wa.me/491517654321"') && adm.includes("l116-adm") && !l66CardHTML({ ...card, extras: {} }).includes("l116-adm");
+  r.ds = LEGAL_DOCS.datenschutz.some((x) => /^10l\./.test(x.h.de));
+  window.__t116end = () => { if ($("#oc-modal")) ocClose(); L104.back = ""; host.remove(); Object.assign(Store, keep); L66.card = card0; L66.cardLoaded = false; L81.card = null; const n = $("#toast"); if (n) n.hidden = true; changeLanguage("de"); };
   return r;
 });
-ok("Meine Daten: Geburtsdatum und Anschrift fehlen → 2 Knöpfe", !!t91 && t91.missing === 2 && t91.add.join() === "bd,addr", JSON.stringify(t91));
-ok("Meine Daten: freiwillige Angaben löschbar (nicht Name/Telefon)", !!t91 && t91.del.join() === "birth_date,address,email" && t91.done, JSON.stringify(t91));
-if (process.env.SHOT91) await page.locator("#t91").screenshot({ path: process.env.SHOT91 });
-await page.evaluate(() => { const h = document.getElementById("t91"); if (h) h.remove(); });
+ok("Meine Daten: alle Zeilen antippbar, Fehlendes markiert", t116.rows === "name,last,sal,bd,phone,phone2,email,via,time,note,addr,bill,langs,rem" && t116.add === 9 && t116.noDel && t116.name === "Olena|Petrenko", JSON.stringify(t116));
+ok("Meine Daten: nur die Felder der Gruppe, danach zurück zur Übersicht", t116.only && t116.person === '{"birth_date":"1980-05-05","extras":{"salutation":"frau"}}' && t116.back === "05.05.1980", JSON.stringify(t116));
+ok("Meine Daten: Kontakt geprüft, neue Nummer als Antrag", t116.mail === "errl81-email" && /"phone2":"\+491517654321","via":"email"/.test(t116.contact) && /"p_field":"phone","p_value":"\+491701234567"/.test(t116.req), JSON.stringify(t116));
+ok("Meine Daten: Adresse, Rechnung, Sprachen, Name lateinisch", t116.half === "err" && t116.pre === "Hauptstr." && /^71638да/.test(t116.bill) && t116.langs === "Украинский, Русский" && t116.latin === "err", JSON.stringify(t116));
+ok("Meine Daten: Leeren löscht, Löschliste, Admin-Karte, Datenschutz 10l", t116.forget === "birth_date" && t116.del === "address,billing,email,extras" && t116.closed && t116.adm && t116.ds, JSON.stringify(t116));
+if (process.env.SHOT116) {
+  await page.evaluate(() => { document.documentElement.dataset.theme = "dark"; const st = document.createElement("style"); st.id = "s116css"; st.textContent = ".flex{display:flex}.flex-col{flex-direction:column}.gap-2{gap:8px}.gap-3{gap:12px}.gap-4{gap:16px}p{margin:0}.modal-back,.modal{animation:none!important;transition:none!important}"; document.head.appendChild(st); const n = document.getElementById("toast"); if (n) n.hidden = true; });
+  const snap = (k) => page.screenshot({ path: `${process.env.SHOT116}-${k}.png` });
+  await page.evaluate(() => l104Open("l62-me")); await snap("liste"); await page.evaluate(() => { document.querySelector(".l104-modal .oc-body").scrollTop = 9999; }); await snap("liste2");
+  for (const k of ["name", "phone", "bill", "langs"]) { await page.evaluate((x) => l81EditOpen(x), k); await page.waitForTimeout(500); await snap(k); }
+  await page.evaluate(() => { document.getElementById("s116css").remove(); delete document.documentElement.dataset.theme; });
+}
+await page.evaluate(() => window.__t116end());
 // Teil 92: Startseite – Guthaben/Rabatt oben, drei Wege; Formular passt Felder je Weg an
 const t92 = await page.evaluate(() => {
   if (typeof l92MoneyHTML !== "function") return null;
@@ -401,7 +424,7 @@ const t104 = await page.evaluate(async () => {
   const back = {};
   for (const id of ["l62-me", "l87-docs", "l71-sub", "l81-dsgvo"]) { $(`[data-l104-open="${id}"]`).click(); back[id] = vis(id) && !!$(".l104-modal #" + id); ocClose(); await wait(20); back[id] = back[id] && document.getElementById(id).parentNode.id === "l62-kab" && !$("#oc-modal"); }
   r.pockets = Object.values(back).every(Boolean); r.back = JSON.stringify(back);
-  $('[data-l104-open="l62-me"]').click(); $('#l62-me [data-l81-edit=""]').click(); r.edit = !!$("#l81-form") && !$(".l104-modal"); ocClose(); await wait(50); r.returns = vis("l62-me") && !!$(".l104-modal"); ocClose(); await wait(50);
+  $('[data-l104-open="l62-me"]').click(); $('#l62-me [data-l81-edit="name"]').click(); r.edit = !!$("#l81-form") && !$(".l104-modal"); ocClose(); await wait(50); r.returns = vis("l62-me") && !!$(".l104-modal"); ocClose(); await wait(50);
   $('[data-l104-open="l87-docs"]').click(); r.noGen = !$("#l87-docs [data-l87-new]"); r.docSub = $('[data-l104-open="l87-docs"]').innerText; $('#l87-docs [data-l106-ord="o1"]').click(); await wait(80); r.req = !!$(".l106-win"); ocClose(); await wait(50); ocClose(); await wait(50); r.closed = !$("#oc-modal");
   $('[data-l104-open="l81-dsgvo"]').click(); $("#l84-export").click(); await wait(300);
   const e = $(".l104-exp"); r.exp = !!e && !/[{}]|created_at/.test(e.textContent) && /Olena Petrenko/.test(e.textContent) && /стоматолог/.test(e.textContent) && !!e.querySelector("[data-l104-json]");
