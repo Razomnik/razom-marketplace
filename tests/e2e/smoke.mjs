@@ -155,17 +155,17 @@ const t116 = await page.evaluate(async () => {
   const q = new Proxy(function () {}, { get: (_, k) => (k === "then" ? (f) => f({ data: null, error: null }) : () => q), apply: () => q });
   Store.mode = "remote"; Store.me = { id: cid, role: "client", full_name: "Olena Petrenko", reminder_defaults: ["24h"] };
   Store.sb = { rpc: async (n, a) => { calls.push([n, a]); if (n === "my_client") return { data: structuredClone(card), error: null };
-    if (n === "my_client_save") { const { extras, ...x } = a.p; Object.assign(card, x); if (extras) card.extras = { ...card.extras, ...extras }; } if (n === "my_client_forget" && a.p_field === "birth_date") card.birth_date = null;
+    if (n === "my_client_save") { const { extras, ...x } = a.p; Object.assign(card, x); if (extras) card.extras = { ...card.extras, ...extras }; } if (n === "my_client_forget" && a.p_field === "birth_date") { card.birth_date = null; card.birth_locked = true; }
     return { data: n === "my_doc_requests" ? [] : n === "my_usage" ? { logs: [] } : { ok: true, id: "r1" }, error: null }; }, from: () => q, functions: { invoke: async () => ({ data: null, error: null }) }, channel: () => q, removeChannel() {}, auth: q };
   const host = document.createElement("div"); document.body.prepend(host); host.innerHTML = l62KabinettHTML(); l62InitKabinett(); await l66KabInit(); await wait(100);
   const last = (n) => (calls.filter((x) => x[0] === n).pop() || [])[1], open = (k) => $(`#l62-me [data-l81-edit="${k}"]`).click(), send = async () => { $("#l81-form").requestSubmit(); await wait(120); }, val = (k) => $(`#l62-me [data-l81-edit="${k}"] .l116-v`).textContent;
   l104Open("l62-me"); r.rows = [...document.querySelectorAll("#l62-me [data-l81-edit]")].map((x) => x.dataset.l81Edit).join(); r.add = document.querySelectorAll("#l62-me [data-add]").length; r.noDel = !$("#l91-del"); r.name = val("name") + "|" + val("last");
-  open("bd"); r.only = !$("#l81-phone") && !$("#l81-street"); $("#l81-bd").value = "1980-05-05"; $('#l81-salutation [value="frau"]').checked = true; await send(); r.person = JSON.stringify(last("my_client_save").p); r.back = !!$(".l104-modal #l62-me") && val("bd");
+  open("bd"); r.bdTxt = $(".l116-bd").textContent; r.only = !$("#l81-phone") && !$("#l81-street"); $("#l81-bd").value = "1980-05-05"; $('#l81-salutation [value="frau"]').checked = true; await send(); r.person = JSON.stringify(last("my_client_save").p); r.back = !!$(".l104-modal #l62-me") && val("bd");
   open("via"); await wait(100); $('#l81-via [value="email"]').checked = true; await send(); r.mail = $("#l81-st").dataset.state + document.activeElement.id; $("#l81-email").value = "o@x.de"; $("#l81-phone2").value = "0151 7654321"; $("#l81-phone").value = "+49 170 1234567"; await send();
   r.contact = JSON.stringify(last("my_client_save").p); r.req = JSON.stringify(last("request_profile_change"));
   open("addr"); $("#l81-street").value = "Hauptstr."; await send(); r.half = $("#l81-st").dataset.state; $("#l81-hno").value = "1"; $("#l81-plz").value = "71638"; $("#l81-city").value = "Ludwigsburg"; $("#l86e-inv").click(); await wait(20); r.pre = $("#l86e-street").value; await send(); r.bill = card.billing_zip + val("bill");
   open("langs"); $('#l81-langs [value="uk"]').checked = true; $('#l81-langs [value="ru"]').checked = true; await send(); r.langs = val("langs");
-  open("name"); $("#l81-last").value = "Петренко"; await send(); r.latin = $("#l81-st").dataset.state; $("#l81-last").value = "Petrenko"; $("#l81-bd").value = ""; await send(); r.forget = (last("my_client_forget") || {}).p_field;
+  open("name"); $("#l81-last").value = "Петренко"; await send(); r.latin = $("#l81-st").dataset.state; $("#l81-last").value = "Petrenko"; $("#l81-bd").value = ""; await send(); r.forget = (last("my_client_forget") || {}).p_field; const nSave = calls.length; open("bd"); $("#l81-bd").value = "1980-06-06"; await send(); r.relock = calls.slice(nSave).some((x) => x[0] === "request_profile_change" && x[1].p_value === "1980-06-06") && !calls.slice(nSave).some((x) => x[0] === "my_client_save" && x[1].p.birth_date); r.days = [l117Days("1980-01-10", "2026-12-24"), l117Days("1980-02-29", "2027-02-01"), l117Days("1990-12-24", "2026-12-24"), l117Days("1990-12-23", "2026-12-24")].join();
   r.del = [...document.querySelectorAll("[data-l91-forget]")].map((b) => b.dataset.l91Forget).join();
   ocClose(); await wait(30); r.closed = !$("#oc-modal");
   const adm = l66CardHTML({ ...card, id: "k1" }); r.adm = adm.includes('href="https://wa.me/491517654321"') && adm.includes("l116-adm") && !l66CardHTML({ ...card, extras: {} }).includes("l116-adm");
@@ -178,11 +178,12 @@ ok("Meine Daten: nur die Felder der Gruppe, danach zurück zur Übersicht", t116
 ok("Meine Daten: Kontakt geprüft, neue Nummer als Antrag", t116.mail === "errl81-email" && /"phone2":"\+491517654321","via":"email"/.test(t116.contact) && /"p_field":"phone","p_value":"\+491701234567"/.test(t116.req), JSON.stringify(t116));
 ok("Meine Daten: Adresse, Rechnung, Sprachen, Name lateinisch", t116.half === "err" && t116.pre === "Hauptstr." && /^71638да/.test(t116.bill) && t116.langs === "Украинский, Русский" && t116.latin === "err", JSON.stringify(t116));
 ok("Meine Daten: Leeren löscht, Löschliste, Admin-Karte, Datenschutz 10l", t116.forget === "birth_date" && t116.del === "address,billing,email,extras" && t116.closed && t116.adm && t116.ds, JSON.stringify(t116));
+ok("Teil 117: Gutschein genau am Geburtstag erklärt, gelöschtes Datum nur per Antrag", /20,00.*ровно в день рождения.*30 дней/.test(t116.bdTxt) && t116.relock && t116.days === "17,27,0,364", JSON.stringify(t116));
 if (process.env.SHOT116) {
   await page.evaluate(() => { document.documentElement.dataset.theme = "dark"; const st = document.createElement("style"); st.id = "s116css"; st.textContent = ".flex{display:flex}.flex-col{flex-direction:column}.gap-2{gap:8px}.gap-3{gap:12px}.gap-4{gap:16px}p{margin:0}.modal-back,.modal{animation:none!important;transition:none!important}"; document.head.appendChild(st); const n = document.getElementById("toast"); if (n) n.hidden = true; });
   const snap = (k) => page.screenshot({ path: `${process.env.SHOT116}-${k}.png` });
   await page.evaluate(() => l104Open("l62-me")); await snap("liste"); await page.evaluate(() => { document.querySelector(".l104-modal .oc-body").scrollTop = 9999; }); await snap("liste2");
-  for (const k of ["name", "phone", "bill", "langs"]) { await page.evaluate((x) => l81EditOpen(x), k); await page.waitForTimeout(500); await snap(k); }
+  for (const k of ["bd", "name", "phone", "bill", "langs"]) { await page.evaluate((x) => l81EditOpen(x), k); await page.waitForTimeout(500); await snap(k); }
   await page.evaluate(() => { document.getElementById("s116css").remove(); delete document.documentElement.dataset.theme; });
 }
 await page.evaluate(() => window.__t116end());

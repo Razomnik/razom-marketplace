@@ -533,6 +533,7 @@
   .l116-v { flex: 0 1 auto; max-width: 58%; font-weight: 600; text-align: right; overflow-wrap: anywhere; }
   .l116-v[data-add] { color: var(--accent); white-space: nowrap; }
   .l116-go { flex: none; font-size: 1.3rem; line-height: 1; color: var(--muted); }
+  .l116-bd { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 12px; background: var(--accent-soft); color: var(--accent-ink); font-size: .92rem; line-height: 1.4; } .l116-bd p { margin: 0; }
   .l116-foot { flex-wrap: wrap; } .l116-foot .status { flex: 1 0 100%; } .l116-foot .status:empty { display: none; } .l116-foot .mark-btn { flex: 1 1 0; justify-content: center; min-height: 52px; } .l116-foot .l81-big { flex: 2 1 0; width: auto; }
   .l116-adm { margin: 0; display: grid; gap: 4px; } .l116-adm > div { display: flex; gap: 8px; } .l116-adm dt { color: var(--muted); } .l116-adm dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
   /* Teil 86: Rechnungsanschrift */
@@ -21924,7 +21925,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       "offener Betrag": { uk: "до сплати", ru: "к оплате" },
       "gültig bis {0}": { uk: "дійсний до {0}", ru: "действует до {0}" },
       "kommt automatisch zu Ihrem Geburtstag": { uk: "надійде автоматично на ваш день народження", ru: "придёт автоматически в ваш день рождения" },
-      "Geburtsdatum eintragen und {0} erhalten": { uk: "Вкажіть дату народження й отримайте {0}", ru: "Укажите дату рождения и получите {0}" },
+      "Datum eintragen – {0} am Geburtstag": { uk: "Вкажіть дату – {0} у день народження", ru: "Укажите дату – {0} в день рождения" },
       "Ihre Rabatt-Stufe": { uk: "Ваш рівень знижки", ru: "Ваш уровень скидки" },
       "Der Rabatt wird vom Dolmetscher im Angebot und auf der Rechnung abgezogen.": { uk: "Знижку перекладач враховує в пропозиції та в рахунку.", ru: "Скидку переводчик учитывает в предложении и в счёте." },
       "Freunde einladen": { uk: "Запросити друзів", ru: "Пригласить друзей" },
@@ -22708,7 +22709,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       const c = (L66.crm || []).find(x => x.id === r.client_id);
       return `<article class="l66-ord"><div class="l66-ord-h"><b>✏️ ${esc(t(L66_FIELD[r.field_name] || r.field_name))}</b> <span class="hint">${esc(deDate(String(r.created_at).slice(0, 10)))}</span></div>
         <p>👤 ${c ? `<button type="button" class="linklike" data-l66-open="${esc(c.id)}">${esc(c.full_name)}</button>` : "–"}</p>
-        <p><s>${esc(r.old_value || "–")}</s> → <b>${esc(r.new_value)}</b></p>
+        <p><s>${esc(r.old_value || "–")}</s> → <b>${esc(r.new_value)}</b></p>${r.field_name === "birth_date" ? `<p class="hint">🎂 ${esc(t("Bei Zweifel Dokument zeigen lassen, keine Kopie speichern. Einen zweiten Gutschein binnen 11 Monaten gibt es nicht."))}</p>` : ""}
         <div class="l66-acts"><button type="button" class="btn-primary" data-l66-pcr="${esc(r.id)}" data-ok="1">✅ ${esc(t("Bestätigen"))}</button><button type="button" class="mark-btn" data-l66-pcr="${esc(r.id)}" data-ok="0">❌ ${esc(t("Ablehnen"))}</button></div></article>`;
     }).join("");
   }
@@ -25874,7 +25875,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   });
   function l76BdTile() {
     const amt = eurFmt(L62.couponAmt);
-    return `<button type="button" class="l62-tile l76-bd" data-l76-bd><span class="l62-k">${esc(t("Geburtstagsgutschein"))}</span><b class="l62-v">🎂 ${esc(amt)}</b><span class="hint">${esc(t("Geburtsdatum eintragen und {0} erhalten", amt))}</span><span class="l76-cta">${esc(t("Datum eintragen"))} →</span></button>`;
+    return `<button type="button" class="l62-tile l76-bd" data-l76-bd><span class="l62-k">${esc(t("Geburtstagsgutschein"))}</span><b class="l62-v">🎂 ${esc(amt)}</b><span class="hint">${esc(t("Datum eintragen – {0} am Geburtstag", amt))}</span><span class="l76-cta">${esc(t("Datum eintragen"))} →</span></button>`;
   }
   function l76GoBirthday() {
     const i = document.getElementById("l62-bd");
@@ -28324,7 +28325,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       const r = f0.apply(this, arguments);
       try {
         const put = c => {
-          if (!c || c.birth_date || !document.contains(form) || form.querySelector("#l91-obd")) return;
+          if (!c || c.birth_date || c.birth_locked || !document.contains(form) || form.querySelector("#l91-obd")) return;
           const html = `<div class="l91-obd-w">${fieldHTML("l91-obd", "Geburtsdatum (freiwillig, oft nötig für die Terminbuchung)", `<input id="l91-obd" class="input" type="date" min="1900-01-01" max="${esc(berlinToday())}"><span class="hint">${esc(t("Behörden und Praxen fragen bei der Terminbuchung oft nach dem Geburtsdatum. Wir speichern es in Ihrer Karte – löschen können Sie es jederzeit."))}</span>`)}</div>`;
           const anchor = form.querySelector(".l86-box") || form.querySelector(".l69-agb");
           if (anchor) anchor.insertAdjacentHTML("beforebegin", html); else form.insertAdjacentHTML("beforeend", html);
@@ -31566,7 +31567,12 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       "Erinnerungen": { uk: "Нагадування", ru: "Напоминания" },
       "keine": { uk: "немає", ru: "нет" },
       "Lateinische Buchstaben, wie im Ausweis. Eine Änderung bestätigt RAZOM nach kurzer Prüfung.": { uk: "Латинськими літерами, як у документі. Зміну RAZOM підтвердить після короткої перевірки.", ru: "Латинскими буквами, как в документе. Изменение RAZOM подтвердит после короткой проверки." },
-      "Wichtig für Terminbuchungen bei Behörden und Ärzten. Freiwillig. Eine spätere Änderung bestätigt RAZOM.": { uk: "Важливо для запису у відомства й до лікарів. Необов’язково. Подальшу зміну підтверджує RAZOM.", ru: "Важно для записи в ведомства и к врачам. Необязательно. Последующее изменение подтверждает RAZOM." },
+      "Wichtig für Terminbuchungen bei Behörden und Ärzten. Freiwillig.": { uk: "Важливо для запису у відомства й до лікарів. Необов’язково.", ru: "Важно для записи в ведомства и к врачам. Необязательно." },
+      "🎁 {0} schenken wir Ihnen genau am Geburtstag, einmal im Jahr. Das Datum muss dafür mindestens 30 Tage vorher hier stehen.": { uk: "🎁 {0} ми даруємо саме в день народження, раз на рік. Для цього дата має бути вказана тут щонайменше за 30 днів.", ru: "🎁 {0} мы дарим ровно в день рождения, один раз в год. Для этого дата должна быть указана здесь минимум за 30 дней." },
+      "Bitte genau prüfen: Danach ändert das Datum nur RAZOM auf Ihre Anfrage, auch wenn Sie es löschen.": { uk: "Перевірте уважно: потім дату змінює лише RAZOM за вашим запитом, навіть якщо ви її видалите.", ru: "Проверьте внимательно: потом дату меняет только RAZOM по вашему запросу, даже если вы её удалите." },
+      "Eine Änderung geht als Anfrage an RAZOM. Wir können Sie bitten, ein Dokument zu zeigen; eine Kopie speichern wir nicht. Einen zweiten Gutschein gibt es durch die Änderung nicht.": { uk: "Зміна надсилається як запит до RAZOM. Ми можемо попросити показати документ; копію не зберігаємо. Другого купона через зміну дати не буде.", ru: "Изменение уходит запросом в RAZOM. Мы можем попросить показать документ; копию не храним. Второго купона из-за смены даты не будет." },
+      "Gespeichert. {0} schenken wir Ihnen genau am Geburtstag.": { uk: "Збережено. {0} подаруємо саме в день народження.", ru: "Сохранено. {0} подарим ровно в день рождения." },
+      "Gespeichert. Bis zum Geburtstag sind es weniger als 30 Tage, deshalb kommt der Gutschein erst im nächsten Jahr.": { uk: "Збережено. До дня народження менше ніж 30 днів, тому купон буде вже наступного року.", ru: "Сохранено. До дня рождения меньше 30 дней, поэтому купон придёт уже в следующем году." },
       "Mit dieser Nummer melden Sie sich an. Eine neue Nummer bestätigt RAZOM nach kurzer Prüfung.": { uk: "За цим номером ви входите в застосунок. Новий номер RAZOM підтвердить після короткої перевірки.", ru: "По этому номеру вы входите в приложение. Новый номер RAZOM подтвердит после короткой проверки." },
       "Freiwillig. Felder leeren und speichern = löschen.": { uk: "Необов’язково. Очистіть поле й збережіть, щоб видалити.", ru: "Необязательно. Очистите поле и сохраните, чтобы удалить." },
       "Für Rechnungen ab 250 € nötig (§ 14 UStG), sonst freiwillig.": { uk: "Потрібна для рахунків від 250 € (§ 14 UStG), інакше за бажанням.", ru: "Нужен для счетов от 250 € (§ 14 UStG), иначе по желанию." },
@@ -31575,7 +31581,8 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       "Bitte die E-Mail eintragen oder einen anderen Kontaktweg wählen.": { uk: "Вкажіть e-mail або виберіть інший спосіб зв’язку.", ru: "Укажите e-mail или выберите другой способ связи." },
       "Gespeichert. Die Änderung bestätigt RAZOM in Kürze.": { uk: "Збережено. Зміну RAZOM скоро підтвердить.", ru: "Сохранено. Изменение RAZOM скоро подтвердит." },
       "wartet auf Bestätigung": { uk: "очікує підтвердження", ru: "ждёт подтверждения" },
-      "Gutschein +{0}": { uk: "купон +{0}", ru: "купон +{0}" },
+      "+{0} am Geburtstag": { uk: "+{0} у день народження", ru: "+{0} в день рождения" },
+      "Bei Zweifel Dokument zeigen lassen, keine Kopie speichern. Einen zweiten Gutschein binnen 11 Monaten gibt es nicht.": { uk: "Якщо є сумнів, попросіть показати документ, копію не зберігайте. Другого купона протягом 11 місяців не буде.", ru: "Если есть сомнения, попросите показать документ, копию не храните. Второго купона в течение 11 месяцев не будет." },
       "Anrede, zweite Nummer, Kontaktweg, Sprachen": { uk: "Звертання, другий номер, спосіб зв’язку, мови", ru: "Обращение, второй номер, способ связи, языки" }
     };
     Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = add[k]; });
@@ -31595,7 +31602,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       const sub = o.pend ? `⏳ ${o.pend} – ${t("wartet auf Bestätigung")}` : o.sub || "";
       return `<button type="button" class="l116-row" data-l81-edit="${k}" aria-haspopup="dialog"><span class="l116-l">${esc(t(label))}${sub ? `<span class="hint">${esc(sub)}</span>` : ""}</span><span class="l116-v"${val ? "" : " data-add"}>${esc(val || "+ " + t("Angeben"))}</span><span class="l116-go" aria-hidden="true">›</span></button>`; };
     const grp = (k, rows) => `<div class="l116-grp" role="group" aria-label="${esc(t(L116_HEAD[k][1]))}"><h3 class="l116-h">${L116_HEAD[k][0]} ${esc(t(L116_HEAD[k][1]))}</h3><div class="l116-rows">${rows.join("")}</div></div>`;
-    const cpn = Number(L62.couponAmt) > 0 ? t("Gutschein +{0}", eurFmt(L62.couponAmt)) : "", home = l81Addr(c), bill = l86Full(c);
+    const cpn = Number(L62.couponAmt) > 0 ? t("+{0} am Geburtstag", eurFmt(L62.couponAmt)) : "", home = l81Addr(c), bill = l86Full(c);
     return `<section class="card l81-me" id="l62-me" aria-labelledby="l81-me-h"><div class="card-body flex flex-col gap-4">
       <h2 class="city-h" id="l81-me-h">👤 ${esc(t("Meine Daten"))}</h2>
       <p class="hint l116-intro">${esc(t("Tippen Sie auf eine Zeile, um sie auszufüllen oder zu ändern. Pflicht sind nur Name und Telefon."))}</p>
@@ -31620,7 +31627,9 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       return `${inp("name", "Vorname", first, 'autocomplete="given-name" autocapitalize="words" maxlength="60"')}
         ${inp("last", "Nachname", last, 'autocomplete="family-name" autocapitalize="words" maxlength="59"', "Lateinische Buchstaben, wie im Ausweis. Eine Änderung bestätigt RAZOM nach kurzer Prüfung.")}
         ${l116Pick("salutation", "Anrede", x.salutation)}
-        ${inp("bd", "Geburtsdatum", c.birth_date ? String(c.birth_date).slice(0, 10) : "", `type="date" autocomplete="bday" min="1900-01-01" max="${esc(berlinToday())}"`, "Wichtig für Terminbuchungen bei Behörden und Ärzten. Freiwillig. Eine spätere Änderung bestätigt RAZOM.")}`;
+        ${inp("bd", "Geburtsdatum", c.birth_date ? String(c.birth_date).slice(0, 10) : "", `type="date" autocomplete="bday" min="1900-01-01" max="${esc(berlinToday())}"`, "Wichtig für Terminbuchungen bei Behörden und Ärzten. Freiwillig.")}
+        <div class="l116-bd">${Number(L62.couponAmt) > 0 ? `<p>${esc(t("🎁 {0} schenken wir Ihnen genau am Geburtstag, einmal im Jahr. Das Datum muss dafür mindestens 30 Tage vorher hier stehen.", eurFmt(L62.couponAmt)))}</p>` : ""}
+          <p>${esc(t(c.birth_date || c.birth_locked ? "Eine Änderung geht als Anfrage an RAZOM. Wir können Sie bitten, ein Dokument zu zeigen; eine Kopie speichern wir nicht. Einen zweiten Gutschein gibt es durch die Änderung nicht." : "Bitte genau prüfen: Danach ändert das Datum nur RAZOM auf Ihre Anfrage, auch wenn Sie es löschen."))}</p></div>`;
     }
     if (g === "contact") return `${inp("phone", "Telefon", c.phone, 'type="tel" inputmode="tel" autocomplete="tel" maxlength="24" placeholder="+49 151 …"', "Mit dieser Nummer melden Sie sich an. Eine neue Nummer bestätigt RAZOM nach kurzer Prüfung.")}
         ${inp("phone2", "Zweite Nummer / WhatsApp", x.phone2, 'type="tel" inputmode="tel" autocomplete="off" maxlength="24" placeholder="+49 151 …"', "Für WhatsApp brauchen wir keine zweite Nummer, wenn sie gleich ist.")}
@@ -31654,6 +31663,12 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     setTimeout(() => { try { const n = f0.matches("fieldset") ? f0.querySelector("input:checked") || f0.querySelector("input") : f0; f0.scrollIntoView({ block: "center" }); n.focus({ preventScroll: true }); } catch (e) { /* optional */ } }, 80);
     f.addEventListener("submit", e => { e.preventDefault(); l116Save(m, f, g, c); });
   }
+  /* Teil 117: Tage bis zum nächsten Geburtstag; unter 30 Tagen gibt es den Gutschein erst im Jahr darauf (razom_birthday_run) */
+  function l117Days(bd, today) {
+    const [y, mo, d] = today.split("-").map(Number), [, bm, bday] = bd.split("-").map(Number), at = yy => { const leap = new Date(Date.UTC(yy, 1, 29)).getUTCMonth() === 1; return Date.UTC(yy, bm - 1, bm === 2 && bday === 29 && !leap ? 28 : bday); }, now = Date.UTC(y, mo - 1, d);
+    return Math.round(((at(y) >= now ? at(y) : at(y + 1)) - now) / 864e5);
+  }
+  const l117Toast = bd => l117Days(bd, berlinToday()) < 30 ? t("Gespeichert. Bis zum Geburtstag sind es weniger als 30 Tage, deshalb kommt der Gutschein erst im nächsten Jahr.") : t("Gespeichert. {0} schenken wir Ihnen genau am Geburtstag.", eurFmt(L62.couponAmt));
   async function l116Save(m, f, g, c) {
     const el = id => m.querySelector("#" + id), val = id => el("l81-" + id).value.trim(), picked = k => [...el("l81-" + k).querySelectorAll("input:checked")].map(x => x.value), st = el("l81-st"), btn = m.querySelector(".l116-foot [type=submit]");
     const say = (x, k) => { st.textContent = x; st.dataset.state = k || ""; }, bad = (id, x) => { const n = el(id); if (n) { n.setAttribute("aria-invalid", "true"); n.focus(); } say(t(x), "err"); };
@@ -31667,7 +31682,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         reqs.push(["full_name", name]);
       }
       if ((bd && (!/^\d{4}-\d{2}-\d{2}$/.test(bd) || bd < "1900-01-01" || bd > berlinToday())) || (el("l81-bd").validity && el("l81-bd").validity.badInput)) return bad("l81-bd", "Bitte ein gültiges Geburtsdatum eingeben.");
-      if (bd && !bd0) { p.birth_date = bd; me.birth_date = bd; } else if (!bd && bd0) { forget.push("birth_date"); me.birth_date = null; } else if (bd !== bd0) reqs.push(["birth_date", bd]);
+      if (bd && !bd0 && !c.birth_locked) { p.birth_date = bd; me.birth_date = bd; } else if (!bd && bd0) { forget.push("birth_date"); me.birth_date = null; } else if (bd !== bd0) reqs.push(["birth_date", bd]);
       p.extras = { salutation: picked("salutation")[0] || "" };
     } else if (g === "contact") {
       const nrm = v => normPhone(v.replace(/^0(?!0)/, "+49")), ph = nrm(val("phone")), ph2 = val("phone2") ? nrm(val("phone2")) : "", em = val("email"), via = picked("via")[0] || "";
@@ -31698,7 +31713,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     } catch (x) { btn.disabled = false; return say(x && "r" in x ? l66Reason(x.r) : t("Speichern fehlgeschlagen: {0}", (x && x.message) || ""), "err"); }
     if (Store.me) Object.assign(Store.me, me);
     if (document.contains(m)) ocClose();
-    toast(reqs.length ? t("Gespeichert. Die Änderung bestätigt RAZOM in Kürze.") : p.birth_date && Number(L62.couponAmt) > 0 ? t("Danke! Ihr Geburtstagsgutschein über {0} kommt automatisch zu Ihrem Geburtstag.", eurFmt(L62.couponAmt)) : t("Gespeichert."), "ok");
+    toast(reqs.length ? t("Gespeichert. Die Änderung bestätigt RAZOM in Kürze.") : p.birth_date && Number(L62.couponAmt) > 0 ? l117Toast(p.birth_date) : t("Gespeichert."), "ok");
     if (document.getElementById("l62-kab")) l66KabInit(); else { L81.card = await l66LoadCard(true); }
   }
 

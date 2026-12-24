@@ -1363,13 +1363,18 @@ async function pcrNotify(uid: string, id: string) {
   const { data: r } = await admin.from("profile_change_requests").select("*").eq("id", id).maybeSingle();
   if (!r || String(r.profile_id) !== uid) return { ok: false, description: "Antrag nicht gefunden." };
   if (r.status !== "pending") return { ok: true, result: { sent: 0 } };
-  const { data: c } = await admin.from("clients").select("full_name,phone,legacy_crm_id").eq("id", r.client_id).maybeSingle();
+  const { data: c } = await admin.from("clients").select("full_name,phone,legacy_crm_id,birthday_coupon_at").eq("id", r.client_id).maybeSingle();
   const text = [
     "✏️ Запрос на изменение данных / Änderungsantrag",
     `👤 ${c?.full_name ?? ""}${c?.legacy_crm_id ? " · " + c.legacy_crm_id : ""}`,
     `📝 ${PCR_FIELD[r.field_name] ?? r.field_name}`,
     `было / alt: ${r.old_value || "–"}`,
     `стало / neu: ${r.new_value}`,
+    ...(r.field_name === "birth_date" ? [                                               // Teil 117
+      ...(r.old_value ? [] : ["ℹ️ Прежнюю дату клиент удалил сам."]),
+      `🎂 Последний купон ко дню рождения: ${c?.birthday_coupon_at ? deDay(String(c.birthday_coupon_at)) : "ещё не было"}. Новый – не раньше чем через 11 месяцев после него.`,
+      "Если есть сомнения, попросите показать документ. Копию не храните (DSGVO).",
+    ] : []),
   ].join("\n");
   const kb = { inline_keyboard: [[{ text: "✅ Подтвердить", callback_data: "pcr:ok:" + r.id }, { text: "❌ Отклонить", callback_data: "pcr:no:" + r.id }]] };
   const msgs: { chat: number; msg: number }[] = [];
