@@ -1679,7 +1679,8 @@ async function handleCdrFile(m: any): Promise<boolean> {
 const ADDR_BTN = "🏠 Указать адрес / Anschrift eintragen";
 const ADDR_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const mailOn = () => !!Deno.env.get("RESEND_API_KEY") && !!Deno.env.get("RESEND_FROM");
-const addrUrl = async (clientId: string) => "https://razomhilfe.de/#adresse=" + await addrToken(clientId, ADDR_KEY);
+// Adresse der App wie bei den Bot-Knöpfen (razomhilfe.de zeigt derzeit nicht auf die App)
+const addrUrl = async (clientId: string) => ((await appTarget()).web || "https://razomnik.github.io/razom-marketplace/").split(/[?#]/)[0] + "#adresse=" + await addrToken(clientId, ADDR_KEY);
 async function addrAsk(clientId: string, orderId: string, auto: boolean) {
   const { data: c } = await admin.from("clients").select("id,full_name,email,profile_id").eq("id", clientId).maybeSingle();
   const { data: o } = await admin.from("orders").select("order_date").eq("id", orderId).maybeSingle();
