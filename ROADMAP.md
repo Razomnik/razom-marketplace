@@ -270,3 +270,10 @@ Alles Frontend liegt weiter in `dolmetscherhub_standalone.html`, Datenbank-Ände
 - [x] Rechnungen: ausgegebene Belege sind unveränderlich, „Korrigieren“ erzeugt eine neue Fassung (`crm_doc_correct`, `corrects_id`). Was nur in AppSheet steht, fehlt hier.
 - [x] Statistik aus Anfragen und Nutzung. Bewusst kein „letzter Besuch“: Die Analytik (Teil 83) ist pseudonym; stattdessen letzte Anfrage.
 - [x] Kunden und Dolmetscher in zwei Listen (`clients.grp` ordnet nur die Kartei, keine Rechte). Datenschutz 10p.
+
+## Teil 126: Anmeldung für Dolmetscher und Verwaltung (24.12.2026)
+
+- [x] „Anmeldung mit E-Mail“ öffnet eine kurze Seite (`#login`): E-Mail, Passwort, Hilfe-Adresse, „Ich bin Kunde“. Danach Dolmetscher-Kabinett bzw. Admin-Panel.
+- [x] Die alte Marktplatz-Startseite (Suche, Situationen, Städte, Registrierung) erscheint nur noch mit `marketplace_public = true`. Geschlossen sind auch: Abmelden, `#/hub`, `#register`, Zurück, Hub-Vorschau nach dem Abmelden, nicht mehr öffentliches Profil.
+- [x] Ohne Verbindung zum Server: „Keine Verbindung“ mit „Erneut versuchen“ statt Startseite im Demo-Modus.
+- [ ] „Passwort vergessen“ als Selbstbedienung fehlt (bisher per E-Mail an RAZOM).
