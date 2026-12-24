@@ -277,3 +277,13 @@ Alles Frontend liegt weiter in `dolmetscherhub_standalone.html`, Datenbank-Ände
 - [x] Die alte Marktplatz-Startseite (Suche, Situationen, Städte, Registrierung) erscheint nur noch mit `marketplace_public = true`. Geschlossen sind auch: Abmelden, `#/hub`, `#register`, Zurück, Hub-Vorschau nach dem Abmelden, nicht mehr öffentliches Profil.
 - [x] Ohne Verbindung zum Server: „Keine Verbindung“ mit „Erneut versuchen“ statt Startseite im Demo-Modus.
 - [ ] „Passwort vergessen“ als Selbstbedienung fehlt (bisher per E-Mail an RAZOM).
+
+## Teil 128: Konto per E-Mail mit Bestätigung (24.12.2026)
+
+- [x] `#login` / `#register`: Umschalter „Anmelden / Konto erstellen“, Google und Apple (`signInWithOAuth`), E-Mail und Passwort (mind. 8 Zeichen), Ladeanzeige gegen Doppelklick. Neue Konten sind Kundenkonten.
+- [x] Nach dem Absenden Hinweis statt Formular, „Erneut senden“ nach 60 s; derselbe Hinweis bei Anmeldung ohne Bestätigung; abgelaufener Link wird erklärt.
+- [x] Seite in DE / EN / UA / RU (EN nur hier). Datenschutz 10q.
+- [x] Kundenkonto per E-Mail landet ohne SMS-Prüfung in der App (kein SMS-Anbieter); die Nummer gilt weiter als unbestätigt und verknüpft keine Bestandskarte.
+- [x] Vorlage `email-templates/confirm-signup.html`. Betreff: „Willkommen bei RAZOM – bitte E-Mail bestätigen / Please confirm your email“.
+- [ ] In Supabase (nur Nik): SMTP, Vorlage, Redirect-URL, Google und Apple einschalten.
+- [ ] „Passwort vergessen“ als Selbstbedienung.
