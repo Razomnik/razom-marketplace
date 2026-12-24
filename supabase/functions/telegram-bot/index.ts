@@ -1201,8 +1201,9 @@ async function handleUpdate(u: any) {
   if (job) { await hoStart(m, job[1].toLowerCase()); return; }   // Teil 103: Auftrag von RAZOM übernehmen
   if (!cmd.startsWith("/")) { const uid = await dmActiveClient(m); if (uid && (await dmFromBot(m, uid))) return; }   // Teil 101
   if (!cmd.startsWith("/") && (await aiBotText(m))) return;   // Teil 81: normale Nachricht → KI-Assistent (ohne Schlüssel: wie bisher)
-  const kb = await keyboard(L, arg);
-  const text = cmd === "/hilfe" || cmd === "/help" ? L.help : cmd === "/start" || cmd === "/anfrage" ? L.hello : L.other;
+  const gift = cmd === "/start" ? GIFT_RE.exec(arg) : null, gf = gift ? await giftHello(gift[1], langOf(m.from?.language_code)) : null;   // Teil 122: Geschenk-Link
+  const kb = gf?.ok ? await appKb(gf.btn, arg) : await keyboard(L, gift ? "" : arg);
+  const text = gf ? gf.text : cmd === "/hilfe" || cmd === "/help" ? L.help : cmd === "/start" || cmd === "/anfrage" ? L.hello : L.other;
   await tg("sendMessage", { chat_id: m.chat.id, text: kb ? text : text + "\n\n" + L.nourl, ...(kb ? { reply_markup: kb } : {}), disable_web_page_preview: true });
   if (cmd === "/start" && m.from?.id) {   // Teil 66: noch nicht verknüpft → Nummer teilen anbieten
     const { data: had } = await admin.from("telegram_links").select("user_id").eq("telegram_id", m.from.id).maybeSingle();
@@ -1500,8 +1501,8 @@ async function couponNotify(id: string) {
   const val = Number(k.amount_eur) > 0 ? eur(k.amount_eur) : `${String(k.discount_percent).replace(".", ",")} %`;
   const until = k.expires_at ? deDay(String(k.expires_at)) : "";
   const name = String(c.full_name ?? "").split(" ")[0];
-  const min = k.kind === "gift" ? await minOrder() : "";
-  const text = k.kind === "gift" ? [                                                  // Teil 69: Geschenk mit Konfetti in der App
+  const min = k.kind === "gift" || k.kind === "birthday" ? await minOrder() : "";
+  const text = k.kind === "birthday" ? bdText(name, val, until, min) : k.kind === "gift" ? [                                                  // Teil 69: Geschenk mit Konfetti in der App
     `🎉 ${name ? name + ", в" : "В"}ам начислено ${val}! Сумма уже на вашем балансе, RAZOM спишет её со следующей заявки${until ? ` (до ${until})` : ""}. Минимальный заказ всегда ${min}.`,
     "Откройте RAZOM – там вас ждёт сюрприз 🎊",
     "",
@@ -1514,7 +1515,7 @@ async function couponNotify(id: string) {
     `🎁 Подарунок від RAZOM: «${k.title}» – ${val}${until ? `, до ${until}` : ""}.`,
     `🎁 Geschenk von RAZOM: „${k.title}“ – ${val}${until ? `, gültig bis ${until}` : ""}.`,
   ].join("\n");
-  const kb = await appKb(k.kind === "gift" ? "🎉 Открыть RAZOM" : "🎁 Мои бонусы / Gutscheine", "kabinett");
+  const kb = await appKb(k.kind === "birthday" ? BD_BTN : k.kind === "gift" ? "🎉 Открыть RAZOM" : "🎁 Мои бонусы / Gutscheine", "kabinett");
   const r = await tg("sendMessage", { chat_id: link.telegram_id, text, ...(kb ? { reply_markup: kb } : {}) });
   if (r.ok) await admin.from("client_coupons").update({ notified_at: new Date().toISOString() }).eq("id", id);
   return { ok: true, result: { sent: !!r.ok, reason: r.ok ? "" : (r.description ?? "") } };
@@ -1910,26 +1911,73 @@ async function minOrder() {   // Teil 121: Mindestauftrag in Geschenk-Nachrichte
   const { data } = await admin.from("platform_settings").select("min_total_eur").limit(1).maybeSingle();
   return eur(data?.min_total_eur ?? 20);
 }
+// Teil 122: Glückwunsch; die Karte als Bild zeichnet die App (Knopf), der Bot verschickt sie nicht von selbst
+const BD_BTN = "🎂 Моя открытка / Meine Karte";
+const bdText = (name: string, amount: string, until: string, min: string) => [
+  `🎉 ${name ? name + ", с" : "С"} днём рождения! Команда RAZOM желает вам здоровья, радости и лёгких встреч без языковых барьеров.`,
+  `🎁 Ваш подарок: +${amount} на балансе${until ? `, действует до ${until}` : ""}. В приложении вас ждёт открытка. RAZOM спишет сумму со следующей заявки. Минимальный заказ всегда ${min}.`,
+  "",
+  `🎉 ${name ? name + ", з" : "З"} днем народження! Ваш подарунок: +${amount} на балансі${until ? `, до ${until}` : ""}. У застосунку на вас чекає листівка. Мінімальне замовлення завжди ${min}.`,
+  `🎉 Alles Gute zum Geburtstag${name ? ", " + name : ""}! Ihr Geschenk: +${amount} auf Ihrem Konto${until ? `, gültig bis ${until}` : ""}. In der App wartet eine Karte auf Sie. Der Mindestauftrag beträgt immer ${min}.`,
+].join("\n");
+const GIFT_RE = /^gift_([0-9a-f]{32})$/;
+async function giftHello(token: string, lang: Lang) {   // /start gift_…: Begrüßung für eingeladene Menschen; eingelöst wird erst in der App
+  const { data: g } = await admin.rpc("razom_gift_peek", { p_token: token });
+  const min = await minOrder(), a = eur(g?.amount), till = g?.expires_at ? deDay(String(g.expires_at)) : "";
+  if (!g?.ok) return { ok: false, btn: "", text: {
+    ru: "Эта ссылка на подарок уже использована или её срок истёк. Приложением RAZOM можно пользоваться и без неё.",
+    uk: "Це посилання на подарунок уже використане або термін його дії минув. Застосунком RAZOM можна користуватися й без нього.",
+    de: "Dieser Geschenk-Link wurde schon benutzt oder ist abgelaufen. Die RAZOM-App können Sie auch ohne ihn nutzen.",
+  }[lang] };
+  return { ok: true, btn: { ru: "🎁 Забрать подарок", uk: "🎁 Забрати подарунок", de: "🎁 Geschenk abholen" }[lang], text: {
+    ru: `🎂 С днём рождения! RAZOM дарит вам ${a} на услуги переводчика.\n\nНажмите кнопку и войдите по номеру телефона, подарок сразу появится на вашем балансе. Забрать можно до ${till}. Минимальный заказ ${min}, подарок вычитается из цены. Заказывать что-либо не обязательно.`,
+    uk: `🎂 З днем народження! RAZOM дарує вам ${a} на послуги перекладача.\n\nНатисніть кнопку й увійдіть за номером телефону, подарунок одразу з’явиться на вашому балансі. Забрати можна до ${till}. Мінімальне замовлення ${min}, подарунок віднімається від ціни. Замовляти щось не обов’язково.`,
+    de: `🎂 Alles Gute zum Geburtstag! RAZOM schenkt Ihnen ${a} für Dolmetscherleistungen.\n\nTippen Sie auf den Knopf und melden Sie sich mit Ihrer Telefonnummer an, das Geschenk steht sofort auf Ihrem Konto. Abholen können Sie es bis ${till}. Mindestauftrag ${min}, das Geschenk wird vom Preis abgezogen. Eine Bestellung ist nicht nötig.`,
+  }[lang] };
+}
+// Karte als Foto nur in den eigenen Telegram-Chat des angemeldeten Nutzers (von dort leitet er sie selbst weiter)
+async function cardToMe(uid: string, q: Record<string, unknown>) {
+  const b64 = typeof q.jpg === "string" ? q.jpg : "", caption = typeof q.caption === "string" ? q.caption.slice(0, 1000) : "";
+  if (b64.length < 100 || b64.length > 1_400_000 || !/^\/9j\/[A-Za-z0-9+/]+=*$/.test(b64)) return { ok: false, description: "Bild ungültig." };
+  const { data: link } = await admin.from("telegram_links").select("telegram_id").eq("user_id", uid).maybeSingle();
+  if (!link?.telegram_id) return { ok: false, description: "Telegram ist nicht verknüpft." };
+  const f = new FormData();
+  f.set("chat_id", String(link.telegram_id)); if (caption) f.set("caption", caption);
+  f.set("photo", new Blob([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], { type: "image/jpeg" }), "razom.jpg");
+  const r = await fetch(`https://api.telegram.org/bot${BOT}/sendPhoto`, { method: "POST", body: f }).then((x) => x.json()).catch(() => null);
+  return r?.ok ? { ok: true, result: { sent: true } } : { ok: false, description: "Telegram hat das Bild nicht angenommen." };
+}
+async function opinionNotify(uid: string) {   // Kunde hat seine Meinung gespeichert → Inhaber
+  const { data: o } = await admin.from("client_opinions").select("*").eq("profile_id", uid).maybeSingle();
+  if (!o || (o.notified_at && String(o.notified_at) >= String(o.updated_at))) return { ok: true, result: { sent: 0 } };
+  const { data: p } = await admin.from("profiles").select("full_name").eq("id", uid).maybeSingle();
+  const rec = { yes: "👍 порекомендует RAZOM", maybe: "🤔 возможно, порекомендует", no: "👎 не порекомендует" }[String(o.recommend)] ?? "";
+  const text = [`⭐ Мнение о RAZOM`, `👤 ${String(p?.full_name ?? "–").slice(0, 120)}`, rec, o.body ? `💬 «${String(o.body)}»` : "", o.publish_ok ? "✅ Разрешает показать публично с именем" : "🔒 Только для вас, публиковать нельзя"].filter(Boolean).join("\n");
+  let sent = 0;
+  for (const chat of await adminChats()) if ((await tg("sendMessage", { chat_id: chat, text })).ok) sent++;
+  await admin.from("client_opinions").update({ notified_at: new Date().toISOString() }).eq("profile_id", uid);
+  return { ok: true, result: { sent } };
+}
+async function birthdayTellAdmins(g: any, told: boolean) {   // Inhaber sieht jeden Geburtstag und kann die Karte öffnen
+  const kb = g.client_id ? await appKb("🎂 Открыть открытку", "bcard_" + g.client_id) : undefined;
+  const text = `🎂 Сегодня день рождения: ${String(g.name ?? "").trim() || "клиент"}. Подарок ${eur(g.amount)} уже начислен до ${deDay(String(g.until ?? ""))}.\n${told ? "Бот поздравил в Telegram." : "Бот не смог написать. Откройте открытку и отправьте её сами."}`;
+  for (const chat of await adminChats()) await tg("sendMessage", { chat_id: chat, text, ...(kb ? { reply_markup: kb } : {}) });
+}
 async function birthdaySweep() {
   const { data, error } = await admin.rpc("razom_birthday_run");
   if (error) return { ok: false, error: error.message };
   const out = { ok: true, date: data?.date, granted: (data?.granted ?? []).length, expired: data?.expired ?? 0, telegram: 0 };
   const app = await appTarget(), min = await minOrder();
   for (const g of data?.granted ?? []) {
-    if (!g.id) continue;                                                                 // Teil 66: Karte ohne App-Konto
+    if (!g.id) { if (BOT) await birthdayTellAdmins(g, false); continue; }                 // Teil 66: Karte ohne App-Konto
     const { data: link } = await admin.from("telegram_links").select("telegram_id").eq("user_id", g.id).maybeSingle();
-    if (!link?.telegram_id || !BOT) continue;
+    if (!link?.telegram_id || !BOT) { if (BOT) await birthdayTellAdmins(g, false); continue; }
     const name = String(g.name ?? "").trim(), until = deDay(String(g.until ?? "")), amount = eur(g.amount);
-    const text = [
-      `🎉 ${name ? name + ", с" : "С"} днём рождения! Команда RAZOM желает вам здоровья, радости и лёгких встреч без языковых барьеров.`,
-      `🎁 Ваш подарок: +${amount} на балансе, действует до ${until}. Посмотреть можно в «Моя карточка», RAZOM спишет сумму со следующей заявки. Минимальный заказ всегда ${min}.`,
-      "",
-      `🎉 ${name ? name + ", з" : "З"} днем народження! Ваш подарунок: +${amount} на балансі, до ${until}. Мінімальне замовлення завжди ${min}.`,
-      `🎉 Alles Gute zum Geburtstag${name ? ", " + name : ""}! Ihr Geschenk: +${amount} auf Ihrem Konto, gültig bis ${until}. Der Mindestauftrag beträgt immer ${min}.`,
-    ].join("\n");
-    const kb = app.web ? { inline_keyboard: [[{ text: "💶 Мой баланс / Guthaben", web_app: { url: withParam(app.web, "startapp", "kabinett") } }], [{ text: "📝 Заявка / Anfrage", web_app: { url: withParam(app.web, "startapp", "anfrage") } }]] } : undefined;
+    const text = bdText(name, amount, until, min);
+    const kb = app.web ? { inline_keyboard: [[{ text: BD_BTN, web_app: { url: withParam(app.web, "startapp", "kabinett") } }], [{ text: "📝 Заявка / Anfrage", web_app: { url: withParam(app.web, "startapp", "anfrage") } }]] } : undefined;
     const r = await tg("sendMessage", { chat_id: link.telegram_id, text, ...(kb ? { reply_markup: kb } : {}), disable_web_page_preview: true });
     if (r.ok) out.telegram++;
+    await birthdayTellAdmins(g, !!r.ok);
   }
   return out;
 }
@@ -2107,6 +2155,12 @@ Deno.serve(withCors(async (req) => {
     if (!fo || String(fo.client_id) !== user.id) return json({ ok: false, description: "Nicht gefunden" }, 404);
     return json(await feedbackAdmins(oid));
   }
+  if (method === "cardToMe") {   // Teil 122: Geburtstagskarte als Foto in den eigenen Chat
+    if (!BOT) return json({ ok: false, description: "TELEGRAM_BOT_TOKEN ist nicht gesetzt" }, 500);
+    if (!(await rateOk(admin, `card:user:${user.id}`, 20, 3600))) return json({ ok: false, description: "Zu viele Anfragen. Bitte später erneut versuchen." }, 429);
+    return json(await cardToMe(user.id, b?.payload ?? {}));
+  }
+  if (method === "opinionNotify") return json(BOT ? await opinionNotify(user.id) : { ok: true, result: { sent: 0 } });   // Teil 122
   if (method === "subRequest") {   // Teil 71: Kunde möchte ein Abo (z. B. im Pilot ohne Online-Zahlung)
     if (!BOT) return json({ ok: true, result: { sent: 0 } });
     return json(await subRequest(user.id, String(b?.payload?.plan ?? "").slice(0, 30)));

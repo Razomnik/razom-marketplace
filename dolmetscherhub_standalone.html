@@ -497,7 +497,7 @@
   .input, .select, .textarea { box-sizing: border-box; min-width: 0; max-width: 100%; }
   input[type="date"].input, input[type="time"].input { -webkit-appearance: none; appearance: none; }   /* iOS: Datum und Uhrzeit ragten über das Feld hinaus */
   /* Teil 104: Taschen in „Meine Karte“ – die Bereiche öffnen sich als Fenster */
-  #l62-kab.l104 > #l62-me, #l62-kab.l104 > #l87-docs, #l62-kab.l104 > #l71-sub, #l62-kab.l104 > #l81-dsgvo { display: none; }
+  #l62-kab.l104 > #l62-me, #l62-kab.l104 > #l87-docs, #l62-kab.l104 > #l71-sub, #l62-kab.l104 > #l81-dsgvo, #l62-kab.l104 > #l122-op { display: none; }
   .l104-menu .card-body { display: block; padding: 0; }
   .l104-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 10px 16px; border: 0; border-top: 1px solid var(--line); background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
   .l104-row:first-child { border-top: 0; }
@@ -739,6 +739,22 @@
   /* Teil 93: Admin – Art der Anfrage, fehlende Angaben */
   .l93-kind { background: var(--accent-soft); color: var(--accent-ink); }
   .l93-miss { background: var(--warn-bg, #fff4e5); color: var(--warn-fg, #92400e); }
+  /* Teil 122: Geburtstagskarte, Geschenk-Link, Meinung */
+  .l122-img { display: block; width: 100%; max-width: 400px; margin: 0 auto; aspect-ratio: 4 / 5; border-radius: 16px; }
+  .l122-pre { max-width: 260px; }
+  .l69-celc .l122-img { max-width: min(270px, 34vh); }
+  .l122-note { margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
+  .l122-list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+  .l122-list > li { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+  .l122-list > li:first-child { border-top: 0; }
+  .l122-m { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
+  .l122-a { display: flex; gap: 6px; flex: none; }
+  .l122-a .is-armed { border-color: #E5484D; color: #E5484D; }
+  .l122-rec { border: 0; margin: 0; padding: 0; min-width: 0; }
+  .l122-rec .l66-chip { min-height: 44px; }
+  .l122-rec .l66-chip input { margin: 0; min-height: 0; }
+  #l122-win > .l66-chips, #l122-win > .l122-img { flex: none; }
+  .l122-b { min-height: 32px; }
   /* Teil 95: Einladen in die App, Bewertung nach dem Termin */
   .l95-send { display: flex; flex-wrap: wrap; gap: 8px; }
   .l95-bar { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 8px; }
@@ -6328,6 +6344,7 @@
     try { l69After(id); } catch (e) { /* Teil 69 optional */ }
     try { l71After(id); } catch (e) { /* Teil 71 optional */ }
     try { l119After(); } catch (e) { /* Teil 119 optional */ }
+    try { l122After(); } catch (e) { /* Teil 122 optional */ }
   }
 
   function durText(min, ui = true) {
@@ -19540,6 +19557,8 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       else if (L48.startParam === "anfrage") { route = "#gesuch"; L48.wantReq = true; }
       else if (L48.startParam === "adresse") { route = "#anfragen"; ssSet("razom.l119.open", "1"); }   // Teil 119: Knopf „Anschrift eintragen“ aus @RazomApp
       else if (L48.startParam === "chat") { route = "#anfragen"; ssSet("razom.l101.open", "1"); }   // Teil 101: Knopf „Chat öffnen“ aus @RazomApp
+      else if (/^gift_[0-9a-f]{32}$/.test(L48.startParam)) lsSet("razom.l122.gift", L48.startParam.slice(5) + "|" + Date.now());   // Teil 122: Geschenk-Link, eingelöst nach der Anmeldung
+      else if (/^bcard_[0-9a-f-]{36}$/.test(L48.startParam)) ssSet("razom.l122.bcard", L48.startParam.slice(6));   // Teil 122: Admin, Knopf „Открыть открытку“
       else if (/^achat_[0-9a-f-]{36}$/.test(L48.startParam)) ssSet("razom.l120.open", L48.startParam.slice(6));   // Teil 120: Admin, Knopf „Открыть чат в приложении“
       else if (L48.startParam === "abo") { route = "#kabinett"; ssSet("razom.l71.abo", "1"); }   // Teil 71: Knopf „Abos“ aus @RazomApp   // Teil 54: Anfrage in 3 Schritten
       else if (/^tr-[a-z0-9-]{3,60}$/.test(L48.startParam)) { try { const q0 = new URLSearchParams(location.search); q0.set("translator", L48.startParam.slice(3)); q0.set("utm", "invite"); history.replaceState(null, "", location.pathname + "?" + q0.toString() + location.hash); } catch (e) { /* optional */ } }   // Teil 56
@@ -22269,7 +22288,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       : !k.activated_at ? `<button type="button" class="btn-primary" data-l66-act="${esc(k.id)}">${esc(t("Gutschein aktivieren"))}</button>`
       : `<button type="button" class="mark-btn" data-l66-use>${esc(t("Bei neuer Anfrage einlösen"))}</button>`;
     return `<li class="l66-coupon${k.valid ? "" : " is-off"}"><span class="l66-cico" aria-hidden="true">${icon}</span>
-      <span class="l66-cmain"><b>${esc(k.kind === "birthday" ? t("Geschenk zum Geburtstag") : k.kind === "gift" ? t("Geschenk von RAZOM") : k.title)}</b><span class="hint">${esc(until)}${k.valid && eur && rest < Number(k.amount_eur) ? " · " + esc(t("Rest von {0}", eurFmt(Number(k.amount_eur)))) : k.valid && !eur && k.activated_at ? " · " + esc(t("aktiv")) : ""}</span></span>
+      <span class="l66-cmain"><b>${esc(k.kind === "birthday" ? t("Geschenk zum Geburtstag") : k.kind === "gift" ? t("Geschenk von RAZOM") : k.title)}</b><span class="hint">${esc(until)}${k.valid && eur && rest < Number(k.amount_eur) ? " · " + esc(t("Rest von {0}", eurFmt(Number(k.amount_eur)))) : k.valid && !eur && k.activated_at ? " · " + esc(t("aktiv")) : ""}</span>${l122Btn(k)}</span>
       <span class="l66-cval">${eur ? "+" + esc(eurFmt(k.valid ? rest : Number(k.amount_eur))) : "−" + esc(l66Val(k))}</span><span class="l66-cact">${act}</span></li>`;
   }
   function l66BonusHTML(c) {
@@ -24302,16 +24321,16 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const val = sum > 0 ? eurFmt(sum) : l66Val(k0);
     const box = document.createElement("div"); box.className = "l69-cel"; box.id = "l69-cel";
     box.innerHTML = `<div class="card l69-celc" role="dialog" aria-modal="true" aria-labelledby="l69-celh"><div class="card-body flex flex-col gap-3">
-      <p class="l69-celi" aria-hidden="true">${k0.kind === "birthday" ? "🎂" : "🎉"}</p>
+      ${k0.kind === "birthday" ? `<img class="l122-img" src="${l122Img(l122Own(k0))}" alt="${esc(l122Alt(l122Own(k0)))}">` : `<p class="l69-celi" aria-hidden="true">🎉</p>`}
       <h2 class="city-h" id="l69-celh">${esc(t("🎉 Ihnen wurden {0} gutgeschrieben!", val))}</h2>
       <p class="hint">${esc(t(sum > 0 ? "Der Betrag steht auf Ihrem Konto. RAZOM zieht ihn bei Ihrer nächsten Anfrage ab." : "Der Betrag steht in Ihren Boni bereit – wählen Sie ihn bei der nächsten Anfrage."))}${ks.length > 1 ? " " + esc(t("({0} Gutscheine)", ks.length)) : ""}</p>
       <p class="hint">${esc(l121Min())}</p>
-      <div class="l67-cta"><button type="button" class="btn-primary l67-big" data-l69-cel="go">🎁 ${esc(t(sum > 0 ? "Zu meinem Konto" : "Zu meinen Boni"))}</button><button type="button" class="mark-btn l67-big" data-l69-cel="x">${esc(t("Schließen"))}</button></div>
+      <div class="l67-cta"><button type="button" class="btn-primary l67-big" data-l69-cel="go">🎁 ${esc(t(sum > 0 ? "Zu meinem Konto" : "Zu meinen Boni"))}</button>${k0.kind === "birthday" ? `<button type="button" class="mark-btn l67-big" data-l69-cel="card">🎂 ${esc(t("Karte ansehen"))}</button>` : ""}<button type="button" class="mark-btn l67-big" data-l69-cel="x">${esc(t("Schließen"))}</button></div>
     </div></div>`;
     document.body.appendChild(box);
     l69Confetti();
     const done = go2 => { box.remove(); l66Rpc("coupon_seen", { p_ids: ks.map(k => k.id) }).then(() => { ks.forEach(k => { k.seen_at = new Date().toISOString(); }); }, () => {}); if (go2) go("#kabinett"); };
-    box.addEventListener("click", e => { const b = e.target.closest("[data-l69-cel]"); if (b) done(b.dataset.l69Cel === "go"); else if (e.target === box) done(false); });
+    box.addEventListener("click", e => { const b = e.target.closest("[data-l69-cel]"); if (b) { done(b.dataset.l69Cel === "go"); if (b.dataset.l69Cel === "card") l122Open(l122Own(k0)); } else if (e.target === box) done(false); });
     setTimeout(() => { const b = box.querySelector("[data-l69-cel='go']"); if (b) b.focus(); }, 50);
   }
 
@@ -28920,7 +28939,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
           ${fieldHTML("l95-c-" + id, "Möchten Sie noch etwas sagen? (freiwillig)", `<textarea id="l95-c-${esc(id)}" class="textarea" rows="2" maxlength="1000"></textarea>`)}
           <button type="button" class="mark-btn" data-l95-cmt="${esc(id)}" data-n="${n}">${esc(t("Senden"))}</button>`;
         applyLang(box);
-        tgbApi("feedbackNotify", { orderId: id }).catch(() => {});
+        l122Bot("feedbackNotify", { orderId: id }).catch(() => {});
       } catch (err) { box.querySelectorAll("[data-l95-rate]").forEach(x => { x.disabled = false; x.textContent = "☆"; }); toast((err && err.message) || String(err), "err"); }
     }
     if (c) {
@@ -28933,7 +28952,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         if (r.error || !r.data || !r.data.ok) throw new Error((r.error && r.error.message) || "Fehler");
         if (L95.mine && L95.mine[id]) L95.mine[id].comment = txt;
         box.innerHTML = `<p class="l95-done">${l95Stars(n)} <span class="hint">${esc(t("Gesendet. Danke!"))}</span></p>`;
-        tgbApi("feedbackNotify", { orderId: id }).catch(() => {});
+        l122Bot("feedbackNotify", { orderId: id }).catch(() => {});
       } catch (err) { c.disabled = false; toast((err && err.message) || String(err), "err"); }
     }
   });
@@ -31446,7 +31465,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   }
   function l115AccHTML(rows, err) {
     const own = Number((Store.me || {}).balance_eur) || 0, cps = l115Cps(), leg = l62CouponOk(Store.me) ? Number(Store.me.birthday_coupon_eur) : 0;
-    const src = cps.map(k => `<li><span>${k.kind === "birthday" ? "🎂" : "🎁"} ${esc(k.kind === "birthday" ? t("Geschenk zum Geburtstag") : k.kind === "gift" ? t("Geschenk von RAZOM") : k.title)}<br><span class="hint">${esc([k.expires_at ? t("gültig bis {0}", deDate(String(k.expires_at).slice(0, 10))) : t("unbefristet"), k.kind === "birthday" || k.kind === "gift" ? "" : t("ab {0} Auftragswert", l67Eur(L67.cfg.from))].filter(Boolean).join(" · "))}</span></span><b>${esc(eurFmt(l115Rest(k)))}</b></li>`)
+    const src = cps.map(k => `<li><span>${k.kind === "birthday" ? "🎂" : "🎁"} ${esc(k.kind === "birthday" ? t("Geschenk zum Geburtstag") : k.kind === "gift" ? t("Geschenk von RAZOM") : k.title)}<br><span class="hint">${esc([k.expires_at ? t("gültig bis {0}", deDate(String(k.expires_at).slice(0, 10))) : t("unbefristet"), k.kind === "birthday" || k.kind === "gift" ? "" : t("ab {0} Auftragswert", l67Eur(L67.cfg.from))].filter(Boolean).join(" · "))}</span>${k.kind === "birthday" ? "<br>" + l122Btn(k) : ""}</span><b>${esc(eurFmt(l115Rest(k)))}</b></li>`)
       .concat(leg > 0 ? [`<li><span>🎂 ${esc(t("Geschenk zum Geburtstag"))}</span><b>${esc(eurFmt(leg))}</b></li>`] : [], own ? [`<li><span>💶 ${esc(t("Eigenes Guthaben"))}</span><b>${esc(eurFmt(own))}</b></li>`] : []);
     let mon = "", h = "";
     l115Rows(rows || [], own).forEach(x => {
@@ -32161,6 +32180,385 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       p: [{ de: "Der Inhaber von RAZOM kann den gesamten Verlauf Ihres Chats in der Verwaltung der App lesen und dort antworten, auch Nachrichten, die der Assistent beantwortet hat. Außerhalb der Arbeitszeit können Sie eine Nachricht als „Dringende Frage“ kennzeichnen; sie wird mit dieser Kennzeichnung gespeichert und wie in 10h beschrieben sofort über Telegram an den Inhaber weitergeleitet. Eine bestimmte Antwortzeit sagen wir nicht zu. Ist Ihr Telegram verknüpft und der Chat geschlossen, erhalten Sie außerhalb der Arbeitszeit dort nur den Hinweis, dass eine Antwort in der App liegt, nicht ihren Inhalt. Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO (Bearbeitung Ihrer Anfrage) und lit. f (geordnete Kommunikation mit Kunden). Speicherdauer wie in 10h. Der Chat ist kein Notruf: Bei Gefahr für Leib und Leben rufen Sie 112 an.",
         uk: "Власник RAZOM може читати всю історію вашого чату в адміністративній частині застосунку й відповідати там, зокрема й повідомлення, на які відповів асистент. У неробочий час ви можете позначити повідомлення як «Термінове питання»; воно зберігається з цією позначкою і, як описано в 10h, одразу передається власнику через Telegram. Конкретного часу відповіді ми не обіцяємо. Якщо ваш Telegram прив’язано, а чат закрито, у неробочий час там надійде лише сповіщення, що відповідь є в застосунку, без її змісту. Правова підстава: ст. 6 абз. 1 lit. b DSGVO (опрацювання запиту) і lit. f (упорядковане спілкування з клієнтами). Строк зберігання як у 10h. Чат не є службою екстреної допомоги: якщо є загроза життю чи здоров’ю, телефонуйте 112.",
         ru: "Владелец RAZOM может читать всю историю вашего чата в административной части приложения и отвечать там, в том числе сообщения, на которые ответил ассистент. В нерабочее время вы можете отметить сообщение как «Срочный вопрос»; оно сохраняется с этой отметкой и, как описано в 10h, сразу передаётся владельцу через Telegram. Конкретное время ответа мы не обещаем. Если ваш Telegram привязан, а чат закрыт, в нерабочее время туда придёт только уведомление, что ответ есть в приложении, без его содержания. Правовое основание: ст. 6 абз. 1 lit. b DSGVO (обработка запроса) и lit. f (упорядоченное общение с клиентами). Срок хранения как в 10h. Чат не является экстренной службой: при угрозе жизни или здоровью звоните 112." }] });
+  }
+
+  /* ===================== Teil 122: Geburtstagskarte, Geschenk-Link für neue Menschen, freiwillige Meinung =====================
+     1) Karte: Bild 1080 × 1350, gezeichnet im Browser (kein KI-Dienst, nichts wird dafür übertragen). Sieht der Kunde (Konfetti-Fenster,
+        Konto, Boni) und der Admin (Kundenkarte → 🎂, Kunden → 🎂 Geschenke, Knopf aus der Bot-Nachricht startapp=bcard_<Karte>).
+     2) Geschenk-Link: t.me/<Bot>?start=gift_<Code>. Eingelöst nach der Anmeldung (my_gift_redeem), einmal, höchstens ein
+        Geburtstagsgeschenk in 335 Tagen. Der Name auf der Karte bleibt im Browser des Admins und geht nie an den Server.
+     3) Meinung: „Meine Karte“ → ⭐. Nie Bedingung für ein Geschenk; Veröffentlichung nur mit eigenem Häkchen.
+     Server: supabase/migrations/20261224180122_teil122_geburtstagskarte_meinung.sql, telegram-bot (giftHello, cardToMe, opinionNotify)
+     ======================================================================================================== */
+  (() => {
+    const add = {
+      "🎂 Geschenke": { uk: "🎂 Подарунки", ru: "🎂 Подарки" },
+      "Geburtstagskarte": { uk: "Листівка до дня народження", ru: "Открытка ко дню рождения" },
+      "Karte ansehen": { uk: "Відкрити листівку", ru: "Открыть открытку" },
+      "Grußkarte": { uk: "Листівка", ru: "Открытка" },
+      "Geschenk zum Geburtstag verschicken": { uk: "Надіслати подарунок на день народження", ru: "Отправить подарок ко дню рождения" },
+      "Auch für Menschen, die noch nicht in der App sind. Sie schicken Bild und Link selbst. Nach der Anmeldung steht das Geschenk auf dem Konto. Der Link gilt 21 Tage und nur für eine Person.": { uk: "Також для людей, яких ще немає в застосунку. Картинку й посилання надсилаєте ви самі. Після входу подарунок з’явиться на балансі. Посилання діє 21 день і лише для однієї людини.", ru: "Подходит и для тех, кого ещё нет в приложении. Картинку и ссылку отправляете вы сами. После входа подарок появится на балансе. Ссылка действует 21 день и только для одного человека." },
+      "Vorname auf der Karte (freiwillig)": { uk: "Ім’я на листівці (необов’язково)", ru: "Имя на открытке (необязательно)" },
+      "Der Name bleibt nur auf diesem Gerät.": { uk: "Ім’я зберігається лише на цьому пристрої.", ru: "Имя хранится только на этом устройстве." },
+      "Karte mit Link erstellen": { uk: "Створити листівку з посиланням", ru: "Создать открытку со ссылкой" },
+      "Schicken Sie Grüße mit Gutschein nur Menschen, die solche Nachrichten von Ihnen möchten (§ 7 UWG).": { uk: "Надсилайте привітання з купоном лише тим, хто згоден отримувати від вас такі повідомлення (§ 7 UWG).", ru: "Отправляйте поздравление с купоном только тем, кто согласен получать от вас такие сообщения (§ 7 UWG)." },
+      "Verschickte Geschenke": { uk: "Надіслані подарунки", ru: "Отправленные подарки" },
+      "Noch keine Geschenke mit Link.": { uk: "Подарунків із посиланням ще немає.", ru: "Подарков по ссылке пока нет." },
+      "Ohne Namen": { uk: "Без імені", ru: "Без имени" },
+      "wartet, abholbar bis {0}": { uk: "очікує, можна забрати до {0}", ru: "ждёт, можно забрать до {0}" },
+      "abgeholt am {0}": { uk: "забрали {0}", ru: "забрали {0}" },
+      "nicht abgeholt": { uk: "не забрали", ru: "не забрали" },
+      "Link löschen": { uk: "Видалити посилання", ru: "Удалить ссылку" },
+      "Der Link gilt dann nicht mehr. Noch einmal tippen zum Löschen.": { uk: "Посилання перестане діяти. Натисніть ще раз, щоб видалити.", ru: "Ссылка перестанет работать. Нажмите ещё раз, чтобы удалить." },
+      "Meinungen zu RAZOM": { uk: "Думки про RAZOM", ru: "Мнения о RAZOM" },
+      "Noch keine Meinungen.": { uk: "Думок ще немає.", ru: "Мнений пока нет." },
+      "Darf mit Vornamen gezeigt werden": { uk: "Можна показати з іменем", ru: "Можно показать с именем" },
+      "Nur für Sie, nicht veröffentlichen": { uk: "Лише для вас, не публікувати", ru: "Только для вас, не публиковать" },
+      "Hat ein Geschenk oder einen Gutschein bekommen. Bei Veröffentlichung dazuschreiben.": { uk: "Отримав(ла) подарунок або купон. Під час публікації це треба вказати.", ru: "Получал(а) подарок или купон. При публикации это нужно указать." },
+      "Noch kein erledigter Termin: nur als Meinung zur App zeigen, nicht als Kundenbewertung.": { uk: "Ще немає виконаного терміну: показувати лише як думку про застосунок, не як відгук клієнта.", ru: "Выполненного заказа ещё нет: показывать только как мнение о приложении, не как отзыв клиента." },
+      "Senden": { uk: "Надіслати", ru: "Отправить" },
+      "In meinen Telegram-Chat": { uk: "У мій чат Telegram", ru: "В мой чат Telegram" },
+      "Text kopieren": { uk: "Скопіювати текст", ru: "Скопировать текст" },
+      "Bild speichern": { uk: "Зберегти картинку", ru: "Сохранить картинку" },
+      "Die Karte ist in Ihrem Chat mit @{0}. Von dort können Sie sie weiterleiten.": { uk: "Листівка у вашому чаті з @{0}. Звідти її можна переслати.", ru: "Открытка в вашем чате с @{0}. Оттуда её можно переслать." },
+      "Text kopiert.": { uk: "Текст скопійовано.", ru: "Текст скопирован." },
+      "Dieser Kunde hat gerade keinen Geburtstagsgutschein. Jetzt {0} schenken?": { uk: "Зараз у цього клієнта немає купона на день народження. Подарувати {0}?", ru: "Сейчас у этого клиента нет купона ко дню рождения. Подарить {0}?" },
+      "Danach kommt am Geburtstag kein zweiter Gutschein automatisch.": { uk: "Після цього другий купон на день народження автоматично не надійде.", ru: "После этого второй купон в день рождения автоматически не придёт." },
+      "{0} schenken": { uk: "Подарувати {0}", ru: "Подарить {0}" },
+      "Für dieses Jahr hat dieser Mensch sein Geburtstagsgeschenk schon bekommen.": { uk: "Цього року подарунок на день народження вже отримано.", ru: "В этом году подарок ко дню рождения уже получен." },
+      "Dieses Geschenk wurde schon abgeholt.": { uk: "Цей подарунок уже забрали.", ru: "Этот подарок уже забрали." },
+      "Dieser Geschenk-Link ist abgelaufen.": { uk: "Термін дії цього посилання минув.", ru: "Срок этой ссылки на подарок истёк." },
+      "Dieser Geschenk-Link ist ungültig.": { uk: "Це посилання на подарунок недійсне.", ru: "Эта ссылка на подарок недействительна." },
+      "Diesen Link löst die eingeladene Person ein. Er bleibt gültig.": { uk: "Це посилання для запрошеної людини. Воно залишається дійсним.", ru: "Эта ссылка для приглашённого человека. Она остаётся действительной." },
+      "Auf Sie wartet ein Geschenk zum Geburtstag. Melden Sie sich an, dann steht es auf Ihrem Konto.": { uk: "На вас чекає подарунок на день народження. Увійдіть, і він з’явиться на вашому балансі.", ru: "Вас ждёт подарок ко дню рождения. Войдите, и он появится на вашем балансе." },
+      "Ihre Meinung zu RAZOM": { uk: "Ваша думка про RAZOM", ru: "Ваше мнение о RAZOM" },
+      "Freiwillig, ein paar Worte genügen": { uk: "За бажанням, кількох слів досить", ru: "По желанию, хватит пары слов" },
+      "Danke, Ihre Meinung ist da": { uk: "Дякуємо, вашу думку отримано", ru: "Спасибо, ваше мнение получено" },
+      "Was gefällt Ihnen, was stört? Geschenke und Rabatte hängen nicht davon ab, auch Kritik hilft uns.": { uk: "Що вам подобається, а що заважає? Подарунки й знижки від цього не залежать, критика теж нам допомагає.", ru: "Что вам нравится, а что мешает? Подарки и скидки от этого не зависят, критика тоже нам помогает." },
+      "Ihre Worte": { uk: "Ваші слова", ru: "Ваши слова" },
+      "Bitte keine Diagnosen oder Gesundheitsangaben.": { uk: "Будь ласка, без діагнозів і даних про здоров’я.", ru: "Пожалуйста, без диагнозов и данных о здоровье." },
+      "Würden Sie RAZOM empfehlen?": { uk: "Чи порадили б ви RAZOM?", ru: "Посоветовали бы вы RAZOM?" },
+      "Ja": { uk: "Так", ru: "Да" }, "Vielleicht": { uk: "Можливо", ru: "Возможно" }, "Nein": { uk: "Ні", ru: "Нет" },
+      "RAZOM darf meine Worte mit meinem Vornamen auf der Website und in der App zeigen. Das ist freiwillig, ich kann es hier jederzeit zurücknehmen.": { uk: "RAZOM може показати мої слова з моїм іменем на сайті та в застосунку. Це добровільно, я можу будь-коли скасувати це тут.", ru: "RAZOM может показать мои слова с моим именем на сайте и в приложении. Это по желанию, я могу в любой момент отменить это здесь." },
+      "Ohne Häkchen liest Ihre Meinung nur RAZOM.": { uk: "Без позначки вашу думку читає лише RAZOM.", ru: "Без галочки ваше мнение читает только RAZOM." },
+      "Meinung löschen": { uk: "Видалити думку", ru: "Удалить мнение" },
+      "Danke! Ihre Meinung ist bei RAZOM.": { uk: "Дякуємо! Вашу думку отримано.", ru: "Спасибо! Ваше мнение получено." },
+      "Ihre Meinung ist gelöscht.": { uk: "Вашу думку видалено.", ru: "Ваше мнение удалено." },
+      "Schreiben Sie ein paar Worte oder wählen Sie eine Antwort.": { uk: "Напишіть кілька слів або оберіть відповідь.", ru: "Напишите пару слов или выберите ответ." },
+      "Zu viele Versuche. Bitte später noch einmal.": { uk: "Забагато спроб. Спробуйте пізніше.", ru: "Слишком много попыток. Попробуйте позже." }
+    };
+    Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = add[k]; });
+    Object.assign(L66_REASON, { gift_gap: "Für dieses Jahr hat dieser Mensch sein Geburtstagsgeschenk schon bekommen.", gift_used: "Dieses Geschenk wurde schon abgeholt.", gift_expired: "Dieser Geschenk-Link ist abgelaufen.",
+      gift_link: "Dieser Geschenk-Link ist ungültig.", opinion_empty: "Schreiben Sie ein paar Worte oder wählen Sie eine Antwort.", opinion_health: "Bitte keine Diagnosen oder Gesundheitsangaben.", rate: "Zu viele Versuche. Bitte später noch einmal." });
+  })();
+  const L122_SS = "razom.l122.gift", L122_NAMES = "razom.l122.names";
+  const L122 = { lang: "ru", name: "", rows: null, ops: null, op: undefined, busy: false, timer: 0, view: null };
+  const l122Eur = n => { const v = round2(Number(n) || 0); return Number.isInteger(v) ? v + " €" : eurFmt(v); };
+  const l122First = s => String(s || "").trim().split(/\s+/)[0].slice(0, 24);
+  const l122Amt = () => Number(L62.couponAmt) > 0 ? Number(L62.couponAmt) : 10;
+
+  /* tgbApi lässt nur Admins durch; das hier geht auch als Kunde (die Rechte prüft der Server) */
+  async function l122Bot(method, payload) {
+    const r = await Store.sb.functions.invoke("telegram-bot", { body: { method, payload: payload || {} } });
+    let j = r && r.data;
+    if (!j && r && r.error && r.error.context && typeof r.error.context.json === "function") { try { j = await r.error.context.json(); } catch (e) { j = null; } }
+    if (!j || !j.ok) throw new Error((j && j.description) || t("Telegram hat die Anfrage abgelehnt."));
+    return j.result;
+  }
+
+  /* ---------- 1. Karte zeichnen ---------- */
+  const L122_T = {
+    de: { h: "Alles Gute zum Geburtstag", g: "Geschenk für RAZOM-Leistungen", u: "gültig bis {0}", p: "mit Ihrem Link abholen bis {0}", m: "Mindestauftrag {0}, das Geschenk wird vom Preis abgezogen.", c: "Keine Barauszahlung." },
+    uk: { h: "З днем народження", g: "Подарунок на послуги RAZOM", u: "діє до {0}", p: "заберіть за посиланням до {0}", m: "Мінімальне замовлення {0}, подарунок віднімається від ціни.", c: "Готівкою не виплачується." },
+    ru: { h: "С днём рождения", g: "Подарок на услуги RAZOM", u: "действует до {0}", p: "заберите по ссылке до {0}", m: "Минимальный заказ {0}, подарок вычитается из цены.", c: "Деньгами не выплачивается." }
+  };
+  /* x: { lang, name, amount, until (Gutschein) oder pick (Abholfrist des Links) } → Daten-URL (JPEG) */
+  function l122Img(x) {
+    const W = 1080, H = 1350, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    const c = cv.getContext("2d"), T = L122_T[x.lang] || L122_T.de, F = '"Bricolage Grotesque", "Segoe UI", Roboto, system-ui, sans-serif';
+    const rr = (a, b, w, h, r) => { c.beginPath(); c.moveTo(a + r, b); c.arcTo(a + w, b, a + w, b + h, r); c.arcTo(a + w, b + h, a, b + h, r); c.arcTo(a, b + h, a, b, r); c.arcTo(a, b, a + w, b, r); c.closePath(); };
+    const txt = (s, y, size, color, weight, max) => { let z = size; do { c.font = `${weight || 700} ${z}px ${F}`; z -= 2; } while (z > 20 && c.measureText(s).width > (max || W - 140)); c.fillStyle = color; c.textAlign = "center"; c.textBaseline = "alphabetic"; c.fillText(s, W / 2, y); };
+    const bg = c.createLinearGradient(0, 0, W, H); bg.addColorStop(0, "#0E8080"); bg.addColorStop(1, "#053F42"); c.fillStyle = bg; c.fillRect(0, 0, W, H);
+    const glow = c.createRadialGradient(W / 2, 330, 40, W / 2, 330, 620); glow.addColorStop(0, "rgba(255,226,160,.38)"); glow.addColorStop(1, "rgba(255,226,160,0)"); c.fillStyle = glow; c.fillRect(0, 0, W, H);
+    // Konfetti: feste Folge, damit Vorschau und fertige Karte gleich aussehen
+    let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647, col = ["#FFD27A", "#FF8A7A", "#8FE3D9", "#FFFFFF", "#F7B7D2"];
+    for (let i = 0; i < 90; i++) {
+      const px = rnd() * W, py = rnd() * 800, k = rnd(), mid = (px > 230 && px < 850 && py > 130) || (px > 120 && px < 960 && py > 540) || (px > 400 && px < 680 && py < 130); c.save(); c.translate(px, py); c.rotate(rnd() * 6.3); c.fillStyle = col[i % 5]; c.globalAlpha = mid ? 0 : .9;
+      if (k < .6) c.fillRect(-11, -5, 22, 10); else { c.beginPath(); c.arc(0, 0, 7, 0, 6.3); c.fill(); } c.restore();
+    }
+    txt("RAZOM", 104, 44, "#FFFFFF", 800);
+    // Torte
+    c.fillStyle = "rgba(0,0,0,.18)"; c.beginPath(); c.ellipse(W / 2, 522, 250, 24, 0, 0, 6.3); c.fill();
+    c.fillStyle = "#FFFFFF"; rr(300, 498, 480, 22, 11); c.fill();
+    const tier = (a, b, w, h, base, ice) => {
+      c.fillStyle = base; rr(a, b, w, h, 22); c.fill(); c.save(); rr(a, b, w, h, 22); c.clip(); c.fillStyle = ice; c.fillRect(a, b, w, 30);
+      const n = Math.round(w / 48), st = w / n; for (let i = 0; i < n; i++) { const d = 14 + (i % 3) * 12; c.fillRect(a + i * st + 4, b + 20, st - 8, d); c.beginPath(); c.arc(a + (i + .5) * st, b + 20 + d, (st - 8) / 2, 0, Math.PI); c.fill(); } c.restore();
+    };
+    tier(340, 390, 400, 110, "#FF9C8C", "#FFF3DC"); tier(410, 292, 260, 104, "#FFD27A", "#FFFFFF");
+    [470, 540, 610].forEach((a, i) => {
+      c.fillStyle = ["#8FE3D9", "#F7B7D2", "#8FE3D9"][i]; rr(a - 8, 222, 16, 72, 6); c.fill();
+      const f = c.createRadialGradient(a, 196, 2, a, 196, 46); f.addColorStop(0, "rgba(255,240,180,.9)"); f.addColorStop(1, "rgba(255,240,180,0)"); c.fillStyle = f; c.fillRect(a - 50, 146, 100, 100);
+      c.fillStyle = "#FFB02E"; c.beginPath(); c.moveTo(a, 164); c.quadraticCurveTo(a + 20, 198, a, 216); c.quadraticCurveTo(a - 20, 198, a, 164); c.fill();
+    });
+    const nm = String(x.name || "").trim();
+    txt(T.h + (nm ? "," : "!"), nm ? 636 : 680, 78, "#FFFFFF", 800); if (nm) txt(nm + "!", 742, 96, "#FFD27A", 800);
+    // Gutschein mit Kerben
+    c.save(); c.shadowColor = "rgba(0,0,0,.28)"; c.shadowBlur = 40; c.shadowOffsetY = 14; c.fillStyle = "#FFF8EA"; rr(90, 806, 900, 366, 44); c.fill(); c.restore();
+    c.fillStyle = "#075153"; [90, 990].forEach(a => { c.beginPath(); c.arc(a, 1078, 26, 0, 6.3); c.fill(); });
+    c.strokeStyle = "#C9BFA6"; c.lineWidth = 4; c.setLineDash([14, 14]); c.beginPath(); c.moveTo(134, 1078); c.lineTo(946, 1078); c.stroke(); c.setLineDash([]);
+    txt(T.g, 872, 42, "#3B4A4A", 600, 800); txt(l122Eur(x.amount), 1036, 172, "#0B6E6E", 800);
+    const day = x.pick || x.until; txt(day ? (x.pick ? T.p : T.u).replace("{0}", deDate(String(day).slice(0, 10))) : "@" + l70Bot(), 1140, 42, "#14212B", 700, 800);
+    txt(T.m.replace("{0}", l122Eur(L67.cfg.min)), 1234, 32, "#DDF3F1", 500); txt(T.c + "  ·  Telegram: @" + l70Bot(), 1282, 32, "#DDF3F1", 500);
+    return cv.toDataURL("image/jpeg", .88);
+  }
+  const l122Alt = x => [(L122_T[x.lang] || L122_T.de).h, x.name, l122Eur(x.amount)].filter(Boolean).join(", ");
+
+  /* ---------- 2. Fenster mit Karte ---------- */
+  const l122Link = tok => `https://t.me/${l70Bot()}?start=gift_${tok}`;
+  /* Begleittext, den der Admin selbst verschickt. Bedingungen stehen dabei (§ 6 Abs. 1 Nr. 3 DDG). */
+  function l122Text(x) {
+    const a = l122Eur(x.amount), n = x.name ? ", " + x.name : "", mn = l122Eur(L67.cfg.min), url = x.token ? l122Link(x.token) : x.app ? l95AppLink() : "", d = v => deDate(String(v).slice(0, 10));
+    if (x.lang === "de") return `Alles Gute zum Geburtstag${n}! 🎂\nRAZOM schenkt Ihnen ${a} für unsere Leistungen.${url ? `\n\n${x.token ? "Geschenk abholen" : "Zur App"}: ${url}\nMelden Sie sich mit Ihrer Telefonnummer an, dann steht es auf Ihrem Konto.` : ""}\n\n${x.token ? `Der Link gilt bis ${d(x.pick)}, nur einmal. Danach ist das Geschenk ${x.days || 30} Tage gültig.` : x.until ? `Gültig bis ${d(x.until)}.` : ""} Mindestauftrag ${mn}, das Geschenk wird vom Preis abgezogen, keine Barauszahlung. Sie müssen nichts bestellen und können sich in Ruhe umsehen.`;
+    if (x.lang === "uk") return `З днем народження${n}! 🎂\nRAZOM дарує вам ${a} на наші послуги.${url ? `\n\n${x.token ? "Забрати подарунок" : "Відкрити застосунок"}: ${url}\nУвійдіть за номером телефону, і він з’явиться на вашому балансі.` : ""}\n\n${x.token ? `Посилання діє до ${d(x.pick)}, один раз. Після цього подарунок діє ${x.days || 30} днів.` : x.until ? `Діє до ${d(x.until)}.` : ""} Мінімальне замовлення ${mn}, подарунок віднімається від ціни, готівкою не виплачується. Замовляти нічого не потрібно, можна просто роздивитися.`;
+    return `С днём рождения${n}! 🎂\nRAZOM дарит вам ${a} на наши услуги.${url ? `\n\n${x.token ? "Забрать подарок" : "Открыть приложение"}: ${url}\nВойдите по номеру телефона, и он появится на вашем балансе.` : ""}\n\n${x.token ? `Ссылка действует до ${d(x.pick)}, один раз. После этого подарок действует ${x.days || 30} дней.` : x.until ? `Действует до ${d(x.until)}.` : ""} Минимальный заказ ${mn}, подарок вычитается из цены, деньгами не выплачивается. Заказывать ничего не нужно, можно просто осмотреться.`;
+  }
+  const l122Chips = lang => `<div class="l66-chips" role="group" aria-label="${esc(t("Sprache"))}">${[["ru", "RU"], ["uk", "UA"], ["de", "DE"]].map(([k, l]) => `<button type="button" class="l66-chip" data-l122-lang="${k}" aria-pressed="${lang === k}">${l}</button>`).join("")}</div>`;
+  const l122File = src => { const b = atob(src.split(",")[1]), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return new File([a], "razom-geburtstag.jpg", { type: "image/jpeg" }); };
+  const l122CanShare = f => { try { return !!(navigator.share && navigator.canShare && navigator.canShare({ files: [f] })); } catch (e) { return false; } };
+  function l122Open(x, opener) {
+    const adm = l73Adm(); x = { lang: adm ? L122.lang : currentLang, ...x }; L122.view = x;
+    x.src = l122Img(x); x.file = l122File(x.src);
+    const share = l122CanShare(x.file), tg = l66Remote(), b = (k, l, main) => `<button type="button" class="${main ? "btn-primary" : "mark-btn"}" data-l122-do="${k}">${l}</button>`;
+    const m = ocMount(`<div class="modal oc-modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="oc-title">${ocHead("🎂 " + t("Geburtstagskarte"), "")}<div class="oc-body flex flex-col gap-3" id="l122-win">
+      ${adm ? l122Chips(x.lang) : ""}
+      <img class="l122-img" id="l122-img" src="${x.src}" alt="${esc(l122Alt(x))}">
+      ${adm ? fieldHTML("l122-txt", "Text (änderbar)", `<textarea id="l122-txt" class="textarea" rows="8" maxlength="1000">${esc(l122Text(x))}</textarea>`) : ""}
+      <div class="l95-send">${share ? b("share", "📤 " + esc(t("Senden")), true) : ""}${tg ? b("tg", "✈️ " + esc(t("In meinen Telegram-Chat")), !share) : ""}${adm ? b("copy", "📋 " + esc(t("Text kopieren"))) : ""}${l84InTg() ? "" : b("save", "💾 " + esc(t("Bild speichern")))}</div>
+      ${adm ? `<p class="hint">${esc(t("Schicken Sie Grüße mit Gutschein nur Menschen, die solche Nachrichten von Ihnen möchten (§ 7 UWG)."))}</p>` : ""}
+      <p class="status" id="l122-st" role="status" aria-live="polite"></p></div></div>`, opener);
+    applyLang(m);
+    m.addEventListener("click", async e => {
+      const l = e.target.closest("[data-l122-lang]"), d = e.target.closest("[data-l122-do]"), ta = m.querySelector("#l122-txt"), st = m.querySelector("#l122-st"), say = (s, k) => { st.textContent = s; st.dataset.state = k || ""; };
+      if (l) {
+        x.lang = L122.lang = l.dataset.l122Lang; x.src = l122Img(x); x.file = l122File(x.src); m.querySelector("#l122-img").src = x.src; ta.value = l122Text(x);
+        m.querySelectorAll("[data-l122-lang]").forEach(y => y.setAttribute("aria-pressed", String(y === l))); return;
+      }
+      if (!d) return;
+      const k = d.dataset.l122Do, txt = ta ? ta.value : "";
+      if (k === "copy") { const ok = await copyText(txt); return say(t(ok ? "Text kopiert." : "Kopieren nicht möglich – bitte markieren und manuell kopieren."), ok ? "ok" : "err"); }
+      d.disabled = true;
+      try {
+        if (k === "share") { try { await navigator.share(txt ? { files: [x.file], text: txt } : { files: [x.file] }); } catch (er) { if (!er || er.name !== "AbortError") throw er; } }
+        else if (k === "save") await deliverFile(x.file, "razom-geburtstag.jpg");
+        else { await l122Bot("cardToMe", { jpg: x.src.split(",")[1], caption: txt }); say(t("Die Karte ist in Ihrem Chat mit @{0}. Von dort können Sie sie weiterleiten.", l70Bot()), "ok"); }
+      } catch (er) { say((er && er.message) || String(er), "err"); }
+      d.disabled = false;
+    });
+    return m;
+  }
+
+  /* ---------- 3. Kunde: Karte zum Gutschein ---------- */
+  const l122Own = k => ({ name: l122First((L66.card || {}).full_name || (Store.me || {}).full_name), amount: k.amount_eur, until: k.expires_at, lang: currentLang });
+  function l122OwnOpen(id, opener) { const k = ((L66.card && L66.card.coupons) || []).find(y => y.id === id); if (k) l122Open(l122Own(k), opener); }
+  const l122Btn = k => k.kind === "birthday" && k.valid && Store.me && Store.me.role === "client" ? `<button type="button" class="linklike l122-b" data-l122-card="${esc(k.id)}">${esc(t("Karte ansehen"))}</button>` : "";
+
+  /* ---------- 4. Geschenk-Link einlösen ---------- */
+  function l122Token() {
+    const [tok, at] = String(lsGet(L122_SS) || "").split("|");
+    if (!/^[0-9a-f]{32}$/.test(tok)) return "";
+    if (Date.now() - Number(at) > 21 * 864e5) { l122Forget(); return ""; }
+    return tok;
+  }
+  function l122Forget() { lsSet(L122_SS, ""); try { localStorage.removeItem(L122_SS); } catch (e) { /* ohne Speicher */ } }
+  async function l122Redeem() {
+    const tok = l122Token(), me = Store.me; if (!tok || !me || L122.busy) return;
+    if (me.role !== "client") { l122Forget(); toast(t("Diesen Link löst die eingeladene Person ein. Er bleibt gültig."), "info"); return; }
+    clearTimeout(L122.timer);
+    if (!l66Remote() || !L66.cardLoaded || L69.gateOpen || l69GateNeeded(L66.card)) { L122.timer = setTimeout(l122Redeem, 2000); return; }   // zuerst Name und Einwilligung
+    L122.busy = true; let r = null;
+    try { r = await l66Rpc("my_gift_redeem", { p_token: tok }); } catch (e) { r = null; }
+    L122.busy = false;
+    if (!r || r.reason === "no_card" || r.reason === "rate") return;   // Link bleibt gemerkt, nächster Versuch beim nächsten Öffnen
+    l122Forget();
+    if (!r.ok) { if (r.reason !== "gift_mine") toast(l66Reason(r), "info"); return; }
+    await l66LoadCard(true);
+    try { l115Paint(); } catch (e) { /* andere Ansicht */ }
+    l69CouponCelebrate();
+  }
+  {
+    const start0 = l88StartHTML;
+    l88StartHTML = function () { const h = start0.apply(this, arguments); return l122Token() ? h.replace(`<p class="l79-sub">`, () => `<p class="l122-note">🎁 ${esc(t("Auf Sie wartet ein Geschenk zum Geburtstag. Melden Sie sich an, dann steht es auf Ihrem Konto."))}</p><p class="l79-sub">`) : h; };
+  }
+  function l122After() {
+    if (!Store.me) return;
+    l122Redeem();
+    const id = ssGet("razom.l122.bcard");
+    if (id && l73Adm() && l66Remote()) { ssSet("razom.l122.bcard", null); l122Client(id, null); }
+  }
+
+  /* ---------- 5. Admin: Karte zur Kundenkarte ---------- */
+  async function l122Client(id, opener) {
+    await l66LoadCrm();
+    const c = (L66.crm || []).find(y => y.id === id); if (!c) return;
+    const base = { name: l122First(c.full_name), app: !c.profile_id };
+    let k = null;
+    try { const r = await Store.sb.from("client_coupons").select("id,amount_eur,expires_at").eq("client_id", id).eq("kind", "birthday").eq("is_used", false).gte("expires_at", berlinToday()).order("created_at", { ascending: false }).limit(1); if (r.error) throw r.error; k = (r.data || [])[0]; }
+    catch (e) { toast((e && e.message) || String(e), "err"); return; }
+    if (k) { l122Open({ ...base, amount: k.amount_eur, until: k.expires_at }, opener); return; }
+    const amt = l122Eur(l122Amt());
+    const m = ocMount(`<div class="modal oc-modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="oc-title">${ocHead("🎂 " + t("Geburtstagskarte"), c.full_name)}<div class="oc-body flex flex-col gap-3">
+      <p>${esc(t("Dieser Kunde hat gerade keinen Geburtstagsgutschein. Jetzt {0} schenken?", amt))}</p><p class="hint">${esc(t("Danach kommt am Geburtstag kein zweiter Gutschein automatisch."))}</p>
+      <button type="button" class="btn-primary" id="l122-give">🎁 ${esc(t("{0} schenken", amt))}</button><p class="status" id="l122-gst" role="status" aria-live="polite"></p></div></div>`, opener);
+    m.querySelector("#l122-give").addEventListener("click", async e => {
+      const b = e.currentTarget, st = m.querySelector("#l122-gst"); b.disabled = true;
+      try {
+        const r = await l66Rpc("crm_birthday_gift", { p_client: id });
+        if (!r || !r.ok) { st.textContent = l66Reason(r); st.dataset.state = "err"; return; }
+        try { auditAdd("crm_birthday_gift", id, ""); } catch (x) { /* optional */ }
+        if (c.profile_id) tgbApi("couponNotify", { id: r.id }).catch(() => {});
+        l66LoadCrm(true).then(() => { if (L66.tab === "clients") l66Paint(); }, () => {});
+        l122Open({ ...base, amount: r.amount, until: r.until }, null);
+      } catch (x) { st.textContent = (x && x.message) || String(x); st.dataset.state = "err"; b.disabled = false; }
+    });
+  }
+  {
+    const card0 = l66CardHTML;
+    l66CardHTML = function (c) {
+      const h = card0.apply(this, arguments);
+      return c && c.id && !c.is_blocked ? h.replace(`<div class="l66-qas">`, () => `<div class="l66-qas"><button type="button" class="l66-qa" data-l122-client="${esc(c.id)}"><span aria-hidden="true">🎂</span>${esc(t("Grußkarte"))}</button>`) : h;
+    };
+  }
+
+  /* ---------- 6. Admin: Kunden → 🎂 Geschenke ---------- */
+  L73_TABSETS.crm.splice(2, 0, ["gifts", "🎂 Geschenke"]);
+  const l122Names = () => { try { return JSON.parse(lsGet(L122_NAMES) || "{}") || {}; } catch (e) { return {}; } };
+  {
+    const paint0 = l66Paint;
+    l66Paint = function () {
+      const pane = document.getElementById("l66-pane");
+      if (pane && !L66.err && L66.tab === "gifts" && l73Adm()) { l66Counts(); l122Tab(pane); return; }
+      return paint0.apply(this, arguments);
+    };
+  }
+  const l122Draft = () => ({ lang: L122.lang, name: L122.name.trim(), amount: l122Amt() });
+  function l122Tab(pane) {
+    pane.innerHTML = `<section class="card"><div class="card-body flex flex-col gap-3">
+        <h2 class="city-h">🎂 ${esc(t("Geschenk zum Geburtstag verschicken"))}</h2>
+        <p class="hint">${esc(t("Auch für Menschen, die noch nicht in der App sind. Sie schicken Bild und Link selbst. Nach der Anmeldung steht das Geschenk auf dem Konto. Der Link gilt 21 Tage und nur für eine Person."))}</p>
+        ${fieldHTML("l122-name", "Vorname auf der Karte (freiwillig)", `<input id="l122-name" class="input" maxlength="24" autocomplete="off" value="${esc(L122.name)}"><span class="hint">${esc(t("Der Name bleibt nur auf diesem Gerät."))}</span>`)}
+        ${l122Chips(L122.lang)}
+        <img class="l122-img l122-pre" id="l122-pre" src="${l122Img(l122Draft())}" alt="${esc(l122Alt(l122Draft()))}">
+        <button type="button" class="btn-primary l67-big" id="l122-new">🎁 ${esc(t("Karte mit Link erstellen"))}</button>
+        <p class="status" id="l122-nst" role="status" aria-live="polite"></p></div></section>
+      <section class="card"><div class="card-body flex flex-col gap-3"><h2 class="city-h">${esc(t("Verschickte Geschenke"))}</h2><ul class="l122-list" id="l122-list"></ul></div></section>
+      <section class="card"><div class="card-body flex flex-col gap-3"><h2 class="city-h">⭐ ${esc(t("Meinungen zu RAZOM"))}</h2><ul class="l122-list" id="l122-ops"></ul></div></section>`;
+    applyLang(pane);
+    const pre = () => { const i = document.getElementById("l122-pre"), d = l122Draft(); if (i) { i.src = l122Img(d); i.alt = l122Alt(d); } };
+    let tm = 0;
+    pane.querySelector("#l122-name").addEventListener("input", e => { L122.name = e.target.value; clearTimeout(tm); tm = setTimeout(pre, 200); });
+    pane.querySelectorAll("[data-l122-lang]").forEach(b => b.addEventListener("click", () => { L122.lang = b.dataset.l122Lang; pane.querySelectorAll("[data-l122-lang]").forEach(y => y.setAttribute("aria-pressed", String(y === b))); pre(); }));
+    pane.querySelector("#l122-new").addEventListener("click", async e => {
+      const b = e.currentTarget, st = pane.querySelector("#l122-nst"); b.disabled = true; st.textContent = "";
+      try {
+        const r = await l66Rpc("crm_gift_invite_new"); if (!r || !r.ok) throw new Error(l66Reason(r));
+        const nm = L122.name.trim(); if (nm) lsSet(L122_NAMES, JSON.stringify({ ...l122Names(), [r.id]: nm }));
+        L122.name = ""; pane.querySelector("#l122-name").value = ""; pre();
+        l122Open({ name: nm, amount: r.amount, token: r.token, pick: r.expires_at, days: r.days }, b); l122Load();
+      } catch (x) { st.textContent = (x && x.message) || String(x); st.dataset.state = "err"; }
+      b.disabled = false;
+    });
+    l122Lists(); l122Load();
+  }
+  async function l122Load() {
+    try {
+      const [g, o] = await Promise.all([l66Rpc("crm_gift_invite_list"), l66Rpc("crm_opinions")]);
+      L122.rows = g || []; L122.ops = o || [];
+      const n = l122Names(), keep = {}; L122.rows.forEach(r => { if (r.state === "open" && n[r.id]) keep[r.id] = n[r.id]; });   // abgeholt oder abgelaufen → Name vom Gerät löschen
+      lsSet(L122_NAMES, JSON.stringify(keep));
+    } catch (e) { toast((e && e.message) || String(e), "err"); }
+    l122Lists();
+  }
+  function l122Lists() {
+    const g = document.getElementById("l122-list"), o = document.getElementById("l122-ops"); if (!g || !o) return;
+    const n = l122Names(), wait = `<li class="hint">${esc(t("Wird geladen …"))}</li>`, day = v => deDate(new Date(v).toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" }));
+    g.innerHTML = !L122.rows ? wait : L122.rows.map(r => `<li><span class="l122-m"><b>${esc(r.state === "used" ? r.client_name || t("Ohne Namen") : n[r.id] || t("Ohne Namen"))} · ${esc(l122Eur(r.amount))}</b>
+      <span class="hint">${esc(day(r.created_at))} · ${esc(r.state === "used" ? "✅ " + t("abgeholt am {0}", day(r.redeemed_at)) : r.state === "open" ? "⏳ " + t("wartet, abholbar bis {0}", deDate(r.expires_at)) : t("nicht abgeholt"))}</span></span>
+      ${r.state === "open" ? `<span class="l122-a"><button type="button" class="mark-btn" data-l122-inv="${esc(r.id)}">${esc(t("Grußkarte"))}</button><button type="button" class="mark-btn" data-l122-del="${esc(r.id)}" aria-label="${esc(t("Link löschen"))}">🗑</button></span>` : ""}</li>`).join("") || `<li class="hint">${esc(t("Noch keine Geschenke mit Link."))}</li>`;
+    const rec = { yes: "👍 ", maybe: "🤔 ", no: "👎 " };
+    o.innerHTML = !L122.ops ? wait : L122.ops.map(r => `<li><span class="l122-m"><b>${esc((rec[r.recommend] || "") + (r.name || t("Kunde ohne Namen")))}</b>${r.body ? `<span class="l122-q">${escBr(r.body)}</span>` : ""}
+      <span class="hint">${esc(day(r.updated_at))} · ${esc(r.publish_ok ? "✅ " + t("Darf mit Vornamen gezeigt werden") : "🔒 " + t("Nur für Sie, nicht veröffentlichen"))}</span>
+      ${r.publish_ok && r.gift ? `<span class="hint">⚠️ ${esc(t("Hat ein Geschenk oder einen Gutschein bekommen. Bei Veröffentlichung dazuschreiben."))}</span>` : ""}${r.publish_ok && !r.customer ? `<span class="hint">⚠️ ${esc(t("Noch kein erledigter Termin: nur als Meinung zur App zeigen, nicht als Kundenbewertung."))}</span>` : ""}</span></li>`).join("") || `<li class="hint">${esc(t("Noch keine Meinungen."))}</li>`;
+  }
+
+  /* ---------- 7. Kunde: ⭐ Ihre Meinung ---------- */
+  L104_POCKETS.splice(3, 0, ["l122-op", "⭐", "Ihre Meinung zu RAZOM"]);
+  {
+    const sub0 = l104Sub, ord0 = l76KabOrder;
+    l104Sub = function (id) { return id === "l122-op" ? [t(L122.op ? "Danke, Ihre Meinung ist da" : "Freiwillig, ein paar Worte genügen"), false] : sub0.apply(this, arguments); };
+    l76KabOrder = function () {
+      const kab = document.getElementById("l62-kab");
+      if (kab && l67Mode() && l66Remote() && Store.me && Store.me.role === "client" && !document.getElementById("l122-op")) {
+        kab.insertAdjacentHTML("beforeend", l122OpHTML());
+        l66Rpc("my_opinion").then(o => { L122.op = o || null; l122OpPaint(); }, () => {});
+      }
+      return ord0.apply(this, arguments);
+    };
+  }
+  function l122OpHTML() {
+    const o = L122.op || {}, r = o.recommend || "";
+    return `<section class="card" id="l122-op"><form class="card-body flex flex-col gap-3" id="l122-of" novalidate><h2 class="city-h">⭐ ${esc(t("Ihre Meinung zu RAZOM"))}</h2>
+      <p>${esc(t("Was gefällt Ihnen, was stört? Geschenke und Rabatte hängen nicht davon ab, auch Kritik hilft uns."))}</p>
+      <fieldset class="l122-rec"><legend class="label">${esc(t("Würden Sie RAZOM empfehlen?"))}</legend><div class="l66-chips">${[["yes", "👍", "Ja"], ["maybe", "🤔", "Vielleicht"], ["no", "👎", "Nein"]].map(([k, i, l]) => `<label class="l66-chip"><input type="radio" name="l122-r" value="${k}"${r === k ? " checked" : ""}> ${i} ${esc(t(l))}</label>`).join("")}</div></fieldset>
+      ${fieldHTML("l122-body", "Ihre Worte", `<textarea id="l122-body" class="textarea" rows="4" maxlength="1000">${esc(o.body || "")}</textarea><span class="hint">${esc(t("Bitte keine Diagnosen oder Gesundheitsangaben."))}</span>`)}
+      <label class="check" for="l122-pub"><input id="l122-pub" type="checkbox"${o.publish_ok ? " checked" : ""}><span>${esc(t("RAZOM darf meine Worte mit meinem Vornamen auf der Website und in der App zeigen. Das ist freiwillig, ich kann es hier jederzeit zurücknehmen."))}</span></label>
+      <p class="hint">${esc(t("Ohne Häkchen liest Ihre Meinung nur RAZOM."))}</p>
+      <p class="status" id="l122-ost" role="status" aria-live="polite"></p>
+      <button type="submit" class="btn-primary l81-big">${esc(t(L122.op ? "Speichern" : "Senden"))}</button>${L122.op ? `<button type="button" class="mark-btn l81-big" data-l122-odel>${esc(t("Meinung löschen"))}</button>` : ""}</form></section>`;
+  }
+  function l122OpPaint() {
+    const s = document.getElementById("l122-op"), b = document.getElementById("l122-body");
+    if (s && !(b && (document.activeElement === b || b.value !== b.defaultValue))) { s.outerHTML = l122OpHTML(); applyLang(document.getElementById("l122-op")); }
+    try { l104Menu(); } catch (e) { /* andere Ansicht */ }
+  }
+  async function l122OpSend(f, del) {
+    const st = document.getElementById("l122-ost"), bs = f.querySelectorAll("button"), rec = f.querySelector('input[name="l122-r"]:checked');
+    bs.forEach(b => { b.disabled = true; });
+    let r = null, msg = "";
+    try { r = del ? await l66Rpc("my_opinion_delete") : await l66Rpc("my_opinion_save", { p_body: document.getElementById("l122-body").value.trim(), p_recommend: rec ? rec.value : "", p_publish: document.getElementById("l122-pub").checked }); }
+    catch (e) { msg = (e && e.message) || String(e); }
+    if (!r || !r.ok) { bs.forEach(b => { b.disabled = false; }); st.textContent = msg || l66Reason(r); st.dataset.state = "err"; return; }
+    if (!del) l122Bot("opinionNotify").catch(() => {});
+    try { L122.op = (await l66Rpc("my_opinion")) || null; } catch (e) { L122.op = del ? null : L122.op; }
+    f.reset(); l122OpPaint();
+    toast(t(del ? "Ihre Meinung ist gelöscht." : "Danke! Ihre Meinung ist bei RAZOM."), "ok");
+  }
+
+  document.addEventListener("submit", e => { if (e.target && e.target.id === "l122-of") { e.preventDefault(); l122OpSend(e.target, false); } });
+  document.addEventListener("click", async e => {
+    const q = s => e.target.closest && e.target.closest(s), own = q("[data-l122-card]"), cl = q("[data-l122-client]"), inv = q("[data-l122-inv]"), del = q("[data-l122-del]"), od = q("[data-l122-odel]");
+    if (own) { l122OwnOpen(own.dataset.l122Card, own); return; }
+    if (od) { l122OpSend(od.closest("form"), true); return; }
+    if (!l73Adm()) return;
+    if (cl) { l122Client(cl.dataset.l122Client, null); return; }
+    if (inv) { const r = (L122.rows || []).find(y => y.id === inv.dataset.l122Inv); if (r) l122Open({ name: l122Names()[r.id] || "", amount: r.amount, token: r.token, pick: r.expires_at, days: r.days }, inv); return; }
+    if (del) {
+      if (!del.classList.contains("is-armed")) { del.classList.add("is-armed"); toast(t("Der Link gilt dann nicht mehr. Noch einmal tippen zum Löschen."), "info"); setTimeout(() => del.classList.remove("is-armed"), 5000); return; }
+      del.disabled = true;
+      try { const r = await l66Rpc("crm_gift_invite_revoke", { p_id: del.dataset.l122Del }); if (!r || !r.ok) toast(l66Reason(r), "err"); } catch (x) { toast((x && x.message) || String(x), "err"); }
+      l122Load();
+    }
+  });
+
+  /* ---------- Datenschutz 10o ---------- */
+  {
+    const ds = LEGAL_DOCS.datenschutz, i = ds.findIndex(s => /^11\./.test(s.h.de));
+    if (!ds.some(s => /^10o\./.test(s.h.de))) ds.splice(i < 0 ? ds.length - 1 : i, 0, { h: { de: "10o. Geburtstagskarte, Geschenk-Link und Ihre Meinung", uk: "10o. Листівка, посилання на подарунок і ваша думка", ru: "10o. Открытка, ссылка на подарок и ваше мнение" },
+      p: [{ de: "Die Geburtstagskarte wird auf dem Gerät gezeichnet, auf dem sie geöffnet ist. Nur wenn Sie „In meinen Telegram-Chat“ antippen, senden wir das Bild über unseren Server an Ihren eigenen Chat mit @RazomApp; auf dem Server wird es nicht gespeichert. Hat Ihnen RAZOM einen Geschenk-Link geschickt, speichern wir dazu bis zur Einlösung nur einen Zufallscode, den Betrag und die Frist, aber weder Namen noch Telefonnummer. Den Code merkt sich die App höchstens 21 Tage auf Ihrem Gerät, damit das Geschenk nach der Anmeldung ankommt (§ 25 Abs. 2 Nr. 2 TDDDG). Lösen Sie ein, wird der Code Ihrem Konto zugeordnet, damit jedes Geschenk nur einmal vergeben wird (Art. 6 Abs. 1 lit. b und f DSGVO). Nicht eingelöste Links löschen wir 30 Tage nach Ablauf, eingelöste nach einem Jahr.",
+        uk: "Листівка до дня народження малюється на тому пристрої, де її відкрито. Лише якщо ви натиснете «У мій чат Telegram», ми надішлемо картинку через наш сервер у ваш власний чат із @RazomApp; на сервері вона не зберігається. Якщо RAZOM надіслав вам посилання на подарунок, до його використання ми зберігаємо лише випадковий код, суму та строк, але не ім’я й не номер телефону. Застосунок пам’ятає код на вашому пристрої щонайбільше 21 день, щоб подарунок надійшов після входу (§ 25 абз. 2 № 2 TDDDG). Коли ви забираєте подарунок, код прив’язується до вашого облікового запису, щоб кожен подарунок видавався лише раз (ст. 6 абз. 1 lit. b і f DSGVO). Невикористані посилання видаляємо через 30 днів після закінчення строку, використані через рік.",
+        ru: "Открытка ко дню рождения рисуется на том устройстве, где она открыта. Только если вы нажмёте «В мой чат Telegram», мы отправим картинку через наш сервер в ваш собственный чат с @RazomApp; на сервере она не сохраняется. Если RAZOM прислал вам ссылку на подарок, до её использования мы храним только случайный код, сумму и срок, но не имя и не номер телефона. Приложение помнит код на вашем устройстве не дольше 21 дня, чтобы подарок пришёл после входа (§ 25 абз. 2 № 2 TDDDG). Когда вы забираете подарок, код привязывается к вашему аккаунту, чтобы каждый подарок выдавался только один раз (ст. 6 абз. 1 lit. b и f DSGVO). Неиспользованные ссылки удаляем через 30 дней после окончания срока, использованные через год." },
+      { de: "Unter „Ihre Meinung zu RAZOM“ können Sie freiwillig einen Text und eine Empfehlung hinterlassen. Geschenke und Rabatte hängen davon nicht ab. Ihre Meinung lesen Sie und der Inhaber von RAZOM, der dazu eine Telegram-Nachricht erhält (Art. 6 Abs. 1 lit. f DSGVO, Verbesserung des Angebots). Veröffentlichen dürfen wir den Text mit Ihrem Vornamen nur, wenn Sie das Häkchen dafür setzen (Einwilligung, Art. 6 Abs. 1 lit. a DSGVO). Sie können es jederzeit entfernen oder die Meinung löschen; wir nehmen sie dann für die Zukunft herunter. Mit Ihrem Konto wird auch die Meinung gelöscht.",
+        uk: "У розділі «Ваша думка про RAZOM» ви можете добровільно залишити текст і рекомендацію. Подарунки та знижки від цього не залежать. Вашу думку читаєте ви та власник RAZOM, який отримує про неї повідомлення в Telegram (ст. 6 абз. 1 lit. f DSGVO, покращення послуг). Опублікувати текст із вашим іменем ми можемо, лише якщо ви поставите для цього позначку (згода, ст. 6 абз. 1 lit. a DSGVO). Ви можете будь-коли зняти її або видалити думку; тоді ми приберемо її на майбутнє. Разом з обліковим записом видаляється й думка.",
+        ru: "В разделе «Ваше мнение о RAZOM» вы можете по желанию оставить текст и рекомендацию. Подарки и скидки от этого не зависят. Ваше мнение читаете вы и владелец RAZOM, который получает о нём сообщение в Telegram (ст. 6 абз. 1 lit. f DSGVO, улучшение услуг). Опубликовать текст с вашим именем мы можем, только если вы поставите для этого галочку (согласие, ст. 6 абз. 1 lit. a DSGVO). Вы можете в любой момент снять её или удалить мнение; тогда мы уберём его на будущее. Вместе с аккаунтом удаляется и мнение." }] });
   }
 
   /* ---------- Start ---------- */
