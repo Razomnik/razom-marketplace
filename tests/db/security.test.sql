@@ -695,4 +695,46 @@ reset role; reset request.jwt.claim.sub;
 set role authenticated; set request.jwt.claim.sub = :ADM;
 select pg_temp.t('Admin: doch stattgefunden → abgeschlossen; vom Kunden abgesagt nicht', (public.crm_order_done('ord-x-1') ->> 'ok')::boolean and public.crm_order_done('ord-x-8') ->> 'reason' = 'state');
 reset role; reset request.jwt.claim.sub;
+
+-- ========== 12. Teil 115: Kundenkonto ==========
+\set K '\'00000000-0000-0000-0000-0000000000e5\''
+insert into auth.users (id, email, phone) values (:K, 'k115@x.de', '+491700000115');
+insert into public.profiles (id, email, full_name, role, phone, gdpr_consent) values (:K, 'k115@x.de', 'Konto Kunde', 'client', '+491700000115', true);
+select id as kc from public.clients where profile_id = :K \gset
+create function pg_temp.saldo() returns text language sql as $$ select round(sum(delta_balance), 2) || '/' || round(sum(delta_coupon), 2) from public.client_balance_log where profile_id = '00000000-0000-0000-0000-0000000000e5' $$;
+create function pg_temp.wert() returns numeric language sql as $$ select coalesce(sum(public.razom_coupon_value(k)), 0) from public.client_coupons k join public.clients c on c.id = k.client_id where c.profile_id = '00000000-0000-0000-0000-0000000000e5' $$;
+insert into public.orders (id, client_id, status, description, order_date) values ('ord-k-1', :K, 'angenommen', 'Konto eins', '2027-05-01'), ('ord-k-2', :K, 'offen', 'Konto zwei', '2027-05-02');
+set role authenticated; set request.jwt.claim.sub = :ADM;
+select pg_temp.t('Geschenk 20 € und Überzahlung 10 €', (public.crm_gift_coupon(:'kc', 20) ->> 'ok')::boolean and (public.crm_adjust_balance(:'kc', 10, 'x') ->> 'ok')::boolean);
+select pg_temp.t('Höchstbetrag ansehen bucht nichts', (select (r ->> 'max')::numeric = 25 and (r ->> 'gift_max')::numeric = 20 from (select public.crm_order_credit('ord-k-1', 25, 0, true) r) x));
+select pg_temp.t('Teilbetrag 15 € vom Geschenk', (select (r ->> 'gift')::numeric = 15 and (r ->> 'own')::numeric = 0 from (select public.crm_order_credit('ord-k-1', 25, 15) r) x));
+reset role;
+select pg_temp.t('Rest 5 €, Verlauf stimmt', pg_temp.wert() = 5 and pg_temp.saldo() = '10.00/5.00');
+set role authenticated;
+select pg_temp.t('Gleicher Betrag noch einmal: keine neue Buchung; mehr: nur der Unterschied', (public.crm_order_credit('ord-k-1', 25, 15) ->> 'ok')::boolean and (select (r ->> 'gift')::numeric = 20 and (r ->> 'own')::numeric = 5 from (select public.crm_order_credit('ord-k-1', 25, 25) r) x));
+select pg_temp.t('Mehr als der Preis wird abgelehnt', public.crm_order_credit('ord-k-1', 25, 26) ->> 'reason' = 'limit');
+reset role;
+select pg_temp.t('Konto 5/0, fünf Buchungen', pg_temp.wert() = 0 and pg_temp.saldo() = '5.00/0.00' and (select count(*) from public.client_balance_log where profile_id = :K) = 5);
+set role authenticated; set request.jwt.claim.sub = :K;
+select pg_temp.t('Kunde kann nicht selbst abbuchen', public.crm_order_credit('ord-k-2', 25, 5) ->> 'reason' = 'admin');
+update public.orders set credit_parts = '[{"c": "00000000-0000-0000-0000-000000000000", "eur": 500}]', credit_applied_eur = 500 where id = 'ord-k-2';
+select pg_temp.t('Kunde sieht eigenen Verlauf und Restwert', pg_temp.cnt('select * from public.client_balance_log') = 5 and public.my_client() -> 'coupons' -> 0 ? 'rest_eur');
+select pg_temp.denied('Kunde schreibt keine Buchung', $q$insert into public.client_balance_log (profile_id, delta_balance, kind) values (auth.uid(), 100, 'admin')$q$);
+select pg_temp.denied('Kunde ruft Verfall nicht auf', 'select public.razom_coupons_expire()');
+reset role; reset request.jwt.claim.sub;
+select pg_temp.t('Kunde kann Abzug am Auftrag nicht setzen', (select credit_applied_eur = 0 and credit_parts = '[]' from public.orders where id = 'ord-k-2'));
+update public.orders set status = 'storniert' where id = 'ord-k-1';
+select pg_temp.t('Storno: alles zurück', pg_temp.wert() = 20 and pg_temp.saldo() = '10.00/20.00' and (select credit_applied_eur = 0 and credit_parts = '[]' from public.orders where id = 'ord-k-1'));
+update public.platform_settings set credit_max_percent = 50, min_total_eur = 20;
+set role authenticated; set request.jwt.claim.sub = :ADM;
+select pg_temp.t('Grenze 50 %: Geschenk 15 von 30 €, eigenes Geld unbegrenzt', (select (r ->> 'gift_max')::numeric = 15 and (r ->> 'own_max')::numeric = 10 from (select public.crm_order_credit('ord-k-2', 30, 0, true) r) x));
+select pg_temp.t('Anderer Gutschein unter 25 € und Mindestbetrag', (public.crm_issue_coupon(:'kc', 'Aktion', 10, 0, null, null, null) ->> 'ok')::boolean);
+reset role; reset request.jwt.claim.sub;
+update public.platform_settings set credit_max_percent = 100;
+update public.client_coupons set expires_at = (now() at time zone 'Europe/Berlin')::date - 1 where client_id = :'kc' and kind = 'gift';
+set role authenticated; set request.jwt.claim.sub = :ADM;
+select pg_temp.t('Nur „Aktion“: 24 € → 0, 28 € → 8 €', (public.crm_order_credit('ord-k-2', 24, 0, true) ->> 'gift_max')::numeric = 0 and (public.crm_order_credit('ord-k-2', 28, 0, true) ->> 'gift_max')::numeric = 8);
+reset role; reset request.jwt.claim.sub;
+select public.razom_coupons_expire(); select public.razom_coupons_expire();
+select pg_temp.t('Verfall einmal gebucht', pg_temp.wert() = 10 and pg_temp.saldo() = '10.00/10.00' and (select count(*) from public.client_balance_log where profile_id = :K and kind = 'coupon_expired') = 1);
 \echo ok   ALLE TESTS BESTANDEN

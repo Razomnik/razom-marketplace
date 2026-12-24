@@ -15,7 +15,7 @@ let failed = 0;
 const ok = (label, cond, extra = "") => { console.log(`${cond ? "ok  " : "FAIL"} ${label}${extra ? " – " + extra : ""}`); if (!cond) failed++; };
 
 const browser = await chromium.launch();
-const page = await browser.newPage({ viewport: { width: 390, height: 800 }, deviceScaleFactor: process.env.SHOT103 || process.env.SHOT104 ? 2 : 1 });
+const page = await browser.newPage({ viewport: { width: 390, height: 800 }, deviceScaleFactor: process.env.SHOT103 || process.env.SHOT104 || process.env.SHOT115 ? 2 : 1 });
 const errors = [];
 page.on("pageerror", (e) => errors.push(String(e.message || e)));
 await page.route(/^https?:\/\//, (r) => r.abort());   // kein Netz: App muss trotzdem fehlerfrei starten
@@ -180,7 +180,7 @@ const t92 = await page.evaluate(() => {
   L92.kind = "";
   return { money: host.querySelector("#l92-money").textContent.replace(/\s+/g, " "), acts: host.querySelectorAll("[data-l92-go], .l92-acts [data-l81-chat]").length, write: !!host.querySelector(".l92-acts > [data-l81-chat]:first-child"), ber, ter };
 });
-ok("Startseite: Guthaben und Rabatt oben", !!t92 && /15,00/.test(t92.money) && /10 %/.test(t92.money), t92 && t92.money);
+ok("Startseite: Guthaben und Kategorie oben", !!t92 && /15,00/.test(t92.money) && /Familie/.test(t92.money), t92 && t92.money);
 ok("Startseite: zuerst „Schreiben“, dann „Anfrage selbst ausfüllen“ (Teil 94)", !!t92 && t92.acts === 2 && t92.write);
 ok("Formular: Beratung ohne Adresse, Termin mit Adresse", !!t92 && t92.ber.addr && t92.ber.place && t92.ber.date && !t92.ter.addr, JSON.stringify(t92 && { b: t92.ber, t: t92.ter }));
 if (process.env.SHOT92) { await page.evaluate(() => { document.documentElement.dataset.theme = "dark"; }); await page.locator("#t92").screenshot({ path: process.env.SHOT92 }); await page.evaluate(() => { delete document.documentElement.dataset.theme; }); }
@@ -367,7 +367,7 @@ const t103 = await page.evaluate(async () => {
 ok("Admin: AppSheet-Karte zeigt nur Ausgefülltes, Zeile behält 8 Spalten", !!t103 && t103.dt === 2 && t103.tsv === 8, JSON.stringify(t103));
 ok("Admin: Auftragskarte ohne Geburtsdatum, Felder zugeklappt, Weitergabe-Knopf", !!t103 && t103.ho && t103.cancel && !t103.birth && t103.more);
 ok("Admin: Rechnung an Kunden senden (2 Anfragen + Monat)", !!t103 && t103.send === 3);
-ok("Kunde: Termine nach Monaten, Rechnungen mit älteren zugeklappt", !!t103 && t103.groups === "2027-01,2026-11,2026-10" && t103.items === 3 && t103.bills === 2 && t103.inOrder && t103.first === "t103-1" && t103.many > 0);
+ok("Kunde: Termine nach Monaten, Rechnungen mit älteren zugeklappt", !!t103 && t103.groups === "2027-01,2026-11" && t103.items === 3 && t103.bills === 2 && t103.inOrder && t103.first === "t103-1" && t103.many > 0);
 ok("Rechnung: ohne Anschrift erlaubt, halb ausgefüllt nicht", !!t103 && t103.empty && t103.half && !t103.star);
 ok("Datenschutz 10i: Weitergabe an Kollegen", !!t103 && t103.ds);
 if (process.env.SHOT103) for (const k of ["a", "c"]) {
@@ -517,8 +517,8 @@ const t114 = await page.evaluate(async () => {
   $('[data-l104-open="l87-docs"]').click(); const B = "#l87-docs-b ";
   r.tabs = $$(B + "[role=tab]").map((x) => x.textContent).join(); r.months = $$(B + "[data-l114-mon]").map((x) => x.dataset.l114Mon + (x.open ? "+" : "")).join(); r.stat = $(B + ".l114-stat").innerText.replace(/\s+/g, " ");
   r.mon = mon; r.prev = prev.slice(0, 7); r.wide = $("#l87-docs-b").scrollWidth <= $("#l87-docs-b").clientWidth;
-  const f = (k) => { $(B + `[data-l114-f="${k}"]`).click(); return $$(B + "[data-l103-ord]").map((x) => x.dataset.l103Ord).join(""); };
-  r.f = ["wait", "done", "off", "all"].map(f).join("|"); r.focus = document.activeElement.dataset.l114F === "all";
+  const f = (k) => { $(B + `[data-l114-f="${k}"]`).click(); return $$(B + ".l114-mon [data-l103-ord]").map((x) => x.dataset.l103Ord).join(""); };
+  r.f = ["wait", "done", "all"].map(f).join("|"); r.focus = document.activeElement.dataset.l114F === "all";
   $(B + '[data-l114-mon="' + r.prev + '"] summary').click(); await wait(20); $(B + "[data-l114-req=c]").click(); await wait(200);
   r.req = calls.filter((x) => x[0] === "my_doc_request").map((x) => x[1].p_order).join() + "/" + sent.map((x) => x.method + x.payload.id).join(); r.toast = $("#toast").textContent; r.wait = $(B + "[data-l103-ord=c]").innerText; r.keep = $(B + '[data-l114-mon="' + r.prev + '"]').open;
   window.__t114 = { orders: $("#oc-modal").innerHTML };
@@ -531,8 +531,8 @@ const t114 = await page.evaluate(async () => {
   host.remove(); [L66.card, L66.cardLoaded, L71.u, L71.loaded, L81.card] = k0; L87.mine = null; L104.back = ""; Object.assign(Store, keep); Object.assign(L114, { tab: "orders", of: "all", bf: "all", open: {} }); $("#toast").hidden = true; changeLanguage("de");
   return r;
 });
-ok("Teil 114: zwei Reiter, Monate mit Zahlen, aktueller Monat offen", !!t114 && t114.tabs === "Заказы,Счета" && t114.months === `${t114.mon}+,${t114.prev}` && /Выполнено: 1 Ожидает: 1 Отменено: 1 Итого: 100,00/.test(t114.stat) && t114.wide, JSON.stringify(t114));
-ok("Teil 114: Filter der Aufträge", !!t114 && /^a\|[cbpn]{4}\|x\|[acxbpn]{6}$/.test(t114.f) && t114.focus);
+ok("Teil 114: zwei Reiter, Monate mit Zahlen, aktueller Monat offen", !!t114 && t114.tabs === "Заказы,Счета" && t114.months === `${t114.mon}+,${t114.prev}` && /Выполнено: 1 Ожидает: 1 Итого: 100,00/.test(t114.stat) && t114.wide, JSON.stringify(t114));
+ok("Teil 114: Filter der Aufträge", !!t114 && /^a\|[cbpn]{4}\|[acbpn]{5}$/.test(t114.f) && t114.focus);
 ok("Teil 114: PDF mit einem Tipp angefordert, Meldung an den Admin, Hinweis 24 Stunden", !!t114 && t114.req === "c/docReqNotifyn1" && /Запрос отправлен\. PDF придёт вам в Telegram в течение 24 часов/.test(t114.toast) && /PDF запрошен \(квитанция\)/.test(t114.wait) && t114.keep);
 ok("Teil 114: Rechnungen – offener Betrag nur aus belegten Posten, Filter, Download", !!t114 && /К оплате: 85,00.*Неоплаченных счетов: 2/.test(t114.due) && t114.bills.split(",").sort().join() === "none,none,open,open,paid" && t114.open === "open,open" && t114.paid === "paid" && /Скачать PDF/.test(t114.dl) && t114.nr);
 ok("Teil 114: Anschrift fehlt ab 250 € → Formular, danach zurück; Auftrag öffnet sich", !!t114 && t114.bill && t114.back && t114.win);
@@ -541,6 +541,71 @@ if (process.env.SHOT104 && t114) for (const [k, i] of [["orders", 0], ["bills", 
   await page.evaluate((x) => { changeLanguage("ru"); ocMount(window.__t114[x]); }, k);
   await page.screenshot({ path: `${process.env.SHOT104}-t114-${k}.png` });
   await page.evaluate(() => { ocClose(); changeLanguage("de"); });
+}
+// Teil 115: Kundenkonto mit Verlauf, Kategorie, Promo-Code, Abzug im Preisfenster, Stornierte hinter einem Knopf
+const t115 = await page.evaluate(async () => {
+  if (typeof l115AccHTML !== "function") return null;
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms)), $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)], tx = (s) => $(s).innerText.replace(/\s+/g, " "), r = {}, cid = "00000000-0000-4000-8000-0000000000f5";
+  const keep = { me: Store.me, mode: Store.mode, sb: Store.sb, orders: Store.orders }, k0 = [L66.card, L66.cardLoaded, L71.u, L71.loaded, L81.card, L66.crm, L66.tariffs, L67.tariffs], calls = [], day = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return isoOf(d); };
+  changeLanguage("ru");
+  const mk = (id, date, status, more) => orderFromRow({ id, client_id: cid, status, order_date: date, event_time: "10:00:00", event_address: "Musterweg 5, 71638 Ludwigsburg", language: "Russisch", description: "Jobcenter", client_name: "Olena Petrenko", service_type: "oral_onsite", created_at: day(20) + "T10:00:00Z", estimate_breakdown: { src: "l67", place: "Jobcenter", pending: true }, ...more });
+  const WHY = "Termin verstrichen, nicht übernommen";
+  const coupons = [{ id: "g1", kind: "birthday", title: "Geburtstagsgutschein", amount_eur: 20, rest_eur: 5, discount_percent: 0, expires_at: day(-20), activated_at: null, seen_at: "x", valid: true, is_used: false }];
+  const cl = { id: "k5", profile_id: cid, full_name: "Olena Petrenko", phone_norm: "+491701234567", tariff_key: "freunde", balance: 10, coupon_eur: 5, orders_count: 4 };
+  const card = { linked: true, full_name: "Olena Petrenko", coupons, requests: [], tariff: null, orders_count: 4 };
+  const tiers = [{ key: "freunde", name: "Razom Freunde", tiers: [{ from: 30, off: 10 }, { from: 25, off: 5 }], discount_percent: 0, active: true }];
+  const log = [{ created_at: day(1) + "T09:30:00Z", delta_balance: -4, delta_coupon: 0, kind: "order_credit", order_id: "a" }, { created_at: day(1) + "T09:30:00Z", delta_balance: 0, delta_coupon: -15, kind: "order_credit", order_id: "a", note: "Geburtstagsgutschein" },
+    { created_at: day(3) + "T07:00:00Z", delta_balance: 0, delta_coupon: 20, kind: "birthday", order_id: "" }, { created_at: day(40) + "T07:00:00Z", delta_balance: 14, delta_coupon: 0, kind: "crm_transfer", order_id: "" }, { created_at: day(45) + "T07:00:00Z", delta_balance: 10, delta_coupon: 0, kind: "admin", order_id: "" }];
+  const T = { client_balance_log: log, profiles: { balance_eur: 10 }, client_tariffs: tiers };
+  const from = (n) => { const q = new Proxy(function () {}, { get: (_, k) => (k === "then" ? (f) => f({ data: T[n] || null, error: null }) : () => q), apply: () => q }); return q; };
+  Store.mode = "remote"; Store.sb = { rpc: async (n, a) => { calls.push([n, a]);
+    if (n === "redeem_promo_code") { coupons.push({ id: "p1", kind: "personal", title: "Winter", amount_eur: 7, rest_eur: 7, discount_percent: 0, activated_at: "x", valid: true, is_used: false }); return { data: { ok: true, id: "p1", title: "Winter" }, error: null }; }
+    if (n === "crm_order_credit") return { data: a.p_dry ? { ok: true, max: 15, gift_max: 5, own_max: 10, applied: 0, percent: 100 } : a.p_amount > 15 ? { ok: false, reason: "limit", max: 15 } : { ok: true, applied: a.p_amount, gift: 5, own: a.p_amount - 5 }, error: null };
+    return { data: { my_client: card, my_doc_requests: [], my_usage: { logs: [] }, crm_clients: [cl] }[n] || null, error: null }; }, from, channel: () => from("x"), removeChannel() {}, auth: from("x"), functions: { invoke: async () => ({ data: null, error: null }) } };
+  Store.me = { id: cid, role: "client", full_name: "Olena Petrenko", balance_eur: 10, referral_code: "RAZOM-1234" };
+  Store.orders = [mk("a", "2027-03-03", "angenommen"), mk("x", day(2), "storniert", { cancel_reason: "Termin entfällt" }), mk("e1", day(2), "storniert", { cancel_reason: WHY }), mk("e2", day(9), "storniert", { cancel_reason: WHY })];
+  Object.assign(L114, { tab: "orders", of: "all", bf: "all", open: {} }); L115.off = false; L66.cardLoaded = false; L67.tariffs = null; L71.loaded = false; L87.mine = null;
+  const host = document.createElement("div"); host.id = "s115"; host.style.cssText = "padding:12px;background:var(--bg,#fff)"; document.body.prepend(host);
+  host.innerHTML = l62KabinettHTML(); l62InitKabinett(); await l66KabInit(); await l71KabAfter(); await wait(200);
+  r.tiles = tx("#l81-tiles"); window.__t115 = { karte: $("#l81-money").outerHTML };
+  $("[data-l115-acc]").click(); await wait(100); r.acc = tx("#l115-b"); r.n = $$("#l115-b .l115-tx li").length; r.wide = $("#l115-b").scrollWidth <= $("#l115-b").clientWidth; window.__t115.konto = $("#oc-modal").innerHTML; ocClose(); await wait(30);
+  $("[data-l115-cat]").click(); r.cat = tx("#oc-modal"); ocClose(); await wait(30);
+  card.tariff = { key: "freunde", name: "Razom Freunde", percent: 0 }; await l66LoadCard(true); r.tar = l115Cat().name + "|" + l115Cat().lines.join("|"); card.tariff = null; await l66LoadCard(true);
+  $("#l81-cp").open = true; $("#l66-code").value = " раzом 20 "; $("#l66-promo").requestSubmit(); await wait(200);
+  r.code = calls.filter((x) => x[0] === "redeem_promo_code").map((x) => x[1].p_code).join(); r.promo = $("#toast").textContent + "|" + tx("#l66-promo-st") + "|" + $("#l81-cp").open; r.after = tx("#l81-tiles"); window.__t115.promo = $("#l81-money").outerHTML;
+  // Stornierte
+  host.innerHTML = l87ListHTML([]); r.vis = $$("#s115 .l114-mon [data-l103-ord]").map((x) => x.dataset.l103Ord).sort().join(); r.offBtn = $("[data-l115-off]").textContent; r.shut = $(".l115-offl").hidden; $("[data-l115-off]").click(); r.offL = !$(".l115-offl").hidden && $$(".l115-offl [data-l103-ord]").map((x) => x.dataset.l103Ord).sort().join(); $("[data-l115-off]").click(); r.shut2 = $(".l115-offl").hidden;
+  host.innerHTML = '<div id="req-flash"></div><div id="req-body"></div>'; initAnfragen(); r.home = $$("#req-body > .req-grid > .l77-card").length + "/" + $$("#req-body .l115-offl .l77-card").length; window.__t115.liste = $("#req-body").innerHTML;
+  // Admin: Preisfenster
+  Store.me = { id: "adm", role: "admin" }; L66.crm = [cl]; L66.tariffs = tiers;
+  await l78PriceOpen("a"); $("#l78-pos").value = "begleitung"; $("#l78-dur").value = "80"; $("#l78-dur").dispatchEvent(new Event("input", { bubbles: true })); await wait(500);
+  r.sug = $("#l78-rab").value + "|" + $("#l78-rabl").value + "|" + $("#l78-fin").value; r.max = $("#l115-max").textContent + "|" + tx("#l115-crh"); $("#l115-max").click(); r.fin = $("#l78-fin").value; window.__t115.preis = $("#oc-modal").innerHTML;
+  $("#l78-fin").value = "20"; $("#l78-fin").dispatchEvent(new Event("input", { bubbles: true })); await wait(500); r.keepFin = $("#l78-fin").value; const inv = Store.sb.functions.invoke; r.ntf = 0; Store.sb.functions.invoke = async (f, x) => { if (/price/.test(JSON.stringify(x))) r.ntf++; return inv(); }; $("#l78-save").click(); await wait(300);
+  const bd = Store.orders.find((x) => x.id === "a").estimateBreakdown; r.bd = [bd.list, bd.discount.eur, bd.discount.label, bd.credit.eur, bd.credit.gift, bd.total].join(); r.rpc = calls.filter((x) => x[0] === "crm_order_credit" && !x[1].p_dry).map((x) => x[1].p_total + "/" + x[1].p_amount).join();
+  r.adm = l73OrdCard(Store.orders.find((x) => x.id === "a")).replace(/<[^>]+>/g, " ").replace(/\s+/g, " "); r.dbl = /angerechnet|Зачтён|зачтен/i.test(r.adm);
+  Store.me = { id: cid, role: "client" }; r.line = l77CardHTML(Store.orders.find((x) => x.id === "a")).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+  if ($("#oc-modal")) ocClose();
+  r.i18n = ["uk", "de"].map((l) => { changeLanguage(l); return l115AccHTML(log).replace(/<[^>]+>/g, " "); }).map((x, i) => (i ? /Kontostand.*Bewegungen.*Anfrage bezahlt/s : /Ваш баланс.*Історія.*Оплата заявки/s).test(x)).join();
+  host.remove(); [L66.card, L66.cardLoaded, L71.u, L71.loaded, L81.card, L66.crm, L66.tariffs, L67.tariffs] = k0; L87.mine = null; Object.assign(Store, keep); $("#toast").hidden = true; changeLanguage("de");
+  return r;
+});
+const j115 = JSON.stringify(t115);
+ok("Teil 115: Kacheln – Konto mit Geschenk, Gutschein in Euro, Kategorie ohne „−5 €“", !!t115 && /Баланс 15,00/i.test(t115.tiles) && /5,00/.test(t115.tiles) && /Razom Standart/.test(t115.tiles) && !/−5/.test(t115.tiles), j115);
+ok("Teil 115: Verlauf wie im Bankkonto, Abbuchung zusammengefasst, Übernahme nur mit dem Rest", !!t115 && t115.n === 4 && /−19,00/.test(t115.acc) && /\+20,00/.test(t115.acc) && /\+10,00/.test(t115.acc) && /\+4,00/.test(t115.acc) && t115.wide);
+ok("Teil 115: Kategorie zeigt die Bedingungen", !!t115 && /Razom Standart.*−5,00.*25,00.*первую заявку/.test(t115.cat) && /^Razom Freunde\|−10,00.*30,00.*\|−5,00.*25,00/.test(t115.tar));
+ok("Teil 115: Promo-Code mit kyrillischen Buchstaben, Betrag sichtbar", !!t115 && t115.code === "RAZOM20" && (t115.promo.match(/\+7,00/g) || []).length === 2 && t115.promo.endsWith("true") && /22,00/.test(t115.after));
+ok("Teil 115: Stornierte hinter dem Knopf, abgelaufene erst nach 7 Tagen", !!t115 && t115.vis === "a,e1" && /Отменённые \(2\)/.test(t115.offBtn) && t115.shut && t115.offL === "e2,x" && t115.shut2 && t115.home === "2/2");
+ok("Teil 115: Preisfenster schlägt die Kategorie vor und bucht vom Konto ab", !!t115 && t115.sug === "10|Razom Freunde|30" && /15,00/.test(t115.max) && t115.fin === "15" && t115.keepFin === "20" && t115.bd === "40,5,Razom Freunde,15,5,20" && t115.rpc === "35/15" && t115.ntf === 1, JSON.stringify([t115?.ntf, t115?.bd]));
+ok("Teil 115: Abzug sichtbar bei Admin und Kunde, Sprachen", !!t115 && /подарок\/купон −5,00.*уже оплачено −10,00/.test(t115.adm) && !t115.dbl && /Razom Freunde −5,00.*Оплачено с баланса: 15,00/.test(t115.line) && t115.i18n === "true,true");
+if (process.env.SHOT115 && t115) {
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const k of ["karte", "promo", "konto", "liste", "preis"]) {
+    await page.evaluate((x) => { changeLanguage("ru"); document.documentElement.dataset.theme = "dark"; ocMount(/^(konto|preis)$/.test(x) ? window.__t115[x] : `<div class="modal oc-modal modal-sm"><div class="oc-body">${window.__t115[x]}</div></div>`); const st = document.createElement("style"); st.id = "s115css"; st.textContent = ".flex{display:flex}.flex-col{flex-direction:column}.gap-2{gap:8px}.gap-3{gap:12px}.pt-2{padding-top:8px}p{margin:0}.modal-back,.modal{animation:none!important;transition:none!important}"; document.head.appendChild(st); }, k);
+    if (k === "preis") await page.evaluate(() => { const b = document.querySelector("#oc-modal .oc-body"); b.scrollTop = b.scrollHeight; });
+    await page.screenshot({ path: `${process.env.SHOT115}-${k}.png` });
+    await page.evaluate(() => { ocClose(); document.getElementById("s115css").remove(); delete document.documentElement.dataset.theme; changeLanguage("de"); });
+  }
+  await page.setViewportSize({ width: 390, height: 800 });
 }
 // Teil 107: Angaben aus der ersten Nachricht, keine Frage nach der Sprache, nur Fehlendes erfragen
 const t107 = await page.evaluate(async () => {

@@ -217,3 +217,10 @@ Alles Frontend liegt weiter in `dolmetscherhub_standalone.html`, Datenbank-Ände
 - [x] Reiter „Aufträge“: Monate mit Zahlen (erledigt, wartend, Summe), aktueller Monat offen, Filter; Reiter „Rechnungen“: offener Betrag, Filter, Status, PDF.
 - [x] „PDF anfordern“ mit einem Tipp; Meldung im Bot mit Art, Auftrag und Rechnungsanschrift. Die Art (Rechnung/Quittung) folgt weiter dem Auftrag (Teil 106).
 - [x] Zahlungsvermerk des Admins an der Auftragskarte (`orders.pay_mark`, `crm_order_pay_mark`); ohne Beleg keine Behauptung „nicht bezahlt“.
+
+## Teil 115: Kundenkonto, Kategorien, Stornierte (24.12.2026)
+- [x] „Guthaben“ = eigenes Geld + Euro-Gutscheine; ein Geschenk steht sofort auf dem Konto. Tipp auf das Konto öffnet den Verlauf wie in einer Bank-App (`client_balance_log`).
+- [x] Admin zieht im Fenster „Leistung und Preis festlegen“ vom Kundenkonto ab (`crm_order_credit`), Teilbeträge möglich; Storno bucht zurück, Verfall wird gebucht (`razom_coupons_expire`, stündlich).
+- [x] Grenze für Geschenke/Gutscheine in Prozent (`credit_max_percent`, Standard 100 = aus): Einstellungen → Boni.
+- [x] „Ihre Kategorie“ (Razom Standart / Freunde / Familie) statt „−5 €“; Rabatt der Kategorie wird im Preisfenster vorgeschlagen.
+- [x] Stornierte Anfragen hinter dem Knopf „Stornierte“; abgelaufene („niemand hat übernommen“) wandern 7 Tage nach dem Termin dorthin.
