@@ -1433,14 +1433,14 @@ async function couponNotify(id: string) {
   const until = k.expires_at ? deDay(String(k.expires_at)) : "";
   const name = String(c.full_name ?? "").split(" ")[0];
   const text = k.kind === "gift" ? [                                                  // Teil 69: Geschenk mit Konfetti in der App
-    `🎉 ${name ? name + ", в" : "В"}ам начислено ${val}! Сумма доступна в ваших бонусах – выберите купон при следующей заявке${until ? ` (до ${until})` : ""}.`,
+    `🎉 ${name ? name + ", в" : "В"}ам начислено ${val}! Сумма уже на вашем балансе, RAZOM спишет её со следующей заявки${until ? ` (до ${until})` : ""}.`,
     "Откройте RAZOM – там вас ждёт сюрприз 🎊",
     "",
-    `🎉 Вам нараховано ${val}! Сума доступна у ваших бонусах.`,
-    `🎉 Ihnen wurden ${val} gutgeschrieben! Der Betrag steht in Ihren Boni bereit.`,
+    `🎉 Вам нараховано ${val}! Сума вже на вашому балансі.`,
+    `🎉 Ihnen wurden ${val} gutgeschrieben! Der Betrag steht auf Ihrem Konto.`,
   ].join("\n") : [
     `🎁 ${name ? name + ", д" : "Д"}ля вас подарок от RAZOM: «${k.title}» – ${val}${until ? `, действует до ${until}` : ""}.`,
-    "Купон уже в разделе «Мои бонусы» – выберите его при следующей заявке.",
+    Number(k.amount_eur) > 0 ? "Сумма уже на вашем балансе – откройте «Моя карточка»." : "Купон уже в разделе «Моя карточка» – напишите нам о нём при следующей заявке.",
     "",
     `🎁 Подарунок від RAZOM: «${k.title}» – ${val}${until ? `, до ${until}` : ""}.`,
     `🎁 Geschenk von RAZOM: „${k.title}“ – ${val}${until ? `, gültig bis ${until}` : ""}.`,
@@ -1762,12 +1762,12 @@ async function birthdaySweep() {
     const name = String(g.name ?? "").trim(), until = deDay(String(g.until ?? "")), amount = eur(g.amount);
     const text = [
       `🎉 ${name ? name + ", с" : "С"} днём рождения! Команда RAZOM желает вам здоровья, радости и лёгких встреч без языковых барьеров.`,
-      `🎁 Ваш подарок: купон на ${amount} – действует до ${until}. Он ждёт вас в разделе «Мои бонусы» – выберите его при следующей заявке.`,
+      `🎁 Ваш подарок: +${amount} на балансе, действует до ${until}. Посмотреть можно в «Моя карточка», RAZOM спишет сумму со следующей заявки.`,
       "",
-      `🎉 ${name ? name + ", з" : "З"} днем народження! Ваш подарунок: купон на ${amount} до ${until}.`,
-      `🎉 Alles Gute zum Geburtstag${name ? ", " + name : ""}! Ihr Geschenk: Gutschein über ${amount}, gültig bis ${until}.`,
+      `🎉 ${name ? name + ", з" : "З"} днем народження! Ваш подарунок: +${amount} на балансі, до ${until}.`,
+      `🎉 Alles Gute zum Geburtstag${name ? ", " + name : ""}! Ihr Geschenk: +${amount} auf Ihrem Konto, gültig bis ${until}.`,
     ].join("\n");
-    const kb = app.web ? { inline_keyboard: [[{ text: "🎁 Купон / Gutschein", web_app: { url: withParam(app.web, "startapp", "kabinett") } }], [{ text: "📝 Заявка / Anfrage", web_app: { url: withParam(app.web, "startapp", "anfrage") } }]] } : undefined;
+    const kb = app.web ? { inline_keyboard: [[{ text: "💶 Мой баланс / Guthaben", web_app: { url: withParam(app.web, "startapp", "kabinett") } }], [{ text: "📝 Заявка / Anfrage", web_app: { url: withParam(app.web, "startapp", "anfrage") } }]] } : undefined;
     const r = await tg("sendMessage", { chat_id: link.telegram_id, text, ...(kb ? { reply_markup: kb } : {}), disable_web_page_preview: true });
     if (r.ok) out.telegram++;
   }

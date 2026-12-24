@@ -573,6 +573,28 @@
   .l114-due { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 12px; padding: 10px 14px; border-radius: 12px; background: var(--accent-soft); color: var(--accent-ink); }
   .l114-due b { font-size: 1.1rem; } .l114-due span { font-size: .85rem; }
   .l114-due[data-due] { background: var(--warn-bg, #FFF4DA); color: var(--warn-fg, #7A5300); }
+  /* Teil 115: Kundenkonto, Rabatt-Kategorie, Stornierte hinter einem Knopf */
+  button.l62-tile[data-l115-acc], button.l62-tile[data-l115-cat], button.l62-tile[data-l81-cp] { font: inherit; color: inherit; cursor: pointer; position: relative; padding-right: 26px; }
+  button.l62-tile[data-l115-acc]::after, button.l62-tile[data-l115-cat]::after, button.l62-tile[data-l81-cp]::after { content: "›"; position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-size: 1.3rem; color: var(--muted); }
+  button.l62-tile[data-l115-acc] { border-color: var(--accent); }
+  button.l62-tile[data-l115-cat] .l62-v { font-size: 1.05rem; overflow-wrap: anywhere; }
+  .l115-top { display: flex; flex-direction: column; gap: 4px; padding: 16px; border-radius: 16px; background: var(--accent-soft); color: var(--accent-ink); }
+  .l115-top b { font-size: 2rem; line-height: 1.15; }
+  .l115-src { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  .l115-src li { display: flex; justify-content: space-between; gap: 10px; } .l115-src li > span { min-width: 0; overflow-wrap: anywhere; } .l115-src b { flex: none; }
+  .l115-mon { margin: 6px 0 0; font-size: .85rem; font-weight: 600; color: var(--muted); }
+  .l115-tx { list-style: none; margin: 0; padding: 0; }
+  .l115-tx li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .l115-tx li:last-child { border-bottom: 0; }
+  .l115-ic { flex: none; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); font-size: 1.1rem; }
+  .l115-m { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; } .l115-m b { font-weight: 600; overflow-wrap: anywhere; }
+  .l115-a { flex: none; font-weight: 700; white-space: nowrap; } .l115-a[data-in] { color: var(--ok-fg, #1f9d6b); }
+  .l115-offw { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+  .l115-offb { align-self: center; min-height: 40px; padding: 6px 14px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--fg); font: inherit; font-size: .85rem; opacity: .65; cursor: pointer; }
+  .l115-offb:hover, .l115-offb:focus-visible, .l115-offb[aria-expanded="true"] { opacity: 1; }
+  .l115-offl[hidden] { display: none; }
+  .l115-disc { margin: 0; color: var(--muted); font-size: .88rem; }
+  #l66-code { text-transform: uppercase; } #l66-code::placeholder { text-transform: none; }
   .l86-mechk { padding: 8px 0 2px; }
   .l86-paynote { margin: 6px 0 0; }
   .l86-badge { background: #FFF3D6; color: #7A4B00; border-color: #F5C26B; }
@@ -9082,8 +9104,9 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
         const key = o => String(o.datum || "9999-99-99") + " " + String(o.zeit || "99:99");
         list.sort((a, b) => (isActive(b) - isActive(a)) || (isActive(a) ? key(a).localeCompare(key(b)) : key(b).localeCompare(key(a))));
       }
+      const off = l77On() ? list.filter(l115Off) : [], show = off.length ? list.filter(o => !off.includes(o)) : list;   // Teil 115: Stornierte hinter einem Knopf
       box.innerHTML = list.length
-        ? `<div class="req-grid">${list.map(requestCardHTML).join("")}</div>`
+        ? (show.length ? `<div class="req-grid">${show.map(requestCardHTML).join("")}</div>` : `<div class="card empty"><p>${esc(t("Keine aktuellen Anfragen."))}</p></div>`) + l115OffHTML(off, x => `<div class="req-grid">${x.map(requestCardHTML).join("")}</div>`)
         : `<div class="card empty"><p>${esc(t("Noch keine Anfragen."))}</p></div>`;
     }
     box.addEventListener("click", e => {
@@ -21699,9 +21722,9 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const tile = (k, v, sub) => `<div class="l62-tile"><span class="l62-k">${esc(k)}</span><b class="l62-v">${esc(v)}</b>${sub ? `<span class="hint">${esc(sub)}</span>` : ""}</div>`;
     return `<div class="flex flex-col gap-4" id="l62-kab">
       <section class="card" id="l62-tiles"><div class="card-body"><div class="l62-tiles">
-        ${tile(t("Guthaben"), eurFmt(bal), bal > 0 ? t("wird auf Ihre nächste Anfrage angerechnet") : bal < 0 ? t("offener Betrag") : "")}
+        ${l67Mode() ? l115AccTile() : tile(t("Guthaben"), eurFmt(bal), bal > 0 ? t("wird auf Ihre nächste Anfrage angerechnet") : bal < 0 ? t("offener Betrag") : "")}
         ${!cpOk && !me.birth_date ? l76BdTile() : tile(t("Geburtstagsgutschein"), cpOk ? eurFmt(Number(me.birthday_coupon_eur)) : "–", cpOk ? t("gültig bis {0}", deDate(String(me.birthday_coupon_until).slice(0, 10))) : t("kommt automatisch zu Ihrem Geburtstag"))}
-        ${tile(t("Ihr Rabatt"), pct > 0 ? `${String(pct).replace(".", ",")} %` : "–", me.discount_name || "")}
+        ${l67Mode() ? l115CatTile() : tile(t("Ihr Rabatt"), pct > 0 ? `${String(pct).replace(".", ",")} %` : "–", me.discount_name || "")}
         ${tile(t("Anfragen"), String(Number(me.orders_count) || loadOrders().filter(o => o.clientId === myClientId()).length))}
       </div></div></section>
       ${pct > 0 || me.discount_name ? `<section class="card l62-disc" id="l62-disc"><div class="card-body flex flex-col gap-2">
@@ -21730,7 +21753,8 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       <template id="l62-addr">${esc(JSON.stringify(a))}</template>
     </div>`;
   }
-  const L62_KIND = { admin: "Gutschrift / Korrektur durch RAZOM", order_credit: "Auf Anfrage angerechnet", order_refund: "Zurückgebucht (Storno)", birthday: "Geburtstagsgutschein", birthday_expired: "Gutschein abgelaufen", referral: "Empfehlungsbonus", system: "Buchung" };
+  const L62_KIND = { admin: "Gutschrift / Korrektur durch RAZOM", order_credit: "Auf Anfrage angerechnet", order_refund: "Zurückgebucht (Storno)", birthday: "Geburtstagsgutschein", birthday_expired: "Gutschein abgelaufen", referral: "Empfehlungsbonus", system: "Buchung",
+    gift: "Geschenk von RAZOM", promo: "Promo-Code", coupon: "Gutschein", coupon_expired: "Gutschein abgelaufen", crm_transfer: "Übernahme aus der Kundenkartei" };   // Teil 115
   async function l62LoadLog() {
     const box = document.getElementById("l62-log"); if (!box) return;
     let rows = [];
@@ -21841,7 +21865,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     });
   }
   const l62CreditLine = o => l66CouponLine(o) + l62CreditLine0(o);   // Teil 66: Einmal-Gutschein
-  const l62CreditLine0 = o => Number(o && o.creditApplied) > 0 ? `<p class="hint ok-hint">${esc(t("Guthaben des Kunden angerechnet: {0}{1} – auf der Rechnung als bereits bezahlt bzw. Gutschein abziehen.", eurFmt(Number(o.creditApplied)), Number(o.creditCoupon) > 0 ? " " + t("(davon Gutschein {0})", eurFmt(Number(o.creditCoupon))) : ""))}</p>` : "";
+  const l62CreditLine0 = o => Number(o && o.creditApplied) > 0 && !(o.estimateBreakdown || {}).credit ? `<p class="hint ok-hint">${esc(t("Guthaben des Kunden angerechnet: {0}{1} – auf der Rechnung als bereits bezahlt bzw. Gutschein abziehen.", eurFmt(Number(o.creditApplied)), Number(o.creditCoupon) > 0 ? " " + t("(davon Gutschein {0})", eurFmt(Number(o.creditCoupon))) : ""))}</p>` : "";
 
   /* ---------- Nach jedem Rendern ---------- */
   let l62Claiming = false;
@@ -22226,12 +22250,14 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   function l66CouponHTML(k) {
     const until = k.expires_at ? t("gültig bis {0}", deDate(String(k.expires_at).slice(0, 10))) : t("unbefristet");
     const icon = k.kind === "birthday" ? "🎂" : k.kind === "gift" ? "🎉" : "🎁";
+    const eur = Number(k.amount_eur) > 0, rest = l115Rest(k);   // Teil 115: Euro-Gutscheine stehen auf dem Konto
     const act = !k.valid ? `<span class="tag">${esc(t(k.is_used ? "eingelöst" : "abgelaufen"))}</span>`
+      : eur ? `<span class="tag ok">${esc(t("auf dem Konto"))}</span>`
       : !k.activated_at ? `<button type="button" class="btn-primary" data-l66-act="${esc(k.id)}">${esc(t("Gutschein aktivieren"))}</button>`
       : `<button type="button" class="mark-btn" data-l66-use>${esc(t("Bei neuer Anfrage einlösen"))}</button>`;
     return `<li class="l66-coupon${k.valid ? "" : " is-off"}"><span class="l66-cico" aria-hidden="true">${icon}</span>
-      <span class="l66-cmain"><b>${esc(k.title)}</b><span class="hint">${esc(until)}${k.valid && k.activated_at ? " · " + esc(t("aktiv")) : ""}</span></span>
-      <span class="l66-cval">−${esc(l66Val(k))}</span><span class="l66-cact">${act}</span></li>`;
+      <span class="l66-cmain"><b>${esc(k.kind === "birthday" ? t("Geschenk zum Geburtstag") : k.kind === "gift" ? t("Geschenk von RAZOM") : k.title)}</b><span class="hint">${esc(until)}${k.valid && eur && rest < Number(k.amount_eur) ? " · " + esc(t("Rest von {0}", eurFmt(Number(k.amount_eur)))) : k.valid && !eur && k.activated_at ? " · " + esc(t("aktiv")) : ""}</span></span>
+      <span class="l66-cval">${eur ? "+" + esc(eurFmt(k.valid ? rest : Number(k.amount_eur))) : "−" + esc(l66Val(k))}</span><span class="l66-cact">${act}</span></li>`;
   }
   function l66BonusHTML(c) {
     const ks = c.coupons || [], ok = ks.filter(k => k.valid), old = ks.filter(k => !k.valid);
@@ -22239,7 +22265,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       <h2 class="city-h" id="l66-bon-h">🎁 ${esc(t("Meine Boni / Gutscheine"))}${ok.length ? ` <span class="tag ok">${ok.length}</span>` : ""}</h2>
       ${c.tariff ? `<p class="l66-tar"><span class="l66-badge l66-t-${esc(c.tariff.key)}">${esc(c.tariff.name)}</span>${Number(c.tariff.percent) > 0 ? ` −${esc(String(c.tariff.percent).replace(".", ","))} %` : ""}${c.tariff.includes ? ` <span class="hint">${esc(c.tariff.includes)}</span>` : ""}</p>` : ""}
       ${ok.length ? `<ul class="l66-coupons">${ok.map(l66CouponHTML).join("")}</ul>` : `<p class="hint">${esc(t("Zurzeit keine Gutscheine. Zum Geburtstag und als Dankeschön schenkt RAZOM Ihnen welche."))}</p>`}
-      <p class="hint">${esc(t("Ein Gutschein pro Anfrage – Sie wählen ihn im letzten Schritt der Anfrage. Er wird von der Rechnung abgezogen."))}</p>
+      <p class="hint">${esc(t("Gutscheine in Euro stehen sofort auf Ihrem Konto. RAZOM zieht sie ab, wenn der Preis Ihrer Anfrage festgelegt wird."))}</p>
       <form class="l66-promo" id="l66-promo" novalidate><label class="label" for="l66-code">${esc(t("Promo-Code"))}</label>
         <div class="l66-inline"><input id="l66-code" class="input" autocomplete="off" autocapitalize="characters" maxlength="30" placeholder="RAZOM2027"><button type="submit" class="mark-btn">${esc(t("Einlösen"))}</button></div>
         <span class="status" id="l66-promo-st" role="status" aria-live="polite"></span></form>
@@ -22338,12 +22364,16 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   document.addEventListener("submit", async e => {
     const f = e.target; if (!f || f.id !== "l66-promo") return;
     e.preventDefault();
-    const st = document.getElementById("l66-promo-st"), v = document.getElementById("l66-code").value.trim();
+    const st = document.getElementById("l66-promo-st"), v = l115Code(document.getElementById("l66-code").value);
+    document.getElementById("l66-code").value = v;
     if (!/^[A-Za-z0-9_-]{3,30}$/.test(v.replace(/\s/g, ""))) { st.dataset.state = "err"; st.textContent = t(L66_REASON.code); return; }
     try {
       const r = await l66Rpc("redeem_promo_code", { p_code: v });
       if (!r || !r.ok) { st.dataset.state = "err"; st.textContent = l66Reason(r); return; }
-      toast(t("Promo-Code eingelöst: {0}", r.title || ""), "ok"); l66KabInit();
+      const c = await l66LoadCard(true), k = ((c && c.coupons) || []).find(x => x.id === r.id);   // Teil 115: Betrag zeigen
+      toast(!k ? t("Promo-Code eingelöst: {0}", r.title || "") : Number(k.amount_eur) > 0 ? t("Code angenommen: +{0} auf Ihrem Konto", eurFmt(Number(k.amount_eur))) : t("Code angenommen: −{0} auf eine Anfrage", l66Val(k)), "ok");
+      if (k) { k.seen_at = new Date().toISOString(); L69.confettiShown[k.id] = true; l66Rpc("coupon_seen", { p_ids: [k.id] }).catch(() => {}); }
+      await l66KabInit(); l115Promo(k);
     } catch (x) { st.dataset.state = "err"; st.textContent = (x && x.message) || String(x); }
   });
 
@@ -22448,7 +22478,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     return dq.length >= 3 && (l66Digits(c.phone_norm).includes(dq) || l66Digits(c.phone).includes(dq) || l66Digits("0" + String(c.phone_norm || "").replace(/^\+(49|380)/, "")).includes(dq));
   }
   function l66RowHTML(c) {
-    const bal = Number(c.balance) || 0;
+    const bal = l115CrmSum(c);
     return `<li class="l71-li"><button type="button" class="l66-row" data-l66-open="${esc(c.id)}">
       <span class="l66-av${c.is_blocked ? " is-bl" : ""}" aria-hidden="true">${esc(l66Initials(c.full_name))}</span>
       <span class="l66-main"><b>${c.is_blocked ? "⛔️ " : ""}${esc(c.full_name)}</b>
@@ -22480,7 +22510,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       ${ocHead(isNew ? t("Neuer Kunde") : c.full_name, isNew ? "" : [c.legacy_crm_id ? "ID " + c.legacy_crm_id : "", c.profile_id ? t("📱 nutzt die App") : t("ohne App-Konto"), c.gdpr_consent ? "✅ DSGVO " + (c.gdpr_consent_at ? deDate(String(c.gdpr_consent_at).slice(0, 10)) : "") : "⏳ " + t("keine DSGVO-Einwilligung")].filter(Boolean).join(" · "))}
       <div class="oc-body flex flex-col gap-4 l66-sbody">
         ${isNew ? "" : `<div class="l66-head"><div class="l66-badges">${l66Badge(c.tariff_key) || `<span class="l66-badge">${esc(t("ohne Tarif"))}</span>`}${c.is_blocked ? `<span class="l66-badge l66-bl">⛔️ ${esc(t("gesperrt"))}</span>` : ""}</div>
-          <div class="l66-kpis"><span><b>${esc(eurFmt(Number(c.balance) || 0))}</b>${esc(t("Guthaben"))}</span><span><b>${Number(c.orders_count) || 0}</b>${esc(t("Anfragen"))}</span><span><b>${Math.max(Number(c.referrals_count) || 0, Number(c.referrals_actual) || 0)}</b>${esc(t("empfohlen"))}</span><span><b>${Number(c.coupons_active) || 0}</b>${esc(t("Gutscheine"))}</span></div></div>
+          <div class="l66-kpis"><span><b>${esc(eurFmt(l115CrmSum(c)))}</b>${esc(t("Guthaben"))}</span><span><b>${Number(c.orders_count) || 0}</b>${esc(t("Anfragen"))}</span><span><b>${Math.max(Number(c.referrals_count) || 0, Number(c.referrals_actual) || 0)}</b>${esc(t("empfohlen"))}</span><span><b>${Number(c.coupons_active) || 0}</b>${esc(t("Gutscheine"))}</span></div></div>
         ${l71QuickHTML(c)}
         <div class="l66-qas">
           ${qa("bal", "💶", "Guthaben / Überzahlung")}${qa("tar", "🏷", "Tarif / Rabatt")}${qa("gift", "🎁", "Gutschein ausgeben", "is-ok")}${qa("cpn", "🎟", "Gutschein mit Bedingungen")}${qa("gdpr", c.gdpr_consent ? "✅" : "📝", c.gdpr_consent ? "DSGVO erteilt" : "DSGVO bestätigen", c.gdpr_consent ? "is-ok" : "is-warn")}
@@ -22550,8 +22580,9 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     try {
       const [lg, cp] = await Promise.all([Store.sb.from("client_balance_log").select("created_at,delta_balance,delta_coupon,kind,note").eq("client_id", c.id).order("created_at", { ascending: false }).limit(20),
         Store.sb.from("client_coupons").select("title,amount_eur,discount_percent,is_used,expires_at,created_at,kind").eq("client_id", c.id).order("created_at", { ascending: false }).limit(20)]);
-      const L = (lg.data || []).map(x => `<li><span>${esc(deDate(String(x.created_at).slice(0, 10)))} · ${esc(x.note || t(L62_KIND[x.kind] || "Buchung"))}</span><b>${esc(eurFmt(round2(Number(x.delta_balance || 0) + Number(x.delta_coupon || 0))))}</b></li>`);
-      const C = (cp.data || []).map(x => `<li><span>${x.kind === "birthday" ? "🎂" : "🎁"} ${esc(x.title)} · ${esc(deDate(String(x.created_at).slice(0, 10)))}${x.expires_at ? " → " + esc(deDate(String(x.expires_at).slice(0, 10))) : ""}</span><b>${esc(l66Val(x))} ${x.is_used ? "✓" : ""}</b></li>`);
+      const L = (lg.data || []).map(x => `<li><span>${esc(deDate(String(x.created_at).slice(0, 10)))} · ${esc([t(L62_KIND[x.kind] || "Buchung"), x.note].filter(Boolean).join(" · "))}</span><b>${esc(eurFmt(round2(Number(x.delta_balance || 0) + Number(x.delta_coupon || 0))))}</b></li>`);
+      const C = (cp.data || []).filter(x => !(Number(x.amount_eur) > 0)).map(   // Teil 115: Euro-Gutscheine stehen im Journal
+        x => `<li><span>${x.kind === "birthday" ? "🎂" : "🎁"} ${esc(x.title)} · ${esc(deDate(String(x.created_at).slice(0, 10)))}${x.expires_at ? " → " + esc(deDate(String(x.expires_at).slice(0, 10))) : ""}</span><b>${esc(l66Val(x))} ${x.is_used ? "✓" : ""}</b></li>`);
       box.innerHTML = (L.length || C.length) ? `<ul class="bd-list">${L.join("")}${C.join("")}</ul>` : `<p class="hint">${esc(t("Noch keine Buchungen."))}</p>`;
     } catch (e) { box.innerHTML = `<p class="hint">${esc((e && e.message) || String(e))}</p>`; }
   }
@@ -23155,7 +23186,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const L = ["Anfrage erhalten", "Termin bestätigt", "Erledigt"];
     const tip = st === 1 ? t("Wir melden uns in Kürze und bestätigen Zeit und Preis.") : st === 2 ? t("Der Termin ist bestätigt. Wir erinnern Sie rechtzeitig.") : t("Erledigt – danke für Ihr Vertrauen!");
     const bd = o.estimateBreakdown || {};
-    const price = bd.src === "l67" ? `<p class="hint">💶 ${esc(t("Gesamt zu zahlen"))}: <b>${esc((bd.from ? t("ab") + " " : "") + l67Eur(bd.total))}</b>${bd.discount ? ` · ${esc(bd.discount.label)} −${esc(l67Eur(bd.discount.eur))}` : ""}</p>` : "";
+    const price = bd.src === "l67" ? `<p class="hint">💶 ${esc(t("Gesamt zu zahlen"))}: <b>${esc((bd.from ? t("ab") + " " : "") + l67Eur(bd.total))}</b>${bd.discount ? ` · ${esc(bd.discount.label)} −${esc(l67Eur(bd.discount.eur))}` : ""}${bd.credit ? ` · ${esc(t("vom Konto"))} −${esc(l67Eur(bd.credit.eur))}` : ""}</p>` : "";
     return `<div class="l41-track" role="group" aria-label="${esc(t("Auftragsfortschritt"))}"><ol>${L.map((l, i) => `<li data-st="${i + 1 < st || st === 3 ? "done" : i + 1 === st ? "cur" : "todo"}"${i + 1 === st ? ' aria-current="step"' : ""}><span class="l41-dot" aria-hidden="true">${i + 1 < st || st === 3 ? "✓" : i + 1}</span><span class="l41-tl">${esc(t(l))}</span></li>`).join("")}</ol><p class="hint">${esc(tip)}</p>${price}</div>`;
   }
 
@@ -23420,16 +23451,11 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       try { l76KabOrder(); } catch (e) { /* Teil 76 */ }
       if (crm) crm.addEventListener("click", () => { if (!L66.adminTg) { toast(t("Bitte zuerst im CRM unter „Gutscheine & Tarife“ dieses Telegram zuordnen."), "info"); } l66AdminSwitch(); });
     }
-    /* Rabatt-Kachel: Tarif in Euro-Stufen statt Prozent */
+    /* Tarif in Euro-Stufen statt Prozent */
     await Promise.all([l67LoadTariffs(), l66LoadCard()]);
     if (!document.contains(kab)) return;
-    const tf = l67Tariff(), tiles = kab.querySelectorAll(".l62-tile");
-    const tile = [...tiles].find(x => (x.querySelector(".l62-k") || {}).textContent === t("Ihr Rabatt"));
-    if (tile) {
-      const v = tile.querySelector(".l62-v"), sub = tile.querySelector(".hint") || (() => { const s = document.createElement("span"); s.className = "hint"; tile.appendChild(s); return s; })();
-      if (tf) { v.textContent = tf.name; sub.textContent = l67TierTxt(tf); }
-      else { v.textContent = "−" + l67Eur(L67.cfg.welcome); sub.textContent = t("{0} ab {1} (wenn kein anderer Gutschein aktiv ist)", t((Store.me && Store.me.referred_by) ? "Empfehlungsrabatt" : "Willkommensrabatt"), l67Eur(L67.cfg.from)); }
-    }
+    const tf = l67Tariff();
+    l115Paint();   // Teil 115: Kontostand, Gutscheine und Kategorie
     const tl = kab.querySelector(".l66-tar");
     if (tl && tf) tl.innerHTML = `<span class="l66-badge l66-t-${esc(tf.key)}">${esc(tf.name)}</span> <span class="hint">${esc(l67TierTxt(tf))}</span>`;
   }
@@ -23740,7 +23766,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
           const bd = o.estimateBreakdown || {}, cl = crm.find(x => x.profile_id && x.profile_id === o.clientId);
           return [String(o.created || "").slice(0, 16).replace("T", " "), o.datum || "", o.zeit || "", o.kunde || "", o.contactPhone || (cl && cl.phone_norm) || "", o.ort || "", o.sprache || "",
             bd.src === "l67" ? ((bd.items || [])[0] || {}).name || "" : (SVC_LABEL[o.serviceType] || o.serviceType || ""), String(o.beschreibung || "").replace(/\s+/g, " "),
-            bd.src === "l67" ? bd.list : (Number(o.estimateMax) || ""), bd.discount ? bd.discount.label : (o.couponTitle || ""), bd.discount ? bd.discount.eur : (Number(o.couponEur) || ""), bd.src === "l67" ? bd.total : (Number(o.estimateMin) || ""),
+            bd.src === "l67" ? bd.list : (Number(o.estimateMax) || ""), [bd.discount ? bd.discount.label : (o.couponTitle || ""), bd.credit && l115CreditTxt(bd.credit)].filter(Boolean).join(" + "), bd.discount || bd.credit ? round2(((bd.discount || {}).eur || 0) + ((bd.credit || {}).eur || 0)) : (Number(o.couponEur) || ""), bd.src === "l67" ? bd.total : (Number(o.estimateMin) || ""),
             o.status || "", o.dolmetscher || "", o.groupForwardedAt ? String(o.groupForwardedAt).slice(0, 10) : "", o.id];
         });
         await deliverFile(new Blob([l68Csv(["Erstellt", "Datum", "Uhrzeit", "Kunde", "Telefon", "Adresse", "Sprache", "Leistung", "Beschreibung", "Preis laut Preisliste €", "Vergünstigung", "Rabatt €", "Endbetrag €", "Status", "Dolmetscher", "An Gruppe", "ID"], rows)], { type: "text/csv;charset=utf-8" }), `RAZOM_Anfragen_${day}.csv`);
@@ -23916,7 +23942,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const items = Array.isArray(bd.items) ? bd.items : [];
     const s0 = t(L69_SVC[bd.svc] || ""), s1 = String((items[0] && items[0].name) || "");
     const svc = bd.src === "l67" ? (s1 && s1.toLowerCase().indexOf(s0.toLowerCase()) === 0 ? s1 : [s0, s1].filter(Boolean).join(" – ")) : String(o.description || "").slice(0, 120);
-    const disc = bd.discount ? `${bd.discount.label} −${l69Num(bd.discount.eur)}` : o.coupon_title ? `${o.coupon_title} −${l69Num(o.coupon_eur)}` : "";
+    const disc = bd.discount || bd.credit ? [bd.discount && `${bd.discount.label} −${l69Num(bd.discount.eur)}`, bd.credit && l115CreditTxt(bd.credit)].filter(Boolean).join(" + ") : o.coupon_title ? `${o.coupon_title} −${l69Num(o.coupon_eur)}` : "";
     const list = bd.list != null ? bd.list : o.estimate_max, total = bd.total != null ? bd.total : (o.estimate_min != null ? o.estimate_min : o.estimate_max);
     return [`${l69Day(o.order_date)}${o.event_time ? " " + String(o.event_time).slice(0, 5) : ""}`, svc, o.event_address || "", bd.km != null ? String(bd.km) : "",
       list != null ? l69Num(list) : "", disc, total != null ? l69Num(total) : "", (Array.isArray(o.reminders) ? o.reminders : []).map(x => t(L69_REM[x] || x)).join(", ")];
@@ -24261,8 +24287,8 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     box.innerHTML = `<div class="card l69-celc" role="dialog" aria-modal="true" aria-labelledby="l69-celh"><div class="card-body flex flex-col gap-3">
       <p class="l69-celi" aria-hidden="true">${k0.kind === "birthday" ? "🎂" : "🎉"}</p>
       <h2 class="city-h" id="l69-celh">${esc(t("🎉 Ihnen wurden {0} gutgeschrieben!", val))}</h2>
-      <p class="hint">${esc(t("Der Betrag steht in Ihren Boni bereit – wählen Sie ihn bei der nächsten Anfrage."))}${ks.length > 1 ? " " + esc(t("({0} Gutscheine)", ks.length)) : ""}</p>
-      <div class="l67-cta"><button type="button" class="btn-primary l67-big" data-l69-cel="go">🎁 ${esc(t("Zu meinen Boni"))}</button><button type="button" class="mark-btn l67-big" data-l69-cel="x">${esc(t("Schließen"))}</button></div>
+      <p class="hint">${esc(t(sum > 0 ? "Der Betrag steht auf Ihrem Konto. RAZOM zieht ihn bei Ihrer nächsten Anfrage ab." : "Der Betrag steht in Ihren Boni bereit – wählen Sie ihn bei der nächsten Anfrage."))}${ks.length > 1 ? " " + esc(t("({0} Gutscheine)", ks.length)) : ""}</p>
+      <div class="l67-cta"><button type="button" class="btn-primary l67-big" data-l69-cel="go">🎁 ${esc(t(sum > 0 ? "Zu meinem Konto" : "Zu meinen Boni"))}</button><button type="button" class="mark-btn l67-big" data-l69-cel="x">${esc(t("Schließen"))}</button></div>
     </div></div>`;
     document.body.appendChild(box);
     l69Confetti();
@@ -25228,7 +25254,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const bd = l73Bd(o), items = Array.isArray(bd.items) ? bd.items : [];
     if (bd.pending) return `<p class="l73-price l78-open">💶 ${esc(t("Leistung und Preis noch offen"))}</p>`;   // Teil 78
     if (bd.src === "l67") {
-      return `<p class="l73-price">💶 ${esc(t("Preisliste {0}", l67Eur(bd.list)))}${bd.discount ? ` · ${esc(bd.discount.label)} −${esc(l67Eur(bd.discount.eur))}` : ""} → <b>${esc((bd.from ? t("ab") + " " : "") + l67Eur(bd.total))}</b></p>
+      return `<p class="l73-price">💶 ${esc(t("Preisliste {0}", l67Eur(bd.list)))}${bd.discount ? ` · ${esc(bd.discount.label)} −${esc(l67Eur(bd.discount.eur))}` : ""}${bd.credit ? ` · ${esc(l115CreditTxt(bd.credit))}` : ""} → <b>${esc((bd.from ? t("ab") + " " : "") + l67Eur(bd.total))}</b></p>
         ${items.length > 1 ? `<ul class="l73-items">${items.slice(1).map(x => `<li>+ ${esc(String((x && x.name) || ""))}: ${esc(l67Eur(x && x.eur))}</li>`).join("")}</ul>` : ""}`;
     }
     if (Number(o.estimateMax)) return `<p class="l73-price">💶 ${Number(o.estimateMin) && Number(o.estimateMin) !== Number(o.estimateMax) ? esc(eurFmt(Number(o.estimateMin))) + " – " : ""}<b>${esc(eurFmt(Number(o.estimateMax)))}</b></p>`;
@@ -25398,7 +25424,9 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
           ${fieldHTML("l73b-days", "Gutschein gültig (Tage)", inp("l73b-days", ps.birthday_coupon_days ?? 30, ' inputmode="numeric"'))}
           ${fieldHTML("l73b-w", "Willkommensrabatt (€)", inp("l73b-w", ps.welcome_discount_eur ?? 5, ' inputmode="decimal"'))}
           ${fieldHTML("l73b-f", "… ab Auftragswert (€)", inp("l73b-f", ps.welcome_from_eur ?? 25, ' inputmode="decimal"'))}
+          ${fieldHTML("l73b-cm", "Geschenke und Gutscheine decken höchstens (% des Auftrags)", inp("l73b-cm", ps.credit_max_percent ?? 100, ' inputmode="numeric"'))}
         </div>
+        <p class="hint">${esc(t("100 % = keine Grenze: Der Geburtstagsgutschein kann einen Termin ganz decken. Bei 50 % zahlt der Kunde immer mindestens die Hälfte selbst. Eigenes Guthaben (Überzahlung) ist nie begrenzt."))}</p>
         <label class="check" for="l73b-first"><input id="l73b-first" type="checkbox"${ps.welcome_first_only !== false ? " checked" : ""}><span>${esc(t("Willkommensrabatt nur für die erste Anfrage"))}</span></label>
         <p class="hint">${esc(t("Der Geburtstagsgutschein darf einen Termin vollständig abdecken (bis 0,00 €). Gesendet wird er täglich um 08:00 Uhr per @RazomApp – nur an Kunden mit DSGVO-Einwilligung."))}</p>
         <div class="fee-actions"><button type="button" class="btn-primary" id="l73b-save">${esc(t("Speichern"))}</button></div>
@@ -25409,11 +25437,12 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     l66MoreLoad(); try { l67TarAfter(); } catch (e) { /* Teil 67 */ }
     document.getElementById("l73b-save").addEventListener("click", async () => {
       const st = document.getElementById("l73b-st"), say = (m, k) => { st.textContent = m; st.dataset.state = k || ""; };
-      const a = l73Num("l73b-amt"), d = Math.round(l73Num("l73b-days")), w = l73Num("l73b-w"), f = l73Num("l73b-f");
+      const a = l73Num("l73b-amt"), d = Math.round(l73Num("l73b-days")), w = l73Num("l73b-w"), f = l73Num("l73b-f"), cm = Math.round(l73Num("l73b-cm"));
+      if (!(cm >= 1 && cm <= 100)) return say(t("Grenze: 1 bis 100 %."), "err");
       if (!(a >= 0 && a <= 200)) return say(t("Geburtstagsgutschein: 0 bis 200 €."), "err");
       if (!(d >= 1 && d <= 365)) return say(t("Gültigkeit: 1 bis 365 Tage."), "err");
       if (![w, f].every(x => Number.isFinite(x) && x >= 0 && x <= 1000)) return say(t("Bitte gültige Beträge eingeben."), "err");
-      const patch = { birthday_coupon_amount: round2(a), birthday_coupon_days: d, welcome_discount_eur: round2(w), welcome_from_eur: round2(f), welcome_first_only: document.getElementById("l73b-first").checked };
+      const patch = { credit_max_percent: cm, birthday_coupon_amount: round2(a), birthday_coupon_days: d, welcome_discount_eur: round2(w), welcome_from_eur: round2(f), welcome_first_only: document.getElementById("l73b-first").checked };
       say(t("Wird gespeichert …"));
       try {
         const r = await psUpsert({ ...patch, updated_at: new Date().toISOString() }); if (r && r.error) throw new Error(r.error.message);
@@ -25939,6 +25968,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     return `<article class="card req l77-card" data-k="${esc(o.status)}">
       <div class="l77-r1"><b class="l77-when">📅 ${esc(dateOrDash(o.datum))}${l101Zeit(o) ? " · " + esc(l101Zeit(o)) : ""}</b>${l77Badge(o)}</div>
       <div class="l77-r2"><span class="l77-svc">${esc(l77Svc(o))}</span>${sum ? `<b class="l77-sum">💶 ${esc(sum)}</b>` : ""}</div>
+      ${l115DiscLine(o)}
       ${place ? `<div class="l77-r3"><span class="l77-addr">📍 ${esc(place)}</span>${mapOk ? `<a class="mark-btn l77-map" href="https://maps.google.com/?q=${encodeURIComponent(place)}" target="_blank" rel="noopener">🗺 ${esc(t("Karte öffnen"))}</a>` : ""}</div>` : ""}
       ${l112State(o) === "exp" ? `<p class="hint">${esc(t("Der Termin ist vorbei, leider konnte ihn niemand übernehmen. Brauchen Sie noch Hilfe? Senden Sie eine neue Anfrage."))}</p>` : o.status === "storniert" && o.cancelReason ? `<p class="hint">${esc(t("Grund: {0}", t(o.cancelReason) + (o.cancelNote ? " – " + o.cancelNote : "")))}</p>` : ""}
       <div class="l77-acts">
@@ -26024,7 +26054,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
 
   /* --- Admin: Leistung und Endbetrag festlegen --- */
   async function l78PriceOpen(id, opener) {
-    try { await l67LoadPrices(); } catch (e) { /* Standardliste */ }
+    try { await Promise.all([l67LoadPrices(), l67LoadTariffs()]); } catch (e) { /* Standardliste */ }
     const o0 = loadOrders().find(x => x.id === id); if (!o0) return;
     const bd0 = l73Bd(o0), all = (L67.prices || L67_DEF).filter(p => p.active !== false).sort((a, b) => (a.sort || 0) - (b.sort || 0));
     const svcOfGrp = g => ({ begleitung: "vorort", telefon: "telefon", termin: "termin", formular: "formular", beratung: "beratung" })[g] || "";
@@ -26046,42 +26076,80 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         <div class="fee-grid">
           ${fieldHTML("l78-rab", "Rabatt (€)", `<input id="l78-rab" class="input" inputmode="decimal" value="${esc(String((bd0.discount && bd0.discount.eur) || 0).replace(".", ","))}">`)}
           ${fieldHTML("l78-rabl", "Bezeichnung des Rabatts", `<input id="l78-rabl" class="input" maxlength="60" value="${esc((bd0.discount && bd0.discount.label) || "")}" placeholder="${esc(t("Geburtstagsgutschein"))}">`)}
+          <div id="l115-crf" hidden>${fieldHTML("l115-cr", "Vom Kundenkonto abziehen (€)", `<div class="l66-inline"><input id="l115-cr" class="input" inputmode="decimal" value="${esc(String((bd0.credit && bd0.credit.eur) || 0).replace(".", ","))}"><button type="button" class="mark-btn" id="l115-max"></button></div><span class="hint" id="l115-crh"></span>`)}</div>
           ${fieldHTML("l78-fin", "Endbetrag (€)", `<input id="l78-fin" class="input" inputmode="decimal">`)}
         </div>
         <p class="status" id="l78-st" role="status" aria-live="polite"></p>
       </form>
       <footer class="modal-foot"><button type="button" class="mark-btn" data-oc-close>${esc(t("Schließen"))}</button><button type="button" class="btn-primary" id="l78-save">${esc(t("Speichern"))}</button></footer></div>`, opener);
     const el = x => m.querySelector("#" + x), num = x => Number(String(el(x).value).replace(",", ".").trim());
-    let finTouched = Number(bd0.total) > 0 && !bd0.pending, q = null;
+    /* Teil 115: base = Preis nach Rabatt; Endbetrag = base − Abzug vom Kundenkonto. fixBase: von Hand festgelegt */
+    let q = null, base = 0, rabTouched = !!bd0.discount || !bd0.pending, lim = null, seq = 0, tm = 0;
+    const cr0 = Number((bd0.credit || {}).eur) || 0, crNum = () => el("l115-crf").hidden ? 0 : Math.max(0, round2(num("l115-cr") || 0));
+    let fixBase = !bd0.pending && bd0.total != null && bd0.total !== "" ? round2(Number(bd0.total) + cr0) : null;
+    async function limLoad() {   // Höchstbetrag kommt vom Server (Teil 115)
+      if (!o0.clientId || !l66Remote()) return;
+      const n = ++seq;
+      try { const r = await l66Rpc("crm_order_credit", { p_order: id, p_total: base, p_amount: 0, p_dry: true }); if (n !== seq || !document.contains(m)) return; lim = r && r.ok ? r : null; } catch (e) { lim = null; }
+      const mx = lim ? Number(lim.max) : 0;
+      el("l115-crf").hidden = !(mx > 0 || cr0 > 0);
+      el("l115-max").textContent = t("Alles: {0}", l67Eur(mx));
+      paint(true);
+    }
     const st = () => { const p = l67P(el("l78-pos").value) || all.find(x => x.key === el("l78-pos").value); const svc = p ? svcOfGrp(p.grp) : ""; return { p, svc, sub: p ? p.key : "", dur: Math.max(5, Math.round(num("l78-dur") || 60)), pages: el("l78-pages").value, extras: {}, km: el("l78-km").value === "" ? null : num("l78-km"), datum: o0.datum, zeit: o0.zeit }; };
-    function paint() {
+    function paint(noLoad) {
       const S = st(); q = l67Calc(S);
       el("l78-dur").closest(".field").hidden = !(S.svc === "vorort" || S.svc === "telefon");
       el("l78-pages").closest(".field").hidden = !(S.p && S.p.unit === "page");
       el("l78-km").closest(".field").hidden = S.svc !== "vorort";
-      const rab = Math.max(0, num("l78-rab") || 0), auto = round2(Math.max(rab >= q.total ? 0 : L67.cfg.min, q.total - rab));
-      if (!finTouched) el("l78-fin").value = String(auto).replace(".", ",");
+      if (!rabTouched) { const d = l115TarOff(cl, q, S); el("l78-rab").value = String(d ? d.eur : 0).replace(".", ","); el("l78-rabl").value = d ? d.label : ""; }
+      const rab = Math.max(0, num("l78-rab") || 0), b0 = base;
+      base = fixBase !== null ? fixBase : round2(rab >= q.total ? 0 : Math.max(Math.min(L67.cfg.min, q.total), q.total - rab));
+      if (document.activeElement !== el("l78-fin")) el("l78-fin").value = String(round2(Math.max(0, base - crNum()))).replace(".", ",");
+      if (lim) el("l115-crh").textContent = [Number(lim.gift_max) > 0 ? t("Geschenke und Gutscheine: {0}", l67Eur(lim.gift_max)) : "", Number(lim.own_max) > 0 ? t("eigenes Geld: {0}", l67Eur(lim.own_max)) : "", Number(lim.percent) < 100 ? t("Grenze {0} %", lim.percent) : ""].filter(Boolean).join(" · ")
+        + (crNum() > 0 && rab > 0 && Number(lim.gift_max) > 0 ? ". " + t("Laut AGB gilt eine Vergünstigung pro Auftrag – beides zusammen ist Ihre Entscheidung.") : "");
+      if (!noLoad && (base !== b0 || !seq)) { clearTimeout(tm); tm = setTimeout(limLoad, seq ? 350 : 0); }
       el("l78-sum").innerHTML = `<table class="l46-qt"><tbody>${q.lines.map(l => `<tr><th scope="row">${esc(l.k)}<span class="hint">${esc(l.f)}</span></th><td>${esc(l67Eur(l.a))}</td></tr>`).join("")}</tbody>
         <tfoot><tr><th scope="row">${esc(t("Kosten laut Preisliste"))}</th><td>${esc((q.from ? t("ab") + " " : "") + l67Eur(q.total))}</td></tr></tfoot></table>`;
     }
-    if (finTouched) el("l78-fin").value = String(bd0.total).replace(".", ",");
-    m.addEventListener("input", e => { if (e.target.id === "l78-fin") finTouched = true; paint(); });
-    m.addEventListener("change", () => paint());
-    el("l78-save").addEventListener("click", () => {
-      const S = st(), fin = num("l78-fin"), rab = Math.max(0, num("l78-rab") || 0), say = (x, k) => { el("l78-st").textContent = x; el("l78-st").dataset.state = k || ""; };
+    m.addEventListener("input", e => {
+      const k = e.target.id;
+      if (k === "l78-fin") { const f = num("l78-fin"); fixBase = Number.isFinite(f) && el("l78-fin").value.trim() ? round2(f + crNum()) : null; }
+      else if (k === "l78-rab") { rabTouched = true; fixBase = null; }
+      else if (k === "l78-rabl") rabTouched = true;
+      paint();
+    });
+    m.addEventListener("change", e => { if (["l78-pos", "l78-dur", "l78-pages", "l78-km"].includes(e.target.id)) fixBase = null; paint(); });
+    el("l115-max").addEventListener("click", () => { el("l115-cr").value = String(lim ? Number(lim.max) : 0).replace(".", ","); paint(true); });
+    el("l78-save").addEventListener("click", async () => {
+      const S = st(), fin = num("l78-fin"), cr = crNum(), rab = Math.max(0, num("l78-rab") || 0), say = (x, k) => { el("l78-st").textContent = x; el("l78-st").dataset.state = k || ""; };
       if (!S.p || !Number.isFinite(fin) || fin < 0 || fin > 100000) return say(t("Bitte einen gültigen Endbetrag eingeben."), "err");
+      let credit = null;
+      if (cr > 0 || cr0 > 0) {   // Teil 115: zuerst buchen, dann speichern
+        const btn = el("l78-save"); btn.disabled = true; say(t("Wird gespeichert …"));
+        try {
+          const r = await l66Rpc("crm_order_credit", { p_order: id, p_total: round2(fin + cr), p_amount: cr });
+          if (!r || !r.ok) { btn.disabled = false; return say(r && r.reason === "limit" ? t("Vom Kundenkonto sind höchstens {0} möglich.", l67Eur(r.max)) : l66Reason(r), "err"); }
+          if (Number(r.applied) > 0) credit = { eur: Number(r.applied), gift: Number(r.gift) || 0, own: Number(r.own) || 0 };
+        } catch (x) { btn.disabled = false; return say((x && x.message) || String(x), "err"); }
+        btn.disabled = false;
+      }
       const list = loadOrders(), o = list.find(x => x.id === id); if (!o) return;
-      const bd = { ...l73Bd(o) };
-      delete bd.pending;
+      const bd = { ...l73Bd(o) }, off = round2(q.total - fin - cr);
+      delete bd.pending; delete bd.credit;
+      if (credit) bd.credit = credit;
+      o.creditApplied = credit ? credit.eur : 0;
       Object.assign(bd, { src: "l67", svc: S.svc, sub: S.sub, rate: l67RateRu(S.p), dur: (S.svc === "vorort" || S.svc === "telefon") ? S.dur : 0, km: S.svc === "vorort" ? S.km : null,
         items: q.lines.map(l => ({ key: l.key, name: l.k, info: l.f, eur: l.a })), list: q.total, from: q.from,
-        discount: rab > 0 || round2(q.total - fin) > 0 ? { kind: "admin", id: "admin", label: el("l78-rabl").value.trim() || t("Rabatt"), eur: round2(Math.max(rab, q.total - fin)) } : null,
+        discount: off > 0 ? { kind: "admin", id: "admin", label: el("l78-rabl").value.trim() || t("Rabatt"), eur: off } : null,   // Teil 115: der wirklich abgezogene Betrag
         total: round2(fin), min: L67.cfg.min, set_by_admin_at: new Date().toISOString() });
       Object.assign(o, { estimateBreakdown: bd, estimateMin: round2(fin), estimateMax: q.total, durationMin: bd.dur || null, serviceType: S.svc === "telefon" || S.svc === "termin" ? "oral_phone" : "oral_onsite" });
       if (!saveOrders(list)) return say(t("Speichern nicht möglich."), "err");
       try { auditAdd("order_price_set", id, `${S.sub} · ${fin} €`); } catch (e) { /* optional */ }
       toast(t("Leistung und Preis gespeichert. Der Kunde sieht den Endbetrag in seiner Anfrage."), "ok");
+      const ntf = el("l93-ntf"); if (ntf && ntf.checked) setTimeout(() => l93Notify(id, "price"), 0);   // Teil 93: erst nach dem Speichern
       ocClose();
+      if (cr > 0 || cr0 > 0) l66LoadCrm(true).then(() => l66Paint()).catch(() => {});   // neuer Kontostand
       try { l66Paint(); } catch (e) { if (refreshCurrent) refreshCurrent(); }
     });
     paint(); applyLang(m);
@@ -26626,9 +26694,8 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     let money = document.getElementById("l81-money");
     if (!money) {
       kab.insertAdjacentHTML("afterbegin", `<section class="card l81-money" id="l81-money" aria-labelledby="l81-money-h"><div class="card-body flex flex-col gap-3">
-        <h2 class="city-h" id="l81-money-h">💶 ${esc(t("Guthaben, Gutscheine und Rabatt"))}</h2><div id="l81-tiles"></div>
+        <h2 class="city-h" id="l81-money-h">💶 ${esc(t("Mein Konto bei RAZOM"))}</h2><div id="l81-tiles"></div>
         <details id="l81-cp"><summary>🎁 ${esc(t("Gutscheine und Promo-Code"))}</summary><div class="flex flex-col gap-3 pt-2" id="l81-cp-b"></div></details>
-        <details id="l81-hist"><summary>📒 ${esc(t("Verlauf"))}</summary><div class="pt-2" id="l81-hist-b"></div></details>
       </div></section>`);
       money = document.getElementById("l81-money");
     }
@@ -26638,7 +26705,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     if (tl) {   // Kachel 2: Gutscheine statt Geburtstag (Geburtstag steht jetzt in „Meine Daten“)
       const ks = ((L66.card && L66.card.coupons) || []).filter(k => k.valid);
       const t2 = tl.children[1];
-      const html = `<button type="button" class="l62-tile" data-l81-cp><span class="l62-k">${esc(t("Gutscheine"))}</span><b class="l62-v">🎁 ${ks.length}</b></button>`;
+      const html = `<button type="button" class="l62-tile" data-l81-cp><span class="l62-k">${esc(t("Gutscheine"))}</span><b class="l62-v">${esc(l115CpTxt(ks))}</b></button>`;
       if (t2 && !t2.matches("[data-l81-cp]")) t2.outerHTML = html;
     }
     const bon = document.getElementById("l66-bon");
@@ -28508,10 +28575,10 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   })();
   const l92Def = k => L92_KINDS.find(x => x.k === k) || L92_KINDS[0];
   function l92MoneyHTML() {
-    const me = Store.me || {}, cr = l62Credit(me), pc = Number(me.discount_percent) || 0, nm = String(me.discount_name || "").trim();
+    const me = Store.me || {}, cr = l115Sum();
     return `<button type="button" class="l92-money" id="l92-money" data-l92-kab aria-label="${esc(t("Mehr in „Meine Karte“"))}">
       <span class="l92-m"><span class="l92-k">💶 ${esc(t("Guthaben"))}</span><b class="l92-v">${esc(eurFmt(cr))}</b></span>
-      <span class="l92-m"><span class="l92-k">🏷 ${esc(t("Ihr Rabatt"))}</span><b class="l92-v">${pc > 0 ? esc(pc.toLocaleString("de-DE") + " %") : `<span class="l92-none">${esc(t("kein Rabatt"))}</span>`}</b>${pc > 0 && nm ? `<span class="hint">${esc(nm)}</span>` : ""}</span>
+      <span class="l92-m"><span class="l92-k">🏷 ${esc(t("Ihre Kategorie"))}</span><b class="l92-v">${esc(l115Cat().name)}</b></span>
       <span class="l92-go" aria-hidden="true">›</span></button>`;
   }
   /* Teil 94: zuerst „Schreiben“ (der Assistent fragt Datum, Uhrzeit und Ort nach und legt die Anfrage an),
@@ -28527,6 +28594,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     L92.fresh = Date.now();
     try {
       const r = await Store.sb.from("profiles").select("balance_eur,discount_percent,discount_name,birthday_coupon_eur,birthday_coupon_until").eq("id", myUid()).maybeSingle();
+      await Promise.all([l66LoadCard(), l67LoadTariffs()]);   // Teil 115: Gutscheine und Kategorie
       if (r.error || !r.data || !Store.me) return;
       Object.assign(Store.me, r.data);
       const b = document.getElementById("l92-money"); if (b) b.outerHTML = l92MoneyHTML();
@@ -28667,11 +28735,6 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         const st = document.getElementById("l78-st");
         if (st && !document.getElementById("l93-ntf")) {
           st.insertAdjacentHTML("beforebegin", `<label class="check" for="l93-ntf"><input id="l93-ntf" type="checkbox" checked><span>📨 ${esc(t("Kunde per Telegram informieren"))}</span></label>`);
-          const sv = document.getElementById("l78-save");
-          sv.addEventListener("click", () => {   // läuft vor dem Speichern (Capture); Erfolg = Fenster geschlossen
-            const on = document.getElementById("l93-ntf").checked;
-            setTimeout(() => { if (on && !document.getElementById("l78-f")) l93Notify(id, "price"); }, 0);
-          }, true);
         }
       } catch (e) { /* Teil 93 optional */ }
       return r;
@@ -28762,22 +28825,6 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     e.preventDefault(); e.stopImmediatePropagation();
     l76Share(s.dataset.l62Share, t("Dolmetscher für Arzt, Behörde und Schule – über RAZOM. Mit meinem Link bekommst du {0} Rabatt auf die erste Anfrage.", eurFmt(w)));
   }, true);
-  /* Admin: Willkommensrabatt bei Neukunden im Preisfenster vorbelegen */
-  {
-    const p0 = l78PriceOpen;
-    l78PriceOpen = async function (id) {
-      const r = await p0.apply(this, arguments);
-      try {
-        const o = loadOrders().find(x => x.id === id), bd = l73Bd(o), w = l94Welcome();
-        const rab = document.getElementById("l78-rab"), lab = document.getElementById("l78-rabl");
-        if (o && w > 0 && !bd.discount && rab && !(Number(String(rab.value).replace(",", ".")) > 0) && l74IsNew(o, l74Client(o))) {
-          rab.value = String(w).replace(".", ","); if (lab && !lab.value) lab.value = t("Willkommensrabatt");
-          rab.dispatchEvent(new Event("input", { bubbles: true }));
-        }
-      } catch (e) { /* Teil 94 optional */ }
-      return r;
-    };
-  }
   /* Farbwelt nach Rolle */
   {
     const r0 = render;
@@ -31276,7 +31323,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = add[k]; });
   })();
   const L114 = { tab: "orders", of: "all", bf: "all", open: {}, busy: false };
-  const L114_OF = [["all", "Alle"], ["wait", "Wartende"], ["done", "Erledigte"], ["off", "Stornierte"]];
+  const L114_OF = [["all", "Alle"], ["wait", "Wartende"], ["done", "Erledigte"]];   // Teil 115: Stornierte über den Knopf darunter
   const L114_BF = [["all", "Alle"], ["open", "Unbezahlte"], ["paid", "Bezahlte"]];
   const l114Orders = () => loadOrders().filter(o => o.clientId === myClientId() && !o.teamParentId)
     .sort((a, b) => (String(b.datum || "") + String(b.zeit || "")).localeCompare(String(a.datum || "") + String(a.zeit || "")));
@@ -31331,21 +31378,22 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   }
   function l114OrdersHTML(rows) {
     const by = new Map();
-    l114Orders().forEach(o => { const d = /^\d{4}-\d{2}/.test(o.datum || "") ? o.datum : String(o.created || ""), k = /^\d{4}-\d{2}/.test(d) ? d.slice(0, 7) : ""; if (!by.has(k)) by.set(k, []); by.get(k).push(o); });
-    if (!by.size) return `<p class="hint">${esc(t("Hier erscheinen Ihre Termine und Rechnungen."))}</p>`;
+    const all = l114Orders(), gone = all.filter(l115Off);   // Teil 115
+    all.filter(o => !gone.includes(o)).forEach(o => { const d = /^\d{4}-\d{2}/.test(o.datum || "") ? o.datum : String(o.created || ""), k = /^\d{4}-\d{2}/.test(d) ? d.slice(0, 7) : ""; if (!by.has(k)) by.set(k, []); by.get(k).push(o); });
+    if (!all.length) return `<p class="hint">${esc(t("Hier erscheinen Ihre Termine und Rechnungen."))}</p>`;
     const months = [...by.keys()].sort().reverse().map(k => ({ k, all: by.get(k), hit: by.get(k).filter(o => L114.of === "all" || l114State(o) === L114.of) })).filter(m => m.hit.length);
     const now = berlinToday().slice(0, 7), next = months.filter(m => m.k > now).pop();   // sonst der nächste Monat mit Terminen, sonst der letzte
     const def = months.some(m => m.k === now) ? now : next ? next.k : months.length ? months[0].k : "";
     const item = o => { const docs = rows.filter(r => r.order_id === o.id), sum = l77Sum(o); return `<li class="l87-item" data-l103-ord="${esc(o.id)}">
         <div class="l114-tap" data-l106-ord="${esc(o.id)}"><div class="l87-r1"><b>${esc(dateOrDash(o.datum))}${o.zeit ? " · " + esc(String(o.zeit).slice(0, 5)) : ""}</b>${l77Badge(o)}</div>
-        <div class="l114-r2"><span>${esc(l77Svc(o))}</span>${sum ? `<b>${esc(sum)}</b>` : ""}</div></div>${l114Note(docs)}
+        <div class="l114-r2"><span>${esc(l77Svc(o))}</span>${sum ? `<b>${esc(sum)}</b>` : ""}</div>${l115DiscLine(o)}</div>${l114Note(docs)}
         <div class="l114-acts"><button type="button" class="mark-btn" data-l106-ord="${esc(o.id)}">${esc(t("Auftrag öffnen"))}</button>${l114DocHTML(o, docs)}</div>
       </li>`; };
     return l114Chips(L114_OF, L114.of) + (months.length ? months.map(m => {
       const n = s => m.all.filter(o => l114State(o) === s).length, sum = m.all.reduce((s, o) => s + (l114State(o) === "off" ? 0 : l114Amt(o) || 0), 0);
       const stat = [["Erledigt: {0}", n("done")], ["Wartend: {0}", n("wait")], ["Storniert: {0}", n("off")]].filter((x, i) => i < 2 || x[1]).map(x => t(x[0], x[1])).concat(sum > 0 ? [t("Summe: {0}", eurFmt(sum))] : []);
       return `<details class="l104-grp l114-mon" data-l114-mon="${m.k}"${(m.k in L114.open ? L114.open[m.k] : m.k === def) ? " open" : ""}><summary><span class="l114-mh"><span>${esc(l114Month(m.k))}</span><span class="l114-stat">${stat.map(x => `<span>${esc(x)}</span>`).join("")}</span></span></summary><ul class="l87-list">${m.hit.map(item).join("")}</ul></details>`;
-    }).join("") : `<p class="hint">${esc(t("Hier ist nichts."))}</p>`);
+    }).join("") : `<p class="hint">${esc(t("Hier ist nichts."))}</p>`) + l115OffHTML(gone, x => `<ul class="l87-list">${x.map(item).join("")}</ul>`);
   }
   function l114BillsHTML(rows) {
     const all = l114Bills(rows), due = all.filter(b => b.pay === "open"), sum = due.reduce((s, b) => s + (b.amt || 0), 0), N = 10;
@@ -31420,6 +31468,215 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       toast(t("Gespeichert."), "ok");
     } catch (er) { x.value = was; toast((er && er.message) || String(er), "err"); }
     x.disabled = false;
+  });
+
+  /* ================================================================================================================================
+     Teil 115: Kundenkonto mit Verlauf, Rabatt-Kategorie statt „−5 €“, Stornierte hinter einem Knopf
+     1) Konto = eigenes Guthaben (profiles.balance_eur) + gültige Euro-Gutscheine (client_coupons, Restwert). Verlauf: client_balance_log.
+     2) Kategorie = Tarif des Kunden; ohne Zuweisung „Razom Standart“ mit den Bedingungen des Willkommensrabatts aus den Einstellungen.
+     3) Abzug: Admin im Fenster „Leistung und Preis festlegen“ (RPC crm_order_credit) → estimate_breakdown.credit, Endbetrag schon abgezogen.
+     4) Vom Kunden stornierte Anfragen sofort, abgelaufene 7 Tage nach dem Termin hinter dem Knopf „Stornierte“.
+     Server: supabase/migrations/20261224080115_teil115_kundenkonto.sql
+     ================================================================================================================================ */
+  (() => {
+    const add = {
+      "Mein Konto bei RAZOM": { uk: "Мій рахунок у RAZOM", ru: "Мой счёт в RAZOM" },
+      "Kontostand": { uk: "Ваш баланс", ru: "Ваш баланс" },
+      "Ihre Kategorie": { uk: "Ваша категорія", ru: "Ваша категория" },
+      "auf dem Konto": { uk: "на балансі", ru: "на балансе" },
+      "vom Konto": { uk: "з балансу", ru: "с баланса" },
+      "Vom Konto bezahlt: {0}": { uk: "Оплачено з балансу: {0}", ru: "Оплачено с баланса: {0}" },
+      "Rest von {0}": { uk: "залишок від {0}", ru: "остаток от {0}" },
+      "Gutscheine in Euro stehen sofort auf Ihrem Konto. RAZOM zieht sie ab, wenn der Preis Ihrer Anfrage festgelegt wird.": { uk: "Купони в євро одразу потрапляють на баланс. RAZOM спише їх, коли визначить ціну вашої заявки.", ru: "Купоны в евро сразу попадают на баланс. RAZOM спишет их, когда назначит цену вашей заявки." },
+      "Code angenommen: +{0} auf Ihrem Konto": { uk: "Код прийнято: +{0} на вашому балансі", ru: "Код принят: +{0} на вашем балансе" },
+      "Code angenommen: −{0} auf eine Anfrage": { uk: "Код прийнято: −{0} на одну заявку", ru: "Код принят: −{0} на одну заявку" },
+      "Der Betrag steht auf Ihrem Konto. RAZOM zieht ihn bei Ihrer nächsten Anfrage ab.": { uk: "Сума вже на вашому балансі. RAZOM спише її з наступної заявки.", ru: "Сумма уже на вашем балансе. RAZOM спишет её со следующей заявки." },
+      "Zu meinem Konto": { uk: "До мого балансу", ru: "К моему балансу" },
+      "Geschenke und Gutscheine": { uk: "Подарунки та купони", ru: "Подарки и купоны" },
+      "Eigenes Guthaben": { uk: "Ваші кошти", ru: "Ваши деньги" },
+      "ab {0} Auftragswert": { uk: "для заявок від {0}", ru: "для заявок от {0}" },
+      "Bewegungen": { uk: "Історія", ru: "История" },
+      "Noch keine Buchungen. Geschenke, Gutscheine und Zahlungen vom Konto erscheinen hier.": { uk: "Операцій ще немає. Тут з’являться подарунки, купони та оплати з балансу.", ru: "Операций пока нет. Здесь появятся подарки, купоны и оплаты с баланса." },
+      "Der Verlauf konnte nicht geladen werden. Bitte später erneut versuchen.": { uk: "Не вдалося завантажити історію. Спробуйте пізніше.", ru: "Не удалось загрузить историю. Попробуйте позже." },
+      "RAZOM zieht das Guthaben ab, wenn der Preis Ihrer Anfrage festgelegt wird. Geschenke und Gutscheine werden nicht bar ausgezahlt.": { uk: "RAZOM спише баланс, коли визначить ціну вашої заявки. Подарунки та купони не виплачуються готівкою.", ru: "RAZOM спишет баланс, когда назначит цену вашей заявки. Подарки и купоны не выплачиваются деньгами." },
+      "Geschenk zum Geburtstag": { uk: "Подарунок на день народження", ru: "Подарок на день рождения" },
+      "Gutschrift von RAZOM": { uk: "Поповнення від RAZOM", ru: "Пополнение от RAZOM" },
+      "Abbuchung durch RAZOM": { uk: "Списання RAZOM", ru: "Списание RAZOM" },
+      "Anfrage bezahlt": { uk: "Оплата заявки", ru: "Оплата заявки" },
+      "Zurück auf das Konto": { uk: "Повернення на баланс", ru: "Возврат на баланс" },
+      "Gültigkeit abgelaufen": { uk: "Термін дії минув", ru: "Срок действия истёк" },
+      "Anfangsbestand": { uk: "Початковий баланс", ru: "Начальный баланс" },
+      "Anfrage {0}": { uk: "Заявка {0}", ru: "Заявка {0}" },
+      "−{0} ab {1} Auftragswert": { uk: "−{0} для заявки від {1}", ru: "−{0} при сумме заявки от {1}" },
+      "Gilt für Ihre erste Anfrage.": { uk: "Діє для вашої першої заявки.", ru: "Действует на вашу первую заявку." },
+      "Gilt für jede Anfrage.": { uk: "Діє для кожної заявки.", ru: "Действует на каждую заявку." },
+      "Nach dem Rabatt bleiben mindestens {0} zu zahlen. RAZOM berücksichtigt den Rabatt, wenn der Preis festgelegt wird.": { uk: "Після знижки до сплати залишається щонайменше {0}. RAZOM врахує знижку, коли визначить ціну.", ru: "После скидки к оплате остаётся не меньше {0}. RAZOM учтёт скидку, когда назначит цену." },
+      "Zurzeit kein fester Rabatt.": { uk: "Наразі фіксованої знижки немає.", ru: "Сейчас фиксированной скидки нет." },
+      "Stornierte ({0})": { uk: "Скасовані ({0})", ru: "Отменённые ({0})" },
+      "Keine aktuellen Anfragen.": { uk: "Актуальних заявок немає.", ru: "Актуальных заявок нет." },
+      "Vom Kundenkonto abziehen (€)": { uk: "Списати з балансу клієнта (€)", ru: "Списать с баланса клиента (€)" },
+      "Alles: {0}": { uk: "Усе: {0}", ru: "Всё: {0}" },
+      "Geschenke und Gutscheine: {0}": { uk: "Подарунки та купони: {0}", ru: "Подарки и купоны: {0}" },
+      "eigenes Geld: {0}": { uk: "власні кошти: {0}", ru: "его деньги: {0}" },
+      "Grenze {0} %": { uk: "ліміт {0} %", ru: "лимит {0} %" },
+      "Grenze: 1 bis 100 %.": { uk: "Ліміт: від 1 до 100 %.", ru: "Лимит: от 1 до 100 %." },
+      "Laut AGB gilt eine Vergünstigung pro Auftrag – beides zusammen ist Ihre Entscheidung.": { uk: "За AGB діє одна знижка на замовлення – поєднати обидві вирішуєте ви.", ru: "По AGB действует одна скидка на заказ – сложить обе решаете вы." },
+      "Vom Kundenkonto sind höchstens {0} möglich.": { uk: "З балансу клієнта можна списати щонайбільше {0}.", ru: "С баланса клиента можно списать не больше {0}." },
+      "Geschenke und Gutscheine decken höchstens (% des Auftrags)": { uk: "Подарунки й купони покривають щонайбільше (% заявки)", ru: "Подарки и купоны покрывают не больше (% заказа)" },
+      "100 % = keine Grenze: Der Geburtstagsgutschein kann einen Termin ganz decken. Bei 50 % zahlt der Kunde immer mindestens die Hälfte selbst. Eigenes Guthaben (Überzahlung) ist nie begrenzt.": { uk: "100 % = без ліміту: купон на день народження може покрити весь термін. При 50 % клієнт завжди сам платить щонайменше половину. Власні кошти (переплата) не обмежуються.", ru: "100 % = без лимита: купон на день рождения может покрыть весь термин. При 50 % клиент всегда сам платит минимум половину. Его собственные деньги (переплата) не ограничиваются." },
+      "Konto, Geschenk/Gutschein −{0}": { uk: "Баланс, подарунок/купон −{0}", ru: "Баланс, подарок/купон −{0}" },
+      "Konto, bereits bezahlt −{0}": { uk: "Баланс, вже сплачено −{0}", ru: "Баланс, уже оплачено −{0}" },
+      "Promo-Code": { uk: "Промокод", ru: "Промокод" }, "Gutschein": { uk: "Купон", ru: "Купон" },
+      "Übernahme aus der Kundenkartei": { uk: "Перенесення з картки клієнта", ru: "Перенос из карточки клиента" }
+    };
+    Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = add[k]; });
+  })();
+  /* ---------- 1. Konto ---------- */
+  function l115Rest(k) { return round2(k.rest_eur != null ? Number(k.rest_eur) : Number(k.amount_eur) || 0); }
+  const l115Cps = () => ((L66.card && L66.card.coupons) || []).filter(k => k.valid && Number(k.amount_eur) > 0 && l115Rest(k) > 0);
+  function l115Sum() {   // negatives Guthaben (offener Betrag) bleibt sichtbar
+    const me = Store.me || {};
+    return round2((Number(me.balance_eur) || 0) + (l62CouponOk(me) ? Number(me.birthday_coupon_eur) : 0) + l115Cps().reduce((s, k) => s + l115Rest(k), 0));
+  }
+  function l115CrmSum(c) { return round2((Number(c.balance) || 0) + (Number(c.coupon_eur) || 0)); }
+  function l115CpTxt(ks) {
+    const eur = round2(ks.reduce((s, k) => s + (Number(k.amount_eur) > 0 ? l115Rest(k) : 0), 0)), pct = ks.filter(k => !(Number(k.amount_eur) > 0));
+    return "🎁 " + ([eur > 0 ? eurFmt(eur) : "", ...pct.slice(0, 1).map(k => "−" + l66Val(k))].filter(Boolean).join(" · ") || "0");
+  }
+  const l115Tile = (attr, k, v) => `<button type="button" class="l62-tile" ${attr} aria-haspopup="dialog"><span class="l62-k">${esc(t(k))}</span><b class="l62-v">${esc(v)}</b></button>`;
+  function l115AccTile() { return l115Tile("data-l115-acc", "Guthaben", eurFmt(l115Sum())); }
+  function l115CatTile() { return l115Tile("data-l115-cat", "Ihre Kategorie", l115Cat().name); }
+  function l115Paint() {
+    const a = document.querySelector("[data-l115-acc]"), c = document.querySelector("[data-l115-cat]"), g = document.querySelector("#l81-tiles [data-l81-cp] .l62-v");
+    if (a) a.outerHTML = l115AccTile();
+    if (c) c.outerHTML = l115CatTile();
+    if (g) g.textContent = l115CpTxt(((L66.card && L66.card.coupons) || []).filter(k => k.valid));
+  }
+  function l115Tx(x, own) {   // Buchung → [Symbol, Titel]
+    const d = x.d, k = x.kind;
+    if (k === "birthday") return ["🎂", t("Geschenk zum Geburtstag")];
+    if (k === "gift") return ["🎁", t("Geschenk von RAZOM")];
+    if (k === "promo" || k === "coupon") return ["🏷", t(k === "promo" ? "Promo-Code" : "Gutschein") + (x.note ? ` „${x.note}“` : "")];
+    if (k === "order_credit") return ["🧾", t("Anfrage bezahlt")];
+    if (k === "order_refund") return ["↩️", t("Zurück auf das Konto")];
+    if (k === "coupon_expired" || k === "birthday_expired") return ["⌛", t("Gültigkeit abgelaufen")];
+    if (k === "referral") return ["👥", t("Empfehlungsbonus")];
+    if (k === "crm_transfer") return ["💶", t("Anfangsbestand")];
+    if (k === "admin") return ["💶", t(d < 0 ? "Abbuchung durch RAZOM" : "Gutschrift von RAZOM")];
+    return ["💶", t("Buchung")];
+  }
+  /* Eine Abbuchung kann mehrere Zeilen haben (Gutschein + Guthaben) → eine Bewegung.
+     Übernahme aus der Kundenkartei: frühere Buchungen der Kartei stehen schon im Verlauf, gezeigt wird nur der Rest. */
+  function l115Rows(rows, bal) {
+    const out = [], by = {};
+    const tr = rows.filter(x => x.kind === "crm_transfer"), sum = round2(rows.reduce((s, x) => s + (x.kind === "crm_transfer" ? 0 : Number(x.delta_balance) || 0), 0)), open = round2(bal - sum);
+    rows.forEach(x => {
+      if (x.kind === "crm_transfer") { if (x === tr[tr.length - 1] && open) out.push({ ...x, d: open }); return; }
+      const d = round2((Number(x.delta_balance) || 0) + (Number(x.delta_coupon) || 0)), k = [x.created_at, x.kind, x.order_id || ""].join("|");
+      if (x.order_id && by[k]) by[k].d = round2(by[k].d + d); else { by[k] = { ...x, d }; out.push(by[k]); }
+    });
+    return out.filter(x => x.d);
+  }
+  function l115AccHTML(rows, err) {
+    const own = Number((Store.me || {}).balance_eur) || 0, cps = l115Cps(), leg = l62CouponOk(Store.me) ? Number(Store.me.birthday_coupon_eur) : 0;
+    const src = cps.map(k => `<li><span>${k.kind === "birthday" ? "🎂" : "🎁"} ${esc(k.kind === "birthday" ? t("Geschenk zum Geburtstag") : k.kind === "gift" ? t("Geschenk von RAZOM") : k.title)}<br><span class="hint">${esc([k.expires_at ? t("gültig bis {0}", deDate(String(k.expires_at).slice(0, 10))) : t("unbefristet"), k.kind === "birthday" || k.kind === "gift" ? "" : t("ab {0} Auftragswert", l67Eur(L67.cfg.from))].filter(Boolean).join(" · "))}</span></span><b>${esc(eurFmt(l115Rest(k)))}</b></li>`)
+      .concat(leg > 0 ? [`<li><span>🎂 ${esc(t("Geschenk zum Geburtstag"))}</span><b>${esc(eurFmt(leg))}</b></li>`] : [], own ? [`<li><span>💶 ${esc(t("Eigenes Guthaben"))}</span><b>${esc(eurFmt(own))}</b></li>`] : []);
+    let mon = "", h = "";
+    l115Rows(rows || [], own).forEach(x => {
+      const at = new Date(x.created_at), day = at.toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" }), m = day.slice(0, 7);
+      if (m !== mon) { h += (mon ? "</ul>" : "") + `<h3 class="l115-mon">${esc(l114Month(m))}</h3><ul class="l115-tx">`; mon = m; }
+      const [ic, title] = l115Tx(x), o = x.order_id ? loadOrders().find(y => y.id === x.order_id) : null;
+      const sub = [deDate(day), at.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Berlin" }), o ? t("Anfrage {0}", dateOrDash(o.datum)) + " · " + l77Svc(o) : ""].filter(Boolean).join(" · ");
+      h += `<li><span class="l115-ic" aria-hidden="true">${ic}</span><span class="l115-m"><b>${esc(title)}</b><span class="hint">${esc(sub)}</span></span><span class="l115-a"${x.d > 0 ? " data-in" : ""}>${x.d > 0 ? "+" : "−"}${esc(eurFmt(Math.abs(x.d)))}</span></li>`;
+    });
+    if (mon) h += "</ul>";
+    return `<div class="l115-top"><span>${esc(t("Kontostand"))}</span><b>${esc(eurFmt(l115Sum()))}</b></div>
+      ${src.length ? `<ul class="l115-src">${src.join("")}</ul>` : ""}
+      <p class="hint">${esc(t("RAZOM zieht das Guthaben ab, wenn der Preis Ihrer Anfrage festgelegt wird. Geschenke und Gutscheine werden nicht bar ausgezahlt."))}</p>
+      <h2 class="city-h">${esc(t("Bewegungen"))}</h2>
+      ${err ? `<p class="warn-box">${esc(t("Der Verlauf konnte nicht geladen werden. Bitte später erneut versuchen."))}</p>` : rows === null ? `<p class="hint">${esc(t("Wird geladen …"))}</p>` : h || `<p class="hint">${esc(t("Noch keine Buchungen. Geschenke, Gutscheine und Zahlungen vom Konto erscheinen hier."))}</p>`}`;
+  }
+  async function l115AccOpen(opener) {
+    const m = ocMount(`<div class="modal oc-modal modal-sm l115-win" role="dialog" aria-modal="true" aria-labelledby="oc-title">${ocHead("💶 " + t("Guthaben"), "")}
+      <div class="oc-body flex flex-col gap-3" id="l115-b">${l115AccHTML(null)}</div>
+      <footer class="modal-foot"><button type="button" class="mark-btn l81-big" data-oc-close>${esc(t("Schließen"))}</button></footer></div>`, opener);
+    let rows = [], err = false;
+    if (l66Remote()) {
+      try {
+        const [r, p] = await Promise.all([Store.sb.from("client_balance_log").select("created_at,delta_balance,delta_coupon,kind,note,order_id").eq("profile_id", myUid()).order("created_at", { ascending: false }).order("id", { ascending: false }).limit(1000),
+          Store.sb.from("profiles").select("balance_eur").eq("id", myUid()).maybeSingle(), l66LoadCard(true)]);
+        if (r.error) throw new Error(r.error.message);
+        rows = r.data || [];
+        if (p && p.data && Store.me) Store.me.balance_eur = p.data.balance_eur;
+      } catch (e) { err = true; }
+    }
+    const b = m.querySelector("#l115-b"); if (!document.contains(b)) return;
+    b.innerHTML = l115AccHTML(rows, err);
+    l115Paint();
+  }
+  /* ---------- 2. Kategorie ---------- */
+  function l115Cat() {   // { name, lines, first }
+    const tf = l67Tariff(), me = Store.me || {}, pct = Number(me.discount_percent) || 0;
+    if (tf) return { name: tf.name, lines: tf.flat > 0 ? [l67TierTxt(tf)] : tf.tiers.length ? tf.tiers.slice().sort((a, b) => b.from - a.from).map(x => t("−{0} ab {1} Auftragswert", l67Eur(x.off), l67Eur(x.from))) : tf.pct > 0 ? [l67TierTxt(tf)] : [], first: false };
+    if (String(me.discount_name || "").trim()) return { name: String(me.discount_name).trim(), lines: pct > 0 ? [`−${String(pct).replace(".", ",")} %`] : [], first: false };
+    return { name: "Razom Standart", lines: L67.cfg.welcome > 0 ? [t("−{0} ab {1} Auftragswert", l67Eur(L67.cfg.welcome), l67Eur(L67.cfg.from))] : [], first: L67.cfg.firstOnly };
+  }
+  function l115CatOpen(opener) {
+    const c = l115Cat();
+    ocMount(`<div class="modal oc-modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="oc-title">${ocHead("🏷 " + c.name, t("Ihre Kategorie"))}
+      <div class="oc-body flex flex-col gap-3">${c.lines.length ? `<ul class="l115-src">${c.lines.map(x => `<li><b>${esc(x)}</b></li>`).join("")}</ul>
+        <p>${esc(t(c.first ? "Gilt für Ihre erste Anfrage." : "Gilt für jede Anfrage."))}</p><p class="hint">${esc(t("Nach dem Rabatt bleiben mindestens {0} zu zahlen. RAZOM berücksichtigt den Rabatt, wenn der Preis festgelegt wird.", l67Eur(L67.cfg.min)))}</p>` : `<p>${esc(t("Zurzeit kein fester Rabatt."))}</p>`}</div>
+      <footer class="modal-foot"><button type="button" class="mark-btn l81-big" data-oc-close>${esc(t("Schließen"))}</button></footer></div>`, opener);
+  }
+  /* Admin: Rabatt der Kategorie für das Preisfenster vorschlagen; ohne Karte (Gast) wie ein neuer Kunde (ersetzt die Vorbelegung aus Teil 94) */
+  function l115TarOff(cl, q, S) {
+    if (!q || !(q.total > 0)) return null;
+    const tf = cl && cl.tariff_key ? (L67.tariffs || []).concat(L66.tariffs || []).find(x => x.key === cl.tariff_key) : null;
+    let off = 0, label = tf ? tf.name : "Razom Standart";
+    if (tf && Number(tf.flat_eur) > 0) {
+      if (!q.timeP || !(S.svc === "vorort" || S.svc === "telefon")) return null;
+      const p = q.timeP, part = Math.min(S.dur, Number(tf.flat_max_min) || 90);
+      const amt = Math.max(round2(p.unit === "hour" ? p.price * part / 60 : p.unit === "minute" ? p.price * part : p.price), p.min_eur || 0);
+      off = Math.max(0, Math.min(amt, q.timeEur) - Number(tf.flat_eur));
+    } else if (tf) {
+      const tiers = Array.isArray(tf.tiers) && tf.tiers.length ? tf.tiers : (L67_DEF_TIERS[tf.key] || []);
+      const hit = tiers.filter(x => q.total >= Number(x.from)).sort((a, b) => Number(b.off) - Number(a.off))[0];
+      off = hit ? Number(hit.off) : !tiers.length && q.total >= L67.cfg.from ? q.total * (Number(tf.discount_percent) || 0) / 100 : 0;
+    } else if (q.total >= L67.cfg.from && (!L67.cfg.firstOnly || (Number(cl && cl.orders_count) || 0) <= 1)) off = L67.cfg.welcome;
+    off = round2(Math.min(off, Math.max(0, q.total - L67.cfg.min)));
+    return off > 0 ? { eur: off, label } : null;
+  }
+  /* ---------- 3. Abzug an der Anfrage, Promo-Code ---------- */
+  function l115CreditTxt(c) { return [Number(c.gift) > 0 ? t("Konto, Geschenk/Gutschein −{0}", l67Eur(c.gift)) : "", Number(c.own) > 0 ? t("Konto, bereits bezahlt −{0}", l67Eur(c.own)) : ""].filter(Boolean).join(" · "); }
+  function l115DiscLine(o) {
+    const bd = o.estimateBreakdown || {}, x = [bd.discount && Number(bd.discount.eur) > 0 ? `${bd.discount.label} −${l67Eur(bd.discount.eur)}` : "", bd.credit ? t("Vom Konto bezahlt: {0}", l67Eur(bd.credit.eur)) : ""].filter(Boolean);
+    return x.length && o.status !== "storniert" ? `<p class="l115-disc">🏷 ${esc(x.join(" · "))}</p>` : "";
+  }
+  /* Auf kyrillischer Tastatur getippte Codes („РАЗОМ2027“) und Leerzeichen dürfen einen richtigen Code nicht ungültig machen */
+  function l115Code(v) {
+    const M = { "А": "A", "Б": "B", "В": "V", "Г": "G", "Д": "D", "Е": "E", "Є": "E", "З": "Z", "И": "I", "І": "I", "К": "K", "Л": "L", "М": "M", "Н": "N", "О": "O", "П": "P", "Р": "R", "С": "S", "Т": "T", "У": "U", "Ф": "F", "Х": "H" };
+    return String(v || "").toUpperCase().replace(/\s+/g, "").replace(/[–—−]/g, "-").replace(/[А-ЯІЄ]/g, x => M[x] || x);
+  }
+  function l115Promo(k) {   // nach dem Neuzeichnen: Bereich offen lassen, Betrag stehen lassen
+    const d = document.getElementById("l81-cp"), st = document.getElementById("l66-promo-st"); if (d) d.open = true;
+    if (st && k) { st.dataset.state = "ok"; st.textContent = Number(k.amount_eur) > 0 ? t("Code angenommen: +{0} auf Ihrem Konto", eurFmt(Number(k.amount_eur))) : t("Code angenommen: −{0} auf eine Anfrage", l66Val(k)); }
+  }
+  /* ---------- 4. Stornierte hinter einem Knopf ---------- */
+  const L115 = { off: false, days: 7 };
+  function l115Off(o) {
+    if (l112State(o) !== "exp") return o.status === "storniert";
+    const d = new Date(); d.setDate(d.getDate() - L115.days);
+    const at = [String(o.datum || ""), o.cancelledAt ? new Date(o.cancelledAt).toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" }) : ""].sort().pop();   // „so bald wie möglich“ läuft erst später ab
+    return at < isoOf(d);
+  }
+  function l115OffHTML(list, html) {
+    return list.length ? `<div class="l115-offw"><button type="button" class="l115-offb" data-l115-off aria-expanded="${L115.off}">${esc(t("Stornierte ({0})", list.length))}</button><div class="l115-offl"${L115.off ? "" : " hidden"}>${html(list)}</div></div>` : "";
+  }
+  document.addEventListener("click", e => {
+    const q = s => e.target.closest && e.target.closest(s); let x;
+    if ((x = q("[data-l115-acc]"))) l115AccOpen(x);
+    else if ((x = q("[data-l115-cat]"))) l115CatOpen(x);
+    else if ((x = q("[data-l115-off]"))) { L115.off = x.getAttribute("aria-expanded") !== "true"; x.setAttribute("aria-expanded", String(L115.off)); x.nextElementSibling.hidden = !L115.off; }
   });
 
   /* ---------- Start ---------- */
