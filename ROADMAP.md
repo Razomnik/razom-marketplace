@@ -261,3 +261,12 @@ Alles Frontend liegt weiter in `dolmetscherhub_standalone.html`, Datenbank-Ände
 - [x] Kunden: nach rechts +1 Anruf / +1 Termin, nach links Chat, Anrufen, Mehr. Die drei Knöpfe der Zeile gibt es auf dem Telefon nicht mehr (mit Maus schon); ohne Wischen geht alles über die Kundenkarte.
 - [x] Anfragen (Liste und Tagesansicht): nach rechts Übernehmen / Durchgeführt / Kalender, nach links Chat, Preis, Absagen.
 - [x] Ganz durchwischen löst nur +1 Anruf und Chat aus; alles andere braucht danach einen Tipp, „Absagen“ öffnet das Fenster mit Grund. Nach jedem +1 steht „Rückgängig“ in der Meldung (`crm_usage_undo`).
+
+## Teil 125: Kundenkarte mit voller Kontrolle, zwei Gruppen (24.12.2026)
+
+- [x] Kundenkarte mit fünf Bereichen: Schnell, Daten, Zugang, Rechnungen, Statistik. Bestehende Bausteine (Teil 66, 71, 87, 103, 111, 114) sind einsortiert, nicht doppelt gebaut.
+- [x] Daten: Der Inhaber ändert jedes Feld direkt unter der Zeile (`crm_client_set`), ohne Änderungsantrag. Protokoll `client_change_log` mit Feld, Zeit, alt/neu (12 Monate; Änderungen des Kunden nur Feld und Zeit).
+- [x] Zugang: sperren mit internem Grund, mit einem Tipp entsperren (`crm_client_block`). Ein gesperrter Dolmetscher kann seine Sperre nicht mehr selbst aufheben.
+- [x] Rechnungen: ausgegebene Belege sind unveränderlich, „Korrigieren“ erzeugt eine neue Fassung (`crm_doc_correct`, `corrects_id`). Was nur in AppSheet steht, fehlt hier.
+- [x] Statistik aus Anfragen und Nutzung. Bewusst kein „letzter Besuch“: Die Analytik (Teil 83) ist pseudonym; stattdessen letzte Anfrage.
+- [x] Kunden und Dolmetscher in zwei Listen (`clients.grp` ordnet nur die Kartei, keine Rechte). Datenschutz 10p.

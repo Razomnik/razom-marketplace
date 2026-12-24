@@ -740,6 +740,21 @@
   .l93-kind { background: var(--accent-soft); color: var(--accent-ink); }
   .l93-miss { background: var(--warn-bg, #fff4e5); color: var(--warn-fg, #92400e); }
   /* Teil 124: Wischen in der Administration (Kunden, Anfragen) */
+  /* Teil 125: Kundenkarte mit Bereichen */
+  .l125-tabs { position: sticky; top: -1px; z-index: 3; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; padding: 4px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+  .l125-tabs button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 52px; padding: 4px 0; border: 0; border-radius: 10px; background: transparent; color: var(--muted); font: inherit; font-size: .78rem; font-weight: 600; cursor: pointer; }
+  .l125-tabs button span { font-size: 1.15rem; line-height: 1; }
+  .l125-tabs [aria-selected="true"] { background: var(--accent-soft); color: var(--accent-ink); }
+  .l125-p { display: flex; flex-direction: column; gap: 14px; } .l125-p[hidden] { display: none; } .l125-p p { margin: 0; }
+  #l125-bills, #l125-stats, #l125-log-b { display: flex; flex-direction: column; gap: 10px; }
+  .l125-acc { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border: 1px solid #8FD1AE; border-radius: 14px; background: var(--surface); } .l125-acc[data-off] { border-color: #E3A09B; }
+  .l125-acc > button, .l125-acc form button { min-height: 48px; justify-content: center; } .l125-acc form[hidden] { display: none; } .l125-acc .status:empty { display: none; }
+  .l125-p .l116-adm > div, .l66-sbody > .l116-adm > div { justify-content: space-between; padding: 7px 0; border-bottom: 1px solid var(--line); } .l125-p .l116-adm dd { text-align: right; }
+  #l125-p-quick .l116-adm > div { justify-content: flex-start; padding: 0; border: 0; }
+  .l125-doc { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; padding-top: 6px; border-top: 1px dashed var(--line); } .l125-da { display: flex; gap: 6px; } .l125-da .mark-btn { min-height: 44px; }
+  .l125-log, .l125-mon { list-style: none; margin: 0; padding: 0; } .l125-log li { display: flex; flex-direction: column; padding: 8px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+  .l125-mon li { display: grid; grid-template-columns: 1fr auto 6.5em; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); } .l125-mon b { text-align: right; }
+  .l66-kpis.l125-kpis { grid-template-columns: repeat(3, 1fr); margin: 0; }
   .l124-w { position: relative; touch-action: pan-y pinch-zoom; }
   .l124-w.is-sw { overflow: hidden; border-radius: 14px; }
   .l124-w.is-sw > :not(.l124-d) { transform: translateX(var(--l124-x, 0px)); }
@@ -22501,7 +22516,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   }
   function l66Counts() {
     const set = (k, n) => { const x = document.querySelector(`[data-l66-cnt="${k}"]`); if (x) x.textContent = n ? " " + n : ""; };
-    set("clients", (L66.crm || []).length); set("orders", l66OpenOrders().length); set("pcr", L66.pcr.length);
+    set("clients", l125Clients().length); set("orders", l66OpenOrders().length); set("pcr", L66.pcr.length);
   }
   async function l66InitCrm() {
     const root = document.getElementById("l66-crm"); if (!root) return;
@@ -22526,7 +22541,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     applyLang(pane);
   }
   function l66ClientsHTML() {
-    const all = L66.crm || [], ok = all.filter(c => c.gdpr_consent).length;
+    const all = l125Clients(), ok = all.filter(c => c.gdpr_consent).length;
     return `<div class="l66-toolbar"><input type="search" id="l66-q" class="input" placeholder="${esc(t("Name, Telefon, Ort, Tarif …"))}" value="${esc(L66.q)}" autocomplete="off" enterkeyhint="search"><button type="button" class="btn-primary" data-l66-new>+ ${esc(t("Kunde"))}</button></div>
       <div class="l66-chips" role="group">${L66_FILTERS.map(([k, l]) => `<button type="button" class="l66-chip" data-l66-f="${k}" aria-pressed="${L66.filter === k}">${esc(t(l))}</button>`).join("")}</div>
       <p class="hint" id="l66-sum">${esc(t("{0} Kunden · ✅ {1} mit Einwilligung · ⏳ {2} ohne", all.length, ok, all.length - ok))}</p>
@@ -22534,6 +22549,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   }
   function l66Match(c) {
     const f = L66.filter;
+    if (l125IsTr(c)) return false;   // eigener Reiter (Teil 125)
     if (f.startsWith("t:") && c.tariff_key !== f.slice(2)) return false;
     if (f === "nogdpr" && c.gdpr_consent) return false;
     if (f === "blocked" && !c.is_blocked) return false;
@@ -22587,13 +22603,12 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
           ${c.profile_id ? `<button type="button" class="l66-qa" data-l120-chat="${esc(c.profile_id)}"><span aria-hidden="true">💬</span>${esc(t("Chat in der App"))}</button>` : ""}
         </div>
         <div id="l66-act" class="l66-act" hidden></div>`}
-        <form id="l66-cf" class="flex flex-col gap-3" novalidate>
+        ${!isNew ? "" : `<form id="l66-cf" class="flex flex-col gap-3" novalidate>
           <div class="fee-grid">
             ${inp("l66c-name", "Vor- und Nachname", c.full_name, ' maxlength="160" autocomplete="off"')}
             ${inp("l66c-phone", "Telefon", c.phone_norm || c.phone, ' type="tel" inputmode="tel" placeholder="+49 …"')}
             ${inp("l66c-email", "E-Mail", c.email, ' type="email" inputmode="email"')}
             ${inp("l66c-tg", "Telegram / WhatsApp", c.telegram_username, ' placeholder="@name"')}
-            ${isNew ? "" : inp("l69c-extra", "Zusätzliche Kontakte", c.extra_contacts || "", ' maxlength="300" placeholder="WhatsApp, Ersatznummer, E-Mail"')}
             ${fieldHTML("l66c-bd", "Geburtsdatum", `<input id="l66c-bd" class="input" type="date" value="${esc(c.birth_date ? String(c.birth_date).slice(0, 10) : "")}">`)}
             ${fieldHTML("l66c-tar", "Tarif", `<div class="select-wrap"><select id="l66c-tar" class="select"><option value="">${esc(t("– ohne Tarif –"))}</option>${L66.tariffs.map(x => `<option value="${esc(x.key)}"${x.key === c.tariff_key ? " selected" : ""}>${esc(x.name)}</option>`).join("")}</select></div>`)}
           </div>
@@ -22607,11 +22622,11 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
           ${fieldHTML("l66c-note", "Kommentar (nur Admin)", `<textarea id="l66c-note" class="textarea" rows="3" maxlength="4000">${esc(c.admin_note || "")}</textarea>`)}
           <label class="check" for="l66c-bl"><input id="l66c-bl" type="checkbox"${c.is_blocked ? " checked" : ""}><span>⛔️ ${esc(t("Gesperrt (Hausverbot) – keine Anfragen, keine Anmeldung per Telefon"))}</span></label>
           <p class="status" id="l66c-st" role="status" aria-live="polite"></p>
-        </form>
+        </form>`}
         ${isNew ? "" : l73DangerHTML(c)}
         ${isNew ? "" : `<details class="l66-hist" id="l66-hist"><summary>${esc(t("Verlauf: Guthaben und Gutscheine"))}</summary><div id="l66-hist-b"><p class="hint">${esc(t("Wird geladen …"))}</p></div></details>`}
       </div>
-      <footer class="modal-foot"><button type="button" class="mark-btn" data-oc-close>${esc(t("Schließen"))}</button><button type="button" class="btn-primary" id="l66c-save">${esc(t("Speichern"))}</button></footer></div>`;
+      <footer class="modal-foot"><button type="button" class="mark-btn" data-oc-close>${esc(t("Schließen"))}</button>${isNew ? `<button type="button" class="btn-primary" id="l66c-save">${esc(t("Speichern"))}</button>` : ""}</footer></div>`;
   }
   async function l66OpenCard(id, opener) {
     await l66LoadCrm();
@@ -22619,27 +22634,25 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     if (!c) return;
     const m = ocMount(l66CardHTML(c), opener);
     const el = x => m.querySelector("#" + x);
-    try { fillAddr(el, "l66c", { street: c.street || "", house_number: c.house_number || "", postal_code: c.postal_code || "", city: c.city || "" }); } catch (e) { /* optional */ }
     applyLang(m);
-    const say = (x, k) => { const st = el("l66c-st"); st.textContent = x; st.dataset.state = k || ""; };
-    el("l66c-save").addEventListener("click", async () => {
-      const ad = readAddr(el, "l66c"), ph = el("l66c-phone").value.trim();
-      if (el("l66c-name").value.trim().length < 2) { el("l66c-name").focus(); return say(t(L66_REASON.name), "err"); }
-      const p = { id: c.id, full_name: el("l66c-name").value.trim(), phone: ph, email: el("l66c-email").value.trim(), telegram_username: el("l66c-tg").value.trim(),
-        birth_date: el("l66c-bd").value || "", tariff_key: el("l66c-tar").value, ...ad, referred_by: el("l66c-ref").value, referred_by_name: el("l66c-ref").value ? "" : el("l66c-refn").value.trim(),
-        referrals_count: el("l66c-refc").value, orders_count: el("l66c-ord").value, admin_note: el("l66c-note").value.trim(), is_blocked: el("l66c-bl").checked };
-      el("l66c-save").disabled = true; say(t("Wird gespeichert …"));
-      try {
-        const r = await l66Rpc("crm_client_save", { p });
-        if (!r || !r.ok) { el("l66c-save").disabled = false; return say(l66Reason(r), "err"); }
-        if (el("l69c-extra") && el("l69c-extra").value.trim() !== String(c.extra_contacts || "")) { try { await l66Rpc("crm_client_extra", { p_client: r.id, p_text: el("l69c-extra").value.trim() }); } catch (e) { /* Teil 69 */ } }
-        try { auditAdd("crm_client", r.id, p.full_name); } catch (e) { /* optional */ }
-        await l66LoadCrm(true); l66Paint();
-        if (!c.id) { ocClose(); l66OpenCard(r.id); toast(t("Kunde angelegt."), "ok"); return; }
-        say(t("Gespeichert."), "ok"); el("l66c-save").disabled = false;
-      } catch (e) { el("l66c-save").disabled = false; say(t("Speichern fehlgeschlagen: {0}", (e && e.message) || ""), "err"); }
-    });
-    if (!c.id) return;
+    if (!c.id) {   // Bestehende Karten: einzelne Felder (Teil 125)
+      const say = (x, k) => { const st = el("l66c-st"); st.textContent = x; st.dataset.state = k || ""; };
+      el("l66c-save").addEventListener("click", async () => {
+        if (el("l66c-name").value.trim().length < 2) { el("l66c-name").focus(); return say(t(L66_REASON.name), "err"); }
+        const p = { id: "", full_name: el("l66c-name").value.trim(), phone: el("l66c-phone").value.trim(), email: el("l66c-email").value.trim(), telegram_username: el("l66c-tg").value.trim(),
+          birth_date: el("l66c-bd").value || "", tariff_key: el("l66c-tar").value, ...readAddr(el, "l66c"), referred_by: el("l66c-ref").value, referred_by_name: el("l66c-ref").value ? "" : el("l66c-refn").value.trim(),
+          referrals_count: el("l66c-refc").value, orders_count: el("l66c-ord").value, admin_note: el("l66c-note").value.trim(), is_blocked: el("l66c-bl").checked };
+        el("l66c-save").disabled = true; say(t("Wird gespeichert …"));
+        try {
+          const r = await l66Rpc("crm_client_save", { p });
+          if (!r || !r.ok) { el("l66c-save").disabled = false; return say(l66Reason(r), "err"); }
+          try { auditAdd("crm_client", r.id, p.full_name); } catch (e) { /* optional */ }
+          await l66LoadCrm(true); l66Paint();
+          ocClose(); l66OpenCard(r.id); toast(t("Kunde angelegt."), "ok");
+        } catch (e) { el("l66c-save").disabled = false; say(t("Speichern fehlgeschlagen: {0}", (e && e.message) || ""), "err"); }
+      });
+      return;
+    }
     try { l71QuickInit(m, c); } catch (e) { /* Teil 71 */ }
     m.addEventListener("click", e => { const b = e.target.closest("[data-l66-qa]"); if (b) l66Action(m, c, b.dataset.l66Qa); });
     const hist = el("l66-hist"); if (hist) hist.addEventListener("toggle", () => { if (hist.open) l66HistLoad(m, c); }, { once: true });
@@ -25251,7 +25264,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   });
   Object.assign(views, {
     l73ord: { title: "Aufträge", eyebrow: "Administration", lead: "Alle Anfragen der Kunden als Karten. Neue Anfragen erscheinen automatisch in Ihrer Telegram-Gruppe." },
-    crm: { title: "Kunden", eyebrow: "Administration", lead: "Alle Kunden und App-Konten in einer Liste. Karte öffnen: Schnellerfassung, Tarif, Guthaben, Gutschein." },
+    crm: { title: "Kunden", eyebrow: "Administration", lead: "Kunden und Dolmetscher stehen in getrennten Listen. Karte öffnen: Daten, Zugang, Rechnungen, Statistik." },
     l73set: { title: "Einstellungen", eyebrow: "Administration", lead: "Preise, Abos, Gutscheine, Telegram-Gruppe, Kalender und Wissen an einem Ort." }
   });
 
@@ -25423,11 +25436,11 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const list = document.getElementById("l66-list"); if (!list || !l73Adm()) return;
     let box = document.getElementById("l73-other");
     const have = new Set((L66.crm || []).map(c => c.profile_id).filter(Boolean));
-    const rows = listProfiles().filter(p => p && p.id && p.id !== Store.me.id && !have.has(p.id))
+    const rows = listProfiles().filter(p => p && p.id && p.id !== Store.me.id && p.role !== "translator" && !have.has(p.id))
       .sort((a, b) => String(a.full_name || a.email || "").localeCompare(String(b.full_name || b.email || "")));
     const roleTxt = r => t({ translator: "Dolmetscher", client: "Auftraggeber", admin: "Admin" }[r] || r || "–");
     const html = rows.length ? `<details class="l66-old l73-other" id="l73-other"><summary>${esc(t("Weitere App-Konten ohne Kundenkarte ({0})", rows.length))}</summary>
-      <p class="hint">${esc(t("Dolmetscher, Admins und alte Test- oder Doppelkonten. Doppelte Konten hier löschen – mit Übertragung der Daten auf das richtige Konto."))}</p>
+      <p class="hint">${esc(t("Admins und alte Test- oder Doppelkonten. Doppelte Konten hier löschen – mit Übertragung der Daten auf das richtige Konto."))}</p>
       <ul class="l73-other-ul">${rows.map(p => `<li><span><b>${esc(p.full_name || "–")}</b> <span class="sub-col">${esc([p.email, p.phone, roleTxt(p.role)].filter(Boolean).join(" · "))}</span></span>${l70DelBtn(p)}</li>`).join("")}</ul></details>` : "";
     if (box) { if (html) box.outerHTML = html; else box.remove(); }
     else if (html) list.insertAdjacentHTML("afterend", html);
@@ -25619,7 +25632,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       "Aktuell": { uk: "Актуальні", ru: "Актуальные" }, "Neu": { uk: "Нові", ru: "Новые" }, "Erledigt": { uk: "Виконані", ru: "Выполненные" },
       "Filter": { uk: "Фільтр", ru: "Фильтр" },
       "Alle Anfragen der Kunden als Karten. Neue Anfragen erscheinen automatisch in Ihrer Telegram-Gruppe.": { uk: "Усі заявки клієнтів у вигляді карток. Нові заявки автоматично з’являються у вашій Telegram-групі.", ru: "Все заявки клиентов в виде карточек. Новые заявки автоматически появляются в вашей Telegram-группе." },
-      "Alle Kunden und App-Konten in einer Liste. Karte öffnen: Schnellerfassung, Tarif, Guthaben, Gutschein.": { uk: "Усі клієнти й акаунти застосунку в одному списку. Відкрийте картку: швидкий облік, тариф, баланс, купон.", ru: "Все клиенты и аккаунты приложения в одном списке. Откройте карточку: быстрый учёт, тариф, баланс, купон." },
+      "Kunden und Dolmetscher stehen in getrennten Listen. Karte öffnen: Daten, Zugang, Rechnungen, Statistik.": { uk: "Клієнти й перекладачі в окремих списках. Відкрийте картку: дані, доступ, рахунки, цифри.", ru: "Клиенты и переводчики в разных списках. Откройте карточку: данные, доступ, счета, цифры." },
       "Preise, Abos, Gutscheine, Telegram-Gruppe, Kalender und Wissen an einem Ort.": { uk: "Ціни, підписки, купони, Telegram-група, календар і база знань в одному місці.", ru: "Цены, подписки, купоны, Telegram-группа, календарь и база знаний в одном месте." },
       "Weitere Werkzeuge": { uk: "Інші інструменти", ru: "Другие инструменты" },
       "Plattform-Dashboard (Provisionen, Pilot, Rechtstexte)": { uk: "Панель платформи (комісії, пілот, правові тексти)", ru: "Панель платформы (комиссии, пилот, правовые тексты)" },
@@ -25639,7 +25652,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       "In die Telegram-Gruppe gesendet (ohne Name, Telefon und Straße des Kunden).": { uk: "Надіслано в Telegram-групу (без імені, телефону й вулиці клієнта).", ru: "Отправлено в Telegram-группу (без имени, телефона и улицы клиента)." },
       "Chat lesen": { uk: "Читати чат", ru: "Читать чат" },
       "Weitere App-Konten ohne Kundenkarte ({0})": { uk: "Інші акаунти застосунку без картки клієнта ({0})", ru: "Другие аккаунты приложения без карточки клиента ({0})" },
-      "Dolmetscher, Admins und alte Test- oder Doppelkonten. Doppelte Konten hier löschen – mit Übertragung der Daten auf das richtige Konto.": { uk: "Перекладачі, адміни, старі тестові акаунти й дублікати. Дублікати видаляйте тут – з перенесенням даних на правильний акаунт.", ru: "Переводчики, админы, старые тестовые аккаунты и дубликаты. Дубликаты удаляйте здесь – с переносом данных на правильный аккаунт." },
+      "Admins und alte Test- oder Doppelkonten. Doppelte Konten hier löschen – mit Übertragung der Daten auf das richtige Konto.": { uk: "Адміни, старі тестові акаунти й дублікати. Дублікати видаляйте тут – з перенесенням даних на правильний акаунт.", ru: "Админы, старые тестовые аккаунты и дубликаты. Дубликаты удаляйте здесь – с переносом данных на правильный аккаунт." },
       "Kunden / Profil löschen …": { uk: "Видалити клієнта / профіль …", ru: "Удалить клиента / профиль …" },
       "Löscht die Kundenkarte und das App-Konto (Anmeldung, Gutscheine, Guthaben-Journal, Schnellerfassung). Konten mit Rechnungen bleiben aus Aufbewahrungsgründen (§ 147 AO) gesperrt – dafür „Duplikat zusammenführen“.": { uk: "Видаляє картку клієнта й акаунт застосунку (вхід, купони, журнал балансу, швидкий облік). Акаунти з рахунками видалити не можна (§ 147 AO) – для них «Об’єднати дублікат».", ru: "Удаляет карточку клиента и аккаунт приложения (вход, купоны, журнал баланса, быстрый учёт). Аккаунты со счетами удалить нельзя (§ 147 AO) – для них «Объединить дубликат»." },
       "Löscht die Kundenkarte mit Gutscheinen, Guthaben-Journal und Schnellerfassung.": { uk: "Видаляє картку клієнта з купонами, журналом балансу та швидким обліком.", ru: "Удаляет карточку клиента с купонами, журналом баланса и быстрым учётом." },
@@ -27662,7 +27675,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     L81.card = c; l81EditOpen("bill", b);
   });
 
-  /* ---------- 5. Admin: Kundenkarte (Badge, Kopieren, Eintragen am Telefon) ---------- */
+  /* ---------- 5. Admin: Kundenkarte (Badge, Kopieren; Eintragen: Teil 125, Zeile „Offizielle Rechnung“) ---------- */
   const l86Badge = c => c && c.needs_invoice ? `<span class="l66-badge l86-badge">🧾 ${esc(t("Rechnung nötig"))}</span>` : "";
   function l86CopyChips(c, name) {
     if (!c || !c.needs_invoice) return "";
@@ -27676,35 +27689,9 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       let h = card0(c);
       if (!c || !c.id) return h;
       h = h.replace(`<div class="l66-badges">`, `<div class="l66-badges">${l86Badge(c)}`);
-      const sec = `<details class="l86-adm"${c.needs_invoice ? " open" : ""}><summary>🧾 ${esc(t("Rechnungsanschrift"))}${c.needs_invoice ? " · " + esc(t("Rechnung nötig")) : ""}</summary>
-        ${c.needs_invoice ? `<div class="l74-grid l86-cpg">${l86CopyChips(c, c.full_name)}</div>` : ""}
-        ${l86BoxHTML("l86a", c, true)}
-        <div class="l86-admact"><button type="button" class="mark-btn" data-l86-asave="${esc(c.id)}">💾 ${esc(t("Speichern"))}</button><span class="status" id="l86a-st" role="status" aria-live="polite"></span></div>
-      </details>`;
-      return h.replace(`<div class="l66-qas">`, sec + `<div class="l66-qas">`);
-    };
-    const oc0 = l66OpenCard;
-    l66OpenCard = async function (id, opener) {
-      const r = await oc0.apply(this, arguments);
-      try { const m = document.getElementById("oc-modal"); const c = (L66.crm || []).find(x => x.id === id); if (m && c) l86Init(m, "l86a", c); } catch (e) { /* optional */ }
-      return r;
+      return h;
     };
   }
-  document.addEventListener("click", async e => {
-    const b = e.target.closest && e.target.closest("[data-l86-asave]"); if (!b) return;
-    const m = b.closest(".modal") || document, st = m.querySelector("#l86a-st"), say = (x, k) => { if (st) { st.textContent = x; st.dataset.state = k || ""; } };
-    const v = l86Read(m, "l86a"); if (!v) return;
-    const er = l86Check(m, "l86a", v); if (er) return say(t(er.key), "err");
-    b.disabled = true; say(t("Wird gespeichert …"));
-    try {
-      const keep = v.needs_invoice ? v : { ...v, billing_street: m.querySelector("#l86a-street").value.trim(), billing_house_number: m.querySelector("#l86a-hno").value.trim(), billing_zip: m.querySelector("#l86a-plz").value.trim(), billing_city: m.querySelector("#l86a-city").value.trim() };
-      const r = await l66Rpc("crm_client_billing", { p_client: b.dataset.l86Asave, p: keep });
-      if (!r || !r.ok) { b.disabled = false; return say(l66Reason(r), "err"); }
-      try { auditAdd("crm_client", b.dataset.l86Asave, "billing"); } catch (x) { /* optional */ }
-      await l66LoadCrm(true); try { l66Paint(); } catch (x) { /* optional */ }
-      ocClose(); l66OpenCard(b.dataset.l86Asave); toast(t("Gespeichert."), "ok");
-    } catch (x) { b.disabled = false; say(t("Speichern fehlgeschlagen: {0}", (x && x.message) || ""), "err"); }
-  });
 
   /* ---------- 6. Admin: „📋 Felder für AppSheet kopieren“ in der Auftragskarte ---------- */
   {
@@ -27928,7 +27915,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         ${r.status === "offen" ? `<label class="btn-primary l87-up">📎 ${esc(t("PDF hochladen und senden"))}<input type="file" accept="application/pdf,image/jpeg,image/png" hidden data-l87-up="${esc(r.id)}"></label>
           <button type="button" class="mark-btn" data-l87-set="erledigt" data-id="${esc(r.id)}">✅ ${esc(t("Erledigt (ohne Datei)"))}</button>
           <button type="button" class="mark-btn danger" data-l87-set="abgelehnt" data-id="${esc(r.id)}">❌ ${esc(t("Ablehnen"))}</button>`
-          : `<button type="button" class="linklike" data-l87-set="offen" data-id="${esc(r.id)}">↩ ${esc(t("Wieder öffnen"))}</button>`}
+          : r.status === "erledigt" && r.file_path ? "" : `<button type="button" class="linklike" data-l87-set="offen" data-id="${esc(r.id)}">↩ ${esc(t("Wieder öffnen"))}</button>`}
       </div>
     </div></article>`;
   }
@@ -28017,6 +28004,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     if (up.error) { toast(t("Hochladen fehlgeschlagen: {0}", up.error.message), "err"); return false; }
     if (!(await l87AdmSet(id, { status: "erledigt", file_path: path, file_name: name }, null))) return false;
     toast(t("Beleg gespeichert und an den Kunden gesendet."), "ok");
+    l125BillPaint(true);
     return true;
   }
 
@@ -28900,7 +28888,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         let bar = document.getElementById("l95-bar");
         if (L66.filter !== "noapp") { if (bar) bar.remove(); return r; }
         if (!bar) { bar = document.createElement("div"); bar.id = "l95-bar"; bar.className = "l95-bar"; ul.parentNode.insertBefore(bar, ul); }
-        const all = (L66.crm || []).filter(c => !c.profile_id && !c.is_blocked), n = all.filter(c => L95.marks && L95.marks[c.id]).length;
+        const all = l125Clients().filter(c => !c.profile_id && !c.is_blocked), n = all.filter(c => L95.marks && L95.marks[c.id]).length;
         bar.innerHTML = `<p class="hint">${esc(t("{0} Kunden ohne App · 📨 {1} eingeladen", all.length, n))}</p>
           <div class="l95-grp"><button type="button" class="mark-btn" data-l95-grp>${esc(t("📢 Einladung in die Kundengruppe"))}</button><label class="check"><input type="checkbox" id="l95-pin" checked><span>${esc(t("Nachricht anheften"))}</span></label></div>
           <p class="status" id="l95-gst" role="status" aria-live="polite"></p>`;
@@ -31261,23 +31249,24 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     if (fin("quittung") || fin("zahlung")) return "paid";
     return o.paymentStatus === "invoice_open" || fin("rechnung") ? "open" : "none";
   }
-  function l114Bills(rows) {
-    const ords = l114Orders(), out = [], known = new Set(ords.map(o => o.id)), open = Number((L71.u || {}).open_amount_eur) || 0;
+  function l114Bills(rows, ords = l114Orders(), open = Number((L71.u || {}).open_amount_eur) || 0) {
+    const out = [], known = new Set(ords.map(o => o.id)), prev = r => { const x = r.corrects_id && rows.find(y => y.id === r.corrects_id); return x ? [x, ...prev(x)] : []; };
     ords.forEach(o => {
       const docs = rows.filter(r => r.order_id === o.id), st = l114State(o), pay = l114Pay(o, docs);
       if (st === "off" ? !docs.some(r => r.file_path) && !o.payMark : !(o.status === "abgeschlossen" || o.status === "bezahlt" || docs.length || pay !== "none")) return;
       out.push({ at: o.datum || String(o.created || "").slice(0, 10), title: l77Svc(o), nr: o.invoiceNr || "", kind: l106Kind(o), amt: l114Amt(o), sum: l77Sum(o), pay, docs, order: o });
     });
-    rows.filter(r => !r.order_id || !known.has(r.order_id)).forEach(r => out.push({ at: String(r.done_at || r.created_at || "").slice(0, 10), title: [t(l87Kind(r.kind)[2]), r.period].filter(Boolean).join(" · "), nr: "", kind: r.kind, amt: null, sum: "",
-      pay: r.kind !== "rechnung" && r.status === "erledigt" ? "paid" : "none", docs: [r], order: null }));
+    rows.filter(r => (!r.order_id || !known.has(r.order_id)) && !rows.some(x => x.corrects_id === r.id)).forEach(r => out.push({ at: String(r.done_at || r.created_at || "").slice(0, 10), title: [t(l87Kind(r.kind)[2]), r.period].filter(Boolean).join(" · "), nr: "", kind: r.kind, amt: null, sum: "",
+      pay: r.kind !== "rechnung" && r.status === "erledigt" ? "paid" : "none", docs: [r, ...prev(r)], order: null }));
     out.sort((a, b) => String(b.at).localeCompare(String(a.at)));
     if (open > 0) out.unshift({ at: "", title: t("Anrufe, Terminbuchungen, Minuten"), nr: "", kind: "rechnung", amt: open, sum: eurFmt(open), pay: "open", docs: [], order: null });
     return out;
   }
   const l114Low = k => { const s = t(l87Kind(k)[2]); return currentLang === "de" ? s : s.charAt(0).toLowerCase() + s.slice(1); };
   function l114DocHTML(o, docs) {
-    const files = docs.filter(r => r.file_path), k = o ? l106Kind(o) : "", wait = docs.filter(r => r.status === "offen");
-    return files.map(r => `<button type="button" class="mark-btn" data-l87-file="${esc(r.file_path)}">📥 ${esc(t(/\.pdf$/i.test(r.file_path) ? "PDF herunterladen" : "Datei herunterladen"))}${files.length > 1 ? ` (${esc(l114Low(r.kind))})` : ""}</button>`).join("")
+    const old = r => docs.some(x => x.corrects_id === r.id && x.file_path);   // Teil 125: neueste Fassung zuerst
+    const files = docs.filter(r => r.file_path).sort((a, b) => old(a) - old(b)), k = o ? l106Kind(o) : "", wait = docs.filter(r => r.status === "offen");
+    return files.map(r => `<button type="button" class="mark-btn" data-l87-file="${esc(r.file_path)}">📥 ${esc(t(/\.pdf$/i.test(r.file_path) ? "PDF herunterladen" : "Datei herunterladen"))}${files.length > 1 ? ` (${esc([l114Low(r.kind), old(r) ? t("frühere Fassung") : r.corrects_id ? t("korrigiert") : ""].filter(Boolean).join(", "))})` : ""}</button>`).join("")
       + wait.map(r => `<span class="l77-badge" data-k="wait">⏳ ${esc(t("PDF angefordert ({0})", l114Low(r.kind)))}</span>`).join("")
       + (o && !o.isVolunteer && ["angenommen", "abgeschlossen", "bezahlt"].includes(o.status) && !docs.some(r => r.kind === k && (r.file_path || r.status === "offen"))
         ? `<button type="button" class="mark-btn" data-l114-req="${esc(o.id)}">${esc(t("PDF anfordern ({0})", l114Low(k)))}</button>` : "");
@@ -31378,7 +31367,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       const r = await l66Rpc("crm_order_pay_mark", { p_order: id, p_mark: x.value });
       if (!r || !r.ok) throw new Error(l66Reason(r));
       const o2 = (Store.orders || []).find(y => y.id === id); if (o2) o2.payMark = x.value;
-      toast(t("Gespeichert."), "ok");
+      toast(t("Gespeichert."), "ok"); l125BillPaint();
     } catch (er) { x.value = was; toast((er && er.message) || String(er), "err"); }
     x.disabled = false;
   });
@@ -32597,6 +32586,385 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       { de: "Unter „Ihre Meinung zu RAZOM“ können Sie freiwillig einen Text und eine Empfehlung hinterlassen. Geschenke und Rabatte hängen davon nicht ab. Ihre Meinung lesen Sie und der Inhaber von RAZOM, der dazu eine Telegram-Nachricht erhält (Art. 6 Abs. 1 lit. f DSGVO, Verbesserung des Angebots). Veröffentlichen dürfen wir den Text mit Ihrem Vornamen nur, wenn Sie das Häkchen dafür setzen (Einwilligung, Art. 6 Abs. 1 lit. a DSGVO). Sie können es jederzeit entfernen oder die Meinung löschen; wir nehmen sie dann für die Zukunft herunter. Mit Ihrem Konto wird auch die Meinung gelöscht.",
         uk: "У розділі «Ваша думка про RAZOM» ви можете добровільно залишити текст і рекомендацію. Подарунки та знижки від цього не залежать. Вашу думку читаєте ви та власник RAZOM, який отримує про неї повідомлення в Telegram (ст. 6 абз. 1 lit. f DSGVO, покращення послуг). Опублікувати текст із вашим іменем ми можемо, лише якщо ви поставите для цього позначку (згода, ст. 6 абз. 1 lit. a DSGVO). Ви можете будь-коли зняти її або видалити думку; тоді ми приберемо її на майбутнє. Разом з обліковим записом видаляється й думка.",
         ru: "В разделе «Ваше мнение о RAZOM» вы можете по желанию оставить текст и рекомендацию. Подарки и скидки от этого не зависят. Ваше мнение читаете вы и владелец RAZOM, который получает о нём сообщение в Telegram (ст. 6 абз. 1 lit. f DSGVO, улучшение услуг). Опубликовать текст с вашим именем мы можем, только если вы поставите для этого галочку (согласие, ст. 6 абз. 1 lit. a DSGVO). Вы можете в любой момент снять её или удалить мнение; тогда мы уберём его на будущее. Вместе с аккаунтом удаляется и мнение." }] });
+  }
+
+  /* ===================== Teil 125: Kundenkarte mit fünf Bereichen, Kunden und Dolmetscher getrennt =====================
+     Schnell (wie bisher) · Daten (Zeile antippen → nur dieses Feld, crm_client_set) · Zugang (Sperre, DSGVO, Löschen) · Rechnungen
+     (Belege, Zahlungsvermerk, Korrektur) · Statistik. Die Bausteine der früheren Teile werden nur einsortiert, nicht doppelt gebaut.
+     Bewusst nicht gebaut: „letzter Besuch“. Die Nutzungsstatistik (Teil 83) ist pseudonym, Datenschutz 10c sagt das zu; stattdessen letzte Anfrage.
+     Server: supabase/migrations/20261224200125_teil125_kundenkontrolle.sql
+     ================================================================================================================== */
+  const L125 = { id: "", tab: "quick", more: null, src: null, roles: new Map(), q: "" };
+  const L125_TABS = [["quick", "⚡", "Schnell"], ["data", "👤", "Daten"], ["acc", "🔐", "Zugang"], ["bill", "🧾", "Rechnungen"], ["stat", "📊", "Statistik"]];
+  Object.assign(L66_REASON, {
+    phone_needed: "Kunde nutzt die App: Die Telefonnummer lässt sich ändern, aber nicht leeren.", field: "Dieses Feld lässt sich hier nicht ändern.",
+    not_issued: "Dieser Beleg ist noch nicht ausgegeben.", corrected: "Dieser Beleg ist schon korrigiert. Bitte die neueste Fassung korrigieren."
+  });
+
+  /* ---------- Zwei Gruppen: Rolle „translator“ oder von Hand zugeordnete Karte ---------- */
+  function l125Role(id) {
+    if (L125.src !== Store.profiles) { L125.src = Store.profiles; L125.roles = new Map((Store.profiles || []).map(p => [p.id, p.role])); }
+    return L125.roles.get(id) || "";
+  }
+  function l125IsTr(c) { return c.grp === "translator" || (!!c.profile_id && l125Role(c.profile_id) === "translator"); }
+  function l125Clients() { return (L66.crm || []).filter(c => !l125IsTr(c)); }
+  const l125Trs = () => (Store.mode === "remote" ? Store.profiles || [] : listProfiles()).filter(p => p && p.role === "translator");
+  const l125TrCards = () => (L66.crm || []).filter(c => l125IsTr(c) && l125Role(c.profile_id) !== "translator");
+  L73_TABSETS.crm.splice(1, 0, ["trans", "🗣 Dolmetscher"]);
+  {
+    const counts0 = l66Counts, paint0 = l66Paint;
+    l66Counts = function () { counts0(); const x = document.querySelector('[data-l66-cnt="trans"]'), n = l125Trs().length + l125TrCards().length; if (x) x.textContent = n ? " " + n : ""; };
+    l66Paint = function () {
+      const pane = document.getElementById("l66-pane");
+      if (!pane || L66.err || L66.tab !== "trans" || !l73Adm()) return paint0.apply(this, arguments);
+      l66Counts();
+      pane.innerHTML = `<div class="l66-toolbar"><input type="search" id="l125-q" class="input" placeholder="${esc(t("Name, Telefon, Ort …"))}" value="${esc(L125.q)}" autocomplete="off" enterkeyhint="search"></div>
+        <p class="hint">${esc(t("Konten von Dolmetschern und Kollegen aus der Kartei. Jemanden hierher verschieben: Karte öffnen → Daten → Gruppe."))}</p><ul class="l66-list" id="l125-list"></ul>`;
+      pane.querySelector("#l125-q").addEventListener("input", e => { L125.q = e.target.value; l125TrList(); });
+      l125TrList(); applyLang(pane);
+    };
+  }
+  const l125TrState = p => p.suspended ? ["Gesperrt", "l66-bl"] : p.is_verified ? ["Freigeschaltet", ""] : ["Wartet auf Freischaltung", ""];
+  function l125TrList() {
+    const ul = document.getElementById("l125-list"); if (!ul) return;
+    const q = L125.q.trim().toLowerCase(), hit = (...a) => { const h = a.filter(Boolean).join(" ").toLowerCase(); return q.split(/\s+/).every(w => h.includes(w)) || (l66Digits(q).length >= 3 && l66Digits(h).includes(l66Digits(q))); };
+    const rows = l125Trs().filter(p => hit(p.full_name, p.phone, p.email, p.city)).map(p => { const s = l125TrState(p), ln = Array.isArray(p.languages) ? p.languages.filter(x => typeof x === "string").slice(0, 4).map(x => t(x)).join(", ") : "";
+      return [p.full_name || "", `<li><button type="button" class="l66-row" data-l125-tr="${esc(p.id)}"><span class="l66-av${p.suspended ? " is-bl" : ""}" aria-hidden="true">${esc(l66Initials(p.full_name))}</span>
+        <span class="l66-main"><b>${p.suspended ? "⛔️ " : ""}${esc(p.full_name || p.email || "–")}</b><span class="l66-sub">${esc([p.phone, p.city].filter(Boolean).join(" · ") || p.email || "–")}</span>
+        <span class="l66-badges"><span class="l66-badge ${s[1]}">${esc(t(s[0]))}</span>${ln ? `<span class="l66-mini">${esc(ln)}</span>` : ""}</span></span></button></li>`]; })
+      .concat(l125TrCards().filter(c => hit(c.full_name, c.phone_norm, c.email, c.city)).map(c => [c.full_name || "", l66RowHTML(c)]));
+    ul.innerHTML = rows.sort((a, b) => a[0].localeCompare(b[0])).map(r => r[1]).join("") || `<li><p class="hint">${esc(t(q ? "Keine Treffer." : "Hier ist noch niemand."))}</p></li>`;
+  }
+
+  /* ---------- Zeile + Feld direkt darunter (Aussehen aus Teil 116/118) ---------- */
+  const l125RowHTML = (k, label, val, sub) => `<button type="button" class="l116-row" data-l125-ed="${k}" aria-expanded="false"><span class="l116-l">${esc(t(label))}${sub ? `<span class="hint">${esc(sub)}</span>` : ""}</span><span class="l116-v"${val ? "" : " data-add"}>${esc(val || "+ " + t("Angeben"))}</span><span class="l116-go" aria-hidden="true">›</span></button>`;
+  const l125Grp = (ic, title, rows) => `<div class="l116-grp" role="group" aria-label="${esc(t(title))}"><h3 class="l116-h">${ic} ${esc(t(title))}</h3><div class="l116-rows">${rows.join("")}</div></div>`;
+  function l125Edit(row, html, tap, save) {
+    const box = row.closest(".modal"), old = box.querySelector(".l118-ed"), same = old && old.previousElementSibling === row;
+    if (old) { old.previousElementSibling.setAttribute("aria-expanded", "false"); old.remove(); }
+    if (same) return null;
+    row.insertAdjacentHTML("afterend", `<form class="l118-ed" id="l125-ed" novalidate>${html}<span class="status" id="l125-st" role="status" aria-live="polite"></span>${tap ? "" : `<div class="l118-act"><button type="button" class="mark-btn" data-l125-x>${esc(t("Abbrechen"))}</button><button type="submit" class="btn-primary">${esc(t("Speichern"))}</button></div>`}</form>`);
+    row.setAttribute("aria-expanded", "true");
+    const f = row.nextElementSibling, st = f.querySelector("#l125-st"), say = (x, s) => { st.textContent = x; st.dataset.state = s || ""; };
+    applyLang(f);
+    f.addEventListener("submit", async e => {
+      e.preventDefault(); if (f.dataset.busy) return;
+      f.dataset.busy = "1"; say(t("Wird gespeichert …"));
+      try { const er = await save(f); if (er) say(er, "err"); } catch (x) { say(t("Speichern fehlgeschlagen: {0}", (x && x.message) || ""), "err"); }
+      delete f.dataset.busy;
+    });
+    if (tap) f.addEventListener("change", () => f.requestSubmit());
+    f.querySelector("[data-l125-x]")?.addEventListener("click", () => { f.remove(); row.setAttribute("aria-expanded", "false"); row.focus({ preventScroll: true }); });
+    setTimeout(() => { try { if (!tap) { const n = f.querySelector(".input, .textarea, .select"); if (n) n.focus({ preventScroll: true }); } f.scrollIntoView({ block: "nearest" }); } catch (e) { /* optional */ } }, 40);
+    return f;
+  }
+
+  /* ---------- 👤 Daten ---------- */
+  const L125_LBL = { full_name: "Vor- und Nachname", salutation: "Anrede", birth_date: "Geburtsdatum", phone: "Telefon", phone2: "Zweite Nummer / WhatsApp", email: "E-Mail", telegram: "Telegram", via: "Kontaktweg", time: "Gut erreichbar",
+    langs: "Sprachen", note: "Notiz des Kunden / weitere Kontakte", address: "Wohnadresse", billing: "Offizielle Rechnung", group: "Gruppe", referred_by: "Wer hat empfohlen", referrals_count: "Hat empfohlen (Anzahl)", orders_count: "Anfragen (Zähler)",
+    admin_note: "Kommentar (nur Admin)", tariff: "Tarif", gdpr: "DSGVO-Einwilligung", blocked: "Sperre" };
+  const L125_GRP = [["client", "Kunde"], ["translator", "Dolmetscher"]];
+  const L125_TXT = { full_name: 'maxlength="160" autocapitalize="words"', phone: 'type="tel" inputmode="tel" maxlength="24" placeholder="+49 …"', phone2: 'type="tel" inputmode="tel" maxlength="24" placeholder="+49 …"', email: 'type="email" inputmode="email" maxlength="160"',
+    telegram: 'maxlength="80" placeholder="@name" autocapitalize="none"', birth_date: 'type="date" min="1900-01-01"', referrals_count: 'type="number" min="0" max="9999" inputmode="numeric"', orders_count: 'type="number" min="0" max="99999" inputmode="numeric"' };
+  const L125_COL = { telegram: "telegram_username", note: "extra_contacts" };
+  const l125Val = (c, k) => k in l116X(c) || ["salutation", "phone2", "via", "time"].includes(k) ? l116X(c)[k] || "" : k === "phone" ? c.phone_norm || c.phone || "" : k === "birth_date" ? String(c.birth_date || "").slice(0, 10) : c[L125_COL[k] || k];
+  function l125DataHTML(c) {
+    const r = (k, v, sub) => l125RowHTML(k, L125_LBL[k], v === undefined ? String(l125Val(c, k) || "") : v, sub), bill = l86Full(c);
+    return l125Grp("👤", "Persönliche Daten", [r("full_name"), r("salutation", l116Lab("salutation", l125Val(c, "salutation"))), r("birth_date", c.birth_date ? deDate(l125Val(c, "birth_date")) : "")])
+      + l125Grp("📱", "Kontakt", [r("phone"), r("phone2"), r("email"), r("telegram"), r("via", l116Lab("via", l125Val(c, "via"))), r("time", l116Lab("time", l125Val(c, "time"))), r("langs", l116Langs(c)), r("note")])
+      + l125Grp("🏠", "Adresse und Rechnung", [r("address", l81Addr(c)), r("billing", c.needs_invoice ? bill || t("ja, ohne Anschrift") : t("nicht nötig"))])
+      + l125Grp("⚙️", "Kartei", [r("group", t(l125IsTr(c) ? "Dolmetscher" : "Kunde")), r("referred_by", c.referred_by_label || ""), r("referrals_count", String(Number(c.referrals_count) || 0), Number(c.referrals_actual) ? t("in der Kartei verknüpft: {0}", Number(c.referrals_actual)) : ""),
+        r("orders_count", String(Number(c.orders_count) || 0)), r("admin_note")])
+      + `<p class="hint">${esc(t("Tarif und Guthaben ändern Sie im Bereich „Schnell“."))}</p><details class="l66-hist" id="l125-log"><summary>🕘 ${esc(t("Was wurde geändert"))}</summary><div id="l125-log-b"></div></details>`;
+  }
+  function l125Field(k, c) {
+    const hint = (s, ...a) => `<p class="hint">${esc(t(s, ...a))}</p>`, lab = esc(t(L125_LBL[k])), v = l125Val(c, k);
+    const pick = (o, cur, many) => `<div class="l63-row" role="${many ? "group" : "radiogroup"}" aria-label="${lab}">${o.map(([x, l]) => `<label class="chip-check"><input type="${many ? "checkbox" : "radio"}" name="l125-p" value="${x}"${(many ? cur.includes(x) : cur === x) ? " checked" : ""}><span>${esc(t(l))}</span></label>`).join("")}</div>`;
+    if (k === "group") return pick(L125_GRP, c.grp || "client") + hint("Nur die Sortierung in Ihrer Kartei. Zugang und Ansicht der Person in der App ändern sich nicht.");
+    if (k === "langs") return pick(L116_OPT.langs, Array.isArray(l116X(c).langs) ? l116X(c).langs : [], true);
+    if (L116_OPT[k]) return pick(L116_OPT[k], v);
+    if (k === "address") return addrFieldsHTML("l125a");
+    if (k === "billing") return l86BoxHTML("l125b", c, true) + (c.needs_invoice ? `<div class="l74-grid l86-cpg">${l86CopyChips(c, c.full_name)}</div>` : "") + hint("Gilt für neue Rechnungen. Schon ausgegebene bleiben, wie sie sind: Bereich „Rechnungen“ → „Korrigieren“.");
+    if (k === "note" || k === "admin_note") return `<textarea id="l125-in" class="textarea" rows="3" maxlength="${k === "note" ? 300 : 4000}" aria-label="${lab}">${esc(v || "")}</textarea>${k === "note" ? hint("Sieht auch der Kunde in „Meine Daten“.") : ""}`;
+    if (k === "referred_by") return `<div class="select-wrap"><select id="l125-in" class="select" aria-label="${lab}"><option value="">${esc(t("– niemand / unbekannt –"))}</option>${(L66.crm || []).filter(x => x.id !== c.id).sort((x, y) => String(x.full_name).localeCompare(String(y.full_name))).map(x => `<option value="${esc(x.id)}"${x.id === c.referred_by ? " selected" : ""}>${esc(x.full_name)}</option>`).join("")}</select></div>${fieldHTML("l125-refn", "… oder Name (nicht in der Kartei)", `<input id="l125-refn" class="input" maxlength="160" value="${esc(c.referred_by ? "" : c.referred_by_label || "")}">`)}`;
+    return `<input id="l125-in" class="input" aria-label="${lab}" enterkeyhint="done" ${L125_TXT[k] || ""}${k === "birth_date" ? ` max="${esc(berlinToday())}"` : ""} value="${esc(v == null ? "" : String(v))}">`
+      + (k === "phone" ? hint(c.profile_id ? "Die Anmeldung in der App bleibt bestehen. An diese Nummer gehen Anrufe und WhatsApp." : "Wer sich mit dieser Nummer anmeldet, sieht diese Karte. Bitte Ziffern prüfen.") : "")
+      + (k === "birth_date" ? hint("Einen zweiten Geburtstagsgutschein gibt es durch die Änderung nicht: Zwischen zwei Gutscheinen liegen mindestens 335 Tage.") + (c.birthday_coupon_at ? hint("Letzter Geburtstagsgutschein: {0}", deDate(String(c.birthday_coupon_at).slice(0, 10))) : "") : "")
+      + (k === "orders_count" ? hint("Neue Anfragen aus der App zählen automatisch weiter.") : "");
+  }
+  function l125Open(row, c) {
+    const k = row.dataset.l125Ed, tap = k === "group" || ["salutation", "via", "time"].includes(k);
+    const f = l125Edit(row, l125Field(k, c), tap, async f => {
+      const el = id => f.querySelector("#" + id), v = el("l125-in") ? el("l125-in").value.trim() : "", on = [...f.querySelectorAll('[name="l125-p"]:checked')].map(x => x.value); let p = {}, r;
+      if (k === "billing") {
+        const b = l86Read(f, "l125b"), er = l86Check(f, "l125b", b); if (er) return t(er.key);
+        r = await l66Rpc("crm_client_billing", { p_client: c.id, p: b.needs_invoice ? b : { needs_invoice: false, billing_street: el("l125b-street").value.trim(), billing_house_number: el("l125b-hno").value.trim(), billing_zip: el("l125b-plz").value.trim(), billing_city: el("l125b-city").value.trim() } });
+      } else {
+        const i = el("l125-in");
+        if (k === "birth_date" && i.validity && i.validity.badInput) return t(L66_REASON.birth_date);
+        if (k === "address") p = readAddr(el, "l125a");
+        else if (k === "group") p = { grp: on[0] || "client" };
+        else if (k === "langs") p = { extras: { langs: on } };
+        else if (k === "phone2" || L116_OPT[k]) p = { extras: { [k]: k === "phone2" ? v : on[0] || "" } };
+        else if (k === "referred_by") p = { referred_by: v, referred_by_name: v ? "" : el("l125-refn").value.trim() };
+        else p = { [L125_COL[k] || k]: /_count$/.test(k) ? v || "0" : v };
+        r = await l66Rpc("crm_client_set", { p_client: c.id, p });
+      }
+      if (!r || !r.ok) return l66Reason(r);
+      try { auditAdd("crm_client", c.id, k); } catch (x) { /* optional */ }
+      const extra = (r.shared || []).length ? " " + t("Diese Nummer steht auch bei: {0}.", r.shared.join(", ")) : r.coupon_from ? " " + t("Nächster Geburtstagsgutschein frühestens ab {0}.", deDate(String(r.coupon_from).slice(0, 10))) : "";
+      toast(t("Gespeichert.") + (r.blocked && !c.is_blocked ? " " + t("Achtung: Diese Nummer war gesperrt, die Karte ist jetzt auch gesperrt.") : extra), "ok");
+      await l125Re(c, `[data-l125-ed="${k}"]`);
+    });
+    if (!f) return;
+    if (k === "address") fillAddr(id => f.querySelector("#" + id), "l125a", { street: c.street || "", house_number: c.house_number || "", postal_code: c.postal_code || "", city: c.city || "" });
+    if (k === "billing") l86Init(f, "l125b", c);
+  }
+  function l125LogVal(k, v) {
+    if (!v) return "–";
+    if (k === "birth_date") return deDate(v);
+    if (k === "gdpr" || k === "blocked") return t(v === "true" ? "ja" : "nein");
+    if (k === "tariff") return (l66Tar(v) || {}).name || v;
+    if (k === "group") return t(v === "translator" ? "Dolmetscher" : "Kunde");
+    if (k === "billing") return v.slice(2) || t("ja");
+    if (k === "langs") try { return JSON.parse(v).map(x => l116Lab("langs", x)).join(", "); } catch (e) { return v; }
+    return L116_OPT[k] ? l116Lab(k, v) : v;
+  }
+  const l125At = iso => new Date(iso).toLocaleString("de-DE", { timeZone: "Europe/Berlin", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  const l125LogHTML = rows => rows.length ? `<ul class="l125-log">${rows.map(x => `<li><b>${esc(t(L125_LBL[x.field] || x.field))}</b> <span class="hint">${esc(l125At(x.at))} · ${esc(t(x.source === "admin" ? "Admin" : x.source === "client" ? "Kunde selbst" : "Bot / System"))}</span>
+      ${x.source === "admin" && (x.old || x.new) ? `<span>${esc(l125LogVal(x.field, x.old))} → ${esc(l125LogVal(x.field, x.new))}</span>` : ""}</li>`).join("")}</ul><p class="hint">${esc(t("Einträge der letzten 12 Monate. Ändert der Kunde selbst etwas, stehen hier nur Feld und Zeit."))}</p>` : `<p class="hint">${esc(t("Noch keine Änderungen seit dem 24.12.2026."))}</p>`;
+
+  /* ---------- 🔐 Zugang ---------- */
+  function l125AccHTML(c) {
+    const kv = (k, v) => `<div><dt>${esc(t(k))}</dt><dd>${esc(v)}</dd></div>`, day = v => v ? deDate(new Date(v).toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" })) : "–";
+    return `<section class="l125-acc"${c.is_blocked ? ' data-off="1"' : ""}><b>${c.is_blocked ? "⛔️ " + esc(t(c.blocked_at ? "Gesperrt seit {0}" : "Gesperrt", day(c.blocked_at))) : "🟢 " + esc(t("Zugang offen"))}</b>
+        ${c.is_blocked && c.block_reason ? `<span>${esc(t("Grund: {0}", c.block_reason))}</span>` : ""}
+        ${c.is_blocked ? `<button type="button" class="btn-primary" data-l125-block="0">${esc(t("Sperre aufheben"))}</button>` : `<button type="button" class="mark-btn danger" data-l125-ask aria-expanded="false" aria-controls="l125-bf">${esc(t("Kunden sperren …"))}</button>
+        <form id="l125-bf" class="flex flex-col gap-2" novalidate hidden>${fieldHTML("l125-why", "Grund (sehen nur Sie)", `<input id="l125-why" class="input" maxlength="300" autocomplete="off" enterkeyhint="done">`)}
+          <p class="hint">${esc(t("Der Kunde kann keine Anfragen und Nachrichten mehr senden. Wartende Anfragen werden storniert, auch nach dem Entsperren. Bestätigte Termine bleiben."))}</p>
+          <button type="submit" class="btn-primary danger">⛔️ ${esc(t("Jetzt sperren"))}</button></form>`}
+        <p class="status" id="l125-bst" role="status" aria-live="polite"></p></section>
+      <dl class="l116-adm">${kv("App", t(c.profile_id ? "nutzt die App" : "ohne App-Konto"))}${c.profile_id ? kv("Telegram", t(c.tg_linked ? "verbunden" : "nicht verbunden")) : ""}${kv("Nummer zum Anmelden", c.phone_norm || c.phone || "–")}${kv("Karte angelegt", day(c.created_at))}</dl>
+      ${Number(c.pending) ? `<button type="button" class="mark-btn" data-l125-pcr>✏️ ${esc(t("Offene Änderungsanträge: {0}", Number(c.pending)))}</button>` : ""}`;
+  }
+  async function l125Block(c, on, why) {
+    const st = document.getElementById("l125-bst"), bs = document.querySelectorAll("#l125-p-acc button"); bs.forEach(b => { b.disabled = true; });
+    let r = null, msg = "";
+    try { r = await l66Rpc("crm_client_block", { p_client: c.id, p_on: on, p_reason: why || "" }); } catch (e) { msg = (e && e.message) || String(e); }
+    if (!r || !r.ok) { bs.forEach(b => { b.disabled = false; }); if (st) { st.textContent = msg || l66Reason(r); st.dataset.state = "err"; } return; }
+    try { auditAdd("crm_client", c.id, on ? "blocked" : "unblocked"); } catch (e) { /* optional */ }
+    toast(t(on ? "Gesperrt. Stornierte Anfragen: {0}" : "Sperre aufgehoben.", Number(r.cancelled) || 0), "ok");
+    if (Number(r.cancelled)) pullNow(true);
+    await l125Re(c);
+  }
+
+  /* ---------- 🧾 Rechnungen ---------- */
+  const l125Orders = c => c.profile_id ? loadOrders().filter(o => o.clientId === c.profile_id && !o.teamParentId) : [];
+  const l125Newer = (rows, r) => rows.find(x => x.corrects_id === r.id && x.file_path);
+  function l125DocHTML(r, rows) {
+    const up = (attr, txt) => `<label class="mark-btn l87-up">${txt}<input type="file" accept="application/pdf,image/jpeg,image/png" hidden ${attr}="${esc(r.id)}"></label>`, old = l125Newer(rows, r);
+    if (r.status === "abgelehnt") return `<div class="hint">❌ ${esc(t(l87Kind(r.kind)[2]))}: ${esc(t("Nicht möglich"))}</div>`;
+    return `<div class="l125-doc"><span>${l87Kind(r.kind)[1]} ${esc(t(l87Kind(r.kind)[2]))} <span class="hint">${esc(l87Dt(r.done_at || r.created_at))}${old ? " · " + esc(t("ersetzt")) : r.corrects_id && r.file_path ? " · " + esc(t("korrigiert")) : r.status === "offen" ? " · ⏳ " + esc(t("angefordert")) : ""}</span></span>
+      <span class="l125-da">${r.file_path ? `<button type="button" class="mark-btn" data-l87-file="${esc(r.file_path)}">👁 ${esc(t("Öffnen"))}</button>` : ""}${r.status === "offen" ? up("data-l125-up", "📎 " + esc(t("PDF senden"))) : r.file_path && !old ? up("data-l125-fix", "✏️ " + esc(t("Korrigieren"))) : ""}</span></div>`;
+  }
+  function l125BillHTML(c, rows) {
+    const all = l114Bills(rows, l125Orders(c), Number(c.open_amount_eur) || 0), due = all.filter(b => b.pay === "open"), sum = due.reduce((s, b) => s + (b.amt || 0), 0), N = 10;
+    const list = all.map(b => `<li class="l87-item"><div class="l87-r1"><b>${esc(b.at ? dateOrDash(b.at) : t(l87Kind(b.kind)[2]))}</b><span class="l77-badge" data-k="${b.pay === "paid" ? "done" : b.pay === "open" ? "wait" : "off"}">${esc(t(b.pay === "paid" ? "Bezahlt" : b.pay === "open" ? "Nicht bezahlt" : "Zahlung nicht vermerkt"))}</span></div>
+        <div class="l114-r2"><span>${esc([b.title, b.nr && "№ " + b.nr].filter(Boolean).join(" · "))}</span>${b.sum ? `<b>${esc(b.sum)}</b>` : ""}</div>${b.docs.map(r => l125DocHTML(r, rows)).join("")}
+        ${b.order && !b.order.isVolunteer ? `<label class="l106-kind hint">💶 ${esc(t("Zahlung des Kunden"))}: <select class="select" data-l114-mark="${esc(b.order.id)}">${[["", "Automatisch"], ["offen", "Nicht bezahlt"], ["bezahlt", "Bezahlt"]].map(([k, l]) => `<option value="${k}"${(b.order.payMark || "") === k ? " selected" : ""}>${esc(t(l))}</option>`).join("")}</select></label>` : ""}</li>`), ul = a => `<ul class="l87-list">${a.join("")}</ul>`;
+    return `<div class="l114-due"${due.length ? " data-due" : ""}><b>${esc(t("Offen: {0}", eurFmt(sum)))}</b><span>${esc(t("Guthaben und Gutscheine: {0}", eurFmt(l115CrmSum(c))))}</span></div>
+      <p class="hint">${esc(t("Hier steht nur, was die App kennt. Rechnungen und Zahlungen, die nur in AppSheet stehen, fehlen."))}</p>
+      ${list.length ? ul(list.slice(0, N)) + (list.length > N ? `<details class="l103-all"><summary>${esc(t("Ältere anzeigen ({0})", list.length - N))}</summary>${ul(list.slice(N))}</details>` : "") : `<p class="hint">${esc(t("Noch keine Rechnungen und Belege."))}</p>`}
+      ${rows.some(r => r.file_path) ? `<p class="hint">${esc(t("Ausgegebene Belege werden nicht überschrieben. „Korrigieren“ schickt dem Kunden eine neue Fassung, die alte bleibt gespeichert. Im neuen PDF bitte Nummer und Datum der alten Rechnung nennen."))}</p>` : ""}`;
+  }
+  /* nach Hochladen oder Zahlungsvermerk (Teil 87 / 114) */
+  async function l125BillPaint(reload) {
+    const m = document.getElementById("oc-modal"), box = m && m.querySelector("#l125-bills"), c = box && m._l125; if (!c) return;
+    if (reload) await l125Load(m, c, true); else l125Fill(m, c);
+  }
+
+  /* ---------- 📊 Statistik ---------- */
+  function l125StatHTML(c, more) {
+    const ords = l125Orders(c), st = s => ords.filter(o => l114State(o) === s), done = st("done"), wait = st("wait"), sum = a => round2(a.reduce((s, o) => s + (l114Amt(o) || 0), 0)), u = more.usage || {}, g = more.gifts || {};
+    const paid = done.filter(o => l114Amt(o)), today = berlinToday(), day = v => /^\d{4}-\d{2}-\d{2}/.test(v || "") ? deDate(v.slice(0, 10)) : "–", iso = o => /^\d{4}-\d{2}-\d{2}/.test(o.datum || "") ? o.datum : "", crt = o => o.created ? new Date(o.created).toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" }) : "";
+    const last = a => a.filter(Boolean).sort().pop(), next = wait.map(iso).filter(d => d >= today).sort()[0];
+    const kpi = (v, l) => `<span><b>${esc(v)}</b>${esc(t(l))}</span>`, kv = (k, v) => `<div><dt>${esc(t(k))}</dt><dd>${esc(v)}</dd></div>`;
+    const by = new Map(); done.forEach(o => { const k = (iso(o) || crt(o)).slice(0, 7); if (k) { const x = by.get(k) || [0, 0]; x[0]++; x[1] += l114Amt(o) || 0; by.set(k, x); } });
+    return `<div class="l66-kpis l125-kpis">${kpi(eurFmt(sum(done)), "Summe erledigt")}${kpi(String(done.length), "Erledigt")}${kpi(paid.length ? eurFmt(round2(sum(paid) / paid.length)) : "–", "Ø Auftrag")}</div>
+      <dl class="l116-adm">${kv("Letzte Anfrage", day(last(ords.map(crt))))}${kv("Letzter Termin", day(last(done.map(iso))))}${kv("Nächster Termin", day(next))}${kv("Wartende Anfragen", String(wait.length))}${kv("Storniert oder abgelaufen", String(st("off").length))}
+        ${kv("Anfragen (Zähler)", String(Number(c.orders_count) || 0))}${kv("Anrufe / Terminbuchungen", `${Number(u.calls) || 0} / ${Number(u.termine) || 0}`)}${kv("Verbrauchte Minuten", String(Number(u.minutes) || 0))}${kv("Gutscheine: erhalten / genutzt", `${eurFmt(Number(g.given) || 0)} / ${eurFmt(Number(g.spent) || 0)}`)}${kv("empfohlen", String(Math.max(Number(c.referrals_count) || 0, Number(c.referrals_actual) || 0)))}</dl>
+      ${by.size ? `<h3 class="l116-h">${esc(t("Nach Monaten"))}</h3><ul class="l125-mon">${[...by.keys()].sort().reverse().slice(0, 12).map(k => `<li><span>${esc(l114Month(k))}</span><span>${by.get(k)[0]} ×</span><b>${esc(eurFmt(round2(by.get(k)[1])))}</b></li>`).join("")}</ul>` : ""}
+      <p class="hint">${esc(t("Gezählt wird, was über die App lief; Beträge laut Anfrage. Der Zähler enthält auch die alte Kartei."))}</p>`;
+  }
+
+  /* ---------- Karte zusammensetzen ---------- */
+  function l125Dress(m, c) {
+    const b = m.querySelector(".l66-sbody"), q = s => b.querySelector(s); if (!b) return;
+    if (L125.id !== c.id) { L125.id = c.id; L125.tab = "quick"; L125.more = null; }
+    m._l125 = c;
+    const nav = document.createElement("div"); nav.className = "l125-tabs"; nav.setAttribute("role", "tablist");
+    nav.innerHTML = L125_TABS.map(([k, i, l]) => `<button type="button" role="tab" id="l125-t-${k}" data-l125-tab="${k}" aria-controls="l125-p-${k}"><span aria-hidden="true">${i}</span>${esc(t(l))}</button>`).join("");
+    const P = {}; L125_TABS.forEach(([k]) => { const p = P[k] = document.createElement("div"); p.id = "l125-p-" + k; p.className = "l125-p"; p.setAttribute("role", "tabpanel"); p.setAttribute("aria-labelledby", "l125-t-" + k); p.hidden = true; });
+    const head = q(".l66-head"), send = q(".l103-send"), hist = q("#l66-hist"), dang = q("#l73-danger"), gdpr = q('[data-l66-qa="gdpr"]');
+    P.data.innerHTML = l125DataHTML(c); P.acc.innerHTML = l125AccHTML(c); P.bill.innerHTML = `<div id="l125-bills"></div>`; P.stat.innerHTML = `<div id="l125-stats"></div>`;
+    if (gdpr) { const g = document.createElement("div"); g.className = "l66-qas"; g.appendChild(gdpr); P.acc.appendChild(g); }
+    if (dang) P.acc.appendChild(dang);
+    if (send) P.bill.appendChild(send);
+    if (hist) P.bill.appendChild(hist);
+    [...b.children].forEach(x => { if (x !== head) P.quick.appendChild(x); });
+    b.append(nav, ...Object.values(P)); applyLang(b);
+    m.addEventListener("click", e => {
+      const x = s => e.target.closest(s), tb = x("[data-l125-tab]"), ed = x("[data-l125-ed]"), qa = x("[data-l66-qa]"), ask = x("[data-l125-ask]");
+      if (tb) l125Tab(m, c, tb.dataset.l125Tab);
+      else if (ed) l125Open(ed, c);
+      else if (qa) { const act = b.querySelector("#l66-act"), g = qa.closest(".l66-qas"); if (act && g.nextElementSibling !== act) { act.hidden = true; act.dataset.k = ""; g.after(act); } }   // Eingabe erscheint dort, wo getippt wurde
+      else if (ask) { const f = m.querySelector("#l125-bf"); f.hidden = !f.hidden; ask.setAttribute("aria-expanded", String(!f.hidden)); if (!f.hidden) f.querySelector("input").focus(); }
+      else if (x("[data-l125-block]")) l125Block(c, false);
+      else if (x("[data-l125-pcr]")) { ocClose(); const n = document.querySelector('#l66-crm [data-l66-tab="pcr"]'); if (n) n.click(); }
+    }, true);
+    m.addEventListener("submit", e => { if (e.target.id === "l125-bf") { e.preventDefault(); l125Block(c, true, m.querySelector("#l125-why").value.trim()); } });
+    m.addEventListener("change", async e => {
+      const i = e.target, up = i.dataset && (i.dataset.l125Up || i.dataset.l125Fix); if (!up || !i.files || !i.files[0]) return;
+      const r = ((L125.more || {}).docs || []).find(y => y.id === up) || {}, o = r.order_id && loadOrders().find(y => y.id === r.order_id), lab = i.closest("label");
+      if (r.kind !== "zahlung" && o && l103Amount(o) >= L69_BILL_FROM && !l119Ok(c)) { i.value = ""; toast(t(L66_REASON.addr_missing), "err"); return; }
+      lab.classList.add("is-busy");
+      try { await l87Upload(i.files[0], c.id, async () => { if (i.dataset.l125Up) return up; const n = await l66Rpc("crm_doc_correct", { p_doc: up }); if (!n || !n.ok) { toast(l66Reason(n), "err"); return ""; } return n.id; }); } catch (x) { toast((x && x.message) || String(x), "err"); }
+      lab.classList.remove("is-busy"); i.value = "";
+    });
+    l125Tab(m, c, L125.tab);
+  }
+  function l125Tab(m, c, k) {
+    L125.tab = k;
+    L125_TABS.forEach(([x]) => { m.querySelector("#l125-p-" + x).hidden = x !== k; m.querySelector("#l125-t-" + x).setAttribute("aria-selected", String(x === k)); });
+    if (k !== "quick" && k !== "acc") l125Load(m, c);
+  }
+  async function l125Load(m, c, force) {
+    if (L125.more) l125Fill(m, c);
+    if (m._l125ok && !force) return;
+    m._l125ok = true;
+    if (!L125.more) ["#l125-bills", "#l125-stats", "#l125-log-b"].forEach(s => { m.querySelector(s).innerHTML = `<p class="hint">${esc(t("Wird geladen …"))}</p>`; });
+    let r = null, err = "";
+    try { r = await l66Rpc("crm_client_more", { p_client: c.id }); if (!r || !r.ok) err = l66Reason(r); } catch (e) { err = (e && e.message) || String(e); }
+    if (L125.id !== c.id || !document.contains(m)) return;
+    if (err) { m._l125ok = false; ["#l125-bills", "#l125-stats", "#l125-log-b"].forEach(s => { m.querySelector(s).innerHTML = `<p class="warn-box">${esc(err)}</p>`; }); return; }
+    L125.more = r; l125Fill(m, c);
+  }
+  function l125Fill(m, c) {
+    const x = L125.more || {}, set = (s, h) => { const n = m.querySelector(s); n.innerHTML = h; applyLang(n); };
+    set("#l125-bills", l125BillHTML(c, x.docs || [])); set("#l125-stats", l125StatHTML(c, x)); set("#l125-log-b", l125LogHTML(x.log || []));
+  }
+  /* neu laden und dieselbe Stelle wieder zeigen */
+  async function l125Re(c, focus) {
+    const m = document.getElementById("oc-modal"), y = m ? m.querySelector(".l66-sbody").scrollTop : 0, log = m && (m.querySelector("#l125-log") || {}).open;
+    await l66LoadCrm(true); l66Paint();
+    if (!m || document.getElementById("oc-modal") !== m) return;   // inzwischen geschlossen
+    await l66OpenCard(c.id, m._opener);
+    const n = document.getElementById("oc-modal"); if (!n) return;
+    if (log) n.querySelector("#l125-log").open = true;
+    n.querySelector(".l66-sbody").scrollTop = y;
+    const f = focus && n.querySelector(focus); if (f) f.focus({ preventScroll: true });
+  }
+  {
+    const open0 = l66OpenCard;
+    l66OpenCard = async function (id) {
+      const r = await open0.apply(this, arguments), m = document.getElementById("oc-modal"), c = id && (L66.crm || []).find(x => x.id === id);
+      if (m && c && m.querySelector(".l66-sbody") && !m._l125) l125Dress(m, c);
+      return r;
+    };
+  }
+
+  /* ---------- Dolmetscher-Konto ---------- */
+  const L125_TR = { full_name: ["Vor- und Nachname", 'maxlength="160"'], phone: ["Telefon", 'type="tel" inputmode="tel" maxlength="24" placeholder="+49 …"'], city: ["Ort", 'maxlength="80"'] };
+  function l125TrOpen(id, opener) {
+    const p = l125Trs().find(x => x.id === id); if (!p) return;
+    const s = l125TrState(p), tel = p.phone || "", card = (L66.crm || []).find(x => x.profile_id === id), ords = loadOrders().filter(o => o.translatorId === id && !o.teamParentId), done = ords.filter(o => l114State(o) === "done"), qa = (href, i, l) => `<a class="l66-qa" href="${esc(href)}"${/^https/.test(href) ? ' target="_blank" rel="noopener"' : ""}><span aria-hidden="true">${i}</span>${esc(t(l))}</a>`;
+    const m = ocMount(`<div class="modal oc-modal l66-sheet" role="dialog" aria-modal="true" aria-labelledby="oc-title">${ocHead(p.full_name || p.email || "–", [t("Dolmetscher"), t(s[0])].join(" · "))}
+      <div class="oc-body flex flex-col gap-4 l66-sbody">
+        <section class="l125-acc"${p.suspended ? ' data-off="1"' : ""}><b>${p.suspended ? "⛔️" : p.is_verified ? "🟢" : "⏳"} ${esc(t(s[0]))}</b>
+          <button type="button" class="${p.suspended ? "btn-primary" : "mark-btn danger"}" data-l125-susp="${p.suspended ? 0 : 1}">${esc(t(p.suspended ? "Sperre aufheben" : "Konto sperren"))}</button></section>
+        <div class="l66-qas">${tel ? qa("tel:" + tel, "📞", "Anrufen") + qa("https://wa.me/" + l66Digits(tel), "🟢", "WhatsApp") : ""}${p.email && !/\.invalid$/.test(p.email) ? qa("mailto:" + p.email, "✉️", "E-Mail") : ""}${card ? `<button type="button" class="l66-qa" data-l66-open="${esc(card.id)}"><span aria-hidden="true">👤</span>${esc(t("Kundenkarte"))}</button>` : ""}</div>
+        ${l125Grp("👤", "Daten", Object.keys(L125_TR).map(k => l125RowHTML(k, L125_TR[k][0], p[k] || "")))}
+        <dl class="l116-adm"><div><dt>${esc(t("Aufträge"))}</dt><dd>${ords.length}</dd></div><div><dt>${esc(t("Erledigt"))}</dt><dd>${done.length} · ${esc(eurFmt(round2(done.reduce((a, o) => a + (l114Amt(o) || 0), 0))))}</dd></div></dl>
+        <button type="button" class="mark-btn" data-l125-ver>📄 ${esc(t("Dokumente, Freischaltung und Beeidigung"))}</button>
+        <div>${l70DelBtn(p)}</div>
+      </div><footer class="modal-foot"><button type="button" class="mark-btn" data-oc-close>${esc(t("Schließen"))}</button></footer></div>`, opener);
+    applyLang(m);
+    const again = () => { l66Paint(); l125TrOpen(id, opener); };
+    m.addEventListener("click", e => {
+      const x = q => e.target.closest(q), ed = x("[data-l125-ed]"), su = x("[data-l125-susp]");
+      if (su) { const on = su.dataset.l125Susp === "1"; if (adminSuspend(id, on)) { again(); toast(t(on ? "Konto gesperrt." : "Sperre aufgehoben."), "ok"); } }
+      else if (x("[data-l125-ver]")) { pfTab = "ver"; pfFilter = "all"; ocClose(); location.hash = "#plattform"; }
+      else if (ed) { const k = ed.dataset.l125Ed;
+        l125Edit(ed, `<input id="l125-in" class="input" aria-label="${esc(t(L125_TR[k][0]))}" enterkeyhint="done" ${L125_TR[k][1]} value="${esc(p[k] || "")}">`, false, async f => {
+          let v = f.querySelector("#l125-in").value.trim();
+          if (k === "full_name" && v.length < 2) return t(L66_REASON.name);
+          if (k === "phone" && v && !(v = normPhone(v.replace(/^0(?!0)/, "+49")))) return t(L66_REASON.phone);
+          if (!adminPatchProfile(id, { [k]: v })) return t("Keine Berechtigung.");
+          try { auditAdd("translator_edit", id, k); } catch (y) { /* optional */ }
+          again(); toast(t("Gespeichert."), "ok");
+        });
+      }
+    });
+  }
+  document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-l125-tr]"); if (b && l73Adm()) l125TrOpen(b.dataset.l125Tr, b); });
+
+  (() => {
+    const add = {
+      "Schnell": { uk: "Швидко", ru: "Быстро" }, "Daten": { uk: "Дані", ru: "Данные" }, "Zugang": { uk: "Доступ", ru: "Доступ" }, "Rechnungen": { uk: "Рахунки", ru: "Счета" }, "Statistik": { uk: "Цифри", ru: "Цифры" },
+      "🗣 Dolmetscher": { uk: "🗣 Перекладачі", ru: "🗣 Переводчики" },
+      "Name, Telefon, Ort …": { uk: "Ім’я, телефон, місто …", ru: "Имя, телефон, город …" },
+      "Konten von Dolmetschern und Kollegen aus der Kartei. Jemanden hierher verschieben: Karte öffnen → Daten → Gruppe.": { uk: "Акаунти перекладачів і колеги з картотеки. Перенести сюди: відкрийте картку → Дані → Група.", ru: "Аккаунты переводчиков и коллеги из картотеки. Перенести сюда: откройте карточку → Данные → Группа." },
+      "Hier ist noch niemand.": { uk: "Тут поки нікого немає.", ru: "Здесь пока никого нет." },
+      "Notiz des Kunden / weitere Kontakte": { uk: "Примітка клієнта / інші контакти", ru: "Заметка клиента / другие контакты" },
+      "Gruppe": { uk: "Група", ru: "Группа" }, "Kartei": { uk: "Картотека", ru: "Картотека" }, "Sperre": { uk: "Блокування", ru: "Блокировка" }, "DSGVO-Einwilligung": { uk: "Згода DSGVO", ru: "Согласие DSGVO" },
+      "ja, ohne Anschrift": { uk: "так, без адреси", ru: "да, без адреса" }, "ja": { uk: "так", ru: "да" }, "nein": { uk: "ні", ru: "нет" },
+      "Tarif und Guthaben ändern Sie im Bereich „Schnell“.": { uk: "Тариф і баланс змінюються в розділі «Швидко».", ru: "Тариф и баланс меняются в разделе «Быстро»." },
+      "Was wurde geändert": { uk: "Що змінювалося", ru: "Что менялось" },
+      "Nur die Sortierung in Ihrer Kartei. Zugang und Ansicht der Person in der App ändern sich nicht.": { uk: "Лише сортування у вашій картотеці. Доступ і вигляд застосунку в людини не змінюються.", ru: "Только сортировка в вашей картотеке. Доступ и вид приложения у человека не меняются." },
+      "Gilt für neue Rechnungen. Schon ausgegebene bleiben, wie sie sind: Bereich „Rechnungen“ → „Korrigieren“.": { uk: "Діє для нових рахунків. Уже видані не змінюються: розділ «Рахунки» → «Виправити».", ru: "Действует для новых счетов. Уже выданные не меняются: раздел «Счета» → «Исправить»." },
+      "Sieht auch der Kunde in „Meine Daten“.": { uk: "Клієнт теж бачить це в «Мої дані».", ru: "Клиент тоже видит это в «Мои данные»." },
+      "Die Anmeldung in der App bleibt bestehen. An diese Nummer gehen Anrufe und WhatsApp.": { uk: "Вхід у застосунок зберігається. На цей номер ідуть дзвінки та WhatsApp.", ru: "Вход в приложение сохранится. На этот номер идут звонки и WhatsApp." },
+      "Wer sich mit dieser Nummer anmeldet, sieht diese Karte. Bitte Ziffern prüfen.": { uk: "Хто ввійде з цим номером, побачить цю картку. Перевірте цифри.", ru: "Кто войдёт с этим номером, увидит эту карточку. Проверьте цифры." },
+      "Einen zweiten Geburtstagsgutschein gibt es durch die Änderung nicht: Zwischen zwei Gutscheinen liegen mindestens 335 Tage.": { uk: "Другого купона через зміну дати не буде: між купонами щонайменше 335 днів.", ru: "Второго купона из-за смены даты не будет: между купонами не меньше 335 дней." },
+      "Letzter Geburtstagsgutschein: {0}": { uk: "Останній купон до дня народження: {0}", ru: "Последний купон ко дню рождения: {0}" },
+      "Nächster Geburtstagsgutschein frühestens ab {0}.": { uk: "Наступний купон до дня народження не раніше {0}.", ru: "Следующий купон ко дню рождения не раньше {0}." },
+      "Diese Nummer steht auch bei: {0}.": { uk: "Цей номер також у: {0}.", ru: "Этот номер также у: {0}." },
+      "Achtung: Diese Nummer war gesperrt, die Karte ist jetzt auch gesperrt.": { uk: "Увага: цей номер був заблокований, картку теж заблоковано.", ru: "Внимание: этот номер был заблокирован, карточка теперь тоже заблокирована." },
+      "Kunde selbst": { uk: "сам клієнт", ru: "сам клиент" }, "Bot / System": { uk: "бот / система", ru: "бот / система" },
+      "Einträge der letzten 12 Monate. Ändert der Kunde selbst etwas, stehen hier nur Feld und Zeit.": { uk: "Записи за 12 місяців. Якщо клієнт змінює щось сам, тут лише поле та час.", ru: "Записи за 12 месяцев. Если клиент меняет что-то сам, здесь только поле и время." },
+      "Noch keine Änderungen seit dem 24.12.2026.": { uk: "Змін ще немає. Запис ведеться з 24.12.2026.", ru: "Изменений пока нет. Запись ведётся с 24.12.2026." },
+      "Gesperrt seit {0}": { uk: "Заблоковано з {0}", ru: "Заблокирован с {0}" }, "Zugang offen": { uk: "Доступ відкрито", ru: "Доступ открыт" },
+      "Kunden sperren …": { uk: "Заблокувати клієнта …", ru: "Заблокировать клиента …" }, "Grund (sehen nur Sie)": { uk: "Причина (бачите лише ви)", ru: "Причина (видите только вы)" }, "Jetzt sperren": { uk: "Заблокувати", ru: "Заблокировать" },
+      "Der Kunde kann keine Anfragen und Nachrichten mehr senden. Wartende Anfragen werden storniert, auch nach dem Entsperren. Bestätigte Termine bleiben.": { uk: "Клієнт не зможе надсилати заявки та повідомлення. Заявки, що очікують, буде скасовано, розблокування їх не поверне. Підтверджені записи залишаться.", ru: "Клиент не сможет отправлять заявки и сообщения. Ожидающие заявки отменятся, разблокировка их не вернёт. Подтверждённые записи останутся." },
+      "Gesperrt. Stornierte Anfragen: {0}": { uk: "Заблоковано. Скасовано заявок: {0}", ru: "Заблокирован. Отменено заявок: {0}" }, "Sperre aufgehoben.": { uk: "Блокування знято.", ru: "Блокировка снята." }, "Konto gesperrt.": { uk: "Акаунт заблоковано.", ru: "Аккаунт заблокирован." },
+      "nutzt die App": { uk: "користується застосунком", ru: "пользуется приложением" }, "ohne App-Konto": { uk: "без застосунку", ru: "без приложения" }, "verbunden": { uk: "підключено", ru: "подключён" }, "nicht verbunden": { uk: "не підключено", ru: "не подключён" },
+      "Nummer zum Anmelden": { uk: "Номер для входу", ru: "Номер для входа" }, "Karte angelegt": { uk: "Картку створено", ru: "Карточка создана" }, "App": { uk: "Застосунок", ru: "Приложение" },
+      "Offene Änderungsanträge: {0}": { uk: "Запити на зміни: {0}", ru: "Запросы на изменения: {0}" },
+      "ersetzt": { uk: "замінено", ru: "заменён" }, "korrigiert": { uk: "виправлено", ru: "исправлен" }, "angefordert": { uk: "запитано", ru: "запрошен" }, "frühere Fassung": { uk: "попередня версія", ru: "прежняя версия" },
+      "Öffnen": { uk: "Відкрити", ru: "Открыть" }, "PDF senden": { uk: "Надіслати PDF", ru: "Отправить PDF" }, "Korrigieren": { uk: "Виправити", ru: "Исправить" },
+      "Offen: {0}": { uk: "Не сплачено: {0}", ru: "Не оплачено: {0}" }, "Guthaben und Gutscheine: {0}": { uk: "Баланс і купони: {0}", ru: "Баланс и купоны: {0}" },
+      "Hier steht nur, was die App kennt. Rechnungen und Zahlungen, die nur in AppSheet stehen, fehlen.": { uk: "Тут лише те, що знає застосунок. Рахунків та оплат, які є тільки в AppSheet, тут немає.", ru: "Здесь только то, что знает приложение. Счетов и оплат, которые есть только в AppSheet, здесь нет." },
+      "Noch keine Rechnungen und Belege.": { uk: "Рахунків і документів ще немає.", ru: "Счетов и документов пока нет." },
+      "Ausgegebene Belege werden nicht überschrieben. „Korrigieren“ schickt dem Kunden eine neue Fassung, die alte bleibt gespeichert. Im neuen PDF bitte Nummer und Datum der alten Rechnung nennen.": { uk: "Видані документи не перезаписуються. «Виправити» надсилає клієнту нову версію, стара зберігається. У новому PDF вкажіть номер і дату старого рахунку.", ru: "Выданные документы не перезаписываются. «Исправить» отправляет клиенту новую версию, старая сохраняется. В новом PDF укажите номер и дату старого счёта." },
+      "Summe erledigt": { uk: "Сума виконаних", ru: "Сумма выполненных" }, "Ø Auftrag": { uk: "Середня заявка", ru: "Средняя заявка" }, "Letzte Anfrage": { uk: "Остання заявка", ru: "Последняя заявка" }, "Letzter Termin": { uk: "Останній запис", ru: "Последний термин" }, "Nächster Termin": { uk: "Наступний запис", ru: "Следующий термин" },
+      "Wartende Anfragen": { uk: "Очікують", ru: "Ожидают" }, "Storniert oder abgelaufen": { uk: "Скасовано або минуло", ru: "Отменено или просрочено" }, "Anrufe / Terminbuchungen": { uk: "Дзвінки / записи на термін", ru: "Звонки / записи на термин" }, "Verbrauchte Minuten": { uk: "Використано хвилин", ru: "Израсходовано минут" },
+      "Gutscheine: erhalten / genutzt": { uk: "Купони: отримано / використано", ru: "Купоны: получено / использовано" }, "Nach Monaten": { uk: "За місяцями", ru: "По месяцам" },
+      "Gezählt wird, was über die App lief; Beträge laut Anfrage. Der Zähler enthält auch die alte Kartei.": { uk: "Враховано те, що було через застосунок; суми із заявок. Лічильник містить і стару картотеку.", ru: "Учтено то, что шло через приложение; суммы из заявок. Счётчик включает и старую картотеку." },
+      "Dokumente, Freischaltung und Beeidigung": { uk: "Документи, допуск і присяга", ru: "Документы, допуск и присяга" }, "Keine Berechtigung.": { uk: "Немає прав.", ru: "Нет прав." }, "Ort": { uk: "Місто", ru: "Город" },
+      "Kunde nutzt die App: Die Telefonnummer lässt sich ändern, aber nicht leeren.": { uk: "Клієнт користується застосунком: номер можна змінити, але не видалити.", ru: "Клиент пользуется приложением: номер можно изменить, но не удалить." },
+      "Dieses Feld lässt sich hier nicht ändern.": { uk: "Це поле тут не змінюється.", ru: "Это поле здесь не меняется." }, "Dieser Beleg ist noch nicht ausgegeben.": { uk: "Цей документ ще не видано.", ru: "Этот документ ещё не выдан." },
+      "Dieser Beleg ist schon korrigiert. Bitte die neueste Fassung korrigieren.": { uk: "Цей документ уже виправлено. Виправляйте останню версію.", ru: "Этот документ уже исправлен. Исправляйте последнюю версию." }
+    };
+    Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = add[k]; });
+  })();
+
+  /* ---------- Datenschutz 10p ---------- */
+  {
+    const ds = LEGAL_DOCS.datenschutz, i = ds.findIndex(s => /^11\./.test(s.h.de));
+    if (!ds.some(s => /^10p\./.test(s.h.de))) ds.splice(i < 0 ? ds.length - 1 : i, 0, { h: { de: "10p. Änderungen an Ihrer Kundenkarte, Sperre und korrigierte Belege", uk: "10p. Зміни у вашій картці, блокування та виправлені документи", ru: "10p. Изменения в вашей карточке, блокировка и исправленные документы" },
+      p: [{ de: "RAZOM kann Ihre Daten in der Kundenkarte berichtigen, zum Beispiel nach einem Anruf. Damit nachvollziehbar bleibt, was sich wann geändert hat, führen wir ein Protokoll: Feld, Zeitpunkt und bei Änderungen durch RAZOM der alte und neue Wert. Ändern Sie selbst etwas, speichern wir nur Feld und Zeitpunkt. Das Protokoll sieht nur RAZOM, es wird nach 12 Monaten und mit Ihrem Konto gelöscht (Art. 6 Abs. 1 lit. f DSGVO, richtige und nachvollziehbare Daten). Bei Missbrauch oder schweren Verstößen kann RAZOM ein Konto sperren und speichert dazu Zeitpunkt und einen internen Grund bis zur Aufhebung der Sperre oder Löschung des Kontos (Art. 6 Abs. 1 lit. f DSGVO, Schutz vor Missbrauch). Darüber entscheidet immer ein Mensch. Auskunft auch über interne Vermerke erhalten Sie auf Anfrage an info@razomhilfe.de; Sie können der Verarbeitung widersprechen (Art. 21 DSGVO). Bereits ausgegebene Rechnungen und Quittungen ändern wir nicht nachträglich: Ist etwas falsch, erhalten Sie eine korrigierte Fassung, die frühere bleibt wegen der gesetzlichen Aufbewahrungspflicht gespeichert (Art. 6 Abs. 1 lit. c DSGVO).",
+        uk: "RAZOM може виправити ваші дані в картці клієнта, наприклад після дзвінка. Щоб було зрозуміло, що й коли змінилося, ми ведемо журнал: поле, час, а при змінах з боку RAZOM також старе й нове значення. Якщо ви змінюєте щось самі, зберігаємо лише поле й час. Журнал бачить тільки RAZOM, його видаляють через 12 місяців і разом із вашим акаунтом (ст. 6 абз. 1 літ. f DSGVO, правильні дані). У разі зловживань або серйозних порушень RAZOM може заблокувати акаунт і зберігає час та внутрішню причину до зняття блокування або видалення акаунта (ст. 6 абз. 1 літ. f DSGVO, захист від зловживань). Рішення завжди ухвалює людина. Відомості також про внутрішні примітки ви отримаєте на запит до info@razomhilfe.de; ви можете заперечити проти обробки (ст. 21 DSGVO). Уже видані рахунки та квитанції ми не змінюємо: якщо є помилка, ви отримаєте виправлену версію, а попередня зберігається через законний обов’язок зберігання (ст. 6 абз. 1 літ. c DSGVO).",
+        ru: "RAZOM может исправить ваши данные в карточке клиента, например после звонка. Чтобы было понятно, что и когда изменилось, мы ведём журнал: поле, время, а при изменениях со стороны RAZOM также старое и новое значение. Если вы меняете что-то сами, сохраняем только поле и время. Журнал видит только RAZOM, он удаляется через 12 месяцев и вместе с вашим аккаунтом (ст. 6 абз. 1 лит. f DSGVO, правильные данные). При злоупотреблениях или серьёзных нарушениях RAZOM может заблокировать аккаунт и хранит время и внутреннюю причину до снятия блокировки или удаления аккаунта (ст. 6 абз. 1 лит. f DSGVO, защита от злоупотреблений). Решение всегда принимает человек. Сведения, в том числе о внутренних пометках, вы получите по запросу на info@razomhilfe.de; вы можете возразить против обработки (ст. 21 DSGVO). Уже выданные счета и квитанции мы не меняем: если есть ошибка, вы получите исправленную версию, а прежняя хранится из-за законной обязанности хранения (ст. 6 абз. 1 лит. c DSGVO)." }] });
   }
 
   /* ===================== Teil 124: Wischen in der Administration =====================

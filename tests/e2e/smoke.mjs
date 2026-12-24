@@ -1104,6 +1104,79 @@ ok("keine JavaScript-Fehler nach Teil 104", errors.length === 0, errors.slice(0,
   await cx.close();
 }
 
+// Teil 125: Kundenkarte mit Bereichen, Kunden und Dolmetscher getrennt
+{
+  const cx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: process.env.SHOT125 ? 2 : 1 }), p = await cx.newPage();
+  const errs = []; p.on("pageerror", (e) => errs.push(String(e.message || e)));
+  await p.route(/^https?:\/\//, (r) => r.abort());
+  await p.goto(URL, { waitUntil: "load" }); await p.waitForTimeout(1200);
+  await p.addStyleTag({ content: "*,:before,:after{box-sizing:border-box;border:0 solid}button{background:none}.flex{display:flex}.flex-col{flex-direction:column}.gap-2{gap:8px}.gap-3{gap:12px}.gap-4{gap:16px}.gap-6{gap:24px}.w-full{width:100%}p,h1,h2,h3,dl,dd{margin:0}" });
+  const shot = async (n) => { if (process.env.SHOT125) { await p.waitForTimeout(350); await p.screenshot({ path: `${process.env.SHOT125}/teil125-${n}.png` }); } };
+  await p.evaluate(() => {
+    const q = new Proxy(function () {}, { get: (_, k) => (k === "then" ? (f) => f({ data: null, error: null }) : () => q), apply: () => q }), P1 = "00000000-0000-4000-8000-000000000001", T1 = "00000000-0000-4000-8000-000000000002";
+    const base = { gdpr_consent: true, monthly_calls_count: 0, orders_count: 7, referrals_count: 1, extras: {}, is_blocked: false, grp: "client", created_at: "2026-12-01T10:00:00Z" };
+    const crm = [{ ...base, id: "k1", full_name: "Олена Приклад", phone_norm: "+4915100000001", email: "olena@example.org", birth_date: "1985-05-14", street: "Musterweg", house_number: "1", postal_code: "71638", city: "Ludwigsburg", profile_id: P1, tg_linked: true, balance_eur: 10 },
+      { ...base, id: "k2", full_name: "Иван Пример", phone_norm: "+4915100000002" }, { ...base, id: "k3", full_name: "Коллега Тест", phone_norm: "+4915100000003" }];
+    const docs = [{ id: "d1", kind: "rechnung", status: "erledigt", file_path: "x/d1.pdf", order_id: "o1", created_at: "2026-12-10T10:00:00Z", done_at: "2026-12-10T12:00:00Z" }, { id: "d2", kind: "quittung", status: "offen", order_id: "o2", created_at: "2026-12-20T10:00:00Z" }];
+    window.__k = { calls: [], crm, log: [], docs, up: [], fail: "" };
+    const rpc = (n, a) => { __k.calls.push([n, a]); const c = a && crm.find((x) => x.id === a.p_client);
+      if (n === "crm_clients") return crm.map((x) => ({ ...x }));
+      if (n === "crm_client_more") return { ok: true, log: __k.log.map((x) => ({ ...x })), docs: docs.map((x) => ({ ...x })), usage: { calls: 4, termine: 2, minutes: 35 }, gifts: { given: 20, spent: 10 } };
+      if (n === "crm_client_set") { if (__k.fail) return { ok: false, reason: __k.fail }; const k = Object.keys(a.p)[0]; if (k === "extras") c.extras = { ...c.extras, ...a.p.extras }; else { const o = c[k === "phone" ? "phone_norm" : k]; Object.assign(c, a.p); if (k === "phone") c.phone_norm = a.p.phone; __k.log.unshift({ field: k === "grp" ? "group" : k, old: o, new: a.p[k], source: "admin", at: "2026-12-24T18:00:00Z" }); } return { ok: true, id: c.id, shared: k === "phone" ? ["Иван Пример"] : [], coupon_from: null }; }
+      if (n === "crm_client_block") { Object.assign(c, { is_blocked: a.p_on, blocked_at: a.p_on ? "2026-12-24T18:00:00Z" : null, block_reason: a.p_on ? a.p_reason : null }); return { ok: true, blocked: a.p_on, cancelled: a.p_on ? 1 : 0 }; }
+      if (n === "crm_doc_correct") { docs.push({ id: "d3", kind: "rechnung", status: "offen", corrects_id: a.p_doc, order_id: "o1", created_at: "2026-12-24T18:00:00Z" }); return { ok: true, id: "d3" }; }
+      if (n === "crm_order_pay_mark") return { ok: true };
+      return null; };
+    Store.mode = "remote"; Store.me = { id: "adm", role: "admin", full_name: "Nik", onboarded: true };
+    Store.profiles = [Store.me, { id: P1, role: "client", full_name: "Олена Приклад" }, { id: T1, role: "translator", full_name: "Марія Перекладач", phone: "+4915100000009", city: "Stuttgart", email: "maria@example.org", is_verified: true, languages: ["Ukrainisch"] }];
+    Store.sb = { rpc: async (n, a) => ({ data: rpc(n, a), error: null }), from: () => q, functions: { invoke: async () => ({ data: { ok: true, result: {} } }) }, channel: () => q, removeChannel() {}, auth: q };
+    window.l87Upload = l87Upload = async (f, cl, getId) => { const id = await getId(); if (!id) return; __k.up.push([cl, id]); Object.assign(docs.find((x) => x.id === id), { status: "erledigt", file_path: "x/" + id + ".pdf", done_at: "2026-12-24T18:01:00Z" }); await l125BillPaint(true); };
+    const o = (id, status, datum, x) => ({ id, clientId: P1, status, datum, zeit: "10:00", created: datum + "T08:00:00Z", beschreibung: "Jobcenter", serviceType: "oral_onsite", ort: "71638 Ludwigsburg", kunde: "Олена Приклад", sprache: "Ukrainisch", translatorId: "adm", ...x });
+    Store.orders = [o("o1", "abgeschlossen", "2026-12-08", { priceFinal: 60, estimateBreakdown: { src: "l67", total: 60 } }), o("o2", "abgeschlossen", "2026-11-12", { priceFinal: 40, estimateBreakdown: { src: "l67", total: 40 } }), o("o3", "offen", "2027-01-12", { estimateBreakdown: { src: "l67", pending: true } })];
+    changeLanguage("ru"); L66.tab = "clients"; location.hash = "#crm"; render();
+  });
+  await p.waitForSelector('[data-l66-open="k1"]', { timeout: 6000 }).catch(() => {}); await p.waitForTimeout(400);
+  const wait = (ms) => p.waitForTimeout(ms), ev = (f, a) => p.evaluate(f, a), all = {}, tab = async (k) => { await p.click(`[data-l125-tab="${k}"]`); await wait(250); }, last = (n) => ev((x) => (__k.calls.filter((y) => y[0] === x).pop() || [])[1], n);
+  const txt = (s) => ev((x) => (document.querySelector(x) || {}).innerText || "", s);
+  await shot("1-spisok");
+  await ev(() => l66OpenCard("k1")); await wait(300);
+  all.quick = await ev(() => { const x = document.getElementById("l125-p-quick"); return !x.hidden && !!x.querySelector('[data-l71-do="call"]') && !document.getElementById("l66-cf") && !document.getElementById("l66c-save") && document.querySelectorAll(".l125-p:not([hidden])").length === 1; }); await shot("2-kartochka");
+  await tab("data"); all.rows = await ev(() => document.querySelectorAll("#l125-p-data [data-l125-ed]").length === 18); await shot("3-dannye");
+  await p.click('[data-l125-ed="phone"]'); await wait(150); all.oneField = await ev(() => document.querySelectorAll("#l125-ed").length === 1 && document.querySelector("#l125-ed").previousElementSibling.dataset.l125Ed === "phone"); await shot("4-telefon");
+  await p.fill("#l125-in", "+4915100000077"); await p.click('#l125-ed [type="submit"]'); await wait(500);
+  all.phone = JSON.stringify(await last("crm_client_set")) === '{"p_client":"k1","p":{"phone":"+4915100000077"}}' && /Иван Пример/.test(await txt("#toast")) && /0077/.test(await txt('[data-l125-ed="phone"]')) && !(await ev(() => document.getElementById("l125-p-data").hidden));
+  await ev(() => { __k.fail = "phone_needed"; }); await p.click('[data-l125-ed="phone"]'); await p.fill("#l125-in", ""); await p.click('#l125-ed [type="submit"]'); await wait(200); all.phoneErr = /не удалить/.test(await txt("#l125-st")); await ev(() => { __k.fail = ""; }); await p.click("[data-l125-x]"); all.cancel = !(await p.locator("#l125-ed").count());
+  await p.click('[data-l125-ed="via"]'); await p.locator("#l125-ed .chip-check").last().click(); await wait(500); all.tap = !!((await last("crm_client_set")).p.extras || {}).via;
+  await p.click('[data-l125-ed="address"]'); await wait(150); all.addrFilled = await ev(() => document.getElementById("l125a-street").value === "Musterweg"); await p.fill("#l125a-street", "Neuweg"); await p.click('#l125-ed [type="submit"]'); await wait(500); all.addr = (await last("crm_client_set")).p.street === "Neuweg";
+  await p.click('[data-l125-ed="billing"]'); await wait(150); all.bill = !!(await p.locator("#l125b-street").count()); await p.click("[data-l125-x]");
+  await p.click("#l125-log summary"); await wait(200); all.log = /0001 → \+4915100000077/.test(await txt("#l125-log-b")); await ev(() => document.getElementById("l125-log").scrollIntoView()); await shot("5-istoriya");
+  await tab("acc"); await p.click("[data-l125-ask]"); await p.fill("#l125-why", "Спам"); await shot("6-dostup"); all.askFirst = !(await last("crm_client_block")); await p.click('#l125-bf [type="submit"]'); await wait(500);
+  all.block = JSON.stringify(await last("crm_client_block")) === '{"p_client":"k1","p_on":true,"p_reason":"Спам"}' && /Спам/.test(await txt("#l125-p-acc")) && !(await ev(() => document.getElementById("l125-p-acc").hidden)); await shot("7-zablokirovan");
+  await p.click('[data-l125-block="0"]'); await wait(500); all.unblock = (await last("crm_client_block")).p_on === false && !!(await p.locator("[data-l125-ask]").count());
+  await tab("bill"); all.bills = await ev(() => !!document.querySelector('[data-l125-fix="d1"]') && !!document.querySelector('[data-l125-up="d2"]') && !!document.querySelector('#l125-bills [data-l114-mark="o1"]')); await ev(() => { document.getElementById("toast").hidden = true; }); await shot("8-scheta");
+  const pdf = { name: "x.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4") };
+  await p.setInputFiles('[data-l125-fix="d1"]', pdf); await wait(500); all.fix = await ev(() => JSON.stringify(__k.up) === '[["k1","d3"]]' && !document.querySelector('[data-l125-fix="d1"]') && !!document.querySelector('[data-l125-fix="d3"]') && !!document.querySelector('[data-l87-file="x/d1.pdf"]') && /заменён/.test(document.getElementById("l125-bills").innerText));
+  await p.setInputFiles('[data-l125-up="d2"]', pdf); await wait(400); all.upOpen = await ev(() => __k.up[1][1] === "d2" && __k.calls.filter((x) => x[0] === "crm_doc_correct").length === 1);
+  await tab("stat"); all.stat = /100,00/.test(await txt("#l125-stats")) && /50,00/.test(await txt("#l125-stats")) && /12\.01\.2027/.test(await txt("#l125-stats")) && /4 \/ 2/.test(await txt("#l125-stats")); await shot("9-statistika");
+  all.noOverflow = await ev(() => { const b = document.querySelector(".l66-sbody"); return b.scrollWidth <= b.clientWidth + 1 && [...document.querySelectorAll(".l125-tabs button")].every((x) => x.scrollWidth <= x.clientWidth + 1); });
+  // Gruppen
+  all.sameTab = await ev(async () => { ocClose(); await l66OpenCard("k3"); return L125.tab === "quick"; }); await tab("data"); await p.click('[data-l125-ed="group"]'); await p.click('#l125-ed input[value="translator"] + span'); await wait(500);
+  all.group = await ev(() => { ocClose(); return l125Clients().map((c) => c.id).join() === "k1,k2" && !document.querySelector('#l66-list [data-l66-open="k3"]'); });
+  await p.click('#l66-crm [data-l66-tab="trans"]'); await wait(300); all.trans = await ev(() => !!document.querySelector('#l125-list [data-l125-tr]') && !!document.querySelector('#l125-list [data-l66-open="k3"]') && document.querySelectorAll("#l125-list > li").length === 2); await shot("10-perevodchiki");
+  await p.fill("#l125-q", "штут"); all.q0 = /Ничего|Нет/i.test(await txt("#l125-list")); await p.fill("#l125-q", "stutt"); all.q = (await p.locator("#l125-list > li").count()) === 1;
+  await p.click("[data-l125-tr]"); await wait(300); all.trCard = /Stuttgart/.test(await txt("#oc-modal")); await shot("11-perevodchik");
+  // Neu anlegen geht weiter über das Formular
+  all.neu = await ev(async () => { ocClose(); await l66OpenCard(""); const r = !!document.getElementById("l66-cf") && !!document.getElementById("l66c-save") && !document.querySelector(".l125-tabs"); ocClose(); return r; });
+  // Kunde: neueste Fassung zuerst, alte gekennzeichnet
+  all.kunde = await ev(() => { const b = l114Bills(__k.docs, Store.orders.map((o) => o), 0).find((x) => x.order && x.order.id === "o1"), h = l114DocHTML(b.order, b.docs); return h.indexOf("x/d3.pdf") < h.indexOf("x/d1.pdf") && /прежняя версия/.test(h) && /исправлен/.test(h); });
+  all.legal = await ev(() => LEGAL_DOCS.datenschutz.some((x) => /^10p\./.test(x.h.de)));
+  all.ru = await ev(() => [...Object.values(L125_LBL), "Zugang", "Statistik", "Zugang offen", "Abbrechen", "Angeben", "Kunde", "Dolmetscher", "Kundenkarte", "Freigeschaltet", "Wartet auf Freischaltung", "Gesperrt", "Konto sperren", "Aufträge", "Grund: {0}", "Keine Treffer.", "Sperre aufheben", "Automatisch", "Zahlung nicht vermerkt", "Nicht möglich", "Adresse und Rechnung", "Persönliche Daten", "Kontakt", "in der Kartei verknüpft: {0}", "nicht nötig", "empfohlen", "Storniert oder abgelaufen", "Schließen", "Speichern", "Gespeichert."].filter((k) => !/[А-Яа-я]/.test(t(k)) && !["Telegram", "E-Mail", "Zweite Nummer / WhatsApp"].includes(k)).join(" | "));
+  if (all.ru) console.log("ohne RU:", all.ru); all.ru = !all.ru;
+  for (const [k, v] of Object.entries(all)) ok(`Teil 125: ${k}`, v === true);
+  ok("Teil 125: keine JavaScript-Fehler", errs.length === 0, errs.slice(0, 3).join(" | "));
+  await cx.close();
+}
+
 await browser.close();
 console.log(failed ? `\n${failed} Test(s) fehlgeschlagen` : "\nok  ALLE BROWSER-TESTS BESTANDEN");
 process.exit(failed ? 1 : 0);

@@ -937,4 +937,84 @@ select pg_temp.t('Admin sieht Meinung mit Hinweisen', (select o ->> 'gift' = 'tr
 reset role; reset request.jwt.claim.sub;
 update public.profiles set erased_at = now() where id = :G;
 select pg_temp.t('Kontolöschung entfernt die Meinung', not exists (select 1 from public.client_opinions where profile_id = :G));
+-- ========== 15. Teil 125: Kundenkarte durch den Admin ==========
+\set K '\'00000000-0000-0000-0000-0000000000f5\''
+insert into auth.users (id, email, phone) values (:K, 'k125@x.de', '+491700000125');
+insert into public.profiles (id, email, full_name, role, phone, gdpr_consent) values (:K, 'k125@x.de', 'Klara Eins', 'client', '+491700000125', true);
+select id as kc from public.clients where profile_id = :K \gset
+insert into public.clients (full_name, phone, email) values ('Ohne App', '+491700000126', 'alt@x.de') returning id as oc \gset
+insert into public.orders (id, client_id, status) values ('ord-k125-1', :K, 'offen');
+insert into public.orders (id, client_id, status, estimate_breakdown) values ('ord-k125-2', :K, 'abgeschlossen', '{"src":"l67","total":60}');
+set role authenticated; set request.jwt.claim.sub = :K;
+select pg_temp.t('Kunde: kein Zugriff auf die Admin-Funktionen', public.crm_client_set(:'kc', '{"full_name":"Hacker"}') ->> 'reason' = 'admin' and public.crm_client_block(:'kc', false) ->> 'reason' = 'admin'
+  and public.crm_client_more(:'kc') ->> 'reason' = 'admin' and public.crm_doc_correct(gen_random_uuid()) ->> 'reason' = 'admin');
+select pg_temp.t('Kunde ändert selbst', (public.my_client_save('{"email":"klara@x.de","street":"Weg","house_number":"1","postal_code":"71638","city":"Ludwigsburg"}') ->> 'ok')::boolean and (public.request_profile_change('full_name', 'Klara Zwei') ->> 'ok')::boolean);
+select pg_temp.denied('Kunde ändert das Protokoll nicht', $q$update public.client_change_log set old_value = 'x'$q$);
+select pg_temp.t('… und liest es nicht', pg_temp.cnt('select * from public.client_change_log') = 0);
+reset role; set role authenticated; set request.jwt.claim.sub = :ADM;
+select pg_temp.t('Änderung des Kunden: Feld und Zeit, keine Werte', (select count(*) = 2 and bool_and(old_value = '' and new_value = '' and source = 'client') from public.client_change_log where client_id = :'kc'));
+select pg_temp.t('Admin ändert nur das Telefon', (public.crm_client_set(:'kc', '{"phone":"0170 0000 126"}') -> 'shared') = '["Ohne App"]'::jsonb);
+select pg_temp.t('… Rest der Karte unberührt, Profil folgt', (select c.email = 'klara@x.de' and c.street = 'Weg' and c.phone = '+491700000126' and p.phone = '+491700000126' from public.clients c join public.profiles p on p.id = c.profile_id where c.id = :'kc'));
+select pg_temp.t('… alter und neuer Wert im Protokoll', exists (select 1 from public.client_change_log where client_id = :'kc' and field = 'phone' and old_value = '+491700000125' and new_value = '+491700000126' and source = 'admin'));
+select pg_temp.t('Telefon eines App-Kunden nicht leer, Unsinn abgelehnt', public.crm_client_set(:'kc', '{"phone":""}') ->> 'reason' = 'phone_needed' and public.crm_client_set(:'kc', '{"phone":"12"}') ->> 'reason' = 'phone'
+  and public.crm_client_set(:'kc', '{"email":"x"}') ->> 'reason' = 'email' and public.crm_client_set(:'kc', '{"birth_date":"2999-01-01"}') ->> 'reason' = 'birth_date' and public.crm_client_set(:'kc', '{"balance_eur":"5"}') ->> 'reason' = 'field' and public.crm_client_set(:'kc', '{"orders_count":"-1"}') ->> 'reason' = 'invalid');
+select pg_temp.t('Name von Hand gesetzt → gleicher Antrag erledigt', (public.crm_client_set(:'kc', '{"full_name":"Klara  Zwei"}') ->> 'ok')::boolean);
+select pg_temp.t('… Antrag weg', not exists (select 1 from public.profile_change_requests where client_id = :'kc' and status = 'pending'));
+select pg_temp.t('Extras: nur das eine Feld', (public.crm_client_set(:'kc', '{"extras":{"via":"call","salutation":"frau"}}') ->> 'ok')::boolean and (public.crm_client_set(:'kc', '{"extras":{"via":""}}') ->> 'ok')::boolean);
+select pg_temp.t('… gespeichert', (select extras = '{"salutation":"frau"}'::jsonb from public.clients where id = :'kc'));
+select pg_temp.t('Empfehlung setzen und entfernen', (public.crm_client_set(:'kc', jsonb_build_object('referred_by', :'hc')) ->> 'ok')::boolean and (public.crm_client_set(:'kc', '{"referred_by":""}') ->> 'ok')::boolean);
+select pg_temp.t('Adresse leeren', (public.crm_client_set(:'kc', '{"street":"","house_number":"","postal_code":"","city":""}') ->> 'ok')::boolean);
+reset role; set role authenticated; set request.jwt.claim.sub = :K;
+select pg_temp.t('Kunde trägt die Adresse neu ein', (public.my_client_save('{"city":"Stuttgart"}') ->> 'ok')::boolean);
+reset role; set role authenticated; set request.jwt.claim.sub = :ADM;
+select pg_temp.t('… entfernte Empfehlung kommt nicht zurück, alte Adresse weg', (select c.referred_by is null and p.referred_by is null and coalesce(p.address, '') !~ 'Weg' from public.clients c join public.profiles p on p.id = c.profile_id where c.id = :'kc'));
+select pg_temp.t('Name des Empfehlenden steht nicht im Protokoll', not exists (select 1 from public.client_change_log where client_id = :'kc' and field = 'referred_by' and (old_value || new_value) <> ''));
+-- Geburtstag: Datum zweimal von Hand auf heute gesetzt → trotzdem nur ein Gutschein
+select public.crm_client_set(:'kc', jsonb_build_object('birth_date', to_char((now() at time zone 'Europe/Berlin')::date - interval '30 years', 'YYYY-MM-DD')));
+reset role; reset request.jwt.claim.sub;
+select public.razom_birthday_run();
+set role authenticated; set request.jwt.claim.sub = :ADM;
+select public.crm_client_set(:'kc', '{"birth_date":""}');
+select pg_temp.t('Datum neu gesetzt: Hinweis auf den Abstand', public.crm_client_set(:'kc', jsonb_build_object('birth_date', to_char((now() at time zone 'Europe/Berlin')::date - interval '31 years', 'YYYY-MM-DD'))) ->> 'coupon_from' is not null);
+reset role; reset request.jwt.claim.sub;
+update public.clients set birthday_coupon_year = null where id = :'kc';
+select public.razom_birthday_run();
+select pg_temp.t('… nur ein Geburtstagsgutschein', (select count(*) = 1 from public.client_coupons where client_id = :'kc' and kind = 'birthday'));
+-- Sperre
+set role authenticated; set request.jwt.claim.sub = :ADM;
+select pg_temp.t('Sperren: offene Anfrage storniert, Grund und Zeit gespeichert', (public.crm_client_block(:'kc', true, 'zahlt nicht <b>') ->> 'cancelled')::int = 1);
+select pg_temp.t('… nur diese Karte trotz gleicher Nummer', (select is_blocked and block_reason = 'zahlt nicht b' and blocked_at is not null from public.clients where id = :'kc') and not (select is_blocked from public.clients where id = :'oc')
+  and (select status = 'abgeschlossen' from public.orders where id = 'ord-k125-2'));
+reset role; set role authenticated; set request.jwt.claim.sub = :K;
+select pg_temp.denied('Gesperrter Kunde stellt keine Anfrage', $q$insert into public.orders (id, client_id, status) values ('ord-k125-3', auth.uid(), 'offen')$q$);
+select pg_temp.t('Datenkopie: Protokoll ja, Sperrgrund und Notiz nein', (select jsonb_array_length(d -> 'change_log') > 0 and not (d -> 'client_card') ? 'block_reason' and d::text !~ 'zahlt nicht' from (select public.razom_my_data_export() -> 'data' d) x));
+reset role; set role authenticated; set request.jwt.claim.sub = :ADM;
+select pg_temp.t('Freigeben: Grund weg', (public.crm_client_block(:'kc', false) ->> 'ok')::boolean and (public.crm_client_block(:'oc', true, 'x') ->> 'ok')::boolean and (public.crm_client_block(:'oc', false) ->> 'ok')::boolean);
+select pg_temp.t('… in der Karte', (select not is_blocked and block_reason = '' and blocked_at is null from public.clients where id = :'kc'));
+-- Belege
+select public.crm_doc_add(:'kc', 'rechnung', 'ord-k125-2') ->> 'id' as d1 \gset
+select pg_temp.t('Nicht ausgegebener Beleg: keine Korrektur', public.crm_doc_correct(:'d1') ->> 'reason' = 'not_issued');
+select public.crm_doc_request_set(:'d1', jsonb_build_object('status', 'erledigt', 'file_path', :'kc' || '/' || :'d1' || '/a.pdf', 'file_name', 'a.pdf'));
+select pg_temp.denied('Ausgegebener Beleg: Datei nicht austauschbar', format($q$select public.crm_doc_request_set(%L, '{"file_path":"%s/%s/b.pdf"}')$q$, :'d1', :'kc', :'d1'));
+select pg_temp.denied('… und nicht wieder zu öffnen', format($q$select public.crm_doc_request_set(%L, '{"status":"offen"}')$q$, :'d1'));
+select public.crm_doc_correct(:'d1') ->> 'id' as d2 \gset
+select pg_temp.t('Korrektur: ein neuer Beleg mit Bezug, Wiederholung legt keinen zweiten an', :'d2' <> :'d1' and public.crm_doc_correct(:'d1') ->> 'id' = :'d2');
+select pg_temp.t('… mit Bezug zum alten', (select corrects_id = :'d1' and order_id = 'ord-k125-2' from public.client_doc_requests where id = :'d2'));
+select public.crm_doc_request_set(:'d2', jsonb_build_object('status', 'erledigt', 'file_path', :'kc' || '/' || :'d2' || '/b.pdf', 'file_name', 'b.pdf'));
+select pg_temp.t('Schon korrigiert → nur die neueste Fassung korrigierbar', public.crm_doc_correct(:'d1') ->> 'reason' = 'corrected' and (public.crm_doc_correct(:'d2') ->> 'ok')::boolean);
+select pg_temp.t('Karte lädt alles', (select jsonb_array_length(m -> 'docs') = 3 and jsonb_array_length(m -> 'log') > 5 and (m -> 'gifts' ->> 'given')::numeric = 10 from (select public.crm_client_more(:'kc') m) x)
+  and (select x ->> 'grp' = 'client' and x ? 'block_reason' from jsonb_array_elements(public.crm_clients()) x where x ->> 'id' = :'kc'));
+select pg_temp.t('Gruppe Dolmetscher ändert die Rolle nicht', (public.crm_client_set(:'kc', '{"grp":"translator"}') ->> 'ok')::boolean);
+select pg_temp.t('… Rolle bleibt Kunde', (select role = 'client' from public.profiles where id = :K));
+update public.profiles set suspended = true where id = :T;
+reset role; set role authenticated; set request.jwt.claim.sub = :K;
+select pg_temp.t('Kunde sieht beide Fassungen', (select count(*) = 1 from jsonb_array_elements(public.my_doc_requests()) x where x ->> 'corrects_id' = :'d1'));
+select public.my_client_save('{"email":""}');
+reset role; set role authenticated; set request.jwt.claim.sub = :T;
+update public.profiles set suspended = false where id = :T;
+reset role; reset request.jwt.claim.sub;
+select pg_temp.t('Gesperrter Dolmetscher hebt die Sperre nicht selbst auf', (select suspended from public.profiles where id = :T));
+update public.profiles set suspended = false where id = :T;
+update public.clients set erased_at = now() where id = :'kc';
+select pg_temp.t('Kontolöschung leert das Protokoll', not exists (select 1 from public.client_change_log where client_id = :'kc'));
 \echo ok   ALLE TESTS BESTANDEN
