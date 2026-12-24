@@ -1017,4 +1017,30 @@ select pg_temp.t('Gesperrter Dolmetscher hebt die Sperre nicht selbst auf', (sel
 update public.profiles set suspended = false where id = :T;
 update public.clients set erased_at = now() where id = :'kc';
 select pg_temp.t('Kontolöschung leert das Protokoll', not exists (select 1 from public.client_change_log where client_id = :'kc'));
+-- ===== Teil 129: Bedingungen für Dolmetscher, Eilaufträge, Telefon / Video =====
+update public.platform_settings set remote_min_price = 30;
+set role authenticated; set request.jwt.claim.sub = :T;
+update public.profiles set accepts_urgent = true, remote_available = true, remote_price = 35, partner_terms_version = '2026-12-24', partner_terms_accepted_at = '2020-01-01' where id = :T;
+select pg_temp.t('Zustimmung: Zeitpunkt vom Server, Angaben gespeichert', (select accepts_urgent and remote_price = 35 and partner_terms_version = '2026-12-24' and partner_terms_accepted_at > now() - interval '1 minute' from public.profiles where id = :T));
+select pg_temp.denied('Festpreis unter dem Mindestpreis', 'update public.profiles set remote_price = 29.99 where id = auth.uid()');
+select pg_temp.denied('Festpreis NaN', $q$update public.profiles set remote_price = 'NaN' where id = auth.uid()$q$);
+update public.profiles set partner_terms_version = null, partner_terms_accepted_at = null where id = :T;
+select pg_temp.t('Zustimmung nicht löschbar', (select partner_terms_version = '2026-12-24' and partner_terms_accepted_at is not null from public.profiles where id = :T));
+reset role; reset request.jwt.claim.sub;
+update public.platform_settings set remote_min_price = 50;
+set role authenticated; set request.jwt.claim.sub = :T;
+update public.profiles set accepts_urgent = false where id = :T;
+select pg_temp.t('Mindestpreis steigt: alter Preis bleibt', (select remote_price = 35 and not accepts_urgent from public.profiles where id = :T));
+select pg_temp.denied('Dolmetscher ändert den Mindestpreis nicht', 'do $x$ declare n int; begin update public.platform_settings set remote_min_price = 1; get diagnostics n = row_count; if n = 0 then raise exception $e$verweigert$e$; end if; end $x$');
+update public.profiles set remote_available = false where id = :T;
+select pg_temp.t('Telefon / Video aus: kein Preis', (select remote_price is null from public.profiles where id = :T));
+reset role; set role authenticated; set request.jwt.claim.sub = :K;
+update public.profiles set accepts_urgent = true, remote_available = true, remote_price = 90, partner_terms_version = 'x' where id = :K;
+select pg_temp.t('Kunden haben keine Dolmetscher-Angaben', (select not accepts_urgent and not remote_available and remote_price is null and partner_terms_version is null from public.profiles where id = :K));
+reset role; reset request.jwt.claim.sub;
+update public.platform_settings set remote_min_price = 25;
+update public.profiles set is_verified = true, tax_verified = true, accepts_urgent = true where id = :T;
+set role anon;
+select pg_temp.t('Katalog zeigt Eilaufträge, aber keine Zustimmungsdaten', (select x ? 'accepts_urgent' and not x ? 'partner_terms_version' and not x ? 'tax_number' from public.razom_public_translators(:T) x));
+reset role;
 \echo ok   ALLE TESTS BESTANDEN

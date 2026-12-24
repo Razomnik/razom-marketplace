@@ -1290,10 +1290,73 @@ for (const tg of [false, true]) {
     await p.click('[data-l128-oauth="apple"]'); await wait(100); all.appleOff = /Apple пока недоступен/.test(await txt("#l128-ost")) && !(await ev(() => __c.some((x) => x[0] === "oauth")));
     await p.click('[data-l128-oauth="google"]'); await wait(100); all.google = await ev(() => { const x = __c.at(-1); return x[0] === "oauth" && x[1].provider === "google" && !!x[1].options.redirectTo && document.querySelector('[data-l128-oauth="google"]').disabled; });
   }
-  // Kunde ohne Telefonnummer landet in der App, nicht vor der SMS-Prüfung; Dolmetscher weiterhin schon
-  all.noSms = await ev(() => { Store.authEmailOk = true; Store.me = { id: "00000000-0000-4000-8000-0000000000b1", role: "client", full_name: "", email: "olena@example.org", phone: "" }; const a = needsVerify(); Store.me.role = "translator"; const b = needsVerify(); Store.me.role = "client"; Store.authEmailOk = false; const d = needsVerify(); Store.authEmailOk = true; location.hash = ""; L128.confirmed = true; render(); return !a && b && d && !document.getElementById("verify-box") && !L128.confirmed; }); await shot("6-posle-vhoda");
+  // Kunde ohne Telefonnummer landet in der App, nicht vor der SMS-Prüfung; Teil 129: ebenso der Dolmetscher (Telefon in Schritt 2)
+  all.noSms = await ev(() => { Store.authEmailOk = true; Store.me = { id: "00000000-0000-4000-8000-0000000000b1", role: "client", full_name: "", email: "olena@example.org", phone: "" }; const a = needsVerify(); Store.me.role = "translator"; const b = needsVerify(); Store.me.role = "client"; Store.authEmailOk = false; const d = needsVerify(); Store.authEmailOk = true; location.hash = ""; L128.confirmed = true; render(); return !a && !b && d && !document.getElementById("verify-box") && !L128.confirmed; }); await shot("6-posle-vhoda");
   for (const [k, v] of Object.entries(all)) ok(`Teil 128 (${n}): ${k}`, v === true);
   ok(`Teil 128 (${n}): keine JavaScript-Fehler`, errs.length === 0, errs.slice(0, 3).join(" | "));
+  await p.close();
+}
+// Teil 129: Bedingungen für Dolmetscher (#partner-terms), Registrierung in zwei Schritten (#dolmetscher), Eilauftrag-Filter
+{
+  const p = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: process.env.SHOT129 ? 2 : 1 }), errs = []; p.on("pageerror", (e) => errs.push(String(e.message || e)));
+  await p.route(/^https?:\/\//, (r) => r.abort());
+  await p.goto(URL + "?lang=ua#partner-terms", { waitUntil: "load" }); await p.waitForTimeout(1200);
+  await p.addStyleTag({ content: "*,:before,:after{box-sizing:border-box;border:0 solid}button{background:none}.flex{display:flex}.flex-col{flex-direction:column}.gap-2{gap:8px}.gap-3{gap:12px}.gap-6{gap:24px}.w-full{width:100%}p,h1,h2,h3,dl,dd,ul,ol{margin:0}ul,ol{padding:0}" });
+  const ev = (f, a) => p.evaluate(f, a), wait = (ms) => p.waitForTimeout(ms), all = {}, txt = (s) => p.locator(s).innerText();
+  const shot = async (x) => { if (process.env.SHOT129) { await p.addStyleTag({ content: "header,#main-nav{position:static!important}" }); await ev(() => scrollTo(0, 0)); await wait(300); await p.screenshot({ path: `${process.env.SHOT129}/teil129-${x}.png`, fullPage: true }); } };
+  const setup = (market) => ev((m) => {
+    window.__c = []; window.__up = [];
+    const q = new Proxy(function () {}, { get: (_, k) => (k === "then" ? (f) => f({ data: null, error: null }) : (x) => { if (k === "update" || k === "upsert") __up.push(x); return q; }), apply: () => q });
+    Store.mode = "remote"; Store.me = null; L62.market = m;
+    Store.sb = { rpc: async () => ({ data: null, error: null }), from: () => q, functions: { invoke: async () => ({ data: {} }) }, channel: () => q, removeChannel() {},
+      auth: { signOut: async () => ({}), signUp: async (x) => { __c.push(x); return { data: { user: { identities: [{}] }, session: null }, error: null }; } } };
+  }, market);
+  const langs = { en: /Interpreter Terms/, uk: /Умови для перекладачів/, ru: /Условия для переводчиков/, de: /Bedingungen für Dolmetscher/ }, bad = [];
+  all.langParam = (await ev(() => currentLang)) === "uk";
+  await setup(false);
+  for (const l of ["en", "uk", "ru", "de"]) {
+    await p.click(`.lang-btn[data-lang="${l}"]`); await wait(80);
+    const r = await ev(() => ({ n: document.querySelectorAll(".l129-body section").length, note: !!document.querySelector(".l129-tr"), wide: document.documentElement.scrollWidth > innerWidth, ph: /\{[A-Z]+\}|undefined/.test(app.innerText) }));
+    if (!langs[l].test(await txt("#view-title")) || r.n !== 12 || r.note !== (l !== "de") || r.wide || r.ph) bad.push([l, r]);
+    if (l === "ru") await shot("1-usloviya");
+  }
+  all.terms = bad.length === 0; if (bad.length) console.log("Bedingungen:", JSON.stringify(bad));
+  await p.click('.lang-btn[data-lang="en"]'); await p.click("[data-l129-de]"); all.toGerman = (await ev(() => currentLang)) === "de" && (await p.locator(".l129-tr").count()) === 0;
+  all.nav = await ev(() => ["impressum", "datenschutz", "agb"].every((k) => !!document.querySelector(`#l129-page [data-legal="${k}"]`)));
+  // geschlossen: ohne Freischaltung kein Formular
+  await ev(() => { changeLanguage("ru"); location.hash = "#dolmetscher"; render(); }); all.closed = (await p.locator("#l129-reg").count()) === 0 && await p.locator("#l126-login").count() === 1;
+  await setup(true); await ev(() => { location.hash = "#start"; render(); }); await p.click("#tab-register"); await p.click('#register-form [data-role="translator"]'); await p.waitForSelector("#l129-reg-form");
+  all.fromOld = true;
+  await p.click("#l129-reg-form button[type=submit]"); await wait(150);
+  all.err = await ev(() => { const b = document.getElementById("l129-err"), k = document.querySelector("#l129-reg-form button[type=submit]"); return b.nextElementSibling === k && b.querySelectorAll("li").length === 6 && getComputedStyle(b).backgroundColor === "rgb(253, 232, 238)" && __c.length === 0; }); await shot("3-oshibki");
+  const bl = []; for (const l of ["en", "uk", "ru"]) { await p.click(`.lang-btn[data-lang="${l}"]`); await wait(60); const x = (await txt("#l129-reg")).replace("AGB", ""); if (/[ÄÖÜäöüß]|Bitte|Datenschutz|Passwort|Anmelden|Ukrainisch/.test(x) || await ev(() => document.documentElement.scrollWidth > innerWidth)) bl.push([l, x]); }
+  all.regLangs = bl.length === 0; if (bl.length) console.log(JSON.stringify(bl));
+  await p.fill("#a-name", "fedor K"); all.letter = (await txt("#l129-av")) === "F";
+  await p.fill("#a-city", "Ludwigsburg"); await p.check("#a-lang-0"); await p.check("#a-remote"); await p.fill("#a-rprice", "10"); await p.check("#a-urgent");
+  await p.fill("#a-email", "Fedor@Example.org"); await p.fill("#a-pass", "geheim-123"); await p.check("#a-pterms"); await p.click("#l129-reg-form button[type=submit]"); await wait(100);
+  all.minPrice = /25/.test(await txt("#l129-err")) && (await p.locator("#l129-err li").count()) === 1 && (await ev(() => __c.length)) === 0;
+  await ev(() => { l129Pull({ remote_min_price: 8 }); }); await p.fill("#a-rprice", "10"); all.errGone = !(await p.locator("#l129-err").isVisible()); await shot("2-shag1");
+  await p.click("#l129-reg-form button[type=submit]"); await p.waitForSelector("#l129-sent"); await shot("4-pochta");
+  const m = await ev(() => __c[0]);
+  all.signup = m.email === "fedor@example.org" && m.options.data.role === "translator" && m.options.data.city === "Ludwigsburg" && m.options.data.languages === "Ukrainisch" && m.options.data.accepts_urgent === true && m.options.data.remote_price === 10 && !!m.options.data.partner_terms_version && !m.options.data.has_tax_number && !(await ev(() => Store.pendingEmail));
+  // Kabinett: Schritt 2 ohne SMS-Sperre
+  await ev(() => { Store.authEmailOk = true; Store.me = { id: "00000000-0000-4000-8000-0000000000c9", role: "translator", full_name: "Fedor K", email: "fedor@example.org", phone: "", city: "Ludwigsburg", languages: "Ukrainisch", has_tax_number: false, is_verified: false, onboarding_completed: false, custom_tariffs: [] }; window.saveMe = async (x) => { __up.push(x); Object.assign(Store.me, x); return {}; }; location.hash = "#einstieg"; render(); }); await wait(400);
+  all.step2 = (await p.locator("#l129-s2-form").isVisible()) && !(await p.locator("#verify-box").count()) && (await txt("#f-avatar-img")) === "F" && !(await p.locator("#w43-modal, #tax-form").count()); await shot("5-shag2");
+  await p.fill("#s2-tax", "12"); await p.fill("#s2-iban", "DE00"); await p.click("#l129-s2-form button[type=submit]"); await wait(100);
+  all.s2err = (await p.locator("#l129-s2-err li").count()) === 2;
+  await p.fill("#s2-tax", ""); await p.fill("#s2-iban", "DE89370400440532013000"); await p.fill("#s2-phone", "+49 151 23456789"); await p.click("#l129-s2-form button[type=submit]"); await wait(300);
+  all.partial = await ev(() => Store.me.phone === "+4915123456789" && !Store.me.has_tax_number && !!document.querySelector('#l129-s2 .l129-done li:nth-child(3)[data-done="true"]') && /DE89/.test(loadProfile().iban.replace(/\s/g, "")));
+  all.ruStep2 = !/[ÄÖÜäöüß]/.test((await txt("#l129-s2")).replace(/Kleinunternehmer|Straße/g, "")); if (!all.ruStep2) console.log(await txt("#l129-s2"));
+  await ev(() => { location.hash = "#profil"; render(); }); await wait(300);
+  all.profile = await p.locator("#l129-form").isVisible() && (await p.locator("#l129-s2").count()) === 0; await p.locator("#p-remote").check(); await p.fill("#p-rprice", "3"); await p.click("#l129-form button[type=submit]"); all.profErr = (await p.locator("#l129-perr li").count()) === 2;
+  await p.fill("#p-rprice", "30"); await p.check("#p-pterms"); await p.click("#l129-form button[type=submit]"); await wait(300); all.profSave = await ev(() => Store.me.remote_price === 30 && Store.me.custom_tariffs.some((x) => x.id === L43_CALL_ID && x.price === 30));
+  // Angebote: der Tarif ändert die Reihenfolge nicht; Filter „Eilauftrag“
+  all.noPaidRank = await ev(() => !/\(b\.pro \? 1 : 0\)/.test(document.documentElement.innerHTML) && !/Vorrang bei der Reihenfolge der Angebote/.test(document.documentElement.innerHTML));
+  // Verwaltung: Vorschau ohne Absenden, Mindestpreis
+  await ev(() => { L62.market = false; Store.me = { id: "00000000-0000-4000-8000-0000000000a1", role: "admin", full_name: "A", email: "a@example.org" }; location.hash = "#dolmetscher"; render(); }); await wait(200);
+  all.preview = await p.locator("#l129-reg-form button[type=submit]").isDisabled();
+  for (const [k, v] of Object.entries(all)) ok(`Teil 129: ${k}`, v === true);
+  ok("Teil 129: keine JavaScript-Fehler", errs.length === 0, errs.slice(0, 3).join(" | "));
   await p.close();
 }
 { // abgelaufener Link (#error=…) und E-Mail-Vorlage

@@ -719,7 +719,7 @@
   .l126 .status { flex: none; }
   .l126 .status:empty { display: none; }
   /* Teil 128: Anmelden / Konto erstellen */
-  .lang-btn[data-lang="en"] { display: none; } body:has(#l126-login) .lang-btn[data-lang="en"] { display: inline-flex; }
+  .lang-btn[data-lang="en"] { display: none; } body:has(#l126-login, #l129-page, #l129-reg) .lang-btn[data-lang="en"] { display: inline-flex; }
   #l126-login { margin-top: 0; }
   .l128-seg { box-sizing: border-box; width: 100%; flex-wrap: nowrap; } .l128-seg button { flex: 1 1 0; }
   .l128-oauth { width: 100%; display: flex; flex-direction: column; gap: 10px; }
@@ -961,6 +961,36 @@
   .wd-cta { margin-top: 18px !important; }
   @media (max-width: 640px) { .oc-actions { flex-direction: column-reverse; align-items: stretch; } .oc-actions button { width: 100%; } }
   .modal.modal-legal { width: min(760px, 100%); height: min(780px, 100%); }
+  /* Teil 129: Bedingungen für Dolmetscher, Optionen im Profil */
+  .l129 { display: flex; flex-direction: column; gap: 16px; max-width: 760px; margin: 0 auto; width: 100%; }
+  .l129-nav { display: flex; flex-wrap: wrap; gap: 6px; }
+  .l129 .legal-tab { display: inline-flex; align-items: center; min-height: 40px; text-decoration: none; }
+  .l129 .legal-tab[aria-current="page"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); }
+  .l129-tr { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 12px; background: var(--ok-bg); color: var(--ok-fg); border: 1px solid currentColor; }
+  .l129-tr p { flex: 1 1 260px; margin: 0; }
+  .l129-toc summary { cursor: pointer; font-weight: 600; min-height: 40px; display: flex; align-items: center; }
+  .l129-toc ol { margin: 0; padding-left: 26px; list-style: decimal; }
+  .l129-toc li button { text-align: left; padding: 6px 0; }
+  .l129-body { padding: 0; background: transparent; overflow: visible; }
+  .l129-body h2 { font-family: var(--font-display); font-weight: 600; font-size: 1.12rem; margin: 22px 0 8px; line-height: 1.3; scroll-margin-top: 90px; }
+  .l129-body section { scroll-margin-top: 80px; outline: none; }
+  .l129-opts { display: flex; flex-direction: column; gap: 10px; }
+  .l129-warn { padding: 12px 14px; border-radius: 12px; border: 1px solid #E07B00; border-left-width: 5px; background: rgba(240, 130, 0, 0.14); color: var(--fg); }
+  .l129-warn p { margin: 4px 0 0; }
+  .l129-b { background: var(--warn-bg); color: var(--warn-fg); }
+  .l129-err { padding: 12px 14px; border-radius: 12px; background: #FDE8EE; color: #8A1538; border: 1px solid #F3B6C6; }
+  .l129-err:empty { display: none; }
+  .l129-err[data-state=""] { background: var(--accent-soft); color: var(--fg); border-color: transparent; }
+  .l129-err ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+  .l129-err .linklike { color: inherit; text-align: left; min-height: 32px; }
+  :root[data-theme="dark"] .l129-err:not([data-state=""]) { background: #4A1F2E; color: #FFD3DE; border-color: #7A3349; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .l129-err:not([data-state=""]) { background: #4A1F2E; color: #FFD3DE; border-color: #7A3349; } }
+  .l129-who { display: flex; align-items: center; gap: 14px; } .l129-who > .field { flex: 1 1 auto; min-width: 0; }
+  .l129-av { flex: 0 0 auto; width: 64px; height: 64px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 1.6rem; background: var(--accent-soft); color: var(--accent-ink); }
+  .l129-fs { border: 0; margin: 0; padding: 0; min-width: 0; } .l129-fs legend { margin-bottom: 8px; padding: 0; }
+  .l129-langs { display: flex; flex-wrap: wrap; gap: 8px; }
+  .l129-done { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; } .l129-done [data-done="true"] { color: var(--ok-fg); }
+  .l129-s2f { display: flex; flex-direction: column; gap: 16px; margin-top: 12px; } #l129-s2 summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; }
   .legal-tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 20px; border-bottom: 1px solid var(--line); }
   .legal-tab { border: 1px solid var(--line); background: transparent; color: var(--muted); font: inherit; font-size: 0.9rem; font-weight: 500; padding: 6px 12px; border-radius: 999px; cursor: pointer; min-height: 34px; }
   .legal-tab[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); }
@@ -2577,7 +2607,7 @@
       reg: "kein Handelsregistereintrag (Einzelunternehmen)", // Registergericht und Registernummer – oder „kein Registereintrag“
       supervisor: "Regierungspräsidium Stuttgart",         // zuständige Aufsichtsbehörde (Impressum, § 5 Abs. 1 Nr. 3 DDG)
       auth: "Der Landesbeauftragte für den Datenschutz und die Informationsfreiheit Baden-Württemberg (LfDI BW), Lautenschlagerstraße 20, 70173 Stuttgart",   // Datenschutz-Aufsichtsbehörde (Art. 77 DSGVO)
-      stand: "22.12.2026"                                  // Stand von AGB, Widerrufsbelehrung und Datenschutzerklärung
+      stand: "24.12.2026"                                  // Stand von AGB, Widerrufsbelehrung und Datenschutzerklärung
     }
   };
 
@@ -2939,7 +2969,7 @@
     "Kleinunternehmerregelung wählen": { uk: "Оберіть Kleinunternehmerregelung", ru: "Выберите Kleinunternehmerregelung" },
     "Wählen Sie die Kleinunternehmerregelung nach § 19 UStG, wenn Ihr Einkommen bis 25.000 € im Jahr liegt.": { uk: "Оберіть Kleinunternehmerregelung за § 19 UStG, якщо ваш дохід не перевищує 25 000 € на рік.", ru: "Выберите Kleinunternehmerregelung по § 19 UStG, если ваш доход не превышает 25 000 € в год." },
     "Steuernummer eintragen": { uk: "Внесіть Steuernummer", ru: "Внесите Steuernummer" },
-    "Die Steuernummer kommt per Post, meist nach 2 bis 6 Wochen. Tragen Sie sie danach unten ein, damit Ihr Profil geprüft wird.": { uk: "Steuernummer надійде поштою, зазвичай через 2–6 тижнів. Потім внесіть її нижче, щоб ваш профіль пішов на перевірку.", ru: "Steuernummer придёт по почте, обычно через 2–6 недель. Затем внесите его ниже, чтобы ваш профиль отправился на проверку." },
+    "Die Steuernummer kommt per Post, meist nach 2 bis 6 Wochen. Tragen Sie sie danach oben in Schritt 2 ein, damit Ihr Profil geprüft wird.": { uk: "Steuernummer надійде поштою, зазвичай через 2–6 тижнів. Потім внесіть її вгорі, у кроці 2, щоб ваш профіль пішов на перевірку.", ru: "Steuernummer придёт по почте, обычно через 2–6 недель. Затем внесите его вверху, в шаге 2, чтобы ваш профиль отправился на проверку." },
     "ELSTER öffnen": { uk: "Відкрити ELSTER", ru: "Открыть ELSTER" },
     "Video-Anleitung ansehen": { uk: "Дивитися відеоінструкцію", ru: "Смотреть видеоинструкцию" },
     "Steuernummer erhalten?": { uk: "Отримали Steuernummer?", ru: "Получили Steuernummer?" },
@@ -5119,7 +5149,6 @@
       "Diesen Monat: alle {0} kostenlosen Aufträge genutzt – weitere Aufträge mit {1} % Provision.": { uk: "Цього місяця використано всі {0} безкоштовних замовлень — наступні з комісією {1} %.", ru: "В этом месяце использованы все {0} бесплатных заказов — следующие с комиссией {1} %." },
       "Tarif Start: 0,00 €/Monat": { uk: "Тариф Start: 0,00 €/місяць", ru: "Тариф Start: 0,00 €/месяц" },
       "Tarif {0}: aktiv": { uk: "Тариф {0}: активний", ru: "Тариф {0}: активен" },
-      "Provision {0} % auf bezahlte Aufträge, Vorrang bei neuen Aufträgen und Angeboten, unbegrenzte Angebote.": { uk: "Комісія {0} % з оплачених замовлень, пріоритет у нових замовленнях і пропозиціях, необмежені пропозиції.", ru: "Комиссия {0} % с оплаченных заказов, приоритет в новых заказах и предложениях, неограниченные предложения." },
       "Bezahlt wird über das integrierte Zahlungssystem Stripe. Die Provision richtet sich nach Ihrem Tarif (Start {0} %, Pro {1} %, Business {2} %) und wird automatisch einbehalten, erst nachdem der Auftraggeber den Auftrag erfolgreich bezahlt hat. Ohne bezahlten Auftrag fällt keine Provision an. Es gibt keinen Unterschied zwischen eigenen und über RAZOM gewonnenen Auftraggebern.": { uk: "Оплата відбувається через вбудовану платіжну систему Stripe. Комісія залежить від вашого тарифу (Start {0} %, Pro {1} %, Business {2} %) і утримується автоматично лише після успішної оплати замовником. Без оплаченого замовлення комісії немає. Різниці між власними замовниками та замовниками з RAZOM немає.", ru: "Оплата происходит через встроенную платёжную систему Stripe. Комиссия зависит от вашего тарифа (Start {0} %, Pro {1} %, Business {2} %) и удерживается автоматически только после успешной оплаты заказчиком. Без оплаченного заказа комиссии нет. Разницы между собственными заказчиками и заказчиками из RAZOM нет." },
       "Start-Phase bis voraussichtlich {0}: neue Aufträge ohne Verzögerung und unbegrenzte Angebote auch im Tarif Start.": { uk: "Стартова фаза приблизно до {0}: нові замовлення без затримки та необмежені пропозиції також у тарифі Start.", ru: "Стартовая фаза примерно до {0}: новые заказы без задержки и неограниченные предложения также в тарифе Start." },
       "Ihr Tarifwunsch: {0} ({1}) – RAZOM bestätigt die Umstellung per E-Mail.": { uk: "Ваш запит на тариф: {0} ({1}) — RAZOM підтвердить зміну електронною поштою.", ru: "Ваш запрос тарифа: {0} ({1}) — RAZOM подтвердит смену по электронной почте." },
@@ -5134,7 +5163,6 @@
       "Eigene Preisliste mit allen Abrechnungseinheiten": { uk: "Власний прайс-лист з усіма одиницями розрахунку", ru: "Собственный прайс-лист со всеми единицами расчёта" },
       "Alles aus Start": { uk: "Усе зі Start", ru: "Всё из Start" },
       "Sofortiger Zugang zu neuen Aufträgen (15 Minuten vor Start-Nutzern)": { uk: "Миттєвий доступ до нових замовлень (на 15 хвилин раніше за Start)", ru: "Мгновенный доступ к новым заказам (на 15 минут раньше Start)" },
-      "Vorrang bei der Reihenfolge der Angebote": { uk: "Пріоритет у порядку пропозицій", ru: "Приоритет в порядке предложений" },
       "Alles aus Pro": { uk: "Усе з Pro", ru: "Всё из Pro" },
       "Niedrigste Provision für hohe Umsätze": { uk: "Найнижча комісія для великих оборотів", ru: "Самая низкая комиссия для больших оборотов" },
       "Ab wann lohnt sich ein Tarif? Pro spart gegenüber Start ab etwa {0} bezahltem Umsatz pro Monat (nach dem Freikontingent), Business gegenüber Pro ab etwa {1}.": { uk: "Коли тариф окупається? Pro вигідніший за Start приблизно від {0} оплаченого обороту на місяць (після безкоштовного ліміту), Business вигідніший за Pro — приблизно від {1}.", ru: "Когда тариф окупается? Pro выгоднее Start примерно от {0} оплаченного оборота в месяц (после бесплатного лимита), Business выгоднее Pro — примерно от {1}." },
@@ -5544,7 +5572,8 @@
   const phoneOk = me => !!(me && me.phone && (me.phone_verified || vflag(me.id, "phone:" + me.phone)));
   /* Teil 128: Kundenkonto per E-Mail braucht keine SMS-Bestätigung (kein SMS-Anbieter); die Nummer steht in der Anfrage und gilt weiter als unbestätigt */
   const l128MailOnly = me => me.role === "client" && !l62Market() && emailOk(me);
-  const needsVerify = () => !!(Store.me && Store.me.role !== "admin" && Store.me.is_tg_guest !== true && !l128MailOnly(Store.me) && !(emailOk(Store.me) && phoneOk(Store.me)));   // Teil 54: Gast aus Telegram
+  const l129MailOnly = me => me.role === "translator" && emailOk(me);   // Teil 129: Telefon gehört zu Schritt 2
+  const needsVerify = () => !!(Store.me && Store.me.role !== "admin" && Store.me.is_tg_guest !== true && !l128MailOnly(Store.me) && !l129MailOnly(Store.me) && !(emailOk(Store.me) && phoneOk(Store.me)));   // Teil 54: Gast aus Telegram
   /* Steuernummer: nur Ziffern und „/“, 10 bis 13 Ziffern (z. B. 12345/67890 oder 13-stellig im ELSTER-Format) */
   function validTaxNumber(s) {
     const x = String(s || "").replace(/\s+/g, "").toUpperCase();
@@ -5638,12 +5667,12 @@
   document.addEventListener("input", e => {
     const x = e.target;
     if (!x || !x.matches) return;
-    if (x.matches("#a-tax, #t-tax, #f-tax")) {
+    if (x.matches("#s2-tax, #f-tax")) {
       let v = x.value.toUpperCase().replace(/\s/g, "");
       v = /^D/.test(v) ? "DE" + v.slice(1).replace(/\D/g, "").slice(0, 9) : v.replace(/[^0-9\/]/g, "");
       if (v !== x.value) x.value = v;
     }
-    else if (x.matches("#a-plz, #f-plz, #r-plz, #ev-plz, #dl-plz")) { const v = x.value.replace(/\D/g, "").slice(0, 5); if (v !== x.value) x.value = v; }
+    else if (x.matches("#s2-plz, #f-plz, #r-plz, #ev-plz, #dl-plz")) { const v = x.value.replace(/\D/g, "").slice(0, 5); if (v !== x.value) x.value = v; }
   });
 
   const DOC_TYPES = ["application/pdf", "image/jpeg", "image/png"];
@@ -5770,7 +5799,7 @@
       invited_by: role === "client" ? String(f.invited_by || "").slice(0, 64) : "",   // Teil 56
       is_b2b_client: false, b2b_verified: false, company_name: "", company_ust_id: "", billing_email: "", cost_center: "",
       suspended: false, verification_status: "", admin_note: "",
-      onboarding_completed: role === "admin", client_type: ""
+      onboarding_completed: role === "admin", client_type: "", ...l129Row(f, tr)   // Teil 129
     };
   }
 
@@ -6222,6 +6251,7 @@
     try { psPullLive(d.settings); pkgPullRemote(); } catch (e) { /* optional */ }
     try { l48PullSettings(d.settings); } catch (e) { /* Teil 48 optional */ }
     try { feePull(d.settings); } catch (e) { /* Teil 49 optional */ }
+    try { l129Pull(d.settings); } catch (e) { /* Teil 129 optional */ }
     try { l62Pull(d.settings); } catch (e) { /* Teil 62 optional */ }
     try { invPull(false); } catch (e) { /* Teil 44 optional */ }
     try { mtabPaint(); } catch (e) { /* optional */ }
@@ -6365,6 +6395,7 @@
 
     renderBanner();
     if (l55PayParam()) { renderNav(gate ? null : role); l55PayRender(); applyLang(document); return; }   // Teil 55: Zahlseite ohne Konto
+    if (l129Page()) return;   // Teil 129: Bedingungen für Dolmetscher, mit und ohne Konto
     if (l119Page()) return;   // Teil 119: Anschrift über persönlichen Link, ohne Konto
     if (!role) {
       if (l62Hub()) ssSet(L62_HUB_SS, null);   // Teil 126: Marktplatz-Vorschau endet mit der Abmeldung des Admins
@@ -6429,6 +6460,7 @@
     try { l119After(); } catch (e) { /* Teil 119 optional */ }
     try { l122After(); } catch (e) { /* Teil 122 optional */ }
     try { l128After(); } catch (e) { /* Teil 128 optional */ }
+    try { l129After(id); } catch (e) { /* Teil 129 optional */ }
   }
 
   function durText(min, ui = true) {
@@ -8486,8 +8518,8 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
           <div class="field" id="role-field">
             <span class="label" id="role-label" data-i18n="Ich nutze RAZOM als">Ich nutze RAZOM als</span>
             <div class="seg" role="radiogroup" aria-labelledby="role-label">
-              <button type="button" role="radio" data-role="translator" aria-checked="true" data-i18n="Ich bin Dolmetscher">Ich bin Dolmetscher</button>
-              <button type="button" role="radio" data-role="client" aria-checked="false" data-i18n="Ich suche einen Dolmetscher">Ich suche einen Dolmetscher</button>
+              <button type="button" role="radio" data-role="translator" aria-checked="false" data-i18n="Ich bin Dolmetscher">Ich bin Dolmetscher</button>
+              <button type="button" role="radio" data-role="client" aria-checked="true" data-i18n="Ich suche einen Dolmetscher">Ich suche einen Dolmetscher</button>
             </div>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
@@ -8496,35 +8528,12 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
             ${fieldHTML("a-pass", "Passwort", `<input id="a-pass" class="input" type="password" autocomplete="new-password"><span class="hint" data-i18n="Mindestens 8 Zeichen.">Mindestens 8 Zeichen.</span>`)}
             ${fieldHTML("a-phone", "Mobilnummer (mit Ländervorwahl)", `<input id="a-phone" class="input" type="tel" inputmode="tel" autocomplete="tel" maxlength="24" placeholder="+49 151 23456789"><span class="hint" data-i18n="Format: +49, +380, +7, +685 … Die Nummer wird per SMS-Code bestätigt.">Format: +49, +380, +7, +685 … Die Nummer wird per SMS-Code bestätigt.</span>`, "sm:col-span-2")}
           </div>
-          <div id="sec-translator" class="flex flex-col gap-5">
-            <div class="flex flex-col gap-2"><span class="label" data-i18n="Anschrift">Anschrift</span>${addrFieldsHTML("a")}</div>
-            <div class="flex flex-col gap-3">
-              ${checkHTML("a-sworn", "Beeidigter Dolmetscher / Ermächtigter Übersetzer")}
-              <div id="sworn-extra" class="flex flex-col gap-3" hidden>
-                ${fieldHTML("a-court", "Gericht / Behörde der Beeidigung", `<input id="a-court" class="input" type="text" autocomplete="off" data-i18n-placeholder="z. B. Landgericht Berlin" placeholder="z. B. Landgericht Berlin">`)}
-                ${fieldHTML("a-regnr", "Registrierungsnummer im Register (Justiz-Dolmetscher) oder Beschlussnummer", `<input id="a-regnr" class="input" type="text" autocomplete="off" maxlength="100">`)}
-                ${docPickerHTML("a")}
-                <p class="hint ok-hint">${svgI('<path d="M5 12l4 4 10-10"/>', 16)}<span data-i18n="Beglaubigte Übersetzung von Dokumenten wird automatisch aktiviert.">Beglaubigte Übersetzung von Dokumenten wird automatisch aktiviert.</span></p>
-              </div>
-            </div>
-            <div class="field">
-              <span class="label" id="taxq-label" data-i18n="Steuernummer">Steuernummer</span>
-              <div class="seg" role="radiogroup" aria-labelledby="taxq-label">
-                <button type="button" role="radio" data-tax="yes" aria-checked="false" data-i18n="Ich habe bereits eine Steuernummer">Ich habe bereits eine Steuernummer</button>
-                <button type="button" role="radio" data-tax="no" aria-checked="true" data-i18n="Noch nicht">Noch nicht</button>
-              </div>
-            </div>
-            <div id="tax-yes" class="flex flex-col gap-4" hidden>
-              ${fieldHTML("a-tax", "Steuernummer", `<input id="a-tax" class="input" type="text" maxlength="14" autocomplete="off" spellcheck="false" data-i18n-placeholder="z. B. 12345/67890" placeholder="z. B. 12345/67890"><span class="hint" data-i18n="Format: Steuernummer 12345/67890 oder USt-IdNr. DE123456789.">Format: Steuernummer 12345/67890 oder USt-IdNr. DE123456789.</span>`)}
-              ${checkHTML("a-kleinu", "Kleinunternehmer nach § 19 UStG (keine Umsatzsteuer auf der Rechnung)")}
-            </div>
-            <p id="tax-no" class="hint"><span data-i18n="Kein Problem: Sie können sich trotzdem registrieren. Aufträge und Rechnungen sind freigeschaltet, sobald Sie Ihre Steuernummer haben. Wir zeigen Ihnen Schritt für Schritt, wie Sie sie bekommen.">Kein Problem: Sie können sich trotzdem registrieren. Aufträge und Rechnungen sind freigeschaltet, sobald Sie Ihre Steuernummer haben. Wir zeigen Ihnen Schritt für Schritt, wie Sie sie bekommen.</span></p>
-          </div>
           ${fieldHTML("a-ref", "Promocode / Einladungscode (optional)", `<input id="a-ref" class="input" type="text" maxlength="10" autocomplete="off" spellcheck="false" data-i18n-placeholder="z. B. RAZOM-7492" placeholder="z. B. RAZOM-7492"><span class="hint" data-i18n="Haben Sie eine Einladung? Dann erhält Ihr Einlader einen Bonus, sobald Sie als Dolmetscher Ihren ersten Auftrag abschließen.">Haben Sie eine Einladung? Dann erhält Ihr Einlader einen Bonus, sobald Sie als Dolmetscher Ihren ersten Auftrag abschließen.</span>`)}
           <div id="consent-box">${checkHTML("a-consent", "Ich akzeptiere die AGB und die Datenschutzerklärung und bestätige, dass meine Angaben wahrheitsgemäß und vollständig sind (Verantwortung für die Richtigkeit der Daten, PStTG).")}
             <p class="legal-links"><button type="button" class="linklike" data-legal="agb" data-i18n="AGB lesen">AGB lesen</button><button type="button" class="linklike" data-legal="datenschutz" data-i18n="Datenschutzerklärung lesen">Datenschutzerklärung lesen</button><button type="button" class="linklike" data-legal="impressum">Impressum</button></p>
             <button type="button" class="trust-badge" data-trust><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg><span data-i18n="DSGVO-konform · Serverstandort: Frankfurt (EU)">DSGVO-konform · Serverstandort: Frankfurt (EU)</span></button></div>
-          <div class="action-bar"><span class="status" id="a-status" role="alert"></span><button type="submit" class="btn-primary" data-i18n="Konto erstellen">Konto erstellen</button></div>
+          <div class="l129-err" id="a-status" role="alert"></div>
+          <div class="action-bar"><button type="submit" class="btn-primary" data-i18n="Konto erstellen">Konto erstellen</button></div>
         </div>
       </form>
     </section>`;
@@ -8532,9 +8541,8 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
 
   function initLogin() {
     const el = id => document.getElementById(id);
-    const st = { role: l62Market() ? "translator" : "client", tax: "no" };   // Teil 62: ohne Marktplatz nur Kunden-Registrierung
+    const st = { role: "client" };   // Teil 129: Dolmetscher registrieren sich auf #dolmetscher
     const lf = el("login-form"), rf = el("register-form");
-    const regDoc = bindDocPicker("a", "", key => { if (key) setStatus("a", () => t(key), "err"); else setStatus("a", null, ""); });
     let statusFns = { l: null, a: null };
     const setStatus = (which, fn, state) => {
       statusFns[which] = fn;
@@ -8549,34 +8557,26 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
     }
     const isAdminEmail = () => el("a-email").value.trim().toLowerCase() === ADMIN_EMAIL;
     function syncForm() {
-      const admin = isAdminEmail(), tr = !admin && st.role === "translator";
+      const admin = isAdminEmail();
       el("role-field").hidden = admin || !l62Market();
       el("a-name").closest(".field").hidden = admin;
       el("a-phone").closest(".field").hidden = admin;
-      el("sec-translator").hidden = !tr;
-      el("sworn-extra").hidden = !(tr && el("a-sworn").checked);
-      el("tax-yes").hidden = st.tax !== "yes";
-      el("tax-no").hidden = st.tax === "yes";
       rf.querySelectorAll("[data-role]").forEach(b => b.setAttribute("aria-checked", String(b.dataset.role === st.role)));
-      rf.querySelectorAll("[data-tax]").forEach(b => b.setAttribute("aria-checked", String(b.dataset.tax === st.tax)));
-      const lab = el("a-name-label"), key = st.role === "client" ? "Name oder Organisation" : "Vor- und Nachname";
+      const lab = el("a-name-label"), key = "Name oder Organisation";
       lab.setAttribute("data-i18n", key); lab.textContent = t(key);
     }
 
     app.querySelector('[role="tablist"]').addEventListener("click", e => { const b = e.target.closest("[data-tab]"); if (b) setTab(b.dataset.tab); });
     rf.addEventListener("click", e => {
-      const r = e.target.closest("[data-role]"), x = e.target.closest("[data-tax]");
-      if (r) { st.role = r.dataset.role; syncForm(); }
-      if (x) { st.tax = x.dataset.tax; syncForm(); }
+      const r = e.target.closest("[data-role]");
+      if (r && r.dataset.role === "translator") location.hash = "#dolmetscher";   // Teil 129
     });
     el("a-phone").addEventListener("input", e => { const v = e.target.value.replace(/[^\d+\s\-()]/g, ""); if (v !== e.target.value) e.target.value = v; });
     rf.addEventListener("input", e => { rf.querySelectorAll("[aria-invalid]").forEach(n => { if (!n.closest(".field")?.querySelector(".field-err[data-key][data-for='" + n.id + "']") || n === e.target) n.removeAttribute("aria-invalid"); }); if (e.target && e.target.id && FIELD_RULES[e.target.id]) { fieldMsg(e.target, ""); e.target.removeAttribute("data-ok"); } setStatus("a", null); syncForm(); });
     /* Live-Validierung beim Verlassen des Feldes (onBlur): Rahmen + Hinweis direkt unter dem Feld */
     const FIELD_RULES = {
       "a-email": v => isEmail(v) ? "" : "Bitte eine gültige E-Mail-Adresse eingeben.",
-      "a-phone": v => normPhone(v) ? "" : "Bitte die Mobilnummer mit Ländervorwahl eingeben (z. B. +49 151 23456789).",
-      "a-plz": v => (/^\d{5}$/.test(v) && v !== "00000") ? "" : "Bitte 5-stellige PLZ eintragen.",
-      "a-tax": v => validTaxNumber(v) ? "" : "Bitte eine gültige Steuernummer (z. B. 12345/67890) oder USt-IdNr. (z. B. DE123456789) eingeben."
+      "a-phone": v => normPhone(v) ? "" : "Bitte die Mobilnummer mit Ländervorwahl eingeben (z. B. +49 151 23456789)."
     };
     const slot = x => {
       const box = x.closest(".field") || x.parentElement;
@@ -8613,12 +8613,10 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
     if (Store.mode === "remote") pubLoad().then(() => { if (document.getElementById("city-box-s")) cityAnonPaint(); });
     rf.addEventListener("submit", async e => {
       e.preventDefault();
-      const admin = isAdminEmail(), tr = !admin && st.role === "translator";
+      const admin = isAdminEmail();
       const f = {
         email: el("a-email").value.trim(), password: el("a-pass").value, role: st.role,
         full_name: admin ? "Administrator" : el("a-name").value.trim(), phone: el("a-phone").value,
-        ...readAddr(el, "a"), is_sworn: el("a-sworn").checked, sworn_court: el("a-court").value.trim(), sworn_reg_number: el("a-regnr").value.trim(), sworn_doc_base64: regDoc.get(),
-        has_tax_number: st.tax === "yes", tax_number: el("a-tax").value.trim(), is_kleinunternehmer: el("a-kleinu").checked,
         referred_by_code: el("a-ref").value.trim().toUpperCase()
       };
       const fail = (id, key) => { el(id).setAttribute("aria-invalid", "true"); if (FIELD_RULES[id]) fieldMsg(el(id), key); el(id).focus(); setStatus("a", () => t(key), "err"); };
@@ -8626,21 +8624,13 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
       if (f.password.length < 8) return fail("a-pass", "Das Passwort muss mindestens 8 Zeichen lang sein.");
       if (!admin) {
         if (!normPhone(f.phone)) return fail("a-phone", "Bitte die Mobilnummer mit Ländervorwahl eingeben (z. B. +49 151 23456789).");
-        if (tr && f.full_name.split(/\s+/).filter(Boolean).length < 2) return fail("a-name", "Bitte Vor- und Nachnamen eintragen.");
-        if (!tr && !f.full_name) return fail("a-name", "Bitte Namen oder Organisation eintragen.");
-        const ae = tr ? addrError(f) : null;
-        if (ae) return fail("a-" + ae.field, ae.key);
-        if (tr && f.is_sworn && !f.sworn_court) return fail("a-court", "Bitte Gericht oder Behörde der Beeidigung angeben.");
-        if (tr && f.is_sworn && !f.sworn_reg_number) return fail("a-regnr", "Bitte die Registrierungsnummer oder Beschlussnummer angeben.");
-        if (tr && f.is_sworn && !f.sworn_doc_base64) { el("a-doc-btn").focus(); setStatus("a", () => t("Bitte den Nachweis (Beeidigungsurkunde) hochladen."), "err"); return; }
-        if (tr && f.has_tax_number && !validTaxNumber(f.tax_number)) return fail("a-tax", "Bitte eine gültige Steuernummer (z. B. 12345/67890) oder USt-IdNr. (z. B. DE123456789) eingeben.");
+        if (!f.full_name) return fail("a-name", "Bitte Namen oder Organisation eintragen.");
       }
       if (f.referred_by_code && !admin) {
         if (!/^RAZOM-\d{4}$/.test(f.referred_by_code)) return fail("a-ref", "Der Einladungscode hat das Format RAZOM-1234.");
         if (Store.mode !== "remote" && !localUsers().some(u => u.referral_code === f.referred_by_code)) return fail("a-ref", "Dieser Einladungscode ist unbekannt.");
       }
       if (!el("a-consent").checked) return fail("a-consent", "Bitte AGB, Datenschutzerklärung und die Richtigkeit Ihrer Angaben bestätigen.");
-      if (regDoc.busy()) return;
       const btn = rf.querySelector("button[type=submit]"); btn.disabled = true;
       setStatus("a", () => t("Konto wird erstellt …"), "");
       const r = await Auth.signUp(f);
@@ -8650,7 +8640,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
       go("#" + homeFor(getRole()));
     });
 
-    refreshCurrent = () => { syncForm(); refreshHints(); regDoc.show(); ["l", "a"].forEach(k => { if (statusFns[k]) el(k + "-status").textContent = statusFns[k](); }); };
+    refreshCurrent = () => { syncForm(); refreshHints(); ["l", "a"].forEach(k => { if (statusFns[k]) el(k + "-status").textContent = statusFns[k](); }); };
     syncForm();
   }
 
@@ -8867,6 +8857,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
   function onbPaint() {
     const box = document.getElementById("onb-box"); if (!box) return;
     const me = Store.me;
+    if (document.getElementById("l129-s2")) { box.innerHTML = ""; return; }   // Teil 129: Schritt 2 steht schon da
     if (!onbPending(me)) { if (!box.querySelector(".onb-done")) box.innerHTML = ""; return; }
     const steps = onbSteps(me), n = steps.filter(x => x.done).length, cur = steps.findIndex(x => !x.done);
     if (n === steps.length) {
@@ -8939,42 +8930,17 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
             ${gstep("Bei ELSTER registrieren", "Registrieren Sie sich auf elster.de. Der Brief mit dem Aktivierungscode kommt per Post, das dauert meist 1 bis 2 Wochen.")}
             ${gstep("Fragebogen ausfüllen", "Füllen Sie den „Fragebogen zur steuerlichen Erfassung für Einzelunternehmen“ aus. Wählen Sie als Tätigkeit „Freiberufliche Tätigkeit“ nach § 18 EStG. Eine Gewerbeanmeldung ist dafür nicht nötig.")}
             ${gstep("Kleinunternehmerregelung wählen", "Wählen Sie die Kleinunternehmerregelung nach § 19 UStG, wenn Ihr Einkommen bis 25.000 € im Jahr liegt.")}
-            ${gstep("Steuernummer eintragen", "Die Steuernummer kommt per Post, meist nach 2 bis 6 Wochen. Tragen Sie sie danach unten ein, damit Ihr Profil geprüft wird.")}
+            ${gstep("Steuernummer eintragen", "Die Steuernummer kommt per Post, meist nach 2 bis 6 Wochen. Tragen Sie sie danach oben in Schritt 2 ein, damit Ihr Profil geprüft wird.")}
           </ol>
           <div class="btn-row">
             <a class="btn-primary" href="${ELSTER_URL}" target="_blank" rel="noopener noreferrer" data-i18n="ELSTER öffnen">ELSTER öffnen</a>
             <a class="mark-btn big" href="${ELSTER_VIDEO_URL}" target="_blank" rel="noopener noreferrer" data-i18n="Video-Anleitung ansehen">Video-Anleitung ansehen</a>
           </div>
-        </div></section>
-      <form id="tax-form" class="card" novalidate aria-labelledby="c-taxform">
-        <header class="card-head"><span class="card-icon" aria-hidden="true">${svgI('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 10h10M7 14h6"/>')}</span>
-          <div><h2 id="c-taxform" data-i18n="Steuernummer erhalten?">Steuernummer erhalten?</h2><p class="hint" data-i18n="Tragen Sie sie hier ein. Danach prüft der Administrator Ihr Profil.">Tragen Sie sie hier ein. Danach prüft der Administrator Ihr Profil.</p></div></header>
-        <div class="card-body">
-          ${fieldHTML("t-tax", "Steuernummer", `<input id="t-tax" class="input" type="text" maxlength="14" autocomplete="off" spellcheck="false" data-i18n-placeholder="z. B. 12345/67890" placeholder="z. B. 12345/67890"><span class="hint" data-i18n="Format: Steuernummer 12345/67890 oder USt-IdNr. DE123456789.">Format: Steuernummer 12345/67890 oder USt-IdNr. DE123456789.</span>`)}
-          ${checkHTML("t-kleinu", "Kleinunternehmer nach § 19 UStG (keine Umsatzsteuer auf der Rechnung)")}
-          <div class="action-bar"><span class="status" id="t-status" role="alert"></span><button type="submit" class="btn-primary" data-i18n="Zur Prüfung einreichen">Zur Prüfung einreichen</button></div>
-        </div></form></div>`;
+        </div></section></div>`;
   }
 
   function initEinstieg() {
     { const host = document.querySelector("#view .stack, main .stack, .stack"); if (host && !document.getElementById("onb-box")) host.insertAdjacentHTML("afterbegin", '<div id="onb-box"></div>'); onbPaint(); }
-    const form = document.getElementById("tax-form");
-    if (!form) return;                                 // Prüfung läuft: nichts auszufüllen
-    const el = id => document.getElementById(id);
-    let fn = null;
-    const setStatus = (f, state) => { fn = f; el("t-status").textContent = f ? f() : ""; el("t-status").dataset.state = state || ""; };
-    form.addEventListener("input", () => { el("t-tax").removeAttribute("aria-invalid"); setStatus(null); });
-    form.addEventListener("submit", async e => {
-      e.preventDefault();
-      const v = el("t-tax").value.trim();
-      if (!validTaxNumber(v)) { el("t-tax").setAttribute("aria-invalid", "true"); el("t-tax").focus(); return setStatus(() => t("Bitte eine gültige Steuernummer (z. B. 12345/67890) oder USt-IdNr. (z. B. DE123456789) eingeben."), "err"); }
-      const btn = form.querySelector("button[type=submit]"); btn.disabled = true;
-      const r = await saveMe({ has_tax_number: true, tax_number: v.replace(/\s+/g, ""), is_kleinunternehmer: el("t-kleinu").checked });
-      btn.disabled = false;
-      if (r.error) return setStatus(() => t("Speichern fehlgeschlagen: {0}", r.error), "err");
-      render();                                         // zeigt jetzt „Profil wird vom Administrator geprüft“
-    });
-    refreshCurrent = () => { if (fn) el("t-status").textContent = fn(); };
   }
 
   /* ---------- Globale Aufträge (globalOrders) ----------
@@ -9981,7 +9947,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
   const needsPayment = o => Number(o && o.price) > 0 && !isInvoice(o) && !l48NoOnlinePay(o);   // Teil 48: Pilot ohne Stripe
   const invDue = o => { const b = o && (o.completedAt || o.paidAt); if (!b) return ""; const d = new Date(b); d.setDate(d.getDate() + 14); return isoOf(d); };
   const payState = o => (o && o.paymentStatus) || "unpaid";
-  /* Teil 50: Tarif des Dolmetschers am Auftrag (Start / Pro / Business); Pro und Business haben Vorrang (Auftragsbörse, Angebote) */
+  /* Teil 50: Tarif des Dolmetschers am Auftrag (Start / Pro / Business); Pro und Business sehen neue Aufträge früher; bei Angeboten kein Vorrang (Teil 129) */
   const translatorPlan = o => {
     if (!o) return "start";
     if (Store.mode === "local") { const u = localUsers().find(x => x.id === o.translatorId); if (u) return planOf(u); }
@@ -11303,7 +11269,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
   const pubTarHTML = ex => (ex.tariffs.length || ex.rate ? `<section class="who"><h3>${esc(t("Tarife"))}</h3><ul class="pub-tar">${ex.rate ? `<li><span>${esc(t("Stundensatz"))}</span><b>${esc(fmtPrice(ex.rate))} / ${esc(t("Std."))}</b></li>` : ""}${ex.tariffs.slice(0, 12).map(r => `<li><span>${esc(r.name)}</span><b>${esc(fmtPrice(r.price))} / ${esc(perTxt(r.unit, r.ul))}</b></li>`).join("")}</ul></section>` : "");
   function pubPageHTML(p) {
     const ex = pubExtra(p), langs = csvList(p.languages), svc = csvList(p.services).filter(v => SVC.includes(v)), tag = promoGet(p) || t(TAG_DEF), z = zoneOf(p);
-    const av = /^data:image\//.test(p.avatar_base64 || "") ? `<img class="pub-av" alt="" src="${esc(p.avatar_base64)}">` : "";
+    const av = /^data:image\//.test(p.avatar_base64 || "") ? `<img class="pub-av" alt="" src="${esc(p.avatar_base64)}">` : `<span class="pub-av l129-av" aria-hidden="true">${esc(l129Letter(p.full_name))}</span>`;
     const tar = pubTarHTML(ex);
     return `<section class="view flex flex-col gap-4 pubp" aria-labelledby="view-title">
       <div class="pub-top"><button type="button" class="mark-btn" id="pub-back">← ${esc(t("Zur Startseite"))}</button><span class="tag">${esc(t("Öffentliches Profil"))}</span></div>
@@ -11853,7 +11819,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     const plan = planOf(me), launch = launchActive(), until = proUntilOf(me), req = planReqOf(me);
     const endTxt = new Date(LAUNCH_END + "T12:00:00").toLocaleDateString(LOCALES[currentLang], { day: "2-digit", month: "2-digit", year: "numeric" });
     const headline = plan === "start" ? t("Tarif Start: 0,00 €/Monat") : t("Tarif {0}: aktiv", PLAN_NAME[plan]) + (until ? " · " + t("bis {0}", dateOrDash(until)) : "");
-    const note = plan === "start" ? planFeeTxt("start") : t("Provision {0} % auf bezahlte Aufträge, Vorrang bei neuen Aufträgen und Angeboten, unbegrenzte Angebote.", pctTxt(planPct(plan)));
+    const note = plan === "start" ? planFeeTxt("start") : t("Provision {0} % auf bezahlte Aufträge, früherer Zugang zu neuen Aufträgen, unbegrenzte Angebote.", pctTxt(planPct(plan)));
     const usage = plan === "start" ? planUsageTxt() : "";
     if (plan === "start") planUsageLoad();
     const details = full ? `<div class="plan-details">
@@ -11903,7 +11869,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
         <p class="hint">${esc(t("Transparente Bezahlung über Stripe: Die Provision wird nur auf bezahlte Aufträge fällig und automatisch einbehalten, erst nach erfolgreicher Zahlung des Auftraggebers. Es gilt derselbe Satz für alle Auftraggeber – egal ob Sie sie selbst mitbringen oder über RAZOM gewinnen."))}</p>
         <div class="plan-cols plan-cols-3">
           ${col("start", ["Zugang zur Auftragsbörse", "Kalender und Erinnerungen", "Rechnungen als PDF (§ 14 / § 19 UStG)", "EKS-Export", "Eigene Preisliste mit allen Abrechnungseinheiten"])}
-          ${col("pro", ["Alles aus Start", "Sofortiger Zugang zu neuen Aufträgen (15 Minuten vor Start-Nutzern)", "Vorrang bei der Reihenfolge der Angebote", "Unbegrenzte Angebote"])}
+          ${col("pro", ["Alles aus Start", "Sofortiger Zugang zu neuen Aufträgen (15 Minuten vor Start-Nutzern)", "Unbegrenzte Angebote"])}
           ${col("business", ["Alles aus Pro", "Niedrigste Provision für hohe Umsätze"])}
         </div>
         <p class="hint">${esc(t("Ab wann lohnt sich ein Tarif? Pro spart gegenüber Start ab etwa {0} bezahltem Umsatz pro Monat (nach dem Freikontingent), Business gegenüber Pro ab etwa {1}.", planEur(Math.ceil(FEE.proM * 100 / Math.max(feeBasis() - feePro(), 0.01))), planEur(Math.ceil((FEE.bizM - FEE.proM) * 100 / Math.max(feePro() - feeBiz(), 0.01)))))}</p>
@@ -15152,7 +15118,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
   const fmtIban = v => String(v || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase().slice(0, 34).replace(/(.{4})(?=.)/g, "$1 ");
   document.addEventListener("input", e => {
     const f = e.target;
-    if (!f || !["f-iban", "ps-iban", "so-iban"].includes(f.id)) return;
+    if (!f || !["f-iban", "s2-iban", "ps-iban", "so-iban"].includes(f.id)) return;
     const before = f.value, caret = f.selectionStart, rawBefore = before.slice(0, caret).replace(/[^A-Za-z0-9]/g, "").length, v = fmtIban(before);
     if (v === before) return;
     f.value = v;
@@ -15919,7 +15885,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
           { de: "(2) Der im Angebot angezeigte Preis ist der Gesamtpreis für den Auftraggeber. Er enthält die gesetzliche Umsatzsteuer, sofern der Dolmetscher umsatzsteuerpflichtig ist; Kleinunternehmer (§ 19 UStG) weisen keine Umsatzsteuer aus. Für Auftraggeber fallen bei RAZOM keine zusätzlichen Gebühren an.", uk: "(2) Ціна в пропозиції — загальна ціна для замовника. Вона містить законний ПДВ, якщо перекладач є його платником; малі підприємці (§ 19 UStG) ПДВ не зазначають. Для замовників RAZOM не стягує додаткових зборів.", ru: "(2) Цена в предложении — общая цена для заказчика. Она включает законный НДС, если переводчик является его плательщиком; малые предприниматели (§ 19 UStG) НДС не указывают. Для заказчиков RAZOM не взимает дополнительных сборов." },
           { de: "(3) Die Zahlung erfolgt über den Zahlungsdienstleister Stripe (Stripe Payments Europe, Ltd., Dublin, Irland) im Verfahren Stripe Connect – per Karte oder mit den bei Stripe angebotenen Zahlarten –, mit Paket-Guthaben (§ 11) oder für geprüfte Organisationen auf Rechnung. Der Dolmetscher bevollmächtigt RAZOM, über Stripe Zahlungen der Auftraggeber in seinem Namen entgegenzunehmen (Inkassovollmacht). Mit der erfolgreichen Zahlung an Stripe ist die Zahlungspflicht des Auftraggebers gegenüber dem Dolmetscher erfüllt. Bis zur Auszahlung an den Dolmetscher (Absatz 4) verbleibt der Betrag bei Stripe im Stripe-Guthaben der Plattform; RAZOM verwahrt keine Kundengelder auf eigenen Bankkonten, die Zahlungsdienste erbringt allein Stripe.", uk: "(3) Оплата здійснюється через платіжного провайдера Stripe (Stripe Payments Europe, Ltd., Дублін, Ірландія) за процедурою Stripe Connect — карткою чи іншими способами, які пропонує Stripe, — з пакетного балансу (§ 11) або для перевірених організацій за рахунком. Перекладач уповноважує RAZOM приймати через Stripe платежі замовників від його імені (повноваження на інкасо). З успішною оплатою в Stripe обов’язок замовника щодо оплати перед перекладачем виконано. До виплати перекладачу (абзац 4) сума залишається у Stripe на балансі Stripe платформи; RAZOM не зберігає кошти клієнтів на власних банківських рахунках, платіжні послуги надає лише Stripe.", ru: "(3) Оплата производится через платёжного провайдера Stripe (Stripe Payments Europe, Ltd., Дублин, Ирландия) по процедуре Stripe Connect — картой или другими способами, которые предлагает Stripe, — с пакетного баланса (§ 11) или для проверенных организаций по счёту. Переводчик уполномочивает RAZOM принимать через Stripe платежи заказчиков от его имени (полномочие на инкассо). С успешной оплатой в Stripe обязанность заказчика по оплате перед переводчиком исполнена. До выплаты переводчику (абзац 4) сумма остаётся у Stripe на балансе Stripe платформы; RAZOM не хранит средства клиентов на собственных банковских счетах, платёжные услуги оказывает только Stripe." },
           { de: "(4) Der Betrag wird nach Zahlung als „reserviert“ angezeigt und bis zur Bestätigung der Leistung bei Stripe gehalten. Die Leistung ist bestätigt, wenn der Auftraggeber in der App „Leistung bestätigen“ wählt oder dem Dolmetscher den Abschlusscode nennt. Meldet der Dolmetscher die Leistung in der App als erbracht und erhebt der Auftraggeber innerhalb von 72 Stunden weder Einwände noch einen Streitfall, gilt die Leistung ebenfalls als bestätigt. Nach der Bestätigung überweist RAZOM über Stripe innerhalb von 24 Stunden den Auftragsbetrag abzüglich der Provision nach § 11 auf das Stripe-Konto des Dolmetschers; bei Bestätigung per Abschlusscode erfolgt die Überweisung nach Ablauf dieser 24 Stunden, sofern der Auftraggeber bis dahin keinen Streitfall eröffnet. Bei einem offenen Streitfall entscheidet RAZOM vor der Auszahlung. Die Gutschrift auf dem Bankkonto des Dolmetschers richtet sich nach dem Auszahlungsplan von Stripe. Bei Stornierung (§ 6), Widerruf (§ 13) oder Entscheidung eines Streitfalls wird der zu erstattende Betrag über dasselbe Zahlungsmittel zurückgezahlt.", uk: "(4) Після оплати сума відображається як «зарезервована» і зберігається у Stripe до підтвердження послуги. Послугу підтверджено, якщо замовник обирає в застосунку «Підтвердити послугу» або називає перекладачу код завершення. Якщо перекладач позначив послугу в застосунку як надану, а замовник протягом 72 годин не заявив ні заперечень, ні спору, послуга також вважається підтвердженою. Після підтвердження RAZOM через Stripe протягом 24 годин переказує суму замовлення за вирахуванням комісії згідно з § 11 на рахунок Stripe перекладача; у разі підтвердження кодом завершення переказ здійснюється після спливу цих 24 годин, якщо замовник до того не відкрив спір. За відкритого спору RAZOM ухвалює рішення до виплати. Зарахування на банківський рахунок перекладача відбувається за графіком виплат Stripe. У разі скасування (§ 6), відкликання (§ 13) або рішення у спорі сума повертається тим самим платіжним засобом.", ru: "(4) После оплаты сумма отображается как «зарезервированная» и хранится у Stripe до подтверждения услуги. Услуга подтверждена, если заказчик выбирает в приложении «Подтвердить услугу» или называет переводчику код завершения. Если переводчик отметил услугу в приложении как оказанную, а заказчик в течение 72 часов не заявил ни возражений, ни спора, услуга также считается подтверждённой. После подтверждения RAZOM через Stripe в течение 24 часов переводит сумму заказа за вычетом комиссии согласно § 11 на счёт Stripe переводчика; при подтверждении кодом завершения перевод выполняется по истечении этих 24 часов, если заказчик до этого не открыл спор. При открытом споре RAZOM принимает решение до выплаты. Зачисление на банковский счёт переводчика происходит по графику выплат Stripe. При отмене (§ 6), отзыве (§ 13) или решении спора сумма возвращается тем же платёжным средством." },
-          { de: "(5) Die Rechnung über die Sprachmittlungsleistung stellt der Dolmetscher dem Auftraggeber in eigenem Namen aus (§ 14 bzw. § 19 UStG); RAZOM stellt dafür nur das Werkzeug bereit. Über die Provision erhält der Dolmetscher eine Abrechnung von RAZOM.", uk: "(5) Рахунок за послугу мовного посередництва перекладач виставляє замовнику від власного імені (§ 14 або § 19 UStG); RAZOM надає лише інструмент. Щодо комісії перекладач отримує розрахунок від RAZOM.", ru: "(5) Счёт за услугу языкового посредничества переводчик выставляет заказчику от своего имени (§ 14 или § 19 UStG); RAZOM предоставляет лишь инструмент. По комиссии переводчик получает расчёт от RAZOM." }] },
+          { de: "(5) Rechnungsaussteller für die Sprachmittlungsleistung ist der Dolmetscher (§ 14 bzw. § 19 UStG); RAZOM erstellt die Rechnung in seinem Auftrag und in seinem Namen (§ 14 Abs. 2 Satz 7 UStG). Über die Provision erhält der Dolmetscher eine Abrechnung von RAZOM.", uk: "(5) Рахунок за послугу мовного посередництва виставляє перекладач (§ 14 або § 19 UStG); RAZOM складає його за дорученням і від імені перекладача (§ 14 абз. 2 речення 7 UStG). Щодо комісії перекладач отримує розрахунок від RAZOM.", ru: "(5) Счёт за услугу языкового посредничества выставляет переводчик (§ 14 или § 19 UStG); RAZOM составляет его по поручению и от имени переводчика (§ 14 абз. 2 предложение 7 UStG). По комиссии переводчик получает расчёт от RAZOM." }] },
       { h: { de: "§ 4 Pflichten und Verantwortung der Dolmetscher", uk: "§ 4 Обов’язки та відповідальність перекладачів", ru: "§ 4 Обязанности и ответственность переводчиков" },
         p: [{ de: "Der Dolmetscher ist für die Richtigkeit, Vollständigkeit und Aktualität seiner Angaben (insbesondere Name, Anschrift, Steuernummer, Kleinunternehmer-Status und Angaben zur allgemeinen Beeidigung) allein verantwortlich. Er bestätigt bei der Registrierung, als Unternehmer tätig zu sein, und stellt Auftraggebern die gesetzlich vorgeschriebenen Informationen (u. a. Identität, Anschrift, Widerrufsbelehrung) über die Plattform zur Verfügung.", uk: "Перекладач самостійно відповідає за правильність, повноту й актуальність своїх даних (зокрема ім’я, адреса, податковий номер, статус малого підприємця та дані про присягу). Під час реєстрації він підтверджує, що діє як підприємець, і надає замовникам через платформу обов’язкову за законом інформацію (зокрема особу, адресу, інформацію про відкликання).", ru: "Переводчик самостоятельно отвечает за правильность, полноту и актуальность своих данных (в частности имя, адрес, налоговый номер, статус малого предпринимателя и сведения о присяге). При регистрации он подтверждает, что действует как предприниматель, и предоставляет заказчикам через платформу обязательную по закону информацию (в частности личность, адрес, информацию об отзыве)." },
           { de: "Der Dolmetscher trägt die volle Verantwortung für die ordnungsgemäße Anmeldung seiner Tätigkeit sowie für die Erklärung und Zahlung aller Steuern und Abgaben, die aus seiner Tätigkeit entstehen (insbesondere Einkommensteuer, Umsatzsteuer, Gewerbesteuer, soweit einschlägig, und Sozialabgaben). Rechnungen müssen den gesetzlichen Anforderungen entsprechen (§ 14 UStG; bei Kleinunternehmern § 19 UStG). RAZOM leistet hierzu keine Steuer- oder Rechtsberatung; Hilfestellungen und Vorlagen auf der Plattform sind unverbindlich.", uk: "Перекладач несе повну відповідальність за належну реєстрацію своєї діяльності, декларування та сплату всіх податків і внесків, що з неї випливають (зокрема податку на доходи, ПДВ, промислового податку, якщо застосовується, та соціальних внесків). Рахунки мають відповідати законодавчим вимогам (§ 14 UStG; для малих підприємців § 19 UStG). RAZOM не надає податкових чи юридичних консультацій; підказки й шаблони на платформі не є обов’язковими.", ru: "Переводчик несёт полную ответственность за надлежащую регистрацию своей деятельности, декларирование и уплату всех налогов и взносов, вытекающих из неё (в частности подоходного налога, НДС, промыслового налога, если применимо, и социальных взносов). Счета должны соответствовать законодательным требованиям (§ 14 UStG; для малых предпринимателей § 19 UStG). RAZOM не оказывает налоговых или юридических консультаций; подсказки и шаблоны на платформе не являются обязательными." },
@@ -15940,11 +15906,11 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
         p: [{ de: "Informationen zur Verarbeitung personenbezogener Daten enthält die Datenschutzerklärung. Als Plattformbetreiber kann RAZOM nach dem Plattformen-Steuertransparenzgesetz (PStTG) verpflichtet sein, Angaben zu Anbietern (u. a. Name, Anschrift, Steuernummer) zu erheben, zu prüfen und an das Bundeszentralamt für Steuern zu melden. Der Dolmetscher ist verpflichtet, die dafür erforderlichen Angaben vollständig und wahrheitsgemäß zu machen und Änderungen unverzüglich mitzuteilen.", uk: "Інформацію про обробку персональних даних містить політика конфіденційності. Як оператор платформи RAZOM може бути зобов’язаний згідно із Законом про податкову прозорість платформ (PStTG) збирати, перевіряти та передавати до Федерального центрального податкового відомства дані про постачальників (зокрема ім’я, адресу, податковий номер). Перекладач зобов’язаний надавати необхідні дані повно та достовірно й негайно повідомляти про зміни.", ru: "Информацию об обработке персональных данных содержит политика конфиденциальности. Как оператор платформы RAZOM может быть обязан согласно Закону о налоговой прозрачности платформ (PStTG) собирать, проверять и передавать в Федеральное центральное налоговое ведомство сведения о поставщиках (в частности имя, адрес, налоговый номер). Переводчик обязан предоставлять необходимые данные полно и достоверно и незамедлительно сообщать об изменениях." }] },
       { h: { de: "§ 11 Tarife, Provision, Stundenpakete und Gutscheine", uk: "§ 11 Тарифи, комісія, пакети годин і ваучери", ru: "§ 11 Тарифы, комиссия, пакеты часов и ваучеры" },
         p: [{ de: "Für Auftraggeber ist die Nutzung der Plattform kostenlos. Für Aufträge, die über Stripe bezahlt werden, schuldet der Dolmetscher RAZOM eine Servicegebühr (Provision) in Prozent des Bruttoauftragswerts nach seinem Tarif: Start 15 %, wobei die ersten 5 bezahlten Aufträge je Kalendermonat (Zeitzone Europe/Berlin) provisionsfrei sind; Pro 10 %; Business 5 %. Die Provision gilt einheitlich für alle Auftraggeber, unabhängig davon, ob der Dolmetscher sie selbst mitbringt oder über die Plattform gewinnt. Maßgeblich ist der bei der Zahlung angezeigte und festgeschriebene Satz. Die Provision wird bei der Auszahlung an den Dolmetscher (§ 3 Abs. 4) vom Auftragsbetrag einbehalten; die Transaktionsgebühren von Stripe trägt RAZOM aus der Provision. Ohne bezahlten Auftrag fällt keine Provision an. In einer von RAZOM angekündigten Start-Phase kann die Provision 0 % betragen. Bei voller Erstattung wird die Provision erstattet. Im geschlossenen Pilotbetrieb ohne Online-Zahlung fällt keine Provision an. Über jede einbehaltene Provision stellt RAZOM dem Dolmetscher eine Rechnung nach § 14 UStG aus (Bruttoauftragswert, Provision, Auszahlungsbetrag), die im Profil unter „Auszahlungen über Stripe Connect“ abrufbar ist; bei Erstattung folgt eine Stornorechnung.", uk: "Для замовників користування платформою безкоштовне. За замовлення, оплачені через Stripe, перекладач сплачує RAZOM сервісний збір (комісію) у відсотках від суми замовлення брутто згідно зі своїм тарифом: Start — 15 %, при цьому перші 5 оплачених замовлень за календарний місяць (часовий пояс Europe/Berlin) без комісії; Pro — 10 %; Business — 5 %. Комісія однакова для всіх замовників — незалежно від того, чи перекладач привів їх сам, чи отримав через платформу. Діє ставка, показана й зафіксована під час оплати. Комісія утримується із суми замовлення під час виплати перекладачу (§ 3 абз. 4); транзакційні збори Stripe RAZOM покриває з комісії. Без оплаченого замовлення комісії немає. В оголошену RAZOM стартову фазу комісія може становити 0 %. У разі повного повернення комісія повертається. Під час закритого пілоту без онлайн-оплати комісія не стягується. На кожну утриману комісію RAZOM виставляє перекладачеві рахунок згідно з § 14 UStG (валова вартість замовлення, комісія, сума виплати), який доступний у профілі в розділі «Виплати через Stripe Connect»; у разі повернення коштів виставляється рахунок-сторно.", ru: "Для заказчиков использование платформы бесплатно. За заказы, оплаченные через Stripe, переводчик уплачивает RAZOM сервисный сбор (комиссию) в процентах от суммы заказа брутто согласно своему тарифу: Start — 15 %, при этом первые 5 оплаченных заказов за календарный месяц (часовой пояс Europe/Berlin) без комиссии; Pro — 10 %; Business — 5 %. Комиссия одинакова для всех заказчиков — независимо от того, привёл ли переводчик их сам или получил через платформу. Действует ставка, показанная и зафиксированная при оплате. Комиссия удерживается из суммы заказа при выплате переводчику (§ 3 абз. 4); транзакционные сборы Stripe RAZOM покрывает из комиссии. Без оплаченного заказа комиссии нет. В объявленную RAZOM стартовую фазу комиссия может составлять 0 %. При полном возврате комиссия возвращается. Во время закрытого пилота без онлайн-оплаты комиссия не взимается. На каждую удержанную комиссию RAZOM выставляет переводчику счёт по § 14 UStG (валовая стоимость заказа, комиссия, сумма выплаты), который доступен в профиле в разделе «Выплаты через Stripe Connect»; при возврате средств выставляется счёт-сторно." },
-          { de: "Tarife für Dolmetscher: Start (0 € pro Monat): Auftragsbörse, Kalender, PDF-Rechnungen, EKS-Export und eigene Preisliste; nach der Start-Phase erscheinen neue Aufträge 15 Minuten später und es sind höchstens 5 offene Angebote gleichzeitig möglich. Pro (9 € pro Monat oder 90 € pro Jahr): Provision 10 %, Zugang zu neuen Aufträgen 15 Minuten vor Start-Nutzern, Vorrang bei der Reihenfolge der Angebote (§ 12) und unbegrenzte Angebote. Business (29 € pro Monat oder 290 € pro Jahr): alle Leistungen von Pro und Provision 5 %. Pro und Business haben eine Mindestlaufzeit von 3 Monaten (bei jährlicher Zahlung 12 Monate) und verlängern sich danach um die gewählte Abrechnungsperiode, sofern sie nicht zum Ende der Laufzeit gekündigt werden; die Abo-Preise sind im Voraus zu zahlen. Der Wechsel zu Start wird zum Ende der bezahlten Laufzeit wirksam. Pro und Business werden derzeit nach Anfrage durch RAZOM freigeschaltet. Preis- und Provisionsänderungen sowie das Ende der Start-Phase werden mindestens 15 Tage vorab angekündigt (§ 15).", uk: "Тарифи для перекладачів: Start (0 € на місяць): біржа замовлень, календар, PDF-рахунки, експорт EKS і власний прайс-лист; після стартової фази нові замовлення з’являються на 15 хвилин пізніше, одночасно можливо не більше 5 відкритих пропозицій. Pro (9 € на місяць або 90 € на рік): комісія 10 %, доступ до нових замовлень на 15 хвилин раніше за Start, пріоритет у порядку пропозицій (§ 12) і необмежені пропозиції. Business (29 € на місяць або 290 € на рік): усе з Pro і комісія 5 %. Pro і Business мають мінімальний строк 3 місяці (при річній оплаті — 12 місяців) і після цього подовжуються на обраний період оплати, якщо їх не скасовано до кінця строку; абонплата вноситься наперед. Перехід на Start набирає чинності з кінця оплаченого строку. Pro і Business наразі вмикає RAZOM за запитом. Зміни цін і комісій та кінець стартової фази оголошуються щонайменше за 15 днів (§ 15).", ru: "Тарифы для переводчиков: Start (0 € в месяц): биржа заказов, календарь, PDF-счета, экспорт EKS и собственный прайс-лист; после стартовой фазы новые заказы появляются на 15 минут позже, одновременно возможно не более 5 открытых предложений. Pro (9 € в месяц или 90 € в год): комиссия 10 %, доступ к новым заказам на 15 минут раньше Start, приоритет в порядке предложений (§ 12) и неограниченные предложения. Business (29 € в месяц или 290 € в год): всё из Pro и комиссия 5 %. Pro и Business имеют минимальный срок 3 месяца (при годовой оплате — 12 месяцев) и затем продлеваются на выбранный период оплаты, если не отменены до конца срока; абонплата вносится заранее. Переход на Start вступает в силу с конца оплаченного срока. Pro и Business сейчас включает RAZOM по запросу. Изменения цен и комиссий и конец стартовой фазы объявляются минимум за 15 дней (§ 15)." },
+          { de: "Tarife für Dolmetscher: Start (0 € pro Monat): Auftragsbörse, Kalender, PDF-Rechnungen, EKS-Export und eigene Preisliste; nach der Start-Phase erscheinen neue Aufträge 15 Minuten später und es sind höchstens 5 offene Angebote gleichzeitig möglich. Pro (9 € pro Monat oder 90 € pro Jahr): Provision 10 %, Zugang zu neuen Aufträgen 15 Minuten vor Start-Nutzern und unbegrenzte Angebote. Business (29 € pro Monat oder 290 € pro Jahr): alle Leistungen von Pro und Provision 5 %. Pro und Business haben eine Mindestlaufzeit von 3 Monaten (bei jährlicher Zahlung 12 Monate) und verlängern sich danach um die gewählte Abrechnungsperiode, sofern sie nicht zum Ende der Laufzeit gekündigt werden; die Abo-Preise sind im Voraus zu zahlen. Der Wechsel zu Start wird zum Ende der bezahlten Laufzeit wirksam. Pro und Business werden derzeit nach Anfrage durch RAZOM freigeschaltet. Preis- und Provisionsänderungen sowie das Ende der Start-Phase werden mindestens 15 Tage vorab angekündigt (§ 15).", uk: "Тарифи для перекладачів: Start (0 € на місяць): біржа замовлень, календар, PDF-рахунки, експорт EKS і власний прайс-лист; після стартової фази нові замовлення з’являються на 15 хвилин пізніше, одночасно можливо не більше 5 відкритих пропозицій. Pro (9 € на місяць або 90 € на рік): комісія 10 %, доступ до нових замовлень на 15 хвилин раніше за Start і необмежені пропозиції. Business (29 € на місяць або 290 € на рік): усе з Pro і комісія 5 %. Pro і Business мають мінімальний строк 3 місяці (при річній оплаті — 12 місяців) і після цього подовжуються на обраний період оплати, якщо їх не скасовано до кінця строку; абонплата вноситься наперед. Перехід на Start набирає чинності з кінця оплаченого строку. Pro і Business наразі вмикає RAZOM за запитом. Зміни цін і комісій та кінець стартової фази оголошуються щонайменше за 15 днів (§ 15).", ru: "Тарифы для переводчиков: Start (0 € в месяц): биржа заказов, календарь, PDF-счета, экспорт EKS и собственный прайс-лист; после стартовой фазы новые заказы появляются на 15 минут позже, одновременно возможно не более 5 открытых предложений. Pro (9 € в месяц или 90 € в год): комиссия 10 %, доступ к новым заказам на 15 минут раньше Start и неограниченные предложения. Business (29 € в месяц или 290 € в год): всё из Pro и комиссия 5 %. Pro и Business имеют минимальный срок 3 месяца (при годовой оплате — 12 месяцев) и затем продлеваются на выбранный период оплаты, если не отменены до конца срока; абонплата вносится заранее. Переход на Start вступает в силу с конца оплаченного срока. Pro и Business сейчас включает RAZOM по запросу. Изменения цен и комиссий и конец стартовой фазы объявляются минимум за 15 дней (§ 15)." },
           { de: "Stundenpakete und Geschenk-Gutscheine verkauft RAZOM selbst; Vertragspartner ist insoweit RAZOM. Der angezeigte Preis ist der Gesamtpreis einschließlich gesetzlicher Umsatzsteuer, soweit sie anfällt. Das Paket enthält die angezeigte Zahl an Stunden; abgezogen wird die tatsächlich in Anspruch genommene Zeit. Das Guthaben gilt für Leistungen von RAZOM bis zum angezeigten Ablaufdatum; nicht genutztes Guthaben wird nach Ablauf auf Anfrage anteilig erstattet, soweit gesetzlich vorgesehen.", uk: "Пакети годин і подарункові ваучери продає сам RAZOM; стороною договору в цій частині є RAZOM. Вказана ціна є повною, включно з ПДВ, якщо він нараховується. Пакет містить указану кількість годин; списується фактично використаний час. Баланс діє для послуг RAZOM до вказаної дати; невикористаний баланс після закінчення строку на запит повертається пропорційно, наскільки це передбачено законом.", ru: "Пакеты часов и подарочные ваучеры продаёт сам RAZOM; стороной договора в этой части является RAZOM. Указанная цена является полной, включая НДС, если он начисляется. Пакет содержит указанное количество часов; списывается фактически использованное время. Баланс действует для услуг RAZOM до указанной даты; неиспользованный баланс после истечения срока по запросу возвращается пропорционально, насколько это предусмотрено законом." }] },
       { h: { de: "§ 12 Reihenfolge der Ergebnisse (Ranking) und unterschiedliche Behandlung", uk: "§ 12 Порядок результатів (ранжування) та різне ставлення", ru: "§ 12 Порядок результатов (ранжирование) и различное обращение" },
-        p: [{ de: "Im Katalog bestimmen die Hauptparameter die Reihenfolge: (1) die vom Nutzer gewählte Sortierung („Beste Bewertung“, „In der Nähe“, „Preis“, „Erfahrung“); (2) ohne Auswahl die durchschnittliche Bewertung, dann die Zahl der Bewertungen und der abgeschlossenen Aufträge; (3) Filter wie Sprache, Stadt bzw. PLZ und Einsatzradius, Leistungsart und Beeidigung (BDÜ- bzw. gerichtlicher Status) schließen nicht passende Profile aus. Angebote zu einer Anfrage werden in der Detailansicht zuerst nach Tarif (Pro und Business vor Start), dann nach Preis geordnet; in der Kurzübersicht nach Bewertung, dann nach Preis. Für die Platzierung werden keine Zahlungen außer den Tarifen Pro und Business angenommen.", uk: "У каталозі порядок визначають основні параметри: (1) обране користувачем сортування («Найкраща оцінка», «Поблизу», «Ціна», «Досвід»); (2) без вибору — середня оцінка, потім кількість оцінок і виконаних замовлень; (3) фільтри за мовою, містом чи поштовим індексом і радіусом виїзду, видом послуги та присягою (BDÜ чи судовий статус) виключають невідповідні профілі. Пропозиції до запиту в детальному поданні впорядковуються спочатку за тарифом (Pro і Business перед Start), потім за ціною; у короткому огляді — за оцінкою, потім за ціною. За розміщення, крім тарифів Pro і Business, платежі не приймаються.", ru: "В каталоге порядок определяют основные параметры: (1) выбранная пользователем сортировка («Лучшая оценка», «Рядом», «Цена», «Опыт»); (2) без выбора — средняя оценка, затем количество оценок и выполненных заказов; (3) фильтры по языку, городу или почтовому индексу и радиусу выезда, виду услуги и присяге (BDÜ или судебный статус) исключают неподходящие профили. Предложения к запросу в детальном представлении упорядочиваются сначала по тарифу (Pro и Business перед Start), затем по цене; в кратком обзоре — по оценке, затем по цене. За размещение, кроме тарифов Pro и Business, платежи не принимаются." },
-          { de: "Unterschiedliche Behandlung (Art. 7 Verordnung (EU) 2019/1150): Nutzer der Tarife Pro und Business erhalten neue Aufträge 15 Minuten früher, werden bei Angeboten vorrangig angezeigt und zahlen eine geringere Provision (§ 11). Wunsch-Dolmetscher sehen eine an sie gerichtete Anfrage 30 Minuten exklusiv. RAZOM bietet selbst keine Sprachmittlungsleistungen an und bevorzugt keine eigenen Angebote.", uk: "Різне ставлення (ст. 7 Регламенту (ЄС) 2019/1150): користувачі тарифів Pro і Business отримують нові замовлення на 15 хвилин раніше, їхні пропозиції показуються першими, і вони сплачують меншу комісію (§ 11). Обраний перекладач бачить адресований йому запит 30 хвилин ексклюзивно. RAZOM сам не надає послуг перекладу й не надає переваги власним пропозиціям.", ru: "Различное обращение (ст. 7 Регламента (ЕС) 2019/1150): пользователи тарифов Pro и Business получают новые заказы на 15 минут раньше, их предложения показываются первыми, и они платят меньшую комиссию (§ 11). Выбранный переводчик видит адресованный ему запрос 30 минут эксклюзивно. RAZOM сам не оказывает услуг перевода и не отдаёт предпочтения собственным предложениям." }] },
+        p: [{ de: "Im Katalog bestimmen die Hauptparameter die Reihenfolge: (1) die vom Nutzer gewählte Sortierung („Beste Bewertung“, „In der Nähe“, „Preis“, „Erfahrung“); (2) ohne Auswahl die durchschnittliche Bewertung, dann die Zahl der Bewertungen und der abgeschlossenen Aufträge; (3) Filter wie Sprache, Stadt bzw. PLZ und Einsatzradius, Leistungsart und Beeidigung (BDÜ- bzw. gerichtlicher Status) schließen nicht passende Profile aus. Angebote zu einer Anfrage werden nach Bewertung, dann nach Preis geordnet; der Auftraggeber kann die Sortierung ändern. Ein besserer Platz ist nicht käuflich, auch nicht mit den Tarifen Pro und Business.", uk: "У каталозі порядок визначають основні параметри: (1) обране користувачем сортування («Найкраща оцінка», «Поблизу», «Ціна», «Досвід»); (2) без вибору — середня оцінка, потім кількість оцінок і виконаних замовлень; (3) фільтри за мовою, містом чи поштовим індексом і радіусом виїзду, видом послуги та присягою (BDÜ чи судовий статус) виключають невідповідні профілі. Пропозиції до запиту впорядковуються за оцінкою, потім за ціною; замовник може змінити сортування. Краще місце не можна купити, навіть із тарифами Pro і Business.", ru: "В каталоге порядок определяют основные параметры: (1) выбранная пользователем сортировка («Лучшая оценка», «Рядом», «Цена», «Опыт»); (2) без выбора — средняя оценка, затем количество оценок и выполненных заказов; (3) фильтры по языку, городу или почтовому индексу и радиусу выезда, виду услуги и присяге (BDÜ или судебный статус) исключают неподходящие профили. Предложения к запросу упорядочиваются по оценке, затем по цене; заказчик может изменить сортировку. Лучшее место нельзя купить, даже с тарифами Pro и Business." },
+          { de: "Unterschiedliche Behandlung (Art. 7 Verordnung (EU) 2019/1150): Nutzer der Tarife Pro und Business erhalten neue Aufträge 15 Minuten früher, können unbegrenzt Angebote abgeben und zahlen eine geringere Provision (§ 11). Wunsch-Dolmetscher sehen eine an sie gerichtete Anfrage 30 Minuten exklusiv. RAZOM bietet selbst keine Sprachmittlungsleistungen an und bevorzugt keine eigenen Angebote.", uk: "Різне ставлення (ст. 7 Регламенту (ЄС) 2019/1150): користувачі тарифів Pro і Business отримують нові замовлення на 15 хвилин раніше, можуть подавати необмежену кількість пропозицій і сплачують меншу комісію (§ 11). Обраний перекладач бачить адресований йому запит 30 хвилин ексклюзивно. RAZOM сам не надає послуг перекладу й не надає переваги власним пропозиціям.", ru: "Различное обращение (ст. 7 Регламента (ЕС) 2019/1150): пользователи тарифов Pro и Business получают новые заказы на 15 минут раньше, могут подавать неограниченное число предложений и платят меньшую комиссию (§ 11). Выбранный переводчик видит адресованный ему запрос 30 минут эксклюзивно. RAZOM сам не оказывает услуг перевода и не отдаёт предпочтения собственным предложениям." }] },
       { h: { de: "§ 13 Widerrufsrecht für Verbraucher", uk: "§ 13 Право споживача на відкликання", ru: "§ 13 Право потребителя на отзыв" },
         p: [{ de: "Verbrauchern steht bei Verträgen mit Dolmetschern und beim Kauf von Stundenpaketen oder Gutscheinen ein gesetzliches Widerrufsrecht von 14 Tagen zu. Einzelheiten enthält die Widerrufsbelehrung (Reiter „Widerruf“). Den Widerruf können Verbraucher jederzeit über die Schaltfläche „Vertrag widerrufen“ im Fußbereich jeder Seite und in der Karte des Auftrags erklären; der Eingang wird unverzüglich bestätigt. RAZOM nimmt Widerrufserklärungen für den Dolmetscher entgegen und leitet sie weiter.", uk: "Споживачі мають законне право відкликати договір протягом 14 днів — для договорів із перекладачами та для купівлі пакетів годин чи ваучерів. Деталі — в інформації про відкликання (вкладка «Widerruf»). Відкликання можна заявити будь-коли кнопкою «Vertrag widerrufen» (відкликати договір) у нижній частині кожної сторінки та в картці замовлення; отримання негайно підтверджується. RAZOM приймає заяви про відкликання для перекладача й пересилає їх.", ru: "Потребители имеют законное право отозвать договор в течение 14 дней — для договоров с переводчиками и для покупки пакетов часов или ваучеров. Подробности — в информации об отзыве (вкладка «Widerruf»). Отзыв можно заявить в любое время кнопкой «Vertrag widerrufen» (отозвать договор) в нижней части каждой страницы и в карточке заказа; получение незамедлительно подтверждается. RAZOM принимает заявления об отзыве для переводчика и пересылает их." }] },
       { h: { de: "§ 14 Beschwerden, Meldung rechtswidriger Inhalte, Kontaktstellen", uk: "§ 14 Скарги, повідомлення про незаконний вміст, контактні пункти", ru: "§ 14 Жалобы, сообщения о незаконном содержимом, контактные пункты" },
@@ -17366,7 +17332,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
   const L41_REF = { default: [45, 70], "Baden-Württemberg": [50, 80], Bayern: [50, 80], Berlin: [45, 75], Hamburg: [50, 80], Hessen: [50, 80], "Nordrhein-Westfalen": [48, 78], Bremen: [45, 70] };
   let l41Pending = null, l41KatPreset = null, l41Flash = "";
   const l41TplGet = () => { try { const v = JSON.parse(ssGet(L41_TPL_KEY) || "null"); return v && Date.now() - (v.at || 0) < 7200000 ? v : null; } catch (e) { return null; } };
-  const l41Initials = n => String(n || "").trim().split(/\s+/).filter(Boolean).slice(0, 2).map(w => w.charAt(0).toUpperCase()).join("") || "?";
+  const l41Initials = n => String(n || "").trim().split(/\s+/).filter(Boolean).slice(0, 1).map(w => w.charAt(0).toUpperCase()).join("") || "?";   // Teil 129: ein Buchstabe
   const l41Svcs = p => { const l = csvList(p && p.services).filter(v => SVC.includes(v)); return l.length ? l : ["oral_onsite", "oral_phone", "oral_video"]; };
   const l41CanOnsite = p => l41Svcs(p).includes("oral_onsite") && !zoneOf(p).online;
   const l41CanRemote = p => l41Svcs(p).some(v => v === "oral_phone" || v === "oral_video");
@@ -17404,7 +17370,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     const other = trustList(x, x.id).filter(([k]) => k !== "sworn");
     return `<article class="card l41-card" data-tid="${esc(x.id)}">
       <div class="l41-card-top">${l41AvatarHTML(x, "l41-av")}<div class="min-w-0 flex-1"><h3 class="l41-name">${esc(x.full_name || "–")}</h3>${place ? `<p class="hint l41-place">${svgI(ICON_PIN, 14)}<span>${esc(place)}</span></p>` : ""}</div>${ctx === "client" ? heartBtn(x.id).replace('class="mark-btn fav-btn"', 'class="mark-btn fav-btn l41-fav"') : ""}</div>
-      <p class="l41-badges">${x.is_verified ? `<span class="l41-b ok">${svgI('<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/>', 13)}${esc(t("Geprüft von RAZOM"))}</span>` : ""}${sworn ? swornBadge(x) : ""}${l46BdueOk(x) ? l46BdueBadge() : ""}${l47AvBadge(x)}${other.map(([k, l]) => `<span class="tbadge" data-trust="${k}">${svgI(TRUST_ICON[k], 13)}${esc(t(l))}</span>`).join("")}</p>
+      <p class="l41-badges">${x.is_verified ? `<span class="l41-b ok">${svgI('<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/>', 13)}${esc(t("Geprüft von RAZOM"))}</span>` : ""}${sworn ? swornBadge(x) : ""}${l46BdueOk(x) ? l46BdueBadge() : ""}${l47AvBadge(x)}${l129Badges(x)}${other.map(([k, l]) => `<span class="tbadge" data-trust="${k}">${svgI(TRUST_ICON[k], 13)}${esc(t(l))}</span>`).join("")}</p>
       <p class="l41-specs">${l41Specs(x).map(s => `<span class="l41-spec">${esc(t(s))}</span>`).join("")}</p>
       <p class="req-meta">${csvList(x.languages).map(l => langChip(l)).join(" ")}</p>
       <div class="l41-stats"><span>${r.n ? `<b>★ ${esc(avgFmt(r.avg))}</b> <span class="hint">(${esc(reviewsLabel(r.n))})</span>` : `<span class="hint">${esc(t("Neu (noch keine Bewertung)"))}</span>`}</span><span class="hint">${esc(t("Aufträge: {0}", jobs))}</span><b class="l41-price">${esc(l41PriceTxt(pr))}${l47KmRate(x) > 0 && l41CanOnsite(x) ? `<span class="hint l47-kmp">${esc(t("Anfahrt {0} / km", eurFmt(l47KmRate(x))))}</span>` : ""}</b></div>
@@ -17530,6 +17496,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
             <label class="l41-tg"><input type="checkbox" id="${p}-bdue"${pre.bdue ? " checked" : ""}><span data-i18n="BDÜ-Mitglied (geprüft)">BDÜ-Mitglied (geprüft)</span></label>
           </div></fieldset>
           <fieldset class="l46-fs"><legend class="label" data-i18n="Format">Format</legend><div class="l41-toggles">
+            <label class="l41-tg"><input type="checkbox" id="${p}-urgent"${pre.urgent ? " checked" : ""}><span data-i18n="Eilauftrag (heute / morgen)">Eilauftrag (heute / morgen)</span></label>
             <label class="l41-tg"><input type="checkbox" id="${p}-onsite"${pre.svc === "oral_onsite" ? " checked" : ""}><span data-i18n="Vor Ort">Vor Ort</span></label>
             <label class="l41-tg"><input type="checkbox" id="${p}-remote"${pre.svc === "oral_phone" || pre.svc === "oral_video" ? " checked" : ""}><span data-i18n="Telefon / Video">Telefon / Video</span></label>
           </div></fieldset>
@@ -17546,9 +17513,9 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     const specs = new Set([...box.querySelectorAll("[data-l46-spec][aria-pressed=\"true\"]")].map(b => b.dataset.l46Spec));
     const read = () => ({
       lang: el("lang").value, q: el("plz").value.trim(), specs: [...specs], sworn: el("sworn").checked, bdue: el("bdue").checked,
-      onsite: el("onsite").checked, remote: el("remote").checked, bl: el("bl") ? el("bl").value : "", sort: el("sort") ? el("sort").value : "", fav: el("fav") ? el("fav").checked : false
+      onsite: el("onsite").checked, remote: el("remote").checked, urgent: el("urgent").checked, bl: el("bl") ? el("bl").value : "", sort: el("sort") ? el("sort").value : "", fav: el("fav") ? el("fav").checked : false
     });
-    const nMore = f => f.specs.length + (f.sworn ? 1 : 0) + (f.bdue ? 1 : 0) + (f.onsite ? 1 : 0) + (f.remote ? 1 : 0) + (f.bl ? 1 : 0) + (f.fav ? 1 : 0);
+    const nMore = f => f.specs.length + (f.sworn ? 1 : 0) + (f.bdue ? 1 : 0) + (f.onsite ? 1 : 0) + (f.remote ? 1 : 0) + (f.urgent ? 1 : 0) + (f.bl ? 1 : 0) + (f.fav ? 1 : 0);
     function paintChips(f) {
       box.querySelectorAll("[data-l46-lang]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.l46Lang === f.lang || (!f.lang && !b.dataset.l46Lang))));
       const other = f.lang && !L46_LANGS.some(([v]) => v === f.lang); el("lang").dataset.on = String(!!other);
@@ -17562,6 +17529,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       if (f.bdue) act.push(["bdue", t("BDÜ-Mitglied")]);
       if (f.onsite) act.push(["onsite", t("Vor Ort")]);
       if (f.remote) act.push(["remote", t("Telefon / Video")]);
+      if (f.urgent) act.push(["urgent", t("Eilauftrag")]);
       if (f.bl) act.push(["bl", t(f.bl)]);
       if (f.fav) act.push(["fav", t("Nur Favoriten")]);
       el("active").innerHTML = act.map(([k, l]) => `<button type="button" class="l46-x" data-l46-x="${esc(k)}" aria-label="${esc(t("Filter entfernen: {0}", l))}"><span>${esc(l)}</span><span aria-hidden="true">×</span></button>`).join("");
@@ -17730,6 +17698,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       && (!f.svc || (f.svc === "oral_onsite" ? l41CanOnsite(x) : l41Svcs(x).includes(f.svc)))
       && (!f.sworn || l52Sworn(x))
       && (!f.onsite || l41CanOnsite(x))
+      && (!f.urgent || x.accepts_urgent === true)   // Teil 129
       && (!f.remote || l41CanRemote(x)))
       .map(x => { const z = zoneOf(x), d = plz ? geoKm(plz, z.plz) : null; return { x, d, r: ratingOf(x.id), j: jobsDone(x.id), p: l41Price(x) }; })
       .filter(e => !(plz && (f.onsite || f.svc === "oral_onsite") && e.d !== null && e.d > Math.max(zoneOf(e.x).max, 10)));
@@ -17747,9 +17716,9 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     const f0 = l41KatPreset, body = box.querySelector(".card-body");
     box.hidden = false;
     const keep = document.getElementById("l41f-fbox"), open = keep && keep.dataset.open === "true";
-    const cur = keep ? (() => { const v = id => (document.getElementById("l41f-" + id) || {}); const sp = [...keep.querySelectorAll("[data-l46-spec][aria-pressed=\"true\"]")].map(b => b.dataset.l46Spec); return { lang: v("lang").value, q: v("plz").value, specs: sp, sworn: !!v("sworn").checked, bdue: !!v("bdue").checked, svc: v("onsite").checked ? "oral_onsite" : v("remote").checked ? "oral_phone" : "" }; })() : null;
+    const cur = keep ? (() => { const v = id => (document.getElementById("l41f-" + id) || {}); const sp = [...keep.querySelectorAll("[data-l46-spec][aria-pressed=\"true\"]")].map(b => b.dataset.l46Spec); return { lang: v("lang").value, q: v("plz").value, specs: sp, sworn: !!v("sworn").checked, bdue: !!v("bdue").checked, urgent: !!v("urgent").checked, svc: v("onsite").checked ? "oral_onsite" : v("remote").checked ? "oral_phone" : "" }; })() : null;
     /* neue Suche (Startformular): Sprache, Ort und Format aus dem Formular, übrige Filter bleiben; Nachladen: aktueller Zustand */
-    const pre = again && cur ? cur : { lang: f0.lang, q: f0.q, svc: f0.svc, specs: cur ? cur.specs : (f0.specs || []), sworn: cur ? cur.sworn : !!f0.sworn, bdue: cur ? cur.bdue : !!f0.bdue };
+    const pre = again && cur ? cur : { lang: f0.lang, q: f0.q, svc: f0.svc, specs: cur ? cur.specs : (f0.specs || []), sworn: cur ? cur.sworn : !!f0.sworn, bdue: cur ? cur.bdue : !!f0.bdue, urgent: cur ? cur.urgent : !!f0.urgent };
     body.innerHTML = `<h2 class="city-h">${esc(t("Gefundene Dolmetscher"))} <span class="tag" id="l41f-n"></span></h2>${l46FilterHTML("l41f", pre, { pool: pubPool() })}<div id="l41f-list"></div>`;
     applyLang(body);
     const ctl = l46BindFilter("l41f", f => {
@@ -17758,7 +17727,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       document.getElementById("l41f-list").innerHTML = list.length
         ? `<div class="cat-grid">${list.slice(0, 24).map(e => l41CardHTML(e.x, "anon", e.d)).join("")}</div>`
         : `<p class="hint">${esc(t("Keine passenden Dolmetscher gefunden. Stellen Sie trotzdem eine Anfrage – viele Dolmetscher arbeiten auch per Telefon oder Video."))}</p>`;
-      l41KatPreset = { lang: f.lang, q: f.q, svc: f.onsite ? "oral_onsite" : f.remote ? "oral_phone" : "", sworn: f.sworn, bdue: f.bdue, specs: f.specs };
+      l41KatPreset = { lang: f.lang, q: f.q, svc: f.onsite ? "oral_onsite" : f.remote ? "oral_phone" : "", sworn: f.sworn, bdue: f.bdue, urgent: f.urgent, specs: f.specs };
       return list.length;
     });
     if (ctl) { if (open) ctl.setOpen(true); ctl.run(); }
@@ -18259,7 +18228,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       const prev = refreshCurrent;
       refreshCurrent = () => { if (prev) prev(); const c = document.getElementById("l43-sum"); if (c) c.outerHTML = l43CardHTML(); };
       const me = Store.me;
-      if ((view === "dashboard" || view === "einstieg") && me && l43Steps(me).filter(Boolean).length < 3 && !lsGet(L43_AUTO_KEY(me.id))) {
+      if (view === "dashboard" && me && l43Steps(me).filter(Boolean).length < 3 && !lsGet(L43_AUTO_KEY(me.id))) {
         lsSet(L43_AUTO_KEY(me.id), "1");
         setTimeout(() => { if (!document.querySelector(".modal-back")) l43OpenWizard(l43Steps(me).findIndex(x => !x) + 1); }, 400);
       }
@@ -18419,6 +18388,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       if (!(h > 0) && !(c > 0)) return { err: "Bitte einen Stundensatz oder einen Preis pro Anruf eintragen (1–999 €).", field: "#w43-hour" };
       const k = l43Num(W.km); if (Number.isNaN(k) || k < 0 || k > 5) return { err: "Bitte einen Preis pro km zwischen 0 und 5 € eintragen.", field: "#w43-km" };   // Teil 47
     }
+    if (n === 5 && l43Num(W.call) > 0 && l43Num(W.call) < L129.min && l129Wizard(W.fmts, 1).remote_available) return { err: l129PriceErr(), field: "#w43-call" };   // Teil 129
     if (n === 6 && W.bdue && W.bdueNr.length < 2) return { err: "Bitte die BDÜ-Mitgliedsnummer oder den Landesverband angeben.", field: "#w43-bduenr" };
     if (n === 6 && W.sworn) {
       if (!W.court) return { err: "Bitte das Gericht der Beeidigung angeben.", field: "#w43-court" };
@@ -18450,6 +18420,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       service_cities: cities, specializations: specs,
       max_travel_km: maxKm, free_travel_km: freeKm, online_only: !onsite, custom_tariffs: tariffs,
       hourly_rate: hour > 0 ? hour : null, km_rate: kmRate > 0 ? kmRate : null,   // Teil 47: öffentlich im Katalog
+      ...l129Wizard(W.fmts, call),   // Teil 129
       is_sworn: W.sworn, offers_doc_translation: W.sworn,
       bdue_member: !!W.bdue, bdue_number: W.bdue ? W.bdueNr.slice(0, 60) : "",
       sworn_court: W.sworn ? W.court : "", sworn_reg_number: W.sworn ? W.regnr : "", sworn_doc_base64: W.sworn ? W.swornDoc : ""
@@ -19695,7 +19666,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
      Ablauf: Angebot (Festpreis, Preisliste oder eigener Satz × Menge) → Auswahl durch den Auftraggeber → Zahlung (reserviert)
              → Dolmetscher meldet „Leistung erbracht“ → Auftraggeber bestätigt (sofortige Auszahlung) oder nennt den Code
              (Auszahlung nach 24 Std. Beanstandungsfenster) oder schweigt 72 Std. (gilt als bestätigt, Server). */
-  const L51 = { ask: "", busy: new Set(), sort: "best", swept: 0, admMsg: null };
+  const L51 = { ask: "", busy: new Set(), sort: "rating", swept: 0, admMsg: null };
   const L51_AUTO_H = 72;
   function l51Unlocked(o) {
     if (!o || !o.translatorId || o.status === "offen" || o.status === "storniert") return false;
@@ -19812,13 +19783,12 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     const x = e.target.closest && e.target.closest("[data-qo-rate],[data-qo-qty],[data-qo-ul]");
     if (x) { const f = x.closest("[data-l43-qo]"); if (f) l51QoSync(f, false); }
   });
-  const L51_SORTS = [["best", "Empfohlen"], ["price", "Preis (günstigste zuerst)"], ["rating", "Bewertung"], ["sworn", "Beeidigte zuerst"]];
+  const L51_SORTS = [["rating", "Bewertung"], ["price", "Preis (günstigste zuerst)"], ["sworn", "Beeidigte zuerst"]];
   function l51SortOffers(list) {
     const k = L51.sort, rt = f => { try { return ratingOf(f.translatorId).avg || 0; } catch (e) { return 0; } };
     return list.slice().sort((a, b) => k === "price" ? a.price - b.price
-      : k === "rating" ? rt(b) - rt(a) || a.price - b.price
       : k === "sworn" ? (b.sworn ? 1 : 0) - (a.sworn ? 1 : 0) || a.price - b.price
-      : (b.pro ? 1 : 0) - (a.pro ? 1 : 0) || a.price - b.price);
+      : rt(b) - rt(a) || a.price - b.price);   // Teil 129: Bewertung, dann Preis; der Tarif zählt nicht
   }
   function l51SortHTML() {
     return `<div class="l51-sort"><label class="label" for="l51-sort">${esc(t("Sortieren"))}</label><div class="select-wrap"><select id="l51-sort" class="select" data-l51-sort>${L51_SORTS.map(([k, l]) => `<option value="${k}"${L51.sort === k ? " selected" : ""}>${esc(t(l))}</option>`).join("")}</select></div></div>`;
@@ -33193,7 +33163,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   })();
 
   /* Englisch nur hier: render() stellt vorher die App-Sprache wieder her */
-  const l128EnOk = () => !!document.getElementById("l126-login");
+  const l128EnOk = () => !!document.querySelector("#l126-login, #l129-page, #l129-reg");   // Teil 129: auch Bedingungen und Dolmetscher-Formular
   function l128LangBase() {
     if (currentLang !== "en") return;
     let s = ""; try { s = localStorage.getItem("appLang") || ""; } catch (e) { /* optional */ }
@@ -33441,6 +33411,543 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         uk: "Якщо ви натискаєте «Вхід з акаунтом Google» або «Продовжити з Apple», відкривається сторінка постачальника (Google Ireland Limited або Apple Distribution International Limited, обидві в Ірландії). Лише тоді він отримує вашу IP-адресу й дізнається, що ви входите в RAZOM. Ми отримуємо від нього вашу e-mail адресу, ідентифікатор і, якщо ви дозволили, ім’я та фото профілю, але ніколи не пароль. Постачальник сам відповідає за свою обробку даних і може обробляти їх також у США. Це добровільно: так само можна користуватися e-mail і паролем (ст. 6 абз. 1 літ. b DSGVO).",
         ru: "Если вы нажимаете «Вход с аккаунтом Google» или «Продолжить с Apple», открывается страница провайдера (Google Ireland Limited или Apple Distribution International Limited, обе в Ирландии). Только тогда он получает ваш IP-адрес и узнаёт, что вы входите в RAZOM. Мы получаем от него ваш e-mail, идентификатор и, если вы разрешили, имя и фото профиля, но никогда не пароль. Провайдер сам отвечает за свою обработку данных и может обрабатывать их также в США. Это добровольно: точно так же можно пользоваться e-mail и паролем (ст. 6 абз. 1 лит. b DSGVO)." }] });
   }
+
+  /* ===================== Teil 129: Anfrage-Optionen und Bedingungen für Dolmetscher (/partner-terms) =====================
+     1) Seite #dolmetscher = Schritt 1 von 2: Pflicht sind nur Name, Stadt, eine Sprache, Zugang (E-Mail, Passwort) und der Haken
+        für die Bedingungen; freiwillig „Eilaufträge (heute / morgen)“ und „Telefon / Video deutschlandweit“ mit Festpreis.
+        Mindestpreis: platform_settings.remote_min_price (Hub). Schritt 2 (Foto, Telefon, Anschrift, Steuer, IBAN, Stripe) steht
+        als Karte im Kabinett und blockiert nur das Annehmen von Aufträgen.
+     2) Seite #partner-terms (Pfad /partner-terms über 404.html) in DE / EN / UK / RU. Bindend ist nur die deutsche Fassung.
+        Provision, USt und Betreiberangaben kommen aus FEE und LEGAL, nicht aus dem Text.
+     Die Registrierung bleibt geschlossen, solange marketplace_public aus ist (Teil 126).
+     Migration: teil129_dolmetscher_bedingungen.sql (Prüfung von Preis und Zustimmung auch auf dem Server).
+
+     TODO (Nik): vor Gewerbeummeldung und Freischaltung § 3–9 und § 11 von Steuerberater und Jurist prüfen lassen; die Prüfliste liegt als privates Dokument im Projekt.
+     ================================================================================================================ */
+  const L129_VERSION = "2026-12-24", L129_HASH = /^#\/?partner-terms\b/, L129_REG = /^#\/?dolmetscher\b/;
+  const L129 = { min: 25, back: "", sent: "" };
+  /* UI-Texte: gleiche Schlüssel wie im Wörterbuch (deutscher Text), zusätzlich mit Englisch für die Seite */
+  const L129_T = {
+    "Bedingungen für Dolmetscher": { en: "Interpreter Terms", uk: "Умови для перекладачів", ru: "Условия для переводчиков" },
+    "Rechtliches": { en: "Legal", uk: "Правова інформація", ru: "Правовая информация" },
+    "Fassung vom {0}": { en: "Version of {0}", uk: "Редакція від {0}", ru: "Редакция от {0}" },
+    "Zurück": { en: "Back", uk: "Назад", ru: "Назад" },
+    "Inhalt": { en: "Contents", uk: "Зміст", ru: "Содержание" },
+    "Dies ist eine Übersetzung zur Information. Rechtlich verbindlich ist nur die deutsche Fassung.": { en: "This translation is for your information. Only the German version is legally binding.", uk: "Це переклад для ознайомлення. Юридично обов’язковою є лише німецька версія.", ru: "Это перевод для ознакомления. Юридически обязательной является только немецкая версия." },
+    "Deutsche Fassung öffnen": { en: "Open the German version", uk: "Відкрити німецьку версію", ru: "Открыть немецкую версию" },
+    "Als Dolmetscher registrieren": { en: "Sign up as an interpreter", uk: "Реєстрація перекладача", ru: "Регистрация переводчика" },
+    "Schritt 1 von 2": { en: "Step 1 of 2", uk: "Крок 1 з 2", ru: "Шаг 1 из 2" },
+    "Schritt 2 von 2": { en: "Step 2 of 2", uk: "Крок 2 з 2", ru: "Шаг 2 из 2" },
+    "Bereit für Aufträge": { en: "Ready for jobs", uk: "Готовність до замовлень", ru: "Готовность к заказам" },
+    "Das dauert etwa eine Minute. Foto, Steuerdaten und Bankverbindung ergänzen Sie später im Kabinett.": { en: "This takes about a minute. You can add your photo, tax and bank details later in your account.", uk: "Це займе близько хвилини. Фото, податкові та банківські дані додасте пізніше в кабінеті.", ru: "Это займёт около минуты. Фото, налоговые и банковские данные добавите позже в кабинете." },
+    "Vorschau: So sehen Dolmetscher das Formular. Absenden ist hier ausgeschaltet.": { en: "Preview: this is how interpreters see the form. Sending is switched off here.", uk: "Перегляд: таким форму бачать перекладачі. Надсилання тут вимкнено.", ru: "Просмотр: так форму видят переводчики. Отправка здесь выключена." },
+    "Ihr Name": { en: "Your name", uk: "Ваше ім’я", ru: "Ваше имя" },
+    "Stadt": { en: "City", uk: "Місто", ru: "Город" },
+    "z. B. Stuttgart": { en: "e.g. Stuttgart", uk: "напр. Stuttgart", ru: "напр. Stuttgart" },
+    "Ihre Sprachen neben Deutsch": { en: "Your languages besides German", uk: "Ваші мови, крім німецької", ru: "Ваши языки, кроме немецкого" },
+    "Ukrainisch": { en: "Ukrainian" }, "Russisch": { en: "Russian" }, "Englisch": { en: "English" }, "Arabisch": { en: "Arabic" }, "Türkisch": { en: "Turkish" }, "Polnisch": { en: "Polish" }, "Rumänisch": { en: "Romanian" }, "Persisch": { en: "Persian" },
+    "Es gelten auch unsere AGB. Wie wir Ihre Daten verarbeiten, steht in der Datenschutzerklärung.": { en: "Our general terms (AGB) also apply. The Privacy Policy explains how we process your data.", uk: "Діють також наші загальні умови (AGB). Як ми обробляємо ваші дані, описано в Політиці конфіденційності.", ru: "Действуют также наши общие условия (AGB). Как мы обрабатываем ваши данные, описано в Политике конфиденциальности." },
+    "Profil absenden": { en: "Submit profile", uk: "Надіслати профіль", ru: "Отправить профиль" },
+    "Bitte Ihren Namen eintragen.": { en: "Please enter your name.", uk: "Вкажіть ваше ім’я.", ru: "Укажите ваше имя." },
+    "Bitte die Stadt eintragen.": { en: "Please enter your city.", uk: "Вкажіть місто.", ru: "Укажите город." },
+    "Bitte mindestens eine Sprache wählen.": { en: "Please choose at least one language.", uk: "Виберіть щонайменше одну мову.", ru: "Выберите хотя бы один язык." },
+    "Pilot-Einladungscode": { en: "Pilot invitation code" },
+    "Bitte den Pilot-Einladungscode eingeben (Format PILOT-XXXX-XXXX).": { en: "Please enter the pilot invitation code (format PILOT-XXXX-XXXX)." },
+    "Füllen Sie das aus, wenn Sie Aufträge annehmen möchten. Sie können Angaben auch einzeln speichern.": { uk: "Заповніть, коли захочете брати замовлення. Дані можна зберігати й частинами.", ru: "Заполните, когда захотите брать заказы. Данные можно сохранять и по частям." },
+    "Angaben ausfüllen": { uk: "Заповнити дані", ru: "Заполнить данные" },
+    "Telefon und Anschrift": { uk: "Телефон і адреса", ru: "Телефон и адрес" },
+    "Steuerdaten": { uk: "Податкові дані", ru: "Налоговые данные" },
+    "Auszahlung über Stripe": { uk: "Виплати через Stripe", ru: "Выплаты через Stripe" },
+    "Profilfoto (freiwillig)": { uk: "Фото профілю (за бажанням)", ru: "Фото профиля (по желанию)" },
+    "Ohne Foto zeigen wir den ersten Buchstaben Ihres Namens.": { uk: "Без фото показуємо першу літеру вашого імені.", ru: "Без фото показываем первую букву вашего имени." },
+    "Vor- und Nachname (für Rechnungen)": { uk: "Ім’я та прізвище (для рахунків)", ru: "Имя и фамилия (для счетов)" },
+    "Steuernummer oder USt-IdNr.": { uk: "Податковий номер або номер ПДВ", ru: "Налоговый номер или номер НДС" },
+    "Formular für Dolmetscher ansehen": { uk: "Переглянути форму для перекладачів", ru: "Посмотреть форму для переводчиков" },
+    "Dringende Aufträge und Telefon / Video": { en: "Urgent jobs and phone / video", uk: "Термінові замовлення та телефон / відео", ru: "Срочные заказы и телефон / видео" },
+    "Ich nehme Eilaufträge an (heute / morgen)": { en: "I take urgent jobs (today / tomorrow)", uk: "Беру термінові замовлення (сьогодні / завтра)", ru: "Беру срочные заказы (сегодня / завтра)" },
+    "Auftraggeber finden Sie dann über den Filter „Eilauftrag“. Das verpflichtet Sie zu nichts: Jeden Auftrag nehmen Sie frei an oder lehnen ihn ab.": { en: "Clients can then find you with the “Urgent” filter. There is no obligation: you decide freely about every job.", uk: "Клієнти зможуть знайти вас за фільтром «Терміново». Це ні до чого не зобов’язує: ви самі вирішуєте, чи брати кожне замовлення.", ru: "Клиенты смогут найти вас по фильтру «Срочно». Это ни к чему не обязывает: вы сами решаете, брать ли каждый заказ." },
+    "Ich arbeite auch per Telefon / Video (deutschlandweit)": { en: "I also work by phone / video (all over Germany)", uk: "Також працюю телефоном / відео (по всій Німеччині)", ru: "Также работаю по телефону / видео (по всей Германии)" },
+    "Festpreis pro Anruf / Video (€)": { en: "Fixed price per phone / video call (€)", uk: "Фіксована ціна за дзвінок / відео (€)", ru: "Фиксированная цена за звонок / видео (€)" },
+    "Mindestens {0}. Den Preis legen Sie selbst fest.": { en: "At least {0}. You set the price yourself.", uk: "Щонайменше {0}. Ціну визначаєте ви самі.", ru: "Не меньше {0}. Цену вы назначаете сами." },
+    "Bitte einen Festpreis von mindestens {0} eintragen (höchstens 999 €).": { en: "Please enter a fixed price of at least {0} (999 € at most).", uk: "Вкажіть фіксовану ціну від {0} (не більше 999 €).", ru: "Укажите фиксированную цену от {0} (не больше 999 €)." },
+    "Keine Rechtsberatung": { en: "No legal advice", uk: "Без юридичних консультацій", ru: "Без юридических консультаций" },
+    "Begleiter dolmetschen mündlich und helfen bei Organisation und Formularen. Sie beurteilen keine Rechtsfragen und schreiben keinen Widerspruch.": { en: "Companions interpret orally and help with organisation and forms. They do not assess legal questions and do not write objections (Widerspruch).", uk: "Супровідники усно перекладають і допомагають з організацією та бланками. Вони не дають правових оцінок і не пишуть заперечень (Widerspruch).", ru: "Сопровождающие устно переводят и помогают с организацией и бланками. Они не дают юридических оценок и не пишут возражения (Widerspruch)." },
+    "Ich akzeptiere die Bedingungen für Dolmetscher und arbeite als selbstständiger Unternehmer.": { en: "I accept the Interpreter Terms and work as an independent contractor.", uk: "Я приймаю Умови для перекладачів і працюю як самостійний виконавець.", ru: "Я принимаю Условия для переводчиков и работаю как самостоятельный исполнитель." },
+    "Bedingungen für Dolmetscher lesen": { en: "Read the Interpreter Terms", uk: "Прочитати Умови для перекладачів", ru: "Прочитать Условия для переводчиков" },
+    "Bitte akzeptieren Sie die Bedingungen für Dolmetscher.": { en: "Please accept the Interpreter Terms.", uk: "Прийміть, будь ласка, Умови для перекладачів.", ru: "Примите, пожалуйста, Условия для переводчиков." },
+    "Akzeptiert am {0} (Fassung {1}).": { en: "Accepted on {0} (version {1}).", uk: "Прийнято {0} (редакція {1}).", ru: "Приняты {0} (редакция {1})." },
+    "Eilauftrag": { en: "Urgent", uk: "Терміново", ru: "Срочно" },
+    "Eilauftrag (heute / morgen)": { en: "Urgent (today / tomorrow)", uk: "Терміново (сьогодні / завтра)", ru: "Срочно (сегодня / завтра)" },
+    "Telefon / Video: {0}": { en: "Phone / video: {0}", uk: "Телефон / відео: {0}", ru: "Телефон / видео: {0}" },
+    "Mindestpreis für Telefon / Video (€)": { en: "Minimum price for phone / video (€)", uk: "Мінімальна ціна за телефон / відео (€)", ru: "Минимальная цена за телефон / видео (€)" },
+    "Gilt für neue und geänderte Preise der Dolmetscher. Bestehende Preise bleiben.": { en: "Applies to new and changed prices. Existing prices stay.", uk: "Діє для нових і змінених цін перекладачів. Наявні ціни залишаються.", ru: "Действует для новых и изменённых цен переводчиков. Существующие цены остаются." },
+    "Bitte einen Betrag zwischen 0 und 500 € eingeben.": { en: "Please enter an amount between 0 and 500 €.", uk: "Вкажіть суму від 0 до 500 €.", ru: "Укажите сумму от 0 до 500 €." },
+    "Provision {0} % auf bezahlte Aufträge, früherer Zugang zu neuen Aufträgen, unbegrenzte Angebote.": { en: "{0} % commission on paid jobs, earlier access to new jobs, unlimited offers.", uk: "Комісія {0} % з оплачених замовлень, раніший доступ до нових замовлень, необмежені пропозиції.", ru: "Комиссия {0} % с оплаченных заказов, более ранний доступ к новым заказам, неограниченные предложения." }
+  };
+  Object.keys(L129_T).forEach(k => { translations[k] = { ...L129_T[k], ...(translations[k] || {}), en: L129_T[k].en || (translations[k] || {}).en }; });
+  const l129Eur = n => new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR", minimumFractionDigits: Number.isInteger(Number(n)) ? 0 : 2 }).format(Number(n) || 0);
+
+  /* Abschnitt = [Überschrift, [Absätze]]; je Text { de, en, uk, ru }. Platzhalter: LEGAL ({NAME} …) und Tarife ({BASIS} {PRO} {BIZ} {FREE} {FEEVAT}) */
+  const L129_DOC = [
+    [{ de: "Geltungsbereich und Betreiber", en: "Scope and operator", uk: "Сфера дії та оператор", ru: "Сфера действия и оператор" }, [
+      { de: "Diese Bedingungen gelten zwischen dem Betreiber von RAZOM und allen, die über RAZOM als Dolmetscher, Übersetzer oder Begleiter Aufträge annehmen („Sie“). Betreiber ist {NAME}, {FORM}, {ADDR}, E-Mail {MAIL}, Telefon {PHONE}, USt-IdNr. {VAT}.",
+        en: "These terms apply between the operator of RAZOM and everyone who accepts jobs through RAZOM as an interpreter, translator or companion (“you”). The operator is {NAME}, {FORM}, {ADDR}, e-mail {MAIL}, phone {PHONE}, VAT ID {VAT}.",
+        uk: "Ці умови діють між оператором RAZOM і всіма, хто бере через RAZOM замовлення як усний чи письмовий перекладач або супровідник («ви»). Оператор: {NAME}, {FORM}, {ADDR}, e-mail {MAIL}, телефон {PHONE}, ідентифікаційний номер ПДВ {VAT}.",
+        ru: "Эти условия действуют между оператором RAZOM и всеми, кто берёт через RAZOM заказы как устный или письменный переводчик либо сопровождающий («вы»). Оператор: {NAME}, {FORM}, {ADDR}, e-mail {MAIL}, телефон {PHONE}, идентификационный номер НДС {VAT}." },
+      { de: "Ergänzend gelten die AGB von RAZOM. Regeln beide denselben Punkt unterschiedlich, gehen für Sie diese Bedingungen vor. RAZOM vermittelt Aufträge; der Vertrag über die Dolmetschleistung kommt zwischen Ihnen und dem Kunden zustande.",
+        en: "The general terms (AGB) of RAZOM apply in addition. Where the two differ on the same point, these terms take precedence for you. RAZOM arranges jobs; the contract for the interpreting service is concluded between you and the client.",
+        uk: "Додатково діють загальні умови (AGB) RAZOM. Якщо вони по-різному регулюють те саме питання, для вас переважають ці умови. RAZOM є посередником; договір про переклад укладається між вами та клієнтом.",
+        ru: "Дополнительно действуют общие условия (AGB) RAZOM. Если они по-разному регулируют один и тот же вопрос, для вас важнее эти условия. RAZOM выступает посредником; договор о переводе заключается между вами и клиентом." }]],
+    [{ de: "Selbstständige Tätigkeit", en: "Independent work", uk: "Самостійна діяльність", ru: "Самостоятельная деятельность" }, [
+      { de: "Sie arbeiten als selbstständiger Unternehmer auf eigene Rechnung und eigenes Risiko. Ein Arbeitsverhältnis mit RAZOM entsteht nicht.",
+        en: "You work as an independent contractor, for your own account and at your own risk. No employment relationship with RAZOM is created.",
+        uk: "Ви працюєте як самостійний підприємець, від свого імені, за власний рахунок і на власний ризик. Трудові відносини з RAZOM не виникають.",
+        ru: "Вы работаете как самостоятельный предприниматель, от своего имени, за свой счёт и на свой риск. Трудовые отношения с RAZOM не возникают." },
+      { de: "Sie bestimmen selbst, wann, wo und wie viel Sie arbeiten. Jeden Auftrag können Sie ohne Begründung ablehnen; eine Ablehnung hat keine Nachteile. Das gilt auch, wenn Sie angegeben haben, dass Sie Eilaufträge annehmen.",
+        en: "You decide yourself when, where and how much you work. You may decline any job without giving a reason, and declining has no negative consequences. This also applies if you have stated that you take urgent jobs.",
+        uk: "Ви самі вирішуєте, коли, де і скільки працювати. Від будь-якого замовлення можна відмовитися без пояснень, і це не матиме негативних наслідків. Це діє й тоді, коли ви вказали, що берете термінові замовлення.",
+        ru: "Вы сами решаете, когда, где и сколько работать. От любого заказа можно отказаться без объяснений, и это не влечёт отрицательных последствий. Это действует и тогда, когда вы указали, что берёте срочные заказы." },
+      { de: "Sie dürfen für andere Plattformen und eigene Kunden arbeiten. RAZOM gibt Ihnen keine Weisungen, wie Sie einen Termin durchführen. Zugesagte Termine halten Sie dem Kunden gegenüber ein; können Sie nicht kommen, sagen Sie sofort Bescheid.",
+        en: "You may work for other platforms and for your own clients. RAZOM gives you no instructions on how to carry out an appointment. You keep the appointments you have promised to the client; if you cannot attend, let the client know at once.",
+        uk: "Ви можете працювати на інших платформах і з власними клієнтами. RAZOM не дає вам вказівок, як проводити зустріч. Обіцяних клієнтові зустрічей ви дотримуєтеся; якщо не можете прийти, повідомте про це одразу.",
+        ru: "Вы можете работать на других платформах и с собственными клиентами. RAZOM не даёт вам указаний, как проводить встречу. Обещанные клиенту встречи вы соблюдаете; если не можете прийти, сообщите об этом сразу." }]],
+    [{ de: "Preise und Provision", en: "Prices and commission", uk: "Ціни та комісія", ru: "Цены и комиссия" }, [
+      { de: "Ihre Preise legen Sie selbst fest, zum Beispiel für einen Termin bei einer Behörde, für jede weitere Person oder für einen Anruf. Für Telefon und Video kann RAZOM einen Mindestpreis vorgeben, den das Formular anzeigt. Der Preis im Angebot ist der Endpreis für den Kunden.",
+        en: "You set your own prices, for example for an appointment at a public office, for each additional person or for a call. For phone and video, RAZOM may set a minimum price, which is shown in the form. The price in your offer is the final price for the client.",
+        uk: "Ціни ви визначаєте самі, наприклад за зустріч у відомстві, за кожну додаткову особу або за дзвінок. Для телефону та відео RAZOM може встановити мінімальну ціну, її видно у формі. Ціна у вашій пропозиції є кінцевою для клієнта.",
+        ru: "Цены вы назначаете сами, например за встречу в ведомстве, за каждого дополнительного человека или за звонок. Для телефона и видео RAZOM может установить минимальную цену, она показана в форме. Цена в вашем предложении является окончательной для клиента." },
+      { de: "Für Aufträge, die über RAZOM bezahlt werden, zahlen Sie eine Provision vom Bruttopreis des Auftrags: {BASIS} % im Tarif Start (die ersten {FREE} bezahlten Aufträge im Kalendermonat sind provisionsfrei), {PRO} % im Tarif Pro und {BIZ} % im Tarif Business. {FEEVAT} Es gilt der Satz, der bei der Zahlung festgehalten wird.",
+        en: "For jobs paid through RAZOM you pay a commission on the gross price of the job: {BASIS} % on the Start plan (the first {FREE} paid jobs in a calendar month are free of commission), {PRO} % on the Pro plan and {BIZ} % on the Business plan. {FEEVAT} The rate recorded at the time of payment applies.",
+        uk: "За замовлення, оплачені через RAZOM, ви сплачуєте комісію від ціни замовлення брутто: {BASIS} % у тарифі Start (кількість оплачених замовлень без комісії на початку кожного календарного місяця: {FREE}), {PRO} % у тарифі Pro та {BIZ} % у тарифі Business. {FEEVAT} Діє ставка, зафіксована під час оплати.",
+        ru: "За заказы, оплаченные через RAZOM, вы платите комиссию от цены заказа брутто: {BASIS} % в тарифе Start (число оплаченных заказов без комиссии в начале каждого календарного месяца: {FREE}), {PRO} % в тарифе Pro и {BIZ} % в тарифе Business. {FEEVAT} Действует ставка, зафиксированная при оплате." },
+      { de: "Zahlungen laufen über Stripe Connect. Dafür richten Sie dort ein eigenes Auszahlungskonto ein. Die Provision wird bei der Auszahlung einbehalten, und Sie erhalten darüber eine Provisionsrechnung von RAZOM. Erhält der Kunde den ganzen Betrag zurück, wird auch die Provision storniert. Ohne bezahlten Auftrag entstehen keine Kosten, außer Sie haben einen kostenpflichtigen Tarif gewählt.",
+        en: "Payments are processed through Stripe Connect, where you set up your own payout account. The commission is deducted from the payout, and RAZOM issues a commission invoice (Provisionsrechnung) to you. If the client is refunded in full, the commission is cancelled as well. Without a paid job there are no costs, unless you have chosen a paid plan.",
+        uk: "Платежі проходять через Stripe Connect, де ви створюєте власний рахунок для виплат. Комісія утримується під час виплати, і RAZOM виставляє вам на неї рахунок (Provisionsrechnung). Якщо клієнтові повертають усю суму, комісію теж скасовують. Без оплаченого замовлення витрат немає, якщо ви не обрали платний тариф.",
+        ru: "Платежи проходят через Stripe Connect, где вы создаёте собственный счёт для выплат. Комиссия удерживается при выплате, и RAZOM выставляет вам на неё счёт (Provisionsrechnung). Если клиенту возвращают всю сумму, комиссия тоже отменяется. Без оплаченного заказа расходов нет, если вы не выбрали платный тариф." }]],
+    [{ de: "Steuern und Rechnungen", en: "Taxes and invoices", uk: "Податки та рахунки", ru: "Налоги и счета" }, [
+      { de: "Für die Anmeldung Ihrer Tätigkeit, Ihre Steuern und Ihre Sozialversicherung sind Sie selbst verantwortlich. Vor dem ersten bezahlten Auftrag tragen Sie Name, Anschrift und Steuernummer oder USt-IdNr. vollständig ein und geben an, ob Sie Kleinunternehmer (§ 19 UStG) sind. Änderungen teilen Sie sofort mit.",
+        en: "You are responsible for registering your activity, for your taxes and for your social insurance. Before your first paid job you enter your full name, address and tax number or VAT ID and state whether you are a small business (§ 19 UStG). You report changes without delay.",
+        uk: "За реєстрацію діяльності, податки та соціальне страхування відповідаєте ви самі. До першого оплаченого замовлення ви повністю вказуєте ім’я, адресу та податковий номер або номер ПДВ, а також чи є ви малим підприємцем (§ 19 UStG). Про зміни повідомляєте одразу.",
+        ru: "За регистрацию деятельности, налоги и социальное страхование отвечаете вы сами. До первого оплаченного заказа вы полностью указываете имя, адрес и налоговый номер или номер НДС, а также являетесь ли вы малым предпринимателем (§ 19 UStG). Об изменениях сообщаете сразу." },
+      { de: "Sie beauftragen RAZOM, die Rechnungen für Ihre über RAZOM vermittelten Leistungen in Ihrem Namen und für Ihre Rechnung zu erstellen und dem Kunden zu übermitteln (§ 14 Abs. 2 Satz 7 UStG). Rechnungsaussteller bleiben Sie. RAZOM verwendet Ihre Angaben und einen eigenen Nummernkreis für Sie. Prüfen Sie jede Rechnung und melden Sie Fehler möglichst bald.",
+        en: "You instruct RAZOM to create the invoices for your services arranged through RAZOM in your name and for your account and to send them to the client (§ 14 (2) sentence 7 UStG). You remain the issuer of the invoice. RAZOM uses your details and a separate number series for you. Please check every invoice and report mistakes as soon as possible.",
+        uk: "Ви доручаєте RAZOM складати рахунки за ваші послуги, отримані через RAZOM, від вашого імені та за ваш рахунок і надсилати їх клієнтові (§ 14 абз. 2 речення 7 UStG). Рахунок виставляєте ви. RAZOM використовує ваші дані та окрему нумерацію для вас. Перевіряйте кожен рахунок і якнайшвидше повідомляйте про помилки.",
+        ru: "Вы поручаете RAZOM составлять счета за ваши услуги, полученные через RAZOM, от вашего имени и за ваш счёт и отправлять их клиенту (§ 14 абз. 2 предложение 7 UStG). Выставителем счёта остаётесь вы. RAZOM использует ваши данные и отдельную нумерацию для вас. Проверяйте каждый счёт и как можно скорее сообщайте об ошибках." },
+      { de: "Eine ausgestellte Rechnung wird nie überschrieben oder gelöscht. Fehler werden nur durch eine Stornorechnung und eine neue Rechnung berichtigt, damit die Buchführung nachvollziehbar bleibt (GoBD).",
+        en: "An issued invoice is never overwritten or deleted. Mistakes are corrected only by a cancellation invoice (Stornorechnung) and a new invoice, so that the records remain traceable (GoBD).",
+        uk: "Виставлений рахунок ніколи не переписують і не видаляють. Помилки виправляють лише рахунком-сторно (Stornorechnung) і новим рахунком, щоб облік залишався простежуваним (GoBD).",
+        ru: "Выставленный счёт никогда не переписывают и не удаляют. Ошибки исправляют только счётом-сторно (Stornorechnung) и новым счётом, чтобы учёт оставался прослеживаемым (GoBD)." },
+      { de: "RAZOM kann nach dem Plattformen-Steuertransparenzgesetz (PStTG) verpflichtet sein, Ihre Angaben und Umsätze an das Bundeszentralamt für Steuern zu melden. Sie erhalten dann eine Kopie der gemeldeten Daten.",
+        en: "Under the German Platform Tax Transparency Act (PStTG), RAZOM may be obliged to report your details and earnings to the Federal Central Tax Office. You will then receive a copy of the reported data.",
+        uk: "За Законом про податкову прозорість платформ (PStTG) RAZOM може бути зобов’язаний повідомляти ваші дані та доходи Федеральному центральному податковому відомству. Тоді ви отримаєте копію переданих даних.",
+        ru: "По Закону о налоговой прозрачности платформ (PStTG) RAZOM может быть обязан сообщать ваши данные и доходы Федеральному центральному налоговому ведомству. Тогда вы получите копию переданных данных." }]],
+    [{ de: "Keine Rechtsberatung, geschützte Bezeichnungen", en: "No legal advice, protected titles", uk: "Без юридичних консультацій, захищені назви", ru: "Без юридических консультаций, защищённые звания" }, [
+      { de: "Sie dolmetschen, begleiten und helfen beim Ordnen von Unterlagen und beim Ausfüllen von Formularen nach den Angaben des Kunden. Sie prüfen keine Rechtslage, raten nicht zu rechtlichen Schritten und verfassen keinen Widerspruch, keine Klage und keine ähnlichen Schreiben. Das ist nach dem Rechtsdienstleistungsgesetz (RDG) nur befugten Personen erlaubt.",
+        en: "You interpret, accompany the client and help to sort documents and fill in forms according to the client’s own information. You do not assess the legal situation, do not advise on legal steps and do not draft objections (Widerspruch), court actions or similar letters. Under the German Legal Services Act (RDG) only authorised persons may do this.",
+        uk: "Ви перекладаєте, супроводжуєте та допомагаєте впорядкувати документи й заповнити бланки зі слів клієнта. Ви не оцінюєте правову ситуацію, не радите юридичних кроків і не складаєте заперечень (Widerspruch), позовів та подібних листів. За Законом про юридичні послуги (RDG) це дозволено лише уповноваженим особам.",
+        ru: "Вы переводите, сопровождаете и помогаете разложить документы и заполнить бланки со слов клиента. Вы не оцениваете правовую ситуацию, не советуете юридических шагов и не составляете возражения (Widerspruch), иски и подобные письма. По Закону о юридических услугах (RDG) это разрешено только уполномоченным лицам." },
+      { de: "Fragt ein Kunde nach rechtlichem Rat, verweisen Sie ihn an eine Anwaltskanzlei oder eine anerkannte Beratungsstelle. Was dort gesagt wird, dürfen Sie dolmetschen.",
+        en: "If a client asks for legal advice, refer them to a law firm or a recognised advice centre. You may interpret what is said there.",
+        uk: "Якщо клієнт просить юридичної поради, скеруйте його до адвоката або визнаної консультаційної служби. Перекладати розмову там ви можете.",
+        ru: "Если клиент просит юридического совета, направьте его к адвокату или в признанную консультационную службу. Переводить разговор там вы можете." },
+      { de: "Als beeidigt, ermächtigt oder „allgemein beeidigter Gerichtsdolmetscher“ dürfen Sie sich nur bezeichnen, wenn eine gültige amtliche Beeidigung oder Ermächtigung für die jeweilige Sprache vorliegt und Sie RAZOM den Nachweis hochgeladen haben. Endet sie, ändern Sie Ihr Profil sofort.",
+        en: "You may call yourself sworn, authorised or “allgemein beeidigter Gerichtsdolmetscher” only if you hold a valid official oath or authorisation for the language concerned and have uploaded the proof to RAZOM. If it ends, you change your profile at once.",
+        uk: "Називати себе присяжним, уповноваженим або «allgemein beeidigter Gerichtsdolmetscher» можна лише за наявності чинної офіційної присяги чи уповноваження для відповідної мови та завантаженого в RAZOM підтвердження. Якщо вони припиняються, одразу змініть профіль.",
+        ru: "Называть себя присяжным, уполномоченным или «allgemein beeidigter Gerichtsdolmetscher» можно только при действующей официальной присяге или уполномочии для соответствующего языка и загруженном в RAZOM подтверждении. Если они прекращаются, сразу измените профиль." }]],
+    [{ de: "Vertraulichkeit und Löschung", en: "Confidentiality and deletion", uk: "Конфіденційність і видалення", ru: "Конфиденциальность и удаление" }, [
+      { de: "Alles, was Sie bei einem Auftrag erfahren, behandeln Sie vertraulich, auch nach dem Ende der Zusammenarbeit. Daten des Kunden nutzen Sie nur für den jeweiligen Auftrag, schützen sie vor fremdem Zugriff und geben sie nicht weiter. Geht etwas verloren oder gerät es in falsche Hände, melden Sie das RAZOM und dem Kunden sofort.",
+        en: "You keep everything you learn during a job confidential, even after our cooperation ends. You use the client’s data only for the job concerned, protect it from access by others and do not pass it on. If anything is lost or falls into the wrong hands, you inform RAZOM and the client at once.",
+        uk: "Усе, що ви дізнаєтеся під час замовлення, є конфіденційним, також після завершення співпраці. Дані клієнта ви використовуєте лише для цього замовлення, захищаєте від стороннього доступу та не передаєте іншим. Якщо щось загубилося або потрапило до чужих рук, одразу повідомте RAZOM і клієнта.",
+        ru: "Всё, что вы узнаёте во время заказа, конфиденциально, в том числе после окончания сотрудничества. Данные клиента вы используете только для этого заказа, защищаете от постороннего доступа и не передаёте другим. Если что-то потеряно или попало в чужие руки, сразу сообщите RAZOM и клиенту." },
+      { de: "Dokumente, Fotos und Notizen des Kunden löschen Sie spätestens 30 Tage nach dem Termin auf allen Geräten, in Messengern und in Cloud-Speichern. Papierunterlagen geben Sie zurück oder vernichten sie.",
+        en: "You delete the client’s documents, photos and notes no later than 30 days after the appointment, on all devices, in messengers and in cloud storage. You return paper documents or destroy them.",
+        uk: "Документи, фото та нотатки клієнта ви видаляєте не пізніше ніж через 30 днів після зустрічі з усіх пристроїв, месенджерів і хмарних сховищ. Паперові документи повертаєте або знищуєте.",
+        ru: "Документы, фото и заметки клиента вы удаляете не позднее чем через 30 дней после встречи со всех устройств, из мессенджеров и облачных хранилищ. Бумажные документы возвращаете или уничтожаете." },
+      { de: "Ausgenommen ist nur, was ein Gesetz aufzubewahren verlangt (Art. 17 Abs. 3 lit. b DSGVO). Rechnungen und Buchungsbelege sind 8 Jahre aufzubewahren (§ 147 AO, § 14b UStG). RAZOM bewahrt außerdem seine Aufzeichnungen nach dem PStTG 10 Jahre auf (§ 24 PStTG).",
+        en: "The only exception is data that a law requires to be kept (Art. 17 (3) (b) GDPR). Invoices and accounting vouchers must be kept for 8 years (§ 147 AO, § 14b UStG). In addition, RAZOM keeps its own records under the PStTG for 10 years (§ 24 PStTG).",
+        uk: "Виняток становить лише те, що вимагає зберігати закон (ст. 17 абз. 3 літ. b DSGVO). Рахунки та бухгалтерські документи зберігають 8 років (§ 147 AO, § 14b UStG). RAZOM також зберігає власні записи за PStTG 10 років (§ 24 PStTG).",
+        ru: "Исключение составляет только то, что требует хранить закон (ст. 17 абз. 3 лит. b DSGVO). Счета и бухгалтерские документы хранят 8 лет (§ 147 AO, § 14b UStG). RAZOM также хранит собственные записи по PStTG 10 лет (§ 24 PStTG)." }]],
+    [{ de: "Haftung und Versicherung", en: "Liability and insurance", uk: "Відповідальність і страхування", ru: "Ответственность и страхование" }, [
+      { de: "Für Ihre Leistung und für Schäden, die Sie dabei verursachen, haften Sie dem Kunden selbst nach den gesetzlichen Regeln.",
+        en: "You are liable to the client for your service and for damage you cause in the process, according to the statutory rules.",
+        uk: "За свою послугу та за шкоду, яку ви при цьому завдали, перед клієнтом відповідаєте ви самі за законом.",
+        ru: "За свою услугу и за причинённый при этом ущерб перед клиентом отвечаете вы сами по закону." },
+      { de: "RAZOM haftet Ihnen unbeschränkt bei Vorsatz und grober Fahrlässigkeit, bei Verletzung von Leben, Körper oder Gesundheit und nach dem Produkthaftungsgesetz. Bei einfacher Fahrlässigkeit haftet RAZOM nur für die Verletzung wesentlicher Vertragspflichten, und zwar begrenzt auf den typischen, vorhersehbaren Schaden.",
+        en: "RAZOM is liable to you without limit for intent and gross negligence, for injury to life, body or health and under the Product Liability Act. In cases of simple negligence RAZOM is liable only for the breach of essential contractual duties, limited to the typical, foreseeable damage.",
+        uk: "RAZOM відповідає перед вами без обмежень за умисел і грубу необережність, за шкоду життю, тілу чи здоров’ю та за Законом про відповідальність за продукцію. За простої необережності RAZOM відповідає лише за порушення істотних обов’язків за договором у межах типової, передбачуваної шкоди.",
+        ru: "RAZOM отвечает перед вами без ограничений за умысел и грубую неосторожность, за вред жизни, телу или здоровью и по Закону об ответственности за продукцию. При простой неосторожности RAZOM отвечает только за нарушение существенных обязанностей по договору в пределах типичного, предвидимого ущерба." },
+      { de: "Wir empfehlen eine Berufshaftpflichtversicherung, die auch Vermögensschäden durch Übersetzungsfehler abdeckt. Pflicht ist sie bei RAZOM nicht.",
+        en: "We recommend professional liability insurance (Berufshaftpflicht) that also covers financial loss caused by translation errors. RAZOM does not require it.",
+        uk: "Радимо оформити страхування професійної відповідальності (Berufshaftpflicht), яке покриває й майнові збитки через помилки перекладу. Для RAZOM воно не є обов’язковим.",
+        ru: "Рекомендуем страхование профессиональной ответственности (Berufshaftpflicht), которое покрывает и имущественный ущерб из-за ошибок перевода. Для RAZOM оно не обязательно." }]],
+    [{ de: "Kunden von RAZOM", en: "Clients introduced by RAZOM", uk: "Клієнти RAZOM", ru: "Клиенты RAZOM" }, [
+      { de: "Kunden, die Sie über RAZOM kennengelernt haben, bieten Sie Aufträge in den 12 Monaten nach dem letzten über RAZOM vermittelten Termin nur über RAZOM an. Sie fordern diese Kunden nicht auf, an RAZOM vorbei zu buchen oder zu bezahlen, und nehmen solche Aufträge auch nicht an.",
+        en: "For 12 months after the last appointment arranged through RAZOM, you serve clients whom you met through RAZOM only through RAZOM. You do not ask these clients to book or pay outside RAZOM, and you do not accept such jobs.",
+        uk: "Клієнтів, з якими ви познайомилися через RAZOM, протягом 12 місяців після останньої зустрічі, організованої через RAZOM, ви обслуговуєте лише через RAZOM. Ви не пропонуєте їм замовляти чи платити в обхід RAZOM і не берете таких замовлень.",
+        ru: "Клиентов, с которыми вы познакомились через RAZOM, в течение 12 месяцев после последней встречи, организованной через RAZOM, вы обслуживаете только через RAZOM. Вы не предлагаете им заказывать или платить в обход RAZOM и не берёте такие заказы." },
+      { de: "Das gilt nicht für Kunden, die Sie schon vorher hatten oder die Sie nachweislich unabhängig von RAZOM gewonnen haben. Mit allen anderen Kunden arbeiten Sie frei.",
+        en: "This does not apply to clients you already had or whom you can show you gained independently of RAZOM. You are free to work with all other clients.",
+        uk: "Це не стосується клієнтів, які були у вас раніше або яких ви підтверджено знайшли незалежно від RAZOM. З усіма іншими клієнтами ви працюєте вільно.",
+        ru: "Это не касается клиентов, которые были у вас раньше или которых вы подтверждённо нашли независимо от RAZOM. Со всеми остальными клиентами вы работаете свободно." },
+      { de: "Bei einem Verstoß kann RAZOM Ihr Konto nach § 9 einschränken und den tatsächlich entstandenen Schaden verlangen. Eine pauschale Vertragsstrafe gibt es nicht.",
+        en: "In case of a breach, RAZOM may restrict your account under § 9 and claim the damage actually incurred. There is no flat-rate contractual penalty.",
+        uk: "У разі порушення RAZOM може обмежити ваш акаунт за § 9 і вимагати відшкодування фактичної шкоди. Фіксованого договірного штрафу немає.",
+        ru: "При нарушении RAZOM может ограничить ваш аккаунт по § 9 и потребовать возмещения фактического ущерба. Фиксированного договорного штрафа нет." }]],
+    [{ de: "Sperrung, Kontolöschung und Beschwerden", en: "Suspension, account deletion and complaints", uk: "Призупинення, видалення акаунта та скарги", ru: "Приостановка, удаление аккаунта и жалобы" }, [
+      { de: "Sie können Ihr Profil jederzeit und ohne Angabe von Gründen löschen. Bereits zugesagte Termine führen Sie noch durch oder sagen sie rechtzeitig ab. Offene Auszahlungen erhalten Sie weiterhin.",
+        en: "You can delete your profile at any time without giving a reason. You still carry out appointments you have already accepted or cancel them in good time. Outstanding payouts will still be made to you.",
+        uk: "Ви можете видалити профіль будь-коли без пояснень. Уже обіцяні зустрічі ви ще проводите або вчасно скасовуєте. Невиплачені кошти ви отримаєте.",
+        ru: "Вы можете удалить профиль в любой момент без объяснений. Уже обещанные встречи вы ещё проводите или вовремя отменяете. Невыплаченные средства вы получите." },
+      { de: "RAZOM kann die Zusammenarbeit mit einer Frist von 30 Tagen beenden und nennt Ihnen dabei die Gründe. Ohne Frist darf RAZOM das Konto nur bei schweren oder wiederholten Verstößen sperren oder schließen, zum Beispiel bei falschen Angaben zur Beeidigung, Rechtsberatung, Weitergabe von Kundendaten oder Betrug, oder wenn ein Gesetz es verlangt. Auch dann erhalten Sie eine Begründung.",
+        en: "RAZOM may end the cooperation with 30 days’ notice and will tell you the reasons. RAZOM may suspend or close the account without notice only for serious or repeated breaches, for example false statements about being sworn, legal advice, disclosure of client data or fraud, or where the law requires it. In these cases, too, you will be given reasons.",
+        uk: "RAZOM може припинити співпрацю, попередивши за 30 днів і назвавши причини. Без попередження RAZOM може призупинити або закрити акаунт лише за серйозних чи повторних порушень, наприклад через неправдиві дані про присягу, юридичні консультації, передачу даних клієнтів або шахрайство, чи якщо цього вимагає закон. І тоді ви отримаєте пояснення.",
+        ru: "RAZOM может прекратить сотрудничество, предупредив за 30 дней и назвав причины. Без предупреждения RAZOM может приостановить или закрыть аккаунт только при серьёзных или повторных нарушениях, например из-за ложных данных о присяге, юридических консультаций, передачи данных клиентов или мошенничества, либо если этого требует закон. И тогда вы получите объяснение." },
+      { de: "Mit einer Entscheidung nicht einverstanden? Schreiben Sie an {DSA}. Die Beschwerde ist kostenlos, ein Mensch prüft sie, und Sie erhalten eine begründete Antwort. Der Weg zu den Gerichten steht Ihnen immer offen.",
+        en: "Do you disagree with a decision? Write to {DSA}. Complaints are free of charge, a person reviews them and you receive a reasoned answer. You can always go to court.",
+        uk: "Не згодні з рішенням? Напишіть на {DSA}. Скарга безкоштовна, її розглядає людина, і ви отримаєте обґрунтовану відповідь. Звернутися до суду можна завжди.",
+        ru: "Не согласны с решением? Напишите на {DSA}. Жалоба бесплатна, её рассматривает человек, и вы получите обоснованный ответ. Обратиться в суд можно всегда." }]],
+    [{ de: "Bewertungen und Reihenfolge in der Suche", en: "Reviews and search order", uk: "Відгуки та порядок у пошуку", ru: "Отзывы и порядок в поиске" }, [
+      { de: "Bewerten können nur Kunden, deren Termin über RAZOM gebucht, durchgeführt und bezahlt wurde. Halten Sie eine Bewertung für falsch oder beleidigend, melden Sie das an {DSA}. RAZOM prüft den Fall, hört beide Seiten an und entfernt Bewertungen, die unwahr oder rechtswidrig sind. Kritik allein ist kein Löschgrund.",
+        en: "Only clients whose appointment was booked through RAZOM, took place and was paid can leave a review. If you consider a review false or insulting, report it to {DSA}. RAZOM examines the case, hears both sides and removes reviews that are untrue or unlawful. Criticism alone is no reason for removal.",
+        uk: "Відгук може залишити лише клієнт, чию зустріч замовлено через RAZOM, проведено й оплачено. Якщо вважаєте відгук неправдивим або образливим, напишіть на {DSA}. RAZOM перевірить випадок, вислухає обидві сторони та видалить неправдиві чи протиправні відгуки. Сама критика не є підставою для видалення.",
+        ru: "Отзыв может оставить только клиент, чья встреча заказана через RAZOM, проведена и оплачена. Если считаете отзыв ложным или оскорбительным, напишите на {DSA}. RAZOM проверит случай, выслушает обе стороны и удалит ложные или противоправные отзывы. Сама по себе критика не основание для удаления." },
+      { de: "In der Suche stehen zuerst Dolmetscher, die gerade verfügbar sind. Danach zählen die Sortierung, die der Kunde wählt, oder ohne Auswahl die Bewertungen und die Zahl der erledigten Aufträge. Filter wie Sprache, Ort, Beeidigung, Eilauftrag oder Telefon / Video blenden unpassende Profile aus. Angebote zu einer Anfrage sind nach Preis oder Bewertung geordnet.",
+        en: "Interpreters who are currently available appear first in the search. After that, the order follows the sorting the client selects or, if none is selected, the reviews and the number of completed jobs. Filters such as language, place, sworn status, urgent jobs or phone / video hide profiles that do not match. Offers for a request are sorted by price or by reviews.",
+        uk: "У пошуку першими стоять перекладачі, які зараз доступні. Далі порядок визначає сортування, яке обрав клієнт, а без вибору — відгуки та кількість виконаних замовлень. Фільтри, як-от мова, місце, присяга, терміновість чи телефон / відео, приховують невідповідні профілі. Пропозиції до запиту впорядковано за ціною або відгуками.",
+        ru: "В поиске первыми стоят переводчики, которые сейчас доступны. Далее порядок определяет сортировка, которую выбрал клиент, а без выбора — отзывы и число выполненных заказов. Фильтры, например язык, место, присяга, срочность или телефон / видео, скрывают неподходящие профили. Предложения к запросу упорядочены по цене или отзывам." },
+      { de: "Einen besseren Platz kann niemand kaufen, auch nicht mit dem Tarif Pro oder Business. Diese Tarife bringen eine niedrigere Provision, unbegrenzte Angebote und einen 15 Minuten früheren Zugang zu neuen Aufträgen.",
+        en: "Nobody can buy a better position, not even with the Pro or Business plan. These plans offer a lower commission, unlimited offers and access to new jobs 15 minutes earlier.",
+        uk: "Купити вище місце не може ніхто, навіть із тарифом Pro чи Business. Ці тарифи дають нижчу комісію, необмежену кількість пропозицій і доступ до нових замовлень на 15 хвилин раніше.",
+        ru: "Купить более высокое место не может никто, даже с тарифом Pro или Business. Эти тарифы дают более низкую комиссию, неограниченное число предложений и доступ к новым заказам на 15 минут раньше." }]],
+    [{ de: "Änderungen dieser Bedingungen", en: "Changes to these terms", uk: "Зміни цих умов", ru: "Изменения этих условий" }, [
+      { de: "Über Änderungen informiert RAZOM Sie mindestens 15 Tage vorher per E-Mail oder in der App. Brauchen Sie für die Umstellung mehr Zeit, ist die Frist entsprechend länger. Bis zum Stichtag können Sie die Zusammenarbeit sofort beenden.",
+        en: "RAZOM informs you of changes at least 15 days in advance by e-mail or in the app. If you need more time to adapt, the notice period is extended accordingly. Until the effective date you can end the cooperation with immediate effect.",
+        uk: "Про зміни RAZOM повідомляє вас щонайменше за 15 днів електронною поштою або в застосунку. Якщо для переходу потрібно більше часу, строк буде відповідно довшим. До дати набрання чинності ви можете припинити співпрацю негайно.",
+        ru: "Об изменениях RAZOM сообщает вам не менее чем за 15 дней по e-mail или в приложении. Если на переход нужно больше времени, срок будет соответственно дольше. До даты вступления в силу вы можете прекратить сотрудничество немедленно." },
+      { de: "Eine höhere Provision und neue Pflichten für Sie gelten erst, wenn Sie der neuen Fassung in der App zugestimmt haben. Für bereits angenommene Aufträge bleibt die alte Fassung maßgeblich.",
+        en: "A higher commission and new duties for you apply only once you have accepted the new version in the app. The previous version continues to apply to jobs you have already accepted.",
+        uk: "Вища комісія та нові обов’язки діють для вас лише після того, як ви приймете нову редакцію в застосунку. Для вже прийнятих замовлень діє попередня редакція.",
+        ru: "Более высокая комиссия и новые обязанности действуют для вас только после того, как вы примете новую редакцию в приложении. Для уже принятых заказов действует прежняя редакция." }]],
+    [{ de: "Schlussbestimmungen", en: "Final provisions", uk: "Прикінцеві положення", ru: "Заключительные положения" }, [
+      { de: "Es gilt deutsches Recht ohne das UN-Kaufrecht. Sind Sie Kaufmann, ist der Sitz des Betreibers Gerichtsstand.",
+        en: "German law applies, excluding the UN Convention on Contracts for the International Sale of Goods. If you are a merchant (Kaufmann), the courts at the operator’s place of business have jurisdiction.",
+        uk: "Діє право Німеччини без Конвенції ООН про договори купівлі-продажу. Якщо ви є комерсантом (Kaufmann), спори розглядає суд за місцем розташування оператора.",
+        ru: "Действует право Германии без Конвенции ООН о договорах купли-продажи. Если вы коммерсант (Kaufmann), споры рассматривает суд по месту нахождения оператора." },
+      { de: "Verbindlich ist die deutsche Fassung. Übersetzungen helfen nur beim Verstehen; bei Abweichungen zählt der deutsche Text.",
+        en: "The German version is binding. Translations only serve as an aid to understanding; if they differ, the German text prevails.",
+        uk: "Обов’язковою є німецька версія. Переклади лише допомагають зрозуміти зміст; у разі розбіжностей діє німецький текст.",
+        ru: "Обязательной является немецкая версия. Переводы лишь помогают понять содержание; при расхождениях действует немецкий текст." },
+      { de: "Ist eine Regelung unwirksam, bleiben die übrigen gültig; an ihre Stelle tritt das Gesetz.",
+        en: "If a provision is invalid, the others remain in force; the statutory rules take its place.",
+        uk: "Якщо якесь положення недійсне, решта залишаються чинними; замість нього діє закон.",
+        ru: "Если какое-то положение недействительно, остальные остаются в силе; вместо него действует закон." }]]
+  ];
+  const L129_VAT = {
+    std: { de: "In der Provision ist die Umsatzsteuer von {V} % enthalten.", en: "The commission includes {V} % VAT.", uk: "Комісія вже містить ПДВ {V} %.", ru: "Комиссия уже включает НДС {V} %." },
+    kl: { de: "Als Kleinunternehmer (§ 19 UStG) weist RAZOM auf die Provision keine Umsatzsteuer aus.", en: "As a small business (§ 19 UStG), RAZOM does not charge VAT on the commission.", uk: "Як малий підприємець (§ 19 UStG) RAZOM не нараховує ПДВ на комісію.", ru: "Как малый предприниматель (§ 19 UStG) RAZOM не начисляет НДС на комиссию." }
+  };
+  const l129Num = n => String(Number(n)).replace(".", ",");
+  function l129Fill(txt, lg) {
+    const vat = (FEE.kl ? L129_VAT.kl : L129_VAT.std)[lg].replace("{V}", l129Num(FEE.vat));
+    return legalFill(txt.replace(/\{BASIS\}/g, l129Num(feeBasis())).replace(/\{PRO\}/g, l129Num(feePro())).replace(/\{BIZ\}/g, l129Num(feeBiz()))
+      .replace(/\{FREE\}/g, String(FEE.free)).replace(/\{FEEVAT\}/g, vat));
+  }
+  const l129Date = lg => new Intl.DateTimeFormat({ de: "de-DE", en: "en-GB", uk: "uk-UA", ru: "ru-RU" }[lg], { day: "numeric", month: "long", year: "numeric" }).format(new Date(L129_VERSION + "T12:00:00"));
+  const l129Want = () => L129_HASH.test(location.hash || "");
+  function l129Render() {
+    if (lsGet(L128_EN) === "1") l128Lang("en");   // Teil 128: Englisch auch auf dieser Seite
+    const lg = currentLang, x = t;
+    const tab = (id, lab) => `<button type="button" class="legal-tab" data-legal="${id}">${esc(lab)}</button>`;
+    app.innerHTML = `<article class="view l129" id="l129-page" lang="${lg}" aria-labelledby="view-title">
+      <nav class="l129-nav" aria-label="${esc(x("Rechtliches"))}">${tab("impressum", x("Impressum"))}${tab("datenschutz", x("Datenschutzerklärung"))}${tab("agb", x("AGB"))}<a class="legal-tab" href="#partner-terms" aria-current="page">${esc(x("Bedingungen für Dolmetscher"))}</a></nav>
+      ${lg === "de" ? "" : `<div class="l129-tr" role="note"><p>${esc(x("Dies ist eine Übersetzung zur Information. Rechtlich verbindlich ist nur die deutsche Fassung."))}</p><button type="button" class="mark-btn" data-l129-de>${esc(x("Deutsche Fassung öffnen"))}</button></div>`}
+      <header><h1 class="title" id="view-title">${esc(x("Bedingungen für Dolmetscher"))}</h1><p class="hint">RAZOM · ${esc(x("Fassung vom {0}", l129Date(lg)))}</p></header>
+      <details class="l129-toc"><summary>${esc(x("Inhalt"))}</summary><ol>${L129_DOC.map((s, i) => `<li><button type="button" class="linklike" data-l129-sec="${i + 1}">${esc(s[0][lg])}</button></li>`).join("")}</ol></details>
+      <div class="legal-body l129-body">${L129_DOC.map((s, i) => `<section id="l129-s${i + 1}" tabindex="-1"><h2>§ ${i + 1} ${esc(s[0][lg])}</h2>${s[1].map((p, n) => `<p>${s[1].length > 1 ? `(${n + 1}) ` : ""}${l129Fill(p[lg], lg)}</p>`).join("")}</section>`).join("")}</div>
+      <p><button type="button" class="mark-btn" data-l129-back>← ${esc(x("Zurück"))}</button></p>
+    </article>`;
+    app.querySelector(".l129").addEventListener("click", e => {
+      const s = e.target.closest("[data-l129-sec]");
+      if (e.target.closest("[data-l129-de]")) { changeLanguage("de"); document.getElementById("view-title").scrollIntoView({ block: "center" }); return; }
+      if (s) { const n = document.getElementById("l129-s" + s.dataset.l129Sec); if (n) { n.scrollIntoView({ behavior: "smooth", block: "start" }); n.focus({ preventScroll: true }); } return; }
+      if (e.target.closest("[data-l129-back]")) { const r = Store.me ? getRole() : null; if (history.length > 1 && L129.back) history.back(); else go("#" + (r ? homeFor(r) : "start")); }
+    });
+    refreshCurrent = l129Render;   // Sprache oben gewechselt
+  }
+  /* true = Seite gezeichnet, render() bricht ab */
+  function l129Page() {
+    if (l129Want()) { l129Render(); return true; }
+    L129.back = "1";
+    if (!L129_REG.test(location.hash || "")) { L129.sent = ""; return false; }
+    try { l62SyncMarket(); } catch (e) { /* optional */ }
+    if (Store.me ? Store.me.role === "admin" : l62Market()) { l129RegRender(); return true; }   // Admin sieht die Vorschau
+    history.replaceState(null, "", location.pathname + location.search + (Store.me ? "#" + homeFor(getRole()) : "#login"));
+    return false;
+  }
+  (function l129PathInit() {
+    try {
+      const q = String(new URLSearchParams(location.search).get("lang") || "").toLowerCase(), k = q === "ua" ? "uk" : q;
+      if (/\/partner-terms\/?$/i.test(location.pathname)) history.replaceState(null, "", location.pathname.replace(/partner-terms\/?$/i, "") + location.search + "#partner-terms");
+      if (!l129Want()) return;
+      if (k === "en") lsSet(L128_EN, "1"); else if (LANGS.includes(k)) { lsDel(L128_EN); localStorage.setItem("appLang", k); currentLang = k; }
+    } catch (e) { /* optional */ }
+  })();
+
+  /* --- Mindestpreis aus platform_settings --- */
+  function l129Pull(st) { const n = Number(st && st.remote_min_price); if (st && st.remote_min_price !== undefined && st.remote_min_price !== null && Number.isFinite(n) && n >= 0) L129.min = n; }
+  const l129Price = v => { const n = l43Num(v); return Number.isFinite(n) ? round2(n) : NaN; };
+  const l129PriceOk = v => { const n = l129Price(v); return n > 0 && n >= L129.min && n <= 999; };
+
+  /* --- Formularblock (Registrierung „a“ und Profil „p“) --- */
+  const l129WarnHTML = () => `<div class="l129-warn" role="note"><b data-i18n="Keine Rechtsberatung">${esc(t("Keine Rechtsberatung"))}</b><p data-i18n="Begleiter dolmetschen mündlich und helfen bei Organisation und Formularen. Sie beurteilen keine Rechtsfragen und schreiben keinen Widerspruch.">${esc(t("Begleiter dolmetschen mündlich und helfen bei Organisation und Formularen. Sie beurteilen keine Rechtsfragen und schreiben keinen Widerspruch."))}</p></div>`;
+  function l129OptsHTML(p, me) {
+    me = me || {};
+    const on = !!me.remote_available;
+    return `<div class="l129-opts" id="${p}-l129">
+      <span class="label" data-i18n="Dringende Aufträge und Telefon / Video">${esc(t("Dringende Aufträge und Telefon / Video"))}</span>
+      ${checkHTML(p + "-urgent", "Ich nehme Eilaufträge an (heute / morgen)")}
+      <p class="hint" data-i18n="Auftraggeber finden Sie dann über den Filter „Eilauftrag“. Das verpflichtet Sie zu nichts: Jeden Auftrag nehmen Sie frei an oder lehnen ihn ab.">${esc(t("Auftraggeber finden Sie dann über den Filter „Eilauftrag“. Das verpflichtet Sie zu nichts: Jeden Auftrag nehmen Sie frei an oder lehnen ihn ab."))}</p>
+      ${checkHTML(p + "-remote", "Ich arbeite auch per Telefon / Video (deutschlandweit)")}
+      <div id="${p}-remote-box"${on ? "" : " hidden"}>${fieldHTML(p + "-rprice", "Festpreis pro Anruf / Video (€)", `<input id="${p}-rprice" class="input" type="text" inputmode="decimal" maxlength="7" autocomplete="off" value="${esc(Number(me.remote_price) > 0 ? l129Num(me.remote_price) : "")}" placeholder="${esc(l129Num(L129.min))}"><span class="hint" id="${p}-rhint">${esc(t("Mindestens {0}. Den Preis legen Sie selbst fest.", l129Eur(L129.min)))}</span>`)}</div>
+    </div>`;
+  }
+  const l129AcceptHTML = p => `${checkHTML(p + "-pterms", "Ich akzeptiere die Bedingungen für Dolmetscher und arbeite als selbstständiger Unternehmer.")}
+    <p class="legal-links"><a class="linklike" href="#partner-terms" target="_blank" rel="noopener" data-i18n="Bedingungen für Dolmetscher lesen">${esc(t("Bedingungen für Dolmetscher lesen"))}</a></p>`;
+  function l129Bind(p, me) {
+    const el = id => document.getElementById(p + "-" + id); if (!el("urgent")) return;
+    me = me || {}; el("urgent").checked = !!me.accepts_urgent; el("remote").checked = !!me.remote_available;
+    el("remote").addEventListener("change", () => { el("remote-box").hidden = !el("remote").checked; if (el("remote").checked) el("rprice").focus(); });
+  }
+  const l129Repaint = p => { const h = document.getElementById(p + "-rhint"); if (h) h.textContent = t("Mindestens {0}. Den Preis legen Sie selbst fest.", l129Eur(L129.min)); };
+  function l129Read(p) {
+    const el = id => document.getElementById(p + "-" + id), on = !!(el("remote") && el("remote").checked);
+    return { accepts_urgent: !!(el("urgent") && el("urgent").checked), remote_available: on, remote_price: on ? el("rprice").value.trim() : "" };
+  }
+  const l129PriceErr = () => t("Bitte einen Festpreis von mindestens {0} eintragen (höchstens 999 €).", l129Eur(L129.min));
+  /* Spalten der Profilzeile (Registrierung); auch die Leistungsarten und der Katalogpreis folgen der Angabe */
+  function l129Row(f, tr) {
+    const pr = l129Price(f.remote_price), on = tr && !!f.remote_available && l129PriceOk(f.remote_price), ok = tr && !!f.partner_terms_version;
+    const out = { languages: tr ? csvList(f.languages).filter(l => L62_LANGS_ALL.includes(l)).join(",") : "", accepts_urgent: tr && !!f.accepts_urgent, remote_available: on, remote_price: on ? pr : null };
+    if (ok) { out.partner_terms_version = String(f.partner_terms_version).slice(0, 20); out.partner_terms_accepted_at = new Date().toISOString(); }
+    if (on) out.custom_tariffs = l129Tariffs([], pr);
+    return out;
+  }
+  function l129Tariffs(list, price) {
+    const tl = (list || []).filter(x => x.id !== L43_CALL_ID);
+    if (price > 0) tl.push({ id: L43_CALL_ID, name: "Telefonanruf (Pauschale)", unit: "piece", price, fixed: true });
+    return normTariffs(tl);
+  }
+  /* Assistent „Fachprofil“ (Teil 43): gleicher Preis, gleiche Mindesthöhe */
+  function l129Wizard(fmts, call) { const on = call > 0 && fmts.some(k => k === "oral_phone" || k === "oral_video"); return { remote_available: on, remote_price: on ? call : null }; }
+
+  /* ---------- Schritt 1 von 2: Registrierung als Dolmetscher (#dolmetscher) ---------- */
+  const l129Letter = n => (String(n || "").trim().charAt(0) || "?").toUpperCase();
+  /* Sammelt alle Fehler: Liste direkt über dem Knopf, Tippen springt zum Feld */
+  function l129Errs(id, list) {
+    const box = document.getElementById(id); if (!box) return !list.length;
+    box.hidden = !list.length;
+    box.innerHTML = list.length ? `<ul>${list.map(([f, m]) => `<li>${f ? `<button type="button" class="linklike" data-l129-goto="${esc(f)}">${esc(m)}</button>` : esc(m)}</li>`).join("")}</ul>` : "";
+    list.forEach(([f]) => { const x = f && document.getElementById(f); if (x) x.setAttribute("aria-invalid", "true"); });
+    return !list.length;
+  }
+  document.addEventListener("click", e => {
+    const b = e.target.closest && e.target.closest("[data-l129-goto]"); if (!b) return;
+    const x = document.getElementById(b.dataset.l129Goto); if (x) { x.scrollIntoView({ behavior: "smooth", block: "center" }); x.focus({ preventScroll: true }); }
+  });
+  const l129Clear = (form, box) => form.addEventListener("input", e => { if (e.target.removeAttribute) e.target.removeAttribute("aria-invalid"); l129Errs(box, []); });
+
+  function l129RegRender() {
+    if (lsGet(L128_EN) === "1") l128Lang("en");
+    const pv = !!Store.me, tx = k => `<span data-i18n="${esc(k)}">${esc(k)}</span>`;
+    if (L129.sent) {
+      app.innerHTML = `<section class="view l129" id="l129-reg" aria-labelledby="view-title"><div class="l128-note" role="status"><b id="view-title">${tx("Fast fertig: Bitte bestätigen Sie Ihre E-Mail")}</b><p id="l129-sent"></p><p>${tx("Keine E-Mail da? Schauen Sie auch im Spam-Ordner nach.")}</p></div><p><a class="btn-primary" href="#login" data-i18n="Weiter zur Anmeldung">Weiter zur Anmeldung</a></p></section>`;
+      refreshCurrent = () => { document.getElementById("l129-sent").textContent = t("Wir haben Ihnen eine Nachricht an {0} geschickt. Öffnen Sie den Link darin, dann ist Ihr Konto aktiv.", L129.sent); };
+      refreshCurrent(); applyLang(app); return;
+    }
+    const pilot = !pv && (() => { try { return l48IsPilotOn(); } catch (e) { return false; } })();
+    app.innerHTML = `<section class="view l129" id="l129-reg" aria-labelledby="view-title">
+      <header><p class="eyebrow" data-i18n="Schritt 1 von 2">Schritt 1 von 2</p><h1 class="title" id="view-title" data-i18n="Als Dolmetscher registrieren">Als Dolmetscher registrieren</h1>
+        <p class="lead" data-i18n="Das dauert etwa eine Minute. Foto, Steuerdaten und Bankverbindung ergänzen Sie später im Kabinett.">Das dauert etwa eine Minute. Foto, Steuerdaten und Bankverbindung ergänzen Sie später im Kabinett.</p></header>
+      ${pv ? `<p class="warn-box">${tx("Vorschau: So sehen Dolmetscher das Formular. Absenden ist hier ausgeschaltet.")}</p>` : ""}
+      <form class="card" id="l129-reg-form" novalidate aria-labelledby="view-title"><div class="card-body">
+        <div class="l129-who"><span class="l129-av" id="l129-av" aria-hidden="true">?</span>${fieldHTML("a-name", "Ihr Name", `<input id="a-name" class="input" type="text" autocomplete="name" maxlength="120">`)}</div>
+        ${fieldHTML("a-city", "Stadt", `<input id="a-city" class="input" type="text" autocomplete="address-level2" maxlength="80" data-i18n-placeholder="z. B. Stuttgart" placeholder="z. B. Stuttgart">`)}
+        <fieldset class="l129-fs" id="a-langs" tabindex="-1"><legend class="label" data-i18n="Ihre Sprachen neben Deutsch">Ihre Sprachen neben Deutsch</legend><div class="l129-langs">${L62_LANGS_ALL.map((l, i) => `<label class="l41-tg"><input type="checkbox" name="a-lang" id="a-lang-${i}" value="${esc(l)}"><span data-i18n="${esc(l)}">${esc(l)}</span></label>`).join("")}</div></fieldset>
+        ${l129OptsHTML("a")}
+        ${fieldHTML("a-email", "E-Mail", `<input id="a-email" class="input" type="email" autocomplete="email" inputmode="email" maxlength="254">`)}
+        ${fieldHTML("a-pass", "Passwort wählen (mindestens 8 Zeichen)", `<input id="a-pass" class="input" type="password" autocomplete="new-password" minlength="8" maxlength="72">`)}
+        ${pilot ? fieldHTML("a-pilot", "Pilot-Einladungscode", `<input id="a-pilot" class="input" type="text" maxlength="24" autocomplete="off" spellcheck="false" autocapitalize="characters" placeholder="PILOT-XXXX-XXXX" value="${esc(ssGet(L48_INVITE_SS) || "")}">`) : ""}
+        ${l129WarnHTML()}
+        ${l129AcceptHTML("a")}
+        <p class="hint">${tx("Es gelten auch unsere AGB. Wie wir Ihre Daten verarbeiten, steht in der Datenschutzerklärung.")} <button type="button" class="linklike" data-legal="agb" data-i18n="AGB">AGB</button> · <button type="button" class="linklike" data-legal="datenschutz" data-i18n="Datenschutzerklärung">Datenschutzerklärung</button></p>
+        <div class="l129-err" id="l129-err" role="alert" hidden></div>
+        <button type="submit" class="btn-primary l67-big"${pv ? " disabled" : ""} data-i18n="Profil absenden">Profil absenden</button>
+      </div></form>
+      <p class="hint">${tx("Schon ein Konto?")} <a class="linklike" href="#login" data-i18n="Anmelden">Anmelden</a></p>
+    </section>`;
+    const el = id => document.getElementById(id), form = el("l129-reg-form"), btn = form.querySelector("button[type=submit]");
+    let errs = null;
+    const show = fn => { errs = fn; return l129Errs("l129-err", fn ? fn() : []); };
+    l129Bind("a"); l129Clear(form, "l129-err"); form.addEventListener("input", () => { errs = null; });
+    el("a-name").addEventListener("input", () => { el("l129-av").textContent = l129Letter(el("a-name").value); });
+    const langsOf = () => [...form.querySelectorAll('[name="a-lang"]:checked')].map(x => x.value);
+    const check = f => {
+      const out = [];
+      if (!f.full_name) out.push(["a-name", t("Bitte Ihren Namen eintragen.")]);
+      if (f.city.length < 2) out.push(["a-city", t("Bitte die Stadt eintragen.")]);
+      if (!f.languages) out.push(["a-lang-0", t("Bitte mindestens eine Sprache wählen.")]);
+      if (f.remote_available && !l129PriceOk(f.remote_price)) out.push(["a-rprice", l129PriceErr()]);
+      if (!isEmail(f.email) || f.email === ADMIN_EMAIL) out.push(["a-email", t("Bitte eine gültige E-Mail-Adresse eingeben.")]);
+      if (f.password.length < 8) out.push(["a-pass", t("Das Passwort muss mindestens 8 Zeichen lang sein.")]);
+      if (pilot && !L48_CODE_RE.test(l48Norm(el("a-pilot").value))) out.push(["a-pilot", t("Bitte den Pilot-Einladungscode eingeben (Format PILOT-XXXX-XXXX).")]);
+      if (!f.partner_terms_version) out.push(["a-pterms", t("Bitte akzeptieren Sie die Bedingungen für Dolmetscher.")]);
+      return out;
+    };
+    form.addEventListener("submit", async e => {
+      e.preventDefault(); if (btn.disabled || pv) return;
+      let ref = ""; try { ref = String(new URLSearchParams(location.search).get("ref") || "").toUpperCase(); } catch (er) { /* ohne Code */ }
+      const f = { role: "translator", full_name: el("a-name").value.trim(), city: el("a-city").value.trim(), languages: langsOf().join(","), email: el("a-email").value.trim().toLowerCase(), password: el("a-pass").value,
+        ...l129Read("a"), partner_terms_version: el("a-pterms").checked ? L129_VERSION : "", referred_by_code: ref };
+      if (!show(() => check(f))) return;
+      btn.disabled = true; btn.setAttribute("aria-busy", "true");
+      let r;
+      try {
+        if (pilot) { const code = l48Norm(el("a-pilot").value), c = await l48Check(code); if (!c.ok || (c.role !== "any" && c.role !== "translator")) r = { error: c.ok ? "Dieser Code gilt nur für Auftraggeber." : c.err }; else { L48.invite = code; ssSet(L48_INVITE_SS, code); } }
+        if (!r) r = await Auth.signUp(f);
+      } catch (er) { r = { error: authMsg(er && er.message) }; }
+      Store.pendingEmail = null;   // Passwort nicht aufbewahren (wie Teil 128)
+      btn.disabled = false; btn.removeAttribute("aria-busy");
+      if (r.error) return show(() => [["", t(translations[r.error] ? r.error : "Das hat nicht geklappt. Bitte versuchen Sie es später erneut.")]]);
+      if (r.pending) { L129.sent = f.email; render(); window.scrollTo({ top: 0 }); return; }
+      go("#" + homeFor(getRole()));
+    });
+    refreshCurrent = () => { l129Repaint("a"); if (errs) l129Errs("l129-err", errs()); };
+    applyLang(app);
+  }
+
+  /* ---------- Schritt 2 von 2: Bereit für Aufträge (Karte im Kabinett) ---------- */
+  function l129S2State() {
+    const me = Store.me, p = loadProfile();
+    return [["Telefon und Anschrift", !!(me.phone && me.street && me.house_number && me.postal_code && me.city)], ["Steuerdaten", !!(me.has_tax_number && me.tax_number)],
+      ["IBAN", ibanValid(p.iban)], ["Auszahlung über Stripe", !!me.stripe_onboarding_complete]];
+  }
+  function l129S2HTML() {
+    const me = Store.me, p = loadProfile(), st = l129S2State(), n = st.filter(x => x[1]).length;
+    return `<section class="card" id="l129-s2" aria-labelledby="l129-s2-h"><div class="card-body">
+      <div><p class="eyebrow">${esc(t("Schritt 2 von 2"))}</p><h2 class="city-h" id="l129-s2-h">${esc(t("Bereit für Aufträge"))}</h2><p class="hint">${esc(t("Füllen Sie das aus, wenn Sie Aufträge annehmen möchten. Sie können Angaben auch einzeln speichern."))}</p></div>
+      <div class="onb-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${st.length}" aria-valuenow="${n}"><i style="width:${Math.round(n / st.length * 100)}%"></i></div>
+      <ul class="l129-done">${st.map(([k, d]) => `<li data-done="${d}"><span aria-hidden="true">${d ? "✓" : "○"}</span> ${esc(t(k))}</li>`).join("")}</ul>
+      <details${n ? "" : " open"}><summary>${esc(t("Angaben ausfüllen"))}</summary><form id="l129-s2-form" class="l129-s2f" novalidate>
+        <div class="field"><span class="label">${esc(t("Profilfoto (freiwillig)"))}</span><div class="l129-who"><div class="avatar" id="f-avatar-img" aria-hidden="true"></div><div class="v-actions"><button type="button" class="mark-btn" id="f-avatar-btn"></button><button type="button" class="mark-btn danger" id="f-avatar-del" hidden>${esc(t("Entfernen"))}</button><input id="f-avatar" type="file" accept="image/jpeg,image/png,.jpg,.jpeg,.png" hidden></div></div><span class="hint">${esc(t("Ohne Foto zeigen wir den ersten Buchstaben Ihres Namens."))}</span></div>
+        ${fieldHTML("s2-name", "Vor- und Nachname (für Rechnungen)", `<input id="s2-name" class="input" type="text" autocomplete="name" maxlength="120" value="${esc(me.full_name || "")}">`)}
+        ${fieldHTML("s2-phone", "Mobilnummer (mit Ländervorwahl)", `<input id="s2-phone" class="input" type="tel" inputmode="tel" autocomplete="tel" maxlength="24" placeholder="+49 151 23456789" value="${esc(me.phone || "")}">`)}
+        ${addrFieldsHTML("s2")}
+        ${fieldHTML("s2-tax", "Steuernummer oder USt-IdNr.", `<input id="s2-tax" class="input" type="text" maxlength="14" autocomplete="off" spellcheck="false" placeholder="12345/67890" value="${esc(me.tax_number || "")}">`)}
+        ${checkHTML("s2-kleinu", "Kleinunternehmer nach § 19 UStG (keine Umsatzsteuer auf der Rechnung)")}
+        ${fieldHTML("s2-iban", "IBAN", `<input id="s2-iban" class="input" type="text" autocomplete="off" spellcheck="false" maxlength="42" placeholder="DE00 0000 0000 0000 0000 00" value="${esc(fmtIban(p.iban))}">`)}
+        ${me.stripe_onboarding_complete ? "" : `<p><button type="button" class="mark-btn" id="l129-stripe">${esc(t("Auszahlungskonto verbinden (Stripe Express)"))}</button></p>`}
+        <div class="l129-err" id="l129-s2-err" role="alert" hidden></div>
+        <button type="submit" class="btn-primary">${esc(t("Speichern"))}</button>
+      </form></details></div></section>`;
+  }
+  function l129S2Mount(view) {
+    if ((view !== "einstieg" && view !== "dashboard") || getRole() !== "dolmetscher" || Store.me.suspended || document.getElementById("l129-s2") || l129S2State().every(x => x[1])) return;
+    const head = document.querySelector("#app .view > header"); if (!head) return;
+    head.insertAdjacentHTML("afterend", l129S2HTML());
+    const card = document.getElementById("l129-s2"), el = id => document.getElementById(id), form = el("l129-s2-form"), me = Store.me;
+    applyLang(card); onbPaint();
+    fillAddr(el, "s2", addrParts(me)); el("s2-kleinu").checked = !!me.is_kleinunternehmer;
+    const av = bindAvatar(me.avatar_base64 || "", key => l129Errs("l129-s2-err", key ? [["", t(key)]] : []));
+    l129Clear(form, "l129-s2-err");
+    const sb = el("l129-stripe"); if (sb) sb.addEventListener("click", () => openStripeOnboarding(sb, () => render()));
+    form.addEventListener("submit", async e => {
+      e.preventDefault();
+      const v = id => el(id).value.trim(), a = readAddr(el, "s2"), out = [], patch = {}, iban = v("s2-iban").replace(/\s+/g, "").toUpperCase(), tax = v("s2-tax").replace(/\s+/g, "").toUpperCase();
+      if (!v("s2-name")) out.push(["s2-name", t("Bitte Ihren Namen eintragen.")]);
+      if (v("s2-phone") && !normPhone(v("s2-phone"))) out.push(["s2-phone", t("Bitte die Mobilnummer mit Ländervorwahl eingeben (z. B. +49 151 23456789).")]);
+      const ae = a.street || a.house_number || a.postal_code ? addrError(a) : a.city.length < 2 ? { field: "city", key: "Bitte die Stadt eintragen." } : null; if (ae) out.push(["s2-" + ae.field, t(ae.key)]);
+      if (tax && !validTaxNumber(tax)) out.push(["s2-tax", t("Bitte eine gültige Steuernummer (z. B. 12345/67890) oder USt-IdNr. (z. B. DE123456789) eingeben.")]);
+      if (iban && !ibanValid(iban)) out.push(["s2-iban", t("Die IBAN scheint ungültig zu sein.")]);
+      if (!l129Errs("l129-s2-err", out)) return;
+      const cur = Store.me, put = (k, x) => { if ((cur[k] || "") !== (x || "")) patch[k] = x; };
+      put("full_name", v("s2-name")); put("phone", v("s2-phone") ? normPhone(v("s2-phone")) : ""); put("avatar_base64", av.get());
+      ["street", "house_number", "postal_code", "city"].forEach(k => put(k, a[k])); if (a.street) put("address", composeAddress(a.street, a.house_number, a.postal_code, a.city));
+      if (a.postal_code && blOf(a.postal_code)) put("bundesland", blOf(a.postal_code));
+      if (tax) { put("tax_number", tax); if (!cur.has_tax_number) patch.has_tax_number = true; }
+      if (!!cur.is_kleinunternehmer !== el("s2-kleinu").checked) patch.is_kleinunternehmer = el("s2-kleinu").checked;
+      const btn = form.querySelector("button[type=submit]"); btn.disabled = true;
+      const r = Object.keys(patch).length ? await saveMe(patch) : {}; btn.disabled = false;
+      if (r.error) return l129Errs("l129-s2-err", [["", t("Speichern fehlgeschlagen: {0}", r.error)]]);
+      try { const k = STORE_KEY + ":" + cur.id, o = JSON.parse(lsGet(k) || "{}") || {}; if ((o.iban || "").replace(/\s+/g, "") !== iban) { o.iban = iban; lsSet(k, JSON.stringify(o)); auditAdd("bank_changed", cur.id, "IBAN geändert"); } } catch (er) { /* optional */ }
+      toast(t("Gespeichert."), "ok"); render();
+    });
+  }
+
+  /* --- Profil des Dolmetschers --- */
+  function l129CardHTML() {
+    const me = Store.me, acc = me.partner_terms_version === L129_VERSION;
+    return `<section class="card" id="l129-card" aria-labelledby="l129-h"><header class="card-head"><h2 id="l129-h" data-i18n="Dringende Aufträge und Telefon / Video">${esc(t("Dringende Aufträge und Telefon / Video"))}</h2></header>
+      <form class="card-body" id="l129-form" novalidate>${l129OptsHTML("p", me)}${l129WarnHTML()}
+        ${acc ? `<p class="hint">${esc(t("Bedingungen für Dolmetscher"))}: ${esc(t("Akzeptiert am {0} (Fassung {1}).", dateOrDash(String(me.partner_terms_accepted_at || "").slice(0, 10)), dateOrDash(L129_VERSION)))} <a class="linklike" href="#partner-terms">${esc(t("Bedingungen für Dolmetscher lesen"))}</a></p>` : l129AcceptHTML("p")}
+        <div class="l129-err" id="l129-perr" role="alert" hidden></div>
+        <div class="action-bar"><button type="submit" class="btn-primary" data-i18n="Speichern">${esc(t("Speichern"))}</button></div>
+      </form></section>`;
+  }
+  function l129After(view) {
+    if (view === "hub") { l129HubInit(); return; }
+    l129S2Mount(view);
+    if (view !== "profil" || getRole() !== "dolmetscher" || document.getElementById("l129-card")) return;
+    const anchor = document.getElementById("l47-docs") || document.getElementById("l43-sum") || document.querySelector("#app .view > header"); if (!anchor) return;
+    anchor.insertAdjacentHTML("afterend", l129CardHTML());
+    l129Bind("p", Store.me); l129Clear(document.getElementById("l129-form"), "l129-perr"); applyLang(document.getElementById("l129-card"));
+    const prev = refreshCurrent; refreshCurrent = () => { if (prev) prev(); l129Repaint("p"); };
+    document.getElementById("l129-form").addEventListener("submit", async e => {
+      e.preventDefault();
+      const v = l129Read("p"), me = Store.me, box = document.getElementById("p-pterms"), out = [];
+      if (v.remote_available && !l129PriceOk(v.remote_price)) out.push(["p-rprice", l129PriceErr()]);
+      if (box && !box.checked) out.push(["p-pterms", t("Bitte akzeptieren Sie die Bedingungen für Dolmetscher.")]);
+      if (!l129Errs("l129-perr", out)) return;
+      const price = v.remote_available ? l129Price(v.remote_price) : null, sv = prefServices(me);
+      const patch = { accepts_urgent: v.accepts_urgent, remote_available: v.remote_available, remote_price: price, custom_tariffs: l129Tariffs(loadProfile().tariffs, price) };
+      const oral = ["oral_phone", "oral_video"];
+      if (v.remote_available) { if (sv.length) patch.services = [...sv.filter(k => !oral.includes(k)), ...oral].join(","); }
+      else if (me.remote_available) patch.services = (sv.length ? sv : SVC).filter(k => !oral.includes(k)).join(",") || "oral_onsite";
+      if (box) { patch.partner_terms_version = L129_VERSION; patch.partner_terms_accepted_at = new Date().toISOString(); }
+      const btn = e.target.querySelector("button[type=submit]"); btn.disabled = true;
+      const r = await saveMe(patch); btn.disabled = false;
+      if (r.error) return l129Errs("l129-perr", [["", t("Speichern fehlgeschlagen: {0}", r.error)]]);
+      try { const k = STORE_KEY + ":" + me.id, o = JSON.parse(lsGet(k) || "{}") || {}; o.tariffs = patch.custom_tariffs; lsSet(k, JSON.stringify(o)); } catch (er) { /* optional */ }
+      toast(t("Gespeichert."), "ok"); render();
+    });
+  }
+
+  /* --- Katalog: Abzeichen --- */
+  const l129Badges = p => `${p && p.accepts_urgent ? `<span class="l41-b l129-b">⚡ ${esc(t("Eilauftrag (heute / morgen)"))}</span>` : ""}${p && p.remote_available && Number(p.remote_price) > 0 ? `<span class="l41-b">📞 ${esc(t("Telefon / Video: {0}", l129Eur(p.remote_price)))}</span>` : ""}`;
+
+  /* --- Hub: Mindestpreis --- */
+  function l129HubInit() {
+    const hub = document.getElementById("l62-hub"); if (!hub || document.getElementById("l129-hub")) return;
+    hub.insertAdjacentHTML("beforeend", `<section class="card" id="l129-hub"><form class="card-body" novalidate>
+      <h2 class="city-h">${esc(t("Bedingungen für Dolmetscher"))}</h2>
+      ${fieldHTML("l129-min", "Mindestpreis für Telefon / Video (€)", `<input id="l129-min" class="input" type="text" inputmode="decimal" maxlength="6" value="${esc(l129Num(L129.min))}"><span class="hint">${esc(t("Gilt für neue und geänderte Preise der Dolmetscher. Bestehende Preise bleiben."))}</span>`)}
+      <div class="action-bar"><span class="status" id="l129-min-st" role="status"></span><a class="mark-btn" href="#dolmetscher">${esc(t("Formular für Dolmetscher ansehen"))}</a><a class="mark-btn" href="#partner-terms">${esc(t("Bedingungen für Dolmetscher lesen"))}</a><button type="submit" class="btn-primary">${esc(t("Speichern"))}</button></div></form></section>`);
+    applyLang(document.getElementById("l129-hub"));
+    document.querySelector("#l129-hub form").addEventListener("submit", async e => {
+      e.preventDefault();
+      const st = document.getElementById("l129-min-st"), say = (m, k) => { st.textContent = m; st.dataset.state = k; }, raw = document.getElementById("l129-min").value.trim(), n = l129Price(raw);
+      if (!raw || !(n >= 0 && n <= 500)) return say(t("Bitte einen Betrag zwischen 0 und 500 € eingeben."), "err");
+      if (Store.mode === "remote" && Store.sb) { let r; try { r = await psUpsert({ remote_min_price: n }); } catch (er) { r = { error: er }; } if (r && r.error) return say(t("Speichern fehlgeschlagen: {0}", r.error.message || String(r.error)), "err"); }
+      L129.min = n; say(t("Gespeichert."), "ok");
+      try { auditAdd("platform_settings", "remote_min_price", String(n)); } catch (er) { /* optional */ }
+    });
+  }
+  /* Datenschutz: neue Angaben der Dolmetscher */
+  (() => {
+    const s = LEGAL_DOCS.datenschutz.find(x => /^2\./.test(x.h.de)); if (!s) return;
+    s.p.push({ de: "Bei Dolmetschern speichern wir außerdem, ob sie Eilaufträge annehmen und per Telefon oder Video arbeiten, ihren Festpreis dafür (diese Angaben stehen im Katalog) sowie Fassung und Zeitpunkt der Zustimmung zu den Bedingungen für Dolmetscher als Nachweis (Art. 6 Abs. 1 lit. b und f DSGVO).",
+      uk: "Щодо перекладачів ми також зберігаємо, чи беруть вони термінові замовлення і чи працюють телефоном або відео, їхню фіксовану ціну за це (ці дані видно в каталозі), а також редакцію та час прийняття Умов для перекладачів як підтвердження (ст. 6 абз. 1 літ. b і f DSGVO).",
+      ru: "О переводчиках мы также храним, берут ли они срочные заказы и работают ли по телефону или видео, их фиксированную цену за это (эти данные видны в каталоге), а также редакцию и время принятия Условий для переводчиков как подтверждение (ст. 6 абз. 1 лит. b и f DSGVO)." });
+  })();
 
   /* ---------- Start ---------- */
   document.querySelector(".lang").addEventListener("click", e => {
