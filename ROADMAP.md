@@ -255,3 +255,9 @@ Alles Frontend liegt weiter in `dolmetscherhub_standalone.html`, Datenbank-Ände
 - [x] Bot: Schreibt der Inhaber ohne „Ответить“, fragt der Bot, wem die Nachricht gehört, und sendet erst nach dem Knopf. Nach jeder Antwort steht da, wer sie bekommen hat (Name und letzte Ziffern der Nummer).
 - [x] Hat der Kunde den Chat kurz vor der Antwort geschlossen, kommt die Telegram-Meldung jetzt nach 10 Sekunden (vorher ging sie verloren).
 - [x] App: Meldungen oben statt über der Leiste; „Neue Antwort von RAZOM“ öffnet den Chat und steht auch in der Glocke, Erinnerungen führen zur Karte des Termins, „Neue Nachricht von einem Kunden“ zum Gespräch.
+
+## Teil 124: Wischen in der Administration (24.12.2026)
+
+- [x] Kunden: nach rechts +1 Anruf / +1 Termin, nach links Chat, Anrufen, Mehr. Die drei Knöpfe der Zeile gibt es auf dem Telefon nicht mehr (mit Maus schon); ohne Wischen geht alles über die Kundenkarte.
+- [x] Anfragen (Liste und Tagesansicht): nach rechts Übernehmen / Durchgeführt / Kalender, nach links Chat, Preis, Absagen.
+- [x] Ganz durchwischen löst nur +1 Anruf und Chat aus; alles andere braucht danach einen Tipp, „Absagen“ öffnet das Fenster mit Grund. Nach jedem +1 steht „Rückgängig“ in der Meldung (`crm_usage_undo`).
