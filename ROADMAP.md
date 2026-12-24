@@ -287,3 +287,11 @@ Alles Frontend liegt weiter in `dolmetscherhub_standalone.html`, Datenbank-Ände
 - [x] Vorlage `email-templates/confirm-signup.html`. Betreff: „Willkommen bei RAZOM – bitte E-Mail bestätigen / Please confirm your email“.
 - [ ] In Supabase (nur Nik): SMTP, Vorlage, Redirect-URL, Google und Apple einschalten.
 - [ ] „Passwort vergessen“ als Selbstbedienung.
+
+## Teil 129: Registrierung für Dolmetscher in zwei Schritten, Bedingungen für Dolmetscher (24.12.2026)
+
+- [x] `#dolmetscher` = Schritt 1: Name, Stadt, mindestens eine Sprache, E-Mail und Passwort, Haken für die Bedingungen. Freiwillig: Eilaufträge, Telefon / Video zum Festpreis (Mindestpreis `platform_settings.remote_min_price`, im Hub einstellbar). Ohne Foto runder Avatar mit dem ersten Buchstaben.
+- [x] Schritt 2 „Bereit für Aufträge“ im Kabinett: Foto, Telefon, Anschrift, Steuernummer, IBAN, Stripe; einzeln speicherbar. Fehler als rosa Hinweis direkt über dem Knopf. Dolmetscher brauchen keine SMS-Bestätigung mehr.
+- [x] `/partner-terms`: § 1–12 in DE / EN / UA / RU, Zustimmung mit Fassung und Serverzeit gespeichert.
+- [x] Katalogfilter „Eilauftrag“, Festpreis im Katalog. Angebote nach Bewertung, dann Preis; kein bezahlter Vorrang mehr für Pro / Business (AGB § 11, § 12 angepasst).
+- [ ] Vor dem Start: Prüfliste für Steuerberater und Jurist (privates Dokument im Projekt).
