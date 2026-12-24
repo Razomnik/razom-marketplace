@@ -521,6 +521,7 @@ update public.platform_settings set hilfe_public = false;
 -- ========== 7i. Teil 101: Ein Chat – Inhaber / KI ==========
 select pg_temp.t('Feiertage BW (Karfreitag, Fronleichnam, 25.12.; 24.12. nicht)', public.razom_bw_holiday('2027-03-26') and public.razom_bw_holiday('2026-06-04')
   and public.razom_bw_holiday('2026-12-25') and not public.razom_bw_holiday('2026-12-24'));
+select pg_temp.t('Zeitplan: Mo 10:00 und 16:59 offen, 08:59 und 17:00 zu (Teil 120)', public.razom_dm_open('2026-12-21 16:59+01') and not public.razom_dm_open('2026-12-21 08:59+01') and not public.razom_dm_open('2026-12-21 17:00+01'));
 select pg_temp.t('Zeitplan: Mo 10:00 offen, 18:00 zu, Sa zu, Feiertag zu (Berliner Zeit)', public.razom_dm_open('2026-12-21 10:00+01') and not public.razom_dm_open('2026-12-21 18:00+01')
   and not public.razom_dm_open('2026-12-19 10:00+01') and not public.razom_dm_open('2026-12-25 10:00+01') and public.razom_dm_open('2027-07-05 09:00+02'));
 create function pg_temp.dm(n int, p_client text default '00000000-0000-0000-0000-00000000000a') returns jsonb language sql as $$
@@ -563,6 +564,36 @@ select pg_temp.denied('anon ruft razom_dm_poll auf', 'select public.razom_dm_pol
 reset role;
 update public.client_chat set created_at = now() - interval '181 days' where id = '10100000-0000-4000-8000-000000000001';
 select pg_temp.t('Chat nach 180 Tagen gelöscht', public.razom_dm_cleanup() = 1);
+select pg_temp.mode('auto');
+
+-- ========== 7j. Teil 120: Chats in der Administration, dringende Frage ==========
+select pg_temp.mode('offline');
+update public.client_chat_threads set last_owner_at = now() - interval '2 hours', ai_kind = null, waiting_since = null where client_id = :A;
+select pg_temp.t('Dringend: Assistent bleibt still, keine Übernahme nach Wartezeit', (pg_temp.dm(30) ->> 'ai') = 'true' and public.razom_dm_urgent(:A, '10100000-0000-4000-8000-000000000030')
+  and (select ai_kind is null and waiting_since is null from public.client_chat_threads where client_id = :A));
+select pg_temp.t('Dringend: fremde Nachricht nicht markierbar', not public.razom_dm_urgent('00000000-0000-0000-0000-00000000000b', '10100000-0000-4000-8000-000000000030'));
+set role authenticated; set request.jwt.claim.sub = :A;
+select pg_temp.t('Kunde sieht Arbeitszeit und eigene dringende Nachricht', (select (s ->> 'ok')::boolean and not (s ->> 'open')::boolean and s ->> 'hours' = '09:00-17:00' from public.razom_dm_state() s)
+  and public.razom_dm_poll() -> 'msgs' @> '[{"id":"10100000-0000-4000-8000-000000000030","urgent":true}]');
+select pg_temp.t('Kunde: Chat-Liste der Administration verboten', public.razom_dm_admin_list() ->> 'reason' = 'forbidden' and public.razom_dm_admin_unread() ->> 'reason' = 'forbidden');
+select pg_temp.t('Kunde: Chat eines anderen über die Administration verboten', public.razom_dm_admin_thread('00000000-0000-0000-0000-00000000000b') = '{"ok": false, "reason": "forbidden"}');
+select pg_temp.denied('Kunde ruft razom_dm_urgent auf', $q$select public.razom_dm_urgent(auth.uid(), gen_random_uuid())$q$);
+select pg_temp.denied('Kunde ruft razom_dm_owner_msg (Teil 120) auf', $q$select public.razom_dm_owner_msg(auth.uid(), 'x', null, gen_random_uuid())$q$);
+select pg_temp.denied('Kunde ruft razom_dm_owner_open auf', 'select * from public.razom_dm_owner_open(auth.uid())');
+set request.jwt.claim.sub = :ADM;
+select pg_temp.t('Admin: eine dringende Nachricht offen', public.razom_dm_admin_unread() @> '{"n":1,"urgent":true}' and public.razom_dm_admin_list() -> 'rows' -> 0 @> '{"client_id":"00000000-0000-0000-0000-00000000000a","unread":1,"urgent":true,"role":"client"}');
+select pg_temp.t('Admin öffnet den Chat: Verlauf da', public.razom_dm_admin_thread(:A) -> 'msgs' @> '[{"urgent":true}]');
+select pg_temp.t('… danach nichts mehr offen', (public.razom_dm_admin_unread() ->> 'n')::int = 0);
+select pg_temp.t('Admin schreibt zuerst: leerer Chat, unbekannter Kunde', public.razom_dm_admin_thread('00000000-0000-0000-0000-00000000000b') @> '{"ok":true,"msgs":[]}' and public.razom_dm_admin_thread(gen_random_uuid()) ->> 'reason' = 'not_found');
+reset role; reset request.jwt.claim.sub;
+set role anon;
+select pg_temp.denied('anon ruft razom_dm_state auf', 'select public.razom_dm_state()');
+select pg_temp.denied('anon ruft razom_dm_admin_list auf', 'select public.razom_dm_admin_list()');
+reset role;
+select pg_temp.t('Antwort des Inhabers: nicht doppelt, meldet Feierabend', (public.razom_dm_owner_msg(:A, 'Bin da', null, '10100000-0000-4000-8000-000000000031') ->> 'open') = 'false'
+  and (public.razom_dm_owner_msg(:A, 'Bin da', null, '10100000-0000-4000-8000-000000000031') ->> 'duplicate') = 'true');
+select pg_temp.t('… genau einmal gespeichert', (select count(*) = 1 from public.client_chat where body = 'Bin da'));
+delete from public.client_chat where id in ('10100000-0000-4000-8000-000000000030', '10100000-0000-4000-8000-000000000031');
 select pg_temp.mode('auto');
 
 -- ========== 7k. Teil 106: Neue Anfrage im Chat, Archiv je Anfrage, Beleg passend zur Anfrage ==========

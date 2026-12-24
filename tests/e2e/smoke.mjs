@@ -113,7 +113,7 @@ const t101 = await page.evaluate(async () => {
   const pane = document.createElement("div"); pane.id = "t101"; document.body.prepend(pane); const tab0 = L66.tab; L66.tab = "chat"; await l101AdmPaint(pane);
   pane.querySelector('[data-l101-mode="offline"]').click(); await wait(30); r.off = saved && saved.chat_mode === "offline" && /отвечает ассистент/.test(pane.querySelector("#l101-now").textContent);
   pane.querySelector('[data-l101-d="6"]').click(); pane.querySelector("#l101-to").value = "10"; pane.querySelector("#l101-af").requestSubmit(); await wait(30);
-  r.plan = saved.chat_days === "1,2,3,4,5,6" && saved.chat_hours === "09:00-18:00" && saved.chat_timeout_min === 10;
+  r.plan = saved.chat_days === "1,2,3,4,5,6" && saved.chat_hours === "09:00-17:00" && saved.chat_timeout_min === 10;
   pane.querySelector("#l101-b").value = "08:00"; saved = null; pane.querySelector("#l101-af").requestSubmit(); r.bad = saved === null;
   psUpsert = up0; L66.tab = tab0; pane.remove(); saveOrders(loadOrders().filter((x) => x.id !== o.id));
   Object.assign(Store, keep); changeLanguage(lang0);
@@ -881,6 +881,61 @@ ok("keine JavaScript-Fehler nach Teil 104", errors.length === 0, errors.slice(0,
   const all = { ...c1, ...c2, ...c3, ...c4, ...c5 };
   for (const [k, v] of Object.entries(all)) ok(`Teil 119: ${k}`, v === true);
   ok("Teil 119: keine JavaScript-Fehler", errs.length === 0, errs.slice(0, 3).join(" | "));
+}
+
+// Teil 120: Hinweis außerhalb der Arbeitszeit, dringende Frage, Chats in der Administration
+{
+  const p = await browser.newPage({ viewport: { width: 390, height: 800 }, deviceScaleFactor: process.env.SHOT120 ? 2 : 1 });
+  const errs = []; p.on("pageerror", (e) => errs.push(String(e.message || e)));
+  await p.route(/^https?:\/\//, (r) => r.abort());
+  await p.goto(URL, { waitUntil: "load" }); await p.waitForTimeout(1200);
+  const css = ".flex{display:flex}.flex-col{flex-direction:column}.gap-2{gap:8px}.gap-3{gap:12px}.gap-4{gap:16px}.gap-6{gap:24px}.flex-1{flex:1}.w-full{width:100%}p,h1,h2{margin:0}";
+  const shot = async (n) => { if (process.env.SHOT120) { await p.addStyleTag({ content: css }); await p.waitForTimeout(300); await p.screenshot({ path: `${process.env.SHOT120}-t120-${n}.png` }); } };
+  await p.evaluate(async () => {
+    const cid = "00000000-0000-4000-8000-0000000000e1", q = new Proxy(function () {}, { get: (_, k) => (k === "then" ? (f) => f({ data: null, error: null }) : () => q), apply: () => q });
+    const at = (min) => new Date(Date.now() - min * 6e4).toISOString();
+    window.__c = { cid, open: false, sent: [], fail: false, msgs: [{ id: "m1", role: "client", body: "Добрый день! Подскажите, пожалуйста, что взять с собой в Jobcenter?", at: at(90) }, { id: "m2", role: "owner", body: "Здравствуйте! Паспорт и последнее письмо.", at: at(80) }] };
+    window.__rpc = (n, a) => n === "razom_dm_poll" ? { ok: true, open: __c.open, ai: false, timeout: 15, due_s: null, draft: null, msgs: __c.msgs.slice() }
+      : n === "razom_dm_state" ? { ok: true, unread: 0, open: __c.open, mode: "auto", days: "1,2,3,4,5", hours: "09:00-17:00" }
+      : n === "razom_dm_admin_unread" ? { ok: true, n: 1, urgent: true }
+      : n === "razom_dm_admin_list" ? { ok: true, open: __c.open, rows: [{ client_id: cid, name: "Olena Petrenko", last: __c.msgs[__c.msgs.length - 1].body, role: "client", at: at(1), unread: 1, urgent: true }, { client_id: "00000000-0000-4000-8000-0000000000e2", name: "Ivan <b>Test</b>", last: "Когда и где?", role: "ai", at: at(200), unread: 0 }] }
+      : n === "razom_dm_admin_thread" ? { ok: true, open: __c.open, name: "Olena Petrenko", phone: "+4915112345678", card: "k1", ai: false, telegram: true, msgs: __c.msgs.slice() }
+      : n === "my_usage" ? { logs: [] } : null;
+    Store.mode = "remote"; Store.me = { id: cid, role: "client", full_name: "Olena Petrenko", phone: "+4915112345678", phone_verified: true, email_verified: true, onboarded: true };
+    Store.sb = { rpc: async (n, a) => ({ data: __rpc(n, a), error: null }), from: () => q, functions: { invoke: async (f, { body }) => { __c.sent.push(body); if (__c.fail) throw new Error("offline"); const x = body.payload || {};
+      if (body.method === "dmSend") __c.msgs.push({ id: x.id, role: "client", body: x.text, at: new Date().toISOString(), urgent: !!x.urgent }); if (body.method === "dmOwner") __c.msgs.push({ id: x.id, role: "owner", body: x.text, at: new Date().toISOString() });
+      return { data: { ok: true, result: { ai: false, watching: false, pushed: true } } }; } }, channel: () => q, removeChannel() {}, auth: q };
+    Store.orders = [{ id: "z1", clientId: cid, status: "offen", datum: "2027-01-20", zeit: "10:00", beschreibung: "Jobcenter", serviceType: "oral_onsite", ort: "Weg 1, 71638 Ludwigsburg", kunde: "Olena Petrenko", sprache: "Ukrainisch", estimateBreakdown: { src: "l67", pending: true } }];
+    changeLanguage("ru"); await l120State();
+  });
+  const wait = (ms) => p.waitForTimeout(ms), ev = (f) => p.evaluate(f), all = {};
+  all.hours = await ev(() => /^пн–пт 09:00–17:00$/i.test(l120Hours(L120.st)) && l120Hours({ days: "1,3,6", hours: "10:00-12:00" }).split(",").length === 3);
+  all.home = await ev(() => { const d = document.createElement("div"); d.id = "s120"; d.style.padding = "12px"; d.innerHTML = l92ActsHTML(); document.getElementById("app").replaceChildren(d); const x = d.querySelector("[data-l120-home]"); return !x.hidden && /только в экстренных случаях/.test(x.textContent); });
+  await shot("1-start");
+  await ev(() => l101Open(null)); await wait(300);
+  all.strip = await ev(() => { const s = document.getElementById("l120-off"); return !s.hidden && /только здесь, в приложении, и только в экстренных случаях/.test(s.innerText) && /09:00–17:00/.test(s.innerText); });
+  await shot("2-metka"); await p.click("[data-l120-urg]");
+  all.urg = await ev(() => /112/.test(document.getElementById("l120-off").innerText)); await p.fill("#l101-in", "Перевод через час, переводчик не пришёл!"); await shot("3-srochno");
+  await ev(() => document.getElementById("l101-form").requestSubmit()); await wait(300);
+  all.sent = await ev(() => { const x = __c.sent.at(-1); return x.method === "dmSend" && x.payload.urgent === true && x.payload.local === false && /Срочно, передано RAZOM/.test(document.getElementById("l101-log").innerText); });
+  await ev(() => { __c.open = true; return l101Poll(); }); all.day = await ev(() => document.getElementById("l120-off").hidden);
+  await ev(() => document.getElementById("l101-in").value = "Спасибо, всё в порядке"); await ev(() => document.getElementById("l101-form").requestSubmit()); await wait(200); all.dayNormal = await ev(() => !__c.sent.at(-1).payload.urgent);
+  await ev(() => { __c.open = false; __c.msgs.pop(); l101Close(); L120.nAt = Date.now(); Store.me = { id: "adm", role: "admin", full_name: "Nik" }; L66.crm = [{ id: "k1", full_name: "Olena Petrenko", profile_id: __c.cid }]; L66.tab = "chats"; location.hash = "#crm"; });
+  await p.waitForSelector("#l120-list [data-l120-chat]", { timeout: 6000 }).catch(() => {}); await wait(300);
+  all.list = await ev(() => { const l = document.getElementById("l120-list"); return !!l && l.querySelectorAll("[data-l120-chat]").length === 2 && /Срочно/.test(l.innerText) && !l.querySelector("b b") && document.querySelector(".l120-nb").textContent === "1"; });
+  await shot("4-spisok"); await p.click("#l120-list [data-l120-chat]"); await p.waitForSelector("#l120-log .msg");
+  await p.fill("#l120-in", "Уже выезжаю, буду через 20 минут."); await ev(() => { __c.fail = true; document.getElementById("l120-form").requestSubmit(); }); await wait(200); all.retry = await ev(() => !!document.querySelector("[data-l120-retry]"));
+  await ev(() => { __c.fail = false; document.querySelector("[data-l120-retry]").click(); }); await wait(300);
+  all.reply = await ev(() => { const a = __c.sent.filter((x) => x.method === "dmOwner"); return a.length === 2 && a[0].payload.id === a[1].payload.id && a[1].payload.client === __c.cid && __c.msgs.at(-1).role === "owner" && document.querySelectorAll("#l120-log .msg.me").length === 2 && !document.querySelector("[data-l120-retry]"); });
+  await shot("5-otvet");
+  await ev(() => { document.getElementById("l120-in").value = "Черновик"; document.getElementById("l120-in").dispatchEvent(new Event("input")); document.querySelector("[data-l120-close]").click(); }); all.closed = await ev(() => !document.getElementById("l120"));
+  all.order = await ev(() => { const h = l73OrdCard(Store.orders[0]); return h.includes(`data-l120-chat="${__c.cid}" data-l120-o="z1"`) && !/data-l120-chat/.test(l73OrdCard({ ...Store.orders[0], webRequest: true })); });
+  all.card = await ev(() => /data-l120-chat/.test(l66CardHTML({ id: "k1", full_name: "Olena Petrenko", profile_id: __c.cid })) && !/data-l120-chat/.test(l66CardHTML({ id: "k2", full_name: "X" })));
+  await ev(() => { l120Open(__c.cid, null, "z1"); }); await wait(200); all.draft = await ev(() => document.getElementById("l120-in").value === "Черновик" && /По заявке/.test(document.getElementById("l120-ord").innerText)); await ev(() => l120Close());
+  await ev(() => ssSet("razom.l120.open", __c.cid)); await wait(1800); all.link = await ev(() => !!document.getElementById("l120") && !sessionStorage.getItem("razom.l120.open"));
+  await ev(() => { l120Close(); Store.me = { id: "c", role: "client" }; l120Open(__c.cid, null); }); all.onlyAdmin = await ev(() => !document.getElementById("l120") && LEGAL_DOCS.datenschutz.some((x) => /^10n\./.test(x.h.de)));
+  for (const [k, v] of Object.entries(all)) ok(`Teil 120: ${k}`, v === true);
+  ok("Teil 120: keine JavaScript-Fehler", errs.length === 0, errs.slice(0, 3).join(" | "));
 }
 
 await browser.close();

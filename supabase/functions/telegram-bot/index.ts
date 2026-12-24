@@ -26,6 +26,7 @@
 // 10) Teil 96: Telegram Business – Antwortentwürfe für Kundennachrichten im persönlichen Telegram des Inhabers (nur pinned_tg_id).
 // 11) Teil 101: Ein Chat in der App – dmSend/dmTick: Kundennachricht → Bot-Chat des Inhabers (Antwort auf diese Nachricht erscheint in der App),
 //     außerhalb der Zeiten bzw. nach der Wartezeit Hinweis + KI-Assistent im selben Chat.
+//     Teil 120: dmOwner (Admin) antwortet aus der App; dmSend {urgent} = dringende Frage außerhalb der Arbeitszeit.
 // 2) Admin-Proxy (Teil 48): angemeldete Admins (profiles.role = 'admin') rufen freigegebene Bot-API-Methoden auf.
 //    Der Bot-Token liegt nur als Secret TELEGRAM_BOT_TOKEN in Supabase – nie im Browser.
 //
@@ -863,15 +864,15 @@ async function handleBizEditReply(m: any): Promise<boolean> {
 // weitergeleitete Nachricht (Wischen oder „✍️ Ответить“), steht die Antwort sofort in der App; ist sie zu, kommt sie per Telegram.
 // Wann die KI übernimmt, entscheidet die Datenbank (razom_dm_client_msg, razom_dm_due).
 const DM: Record<Lang, Record<string, string>> = {
-  ru: { off: "Сейчас наше нерабочее время, поэтому мы обработаем ваш запрос, как только освободимся. А прямо сейчас вы можете кратко проконсультироваться, уточнить детали или сразу записаться с нашим ИИ-ассистентом!",
+  ru: { off: "Сейчас наше нерабочее время, поэтому мы обработаем ваш запрос, как только освободимся. А прямо сейчас вы можете кратко проконсультироваться, уточнить детали или сразу записаться с нашим ИИ-ассистентом!\n\n🚨 Экстренный случай? Вне рабочего времени отвечаем только в приложении RAZOM: откройте чат и нажмите «Срочный вопрос».",
         late: "Сейчас мы заняты, поэтому обработаем ваш запрос, как только освободимся. А прямо сейчас вы можете кратко проконсультироваться, уточнить детали или сразу записаться с нашим ИИ-ассистентом!",
-        open: "💬 Открыть чат", ai: "🤖 ИИ-ассистент", draft: "📝 Черновик заявки готов. Откройте чат и нажмите «Отправить заявку»." },
-  uk: { off: "Зараз наш неробочий час, тому ми опрацюємо ваш запит, щойно звільнимося. А просто зараз ви можете коротко проконсультуватися, уточнити деталі або одразу записатися з нашим ШІ-асистентом!",
+        inapp: "💬 RAZOM ответил вам в приложении. Откройте чат, чтобы прочитать ответ.", open: "💬 Открыть чат", ai: "🤖 ИИ-ассистент", draft: "📝 Черновик заявки готов. Откройте чат и нажмите «Отправить заявку»." },
+  uk: { off: "Зараз наш неробочий час, тому ми опрацюємо ваш запит, щойно звільнимося. А просто зараз ви можете коротко проконсультуватися, уточнити деталі або одразу записатися з нашим ШІ-асистентом!\n\n🚨 Екстрений випадок? У неробочий час відповідаємо лише в застосунку RAZOM: відкрийте чат і натисніть «Термінове питання».",
         late: "Зараз ми зайняті, тому опрацюємо ваш запит, щойно звільнимося. А просто зараз ви можете коротко проконсультуватися, уточнити деталі або одразу записатися з нашим ШІ-асистентом!",
-        open: "💬 Відкрити чат", ai: "🤖 ШІ-асистент", draft: "📝 Чернетка заявки готова. Відкрийте чат і натисніть «Надіслати заявку»." },
-  de: { off: "Wir sind gerade außerhalb unserer Arbeitszeit und bearbeiten Ihre Nachricht, sobald wir wieder da sind. Schon jetzt können Sie sich kurz beraten lassen, Details klären oder direkt mit unserem KI-Assistenten eine Anfrage stellen!",
+        inapp: "💬 RAZOM відповів вам у застосунку. Відкрийте чат, щоб прочитати відповідь.", open: "💬 Відкрити чат", ai: "🤖 ШІ-асистент", draft: "📝 Чернетка заявки готова. Відкрийте чат і натисніть «Надіслати заявку»." },
+  de: { off: "Wir sind gerade außerhalb unserer Arbeitszeit und bearbeiten Ihre Nachricht, sobald wir wieder da sind. Schon jetzt können Sie sich kurz beraten lassen, Details klären oder direkt mit unserem KI-Assistenten eine Anfrage stellen!\n\n🚨 Dringender Fall? Außerhalb der Arbeitszeit antworten wir nur in der RAZOM-App: Öffnen Sie den Chat und tippen Sie auf „Dringende Frage“.",
         late: "Wir sind gerade beschäftigt und bearbeiten Ihre Nachricht, sobald wir frei sind. Schon jetzt können Sie sich kurz beraten lassen, Details klären oder direkt mit unserem KI-Assistenten eine Anfrage stellen!",
-        open: "💬 Chat öffnen", ai: "🤖 KI-Assistent", draft: "📝 Der Entwurf Ihrer Anfrage ist fertig. Öffnen Sie den Chat und tippen Sie auf „Anfrage senden“." },
+        inapp: "💬 RAZOM hat Ihnen in der App geantwortet. Öffnen Sie den Chat, um die Antwort zu lesen.", open: "💬 Chat öffnen", ai: "🤖 KI-Assistent", draft: "📝 Der Entwurf Ihrer Anfrage ist fertig. Öffnen Sie den Chat und tippen Sie auf „Anfrage senden“." },
 };
 // Teil 108: ohne KI-Schlüssel antwortet der Assistent mit festen Fragen in der App – dann nicht „KI“ nennen
 const dmNotice = (lang: Lang, kind: string) => { const s = DM[lang][kind === "off" ? "off" : "late"]; return Deno.env.get("ANTHROPIC_API_KEY") ? s : s.replace(/(?:ИИ|ШІ)-/g, "").replace("KI-Assistent", "Assistent"); };
@@ -889,15 +890,17 @@ async function dmRef(chat: number, msg: unknown, uid: string, orderId: string | 
 // Nachricht des Kunden an alle Admins; relayed_at bleibt leer, wenn sie niemanden erreicht (Cron versucht es erneut)
 // ai (Teil 107) = Antwort, die der Assistent schon gegeben hat
 async function dmRelay(row: any, kind: string | null, ai = "") {
-  if (!BOT) return;
   const uid = String(row.client_id);
+  await admin.from("client_chat").update({ for_owner: true }).eq("id", String(row.id));   // Teil 120: zählt in der Administration als ungelesen
+  if (!BOT) return;
   const { data: p } = await admin.from("profiles").select("full_name,company_name,phone").eq("id", uid).maybeSingle();
   const o = await dmOrder(uid, String(row.order_id ?? ""));
-  const text = ["💬 Сообщение из приложения", `👤 ${p?.full_name || p?.company_name || "Клиент"}${p?.phone ? " · " + p.phone : ""}`, o ? "📅 По заявке: " + dmOrderLine(o) : "", "",
-    `«${row.body}»`, "", ai ? "🤖 ИИ уже ответил: " + ai.slice(0, 1200) + "\n" : "", "↩️ Ответь на это сообщение – клиент сразу увидит ответ в приложении."].filter((x, i) => x || i > 2).join("\n").slice(0, 3900);
+  const text = [row.urgent ? "🚨 СРОЧНО (нерабочее время) · сообщение из приложения" : "💬 Сообщение из приложения", `👤 ${p?.full_name || p?.company_name || "Клиент"}${p?.phone ? " · " + p.phone : ""}`, o ? "📅 По заявке: " + dmOrderLine(o) : "", "",
+    `«${row.body}»`, "", ai ? "🤖 ИИ уже ответил: " + ai.slice(0, 1200) + "\n" : "", "↩️ Ответь на это сообщение или в приложении – клиент увидит ответ в приложении."].filter((x, i) => x || i > 2).join("\n").slice(0, 3900);
+  const app = (await appKb("📱 Открыть чат в приложении", "achat_" + uid))?.inline_keyboard ?? [];   // Teil 120
   let sent = 0;
   for (const chat of await adminChats()) {
-    const r = await tg("sendMessage", { chat_id: chat, text, disable_web_page_preview: true, disable_notification: kind === "off", reply_markup: { inline_keyboard: [[{ text: "✍️ Ответить", callback_data: "dm:re" }, { text: "🚫 Заблокировать", callback_data: "sb:ask:c:" + uid }]] } });
+    const r = await tg("sendMessage", { chat_id: chat, text, disable_web_page_preview: true, disable_notification: kind === "off", reply_markup: { inline_keyboard: [[{ text: "✍️ Ответить", callback_data: "dm:re" }, { text: "🚫 Заблокировать", callback_data: "sb:ask:c:" + uid }], ...app] } });
     if (r.ok) { sent++; await dmRef(chat, r.result?.message_id, uid, row.order_id ?? null); }
   }
   if (sent) await dmSettled(String(row.id));
@@ -910,13 +913,22 @@ async function aiState(state: string) {
   try { await admin.from("razom_cron_cfg").update({ ai_state: state, ai_state_at: new Date().toISOString() }).eq("id", 1); } catch { /* Migration Teil 107 fehlt */ }
 }
 // Kunde hat den Chat nicht offen → Nachricht zusätzlich per Telegram
-async function dmPushClient(uid: string, lang: Lang, text: string) {
-  if (!BOT) return;
+async function dmPushClient(uid: string, lang: Lang, text: string): Promise<boolean> {
+  if (!BOT) return false;
   const { data: l } = await admin.from("telegram_links").select("telegram_id").eq("user_id", uid).maybeSingle();
-  if (!l?.telegram_id) return;
+  if (!l?.telegram_id) return false;
   const kb = await appKb(DM[lang].open, "chat");
   const r = await tg("sendMessage", { chat_id: l.telegram_id, text: text.slice(0, 4000), disable_web_page_preview: true, ...(kb ? { reply_markup: kb } : {}) });
   if (r.ok) await dmRef(Number(l.telegram_id), r.result?.message_id, uid, null);
+  return !!r.ok;
+}
+// Teil 120: Antwort des Inhabers (Bot oder Administration). Außerhalb der Arbeitszeit steht sie nur in der App, Telegram meldet nur, dass sie da ist.
+async function dmOwnerSend(uid: string, text: string, order: string | null, id: string | null) {
+  const { data: r, error } = await admin.rpc("razom_dm_owner_msg", { p_client: uid, p_body: text.slice(0, 4000), p_order: order, ...(id ? { p_id: id } : {}) });
+  if (error || !r?.ok) return { ok: false, reason: String(error?.message ?? r?.reason ?? "server"), watching: false, pushed: false };
+  if (r.duplicate) return { ok: true, reason: "", watching: true, pushed: false };
+  const lang = dmLang(r.lang), pushed = !r.watching && (await dmPushClient(uid, lang, r.open === false ? DM[lang].inapp : "💬 RAZOM: " + text));
+  return { ok: true, reason: "", watching: r.watching === true, pushed };
 }
 // Hinweis (falls neu) und Antwort der KI speichern. fallback = kein Schlüssel oder Fehler → die App fragt mit festen Fragen weiter
 // intake (Teil 106) = Chat „Neue Anfrage“: gezielt nach den Angaben für die Anfrage fragen
@@ -951,7 +963,7 @@ async function dmAi(uid: string, lang: Lang, notice: string | null, push: boolea
   if (push && out.length) await dmPushClient(uid, lang, out.join("\n\n"));
   return { fallback: !res && !!th?.ai_kind, reply: res && th?.ai_kind ? String(res.reply) : "", needsOwner: res?.needsOwner === true };
 }
-async function dmIncoming(uid: string, p: { id: string; text: string; orderId: string; lang: unknown; intake?: boolean; local?: boolean }, viaBot: boolean) {
+async function dmIncoming(uid: string, p: { id: string; text: string; orderId: string; lang: unknown; intake?: boolean; local?: boolean; urgent?: boolean }, viaBot: boolean) {
   const text = p.text.trim().slice(0, 1000), lang = dmLang(p.lang);
   if (!text) return { ok: false, reason: "empty" };
   if (!UUID_RE.test(p.id)) return { ok: false, reason: "invalid" };
@@ -964,6 +976,11 @@ async function dmIncoming(uid: string, p: { id: string; text: string; orderId: s
   const { data: r, error } = await admin.rpc("razom_dm_client_msg", { p_client: uid, p_id: p.id, p_body: text, p_order: o ? String(o.id) : null, p_lang: lang });
   if (error || !r?.ok) { console.error("dmIncoming", error?.message ?? r?.reason); return { ok: false, reason: "server" }; }
   if (r.duplicate) return { ok: true, result: { duplicate: true } };
+  // Teil 120: „Dringende Frage“ außerhalb der Arbeitszeit → mit Ton an den Inhaber, der Assistent bleibt still
+  if (p.urgent && r.open === false) {
+    const { data: u } = await admin.rpc("razom_dm_urgent", { p_client: uid, p_id: p.id });
+    if (u === true) { await dmRelay({ id: p.id, client_id: uid, body: text, order_id: o ? String(o.id) : null, urgent: true }, null); return { ok: true, result: { ai: false, urgent: true } }; }
+  }
   // Teil 106: „Neue Anfrage“ – der Assistent antwortet sofort, außer der Inhaber schreibt gerade selbst mit dem Kunden
   let intake = false;
   if (p.intake && !o) { const { data: x } = await admin.rpc("razom_dm_intake", { p_client: uid }); intake = x === true; }
@@ -990,7 +1007,7 @@ async function dmSweep(uid = "") {
     const a = await dmAi(String(d.client_id), dmLang(d.lang), String(d.kind), !watching); fallback = a.fallback;
   }
   if (!uid) {
-    const { data: open } = await admin.from("client_chat").select("id,client_id,body,order_id").eq("role", "client").is("relayed_at", null)
+    const { data: open } = await admin.from("client_chat").select("id,client_id,body,order_id,urgent").eq("role", "client").is("relayed_at", null)
       .lt("created_at", new Date(Date.now() - 60000).toISOString()).gt("created_at", new Date(Date.now() - 86400000).toISOString()).order("created_at").limit(20);
     for (const row of open ?? []) await dmRelay(row, null);
   }
@@ -1015,10 +1032,9 @@ async function handleDmReply(m: any): Promise<boolean> {
   }
   const text = String(m.text ?? "").trim();
   if (!text) { await say("⚠️ В чат приложения пока можно отправить только текст. Клиент это не получил."); return true; }
-  const { data: r, error } = await admin.rpc("razom_dm_owner_msg", { p_client: uid, p_body: text.slice(0, 4000), p_order: ref.order_id ?? null });
-  if (error || !r?.ok) { await say("⚠️ Не отправлено. Попробуй ещё раз: " + String(error?.message ?? "").slice(0, 150)); return true; }
+  const r = await dmOwnerSend(uid, text, ref.order_id ?? null, null);
+  if (!r.ok) { await say("⚠️ Не отправлено. Попробуй ещё раз: " + r.reason.slice(0, 150)); return true; }
   await dmRef(Number(m.chat.id), m.message_id, uid, ref.order_id ?? null);
-  if (!r.watching) await dmPushClient(uid, dmLang(r.lang), "💬 RAZOM: " + text);
   const ok = await tg("setMessageReaction", { chat_id: m.chat.id, message_id: m.message_id, reaction: [{ type: "emoji", emoji: "👍" }] });
   if (!ok.ok) await say("✅ Отправлено клиенту.");
   return true;
@@ -2055,7 +2071,15 @@ Deno.serve(withCors(async (req) => {
   }
   if (method === "dmSend") {   // Teil 101: Kunde schreibt im Chat der App
     const q = b?.payload ?? {};
-    return json(await dmIncoming(user.id, { id: String(q.id ?? ""), text: typeof q.text === "string" ? q.text : "", orderId: String(q.orderId ?? "").slice(0, 64), lang: q.lang, local: typeof q.local === "boolean" ? q.local : undefined, intake: q.intake === true }, false));
+    return json(await dmIncoming(user.id, { id: String(q.id ?? ""), text: typeof q.text === "string" ? q.text : "", orderId: String(q.orderId ?? "").slice(0, 64), lang: q.lang, local: typeof q.local === "boolean" ? q.local : undefined, intake: q.intake === true, urgent: q.urgent === true }, false));
+  }
+  if (method === "dmOwner") {   // Teil 120: Admin antwortet aus der App
+    if (p?.role !== "admin") return json({ ok: false, description: "Nur für Administratoren" }, 403);
+    const q = b?.payload ?? {}, uid = String(q.client ?? ""), id = String(q.id ?? ""), text = typeof q.text === "string" ? q.text.trim() : "";
+    if (!UUID_RE.test(uid) || !UUID_RE.test(id) || !text) return json({ ok: false, reason: "invalid" });
+    const o = await dmOrder(uid, String(q.orderId ?? "").slice(0, 64));
+    const r = await dmOwnerSend(uid, text, o ? String(o.id) : null, id);
+    return json(r.ok ? { ok: true, result: { watching: r.watching, pushed: r.pushed } } : { ok: false, reason: "server" });
   }
   if (method === "dmTick") return json({ ok: true, result: await dmSweep(user.id) });   // Teil 101: Wartezeit des eigenen Chats vorbei
   if (method === "aiIntake") {   // Teil 80: KI-Assistent im Formular „Neue Anfrage“ (Chat wird nicht gespeichert)

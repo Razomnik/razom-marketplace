@@ -6,12 +6,13 @@ import { join, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", ".."), UID = "00000000-0000-4000-8000-0000000000c1";
+let role = "client", owner = { ok: true, lang: "ru", watching: false, open: true };   // Teil 120
 let calls = [], guard = null, intake = true, clientMsg = { ok: true, ai: false, notice: null };
 let tgOut = [], updates = [];   // Teil 107: Nachrichten an Telegram, Änderungen in client_chat
 const q = (data) => new Proxy({}, { get: (_, k) => (k === "then" ? (a, b) => Promise.resolve({ data, error: null }).then(a, b) : () => q(data)) });
 globalThis.__sb = {
-  from: (n) => n === "client_chat" ? new Proxy({}, { get: (_, k) => k === "update" ? (v) => { updates.push(v); return q(null); } : () => q([]) }) : q(n === "admin_telegram" || n === "telegram_links" ? [{ telegram_id: 777, user_id: UID }] : n === "client_chat_threads" ? { ai_kind: "intake" } : n === "profiles" ? Object.assign([{ id: UID }], { id: UID, role: "client" }) : null),
-  rpc: async (n, a) => { calls.push([n, a]); return { data: n === "razom_dm_client_msg" ? clientMsg : n === "razom_dm_intake" ? intake : n === "razom_dm_guard" ? guard : n === "razom_has_diagnosis" ? false : true, error: null }; },
+  from: (n) => n === "client_chat" ? new Proxy({}, { get: (_, k) => k === "update" ? (v) => { updates.push(v); return q(null); } : () => q([]) }) : q(n === "admin_telegram" || n === "telegram_links" ? Object.assign([{ telegram_id: 777, user_id: UID }], { telegram_id: 777, user_id: UID }) : n === "client_chat_threads" ? { ai_kind: "intake" } : n === "profiles" ? Object.assign([{ id: UID }], { id: UID, role }) : null),
+  rpc: async (n, a) => { calls.push([n, a]); return { data: n === "razom_dm_client_msg" ? clientMsg : n === "razom_dm_intake" ? intake : n === "razom_dm_owner_msg" ? owner : n === "razom_dm_guard" ? guard : n === "razom_has_diagnosis" ? false : true, error: null }; },
   auth: { getUser: async () => ({ data: { user: { id: UID } }, error: null }) },
 };
 let handler = null;
@@ -66,4 +67,24 @@ test("Teil 111: abgewiesene Nachricht wird weder gespeichert noch weitergeleitet
   guard = null; clientMsg = { ok: true, ai: false, notice: null };
   assert.equal((await send({})).ok, true);
   assert.equal(tgOut[0].reply_markup.inline_keyboard[0][1].callback_data, "sb:ask:c:" + UID);
+});
+
+test("Teil 120: dringende Frage außerhalb der Arbeitszeit geht mit Ton an den Inhaber, in der Arbeitszeit normal", async () => {
+  clientMsg = { ok: true, ai: true, notice: "off", open: false };
+  const r = await send({ urgent: true, local: false });
+  assert.deepEqual(r, { ok: true, result: { ai: false, urgent: true } });
+  assert.ok(/СРОЧНО/.test(tgOut[0].text) && tgOut[0].disable_notification === false && updates.some((u) => u.for_owner));
+  clientMsg = { ok: true, ai: false, notice: null, open: true };
+  assert.deepEqual(await send({ urgent: true }), { ok: true, result: { ai: false } }); assert.ok(!calls.some((c) => c[0] === "razom_dm_urgent"));
+});
+const ownerSend = async (p) => { calls = []; tgOut = []; const r = await handler(new Request("https://x.test/telegram-bot", { method: "POST", headers: { authorization: "Bearer t", "content-type": "application/json" }, body: JSON.stringify({ method: "dmOwner", payload: { id: crypto.randomUUID(), client: UID, text: "Буду в 10:00", ...p } }) })); return [r.status, await r.json()]; };
+test("Teil 120: Antwort aus der Administration – nur Admin; nach Feierabend steht der Text nicht in Telegram", async () => {
+  assert.equal((await ownerSend())[0], 403); assert.ok(!calls.some((c) => c[0] === "razom_dm_owner_msg"));
+  role = "admin";
+  assert.deepEqual(await ownerSend(), [200, { ok: true, result: { watching: false, pushed: true } }]); assert.match(tgOut[0].text, /Буду в 10:00/);
+  owner = { ...owner, open: false }; await ownerSend(); assert.match(tgOut[0].text, /ответил вам в приложении/); assert.doesNotMatch(tgOut[0].text, /10:00/);
+  owner = { ...owner, watching: true }; await ownerSend(); assert.equal(tgOut.length, 0);
+  owner = { ok: true, duplicate: true }; await ownerSend(); assert.equal(tgOut.length, 0);
+  assert.equal((await ownerSend({ client: "x" }))[1].ok, false); assert.equal((await ownerSend({ text: "  " }))[1].ok, false);
+  role = "client";
 });
