@@ -711,6 +711,13 @@
   .l79-tg { box-sizing: border-box; width: 100%; text-decoration: none; justify-content: center; background: #2AABEE; border-color: #2AABEE; color: #fff; }
   .l79-step[data-state="err"] { color: var(--danger); }
   .l79-mail { font-size: .85rem; color: var(--muted); margin-top: 12px; }
+  /* Teil 126: Anmeldung für Dolmetscher und Verwaltung */
+  .l126 .l79-h { font-size: 1.5rem; letter-spacing: 0; }
+  .l126 .card { width: 100%; text-align: left; }
+  .l126 .btn-primary { width: 100%; justify-content: center; }
+  .l126 .action-bar { flex-direction: column; align-items: stretch; }
+  .l126 .status { flex: none; }
+  .l126 .status:empty { display: none; }
   /* Teil 99: Anfrage ohne Registrierung */
   .l99-link { box-sizing: border-box; width: 100%; justify-content: center; }
   .l99-web { padding: 8px 10px; border-radius: 10px; background: var(--accent-soft); color: var(--accent-ink); }
@@ -2523,7 +2530,7 @@
       <button type="button" class="foot-link" data-legal="impressum">Impressum</button>
       <button type="button" class="foot-link" data-legal="agb">AGB</button>
       <button type="button" class="foot-link" data-legal="widerruf" data-i18n="Widerrufsbelehrung">Widerrufsbelehrung</button>
-      <button type="button" class="foot-link" data-legal="datenschutz">Datenschutzerklärung</button>
+      <button type="button" class="foot-link" data-legal="datenschutz" data-i18n="Datenschutzerklärung">Datenschutzerklärung</button>
       <button type="button" class="foot-link foot-wd" data-wd-open data-i18n="Vertrag widerrufen">Vertrag widerrufen</button>
       <button type="button" class="foot-link" data-guide data-i18n="Ratgeber &amp; Gesetze (DE)">Ratgeber &amp; Gesetze (DE)</button>
     </nav>
@@ -5940,7 +5947,7 @@
     else if (Store.offersMissing) { msg = t("Die Tabelle „offers“ fehlt oder ist nicht lesbar. Angebote können nicht gespeichert werden: {0}", Store.offersMissing); kind = "err"; }
     else if (Store.dropped.size) { msg = t("Diese Spalten fehlen in Supabase und wurden nicht gespeichert: {0}", [...Store.dropped].join(", ")); kind = "err"; }
     else if (Store.mode === "remote") msg = !adm ? "" : INV.missing ? t("Cloud-Modus: Konten, Aufträge und Chat liegen in Supabase. Rechnungsdaten und Preise bleiben in dieser Version noch lokal im Browser.") + " " + t("Rechnungsablage: SQL aus Teil 44 in Supabase ausführen.") : t("Cloud-Modus: Konten, Aufträge, Chat und Rechnungen (unveränderbar, lückenlos nummeriert) liegen in Supabase.");
-    else { msg = t("Demo-Modus: Konten und Daten liegen nur in diesem Browser."); kind = "demo"; }
+    else if (Store.me) { msg = t("Demo-Modus: Konten und Daten liegen nur in diesem Browser."); kind = "demo"; }
     b.hidden = !msg; b.textContent = msg; b.dataset.kind = kind;
   }
 
@@ -6329,12 +6336,14 @@
     if (l55PayParam()) { renderNav(gate ? null : role); l55PayRender(); applyLang(document); return; }   // Teil 55: Zahlseite ohne Konto
     if (l119Page()) return;   // Teil 119: Anschrift über persönlichen Link, ohne Konto
     if (!role) {
+      if (l62Hub()) ssSet(L62_HUB_SS, null);   // Teil 126: Marktplatz-Vorschau endet mit der Abmeldung des Admins
       try { l62SyncMarket(); l62Route(); } catch (e) { /* Teil 62 optional */ }
       if (Store.pendingEmail) { app.innerHTML = pendingHTML(); initPending(); }
       else if (ptParam()) { pubPageRender(ptParam()); }
       else if (l99Want()) { app.innerHTML = l99HTML(); l99Init(); }   // Teil 99: Anfrage ohne Registrierung
-      else if (l88Want()) { app.innerHTML = l88StartHTML() + loginHTML(true); initLogin(); l88Init(); }   // Teil 88: Telegram – nur „Mit Telefonnummer anmelden“
+      else if (l88Want()) { app.innerHTML = l88StartHTML(); l88Init(); }   // Teil 88: Telegram – nur „Mit Telefonnummer anmelden“
       else if (l79Want()) { app.innerHTML = l79LoginHTML(); l79InitLogin(); }   // Teil 79: installierte App ohne Telegram → „Mit Telegram anmelden“
+      else if (!l62Market()) l126Render();   // Teil 126: E-Mail-Anmeldung bzw. „keine Verbindung“, nie die Marktplatz-Startseite
       else { app.innerHTML = loginHTML(); initLogin(); try { l48AfterLogin(); } catch (e) { /* Teil 48 optional */ } }
       applyLang(document);
       return;
@@ -8397,8 +8406,33 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
   const checkHTML = (id, textKey, extra = "") => `<label class="check" for="${id}"><input id="${id}" type="checkbox"><span data-i18n="${esc(textKey)}">${esc(textKey)}</span>${extra}</label>`;
   const fieldHTML = (id, labelKey, inner, cls = "") => `<div class="field ${cls}"><label class="label" for="${id}" id="${id}-label" data-i18n="${esc(labelKey)}">${esc(labelKey)}</label>${inner}</div>`;
 
-  function loginHTML(bare) {   // Teil 88: bare = ohne Landingpage, E-Mail-Anmeldung zunächst verborgen
-    return (bare ? "" : l41LandingHTML("anon")) + `<section class="view flex flex-col gap-6 auth" id="auth-sec" aria-labelledby="view-title"${bare ? " hidden" : ""}>
+  const loginFormHTML = labelId => `<form id="login-form" class="card" novalidate aria-labelledby="${labelId}">
+        <div class="card-body">
+          ${fieldHTML("l-email", "E-Mail", `<input id="l-email" class="input" type="email" autocomplete="email" inputmode="email">`)}
+          ${fieldHTML("l-pass", "Passwort", `<input id="l-pass" class="input" type="password" autocomplete="current-password">`)}
+          <div class="action-bar"><span class="status" id="l-status" role="alert"></span><button type="submit" class="btn-primary" data-i18n="Anmelden">Anmelden</button></div>
+        </div>
+      </form>`;
+  /* Absenden der E-Mail-Anmeldung; say(textFn, state) zeigt den Status */
+  function loginFormBind(lf, say) {
+    const el = id => document.getElementById(id);
+    lf.addEventListener("input", e => { if (e.target.removeAttribute) e.target.removeAttribute("aria-invalid"); say(null); });
+    lf.addEventListener("submit", async e => {
+      e.preventDefault();
+      const email = el("l-email").value.trim(), pass = el("l-pass").value;
+      if (!isEmail(email)) { el("l-email").setAttribute("aria-invalid", "true"); el("l-email").focus(); return say(() => t("Bitte eine gültige E-Mail-Adresse eingeben."), "err"); }
+      if (!pass) { el("l-pass").setAttribute("aria-invalid", "true"); el("l-pass").focus(); return say(() => t("Bitte das Passwort eingeben."), "err"); }
+      const btn = lf.querySelector("button[type=submit]"); btn.disabled = true;
+      say(() => t("Anmeldung läuft …"), "");
+      const r = await Auth.signIn(email, pass);
+      btn.disabled = false;
+      if (r.error) return say(() => t(r.error), "err");
+      go("#" + homeFor(getRole()));
+    });
+  }
+
+  function loginHTML() {   // nur mit freigeschaltetem Marktplatz; sonst Teil 126 (l126Render)
+    return l41LandingHTML("anon") + `<section class="view flex flex-col gap-6 auth" id="auth-sec" aria-labelledby="view-title">
       <header class="flex flex-col gap-2">
         <p class="eyebrow" data-i18n="Willkommen">Willkommen</p>
         <h1 class="title" id="view-title" data-i18n="Anmelden oder registrieren">Anmelden oder registrieren</h1>
@@ -8412,13 +8446,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
         <button type="button" role="tab" id="tab-register" data-tab="register" aria-selected="false" data-i18n="Registrieren">Registrieren</button>
       </div>
 
-      <form id="login-form" class="card" novalidate aria-labelledby="tab-login">
-        <div class="card-body">
-          ${fieldHTML("l-email", "E-Mail", `<input id="l-email" class="input" type="email" autocomplete="email" inputmode="email">`)}
-          ${fieldHTML("l-pass", "Passwort", `<input id="l-pass" class="input" type="password" autocomplete="current-password">`)}
-          <div class="action-bar"><span class="status" id="l-status" role="alert"></span><button type="submit" class="btn-primary" data-i18n="Anmelden">Anmelden</button></div>
-        </div>
-      </form>
+      ${loginFormHTML("tab-login")}
 
       <form id="register-form" class="card" novalidate hidden aria-labelledby="tab-register">
         <div class="card-body">
@@ -8510,7 +8538,6 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
     });
     el("a-phone").addEventListener("input", e => { const v = e.target.value.replace(/[^\d+\s\-()]/g, ""); if (v !== e.target.value) e.target.value = v; });
     rf.addEventListener("input", e => { rf.querySelectorAll("[aria-invalid]").forEach(n => { if (!n.closest(".field")?.querySelector(".field-err[data-key][data-for='" + n.id + "']") || n === e.target) n.removeAttribute("aria-invalid"); }); if (e.target && e.target.id && FIELD_RULES[e.target.id]) { fieldMsg(e.target, ""); e.target.removeAttribute("data-ok"); } setStatus("a", null); syncForm(); });
-    lf.addEventListener("input", () => setStatus("l", null));
     /* Live-Validierung beim Verlassen des Feldes (onBlur): Rahmen + Hinweis direkt unter dem Feld */
     const FIELD_RULES = {
       "a-email": v => isEmail(v) ? "" : "Bitte eine gültige E-Mail-Adresse eingeben.",
@@ -8542,18 +8569,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
     });
     const refreshHints = () => rf.querySelectorAll(".field-err").forEach(h => { h.textContent = h.dataset.key ? t(h.dataset.key) : ""; });
 
-    lf.addEventListener("submit", async e => {
-      e.preventDefault();
-      const email = el("l-email").value.trim(), pass = el("l-pass").value;
-      if (!isEmail(email)) { el("l-email").setAttribute("aria-invalid", "true"); el("l-email").focus(); return setStatus("l", () => t("Bitte eine gültige E-Mail-Adresse eingeben."), "err"); }
-      if (!pass) { el("l-pass").setAttribute("aria-invalid", "true"); el("l-pass").focus(); return setStatus("l", () => t("Bitte das Passwort eingeben."), "err"); }
-      const btn = lf.querySelector("button[type=submit]"); btn.disabled = true;
-      setStatus("l", () => t("Anmeldung läuft …"), "");
-      const r = await Auth.signIn(email, pass);
-      btn.disabled = false;
-      if (r.error) return setStatus("l", () => t(r.error), "err");
-      go("#" + homeFor(getRole()));
-    });
+    loginFormBind(lf, (fn, state) => setStatus("l", fn, state));
 
     try {
       const rc = new URLSearchParams(location.search).get("ref");
@@ -11285,6 +11301,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     const utm = ptUtm();
     pubResolve(key).then(p => {
       if (app.dataset.pt !== key || getRole()) return;
+      if (!p && !l62Market()) { ptStrip(); delete app.dataset.pt; render(); return; }   // Teil 126: ohne Marktplatz gibt es keine „anderen Dolmetscher auf der Startseite“
       if (!p) {
         pubTitle = t("Profil nicht gefunden – RAZOM"); titleSync();
         app.innerHTML = `<section class="view flex flex-col gap-4 pubp"><div class="card empty"><h1 class="title" id="view-title">${esc(t("Profil nicht verfügbar"))}</h1><p class="hint">${esc(t("Dieser Dolmetscher ist nicht (mehr) öffentlich sichtbar. Sie finden andere geprüfte Dolmetscher auf der Startseite."))}</p><div class="req-actions"><button type="button" class="btn-primary" id="pub-back">${esc(t("Zur Startseite"))}</button></div></div></section>`;
@@ -26269,10 +26286,9 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   function l79Want() {
     try {
       if (L48.tg || Store.mode !== "remote" || !Store.sb) return false;
-      if (ssGet("razom.l79.mail") === "1" || l62Hub() || l62Market()) return false;
+      if (l62Market()) return false;
       const h = location.hash || "";
-      if (/^#\/?hub|^#(login|register|registrieren|start-mail)/.test(h)) return false;
-      if (new URLSearchParams(location.search).has("translator")) return false;
+      if (L126_HASH.test(h)) return false;
       return true;
     } catch (e) { return false; }
   }
@@ -26362,7 +26378,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         l79Paint();
       } catch (e) { l79Say((e && e.message) || String(e), "err"); go.disabled = false; }
     });
-    document.getElementById("l79-mail").addEventListener("click", () => { ssSet("razom.l79.mail", "1"); render(); });
+    document.getElementById("l79-mail").addEventListener("click", () => { location.hash = "#login"; });   // Teil 126
   }
   /* Teil 90: Zahlenabgleich gegen Consent-Phishing – die Zahl steht nur hier in der App; im Bot muss genau sie gewählt werden.
      Wer einen fremden Anmeldelink bekommt, kennt die Zahl nicht → falsche Zahl = Anfrage verworfen. */
@@ -26676,6 +26692,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       const w = L48.tg; if (!w || !w.BackButton || !l48TgVer("6.1")) return;
       let show = !!document.getElementById("chat-modal") || !!l81Modal();
       try { const role = Store.me && !l48Blocked() ? getRole() : null, key = (location.hash || "").replace("#", ""); if (role && key && key !== homeFor(role)) show = true; } catch (e) { /* optional */ }
+      if (!Store.me && document.getElementById("l126-login")) show = true;   // Teil 126
       try { if (show) w.BackButton.show(); else w.BackButton.hide(); } catch (e) { /* optional */ }
     };
     l48TgBackClick = function () {
@@ -28119,9 +28136,8 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   function l88Want() {
     try {
       if (!L48.tg || Store.mode !== "remote" || !Store.sb) return false;
-      if (l62Hub() || l62Market()) return false;
-      if (/^#\/?hub|^#(login|register|registrieren)/.test(location.hash || "")) return false;
-      if (new URLSearchParams(location.search).has("translator")) return false;
+      if (l62Market()) return false;
+      if (L126_HASH.test(location.hash || "")) return false;
       return true;
     } catch (e) { return false; }
   }
@@ -28145,7 +28161,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     L48.sawLogin = true;
     go.addEventListener("click", () => l66PhoneLogin());
     document.getElementById("l66-choose").addEventListener("click", e => { const b = e.target.closest("[data-l66-choose]"); if (b) l66PhoneLogin({ choose: b.dataset.l66Choose }); });
-    document.getElementById("l88-mail").addEventListener("click", () => { const s = document.getElementById("auth-sec"); if (s) { s.hidden = !s.hidden; if (!s.hidden) s.scrollIntoView({ behavior: "smooth" }); } });
+    document.getElementById("l88-mail").addEventListener("click", () => location.hash = "#login");   // Teil 126
     try { l66AdminBtnPaint(); } catch (e) { /* optional */ }
   }
   (() => {
@@ -33111,6 +33127,52 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       "+1 Termin": { uk: "+1 Термін", ru: "+1 Термин" },
       "Chat": { uk: "Чат", ru: "Чат" }, "Mehr": { uk: "Ще", ru: "Ещё" }, "Preis": { uk: "Ціна", ru: "Цена" }, "Kalender": { uk: "Календар", ru: "Календарь" },
       "Durchgeführt": { uk: "Проведено", ru: "Проведён" }
+    };
+    Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = add[k]; });
+  })();
+
+  /* ===================== Teil 126: Anmeldung für Dolmetscher und Verwaltung ohne Marktplatz-Startseite =====================
+     Solange marketplace_public aus ist, zeigt die App ohne Anmeldung nie mehr die alte Startseite (Suche, Situationen, Städte):
+     #login / #register / #/hub → kurze Seite mit E-Mail und Passwort; ohne Server → „Keine Verbindung“ mit „Erneut versuchen“.
+     Keine Registrierung: Dolmetscher-Konten sind geschlossen, Kunden melden sich über Telegram an. Die Marktplatz-Fassung
+     (loginHTML) bleibt für marketplace_public = true.
+     ================================================================================================================ */
+  const L126_HASH = /^#(\/?hub|login|register|registrieren)\b/;
+  function l126Render() {
+    if (Store.mode !== "remote" || !Store.sb) { l126Offline(); return; }
+    const mail = RAZOM_CONFIG.legal.email;
+    app.innerHTML = `<section class="l79-login l126" id="l126-login" aria-labelledby="view-title">
+      <h1 class="l79-h" id="view-title" data-i18n="Für Dolmetscher und Verwaltung">Für Dolmetscher und Verwaltung</h1>
+      <p class="l79-sub" data-i18n="Nach der Anmeldung sehen Dolmetscher ihre Aufträge, Termine und ihr Profil, die Verwaltung das Admin-Panel.">Nach der Anmeldung sehen Dolmetscher ihre Aufträge, Termine und ihr Profil, die Verwaltung das Admin-Panel.</p>
+      ${loginFormHTML("view-title")}
+      <p class="hint"><span data-i18n="Passwort vergessen oder noch kein Zugang? Schreiben Sie uns:">Passwort vergessen oder noch kein Zugang? Schreiben Sie uns:</span> <a class="linklike" href="mailto:${esc(mail)}">${esc(mail)}</a></p>
+      <a class="linklike" href="#start">← <span data-i18n="Ich bin Kunde">Ich bin Kunde</span></a>
+    </section>`;
+    if (L48.tg) L48.sawLogin = true;   // danach verknüpft Telegram das Konto (Teil 48)
+    let fn = null;
+    const st = document.getElementById("l-status"), paint = () => { st.textContent = fn ? fn() : ""; };
+    loginFormBind(document.getElementById("login-form"), (f, state) => { fn = f; paint(); st.dataset.state = state || ""; });
+    refreshCurrent = paint;
+    try { l48TgBackSync(); } catch (e) { /* optional */ }
+  }
+  function l126Offline() {
+    app.innerHTML = `<section class="l79-login" id="l126-off" aria-labelledby="view-title">
+      <div class="l79-logo" aria-hidden="true"><img src="${esc(PWA_PNG[192])}" alt="" width="72" height="72"></div>
+      <h1 class="l79-h" id="view-title">RAZOM</h1>
+      <p class="l79-sub" role="status" data-i18n="Keine Verbindung zum Server. Bitte prüfen Sie das Internet.">Keine Verbindung zum Server. Bitte prüfen Sie das Internet.</p>
+      <button type="button" class="btn-primary l67-big" id="l126-retry" data-i18n="Erneut versuchen">Erneut versuchen</button>
+    </section>`;
+    document.getElementById("l126-retry").addEventListener("click", () => location.reload());
+  }
+  window.addEventListener("online", () => { if (document.getElementById("l126-off")) location.reload(); });
+  (() => {
+    const add = {
+      "Für Dolmetscher und Verwaltung": { uk: "Для перекладачів та адміністрації", ru: "Для переводчиков и администрации" },
+      "Nach der Anmeldung sehen Dolmetscher ihre Aufträge, Termine und ihr Profil, die Verwaltung das Admin-Panel.": { uk: "Після входу перекладач бачить свої замовлення, зустрічі та профіль, адміністрація — адмін-панель.", ru: "После входа переводчик видит свои заказы, встречи и профиль, администрация — админ-панель." },
+      "Passwort vergessen oder noch kein Zugang? Schreiben Sie uns:": { uk: "Забули пароль або ще немає доступу? Напишіть нам:", ru: "Забыли пароль или ещё нет доступа? Напишите нам:" },
+      "Ich bin Kunde": { uk: "Я клієнт", ru: "Я клиент" },
+      "Keine Verbindung zum Server. Bitte prüfen Sie das Internet.": { uk: "Немає з’єднання із сервером. Перевірте інтернет.", ru: "Нет связи с сервером. Проверьте интернет." },
+      "Erneut versuchen": { uk: "Спробувати ще раз", ru: "Попробовать ещё раз" }
     };
     Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = add[k]; });
   })();

@@ -1177,6 +1177,58 @@ ok("keine JavaScript-Fehler nach Teil 104", errors.length === 0, errors.slice(0,
   await cx.close();
 }
 
+// Teil 126: Anmeldung für Dolmetscher und Verwaltung – die alte Marktplatz-Startseite ist ohne Freischaltung nirgends erreichbar
+for (const tg of [false, true]) {
+  const p = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: process.env.SHOT126 ? 2 : 1 }), n = tg ? "Telegram" : "App";
+  const errs = []; p.on("pageerror", (e) => errs.push(String(e.message || e)));
+  await p.route(/^https?:\/\//, (r) => r.abort());
+  await p.goto(URL, { waitUntil: "load" }); await p.waitForTimeout(1200);
+  await p.addStyleTag({ content: "*,:before,:after{box-sizing:border-box;border:0 solid}button{background:none}.flex{display:flex}.flex-col{flex-direction:column}.gap-2{gap:8px}.gap-3{gap:12px}.gap-4{gap:16px}.gap-6{gap:24px}.w-full{width:100%}p,h1,h2,h3,dl,dd{margin:0}" });
+  const ev = (f, a) => p.evaluate(f, a), wait = (ms) => p.waitForTimeout(ms), all = {}, shot = async (x) => { if (process.env.SHOT126) { await wait(300); await p.screenshot({ path: `${process.env.SHOT126}/teil126-${tg ? "tg-" : ""}${x}.png`, fullPage: true }); } };
+  // „alt“ = irgendein Teil der Marktplatz-Startseite oder der Registrierung
+  const old = () => ev(() => !!document.querySelector("#l41-land, #city-box-s, #register-form, .l41-search, #tab-register"));
+  const start = tg ? "#l88-start" : "#l79-login", link = tg ? "#l88-mail" : "#l79-mail";
+  await ev(() => changeLanguage("ru"));
+  all.offline = await p.locator("#l126-retry").isVisible() && !(await p.locator("#sync-banner").isVisible()) && !(await old()); await shot("0-net-svyazi");
+  await ev((isTg) => {
+    window.__c = [];
+    if (isTg) { const b = { isVisible: false, show() { this.isVisible = true; }, hide() { this.isVisible = false; } }; L48.tg = { initData: "x", version: "7.10", isVersionAtLeast: () => true, BackButton: b, HapticFeedback: null }; }
+    const q = new Proxy(function () {}, { get: (_, k) => (k === "then" ? (f) => f({ data: null, error: null }) : () => q), apply: () => q });
+    Store.mode = "remote"; Store.me = null;
+    Store.sb = { rpc: async () => ({ data: null, error: null }), from: () => q, functions: { invoke: async () => ({ data: {} }) }, channel: () => q, removeChannel() {},
+      auth: { signOut: async () => ({}), signInWithPassword: async (x) => { __c.push(x); return { error: x.password === "richtig1" ? null : { message: "Invalid login credentials" } }; } } };
+    window.hydrate = async () => { const r = __c.at(-1).email.split("@")[0]; Store.me = { id: "00000000-0000-4000-8000-0000000000a1", role: r, full_name: "Марія Приклад", email: r + "@example.org", phone: "+4915100000001", phone_verified: true, email_verified: true, onboarded: true, has_tax_number: true, tax_number: "12345/67890", is_verified: true, tax_verified: true, languages: ["Ukrainisch"], city: "Ludwigsburg" }; };
+    location.hash = "#start"; render();
+  }, tg); await wait(200);
+  all.start = await p.locator(start).isVisible() && !(await old());
+  await p.click(link); await p.waitForSelector("#l126-login"); await wait(150);
+  all.page = !(await old()) && !(await p.locator(start).count()) && await ev(() => document.querySelectorAll("#app input").length === 2 && document.querySelector("#login-form button").getBoundingClientRect().bottom < innerHeight && document.documentElement.scrollWidth <= innerWidth);
+  all.ru = await ev(() => /Для переводчиков и администрации/.test(app.innerText) && !/[ÄÖÜäöüß]|Anmeld/.test(app.innerText)); await shot("1-vhod");
+  all.legal = await ev(() => ["impressum", "agb", "datenschutz"].every((k) => { const b = document.querySelector(`.site-foot [data-legal="${k}"]`); return b && b.offsetHeight > 0; })) && /Политика конфиденциальности/.test(await p.locator(".site-foot").innerText());
+  await p.click('.site-foot [data-legal="datenschutz"]'); await wait(200); all.legalOpen = await p.locator("[data-legal-close]").first().isVisible(); await p.locator("[data-legal-close]").first().click(); await wait(150);
+  // Sprachwechsel behält die Eingabe
+  await p.fill("#l-email", "translator@example.org"); await ev(() => changeLanguage("uk")); all.keep = (await p.inputValue("#l-email")) === "translator@example.org" && /Для перекладачів/.test(await p.locator("#app").innerText()); await ev(() => changeLanguage("ru"));
+  await p.fill("#l-pass", "falsch"); await p.press("#l-pass", "Enter"); await wait(150); all.wrong = /невер|Неверн/i.test(await p.locator("#l-status").innerText()) && await ev(() => document.getElementById("l-status").offsetHeight < 60) && !(await ev(() => !!Store.me)); await shot("2-oshibka");
+  if (tg) all.tgBack = await ev(() => { l48TgBackSync(); return L48.tg.BackButton.isVisible; });
+  await p.goBack(); await wait(200); all.back = await p.locator(start).isVisible() && !(await old());
+  // direkte Adressen
+  const direct = []; for (const h of ["#login", "#register", "#registrieren", "#/hub", "#hub", "#katalog", "#boerse", "#anfragen", "#irgendwas", "#start", ""]) { await ev((x) => { location.hash = x; render(); }, h); await wait(60); if (await old() || !(await p.locator(`#l126-login, ${start}`).count())) direct.push(h); }
+  all.direct = direct.length === 0; if (direct.length) console.log("alte Seite:", direct);
+  // Anmelden und Abmelden je Rolle
+  for (const role of ["translator", "admin"]) {
+    await ev(() => { ssSet(L62_WANT_HUB, null); location.hash = "#login"; }); await wait(150);
+    await p.fill("#l-email", role + "@example.org"); await p.fill("#l-pass", "richtig1"); await p.click("#login-form button"); await wait(500);
+    all[role] = await ev((r) => location.hash === "#" + homeFor(getRole()) && Store.me.role === r && !document.getElementById("l126-login"), role) && !(await old()); await shot("3-" + role);
+    if (role === "admin") await ev(() => { ssSet(L62_HUB_SS, "1"); render(); });
+    await ev(() => logout()); await wait(300); all[role + "Out"] = await p.locator(start).isVisible() && !(await old());
+  }
+  // mit freigeschaltetem Marktplatz bleibt die alte Fassung erhalten
+  all.market = await ev(() => { L62.market = true; render(); const r = !!document.querySelector("#l41-land") && !!document.querySelector("#register-form"); L62.market = false; render(); return r; });
+  for (const [k, v] of Object.entries(all)) ok(`Teil 126 (${n}): ${k}`, v === true);
+  ok(`Teil 126 (${n}): keine JavaScript-Fehler`, errs.length === 0, errs.slice(0, 3).join(" | "));
+  await p.close();
+}
+
 await browser.close();
 console.log(failed ? `\n${failed} Test(s) fehlgeschlagen` : "\nok  ALLE BROWSER-TESTS BESTANDEN");
 process.exit(failed ? 1 : 0);
