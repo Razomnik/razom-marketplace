@@ -355,6 +355,14 @@ update public.clients set birth_date = '1980-05-05', street = 'Hauptstr.', house
   email = 'carla@x.de', extra_contacts = 'WhatsApp', needs_invoice = true, billing_street = 'Hauptstr.', billing_house_number = '1', billing_zip = '71638', billing_city = 'Ludwigsburg'
   where legacy_crm_id = 'crm-carla';
 set role authenticated; set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000c1';
+-- my_client() ist STABLE und sieht Änderungen erst im nächsten Statement
+select pg_temp.t('Teil 116: Zusatzangaben angenommen', (public.my_client_save('{"extras": {"salutation": "frau", "phone2": "0151 7654321", "via": "whatsapp", "time": "x", "langs": ["ru", "uk", "uk", "zz"], "boese": 1}}') ->> 'ok')::boolean);
+select pg_temp.t('Teil 116: Unbekanntes fällt weg', public.my_client() -> 'extras' = '{"salutation": "frau", "phone2": "+491517654321", "via": "whatsapp", "langs": ["uk", "ru"]}'::jsonb);
+select public.my_client_save('{"extras": {"via": ""}}'); select public.my_client_save('{"email": "a@x.de"}');
+select pg_temp.t('Teil 116: Teil-Speichern ändert nur mitgeschickte Angaben, leer = gelöscht', public.my_client() -> 'extras' = '{"salutation": "frau", "phone2": "+491517654321", "langs": ["uk", "ru"]}'::jsonb);
+select pg_temp.t('Teil 116: ungültige zweite Nummer abgelehnt', public.my_client_save('{"extras": {"phone2": "abc"}}') ->> 'reason' = 'phone');
+select public.my_client_forget('extras');
+select pg_temp.t('Teil 116: Zusatzangaben gelöscht', public.my_client() -> 'extras' = '{}'::jsonb);
 select pg_temp.t('unbekanntes Feld abgelehnt', public.my_client_forget('full_name') ->> 'reason' = 'field');
 select pg_temp.t('Löschen: Geburtsdatum, Adresse, Rechnung, E-Mail, Notiz', (public.my_client_forget('birth_date') ->> 'ok')::boolean and (public.my_client_forget('address') ->> 'ok')::boolean
   and (public.my_client_forget('billing') ->> 'ok')::boolean and (public.my_client_forget('email') ->> 'ok')::boolean and (public.my_client_forget('extra_contacts') ->> 'ok')::boolean);
