@@ -798,4 +798,55 @@ select pg_temp.t('Nur „Aktion“: 24 € → 0, 28 € → 8 €', (public.crm
 reset role; reset request.jwt.claim.sub;
 select public.razom_coupons_expire(); select public.razom_coupons_expire();
 select pg_temp.t('Verfall einmal gebucht', pg_temp.wert() = 10 and pg_temp.saldo() = '10.00/10.00' and (select count(*) from public.client_balance_log where profile_id = :K and kind = 'coupon_expired') = 1);
+
+-- ========== 13. Teil 119: Anschrift ab 250 € Pflicht ==========
+\set N '\'00000000-0000-0000-0000-0000000000e9\''
+insert into auth.users (id, email, phone) values (:N, 'n119@x.de', '+491700000119');
+insert into public.profiles (id, email, full_name, role, phone, gdpr_consent) values (:N, 'n119@x.de', 'Nora Neu', 'client', '+491700000119', true);
+select id as nc from public.clients where profile_id = :N \gset
+insert into public.orders (id, client_id, status, description, order_date, estimate_breakdown) values
+  ('ord-n-1', :N, 'angenommen', 'Groß', '2027-05-01', '{"src":"l67","total":250}'), ('ord-n-2', :N, 'angenommen', 'Klein', '2027-05-02', '{"src":"l67","total":249.99}'),
+  ('ord-n-3', :N, 'offen', 'Ohne Preis', '2027-05-03', '{"src":"l67","total":900,"pending":true}');
+select pg_temp.t('Betrag: Endbetrag des Admins zählt, ohne Preis nicht, eigenes Guthaben gehört dazu', public.razom_t87_amount('{"estimate_breakdown":{"src":"l67","total":240,"credit":{"own":10,"gift":50}}}') = 250
+  and public.razom_t87_amount('{"estimate_breakdown":{"src":"l67","total":900,"pending":true}}') is null and public.razom_t87_amount('{"price":80,"estimate_breakdown":{"src":"l67","total":900}}') = 80);
+select pg_temp.t('Bot fragt genau einmal je Kunde, für die große Anfrage', (select count(*) = 1 and min(order_id) = 'ord-n-1' from public.razom_addr_due() where client_id = :'nc'));
+select public.razom_addr_mark(:'nc', 'ord-n-1', true);
+select pg_temp.t('direkt danach keine zweite Nachfrage', not exists (select 1 from public.razom_addr_due() where client_id = :'nc'));
+update public.client_address_requests set last_at = now() - interval '4 days' where client_id = :'nc';
+select pg_temp.t('nach 3 Tagen wieder fällig', exists (select 1 from public.razom_addr_due() where client_id = :'nc'));
+select public.razom_addr_mark(:'nc', 'ord-n-1', true); select public.razom_addr_mark(:'nc', 'ord-n-1', true);
+update public.client_address_requests set last_at = now() - interval '60 days' where client_id = :'nc';
+select pg_temp.t('höchstens 3 automatische Nachfragen', not exists (select 1 from public.razom_addr_due() where client_id = :'nc'));
+set role authenticated; set request.jwt.claim.sub = :N;
+select pg_temp.t('ab 250 € ohne Anschrift kein Beleg, darunter schon', public.my_doc_request('quittung', 'ord-n-1') ->> 'reason' = 'billing' and (public.my_doc_request('quittung', 'ord-n-2') ->> 'ok')::boolean);
+select pg_temp.denied('Kunde ruft razom_addr_from_link auf', $q$select public.razom_addr_from_link(gen_random_uuid(), '{}')$q$);
+select pg_temp.denied('Kunde ruft razom_addr_due auf', 'select * from public.razom_addr_due()');
+select pg_temp.denied('Kunde umgeht die Prüfung über die alte Fassung', $q$select public.my_client_forget_t118('address')$q$);
+select pg_temp.t('Kunde sieht keine Nachfrage-Liste', pg_temp.cnt('select * from public.client_address_requests') = 0);
+reset role; reset request.jwt.claim.sub;
+set role anon;
+select pg_temp.denied('Ohne Anmeldung kein razom_addr_from_link', $q$select public.razom_addr_from_link(gen_random_uuid(), '{}')$q$);
+reset role;
+insert into public.client_doc_requests (client_id, kind, order_id) values (:'nc', 'rechnung', 'ord-n-1') returning id as nr \gset
+set role authenticated; set request.jwt.claim.sub = :ADM;
+select pg_temp.t('Admin: ohne Anschrift weder anlegen noch erledigen, Ablehnen geht', public.crm_doc_add(:'nc', 'rechnung', 'ord-n-1') ->> 'reason' = 'addr_missing' and public.crm_doc_request_set(:'nr', '{"status":"erledigt"}') ->> 'reason' = 'addr_missing'
+  and (public.crm_doc_request_set(:'nr', '{"status":"abgelehnt"}') ->> 'ok')::boolean and (public.crm_doc_request_set(:'nr', '{"status":"offen"}') ->> 'ok')::boolean);
+reset role; reset request.jwt.claim.sub;
+select pg_temp.t('Link: unvollständig abgelehnt, unbekannte Karte ungültig', public.razom_addr_from_link(:'nc', '{"street":"Weg","house_number":"x","postal_code":"71638","city":"Ludwigsburg"}') ->> 'reason' = 'house_number'
+  and public.razom_addr_from_link(gen_random_uuid(), null) ->> 'reason' = 'link' and not (public.razom_addr_from_link(:'nc') ->> 'have')::boolean);
+select pg_temp.t('Link: Anschrift gespeichert', (public.razom_addr_from_link(:'nc', '{"street":"Weg <b>","house_number":"5a","postal_code":"71638","city":"Ludwigsburg"}') ->> 'saved')::boolean);
+select pg_temp.t('… Karte, Profil und Vermerk stimmen', (select c.street = 'Weg b' and c.house_number = '5a' and p.postal_code = '71638' and q.done_at is not null and q.told_at is null
+  from public.clients c join public.profiles p on p.id = c.profile_id join public.client_address_requests q on q.client_id = c.id where c.id = :'nc'));
+select pg_temp.t('Link überschreibt nichts', (public.razom_addr_from_link(:'nc', '{"street":"Falsch","house_number":"1","postal_code":"10115","city":"Berlin"}') -> 'saved') is null and (select street = 'Weg b' from public.clients where id = :'nc'));
+set role authenticated; set request.jwt.claim.sub = :N;
+select pg_temp.t('Beleg jetzt möglich', (public.my_doc_request('quittung', 'ord-n-1') ->> 'ok')::boolean);
+select pg_temp.t('Anschrift nicht löschbar, solange die Rechnung offen ist', public.my_client_forget('address') ->> 'reason' = 'addr_needed' and public.my_client_save('{"street":"","house_number":"","postal_code":"","city":""}') ->> 'reason' = 'addr_needed');
+select pg_temp.t('… aber änderbar', (public.my_client_save('{"street":"Neuer Weg","house_number":"6","postal_code":"70173","city":"Stuttgart"}') ->> 'ok')::boolean);
+select pg_temp.t('… und unverändert vollständig', public.my_client() ->> 'street' = 'Neuer Weg' and public.my_client() ->> 'city' = 'Stuttgart');
+reset role; reset request.jwt.claim.sub;
+update public.client_doc_requests set status = 'erledigt' where order_id = 'ord-n-1';
+set role authenticated; set request.jwt.claim.sub = :N;
+select pg_temp.t('Rechnung ausgestellt → Anschrift wieder löschbar', (public.my_client_forget('address') ->> 'ok')::boolean);
+reset role; reset request.jwt.claim.sub;
+select pg_temp.t('… und danach fragt der Bot nicht erneut', not exists (select 1 from public.razom_addr_due() where client_id = :'nc'));
 \echo ok   ALLE TESTS BESTANDEN
