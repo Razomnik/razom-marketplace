@@ -1676,7 +1676,10 @@ async function cdrFinish(id: string, who: string, fileId = "") {
   const name = String(c.full_name ?? "").split(" ")[0];
   let res: { ok: boolean; description?: string };
   if (r.status === "erledigt") {
-    const cap = [`📄 ${name ? name + ", в" : "В"}аш документ готов: ${ru}.`, `📄 Ваш документ готовий: ${uk}.`, `📄 Ihr Beleg ist fertig: ${de}.`, "Он также сохранён в приложении: «Моя карточка» → «Мои счета и записи»."].join("\n");
+    // Teil 125: Korrektur ersetzt den früheren Beleg, der alte bleibt gespeichert
+    const cap = [...(r.corrects_id
+      ? [`📄 ${name ? name + ", и" : "И"}справленный документ: ${ru}. Он действует вместо прежнего.`, `📄 Виправлений документ: ${uk}. Він діє замість попереднього.`, `📄 Korrigierter Beleg: ${de}. Er gilt anstelle des früheren.`]
+      : [`📄 ${name ? name + ", в" : "В"}аш документ готов: ${ru}.`, `📄 Ваш документ готовий: ${uk}.`, `📄 Ihr Beleg ist fertig: ${de}.`]), "Он также сохранён в приложении: «Моя карточка» → «Мои счета и записи»."].join("\n");
     let doc = fileId;
     if (!doc && r.file_path) { const { data: su } = await admin.storage.from(CDR_BUCKET).createSignedUrl(String(r.file_path), 900); doc = su?.signedUrl ?? ""; }
     res = doc ? await tg("sendDocument", { chat_id: link.telegram_id, document: doc, caption: cap }) : { ok: false };
@@ -1713,7 +1716,7 @@ async function handleCdrFile(m: any): Promise<boolean> {
   if (!rep?.message_id || !(m.document || m.photo)) return false;
   const actor = await adminByTg(Number(m.from?.id), String(m.from?.username ?? ""));
   if (!actor) return false;
-  const { data: rows } = await admin.from("client_doc_requests").select("id,client_id,status").contains("admin_msgs", [{ chat: Number(m.chat.id), msg: Number(rep.message_id) }]).limit(1);
+  const { data: rows } = await admin.from("client_doc_requests").select("id,client_id,status,file_path").contains("admin_msgs", [{ chat: Number(m.chat.id), msg: Number(rep.message_id) }]).limit(1);
   const r = rows?.[0];
   if (!r) return false;
   const ph = Array.isArray(m.photo) && m.photo.length ? m.photo[m.photo.length - 1] : null;
@@ -1721,6 +1724,8 @@ async function handleCdrFile(m: any): Promise<boolean> {
   const mime = m.document ? String(m.document.mime_type ?? "") : "image/jpeg";
   const say = (text: string) => tg("sendMessage", { chat_id: m.chat.id, text, reply_to_message_id: m.message_id });
   if (!CDR_MIME.has(mime)) { await say("⚠️ Нужен PDF, JPG или PNG / Bitte PDF, JPG oder PNG senden."); return true; }
+  // Teil 125: Ein ausgegebener Beleg wird nicht überschrieben (auch nicht im Speicher), nur korrigiert
+  if (r.status === "erledigt" && r.file_path) { await say("📄 Этот документ клиент уже получил, заменить его нельзя. Исправленный загрузите в приложении: Клиенты → карточка клиента → Счета → «Исправить»."); return true; }
   if (Number(f.file_size) > 10 * 1024 * 1024) { await say("⚠️ Файл больше 10 МБ / Datei größer als 10 MB."); return true; }
   if (await cdrNoAddr(r.id)) { await say(CDR_NO_ADDR + " Потом ответьте PDF-файлом ещё раз."); return true; }   // Teil 119
   const gf = await tg("getFile", { file_id: f.file_id });
