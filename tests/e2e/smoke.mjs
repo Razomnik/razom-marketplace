@@ -1019,6 +1019,91 @@ ok("keine JavaScript-Fehler nach Teil 104", errors.length === 0, errors.slice(0,
   ok("Teil 122: keine JavaScript-Fehler", errs.length === 0, errs.slice(0, 3).join(" | "));
 }
 
+// Teil 124: Wischen in der Administration (echte Touch-Ereignisse über CDP)
+{
+  const cx = await browser.newContext({ viewport: { width: 390, height: 800 }, hasTouch: true, isMobile: true, deviceScaleFactor: process.env.SHOT124 ? 2 : 1 }), p = await cx.newPage(), cdp = await cx.newCDPSession(p);
+  const errs = []; p.on("pageerror", (e) => errs.push(String(e.message || e)));
+  await p.route(/^https?:\/\//, (r) => r.abort());
+  await p.goto(URL, { waitUntil: "load" }); await p.waitForTimeout(1200);
+  const css = ".flex{display:flex}.flex-col{flex-direction:column}.gap-2{gap:8px}.gap-3{gap:12px}.gap-4{gap:16px}.gap-6{gap:24px}.w-full{width:100%}p,h1,h2{margin:0}";
+  await p.addStyleTag({ content: css });
+  const shot = async (n) => { if (process.env.SHOT124) { await p.waitForTimeout(300); await p.screenshot({ path: `${process.env.SHOT124}-t124-${n}.png` }); } };
+  await p.evaluate(async () => {
+    const q = new Proxy(function () {}, { get: (_, k) => (k === "then" ? (f) => f({ data: null, error: null }) : () => q), apply: () => q }), day = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return isoOf(d); };
+    const crm = Array.from({ length: 30 }, (_, i) => ({ id: "k" + i, full_name: "Klient " + String(i).padStart(2, "0"), phone_norm: "+49151000000" + String(i).padStart(2, "0"), city: "Ludwigsburg", profile_id: i % 2 ? null : "00000000-0000-4000-8000-0000000000" + (10 + i), monthly_calls_count: 0, gdpr_consent: true }));
+    window.__w = { calls: [], logs: [], crm };
+    const st = (c) => ({ ok: true, monthly_calls_count: c.monthly_calls_count, open_amount_eur: 0, remaining_minutes: 0 });
+    const rpc = (n, a) => { __w.calls.push([n, a]); const c = a && crm.find((x) => x.id === a.p_client);
+      if (n === "crm_clients") return crm.map((x) => ({ ...x }));
+      if (n === "crm_usage_add") { c.monthly_calls_count++; __w.logs.unshift({ id: "log" + __w.logs.length, type: a.p_type, client: c.id }); return st(c); }
+      if (n === "crm_usage_logs") return __w.logs.filter((x) => x.client === a.p_client);
+      if (n === "crm_usage_undo") { const l = __w.logs.find((x) => x.id === a.p_log), k = crm.find((x) => x.id === l.client); k.monthly_calls_count--; __w.logs = __w.logs.filter((x) => x !== l); return st(k); }
+      if (n === "crm_order_done") return { ok: true };
+      if (n === "crm_take_order") return { ok: true, translator_id: "adm", translator_name: "Nik" };
+      if (n === "razom_dm_admin_thread") return { ok: true, open: true, name: "Klient 00", msgs: [] };
+      return null; };
+    Store.mode = "remote"; Store.me = { id: "adm", role: "admin", full_name: "Nik", onboarded: true };
+    Store.sb = { rpc: async (n, a) => ({ data: rpc(n, a), error: null }), from: () => q, functions: { invoke: async () => ({ data: { ok: true, result: {} } }) }, channel: () => q, removeChannel() {}, auth: q };
+    const o = (id, status, n) => ({ id, clientId: crm[0].profile_id, status, datum: day(n), zeit: "10:00", beschreibung: "Jobcenter", serviceType: "oral_onsite", ort: "Weg 1, 71638 Ludwigsburg", kunde: "Klient 00", sprache: "Ukrainisch", translatorId: status === "angenommen" ? "adm" : null, estimateBreakdown: { src: "l67", pending: true } });
+    Store.orders = [o("w1", "offen", 2), o("w2", "angenommen", 3)];
+    changeLanguage("ru"); L66.tab = "clients"; location.hash = "#crm"; render();
+  });
+  await p.waitForSelector("[data-l124-c]", { timeout: 6000 }).catch(() => {}); await p.waitForTimeout(400);
+  const wait = (ms) => p.waitForTimeout(ms), ev = (f, a) => p.evaluate(f, a), all = {};
+  const pt = (type, x, y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
+  const drag = async (sel, x0, dx, dy = 0, hold) => {
+    await ev((q) => { const r = document.querySelector(q).getBoundingClientRect(); if (r.top < 80 || r.bottom > 700) scrollBy({ top: r.top - 200, behavior: "instant" }); }, sel); await wait(80);
+    const b = await p.locator(sel).first().boundingBox(), y = b.y + Math.min(b.height / 2, 200);
+    await pt("touchStart", x0, y); for (let i = 1; i <= 12; i++) { await pt("touchMove", x0 + (dx * i) / 12, y + (dy * i) / 12); await wait(12); }
+    if (hold) await hold(); await wait(60); await pt("touchEnd"); await wait(350);
+  };
+  const adds = () => ev(() => __w.calls.filter((x) => x[0] === "crm_usage_add").map((x) => x[1].p_client + ":" + x[1].p_type).join());
+  const open = () => ev(() => { const d = document.querySelector(".l124-d"); return d && L124.open ? d.dataset.side + d.querySelectorAll(".l124-b").length : ""; });
+  const K0 = '[data-l124-c="k0"]', K1 = '[data-l124-c="k1"]', K2 = '[data-l124-c="k2"]';
+  all.wide = await ev(() => getComputedStyle(document.querySelector(".l71-rowq")).display === "none" && document.querySelector(".l124-w .l66-row").offsetWidth === document.getElementById("l66-list").offsetWidth);
+  all.hint = await ev(() => { const h = document.querySelector("[data-l124-hint]"); return getComputedStyle(h).display === "flex" && /Смахните строку/.test(h.innerText); });
+  await shot("1-spisok");
+  // kurz nach rechts: nur Knöpfe, nichts gezählt
+  await drag(K0, 80, 110); all.right = (await open()) === "r2" && (await adds()) === "" && !(await p.locator("#oc-modal").count()); await shot("2-vpravo");
+  await ev(() => l66Paint()); all.keep = (await open()) === "r2";
+  await p.tap(`${K0} .l66-row`, { position: { x: 100, y: 20 } }); await wait(300); all.tapCloses = (await open()) === "" && !(await p.locator("#oc-modal").count());
+  await drag(K0, 80, 110); await p.tap('.l124-b[data-l124-n="1"]'); await wait(300); all.termin = (await adds()) === "k0:termin_booking";
+  await p.tap("#toast span"); await wait(150); all.toastSafe = await ev(() => document.getElementById("toast").hidden && __w.logs.length === 1);
+  // ganz durch: +1 Anruf, dann Rückgängig
+  await drag(K2, 40, 325, 0, async () => { all.held = (await adds()) === "k0:termin_booking"; await shot("3-do-konca"); }); all.full = (await adds()).endsWith(",k2:call") && (await open()) === ""; await shot("4-otmena");
+  await p.tap(".toast-un"); await wait(200); all.undo = await ev(() => __w.logs.length === 1 && __w.crm[2].monthly_calls_count === 0 && !L66.crm.find((x) => x.id === "k2").monthly_calls_count && /Отменено/.test(document.getElementById("toast").innerText));
+  await ev(() => { document.getElementById("toast").hidden = true; });
+  // nach links
+  await drag(K0, 330, -110); all.left = (await open()) === "l3"; await shot("5-vlevo");
+  await drag(K1, 330, -110); all.noApp = (await open()) === "l3" && await ev(() => document.querySelectorAll(".l124-d").length === 1 && /WhatsApp/.test(document.querySelector(".l124-d").innerText) && !/Чат/.test(document.querySelector(".l124-d").innerText));
+  await drag(K1, 200, 130); all.shut = (await open()) === "";
+  await drag(K1, 362, -335); all.telStays = (await open()) === "l3"; await ev(() => l124Close()); await wait(300);
+  await drag(K0, 362, -335); all.chat = !!(await p.locator("#l120").count()); await ev(() => l120Close());
+  // Rand, senkrecht, schräg
+  const n0 = await adds();
+  await drag(K0, 8, 300); all.edge = (await open()) === "" && (await adds()) === n0;
+  const y0 = await ev(() => window.scrollY); await drag(K2, 200, 30, -260); all.scroll = (await open()) === "" && (await ev(() => window.scrollY)) > y0 + 100 && (await adds()) === n0; await wait(600); await ev(() => scrollTo({ top: 0, behavior: "instant" })); await wait(200);
+  // Datenabgleich mitten im Wischen
+  await drag(K0, 80, 110, 0, () => ev(() => { l66ListPaint(); })); all.sync = (await open()) === "r2"; await ev(() => l124Close()); await wait(300);
+  await p.tap(`${K0} .l66-row`, { position: { x: 100, y: 20 } }); await wait(400); all.card = await ev(() => !!document.querySelector('#oc-modal [data-l71-do="call"]') && !!document.querySelector('#oc-modal [data-l71-do="termin_booking"]') && !!document.querySelector("#oc-modal [data-l120-chat]")); await ev(() => ocClose());
+  await p.tap("[data-l124-ok]"); await ev(() => l66Paint()); all.hintOff = await ev(() => !document.querySelector("[data-l124-hint]"));
+  // Anfragen
+  await ev(() => { L73.f = "akt"; L73.mode = "list"; location.hash = "#l73ord"; }); await p.waitForSelector('[data-l124-o="w1"]', { timeout: 6000 }).catch(() => {}); await wait(500);
+  const O1 = '[data-l124-o="w1"]', O2 = '[data-l124-o="w2"]', stat = (id) => ev((i) => Store.orders.find((x) => x.id === i).status, id);
+  await drag(O1, 40, 330); all.takeAsks = (await open()) === "r1" && (await stat("w1")) === "offen"; await shot("6-zakaz-vpravo"); await ev(() => l124Close()); await wait(300);
+  await drag(O1, 330, -110); all.ordLeft = (await open()) === "l3" && await ev(() => /Чат/.test(document.querySelector(".l124-d").innerText) && /Цена/.test(document.querySelector(".l124-d").innerText)); await shot("7-zakaz-vlevo");
+  await p.locator(".l124-b.is-bad").tap(); await wait(300); all.cancelAsks = (await stat("w1")) === "offen" && !!(await p.locator("#l93-cf").count()); await ev(() => ocClose());
+  await drag(O1, 80, 110); await p.locator(".l124-b.is-ok").tap(); await wait(300); all.take = (await stat("w1")) === "angenommen";
+  await ev(() => { document.getElementById("toast").hidden = true; document.querySelector('[data-l124-o="w2"]').scrollIntoView(); scrollBy(0, -120); }); await wait(200);
+  await drag(O2, 80, 110); all.doneAsks = (await open()) === "r2" && (await stat("w2")) === "angenommen"; await p.locator(".l124-b.is-ok").tap(); await wait(300); all.done = (await stat("w2")) === "abgeschlossen";
+  await ev(() => { document.getElementById("toast").hidden = true; L73.f = "akt"; L73.mode = "day"; l66Paint(); scrollTo(0, 0); }); await wait(200);
+  await drag(O1, 80, 110); all.day = (await open()) === "r2"; await shot("8-dni");
+  all.ru = await ev(() => ["+1 Anruf", "+1 Termin", "Chat", "Anrufen", "Mehr", "Selbst übernehmen", "Durchgeführt", "Kalender", "Preis", "Absagen", "Verstanden"].every((k) => /[А-Яа-я]/.test(t(k))));
+  for (const [k, v] of Object.entries(all)) ok(`Teil 124: ${k}`, v === true);
+  ok("Teil 124: keine JavaScript-Fehler", errs.length === 0, errs.slice(0, 3).join(" | "));
+  await cx.close();
+}
+
 await browser.close();
 console.log(failed ? `\n${failed} Test(s) fehlgeschlagen` : "\nok  ALLE BROWSER-TESTS BESTANDEN");
 process.exit(failed ? 1 : 0);

@@ -739,6 +739,25 @@
   /* Teil 93: Admin – Art der Anfrage, fehlende Angaben */
   .l93-kind { background: var(--accent-soft); color: var(--accent-ink); }
   .l93-miss { background: var(--warn-bg, #fff4e5); color: var(--warn-fg, #92400e); }
+  /* Teil 124: Wischen in der Administration (Kunden, Anfragen) */
+  .l124-w { position: relative; touch-action: pan-y pinch-zoom; }
+  .l124-w.is-sw { overflow: hidden; border-radius: 14px; }
+  .l124-w.is-sw > :not(.l124-d) { transform: translateX(var(--l124-x, 0px)); }
+  .l124-w.is-snap > :not(.l124-d) { transition: transform .2s ease-out; }
+  .l124-w.is-snap > .l124-d { transition: width .2s ease-out; }
+  .l124-d { position: absolute; z-index: 1; top: 0; bottom: 0; display: flex; gap: 4px; overflow: hidden; }
+  .l124-d[data-side="r"] { left: 0; padding-right: 6px; } .l124-d[data-side="l"] { right: 0; padding-left: 6px; }
+  .l124-b { position: relative; flex: 1 1 0; min-width: 0; padding: 0; border: 0; border-radius: 12px; overflow: hidden; background: #37474F; color: #fff; font: inherit; font-size: .78rem; font-weight: 700; line-height: 1.2; text-align: center; text-decoration: none; cursor: pointer; transition: flex-grow .15s ease-out; }
+  .l124-b > span { position: absolute; left: 50%; top: var(--l124-y, 50%); width: 72px; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .l124-b i { font-style: normal; font-size: 1.35rem; line-height: 1; }
+  .l124-d.is-low i { display: none; }
+  .l124-b.is-ok { background: #1E7B4C; } .l124-b.is-blue { background: #1F5FA8; } .l124-b.is-warn { background: #8A5A00; } .l124-b.is-bad { background: #B3261E; }
+  .l124-d.is-full .l124-b { flex-grow: 0; } .l124-d.is-full .l124-b.is-main { flex-grow: 1; }
+  .l124-hint { display: none; align-items: center; gap: 10px; margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--accent-soft); color: var(--accent-ink); font-size: .86rem; line-height: 1.4; }
+  .l124-hint > span { flex: 1; min-width: 0; }
+  .l124-hint .mark-btn { flex: none; min-height: 44px; }
+  @media (hover: none) and (pointer: coarse) { .l124-hint { display: flex; } .l124-w > .l71-rowq { display: none; } }
+  @media (prefers-reduced-motion: reduce) { .l124-w.is-snap > :not(.l124-d), .l124-w.is-snap > .l124-d, .l124-b { transition: none; } }
   /* Teil 122: Geburtstagskarte, Geschenk-Link, Meinung */
   .l122-img { display: block; width: 100%; max-width: 400px; margin: 0 auto; aspect-ratio: 4 / 5; border-radius: 16px; }
   .l122-pre { max-width: 260px; }
@@ -1218,6 +1237,8 @@
   #toast[hidden] { display: none; }
   .toast-go { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 28px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
   .toast-go b { flex: none; color: var(--accent); }
+  .toast-own { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .toast-un { flex: none; min-height: 44px; margin: -6px -8px -6px 0; padding: 0 14px; border: 0; border-radius: 10px; background: var(--accent-soft); color: var(--accent-ink); font: inherit; font-weight: 700; cursor: pointer; }
   .l123-hit { outline: 3px solid var(--accent); outline-offset: 2px; }
 
   /* Teil 11: Bestätigung, Kontakttelefon */
@@ -5881,11 +5902,13 @@
 
   let toastTimer = null;
   /* Teil 123: Meldung oben; Tipp schließt sie. onGo = Tipp öffnet, worum es geht (z. B. den Chat) */
-  function toast(msg, kind, onGo) {
+  /* Teil 124: mit label („Rückgängig“) wirkt nur der Knopf, ein Tipp daneben schließt bloß */
+  function toast(msg, kind, onGo, label) {
     let n = document.getElementById("toast");
-    if (!n) { n = document.createElement("div"); n.id = "toast"; n.setAttribute("role", "alert"); document.body.appendChild(n); n.addEventListener("click", () => { n.hidden = true; const f = n._go; n._go = null; if (f) f(); }); }
-    n._go = onGo || null;
-    if (onGo) n.innerHTML = `<button type="button" class="toast-go"><span>${esc(msg)}</span><b>${esc(t("Öffnen"))} ›</b></button>`; else n.textContent = msg;
+    if (!n) { n = document.createElement("div"); n.id = "toast"; n.setAttribute("role", "alert"); document.body.appendChild(n); n.addEventListener("click", e => { n.hidden = true; const f = n._go; n._go = null; if (f && (!n._own || e.target.closest(".toast-un"))) f(); }); }
+    n._go = onGo || null; n._own = !!(onGo && label);
+    if (n._own) n.innerHTML = `<div class="toast-own"><span>${esc(msg)}</span><button type="button" class="toast-un">${esc(label)}</button></div>`;
+    else if (onGo) n.innerHTML = `<button type="button" class="toast-go"><span>${esc(msg)}</span><b>${esc(t("Öffnen"))} ›</b></button>`; else n.textContent = msg;
     n.dataset.kind = kind || "info"; n.hidden = false;
     try { l48Haptic(kind); } catch (e) { /* Teil 48 optional */ }
     clearTimeout(toastTimer); toastTimer = setTimeout(() => { n.hidden = true; }, 12000);
@@ -22507,7 +22530,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     return `<div class="l66-toolbar"><input type="search" id="l66-q" class="input" placeholder="${esc(t("Name, Telefon, Ort, Tarif …"))}" value="${esc(L66.q)}" autocomplete="off" enterkeyhint="search"><button type="button" class="btn-primary" data-l66-new>+ ${esc(t("Kunde"))}</button></div>
       <div class="l66-chips" role="group">${L66_FILTERS.map(([k, l]) => `<button type="button" class="l66-chip" data-l66-f="${k}" aria-pressed="${L66.filter === k}">${esc(t(l))}</button>`).join("")}</div>
       <p class="hint" id="l66-sum">${esc(t("{0} Kunden · ✅ {1} mit Einwilligung · ⏳ {2} ohne", all.length, ok, all.length - ok))}</p>
-      <ul class="l66-list" id="l66-list"></ul>`;
+      ${l124HintHTML("c")}<ul class="l66-list" id="l66-list"></ul>`;
   }
   function l66Match(c) {
     const f = L66.filter;
@@ -22524,7 +22547,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   }
   function l66RowHTML(c) {
     const bal = l115CrmSum(c);
-    return `<li class="l71-li"><button type="button" class="l66-row" data-l66-open="${esc(c.id)}">
+    return `<li class="l71-li l124-w" data-l124-c="${esc(c.id)}"><button type="button" class="l66-row" data-l66-open="${esc(c.id)}">
       <span class="l66-av${c.is_blocked ? " is-bl" : ""}" aria-hidden="true">${esc(l66Initials(c.full_name))}</span>
       <span class="l66-main"><b>${c.is_blocked ? "⛔️ " : ""}${esc(c.full_name)}</b>
         <span class="l66-sub">${esc([c.phone_norm || c.phone || (c.telegram_username ? c.telegram_username : ""), c.city].filter(Boolean).join(" · ") || "–")}</span>
@@ -25031,11 +25054,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     e.preventDefault(); e.stopPropagation();
     const c = (L66.crm || []).find(x => x.id === b.dataset.id); if (!c) return;
     if (b.dataset.l71Row === "card") { await l66OpenCard(c.id, b); const qk = document.getElementById("l71-quick"); if (qk) { try { qk.scrollIntoView({ block: "start" }); } catch (x) { /* optional */ } } return; }
-    if (L71.busy) return;
-    L71.busy = true; b.disabled = true;
-    try { const r = await l71Do(c, b.dataset.l71Row, {}); toast(`${c.full_name}: ${r.msg}${r.sugg ? " " + t("Tipp: jetzt das Abo vorschlagen.") : ""}`, r.ok ? "ok" : "err"); }
-    catch (x) { toast((x && x.message) || String(x), "err"); }
-    finally { L71.busy = false; b.disabled = false; }
+    b.disabled = true; await l124Count(c, b.dataset.l71Row); b.disabled = false;   // Teil 124: mit „Rückgängig“
   }, true);
 
   /* ---------- CRM-Reiter „Abos“ ---------- */
@@ -25368,8 +25387,8 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       return asc ? x.localeCompare(y) : y.localeCompare(x);
     });
     return `<div class="l66-chips" role="group" aria-label="${esc(t("Filter"))}">${L73_FILTERS.map(([k, l]) => `<button type="button" class="l66-chip${k === "mine" ? " l74-mine" : ""}" data-l73-f="${k}" aria-pressed="${L73.f === k}">${esc(t(l))} <span class="${k === "mine" ? "l74-badge" : "hint"}">${cnt(k)}</span></button>`).join("")}</div>
-      ${l74ModeHTML()}
-      ${!rows.length ? `<p class="hint">${esc(t("Keine Anfragen in dieser Auswahl."))}</p>` : L73.mode === "day" ? l74DaysHTML(rows.slice(0, 150)) : rows.slice(0, 150).map(l73OrdCard).join("")}
+      ${l74ModeHTML()}${rows.length ? l124HintHTML("o") : ""}
+      ${!rows.length ? `<p class="hint">${esc(t("Keine Anfragen in dieser Auswahl."))}</p>` : L73.mode === "day" ? l74DaysHTML(rows.slice(0, 150)) : rows.slice(0, 150).map(o => `<div class="l124-w" data-l124-o="${esc(o.id)}">${l73OrdCard(o)}</div>`).join("")}
       ${rows.length > 150 ? `<p class="hint">${esc(t("Es werden die ersten 150 angezeigt – „Alle Aufträge“ unter Weitere Werkzeuge zeigt die vollständige Tabelle."))}</p>` : ""}`;
   }
   document.addEventListener("click", async e => {
@@ -25792,7 +25811,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
           <h3 class="l74-dayh"><span>${esc(l74DayLabel(k, today))}</span><span class="hint">${list.length} · ${esc(l67Eur(sum))}</span></h3>
           ${list.map(o => {
             const cl = l74Client(o), z = String(o.zeit || "").slice(0, 5), s = l74Sum(o);
-            return `<details class="l74-row"><summary><span class="l74-t">${esc(z || "–:–")}</span><span class="l74-l"><b>${esc((cl && cl.full_name) || o.kunde || "–")}</b> · ${esc(l73Svc(o) || "–")} · ${esc(placeOf(o) || "–")}</span><b class="l74-s">${s ? esc(s) + " €" : "–"}</b></summary>${l73OrdCard(o)}</details>`;
+            return `<div class="l124-w" data-l124-o="${esc(o.id)}"><details class="l74-row"><summary><span class="l74-t">${esc(z || "–:–")}</span><span class="l74-l"><b>${esc((cl && cl.full_name) || o.kunde || "–")}</b> · ${esc(l73Svc(o) || "–")} · ${esc(placeOf(o) || "–")}</span><b class="l74-s">${s ? esc(s) + " €" : "–"}</b></summary>${l73OrdCard(o)}</details></div>`;
           }).join("")}</section>`;
       }).join("")}</div>`;
   }
@@ -32579,6 +32598,154 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         uk: "У розділі «Ваша думка про RAZOM» ви можете добровільно залишити текст і рекомендацію. Подарунки та знижки від цього не залежать. Вашу думку читаєте ви та власник RAZOM, який отримує про неї повідомлення в Telegram (ст. 6 абз. 1 lit. f DSGVO, покращення послуг). Опублікувати текст із вашим іменем ми можемо, лише якщо ви поставите для цього позначку (згода, ст. 6 абз. 1 lit. a DSGVO). Ви можете будь-коли зняти її або видалити думку; тоді ми приберемо її на майбутнє. Разом з обліковим записом видаляється й думка.",
         ru: "В разделе «Ваше мнение о RAZOM» вы можете по желанию оставить текст и рекомендацию. Подарки и скидки от этого не зависят. Ваше мнение читаете вы и владелец RAZOM, который получает о нём сообщение в Telegram (ст. 6 абз. 1 lit. f DSGVO, улучшение услуг). Опубликовать текст с вашим именем мы можем, только если вы поставите для этого галочку (согласие, ст. 6 абз. 1 lit. a DSGVO). Вы можете в любой момент снять её или удалить мнение; тогда мы уберём его на будущее. Вместе с аккаунтом удаляется и мнение." }] });
   }
+
+  /* ===================== Teil 124: Wischen in der Administration =====================
+     Kunden nach rechts: +1 Anruf / +1 Termin, nach links: Chat, Anrufen, Mehr. Anfragen nach rechts: Übernehmen / Durchgeführt,
+     nach links: Chat, Preis, Absagen. Kurz wischen zeigt die Knöpfe, ganz durchwischen löst nur aus, was sich zurücknehmen lässt
+     (+1 Anruf, Chat öffnen). Alles andere braucht danach einen Tipp; „Absagen“ öffnet das Fenster mit Grund.
+     Die Knöpfe einer Anfrage kommen aus der Karte selbst: Was dort nicht möglich ist, steht auch hier nicht.
+     Ohne Wischen: Kundenkarte (Schnellerfassung, Chat, Anrufen) und Knöpfe der Anfrage; mit Maus bleiben die drei Knöpfe der Zeile.
+     ================================================================================== */
+  const L124 = { g: null, open: null, late: null, sup: 0, W: 78, EDGE: 24 };
+  function l124HintHTML(k) {
+    if (lsGet("razom.l124.hint." + k)) return "";
+    return `<p class="l124-hint" data-l124-hint="${k}"><span>${esc(t(k === "c" ? "Zeile nach rechts wischen: Anruf oder Termin zählen. Nach links: Chat, Anrufen, Mehr." : "Karte nach rechts wischen: übernehmen oder durchgeführt. Nach links: Chat, Preis, Absagen."))}</span><button type="button" class="mark-btn" data-l124-ok>${esc(t("Verstanden"))}</button></p>`;
+  }
+  /* +1 zählen, Meldung mit „Rückgängig“ */
+  async function l124Count(c, k) {
+    if (L71.busy) return;
+    L71.busy = true;
+    try {
+      const r = await l71Do(c, k, {}); let id = null;
+      if (r.ok) try { const x = ((await l66Rpc("crm_usage_logs", { p_client: c.id })) || [])[0]; if (x && x.type === k) id = x.id; } catch (e) { /* dann ohne Rückgängig */ }
+      toast(`${c.full_name}: ${r.msg}${r.sugg ? " " + t("Tipp: jetzt das Abo vorschlagen.") : ""}`, r.ok ? "ok" : "err", id ? () => l124Undo(c, id) : null, t("Rückgängig"));
+    } catch (x) { toast((x && x.message) || String(x), "err"); }
+    finally { L71.busy = false; }
+  }
+  async function l124Undo(c, id) {
+    try {
+      const r = await l66Rpc("crm_usage_undo", { p_log: id });
+      if (!r || !r.ok) return toast(l71Reason(r), "err");
+      l71Apply(c, r); toast(`${c.full_name}: ${t("Rückgängig gemacht.")}`, "ok");
+    } catch (x) { toast((x && x.message) || String(x), "err"); }
+  }
+  /* Knöpfe einer Seite. full = ganz durchwischen löst den ersten Knopf aus */
+  function l124Acts(w, side) {
+    if (w.dataset.l124C) {
+      const c = (L66.crm || []).find(x => x.id === w.dataset.l124C); if (!c) return [];
+      if (side === "r") return [{ i: "📞", l: "+1 Anruf", k: "ok", full: true, f: () => l124Count(c, "call") }, { i: "📅", l: "+1 Termin", k: "blue", f: () => l124Count(c, "termin_booking") }];
+      const tel = c.phone_norm || "";
+      return [c.profile_id && { i: "💬", l: "Chat", k: "blue", full: true, f: () => l120Open(c.profile_id, w.querySelector(".l66-row")) }, tel && { i: "📞", l: "Anrufen", k: "ok", href: "tel:" + tel },
+        tel && !c.profile_id && { i: "🟢", l: "WhatsApp", href: "https://wa.me/" + l66Digits(tel) }, { i: "⋯", l: "Mehr", f: () => l66OpenCard(c.id, w.querySelector(".l66-row")) }].filter(Boolean);
+    }
+    const b = (sel, i, l, k, full, pre) => { const x = w.querySelector(sel); return x && !x.disabled && { i, l, k, full, f: () => { if (pre) pre(); x.click(); } }; };
+    const id = w.dataset.l124O;
+    if (side === "r") return [b("[data-l66-take]", "🙋", "Selbst übernehmen", "ok"), b("[data-l74-done]", "🏁", "Durchgeführt", "ok", false, () => { L74.arm = id; }), b("[data-l74-ics]", "📅", "Kalender", "blue")].filter(Boolean);
+    const tel = w.querySelector('a[href^="tel:"]');
+    return [b("[data-l120-chat]", "💬", "Chat", "blue", true) || (tel && { i: "📞", l: "Anrufen", k: "ok", href: tel.getAttribute("href") }), b("[data-l78-price]", "💶", "Preis", "warn"), b("[data-l93-cancel]", "❌", "Absagen", "bad")].filter(Boolean);
+  }
+  function l124Draw(w, side, y) {
+    let d = w.querySelector(":scope > .l124-d");
+    if (d && d.dataset.side === side) return d;
+    if (d) d.remove();
+    const acts = l124Acts(w, side); if (!acts.length) return null;
+    d = document.createElement("div"); d.className = "l124-d"; d.dataset.side = side; d._acts = acts;
+    const h = w.offsetHeight; d.classList.toggle("is-low", h < 60); if (h > 160) d.style.setProperty("--l124-y", Math.max(44, Math.min(h - 44, y)) + "px");   // hohe Karte: Beschriftung auf Höhe des Fingers
+    const html = acts.map((a, n) => { const at = `class="l124-b${a.k ? " is-" + a.k : ""}${a.full ? " is-main" : ""}" data-l124-n="${n}"`, tx = `<span><i aria-hidden="true">${a.i}</i>${esc(t(a.l))}</span>`; return a.href ? `<a ${at} href="${esc(a.href)}"${/^https/.test(a.href) ? ' target="_blank" rel="noopener"' : ""}>${tx}</a>` : `<button type="button" ${at}>${tx}</button>`; });
+    d.innerHTML = (side === "l" ? html.reverse() : html).join("");   // erster Knopf liegt am Rand
+    w.appendChild(d); return d;
+  }
+  function l124Set(w, x, snap) {
+    const d = w.querySelector(":scope > .l124-d");
+    w.classList.add("is-sw"); w.classList.toggle("is-snap", !!snap); w.style.setProperty("--l124-x", x + "px"); if (d) d.style.width = Math.abs(x) + "px";
+  }
+  function l124Reset(w) { w.classList.remove("is-sw", "is-snap"); w.style.removeProperty("--l124-x"); const d = w.querySelector(":scope > .l124-d"); if (d) d.remove(); }
+  function l124Close(w) {
+    w = w || (L124.open && L124.open.w); if (!w) return;
+    if (L124.open && L124.open.w === w) L124.open = null;
+    l124Set(w, 0, true); const g = w._l124 = {}; setTimeout(() => { if (w._l124 === g) l124Reset(w); }, 220);
+  }
+  function l124OpenAt(w, side, y, snap) {
+    const d = l124Draw(w, side, y); if (!d) return l124Close(w);
+    w._l124 = null; d.classList.remove("is-full"); L124.open = { w, side, y, key: w.dataset.l124C || w.dataset.l124O };
+    l124Set(w, (side === "r" ? 1 : -1) * Math.min(d._acts.length * L124.W + 6, w.offsetWidth * .8), snap);
+  }
+  document.addEventListener("pointerdown", e => {
+    if (L124.g) { const g = L124.g; L124.g = null; if (g.on) l124End(g, true); return; }   // zweiter Finger: abbrechen
+    L124.sup = 0;
+    if (e.pointerType === "mouse" || !e.isPrimary || !l73Adm() || !e.target.closest) return;
+    const w = e.target.closest(".l124-w");
+    if (!w || e.target.closest("input,select,textarea") || e.clientX < L124.EDGE || e.clientX > innerWidth - L124.EDGE) return;   // Rand gehört iOS („Zurück“)
+    L124.g = { id: e.pointerId, w, x0: e.clientX, y0: e.clientY, y: e.clientY - w.getBoundingClientRect().top, base: 0, dx: 0, on: false, inD: !!e.target.closest(".l124-d"), vx: 0, tx: e.clientX, tt: e.timeStamp };
+  });
+  document.addEventListener("pointermove", e => {
+    const g = L124.g; if (!g || e.pointerId !== g.id) return;
+    const dx = e.clientX - g.x0, dy = e.clientY - g.y0;
+    if (!g.on) {
+      if (Math.abs(dy) > 10 && Math.abs(dy) >= Math.abs(dx)) { L124.g = null; return; }   // Blättern
+      if (Math.abs(dx) < 12 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+      g.on = true; g.x0 += dx > 0 ? 12 : -12;
+      if (L124.open && L124.open.w !== g.w) l124Close();
+      else if (L124.open) { g.base = parseFloat(g.w.style.getPropertyValue("--l124-x")) || 0; L124.open = null; }
+      g.w._l124 = null;
+    }
+    if (e.timeStamp > g.tt) { g.vx = (e.clientX - g.tx) / (e.timeStamp - g.tt); g.tx = e.clientX; g.tt = e.timeStamp; }
+    let x = g.base + e.clientX - g.x0;
+    if (g.inD) x = g.base > 0 ? Math.max(1, x) : Math.min(-1, x);   // Finger auf den Knöpfen: nur zuschieben, Element unter dem Finger bleibt
+    const side = x > 0 ? "r" : "l", d = x ? l124Draw(g.w, side, g.y) : null;
+    if (!d) x = Math.max(-24, Math.min(24, x / 4));   // auf dieser Seite gibt es nichts
+    const W = g.w.offsetWidth; x = Math.max(-W, Math.min(W, x));
+    const full = !!d && d._acts[0].full === true && Math.abs(x) > Math.max(W * .62, d._acts.length * L124.W + 40);
+    if (full !== !!g.full) { g.full = full; if (d) d.classList.toggle("is-full", full); if (full) try { L48.tg && l48TgVer("6.1") ? L48.tg.HapticFeedback.impactOccurred("medium") : navigator.vibrate && navigator.vibrate(10); } catch (x2) { /* optional */ } }
+    g.dx = x; g.d = d; g.side = side; l124Set(g.w, x);
+  });
+  function l124End(g, cancel) {
+    if (!g.on) return;
+    L124.sup = Date.now();
+    const late = L124.late; L124.late = null;
+    const back = g.vx && (g.dx > 0 ? g.vx < -.3 : g.vx > .3), a = g.full && !cancel && !back && g.d ? g.d._acts[0] : null;
+    if (a) { l124Close(g.w); L124.sup = 0; a.f(); }
+    else if (!cancel && g.d && !back && (Math.abs(g.dx) > 60 || Math.abs(g.vx) > .4)) l124OpenAt(g.w, g.side, g.y, true);
+    else l124Close(g.w);
+    if (late) late();
+  }
+  const l124Up = c => e => { const g = L124.g; if (!g || e.pointerId !== g.id) return; L124.g = null; l124End(g, c); };
+  document.addEventListener("pointerup", l124Up(false));
+  document.addEventListener("pointercancel", l124Up(true));
+  /* window + capture: vor allen anderen Klick-Regeln der Seite */
+  window.addEventListener("click", e => {
+    if (!e.target.closest) return;
+    const h = e.target.closest("[data-l124-ok]"), n = e.target.closest(".l124-b"), w = e.target.closest(".l124-w");
+    if (h) { const p = h.closest("[data-l124-hint]"); lsSet("razom.l124.hint." + p.dataset.l124Hint, "1"); p.remove(); return; }
+    if (w && Date.now() - L124.sup < 400) { L124.sup = 0; e.preventDefault(); e.stopPropagation(); return; }   // Klick am Ende des Wischens
+    if (n) {
+      const a = n.closest(".l124-d")._acts[Number(n.dataset.l124N)];
+      if (a.href) { setTimeout(() => l124Close(w), 0); return; }
+      e.preventDefault(); e.stopPropagation(); L124.sup = 0; l124Close(w); a.f(); return;
+    }
+    if (L124.open) { const same = L124.open.w === w; l124Close(); if (same) { e.preventDefault(); e.stopPropagation(); } }
+  }, true);
+  /* Datenabgleich: während des Wischens nicht neu zeichnen, offene Knöpfe danach wieder zeigen */
+  {
+    const hold = fn => function self() {
+      if (L124.g && L124.g.on) { const a = arguments; L124.late = () => self.apply(this, a); return; }
+      const o = L124.open, r = fn.apply(this, arguments);
+      if (o && !document.contains(o.w)) { L124.open = null; const w = [...document.querySelectorAll(".l124-w")].find(x => (x.dataset.l124C || x.dataset.l124O) === o.key); if (w) l124OpenAt(w, o.side, o.y, false); }
+      return r;
+    };
+    l66Paint = hold(l66Paint); l66ListPaint = hold(l66ListPaint);
+  }
+  (() => {
+    const add = {
+      "Zeile nach rechts wischen: Anruf oder Termin zählen. Nach links: Chat, Anrufen, Mehr.": { uk: "Змахніть рядок праворуч: порахувати дзвінок або термін. Ліворуч: чат, подзвонити, ще.", ru: "Смахните строку вправо: засчитать звонок или термин. Влево: чат, позвонить, ещё." },
+      "Karte nach rechts wischen: übernehmen oder durchgeführt. Nach links: Chat, Preis, Absagen.": { uk: "Змахніть картку праворуч: взяти або проведено. Ліворуч: чат, ціна, скасувати.", ru: "Смахните карточку вправо: взять себе или проведён. Влево: чат, цена, отменить." },
+      "Verstanden": { uk: "Зрозуміло", ru: "Понятно" },
+      "+1 Termin": { uk: "+1 Термін", ru: "+1 Термин" },
+      "Chat": { uk: "Чат", ru: "Чат" }, "Mehr": { uk: "Ще", ru: "Ещё" }, "Preis": { uk: "Ціна", ru: "Цена" }, "Kalender": { uk: "Календар", ru: "Календарь" },
+      "Durchgeführt": { uk: "Проведено", ru: "Проведён" }
+    };
+    Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = add[k]; });
+  })();
 
   /* ---------- Start ---------- */
   document.querySelector(".lang").addEventListener("click", e => {
