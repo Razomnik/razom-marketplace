@@ -302,3 +302,12 @@ Alles Frontend liegt weiter in `dolmetscherhub_standalone.html`, Datenbank-Ände
 - [x] Aufruf über die Rolle „Ich bin Dolmetscher“ und den Knopf „Dolmetscher werden“; `#dolmetscher` ohne Haken führt zur Anleitung. Nur bei `marketplace_public = true`, die Verwaltung sieht die Vorschau (Hub).
 - [ ] Ausweis und Deutsch-Nachweis (B2) fragt das Formular aus Teil 129 noch nicht ab.
 - [x] Beeidigte Dolmetscher sind willkommen (Entscheidung von Nik, 26.12.2026): Beeidigung nicht nötig, aber mit Dokument nachzuweisen (Teil 52).
+
+## Teil 136: Arbeitsbereich und Admin-Bereich (27.12.2026, Branch `feat/translators`, noch nicht in `main`)
+
+- [x] Umschalter in der Kopfzeile, nur bei `role = admin`, Auswahl bleibt nach dem Neuladen. DE / UA / RU.
+- [x] Arbeitsbereich: eigene Aufträge, Kalender, Zeiterfassung mit Betrag, Preisliste und Abos, Sprung zu neuen Anfragen.
+- [x] Admin-Bereich: alle Teilnehmer (freischalten, Rolle, sperren), alle Aufträge (Filter, neu zuweisen, Streitfall), Plattform-Einstellungen.
+- [x] Server: neue Spalten in `platform_settings`, `admin_member_set`, `admin_order_set`; Börse nur über `razom_market_orders()` ohne Name und Telefon.
+- [ ] Bedingungen für Dolmetscher: Text zur Provision prüfen, wenn dauerhaft 0 % gelten sollen.
+- [ ] Zeiterfassung liegt nur auf dem Gerät; bei Bedarf eine Tabelle dafür.

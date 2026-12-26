@@ -2492,6 +2492,24 @@
   .l71-price { font-size: 1.3rem; font-weight: 800; white-space: nowrap; }
   .l71-price small { font-size: .8rem; font-weight: 600; color: var(--muted); }
   .l71-feat { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; font-size: .92rem; }
+  /* Teil 136: Arbeitsbereich / Admin-Bereich */
+  .app-header .l136-bar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 4px; margin-bottom: 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); max-width: 520px; }
+  .l136-bar button { min-height: 44px; min-width: 0; padding: 6px 8px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font: inherit; font-size: .9rem; font-weight: 700; line-height: 1.2; cursor: pointer; }
+  .l136-bar button[aria-pressed="true"] { background: var(--accent); color: var(--surface); }
+  .l136-bar button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  @media (min-width: 768px) { .app-header .l136-bar { margin-inline: auto; } }
+  .l66-tabs > button:only-child { display: none; }
+  .l136-new { width: 100%; min-height: 48px; justify-content: center; }
+  .l136-cal .cal-day { border: 0; font: inherit; font-variant-numeric: tabular-nums; min-height: 44px; background: transparent; color: var(--fg); cursor: pointer; }
+  .l136-cal .cal-day.has { background: var(--accent-soft); color: var(--accent-ink); font-weight: 700; }
+  .l136-cal .cal-day[aria-pressed="true"] { background: var(--accent); color: var(--surface); }
+  .l136-cal .cal-day:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .l136-clock { font-size: 2.6rem; font-weight: 800; font-variant-numeric: tabular-nums; text-align: center; letter-spacing: .02em; }
+  .l136-log { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+  .l136-log li { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); } .l136-log li > span { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+  .l136-set { display: flex; flex-direction: column; gap: 14px; } .l136-set fieldset { border: 0; margin: 0; padding: 0; min-width: 0; } .l136-opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 8px; }
+  .l136-acts { display: grid; gap: 8px; } .l136-acts button { min-height: 48px; justify-content: center; white-space: normal; }
+  .l136-sup { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   /* Teil 73: Administration in 3 Reitern (Aufträge · Kunden · Einstellungen) */
   #main-nav .tab[data-view="l73ord"] { order: -2; }
   #main-nav .tab[data-view="l73set"] { order: 1; }
@@ -2593,6 +2611,7 @@
       </button>
     </div>
   </div>
+  <div class="wrap l136-bar" id="l136-bar" role="group" aria-label="Bereich" data-i18n-aria-label="Bereich" hidden></div>
 </header>
 
 <div class="gutter"><div id="sync-banner" class="banner wrap" role="status" hidden></div></div>
@@ -6076,7 +6095,7 @@
     if (!m || m.role !== "translator") return "ok";
     if (m.suspended) return "suspended";
     if (!m.has_tax_number) return "no_tax";
-    return m.is_verified ? "ok" : "pending";
+    return m.is_verified || l136Cfg("unverified") === true ? "ok" : "pending";   // Teil 136: Zugang ohne Prüfung
   }
   const hasAccess = () => accessState() === "ok";
   const myUid = () => (Store.me ? Store.me.id : "");
@@ -6166,6 +6185,7 @@
       o[k] = v;
     });
     if (r.web_request === true) { o.webRequest = true; o.contactVia = String(r.contact_via || ""); o.contactTelegram = String(r.contact_telegram || ""); o.webBusy = String(r.web_busy || ""); }   // Teil 99, 133: nur gelesen, nie gesendet
+    if (r.market_view === true) o.market = true;   // Teil 136: Name und Telefon erst nach der Übernahme
     return o;
   }
   const msgToRow = m => ({ [MSG_COLS.id]: m.id, [MSG_COLS.orderId]: m.orderId, [MSG_COLS.senderId]: m.senderId || null, [MSG_COLS.senderRole]: m.senderRole, [MSG_COLS.text]: m.text, [MSG_COLS.created]: new Date(m.timestamp).toISOString() });
@@ -6271,13 +6291,14 @@
       me.role === "admin" ? sb.from("profiles").select("*") : Promise.resolve({ data: [] }),
       sb.from("offers").select("*").then(r => r, e => ({ data: null, error: e })),
       me.role === "admin" ? Promise.resolve({ data: [] }) : catalogQuery(sb),
-      Promise.resolve(sb.from("platform_settings").select("*").limit(1)).then(r => r, e => ({ data: null, error: e }))
+      Promise.resolve(sb.from("platform_settings").select("*").limit(1)).then(r => r, e => ({ data: null, error: e })),
+      me.role === "translator" ? Promise.resolve(sb.rpc("razom_market_orders")).then(r => (r && !r.error && Array.isArray(r.data) ? r.data : []), () => []) : []   // Teil 136: Börse ohne Kontaktdaten
     ]);
     const bad = res.slice(0, 4).find(r => r.error);
     if (bad) throw new Error(bad.error.message);
     return {
       me: res[0].data[0] || null,
-      orders: res[1].data.map(orderFromRow).filter(o => o.id),
+      orders: res[1].data.concat((res[7] || []).filter(x => x && !res[1].data.some(y => y.id === x.id))).map(orderFromRow).filter(o => o.id),
       chats: res[2].data.map(msgFromRow).sort((a, b) => a.timestamp - b.timestamp),
       profiles: res[3].data,
       catalog: (res[5] && res[5].data) || [],
@@ -6289,6 +6310,7 @@
   function applyPull(d) {
     Store.orders = d.orders; Store.chats = d.chats; Store.profiles = d.profiles; Store.offers = d.offers; Store.catalog = d.catalog || [];
     if (d.settings && typeof d.settings.launch_promo_zero_fee === "boolean" && d.settings.launch_promo_zero_fee !== PS.launch_promo_zero_fee) psApply(d.settings.launch_promo_zero_fee, false);
+    try { l136Pull(d.settings); } catch (e) { /* Teil 136 optional */ }
     try { psPullLive(d.settings); pkgPullRemote(); } catch (e) { /* optional */ }
     try { l48PullSettings(d.settings); } catch (e) { /* Teil 48 optional */ }
     try { feePull(d.settings); } catch (e) { /* Teil 49 optional */ }
@@ -6413,8 +6435,8 @@
     </div>`;
   }
 
-  const BODY = () => ({ einstieg: einstiegHTML, dashboard: dashboardHTML, boerse: boerseHTML, meine: l43MeineHTML, termine: termineHTML, profil: profilHTML, anfragen: l41AnfragenHTML, gesuch: () => (l67Mode() ? l67GesuchHTML() : l41GesuchHTML()), nutzer: nutzerHTML, auftraege: auftraegeHTML, telegram: telegramHTML, katalog: l41KatalogHTML, buchhaltung: buchhaltungHTML, plattform: plattformHTML, einstellungen: einstellungenHTML, kabinett: l62KabinettHTML, hub: l62HubHTML, crm: () => l73ShellHTML("crm"), l73ord: () => l73ShellHTML("l73ord"), l73set: () => l73ShellHTML("l73set") });   // Teil 73
-  const INIT = () => ({ einstieg: () => { initEinstieg(); l43After("einstieg"); l47After("einstieg"); }, dashboard: () => { initDashboard(); l43After("dashboard"); l47After("dashboard"); }, boerse: l43InitBoerse, meine: l43InitMeine, termine: initTermine, profil: () => { initProfil(); l43After("profil"); l47After("profil"); }, anfragen: l41InitAnfragen, gesuch: () => (l67Mode() ? l67InitGesuch() : l41InitGesuch()), nutzer: initNutzer, auftraege: initAuftraege, telegram: initTelegram, katalog: l41InitKatalog, buchhaltung: initBuchhaltung, plattform: initPlattform, einstellungen: initEinstellungen, kabinett: l62InitKabinett, hub: l62InitHub, crm: () => l73Init("crm"), l73ord: () => l73Init("l73ord"), l73set: () => l73Init("l73set") });   // Teil 73
+  const BODY = () => ({ einstieg: einstiegHTML, dashboard: dashboardHTML, boerse: boerseHTML, meine: l43MeineHTML, termine: termineHTML, profil: profilHTML, anfragen: l41AnfragenHTML, gesuch: () => (l67Mode() ? l67GesuchHTML() : l41GesuchHTML()), nutzer: nutzerHTML, auftraege: auftraegeHTML, telegram: telegramHTML, katalog: l41KatalogHTML, buchhaltung: buchhaltungHTML, plattform: plattformHTML, einstellungen: einstellungenHTML, kabinett: l62KabinettHTML, hub: l62HubHTML, crm: () => l73ShellHTML("crm"), l73ord: () => l73ShellHTML("l73ord"), l73set: () => l73ShellHTML("l73set"), l136ord: () => l73ShellHTML("l136ord"), l136cal: () => l73ShellHTML("l136cal"), l136svc: () => l73ShellHTML("l136svc"), l136time: () => l136TimeHTML() });   // Teil 73
+  const INIT = () => ({ einstieg: () => { initEinstieg(); l43After("einstieg"); l47After("einstieg"); }, dashboard: () => { initDashboard(); l43After("dashboard"); l47After("dashboard"); }, boerse: l43InitBoerse, meine: l43InitMeine, termine: initTermine, profil: () => { initProfil(); l43After("profil"); l47After("profil"); }, anfragen: l41InitAnfragen, gesuch: () => (l67Mode() ? l67InitGesuch() : l41InitGesuch()), nutzer: initNutzer, auftraege: initAuftraege, telegram: initTelegram, katalog: l41InitKatalog, buchhaltung: initBuchhaltung, plattform: initPlattform, einstellungen: initEinstellungen, kabinett: l62InitKabinett, hub: l62InitHub, crm: () => l73Init("crm"), l73ord: () => l73Init("l73ord"), l73set: () => l73Init("l73set"), l136ord: () => l73Init("l136ord"), l136cal: () => l73Init("l136cal"), l136svc: () => l73Init("l136svc"), l136time: () => l136TimeInit() });   // Teil 73
 
   function render() {
     if (!Store.ready) return;
@@ -7368,7 +7390,7 @@
               <span class="hint" id="f-nr-hint" data-i18n="Nächste freie Nummer, änderbar.">Nächste freie Nummer, änderbar.</span>
             </div>
             <div class="field sm:col-span-2" id="pay-box"><span class="label" id="l-pm" data-i18n="Zahlungsart">Zahlungsart</span>
-              <div class="seg" id="job-pm" role="radiogroup" aria-labelledby="l-pm">${Object.keys(PM_LABEL).map(k => `<button type="button" role="radio" data-pm="${k}" aria-checked="${k === "ueberweisung"}" data-i18n="${PM_LABEL[k]}">${PM_LABEL[k]}</button>`).join("")}</div>
+              <div class="seg" id="job-pm" role="radiogroup" aria-labelledby="l-pm">${Object.keys(PM_LABEL).filter(k => k === "ueberweisung" || l136PayOn(k)).map(k => `<button type="button" role="radio" data-pm="${k}" aria-checked="${k === "ueberweisung"}" data-i18n="${PM_LABEL[k]}">${PM_LABEL[k]}</button>`).join("")}</div>
               <span class="label" id="l-ps" data-i18n="Zahlungsstatus">Zahlungsstatus</span>
               <div class="seg" id="job-ps" role="radiogroup" aria-labelledby="l-ps"><button type="button" role="radio" data-ps="offen" aria-checked="true" data-i18n="Zahlung ausstehend">Zahlung ausstehend</button><button type="button" role="radio" data-ps="bezahlt" aria-checked="false" data-i18n="Bezahlt">Bezahlt</button></div>
               <div class="field" id="f-paid-f" hidden><label class="label" for="f-paid" data-i18n="Zahlungsdatum">Zahlungsdatum</label><input id="f-paid" class="input" type="date"></div></div>
@@ -8876,7 +8898,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
   /* ---------- Start-Bereich für Dolmetscher ohne Zugang (Steuernummer fehlt oder Prüfung läuft) ---------- */
   function einstiegHTML() {
     const me = Store.me, s = accessState();
-    if (s === "suspended") return `<div class="stack"><div class="remind" data-kind="pending" id="susp-box" role="status"><b>${esc(t("Ihr Konto wurde vorübergehend gesperrt"))}</b><span>${esc(t("Bitte wenden Sie sich an den RAZOM-Support. Laufende Aufträge klärt der Administrator mit Ihnen."))}</span>${me.admin_note ? `<span class="admin-note">${esc(t("Hinweis von RAZOM"))}: ${esc(me.admin_note)}</span>` : ""}</div></div>`;
+    if (s === "suspended") return `<div class="stack">${l136SupportHTML()}<div class="remind" data-kind="pending" id="susp-box" role="status"><b>${esc(t("Ihr Konto wurde vorübergehend gesperrt"))}</b><span>${esc(t("Bitte wenden Sie sich an den RAZOM-Support. Laufende Aufträge klärt der Administrator mit Ihnen."))}</span>${me.admin_note ? `<span class="admin-note">${esc(t("Hinweis von RAZOM"))}: ${esc(me.admin_note)}</span>` : ""}</div></div>`;
     const noteBox = me.admin_note && !me.is_verified ? `<div class="remind" data-kind="pending" id="admin-note-box" role="status"><b>${esc(t("Rückfrage von RAZOM"))}</b><span class="admin-note">${esc(me.admin_note)}</span></div>` : "";
     return noteBox ? einstiegBase().replace('<div class="stack">', '<div class="stack">' + noteBox) : einstiegBase();
   }
@@ -9768,7 +9790,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
       vat: feeNum(o.vat, 19), kl: o.kl === true, inv: o.inv !== false }; })();
   const feeBasis = () => FEE.basis, feePro = () => FEE.pro, feeBiz = () => FEE.biz;
   const PLAN_KEYS = ["start", "pro", "business"], PLAN_NAME = { start: "Start", pro: "Pro", business: "Business" };
-  const planPct = pl => pl === "business" ? FEE.biz : pl === "pro" ? FEE.pro : FEE.basis;
+  const planPct = pl => l136Cfg("flat") !== null ? l136Cfg("flat") : pl === "business" ? FEE.biz : pl === "pro" ? FEE.pro : FEE.basis;
   /* Teil 30: platform_settings (Admin) – Start-Phase: 0 % Provision. Standard AUS, damit bestehendes Verhalten unverändert bleibt. */
   const PS_KEY = "razom.platform_settings.v1";
   const PS_LIVE_DEFAULT = { production_mode: false, stripe_publishable_key: "", edge_function_base_url: "", sms_gateway_enabled: false, email_gateway_enabled: false, legal_name: "", legal_addr: "", legal_vat: "", legal_email: "" };
@@ -9989,7 +10011,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
   }
   document.addEventListener("click", e => { const b = e.target.closest("[data-fee-inv]"); if (b) feeInvPrint(b.getAttribute("data-fee-inv")); });
   const isInvoice = o => !!o && o.b2bPaymentMethod === "invoice";
-  const needsPayment = o => Number(o && o.price) > 0 && !isInvoice(o) && !l48NoOnlinePay(o);   // Teil 48: Pilot ohne Stripe
+  const needsPayment = o => l136PayOn("stripe") && Number(o && o.price) > 0 && !isInvoice(o) && !l48NoOnlinePay(o);   // Teil 48: Pilot ohne Stripe
   const invDue = o => { const b = o && (o.completedAt || o.paidAt); if (!b) return ""; const d = new Date(b); d.setDate(d.getDate() + 14); return isoOf(d); };
   const payState = o => (o && o.paymentStatus) || "unpaid";
   /* Teil 50: Tarif des Dolmetschers am Auftrag (Start / Pro / Business); Pro und Business sehen neue Aufträge früher; bei Angeboten kein Vorrang (Teil 129) */
@@ -10014,6 +10036,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     if (feeHasServerPct(o)) return Number(o.feePercent);                        // Vorschau des Servers (zählt alle Aufträge des Dolmetschers)
     { const ov = l57FeeOverride(o ? o.translatorId : (Store.me && Store.me.role === "translator" ? Store.me.id : null)); if (ov !== null) return ov; }   // Teil 57
     const pl = o ? translatorPlan(o) : planNorm(plan);
+    if (l136Cfg("flat") !== null) return l136Cfg("flat");   // Teil 136: ein Satz für alle
     if (pl === "start" && o && o.translatorId && FEE.free > 0 && feeStartUsed(o.translatorId, o.id) < FEE.free) return 0;
     return planPct(pl);
   }
@@ -11251,7 +11274,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     return `<section class="card city-box" id="${id}" aria-labelledby="${id}-h"><div class="card-body">
       <h2 class="city-h" id="${id}-h" data-i18n="Dolmetscher in Ihrer Stadt">Dolmetscher in Ihrer Stadt</h2>
       <p class="hint" data-i18n="Beliebte Städte in Deutschland – die Zahl zeigt die geprüften Dolmetscher. Ein Klick filtert die Liste.">Beliebte Städte in Deutschland – die Zahl zeigt die geprüften Dolmetscher. Ein Klick filtert die Liste.</p>
-      <div class="city-chips" role="group" data-i18n-aria-label="Beliebte Städte" aria-label="Beliebte Städte">${CITIES.map(c => `<button type="button" class="city-chip" data-city="${esc(c.k)}" aria-pressed="false"><span class="cn">${esc(c.k)}</span><span class="cc" data-cc>0</span></button>`).join("")}</div>
+      <div class="city-chips" role="group" data-i18n-aria-label="Beliebte Städte" aria-label="Beliebte Städte">${CITIES.filter(c => l136CityOk(c.k)).map(c => `<button type="button" class="city-chip" data-city="${esc(c.k)}" aria-pressed="false"><span class="cn">${esc(c.k)}</span><span class="cc" data-cc>0</span></button>`).join("")}</div>
       <button type="button" class="linklike city-reset" data-city="" hidden data-i18n="Alle Städte anzeigen">Alle Städte anzeigen</button></div></section>`;
   }
   function cityBoxPaint() {
@@ -11846,7 +11869,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
   const delayedForMe = () => !launchActive() && !isPro();
   const planEur = n => eurFmt(n).replace(/[,.]00(?=\s*€|$)/, "");
   const planPriceTxt = pl => pl === "pro" ? t("{0}/Monat oder {1}/Jahr", planEur(FEE.proM), planEur(FEE.proY)) : pl === "business" ? t("{0}/Monat oder {1}/Jahr", planEur(FEE.bizM), planEur(FEE.bizY)) : t("0 €/Monat");
-  const planFeeTxt = pl => pl === "start" ? (FEE.free > 0 ? t("Die ersten {0} bezahlten Aufträge im Monat: 0 % Provision, ab dem {1}. Auftrag: {2} %", FEE.free, FEE.free + 1, pctTxt(feeBasis())) : t("Provision {0} % auf bezahlte Aufträge", pctTxt(feeBasis()))) : t("Provision {0} % auf bezahlte Aufträge", pctTxt(planPct(pl)));
+  const planFeeTxt = pl => l136Cfg("flat") !== null ? t("Provision {0} % auf bezahlte Aufträge", pctTxt(l136Cfg("flat"))) : pl === "start" ? (FEE.free > 0 ? t("Die ersten {0} bezahlten Aufträge im Monat: 0 % Provision, ab dem {1}. Auftrag: {2} %", FEE.free, FEE.free + 1, pctTxt(feeBasis())) : t("Provision {0} % auf bezahlte Aufträge", pctTxt(feeBasis()))) : t("Provision {0} % auf bezahlte Aufträge", pctTxt(planPct(pl)));
   const planReqOf = p => (p && PLAN_KEYS.includes(p.plan_requested) ? { plan: p.plan_requested, billing: p.plan_requested_billing === "year" ? "year" : "month", at: p.plan_requested_at || "" } : null);
   const billTxt = b => t(b === "year" ? "jährlich" : "monatlich");
   /* Freikontingent Start im laufenden Monat (Server-Modus: RPC plan_usage, sonst aus den geladenen Aufträgen) */
@@ -12000,6 +12023,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     if (isEvent(o)) return false;                                                  // Veranstaltung: nur per Angebot, Auftraggeber stellt das Team zusammen
     if (o.requiresSworn && !(l52Sworn(Store.me))) return false;       // nur für Beeidigte
     if (Number(o.price) > 0 && !l48TaxOk(Store.me)) { toast(t(L48_TAX_ERR), "err"); return false; }   // Teil 48
+    if (o.market) { l136Take(o.id); return "wait"; }                               // Teil 136: der Server vergibt und gibt erst dann die Kontaktdaten frei
     o.status = "angenommen";
     o.acceptedAt = new Date().toISOString();
     const prof = loadProfile();
@@ -12260,7 +12284,8 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     }
     document.getElementById("boerse-body").addEventListener("click", e => {
       const acc = e.target.closest(".accept"), off = e.target.closest("[data-offer]"), wd = e.target.closest("[data-withdraw]");
-      if (acc) say(acceptOrder(acc.dataset.id) ? "Auftrag angenommen und unter Termine gespeichert." : "Dieser Auftrag wurde bereits vergeben.");
+      const got = acc ? acceptOrder(acc.dataset.id) : false;
+      if (acc && got !== "wait") say(got ? "Auftrag angenommen und unter Termine gespeichert." : "Dieser Auftrag wurde bereits vergeben.");
       else if (off) openOffer(off.dataset.offer, off, say);
       else if (wd) say(withdrawOffer(wd.dataset.withdraw) ? "Angebot zurückgezogen." : "Dieser Auftrag wurde bereits vergeben.");
     });
@@ -13485,7 +13510,8 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
   function tmStopInto(o, iso) {
     const ms = Math.max(0, tsOf(iso) - tsOf(o.timerStartedAt)), actual = Math.max(1, Math.round(ms / 60000));
     const takt = [1, 15, 30, 60].includes(parseInt(loadProfile().takt, 10)) ? parseInt(loadProfile().takt, 10) : 15;
-    o.timerStoppedAt = iso; o.actualDurationMinutes = actual; o.timerTakt = takt; o.billedMinutes = Math.ceil(actual / takt) * takt;
+    const step = Math.max(takt, l136Cfg("step") || 1);   // Teil 136: kleinster Zeittakt der Plattform
+    o.timerStoppedAt = iso; o.actualDurationMinutes = actual; o.timerTakt = step; o.billedMinutes = Math.ceil(actual / step) * step;
   }
   function tmAction(act, orderId) {
     const l = loadOrders(), o = l.find(x => x.id === orderId);
@@ -21721,7 +21747,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   const l62Hub = () => ssGet(L62_HUB_SS) === "1";
   function l62Market() { try { return L62.market === true || l62Hub(); } catch (e) { return false; } }
   function l62SyncMarket() {
-    const want = l62Market() ? L62_LANGS_ALL : L62_LANGS_CLIENT;
+    const want = l62Market() ? l136Langs() : L62_LANGS_CLIENT;
     if (REQ_LANGS.join() !== want.join()) REQ_LANGS.splice(0, REQ_LANGS.length, ...want);
     document.body.dataset.market = l62Market() ? "1" : "0";
   }
@@ -22381,7 +22407,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     } catch (e) { toast(t("Anmeldung fehlgeschlagen: {0}", (e && e.message) || ""), "err"); return; }
     if (!toAdmin) L66.tgClient = true;
     L66.card = null; L66.cardLoaded = false; L66.crm = null;
-    go(toAdmin ? "#l73ord" : "#kabinett");   // Teil 73: Start der Administration = Aufträge
+    go(toAdmin ? "#" + ROLES.admin.home : "#kabinett");   // Teil 73: Start der Administration = Aufträge
   }
 
   /* ---------- 2. Kabinett: Kundenkarte, Boni/Gutscheine, Änderungsanträge ---------- */
@@ -25354,7 +25380,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     l73Tabs(view);
     await l66InitCrm();
     if (!l66Remote()) return;
-    if (view === "l73ord") l74LoadTg();   // Teil 74: Telegram-@Name / ID für „Kopieren“
+    if (["l73ord", "l136ord", "l136cal"].includes(view)) l74LoadTg();   // Teil 74: Telegram-@Name / ID für „Kopieren“
     refreshCurrent = () => {
       l66Counts();
       if (L66.tab === "ord") l66Paint();
@@ -25783,7 +25809,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     L74.tgLoading = (async () => {
       try { const r = await Store.sb.from("telegram_links").select("user_id,telegram_id,telegram_username"); L74.tg = (r && !r.error && r.data) || []; } catch (e) { L74.tg = []; }
       L74.tgLoading = null;
-      if (L66.tab === "ord" && L73.mode === "list" && document.querySelector('#l66-crm[data-l73="l73ord"]')) l66Paint();
+      if (L66.tab === "ord" && L73.mode === "list" && document.querySelector('#l66-crm[data-l73$="ord"]')) l66Paint();
     })();
   }
   function l74Client(o) {
@@ -33841,7 +33867,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   /* Spalten der Profilzeile (Registrierung); auch die Leistungsarten und der Katalogpreis folgen der Angabe */
   function l129Row(f, tr) {
     const pr = l129Price(f.remote_price), on = tr && !!f.remote_available && l129PriceOk(f.remote_price), ok = tr && !!f.partner_terms_version;
-    const out = { languages: tr ? csvList(f.languages).filter(l => L62_LANGS_ALL.includes(l)).join(",") : "", accepts_urgent: tr && !!f.accepts_urgent, remote_available: on, remote_price: on ? pr : null };
+    const out = { languages: tr ? csvList(f.languages).filter(l => L136_LANGS.includes(l)).join(",") : "", accepts_urgent: tr && !!f.accepts_urgent, remote_available: on, remote_price: on ? pr : null };
     if (ok) { out.partner_terms_version = String(f.partner_terms_version).slice(0, 20); out.partner_terms_accepted_at = new Date().toISOString(); }
     if (on) out.custom_tariffs = l129Tariffs([], pr);
     return out;
@@ -33886,8 +33912,8 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       ${pv ? `<p class="warn-box">${tx("Vorschau: So sehen Dolmetscher das Formular. Absenden ist hier ausgeschaltet.")}</p>` : ""}
       <form class="card" id="l129-reg-form" novalidate aria-labelledby="view-title"><div class="card-body">
         <div class="l129-who"><span class="l129-av" id="l129-av" aria-hidden="true">?</span>${fieldHTML("a-name", "Ihr Name", `<input id="a-name" class="input" type="text" autocomplete="name" maxlength="120">`)}</div>
-        ${fieldHTML("a-city", "Stadt", `<input id="a-city" class="input" type="text" autocomplete="address-level2" maxlength="80" data-i18n-placeholder="z. B. Stuttgart" placeholder="z. B. Stuttgart">`)}
-        <fieldset class="l129-fs" id="a-langs" tabindex="-1"><legend class="label" data-i18n="Ihre Sprachen neben Deutsch">Ihre Sprachen neben Deutsch</legend><div class="l129-langs">${L62_LANGS_ALL.map((l, i) => `<label class="l41-tg"><input type="checkbox" name="a-lang" id="a-lang-${i}" value="${esc(l)}"><span data-i18n="${esc(l)}">${esc(l)}</span></label>`).join("")}</div></fieldset>
+        ${fieldHTML("a-city", "Stadt", `<input id="a-city" class="input" type="text" autocomplete="address-level2" maxlength="80" data-i18n-placeholder="z. B. Stuttgart" placeholder="z. B. Stuttgart"${l136Cities().length ? ' list="l136-cities"' : ""}>${l136Cities().length ? `<datalist id="l136-cities">${l136Cities().map(c => `<option value="${esc(c)}"></option>`).join("")}</datalist>` : ""}`)}
+        <fieldset class="l129-fs" id="a-langs" tabindex="-1"><legend class="label" data-i18n="Ihre Sprachen neben Deutsch">Ihre Sprachen neben Deutsch</legend><div class="l129-langs">${l136Langs().map((l, i) => `<label class="l41-tg"><input type="checkbox" name="a-lang" id="a-lang-${i}" value="${esc(l)}"><span data-i18n="${esc(l)}">${esc(l)}</span></label>`).join("")}</div></fieldset>
         ${l129OptsHTML("a")}
         ${fieldHTML("a-email", "E-Mail", `<input id="a-email" class="input" type="email" autocomplete="email" inputmode="email" maxlength="254">`)}
         ${fieldHTML("a-pass", "Passwort wählen (mindestens 8 Zeichen)", `<input id="a-pass" class="input" type="password" autocomplete="new-password" minlength="8" maxlength="72">`)}
@@ -33910,6 +33936,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       const out = [];
       if (!f.full_name) out.push(["a-name", t("Bitte Ihren Namen eintragen.")]);
       if (f.city.length < 2) out.push(["a-city", t("Bitte die Stadt eintragen.")]);
+      else if (!l136CityOk(f.city)) out.push(["a-city", t("Zurzeit suchen wir Dolmetscher nur in: {0}", l136Cities().join(", "))]);
       if (!f.languages) out.push(["a-lang-0", t("Bitte mindestens eine Sprache wählen.")]);
       if (f.remote_available && !l129PriceOk(f.remote_price)) out.push(["a-rprice", l129PriceErr()]);
       if (!isEmail(f.email) || f.email === ADMIN_EMAIL) out.push(["a-email", t("Bitte eine gültige E-Mail-Adresse eingeben.")]);
@@ -34320,7 +34347,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       ${row(ok ? "#profil" : view === "einstieg" ? "" : "#einstieg", "👤", "Mein Status", t(ok ? "Sie können Aufträge annehmen." : s === "suspended" ? "Bitte wenden Sie sich an RAZOM." : "Aufträge gibt es nach der Freischaltung durch RAZOM."), t(st[0]), st[1])}
       ${row(ok && market ? "#boerse" : "", "📋", "Verfügbare Aufträge", t(ok && !market ? "RAZOM bietet Ihnen passende Aufträge direkt an." : open ? "Passend zu Ihren Sprachen und Ihrem Gebiet." : "Zurzeit keine neuen Aufträge."), String(open))}
       ${row(s === "suspended" ? "" : "#termine", "📅", "Angenommene Termine", next ? t("Nächster: {0}", [dayLabel(next.datum), next.zeit].filter(Boolean).join(", ")) : t("Noch keine Termine."), String(up.length))}
-    </section>`);
+    </section>${s === "suspended" ? "" : l136SupportHTML()}`);
   }
 
   (() => {
@@ -34376,6 +34403,524 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     if (s) s.p.splice(1, 0, { de: "Melden Sie sich per E-Mail ohne Passwort an, senden wir Ihnen einen Link und einen Einmal-Code. Gibt es zu der Adresse noch kein Konto, wird es dabei erstellt. Ihre Adresse merkt sich Ihr Gerät bis zur Anmeldung, höchstens eine Stunde, damit Sie den Code nach dem Wechsel zur E-Mail eingeben können (technisch erforderlich, § 25 Abs. 2 Nr. 2 TDDDG; Art. 6 Abs. 1 lit. b DSGVO).",
       uk: "Якщо ви входите через e-mail без пароля, ми надсилаємо вам посилання та одноразовий код. Якщо для цієї адреси ще немає акаунта, він створюється автоматично. Ваш пристрій пам’ятає адресу до входу, щонайбільше годину, щоб ви могли ввести код після переходу до пошти (технічно необхідно, § 25 абз. 2 № 2 TDDDG; ст. 6 абз. 1 літ. b DSGVO).",
       ru: "Если вы входите через e-mail без пароля, мы отправляем вам ссылку и одноразовый код. Если для этого адреса ещё нет аккаунта, он создаётся автоматически. Ваше устройство помнит адрес до входа, максимум час, чтобы вы могли ввести код после перехода в почту (технически необходимо, § 25 абз. 2 № 2 TDDDG; ст. 6 абз. 1 лит. b DSGVO)." });
+  })();
+
+  /* =====================================================================================================
+     TEIL 136: Zwei Bereiche für den Admin – Arbeitsbereich (eigene Termine) und Admin-Bereich (ganze Plattform)
+     Der Umschalter steht in der Kopfzeile und erscheint nur bei role = admin. Er ordnet nur die Ansichten:
+     Was jemand sehen und ändern darf, entscheidet allein der Server (RLS, admin_member_set, admin_order_set).
+     Server: supabase/migrations/20261227020136_teil136_zwei_bereiche.sql
+     ===================================================================================================== */
+  const L136_MODE = "razom.l136.mode", L136_TIME = "razom.l136.time", L136_RATE = "razom.l136.rate";
+  const L136 = { mode: lsGet(L136_MODE) === "work" ? "work" : "admin", cfg: { flat: null, unverified: false, step: 0, langs: null, cities: [], pay: null, tg: "", wa: "", tel: "" }, asked: false,
+    flt: { from: "", to: "", tr: "" }, fltOpen: false, month: null, day: "", role: "all", st: "all", q: "", int: null };
+  const L136_NAV = { work: ["l136ord", "l136cal", "l136time", "l136svc"], admin: ["l73ord", "crm", "l73set"] };
+  const L136_LANGS = L62_LANGS_ALL.concat(["Französisch", "Spanisch", "Italienisch", "Bulgarisch", "Ungarisch", "Albanisch", "Kurdisch", "Georgisch"]);
+  const L136_PAY = [["bar", "Bar"], ["ueberweisung", "Überweisung"], ["karte", "Karte vor Ort"], ["stripe", "Online (Stripe)"]];
+  const L136_STEPS = [1, 5, 10, 15, 30, 60];
+
+  /* ---------- Plattform-Einstellungen lesen (vor dem Laden: bisheriges Verhalten) ---------- */
+  function l136Cfg(k) { try { return L136.cfg[k]; } catch (e) { return k === "flat" ? null : undefined; } }
+  function l136PayOn(k) { const p = l136Cfg("pay"); return !Array.isArray(p) || p.includes(k); }
+  function l136Langs() { const l = l136Cfg("langs"); return Array.isArray(l) && l.length ? L136_LANGS.filter(x => l.includes(x)) : L62_LANGS_ALL; }
+  function l136Cities() { return l136Cfg("cities") || []; }
+  function l136CityOk(c) { const n = cityNorm(c), l = l136Cities(); return !l.length || l.some(x => { const a = cityNorm(x); return n === a || (n.startsWith(a) && /^[ ,\-(\/]/.test(n.slice(a.length))); }); }
+  function l136Pull(st) {
+    if (!st || st.time_step_min === undefined) return;   // Migration Teil 136 fehlt
+    const f = st.commission_flat_pct, arr = x => (Array.isArray(x) ? x.map(String) : []);
+    L136.cfg = { flat: f === null || f === undefined || !Number.isFinite(Number(f)) ? null : Number(f), unverified: st.unverified_market_access === true, step: Number(st.time_step_min) || 0,
+      langs: arr(st.market_languages), cities: arr(st.market_cities), pay: arr(st.payment_methods), tg: String(st.support_telegram || ""), wa: String(st.support_whatsapp || ""), tel: String(st.support_phone || "") };
+  }
+  function l136SupportHTML() {
+    const c = L136.cfg, a = (h, i, l) => `<a class="mark-btn" href="${esc(h)}"${/^https/.test(h) ? ' target="_blank" rel="noopener"' : ""}>${i} ${esc(l)}</a>`;
+    const x = [c.tg && a("https://t.me/" + c.tg.replace(/^@/, ""), "✈️", "Telegram"), c.wa && a("https://wa.me/" + c.wa.replace(/\D/g, ""), "🟢", "WhatsApp"), c.tel && a("tel:" + c.tel, "📞", t("Anrufen"))].filter(Boolean);
+    return x.length ? `<div class="l136-sup" id="l136-sup"><span class="hint">${esc(t("Hilfe von RAZOM:"))}</span>${x.join("")}</div>` : "";
+  }
+  {
+    const reg0 = l129RegRender;   // Registrierung ohne Konto: Sprachen und Städte einmal nachladen
+    l129RegRender = function () {
+      reg0.apply(this, arguments);
+      if (L136.asked || Store.me || Store.mode !== "remote" || !Store.sb) return;
+      L136.asked = true;
+      Promise.resolve(Store.sb.from("platform_settings").select("*").limit(1)).then(r => {
+        const was = sig([l136Langs(), l136Cities()]); l136Pull(r && r.data && r.data[0]);
+        const n = document.getElementById("a-name"); if (n && !n.value && was !== sig([l136Langs(), l136Cities()])) l129RegRender();
+      }).catch(() => {});
+    };
+  }
+  async function l136Take(id) {
+    let r = null; try { r = await l66Rpc("razom_market_take", { p_order: id }); } catch (e) { r = { reason: "" }; }
+    const why = { access: L54_BID_ERR, tax: L48_TAX_ERR, sworn: "Nur für beeidigte Dolmetscher." };
+    toast(t(r && r.ok ? "Auftrag angenommen und unter Termine gespeichert." : why[r && r.reason] || "Dieser Auftrag wurde bereits vergeben."), r && r.ok ? "ok" : "err");
+    await pullNow(true);
+  }
+
+  /* ---------- Umschalter ---------- */
+  const L136_FILTERS = { admin: L73_FILTERS.concat([["streit", "⚖️ Streitfälle"]]), work: [["mine", "✅ Meine Termine (bestätigt)"], ["neu", "🆕 Neue Anfragen"], ["mydone", "Erledigt"]] };
+  const l136Work = () => L136.mode === "work";
+  function l136Set(mode) {
+    const was = L136.mode; L136.mode = mode === "work" ? "work" : "admin";
+    L73_MAIN.splice(0, L73_MAIN.length, ...L136_NAV[L136.mode]);
+    ROLES.admin.nav = L73_MAIN.slice(); ROLES.admin.home = L73_MAIN[0];
+    L73_FILTERS.splice(0, L73_FILTERS.length, ...L136_FILTERS[L136.mode]);
+    if (!L73_FILTERS.some(x => x[0] === L73.f) || was !== L136.mode) L73.f = l136Work() ? "mine" : "akt";
+  }
+  function l136Bar() {
+    const b = document.getElementById("l136-bar"); if (!b) return;
+    const on = l73Adm() && !needsVerify(); b.hidden = !on; b.innerHTML = "";
+    if (on) b.innerHTML = [["work", "💼", "Arbeitsbereich"], ["admin", "🛡", "Admin-Bereich"]].map(([k, i, l]) => `<button type="button" data-l136-mode="${k}" aria-pressed="${L136.mode === k}"><span aria-hidden="true">${i}</span> <span data-i18n="${l}">${esc(t(l))}</span></button>`).join("");
+  }
+  {
+    const nav0 = l62Nav, rn0 = renderNav;
+    l62Nav = function (role, ids) { return role === "admin" ? [...new Set(L73_MAIN.concat(L136_NAV.work, L136_NAV.admin, L73_HIDDEN))] : nav0(role, ids); };
+    renderNav = function (role) {
+      if (role === "admin") {   // Link in den anderen Bereich (Bot, Lesezeichen, Zurück-Taste) schaltet mit um
+        const key = (location.hash || "").replace("#", ""), other = l136Work() ? "admin" : "work";
+        if (L136_NAV[other].includes(key)) { l136Set(other); lsSet(L136_MODE, other); }
+      }
+      rn0.apply(this, arguments); l136Bar();
+    };
+  }
+  document.getElementById("l136-bar").addEventListener("click", e => {
+    const b = e.target.closest("[data-l136-mode]"); if (!b || !l73Adm() || b.dataset.l136Mode === L136.mode) return;
+    l136Set(b.dataset.l136Mode); lsSet(L136_MODE, L136.mode); go("#" + ROLES.admin.home); window.scrollTo({ top: 0 });
+    const f = document.querySelector(`[data-l136-mode="${L136.mode}"]`); if (f) f.focus({ preventScroll: true });
+  });
+
+  Object.assign(L73_TABSETS, { l136ord: [["ord", "🗂 Meine Aufträge"]], l136cal: [["ord", "📅 Kalender"]], l136svc: [["prices", "💶 Preisliste"], ["abos", "⭐ Abos"]] });
+  L73_TABSETS.crm.unshift(["all", "👥 Alle Teilnehmer"]);
+  L73_TABSETS.l73set.unshift(["plat", "🛡 Plattform"]);
+  Object.assign(NAV_LABEL, { l73ord: "Alle Aufträge", crm: "Teilnehmer", l73set: "Einstellungen", l136ord: "Meine Aufträge", l136cal: "Kalender", l136time: "Zeiterfassung", l136svc: "Leistungen und Tarife" });
+  Object.assign(NAV_SHORT, { l73ord: "Aufträge", crm: "Teilnehmer", l73set: "Einstellungen", l136ord: "Aufträge", l136cal: "Kalender", l136time: "Zeit", l136svc: "Tarife" });
+  Object.assign(NAV_ICON, { l136ord: NAV_ICON.l73ord, l136cal: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>', l136time: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/>', l136svc: '<path d="M20.6 13.4 12 22l-9-9V4a1 1 0 0 1 1-1h8z"/><circle cx="7.5" cy="7.5" r="1.3"/>' });
+  Object.assign(views, {
+    l73ord: { ...views.l73ord, title: "Alle Aufträge", lead: "Alle Anfragen und Termine auf der Plattform. Mit „Eingreifen“ weisen Sie einen Auftrag neu zu oder klären einen Streitfall." },
+    crm: { ...views.crm, title: "Teilnehmer", lead: "Alle Kunden und Dolmetscher: freischalten, Rolle ändern, sperren." },
+    l73set: { ...views.l73set, title: "Plattform-Einstellungen", lead: "Regeln der Plattform, Preise, Gutscheine, Telegram-Gruppe und Wissen an einem Ort." },
+    l136ord: { title: "Meine Aufträge", eyebrow: "Arbeitsbereich", lead: "Ihre bestätigten Termine und neue Anfragen, die Sie übernehmen können." },
+    l136cal: { title: "Kalender", eyebrow: "Arbeitsbereich", lead: "Ihre bestätigten Termine nach Tagen." },
+    l136time: { title: "Zeiterfassung", eyebrow: "Arbeitsbereich", lead: "Zeit messen, aufrunden und den Betrag berechnen." },
+    l136svc: { title: "Leistungen und Tarife", eyebrow: "Arbeitsbereich", lead: "Ihre Preisliste und Abos." }
+  });
+
+  /* ---------- Aufträge: Filter, Kalender, „Eingreifen“ ---------- */
+  const l136View = () => ((document.getElementById("l66-crm") || {}).dataset || {}).l73 || "";
+  const l136NewN = () => loadOrders().filter(o => o.status === "offen" && !o.teamParentId).length;
+  function l136NewBtn() { const n = l136NewN(); return n ? `<button type="button" class="btn-primary l136-new" data-l136-new>🆕 ${esc(t("Neue Anfragen: {0}", n))}</button>` : ""; }
+  document.addEventListener("click", e => { if (e.target.closest && e.target.closest("[data-l136-new]") && l73Adm()) { L73.f = "neu"; L73.mode = "list"; if (location.hash === "#l136ord") l66Paint(); else { L66.tab = "ord"; go("#l136ord"); } window.scrollTo({ top: 0 }); } });
+  const l136Trs = () => (Store.mode === "remote" ? Store.profiles || [] : listProfiles()).filter(p => p && ((p.role === "translator" && p.is_verified && !p.suspended) || p.id === myUid())).sort((a, b) => String(a.full_name || "").localeCompare(String(b.full_name || "")));
+  {
+    const m0 = l73Match, html0 = l73OrdHTML, card0 = l73OrdCard;
+    l73Match = function (o) {
+      const f = L136.flt;
+      if (L73.f === "mydone") return !o.teamParentId && L74_DONE.includes(o.status) && l74Mine(o);
+      if (!l136Work() && l136View() === "l73ord") {
+        if ((f.from && !(o.datum >= f.from)) || (f.to && !(o.datum && o.datum <= f.to))) return false;
+        if (f.tr && (f.tr === "none" ? !!o.translatorId : o.translatorId !== f.tr)) return false;
+      }
+      if (L73.f === "streit") return !o.teamParentId && o.disputeStatus === "open";
+      return m0.apply(this, arguments);
+    };
+    l73OrdHTML = function () {
+      const v = l136View();
+      if (v === "l136cal") return l136CalHTML();
+      const h = html0.apply(this, arguments);
+      return v === "l136ord" ? (L73.f === "neu" ? "" : l136NewBtn()) + h : v === "l73ord" ? l136FltHTML() + h : h;
+    };
+    l73OrdCard = function (o) {
+      const h = card0.apply(this, arguments), open = o.disputeStatus === "open";
+      if (l136Work() || !l73Adm()) return h;
+      return h.replace(/<\/article>\s*$/, `${open ? `<p class="warn-box">⚖️ ${esc(t("Streitfall offen"))}${o.disputeNote ? ": " + esc(String(o.disputeNote).slice(0, 300)) : ""}</p>` : ""}<div class="l66-acts"><button type="button" class="mark-btn" data-l136-ord="${esc(o.id)}">⚖️ ${esc(t("Eingreifen"))}</button></div></article>`);
+    };
+  }
+  function l136FltHTML() {
+    const f = L136.flt, on = !!(f.from || f.to || f.tr), names = new Map(l136Trs().map(p => [p.id, p.full_name || p.email || "–"]));
+    loadOrders().forEach(o => { if (o.translatorId && !names.has(o.translatorId)) names.set(o.translatorId, o.dolmetscher || "–"); });
+    return `<details class="l136-flt"${on || L136.fltOpen ? " open" : ""}><summary class="hint">🔎 ${esc(t("Datum und Dolmetscher"))}${on ? " ●" : ""}</summary><div class="fee-grid">
+      ${fieldHTML("l136-from", "Termin ab", `<input id="l136-from" class="input" type="date" data-l136-flt="from" value="${esc(f.from)}">`)}
+      ${fieldHTML("l136-to", "Termin bis", `<input id="l136-to" class="input" type="date" data-l136-flt="to" value="${esc(f.to)}">`)}
+      ${fieldHTML("l136-tr", "Dolmetscher", `<div class="select-wrap"><select id="l136-tr" class="select" data-l136-flt="tr"><option value="">${esc(t("Alle"))}</option><option value="none"${f.tr === "none" ? " selected" : ""}>${esc(t("Ohne Dolmetscher"))}</option>${[...names].map(([id, n]) => `<option value="${esc(id)}"${f.tr === id ? " selected" : ""}>${esc(n)}</option>`).join("")}</select></div>`)}
+      </div>${on ? `<button type="button" class="mark-btn" data-l136-fltx>${esc(t("Filter zurücksetzen"))}</button>` : ""}</details>`;
+  }
+  document.addEventListener("change", e => { const x = e.target.closest && e.target.closest("[data-l136-flt]"); if (x) { L136.flt[x.dataset.l136Flt] = x.value; L136.fltOpen = true; const id = x.id; l66Paint(); const n = document.getElementById(id); if (n) n.focus({ preventScroll: true }); } });
+
+  function l136CalHTML() {
+    const all = loadOrders().filter(o => !o.teamParentId); l74Prep(all);
+    const mine = all.filter(o => o.status === "angenommen" && l74Mine(o)), n = new Date(), today = isoOf(n);
+    if (!L136.month) L136.month = new Date(n.getFullYear(), n.getMonth(), 1);
+    const y = L136.month.getFullYear(), m = L136.month.getMonth(), off = (new Date(y, m, 1).getDay() + 6) % 7, days = new Date(y, m + 1, 0).getDate(), loc = LOCALES[currentLang], cnt = {};
+    mine.forEach(o => { cnt[o.datum] = (cnt[o.datum] || 0) + 1; });
+    const cells = Array.from({ length: days }, (_, i) => { const iso = isoOf(new Date(y, m, i + 1)), c = cnt[iso] || 0;
+      return `<button type="button" class="cal-day${c ? " has" : ""}${iso === today ? " today" : ""}" data-l136-day="${iso}" aria-pressed="${L136.day === iso}" aria-label="${esc(deDate(iso) + (c ? ", " + t("Termine: {0}", c) : ""))}">${i + 1}</button>`; }).join("");
+    const rows = L136.day ? mine.filter(o => o.datum === L136.day) : mine;
+    return `${l136NewBtn()}<section class="card"><div class="card-body l136-cal"><div class="cal-head"><button type="button" class="mark-btn" data-l136-mon="-1" aria-label="${esc(t("Vorheriger Monat"))}">‹</button><b>${esc(new Intl.DateTimeFormat(loc, { month: "long", year: "numeric" }).format(L136.month))}</b><button type="button" class="mark-btn" data-l136-mon="1" aria-label="${esc(t("Nächster Monat"))}">›</button></div>
+      <div class="cal">${Array.from({ length: 7 }, (_, i) => `<span class="cal-wd">${esc(new Date(2024, 0, 1 + i).toLocaleDateString(loc, { weekday: "short" }))}</span>`).join("")}${"<span></span>".repeat(off)}${cells}</div></div></section>
+      ${L136.day ? `<button type="button" class="mark-btn" data-l136-day="">${esc(t("Alle Termine zeigen"))}</button>` : ""}
+      ${rows.length ? l74DaysHTML(rows.slice(0, 150)) : `<p class="hint">${esc(t(L136.day ? "An diesem Tag sind Sie frei." : "Noch keine bestätigten Termine."))}</p>`}`;
+  }
+  document.addEventListener("click", e => {
+    const q = s => e.target.closest && e.target.closest(s), d = q("[data-l136-day]"), mo = q("[data-l136-mon]"), x = q("[data-l136-fltx]"), o = q("[data-l136-ord]"), p = q("[data-l136-mem]");
+    if (!(d || mo || x || o || p) || !l73Adm()) return;
+    if (o) return l136OrdOpen(o.dataset.l136Ord, o);
+    if (p) return l136MemOpen(p.dataset.l136Mem, p);
+    if (x) { L136.flt = { from: "", to: "", tr: "" }; L136.fltOpen = false; }
+    if (d) L136.day = L136.day === d.dataset.l136Day ? "" : d.dataset.l136Day;
+    if (mo) { L136.month = new Date(L136.month.getFullYear(), L136.month.getMonth() + Number(mo.dataset.l136Mon), 1); L136.day = ""; }
+    l66Paint();
+  });
+
+  /* ---------- Admin-Aktionen: ein Tipp zeigt „Sicher?“, der zweite führt aus ---------- */
+  const L136_REASON = { ...L66_REASON, missing: "Dieses Konto gibt es nicht mehr.", is_admin: "Admin-Konten lassen sich hier nicht ändern.", not_translator: "Das ist kein Dolmetscher-Konto.",
+    no_tax: "Ohne Steuernummer ist keine Freischaltung möglich. Der Dolmetscher trägt sie im Kabinett ein.", active_orders: "Dieser Dolmetscher hat noch offene Termine. Bitte zuerst neu zuweisen.",
+    state: "Der Auftrag ist schon abgeschlossen oder storniert.", paid: "Der Auftrag ist bereits bezahlt. Bitte zuerst erstatten.", suspended: "Dieses Konto ist gesperrt.", unverified: "Dieser Dolmetscher ist noch nicht freigeschaltet.",
+    same_translator: "Der Auftrag gehört schon diesem Dolmetscher.", tax: "Die Steuernummer dieses Dolmetschers ist noch nicht geprüft.", not_found: "Diesen Auftrag gibt es nicht mehr.", sql: "Bitte zuerst die SQL-Datei zu Teil 136 in Supabase ausführen." };
+  async function l136Rpc(fn, args) {
+    try { return (await l66Rpc(fn, args)) || { ok: false }; }
+    catch (e) { const m = (e && e.message) || String(e); return { ok: false, reason: /schema cache|does not exist|could not find/i.test(m) ? "sql" : "", msg: m }; }
+  }
+  const l136Err = r => r.reason && L136_REASON[r.reason] ? t(L136_REASON[r.reason]) : t("Fehler: {0}", r.msg || r.reason || "–");
+  function l136Arm(b) {
+    if (b.dataset.arm) return true;
+    const h = b.innerHTML; b.dataset.arm = "1"; b.textContent = t("Sicher? Nochmals tippen");
+    setTimeout(() => { if (document.contains(b)) { delete b.dataset.arm; b.innerHTML = h; } }, 4000);
+    return false;
+  }
+  const l136Sheet = (title, sub, body) => `<div class="modal oc-modal l66-sheet" role="dialog" aria-modal="true" aria-labelledby="oc-title">${ocHead(title, sub)}<div class="oc-body flex flex-col gap-4 l66-sbody">${body}<p class="status" id="l136-st" role="status" aria-live="polite"></p></div><footer class="modal-foot"><button type="button" class="mark-btn" data-oc-close>${esc(t("Schließen"))}</button></footer></div>`;
+  const l136Act = (k, i, l, cls) => `<button type="button" class="${cls || "mark-btn"}" data-l136-act="${k}">${i} ${esc(t(l))}</button>`;
+  /* gemeinsamer Ablauf: bestätigen, sperren, aufrufen, Fehler anzeigen */
+  function l136Wire(m, run) {
+    m.addEventListener("click", async e => {
+      const b = e.target.closest("[data-l136-act]"); if (!b || b.disabled || !l136Arm(b)) return;
+      const st = m.querySelector("#l136-st"), all = m.querySelectorAll("[data-l136-act]"); all.forEach(x => { x.disabled = true; });
+      const r = await run(b.dataset.l136Act);
+      if (r && r.ok) return;
+      all.forEach(x => { x.disabled = false; }); st.dataset.state = "err"; st.textContent = l136Err(r || {});
+    });
+  }
+
+  function l136OrdOpen(id, opener) {
+    const o = loadOrders().find(x => x.id === id); if (!o) return;
+    const live = o.status === "offen" || o.status === "angenommen", trs = l136Trs().filter(p => p.id !== o.translatorId || o.status === "offen");
+    const m = ocMount(l136Sheet(t("Eingreifen"), [dateOrDash(o.datum), o.zeit, o.kunde].filter(Boolean).join(" · "), `
+      <p>${esc(t(STATUS_LABEL[o.status] || o.status))}${o.dolmetscher && o.translatorId ? " · 🧑‍💼 " + esc(t(o.dolmetscher)) : ""}${o.disputeStatus === "open" ? " · ⚖️ " + esc(t("Streitfall offen")) : ""}</p>
+      ${live ? `<div class="l136-acts">${fieldHTML("l136-as", "Dolmetscher zuweisen", `<div class="select-wrap"><select id="l136-as" class="select">${trs.map(p => `<option value="${esc(p.id)}">${esc(p.full_name || p.email || "–")}${p.id === myUid() ? " (" + esc(t("ich")) + ")" : ""}</option>`).join("") || `<option value="">${esc(t("Keine freigeschalteten Dolmetscher"))}</option>`}</select></div>`)}
+        ${l136Act("assign", "🔁", "Zuweisen", "btn-primary")}</div>` : ""}
+      ${fieldHTML("l136-note", "Notiz zur Entscheidung", `<textarea id="l136-note" class="textarea" rows="3" maxlength="500">${esc(o.disputeStatus === "open" ? o.disputeNote || "" : "")}</textarea>`)}
+      <div class="l136-acts">${o.disputeStatus === "open" ? l136Act("dispute_resolve", "✅", "Streitfall gelöst") : l136Act("dispute_open", "⚖️", "Streitfall eröffnen")}
+        ${o.status === "angenommen" ? l136Act("reopen", "↩️", "Dolmetscher abziehen, wieder offen") : ""}${live ? l136Act("cancel", "🗑", "Auftrag stornieren", "mark-btn danger") : ""}</div>
+      <p class="hint">${esc(t("Kunde und Dolmetscher bekommen darüber keine automatische Nachricht. Bitte schreiben Sie ihnen selbst."))}</p>`), opener);
+    applyLang(m);
+    l136Wire(m, async act => {
+      const to = act === "assign" ? m.querySelector("#l136-as").value || null : null; if (act === "assign" && !to) return { reason: "missing" };
+      const r = await l136Rpc("admin_order_set", { p_order: id, p_action: act, p_translator: to, p_note: m.querySelector("#l136-note").value.trim() });
+      if (r.ok) { try { auditAdd("order_admin", id, act); } catch (e) { /* optional */ } ocClose(); toast(t("Gespeichert."), "ok"); await pullNow(true); l66Paint(); }
+      return r;
+    });
+  }
+
+  /* ---------- Teilnehmer: Konten und Karten ohne Konto in einer Liste ---------- */
+  const L136_ST = { active: "Aktiv", pending: "Wartet auf Freischaltung", blocked: "Gesperrt", card: "Nur Kartei" }, L136_ROLE = { client: "Kunde", translator: "Dolmetscher", admin: "Admin" };
+  function l136Members() {
+    const crm = L66.crm || [], ps = (Store.mode === "remote" ? Store.profiles || [] : listProfiles()).filter(Boolean), ids = new Set(ps.map(p => p.id));
+    return ps.map(p => { const c = crm.find(x => x.profile_id === p.id);
+      return { id: p.id, p, card: c, role: L136_ROLE[p.role] ? p.role : "client", name: p.full_name || (c && c.full_name) || p.email || "–", sub: [p.phone || (c && c.phone_norm), p.city || (c && c.city)].filter(Boolean).join(" · "), mail: /\.invalid$/.test(p.email || "") ? "" : p.email || "",
+        st: p.suspended || (c && c.is_blocked) ? "blocked" : p.role === "translator" && !p.is_verified ? "pending" : "active" }; })
+      .concat(crm.filter(c => !c.profile_id || !ids.has(c.profile_id)).map(c => ({ id: "", card: c, role: l125IsTr(c) ? "translator" : "client", name: c.full_name || "–", sub: [c.phone_norm, c.city].filter(Boolean).join(" · "), mail: c.email || "", st: c.is_blocked ? "blocked" : "card" })))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }
+  function l136MemHTML() {
+    const chip = (g, k, l) => `<button type="button" class="l66-chip" data-l136-${g}="${k}" aria-pressed="${(g === "r" ? L136.role : L136.st) === k}">${esc(t(l))}</button>`;
+    return `<div class="l66-toolbar"><input type="search" id="l136-q" class="input" placeholder="${esc(t("Name, Telefon, Ort …"))}" aria-label="${esc(t("Suche"))}" value="${esc(L136.q)}" autocomplete="off" enterkeyhint="search"></div>
+      <div class="l66-chips" role="group" aria-label="${esc(t("Rolle"))}">${chip("r", "all", "Alle")}${chip("r", "client", "Kunden")}${chip("r", "translator", "🗣 Dolmetscher")}</div>
+      <div class="l66-chips" role="group" aria-label="${esc(t("Status"))}">${chip("s", "all", "Jeder Status")}${Object.keys(L136_ST).map(k => chip("s", k, L136_ST[k])).join("")}</div>
+      <p class="hint" id="l136-n"></p><ul class="l66-list" id="l136-list"></ul>`;
+  }
+  function l136MemList() {
+    const ul = document.getElementById("l136-list"); if (!ul) return;
+    const q = L136.q.trim().toLowerCase(), dg = l66Digits(q);
+    const rows = l136Members().filter(x => (L136.role === "all" || x.role === L136.role) && (L136.st === "all" || x.st === L136.st) && (!q || q.split(/\s+/).every(w => [x.name, x.sub, x.mail].join(" ").toLowerCase().includes(w)) || (dg.length >= 3 && l66Digits(x.sub).includes(dg))));
+    document.getElementById("l136-n").textContent = t("Gefunden: {0}", rows.length);
+    ul.innerHTML = rows.slice(0, 300).map(x => `<li><button type="button" class="l66-row" ${x.id ? `data-l136-mem="${esc(x.id)}"` : `data-l66-open="${esc(x.card.id)}"`}><span class="l66-av${x.st === "blocked" ? " is-bl" : ""}" aria-hidden="true">${esc(l66Initials(x.name))}</span>
+      <span class="l66-main"><b>${esc(x.name)}</b><span class="l66-sub">${esc(x.sub || x.mail || "–")}</span><span class="l66-badges"><span class="l66-badge">${esc(t(L136_ROLE[x.role]))}</span><span class="l66-badge${x.st === "blocked" ? " l66-bl" : ""}">${x.st === "blocked" ? "⛔️ " : x.st === "pending" ? "⏳ " : ""}${esc(t(L136_ST[x.st]))}</span></span></span></button></li>`).join("") || `<li><p class="hint">${esc(t("Keine Treffer."))}</p></li>`;
+  }
+  function l136MemOpen(id, opener) {
+    const x = l136Members().find(y => y.id === id); if (!x) return;
+    const p = x.p, tr = p.role === "translator", adm = p.role === "admin", bl = x.st === "blocked";
+    const m = ocMount(l136Sheet(x.name, [t(L136_ROLE[x.role]), t(L136_ST[x.st])].join(" · "), `<p>${esc([x.sub, x.mail].filter(Boolean).join(" · ") || "–")}</p>
+      ${tr ? `<p class="hint">${esc(t(p.has_tax_number ? "Steuernummer ist eingetragen." : "Steuernummer fehlt noch."))}</p>` : ""}
+      ${adm ? `<p class="hint">${esc(t("Admin-Konten lassen sich hier nicht ändern."))}</p>` : `<div class="l136-acts">
+        ${tr && !p.is_verified ? l136Act("approve", "✅", "Dolmetscher freischalten", "btn-primary") : ""}${tr && p.is_verified ? l136Act("unapprove", "⏳", "Freischaltung zurücknehmen") : ""}
+        ${tr ? l136Act("role_client", "👤", "Rolle ändern: Kunde") : l136Act("role_translator", "🗣", "Rolle ändern: Dolmetscher")}
+        ${bl ? l136Act("unblock", "🔓", "Sperre aufheben") : l136Act("block", "🚫", "Sperren", "mark-btn danger")}</div>
+        ${bl ? "" : `<p class="hint">${esc(t(tr ? "Gesperrt: kein Zugang zu Aufträgen. Offene Termine weisen Sie unter „Alle Aufträge“ neu zu." : "Gesperrt: keine neuen Anfragen und kein Chat. Offene Anfragen werden storniert."))}</p>`}`}
+      <div class="l66-acts">${tr ? `<button type="button" class="mark-btn" data-l125-tr="${esc(id)}">📄 ${esc(t("Konto öffnen"))}</button>` : ""}${x.card ? `<button type="button" class="mark-btn" data-l66-open="${esc(x.card.id)}">👤 ${esc(t("Kundenkarte"))}</button>` : ""}</div>`), opener);
+    applyLang(m);
+    l136Wire(m, async act => {
+      const r = await l136Rpc("admin_member_set", { p_profile: id, p_action: act, p_reason: "" });
+      if (!r.ok) return r;
+      Object.assign(p, { role: r.role, is_verified: r.is_verified, suspended: r.suspended }); L125.src = null;
+      try { auditAdd("member_admin", id, act); } catch (e) { /* optional */ }
+      if (act === "block" || act === "unblock") { await l66LoadCrm(true); await pullNow(true); }
+      l136MemList(); l136MemOpen(id, opener);
+      toast(act === "block" && r.cancelled ? t("Gesperrt. Stornierte Anfragen: {0}", r.cancelled) : t("Gespeichert."), "ok");
+      return r;
+    });
+  }
+
+  /* ---------- Einstellungen der Plattform (Tabelle platform_settings) ---------- */
+  async function l136PlatInit(pane) {
+    pane.innerHTML = `<p class="hint">${esc(t("Wird geladen …"))}</p>`;
+    const s = await l73Ps(true); if (L66.tab !== "plat" || !document.contains(pane)) return;
+    if (s.time_step_min === undefined) { pane.innerHTML = `<p class="warn-box">${esc(t(L136_REASON.sql))}</p>`; return; }
+    const ck = (id, on, l, h) => `<label class="check" for="${id}"><input id="${id}" type="checkbox"${on ? " checked" : ""}><span>${esc(t(l))}${h ? `<br><span class="hint">${esc(t(h))}</span>` : ""}</span></label>`;
+    const box = (n, list, on) => `<div class="l136-opts">${list.map(([k, l]) => `<label class="check"><input type="checkbox" name="${n}" value="${esc(k)}"${on.includes(k) ? " checked" : ""}><span>${esc(t(l))}</span></label>`).join("")}</div>`;
+    const card = (i, h, body) => `<section class="card"><div class="card-body l136-set"><h2 class="city-h">${i} ${esc(t(h))}</h2>${body}</div></section>`, flat = s.commission_flat_pct;
+    pane.innerHTML = `<form id="l136-form" class="flex flex-col gap-4" novalidate>
+      ${card("🔐", "Zugang zu Aufträgen", ck("l136-um", s.unverified_market_access === true, "Dolmetscher ohne Freischaltung sehen die Börse", "Die Steuernummer bleibt Pflicht. Aufträge mit festem Preis gibt es erst nach der Prüfung.")
+        + (s.marketplace_public === true ? "" : `<p class="hint">ℹ️ ${esc(t("Die Börse ist zurzeit ausgeschaltet. Der Schalter wirkt, sobald sie öffentlich ist."))}</p>`)
+        + ck("l136-ul", s.unverified_link_take !== false, "„Взять заказ“ in Telegram ohne Prüfung", "Aus: Nimmt jemand ohne geprüftes Konto einen Auftrag, entscheiden Sie im Bot. Gesperrte Konten fragt der Bot immer bei Ihnen an.")
+        + ck("l136-ad", s.show_full_address !== false, "Volle Adresse vor der Übernahme zeigen", "Aus: nur PLZ und Ort. Name und Telefon gibt es immer erst nach der Übernahme."))}
+      ${card("🗣", "Sprachen und Städte", `<fieldset id="l136-lang-f"><legend class="label">${esc(t("Sprachen für Dolmetscher und Börse"))}</legend>${box("l136-lang", L136_LANGS.map(x => [x, x]), s.market_languages || [])}</fieldset>
+        <p class="hint">${esc(t("Die Kunden-App bleibt bei Ukrainisch und Russisch, solange die Börse aus ist."))}</p>
+        ${fieldHTML("l136-city", "Städte, durch Komma getrennt", `<textarea id="l136-city" class="textarea" rows="3" maxlength="4000" placeholder="Ludwigsburg, Stuttgart">${esc((s.market_cities || []).join(", "))}</textarea><span class="hint">${esc(t("Leer = alle Städte. Gilt für die Registrierung und den Katalog der Dolmetscher."))}</span>`)}`)}
+      ${card("💶", "Zahlung und Provision", `<fieldset id="l136-pay-f"><legend class="label">${esc(t("Erlaubte Zahlungsarten"))}</legend>${box("l136-pay", L136_PAY, s.payment_methods || [])}</fieldset>
+        ${fieldHTML("l136-fee", "Provision der Plattform, %", `<input id="l136-fee" class="input" inputmode="decimal" maxlength="5" value="${esc(l73Dec(flat))}"><span class="hint">${esc(t("0 = Kunde zahlt direkt, RAZOM behält nichts ein. Leer = Sätze nach Tarif (Start {0} %, Pro {1} %, Business {2} %). Einzelne Sonderkonditionen gehen vor.", l73Dec(s.commission_basis_pct ?? 15), l73Dec(s.commission_pro_pct ?? 10), l73Dec(s.commission_business_pct ?? 5)))}</span>`)}`)}
+      ${card("⏱", "Zeiterfassung", fieldHTML("l136-step", "Kleinster Zeittakt", `<div class="select-wrap"><select id="l136-step" class="select">${L136_STEPS.map(n => `<option value="${n}"${Number(s.time_step_min) === n ? " selected" : ""}>${n} ${esc(t("Min."))}</option>`).join("")}</select></div><span class="hint">${esc(t("Angefangene Zeit wird auf diesen Schritt aufgerundet."))}</span>`))}
+      ${card("💬", "Support-Kontakte", `<p class="hint">${esc(t("Diese Kontakte sehen Dolmetscher im Kabinett. Leeres Feld = nicht zeigen."))}</p><div class="fee-grid">${fieldHTML("l136-tg", "Telegram", `<input id="l136-tg" class="input" maxlength="33" autocapitalize="off" spellcheck="false" placeholder="@razom_hilfe" value="${esc(s.support_telegram || "")}">`)}
+        ${fieldHTML("l136-wa", "WhatsApp", `<input id="l136-wa" class="input" type="tel" inputmode="tel" maxlength="24" placeholder="+49 …" value="${esc(s.support_whatsapp || "")}">`)}${fieldHTML("l136-tel", "Telefon", `<input id="l136-tel" class="input" type="tel" inputmode="tel" maxlength="24" placeholder="+49 …" value="${esc(s.support_phone || "")}">`)}</div>`)}
+      <div id="l136-ext" class="flex flex-col gap-4"></div>
+      <p class="status" id="l136-fst" role="status" aria-live="polite"></p><button type="submit" class="btn-primary l136-new">${esc(t("Speichern"))}</button></form>`;
+    applyLang(pane);
+    document.dispatchEvent(new CustomEvent("razom:platform-form", { detail: { box: document.getElementById("l136-ext"), settings: s } }));   // spätere Teile ergänzen eigene Schalter
+    const form = document.getElementById("l136-form"), $ = id => form.querySelector("#" + id), say = (m, k) => { const x = $("l136-fst"); x.textContent = m; x.dataset.state = k || ""; };
+    const vals = n => [...form.querySelectorAll(`input[name="${n}"]:checked`)].map(x => x.value), tel = v => { v = v.trim(); return v ? normPhone(v.replace(/^0(?!0)/, "+49")) || null : ""; };
+    form.addEventListener("submit", async e => {
+      e.preventDefault(); const btn = form.querySelector('[type="submit"]'); if (btn.disabled) return;
+      const fee = $("l136-fee").value.trim(), pct = fee === "" ? null : Number(fee.replace(",", ".").replace("%", "")), tg = $("l136-tg").value.trim().replace(/^https?:\/\/t\.me\//i, "").replace(/^@?/, "@").replace(/^@$/, "");
+      const keep = (s.market_languages || []).filter(x => !L136_LANGS.includes(x));
+      const patch = { unverified_market_access: $("l136-um").checked, unverified_link_take: $("l136-ul").checked, show_full_address: $("l136-ad").checked, market_languages: vals("l136-lang").concat(keep),
+        market_cities: [...new Set($("l136-city").value.split(/[,;\n]/).map(x => x.trim().slice(0, 80)).filter(Boolean))].slice(0, 200), payment_methods: vals("l136-pay"), commission_flat_pct: pct, time_step_min: Number($("l136-step").value),
+        support_telegram: tg, support_whatsapp: tel($("l136-wa").value), support_phone: tel($("l136-tel").value) };
+      const bad = !patch.market_languages.length ? ["l136-lang-f", "Bitte mindestens eine Sprache wählen."] : !patch.payment_methods.length ? ["l136-pay-f", "Bitte mindestens eine Zahlungsart wählen."]
+        : pct !== null && !(pct >= 0 && pct <= 30) ? ["l136-fee", "Bitte eine Provision zwischen 0 und 30 % eingeben."] : tg && !/^@[A-Za-z0-9_]{5,32}$/.test(tg) ? ["l136-tg", "Bitte den Telegram-Namen als @name eingeben."]
+        : patch.support_whatsapp === null ? ["l136-wa", L66_REASON.phone] : patch.support_phone === null ? ["l136-tel", L66_REASON.phone] : null;
+      if (bad) { const x = $(bad[0]), f = x.matches("fieldset") ? x.querySelector("input") : x; f.focus(); f.scrollIntoView({ block: "center" }); return say(t(bad[1]), "err"); }
+      btn.disabled = true; say(t("Wird gespeichert …"));
+      try {   // nur geänderte Felder: überschreibt nichts, was inzwischen anderswo gespeichert wurde
+        const ch = Object.fromEntries(Object.entries(patch).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(k === "commission_flat_pct" && s[k] != null ? Number(s[k]) : s[k])));
+        if (Object.keys(ch).length) {
+          const r = await psUpsert({ ...ch, updated_at: new Date().toISOString() }); if (r && r.error) throw new Error(r.error.message);
+          Object.assign(s, ch); l136Pull(s); l62SyncMarket();
+          try { auditAdd("platform_settings", "teil136", JSON.stringify(ch).slice(0, 400)); } catch (x) { /* optional */ }
+        }
+        say(t("Gespeichert. Der Bot übernimmt die Änderung innerhalb einer Minute."), "ok");
+      } catch (x) { say(t("Speichern fehlgeschlagen: {0}", (x && x.message) || ""), "err"); }
+      btn.disabled = false;
+    });
+  }
+  {
+    const paint0 = l66Paint, counts0 = l66Counts, init0 = l73Init;
+    l66Paint = function () {
+      const pane = document.getElementById("l66-pane");
+      if (!pane || L66.err || !["all", "plat"].includes(L66.tab) || !l73Adm()) return paint0.apply(this, arguments);
+      l66Counts();
+      if (L66.tab === "plat") { l136PlatInit(pane); return; }
+      pane.innerHTML = l136MemHTML(); applyLang(pane); l136MemList();
+      pane.querySelector("#l136-q").addEventListener("input", e => { L136.q = e.target.value; l136MemList(); });
+      pane.querySelectorAll("[data-l136-r], [data-l136-s]").forEach(b => b.addEventListener("click", () => { if (b.dataset.l136R) L136.role = b.dataset.l136R; else L136.st = b.dataset.l136S;
+        b.parentElement.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b))); l136MemList(); }));
+    };
+    l66Counts = function () { counts0.apply(this, arguments); const x = document.querySelector('[data-l66-cnt="all"]'), n = l136Members().filter(y => y.st === "pending").length; if (x) x.textContent = n ? " ⏳ " + n : ""; };
+    l73Init = async function (view) { await init0.apply(this, arguments); const rc = refreshCurrent; if (rc && l136View() === view) refreshCurrent = () => { rc(); if (L66.tab === "all") l136MemList(); }; };
+  }
+
+  /* ---------- Zeiterfassung: Messung und Verlauf nur auf diesem Gerät; bei eigenen Aufträgen zusätzlich am Auftrag ---------- */
+  function l136Time() { let x = null; try { x = JSON.parse(lsGet(L136_TIME) || "null"); } catch (e) { /* leer */ } return { run: (x && x.run) || null, log: x && Array.isArray(x.log) ? x.log : [] }; }
+  const l136Rate = () => { const n = Number(lsGet(L136_RATE)); return n > 0 ? n : 30; }, l136Step = () => L136.cfg.step || 15;
+  function l136Bill(ms) { const act = Math.max(1, Math.round(ms / 6e4)), st = l136Step(), b = Math.ceil(act / st) * st; return { act, b, eur: Math.max(20, round2(b / 60 * l136Rate())) }; }
+  function l136TimeHTML() { return `<div id="l136-time" class="flex flex-col gap-4"></div>`; }
+  function l136TimePaint() {
+    const box = document.getElementById("l136-time"); if (!box) return;
+    const T = l136Time(), run = T.run, mine = loadOrders().filter(o => !o.teamParentId && o.status === "angenommen" && l74Mine(o)).sort((a, b) => String(a.datum).localeCompare(String(b.datum)));
+    const lbl = o => [dateOrDash(o.datum), o.zeit, o.kunde].filter(Boolean).join(" · ");
+    box.innerHTML = `${l136NewBtn()}<section class="card"><div class="card-body">
+        <div class="l136-clock" id="l136-clock" role="timer">${esc(tmFmt(run ? Date.now() - run.at : 0))}</div>
+        ${run ? `<p class="hint">${esc(run.label || t("Ohne Auftrag"))}</p>` : fieldHTML("l136-o", "Auftrag", `<div class="select-wrap"><select id="l136-o" class="select"><option value="">${esc(t("Ohne Auftrag"))}</option>${mine.map(o => `<option value="${esc(o.id)}">${esc(lbl(o))}</option>`).join("")}</select></div>`)}
+        <div class="fee-grid">${fieldHTML("l136-rate", "Preis pro Stunde, €", `<input id="l136-rate" class="input" inputmode="decimal" maxlength="6" value="${esc(l73Dec(l136Rate()))}">`)}<div class="field"><span class="label">${esc(t("Betrag"))}</span><b class="l71-price" id="l136-eur"></b></div></div>
+        <button type="button" class="btn-primary l136-new" data-l136-t="${run ? "stop" : "start"}">${run ? "⏹ " + esc(t("Stopp")) : "▶️ " + esc(t("Start"))}</button>
+        <p class="hint">${esc(t("Takt {0} Min., Mindestpreis 20 €. Fahrt und Terminvereinbarung sind nicht enthalten.", l136Step()))}</p></div></section>
+      <section class="card"><div class="card-body"><h2 class="city-h">${esc(t("Verlauf"))}</h2><p class="hint">${esc(t("Der Verlauf liegt nur auf diesem Gerät. Die Abrechnung bleibt in AppSheet."))}</p>
+        <ul class="l136-log">${T.log.map((x, i) => `<li><span><b>${esc(x.label || t("Ohne Auftrag"))}</b><br><span class="hint">${esc(`${deDate(isoOf(new Date(x.at)))} · ${tmClock(new Date(x.at).toISOString())}–${tmClock(new Date(x.end).toISOString())} · ${t("{0} Min. tatsächlich, {1} Min. berechnet", x.act, x.b)}`)}</span></span><b>${esc(eurFmt(x.eur))}</b><button type="button" class="mark-btn" data-l136-t="del" data-i="${i}" aria-label="${esc(t("Löschen"))}">🗑</button></li>`).join("") || `<li class="hint">${esc(t("Noch keine Einträge."))}</li>`}</ul></div></section>`;
+    applyLang(box); l136Tick();
+  }
+  function l136Tick() {
+    const c = document.getElementById("l136-clock"), e = document.getElementById("l136-eur"); if (!c) { clearInterval(L136.int); L136.int = null; return; }
+    const run = l136Time().run, ms = run ? Date.now() - run.at : 0; c.textContent = tmFmt(ms); e.textContent = run ? eurFmt(l136Bill(ms).eur) : "–";
+  }
+  function l136TimeInit() {
+    const box = document.getElementById("l136-time"); l136TimePaint();
+    if (!L136.int) L136.int = setInterval(l136Tick, 1000);
+    refreshCurrent = () => { if (!box.contains(document.activeElement) || document.activeElement.tagName === "BUTTON") l136TimePaint(); };
+    box.addEventListener("input", e => { if (e.target.id === "l136-rate") { const n = Number(e.target.value.replace(",", ".")); if (n > 0 && n < 1000) { lsSet(L136_RATE, String(n)); l136Tick(); } } });
+    box.addEventListener("click", e => {
+      const b = e.target.closest("[data-l136-t]"); if (!b) return; const T = l136Time(), act = b.dataset.l136T;
+      if (act === "del") { if (!l136Arm(b)) return; T.log.splice(Number(b.dataset.i), 1); }
+      if (act === "start" && !T.run) { const s = box.querySelector("#l136-o"); T.run = { id: s.value, label: s.value ? s.options[s.selectedIndex].text : "", at: Date.now() }; }
+      if (act === "stop" && T.run) {
+        const end = Date.now(), x = { ...T.run, end, ...l136Bill(end - T.run.at) }; T.log.unshift(x); T.log.length = Math.min(T.log.length, 200); T.run = null;
+        const l = loadOrders(), o = x.id && l.find(y => y.id === x.id);
+        if (o && o.translatorId === myUid() && o.status === "angenommen") { Object.assign(o, { timerStartedAt: new Date(x.at).toISOString(), timerStoppedAt: new Date(end).toISOString(), actualDurationMinutes: x.act, billedMinutes: x.b, timerTakt: l136Step() }); saveOrders(l); }
+      }
+      if (!lsSet(L136_TIME, JSON.stringify(T)) && lsGet(L136_TIME) !== JSON.stringify(T)) toast(t("Der Speicher dieses Geräts ist voll oder gesperrt."), "err");
+      l136TimePaint();
+      if (act === "stop" && T.log[0]) document.dispatchEvent(new CustomEvent("razom:time-stop", { detail: { orderId: T.log[0].id, startedAt: T.log[0].at, stoppedAt: T.log[0].end, actualMin: T.log[0].act, billedMin: T.log[0].b, eur: T.log[0].eur } }));
+    });
+  }
+  l136Set(L136.mode);
+
+  (() => {
+    const add = {
+      "Bereich": ["Простір", "Пространство"],
+      "Arbeitsbereich": ["Робочий простір", "Рабочее пространство"],
+      "Admin-Bereich": ["Адмін-простір", "Админ-пространство"],
+      "Hilfe von RAZOM:": ["Допомога RAZOM:", "Поддержка RAZOM:"],
+      "Nur für beeidigte Dolmetscher.": ["Лише для присяжних перекладачів.", "Только для присяжных переводчиков."],
+      "⚖️ Streitfälle": ["⚖️ Спірні", "⚖️ Спорные"],
+      "🆕 Neue Anfragen": ["🆕 Нові заявки", "🆕 Новые заявки"],
+      "Neue Anfragen: {0}": ["Нові заявки: {0}", "Новые заявки: {0}"],
+      "🗂 Meine Aufträge": ["🗂 Мої замовлення", "🗂 Мои заказы"],
+      "📅 Kalender": ["📅 Календар", "📅 Календарь"],
+      "👥 Alle Teilnehmer": ["👥 Усі учасники", "👥 Все участники"],
+      "🛡 Plattform": ["🛡 Платформа", "🛡 Платформа"],
+      "Alle Aufträge": ["Усі замовлення", "Все заказы"],
+      "Teilnehmer": ["Учасники", "Участники"],
+      "Meine Aufträge": ["Мої замовлення", "Мои заказы"],
+      "Kalender": ["Календар", "Календарь"],
+      "Zeiterfassung": ["Облік часу", "Учёт времени"],
+      "Zeit": ["Час", "Время"],
+      "Tarife": ["Тарифи", "Тарифы"],
+      "Leistungen und Tarife": ["Послуги та тарифи", "Услуги и тарифы"],
+      "Plattform-Einstellungen": ["Налаштування платформи", "Настройки платформы"],
+      "Alle Anfragen und Termine auf der Plattform. Mit „Eingreifen“ weisen Sie einen Auftrag neu zu oder klären einen Streitfall.": ["Усі заявки й зустрічі на платформі. Через «Втрутитися» можна перепризначити замовлення або вирішити спір.", "Все заявки и встречи на платформе. Через «Вмешаться» можно переназначить заказ или решить спор."],
+      "Alle Kunden und Dolmetscher: freischalten, Rolle ändern, sperren.": ["Усі клієнти та перекладачі: підтвердити, змінити роль, заблокувати.", "Все клиенты и переводчики: одобрить, сменить роль, заблокировать."],
+      "Regeln der Plattform, Preise, Gutscheine, Telegram-Gruppe und Wissen an einem Ort.": ["Правила платформи, ціни, купони, група Telegram і база знань в одному місці.", "Правила платформы, цены, купоны, группа Telegram и база знаний в одном месте."],
+      "Ihre bestätigten Termine und neue Anfragen, die Sie übernehmen können.": ["Ваші підтверджені зустрічі та нові заявки, які можна взяти.", "Ваши подтверждённые встречи и новые заявки, которые можно взять."],
+      "Ihre bestätigten Termine nach Tagen.": ["Ваші підтверджені зустрічі за днями.", "Ваши подтверждённые встречи по дням."],
+      "Zeit messen, aufrunden und den Betrag berechnen.": ["Таймер, округлення та розрахунок суми.", "Таймер, округление и расчёт суммы."],
+      "Ihre Preisliste und Abos.": ["Ваш прайс і підписки.", "Ваш прайс и подписки."],
+      "Streitfall offen": ["Спір відкрито", "Спор открыт"],
+      "Eingreifen": ["Втрутитися", "Вмешаться"],
+      "Datum und Dolmetscher": ["Дата і перекладач", "Дата и переводчик"],
+      "Termin ab": ["Зустріч від", "Встреча с"],
+      "Termin bis": ["Зустріч до", "Встреча по"],
+      "Ohne Dolmetscher": ["Без перекладача", "Без переводчика"],
+      "Filter zurücksetzen": ["Скинути фільтр", "Сбросить фильтр"],
+      "Termine: {0}": ["Зустрічей: {0}", "Встреч: {0}"],
+      "Vorheriger Monat": ["Попередній місяць", "Предыдущий месяц"],
+      "Nächster Monat": ["Наступний місяць", "Следующий месяц"],
+      "Alle Termine zeigen": ["Показати всі зустрічі", "Показать все встречи"],
+      "An diesem Tag sind Sie frei.": ["Цього дня ви вільні.", "В этот день вы свободны."],
+      "Noch keine bestätigten Termine.": ["Підтверджених зустрічей ще немає.", "Подтверждённых встреч пока нет."],
+      "Dieses Konto gibt es nicht mehr.": ["Цього акаунта більше немає.", "Этого аккаунта больше нет."],
+      "Admin-Konten lassen sich hier nicht ändern.": ["Акаунти адміністраторів тут не змінюються.", "Аккаунты администраторов здесь не меняются."],
+      "Das ist kein Dolmetscher-Konto.": ["Це не акаунт перекладача.", "Это не аккаунт переводчика."],
+      "Ohne Steuernummer ist keine Freischaltung möglich. Der Dolmetscher trägt sie im Kabinett ein.": ["Без податкового номера підтвердити не можна. Перекладач вносить його у своєму кабінеті.", "Без налогового номера одобрить нельзя. Переводчик вносит его в своём кабинете."],
+      "Dieser Dolmetscher hat noch offene Termine. Bitte zuerst neu zuweisen.": ["У перекладача є відкриті зустрічі. Спочатку перепризначте їх.", "У переводчика есть открытые встречи. Сначала переназначьте их."],
+      "Der Auftrag ist schon abgeschlossen oder storniert.": ["Замовлення вже виконано або скасовано.", "Заказ уже выполнен или отменён."],
+      "Der Auftrag ist bereits bezahlt. Bitte zuerst erstatten.": ["Замовлення вже оплачено. Спочатку поверніть оплату.", "Заказ уже оплачен. Сначала верните оплату."],
+      "Dieses Konto ist gesperrt.": ["Цей акаунт заблоковано.", "Этот аккаунт заблокирован."],
+      "Dieser Dolmetscher ist noch nicht freigeschaltet.": ["Цього перекладача ще не підтверджено.", "Этот переводчик ещё не одобрен."],
+      "Der Auftrag gehört schon diesem Dolmetscher.": ["Замовлення вже в цього перекладача.", "Заказ уже у этого переводчика."],
+      "Die Steuernummer dieses Dolmetschers ist noch nicht geprüft.": ["Податковий номер цього перекладача ще не перевірено.", "Налоговый номер этого переводчика ещё не проверен."],
+      "Diesen Auftrag gibt es nicht mehr.": ["Цього замовлення більше немає.", "Этого заказа больше нет."],
+      "Bitte zuerst die SQL-Datei zu Teil 136 in Supabase ausführen.": ["Спочатку виконайте в Supabase SQL-файл до частини 136.", "Сначала выполните в Supabase SQL-файл к части 136."],
+      "Sicher? Nochmals tippen": ["Точно? Натисніть ще раз", "Точно? Нажмите ещё раз"],
+      "Dolmetscher zuweisen": ["Призначити перекладача", "Назначить переводчика"],
+      "ich": ["я", "я"],
+      "Keine freigeschalteten Dolmetscher": ["Немає підтверджених перекладачів", "Нет одобренных переводчиков"],
+      "Zuweisen": ["Призначити", "Назначить"],
+      "Notiz zur Entscheidung": ["Нотатка до рішення", "Заметка к решению"],
+      "Streitfall gelöst": ["Спір вирішено", "Спор решён"],
+      "Streitfall eröffnen": ["Відкрити спір", "Открыть спор"],
+      "Dolmetscher abziehen, wieder offen": ["Зняти перекладача, знову відкрито", "Снять переводчика, снова открыт"],
+      "Auftrag stornieren": ["Скасувати замовлення", "Отменить заказ"],
+      "Kunde und Dolmetscher bekommen darüber keine automatische Nachricht. Bitte schreiben Sie ihnen selbst.": ["Клієнт і перекладач не отримають автоматичного повідомлення. Напишіть їм самі.", "Клиент и переводчик не получат автоматического сообщения. Напишите им сами."],
+      "Aktiv": ["Активний", "Активен"],
+      "Wartet auf Freischaltung": ["Очікує підтвердження", "Ждёт одобрения"],
+      "Gesperrt": ["Заблоковано", "Заблокирован"],
+      "Nur Kartei": ["Лише картка", "Только карточка"],
+      "Kunde": ["Клієнт", "Клиент"],
+      "Kunden": ["Клієнти", "Клиенты"],
+      "Dolmetscher": ["Перекладач", "Переводчик"],
+      "Admin": ["Адмін", "Админ"],
+      "Rolle": ["Роль", "Роль"],
+      "Suche": ["Пошук", "Поиск"],
+      "Jeder Status": ["Будь-який статус", "Любой статус"],
+      "Gefunden: {0}": ["Знайдено: {0}", "Найдено: {0}"],
+      "Steuernummer ist eingetragen.": ["Податковий номер внесено.", "Налоговый номер внесён."],
+      "Steuernummer fehlt noch.": ["Податкового номера ще немає.", "Налогового номера ещё нет."],
+      "Dolmetscher freischalten": ["Підтвердити перекладача", "Одобрить переводчика"],
+      "Freischaltung zurücknehmen": ["Скасувати підтвердження", "Отозвать одобрение"],
+      "Rolle ändern: Kunde": ["Змінити роль: клієнт", "Сменить роль: клиент"],
+      "Rolle ändern: Dolmetscher": ["Змінити роль: перекладач", "Сменить роль: переводчик"],
+      "Sperren": ["Заблокувати", "Заблокировать"],
+      "Sperre aufheben": ["Розблокувати", "Разблокировать"],
+      "Gesperrt: kein Zugang zu Aufträgen. Offene Termine weisen Sie unter „Alle Aufträge“ neu zu.": ["Блокування: доступу до замовлень немає. Відкриті зустрічі перепризначте в «Усі замовлення».", "Блокировка: доступа к заказам нет. Открытые встречи переназначьте в разделе «Все заказы»."],
+      "Gesperrt: keine neuen Anfragen und kein Chat. Offene Anfragen werden storniert.": ["Блокування: без нових заявок і чату. Відкриті заявки буде скасовано.", "Блокировка: без новых заявок и чата. Открытые заявки будут отменены."],
+      "Konto öffnen": ["Відкрити акаунт", "Открыть аккаунт"],
+      "Zugang zu Aufträgen": ["Доступ до замовлень", "Доступ к заказам"],
+      "Dolmetscher ohne Freischaltung sehen die Börse": ["Перекладачі без верифікації бачать біржу", "Переводчики без верификации видят биржу"],
+      "Die Steuernummer bleibt Pflicht. Aufträge mit festem Preis gibt es erst nach der Prüfung.": ["Податковий номер лишається обов’язковим. Замовлення з фіксованою ціною доступні лише після перевірки.", "Налоговый номер остаётся обязательным. Заказы с фиксированной ценой доступны только после проверки."],
+      "Die Börse ist zurzeit ausgeschaltet. Der Schalter wirkt, sobald sie öffentlich ist.": ["Біржу зараз вимкнено. Перемикач запрацює, коли вона стане публічною.", "Биржа сейчас выключена. Переключатель сработает, когда она станет публичной."],
+      "„Взять заказ“ in Telegram ohne Prüfung": ["«Взять заказ» у Telegram без верифікації", "«Взять заказ» в Telegram без верификации"],
+      "Aus: Nimmt jemand ohne geprüftes Konto einen Auftrag, entscheiden Sie im Bot. Gesperrte Konten fragt der Bot immer bei Ihnen an.": ["Вимкнено: якщо замовлення бере людина без перевіреного акаунта, вирішуєте ви в боті. Про заблоковані акаунти бот завжди питає вас.", "Выключено: если заказ берёт человек без проверенного аккаунта, решаете вы в боте. О заблокированных аккаунтах бот всегда спрашивает вас."],
+      "Volle Adresse vor der Übernahme zeigen": ["Показувати повну адресу до прийняття", "Показывать полный адрес до принятия"],
+      "Aus: nur PLZ und Ort. Name und Telefon gibt es immer erst nach der Übernahme.": ["Вимкнено: лише індекс і місто. Ім’я та телефон завжди тільки після прийняття.", "Выключено: только индекс и город. Имя и телефон всегда только после принятия."],
+      "Sprachen und Städte": ["Мови та міста", "Языки и города"],
+      "Sprachen für Dolmetscher und Börse": ["Мови для перекладачів і біржі", "Языки для переводчиков и биржи"],
+      "Die Kunden-App bleibt bei Ukrainisch und Russisch, solange die Börse aus ist.": ["Поки біржу вимкнено, у клієнтському застосунку лишаються українська та російська.", "Пока биржа выключена, в клиентском приложении остаются украинский и русский."],
+      "Städte, durch Komma getrennt": ["Міста через кому", "Города через запятую"],
+      "Leer = alle Städte. Gilt für die Registrierung und den Katalog der Dolmetscher.": ["Порожньо = усі міста. Діє для реєстрації та каталогу перекладачів.", "Пусто = все города. Действует для регистрации и каталога переводчиков."],
+      "Zahlung und Provision": ["Оплата та комісія", "Оплата и комиссия"],
+      "Erlaubte Zahlungsarten": ["Дозволені способи оплати", "Разрешённые способы оплаты"],
+      "Bar": ["Готівка", "Наличные"],
+      "Überweisung": ["Переказ", "Перевод на счёт"],
+      "Karte vor Ort": ["Картка на місці", "Карта на месте"],
+      "Online (Stripe)": ["Онлайн (Stripe)", "Онлайн (Stripe)"],
+      "Provision der Plattform, %": ["Комісія платформи, %", "Комиссия платформы, %"],
+      "0 = Kunde zahlt direkt, RAZOM behält nichts ein. Leer = Sätze nach Tarif (Start {0} %, Pro {1} %, Business {2} %). Einzelne Sonderkonditionen gehen vor.": ["0 = клієнт платить напряму, RAZOM нічого не утримує. Порожньо = ставки за тарифом (Start {0} %, Pro {1} %, Business {2} %). Індивідуальні умови мають пріоритет.", "0 = клиент платит напрямую, RAZOM ничего не удерживает. Пусто = ставки по тарифу (Start {0} %, Pro {1} %, Business {2} %). Индивидуальные условия важнее."],
+      "Kleinster Zeittakt": ["Мінімальний крок часу", "Минимальный шаг времени"],
+      "Min.": ["хв", "мин"],
+      "Angefangene Zeit wird auf diesen Schritt aufgerundet.": ["Розпочатий час округлюється до цього кроку.", "Начатое время округляется до этого шага."],
+      "Support-Kontakte": ["Контакти підтримки", "Контакты поддержки"],
+      "Diese Kontakte sehen Dolmetscher im Kabinett. Leeres Feld = nicht zeigen.": ["Ці контакти бачать перекладачі в кабінеті. Порожнє поле = не показувати.", "Эти контакты видят переводчики в кабинете. Пустое поле = не показывать."],
+      "Bitte mindestens eine Zahlungsart wählen.": ["Виберіть хоча б один спосіб оплати.", "Выберите хотя бы один способ оплаты."],
+      "Bitte eine Provision zwischen 0 und 30 % eingeben.": ["Введіть комісію від 0 до 30 %.", "Введите комиссию от 0 до 30 %."],
+      "Bitte den Telegram-Namen als @name eingeben.": ["Введіть ім’я Telegram у форматі @name.", "Введите имя Telegram в формате @name."],
+      "Gespeichert. Der Bot übernimmt die Änderung innerhalb einer Minute.": ["Збережено. Бот застосує зміни протягом хвилини.", "Сохранено. Бот применит изменения в течение минуты."],
+      "Ohne Auftrag": ["Без замовлення", "Без заказа"],
+      "Auftrag": ["Замовлення", "Заказ"],
+      "Preis pro Stunde, €": ["Ціна за годину, €", "Цена за час, €"],
+      "Betrag": ["Сума", "Сумма"],
+      "Stopp": ["Стоп", "Стоп"],
+      "Start": ["Старт", "Старт"],
+      "Takt {0} Min., Mindestpreis 20 €. Fahrt und Terminvereinbarung sind nicht enthalten.": ["Крок {0} хв, мінімум 20 €. Дорога й запис на прийом не враховані.", "Шаг {0} мин, минимум 20 €. Дорога и запись на термин не входят."],
+      "Verlauf": ["Історія", "История"],
+      "Der Verlauf liegt nur auf diesem Gerät. Die Abrechnung bleibt in AppSheet.": ["Історія зберігається лише на цьому пристрої. Розрахунки лишаються в AppSheet.", "История хранится только на этом устройстве. Расчёты остаются в AppSheet."],
+      "Noch keine Einträge.": ["Записів ще немає.", "Записей пока нет."],
+      "Löschen": ["Видалити", "Удалить"],
+      "Der Speicher dieses Geräts ist voll oder gesperrt.": ["Пам’ять цього пристрою заповнена або заблокована.", "Память этого устройства заполнена или заблокирована."],
+      "Zurzeit suchen wir Dolmetscher nur in: {0}": ["Зараз ми шукаємо перекладачів лише в: {0}", "Сейчас мы ищем переводчиков только в: {0}"],
+      "Französisch": ["Французька", "Французский"],
+      "Spanisch": ["Іспанська", "Испанский"],
+      "Italienisch": ["Італійська", "Итальянский"],
+      "Bulgarisch": ["Болгарська", "Болгарский"],
+      "Ungarisch": ["Угорська", "Венгерский"],
+      "Albanisch": ["Албанська", "Албанский"],
+      "Kurdisch": ["Курдська", "Курдский"],
+      "Georgisch": ["Грузинська", "Грузинский"]
+    };
+    Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = { uk: add[k][0], ru: add[k][1] }; });
   })();
 
   /* ---------- Start ---------- */
