@@ -991,6 +991,20 @@
   .l129-langs { display: flex; flex-wrap: wrap; gap: 8px; }
   .l129-done { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; } .l129-done [data-done="true"] { color: var(--ok-fg); }
   .l129-s2f { display: flex; flex-direction: column; gap: 16px; margin-top: 12px; } #l129-s2 summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; }
+  /* Teil 132: Anleitung „Dolmetscher werden“ */
+  .l132 { display: flex; flex-direction: column; gap: 18px; max-width: 760px; margin: 0 auto; width: 100%; }
+  .l132 p, .l132 h1, .l132 h2 { margin: 0; }
+  .l132-back { align-self: flex-start; min-height: 44px; padding: 8px 14px; font-size: .95rem; }
+  .l132-note { display: flex; align-items: flex-start; gap: 12px; line-height: 1.5; } .l132-note svg { flex: none; margin-top: 1px; color: #E07B00; }
+  .l132 .l132-note p { margin: 0; }
+  .l132-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+  .l132-step { display: flex; align-items: flex-start; gap: 14px; padding: 16px; }
+  .l132-n { flex: none; width: 36px; height: 36px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; background: var(--accent-soft); color: var(--accent-ink); }
+  .l132-step h2 { font-family: var(--font-display); font-weight: 600; font-size: 1.08rem; line-height: 1.3; } .l132-step p { margin-top: 6px; line-height: 1.5; }
+  .l132-step > div { min-width: 0; overflow-wrap: anywhere; }
+  .l132-ok .check { min-height: 44px; align-items: center; } .l132-ok .check input { width: 22px; height: 22px; margin: 0; }
+  .l132-ok .btn-primary { width: 100%; } .l132-ok .btn-primary[disabled] { cursor: not-allowed; }
+  .l132-cta { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; text-decoration: none; font-size: .95rem; }
   .legal-tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 20px; border-bottom: 1px solid var(--line); }
   .legal-tab { border: 1px solid var(--line); background: transparent; color: var(--muted); font: inherit; font-size: 0.9rem; font-weight: 500; padding: 6px 12px; border-radius: 999px; cursor: pointer; min-height: 34px; }
   .legal-tab[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); }
@@ -6395,6 +6409,7 @@
 
     renderBanner();
     if (l55PayParam()) { renderNav(gate ? null : role); l55PayRender(); applyLang(document); return; }   // Teil 55: Zahlseite ohne Konto
+    if (l132Page()) return;   // Teil 132: Anleitung „Dolmetscher werden“ vor dem Formular
     if (l129Page()) return;   // Teil 129: Bedingungen für Dolmetscher, mit und ohne Konto
     if (l119Page()) return;   // Teil 119: Anschrift über persönlichen Link, ohne Konto
     if (!role) {
@@ -8569,7 +8584,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
     app.querySelector('[role="tablist"]').addEventListener("click", e => { const b = e.target.closest("[data-tab]"); if (b) setTab(b.dataset.tab); });
     rf.addEventListener("click", e => {
       const r = e.target.closest("[data-role]");
-      if (r && r.dataset.role === "translator") location.hash = "#dolmetscher";   // Teil 129
+      if (r && r.dataset.role === "translator") location.hash = L132_HREF;   // Teil 132: erst die Anleitung, dann das Formular (Teil 129)
     });
     el("a-phone").addEventListener("input", e => { const v = e.target.value.replace(/[^\d+\s\-()]/g, ""); if (v !== e.target.value) e.target.value = v; });
     rf.addEventListener("input", e => { rf.querySelectorAll("[aria-invalid]").forEach(n => { if (!n.closest(".field")?.querySelector(".field-err[data-key][data-for='" + n.id + "']") || n === e.target) n.removeAttribute("aria-invalid"); }); if (e.target && e.target.id && FIELD_RULES[e.target.id]) { fieldMsg(e.target, ""); e.target.removeAttribute("data-ok"); } setStatus("a", null); syncForm(); });
@@ -33930,7 +33945,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     hub.insertAdjacentHTML("beforeend", `<section class="card" id="l129-hub"><form class="card-body" novalidate>
       <h2 class="city-h">${esc(t("Bedingungen für Dolmetscher"))}</h2>
       ${fieldHTML("l129-min", "Mindestpreis für Telefon / Video (€)", `<input id="l129-min" class="input" type="text" inputmode="decimal" maxlength="6" value="${esc(l129Num(L129.min))}"><span class="hint">${esc(t("Gilt für neue und geänderte Preise der Dolmetscher. Bestehende Preise bleiben."))}</span>`)}
-      <div class="action-bar"><span class="status" id="l129-min-st" role="status"></span><a class="mark-btn" href="#dolmetscher">${esc(t("Formular für Dolmetscher ansehen"))}</a><a class="mark-btn" href="#partner-terms">${esc(t("Bedingungen für Dolmetscher lesen"))}</a><button type="submit" class="btn-primary">${esc(t("Speichern"))}</button></div></form></section>`);
+      <div class="action-bar"><span class="status" id="l129-min-st" role="status"></span><a class="mark-btn" href="${L132_HREF}">${esc(t("Anleitung für Dolmetscher ansehen"))}</a><a class="mark-btn" href="#dolmetscher">${esc(t("Formular für Dolmetscher ansehen"))}</a><a class="mark-btn" href="#partner-terms">${esc(t("Bedingungen für Dolmetscher lesen"))}</a><button type="submit" class="btn-primary">${esc(t("Speichern"))}</button></div></form></section>`);
     applyLang(document.getElementById("l129-hub"));
     document.querySelector("#l129-hub form").addEventListener("submit", async e => {
       e.preventDefault();
@@ -33948,6 +33963,106 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       uk: "Щодо перекладачів ми також зберігаємо, чи беруть вони термінові замовлення і чи працюють телефоном або відео, їхню фіксовану ціну за це (ці дані видно в каталозі), а також редакцію та час прийняття Умов для перекладачів як підтвердження (ст. 6 абз. 1 літ. b і f DSGVO).",
       ru: "О переводчиках мы также храним, берут ли они срочные заказы и работают ли по телефону или видео, их фиксированную цену за это (эти данные видны в каталоге), а также редакцию и время принятия Условий для переводчиков как подтверждение (ст. 6 абз. 1 лит. b и f DSGVO)." });
   })();
+
+  /* ===================== Teil 132: Anleitung „Dolmetscher werden“ (#werde-dolmetscher) =====================
+     - Steht vor dem Formular aus Teil 129: Rolle „Ich bin Dolmetscher“ oder „Dolmetscher werden“ → Anleitung → Haken → #dolmetscher.
+     - #dolmetscher ohne Haken führt zurück zur Anleitung (der Haken gilt für diesen Browser-Tab). Verwaltung: Formular direkt erreichbar.
+     - Sichtbar wie das Formular: nur bei marketplace_public = true, die Verwaltung sieht die Vorschau. Kunden-App „/“ unverändert.
+     - Sprachen: DE / UA / RU.
+     ================================================================================================================ */
+  const L132_HREF = "#werde-dolmetscher", L132_HASH = /^#\/?werde-dolmetscher\b/, L132_SS = "razom.l132.read";
+  const L132 = { from: "" };
+  const L132_STEPS = [
+    ["Status prüfen", "Sie arbeiten selbstständig als Helfer oder Dolmetscher, nicht als Angestellter. Sie sind kein beeidigter Dolmetscher und geben keine Rechtsberatung."],
+    ["Tätigkeit anmelden", "Falls nötig, melden Sie Ihre selbstständige Tätigkeit an: Gewerbeanmeldung in Ihrer Stadt und „Fragebogen zur steuerlichen Erfassung“ in ELSTER."],
+    ["Steuern und Rechnungen", "Falls nötig, lassen Sie sich beraten, welche Steuerregelung für Sie passt (zum Beispiel die Kleinunternehmerregelung): beim Steuerberater oder beim Finanzamt."],
+    ["Prüfung bei RAZOM", "Halten Sie einen Ausweis bereit, um Ihre Identität zu bestätigen, und weisen Sie Ihre Deutschkenntnisse nach (mindestens B2)."],
+    ["Loslegen", "Nach der Bestätigung Ihres Profils wählen Sie Sprachen, Städte und Format (vor Ort, Telefon, Video) und nehmen Anfragen an."]
+  ];
+  const L132_NOTE = ["Wichtiger Hinweis:", "Diese Anleitung dient ausschließlich zu Informationszwecken und stellt keine Rechts- oder Steuerberatung dar. Für Fragen zu Gewerbeanmeldung, Steuern und Versicherung wenden Sie sich bitte an einen Steuerberater, das Finanzamt oder die IHK."];
+  Object.assign(translations, {
+    "Dolmetscher werden": { uk: "Стати перекладачем", ru: "Стать переводчиком" },
+    "Dolmetscher bei RAZOM werden": { uk: "Як стати перекладачем RAZOM", ru: "Как стать переводчиком RAZOM" },
+    "Fünf kurze Schritte bis zu Ihren ersten Anfragen.": { uk: "П’ять коротких кроків до перших заявок.", ru: "Пять коротких шагов до первых заявок." },
+    "Schritt {0}": { uk: "Крок {0}", ru: "Шаг {0}" },
+    "Anleitung für Dolmetscher ansehen": { uk: "Переглянути інструкцію для перекладачів", ru: "Посмотреть инструкцию для переводчиков" },
+    [L132_NOTE[0]]: { uk: "Важливо:", ru: "Важно:" },
+    [L132_NOTE[1]]: {
+      uk: "ця інструкція має виключно інформаційний характер і не є юридичною чи податковою консультацією. З питань реєстрації діяльності, податків та страхування звертайтеся до податкового консультанта (Steuerberater), у Finanzamt або IHK.",
+      ru: "эта инструкция носит исключительно информационный характер и не является юридической или налоговой консультацией. По вопросам регистрации бизнеса, налогов и страхования обращайтесь к налоговому консультанту (Steuerberater), в Finanzamt или IHK." },
+    [L132_STEPS[0][0]]: { uk: "Перевірка статусу", ru: "Проверка статуса" },
+    [L132_STEPS[0][1]]: {
+      uk: "Ви працюєте як самостійний помічник або перекладач, а не як найманий працівник. Ви не є присяжним перекладачем і не надаєте юридичних консультацій.",
+      ru: "Вы работаете как самостоятельный помощник или переводчик, а не как сотрудник по найму. Вы не являетесь присяжным переводчиком и не даёте юридических консультаций." },
+    [L132_STEPS[1][0]]: { uk: "Реєстрація діяльності", ru: "Регистрация деятельности" },
+    [L132_STEPS[1][1]]: {
+      uk: "За потреби оформіть самозайнятість: Gewerbeanmeldung у вашому місті та податкова анкета (Fragebogen zur steuerlichen Erfassung) в ELSTER.",
+      ru: "При необходимости оформите самозанятость: Gewerbeanmeldung в вашем городе и налоговая анкета (Fragebogen zur steuerlichen Erfassung) в ELSTER." },
+    [L132_STEPS[2][0]]: { uk: "Податки та рахунки", ru: "Налоги и счета" },
+    [L132_STEPS[2][1]]: {
+      uk: "За потреби дізнайтеся, який податковий режим вам підходить (наприклад, Kleinunternehmerregelung): у податкового консультанта (Steuerberater) або у Finanzamt.",
+      ru: "При необходимости узнайте, какой налоговый режим вам подходит (например, Kleinunternehmerregelung): у налогового консультанта (Steuerberater) или в Finanzamt." },
+    [L132_STEPS[3][0]]: { uk: "Перевірка в RAZOM", ru: "Проверка в RAZOM" },
+    [L132_STEPS[3][1]]: {
+      uk: "Підготуйте документ, що посвідчує особу (ID), і підтвердьте рівень німецької (не нижче B2).",
+      ru: "Подготовьте документ для подтверждения личности (ID) и подтвердите уровень немецкого (не ниже B2)." },
+    [L132_STEPS[4][0]]: { uk: "Запуск", ru: "Запуск" },
+    [L132_STEPS[4][1]]: {
+      uk: "Після підтвердження профілю оберіть мови, міста та формат (особисто, телефон, відео) і починайте приймати заявки.",
+      ru: "После подтверждения профиля выберите языки, города и формат (лично, телефон, видео) и начинайте принимать заявки." },
+    "Ich habe die Anleitung gelesen und verstehe, dass sie keine Rechts- oder Steuerberatung ist.": { uk: "Я прочитав(-ла) інструкцію і розумію, що це не юридична і не податкова консультація", ru: "Я прочитал(а) инструкцию и понимаю, что это не юридическая и не налоговая консультация" },
+    "Weiter zum Dolmetscher-Formular": { uk: "Продовжити до анкети перекладача", ru: "Продолжить к анкете переводчика" },
+    "Setzen Sie zuerst den Haken, dann geht es weiter.": { uk: "Спочатку поставте позначку, тоді можна продовжити.", ru: "Сначала поставьте галочку, тогда можно продолжить." }
+  });
+
+  /* true = Seite gezeichnet, render() bricht ab */
+  function l132Page() {
+    const h = location.hash || "", adm = !!Store.me && Store.me.role === "admin", open = Store.me ? adm : l62Market();
+    if (L129_REG.test(h) && open && !adm && ssGet(L132_SS) !== "1") history.replaceState(null, "", location.pathname + location.search + L132_HREF);
+    else if (!L132_HASH.test(h)) { if (!L129_REG.test(h) && !L129_HASH.test(h)) L132.from = h; return false; }
+    if (!open) {   // geschlossen: gleiches Ziel wie beim Formular (Teil 129)
+      history.replaceState(null, "", location.pathname + location.search + (Store.me ? "#" + homeFor(getRole()) : "#login"));
+      return false;
+    }
+    l132Render(); return true;
+  }
+  function l132Render() {
+    const tx = k => `<span data-i18n="${esc(k)}">${esc(k)}</span>`, read = ssGet(L132_SS) === "1";
+    app.innerHTML = `<section class="view l132" id="l132-page" aria-labelledby="view-title">
+      <button type="button" class="mark-btn l132-back" id="l132-back"><span aria-hidden="true">← </span>${tx("Zurück")}</button>
+      <div class="l129-warn l132-note" role="note"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 2.5 20h19z"/><path d="M12 10v4.5"/><path d="M12 17.4v.1"/></svg>
+        <p><b data-i18n="${esc(L132_NOTE[0])}">${esc(L132_NOTE[0])}</b> ${tx(L132_NOTE[1])}</p></div>
+      <header class="flex flex-col gap-2"><h1 class="title" id="view-title" data-i18n="Dolmetscher bei RAZOM werden">Dolmetscher bei RAZOM werden</h1><p class="lead" data-i18n="Fünf kurze Schritte bis zu Ihren ersten Anfragen.">Fünf kurze Schritte bis zu Ihren ersten Anfragen.</p></header>
+      <ol class="l132-steps">${L132_STEPS.map(([h, p], i) => `<li class="card l132-step"><span class="l132-n" aria-hidden="true">${i + 1}</span><div><h2><span class="sr-only" data-l132-n="${i + 1}"></span>${tx(h)}</h2><p data-i18n="${esc(p)}">${esc(p)}</p></div></li>`).join("")}</ol>
+      <div class="card l132-ok"><div class="card-body">
+        ${checkHTML("l132-read", "Ich habe die Anleitung gelesen und verstehe, dass sie keine Rechts- oder Steuerberatung ist.")}
+        <button type="button" class="btn-primary l67-big" id="l132-go" aria-describedby="l132-hint" data-i18n="Weiter zum Dolmetscher-Formular">Weiter zum Dolmetscher-Formular</button>
+        <p class="hint" id="l132-hint" data-i18n="Setzen Sie zuerst den Haken, dann geht es weiter.">Setzen Sie zuerst den Haken, dann geht es weiter.</p>
+      </div></div>
+    </section>`;
+    const el = id => document.getElementById(id), box = el("l132-read"), btn = el("l132-go");
+    const sync = () => { btn.disabled = !box.checked; el("l132-hint").hidden = box.checked; };
+    box.checked = read; box.required = true; sync();
+    box.addEventListener("change", () => { ssSet(L132_SS, box.checked ? "1" : null); sync(); });
+    btn.addEventListener("click", () => { if (box.checked) go("#dolmetscher"); });
+    el("l132-back").addEventListener("click", () => go(L132.from || "#" + (Store.me ? homeFor(getRole()) : "start")));
+    refreshCurrent = () => app.querySelectorAll("[data-l132-n]").forEach(n => { n.textContent = t("Schritt {0}", n.dataset.l132N) + ": "; });
+    refreshCurrent(); applyLang(app);
+    try { l48TgBackSync(); } catch (e) { /* optional */ }
+  }
+  /* Marktplatz-Startseite (nur mit Freischaltung): Knopf „Dolmetscher werden“ */
+  {
+    const init = initLogin, back = l48TgBackSync;
+    initLogin = function () {
+      init();
+      const s = document.getElementById("auth-sec");
+      if (s) s.insertAdjacentHTML("beforeend", `<a class="mark-btn l132-cta" id="l132-cta" href="${L132_HREF}" data-i18n="Dolmetscher werden">Dolmetscher werden</a>`);
+    };
+    l48TgBackSync = function () {   // Telegram: „← Zurück“ auch auf der Anleitung ohne Konto
+      back();
+      try { if (!Store.me && document.getElementById("l132-page") && L48.tg && L48.tg.BackButton && l48TgVer("6.1")) L48.tg.BackButton.show(); } catch (e) { /* optional */ }
+    };
+  }
 
   /* ---------- Start ---------- */
   document.querySelector(".lang").addEventListener("click", e => {

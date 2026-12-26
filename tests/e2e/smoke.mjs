@@ -1325,7 +1325,8 @@ for (const tg of [false, true]) {
   all.nav = await ev(() => ["impressum", "datenschutz", "agb"].every((k) => !!document.querySelector(`#l129-page [data-legal="${k}"]`)));
   // geschlossen: ohne Freischaltung kein Formular
   await ev(() => { changeLanguage("ru"); location.hash = "#dolmetscher"; render(); }); all.closed = (await p.locator("#l129-reg").count()) === 0 && await p.locator("#l126-login").count() === 1;
-  await setup(true); await ev(() => { location.hash = "#start"; render(); }); await p.click("#tab-register"); await p.click('#register-form [data-role="translator"]'); await p.waitForSelector("#l129-reg-form");
+  await setup(true); await ev(() => { location.hash = "#start"; render(); }); await p.click("#tab-register"); await p.click('#register-form [data-role="translator"]');
+  await p.check("#l132-read"); await p.click("#l132-go"); await p.waitForSelector("#l129-reg-form");   // Teil 132: Anleitung davor
   all.fromOld = true;
   await p.click("#l129-reg-form button[type=submit]"); await wait(150);
   all.err = await ev(() => { const b = document.getElementById("l129-err"), k = document.querySelector("#l129-reg-form button[type=submit]"); return b.nextElementSibling === k && b.querySelectorAll("li").length === 6 && getComputedStyle(b).backgroundColor === "rgb(253, 232, 238)" && __c.length === 0; }); await shot("3-oshibki");
@@ -1357,6 +1358,45 @@ for (const tg of [false, true]) {
   all.preview = await p.locator("#l129-reg-form button[type=submit]").isDisabled();
   for (const [k, v] of Object.entries(all)) ok(`Teil 129: ${k}`, v === true);
   ok("Teil 129: keine JavaScript-Fehler", errs.length === 0, errs.slice(0, 3).join(" | "));
+  await p.close();
+}
+// Teil 132: Anleitung „Dolmetscher werden“ (#werde-dolmetscher) vor dem Formular
+{
+  const p = await browser.newPage({ viewport: { width: 390, height: 844 }, colorScheme: "dark", deviceScaleFactor: process.env.SHOT132 ? 2 : 1 }), errs = [], all = {}; p.on("pageerror", (e) => errs.push(String(e.message || e)));
+  await p.route(/^https?:\/\//, (r) => r.abort());
+  await p.goto(URL, { waitUntil: "load" }); await p.waitForTimeout(1200);
+  await p.addStyleTag({ content: "*,:before,:after{box-sizing:border-box;border:0 solid}button{background:none}.flex{display:flex}.flex-col{flex-direction:column}.gap-2{gap:8px}.gap-6{gap:24px}p,h1,h2,h3,ul,ol{margin:0}ul,ol{padding:0}" });
+  const ev = (f, a) => p.evaluate(f, a), wait = (ms) => p.waitForTimeout(ms), hash = () => ev(() => location.hash);
+  const shot = async (x) => { if (process.env.SHOT132) { await p.addStyleTag({ content: "header,#main-nav{position:static!important}#app{padding:20px 16px 28px}" }); await ev(() => scrollTo(0, 0)); await wait(300); await p.screenshot({ path: `${process.env.SHOT132}/teil132-${x}.png`, fullPage: true }); } };
+  const setup = (market, me) => ev(([m, u]) => {
+    const q = new Proxy(function () {}, { get: (_, k) => (k === "then" ? (f) => f({ data: null, error: null }) : () => q), apply: () => q });
+    Store.mode = "remote"; Store.me = u; L62.market = m; Store.sb = { rpc: async () => ({ data: null, error: null }), from: () => q, functions: { invoke: async () => ({ data: {} }) }, channel: () => q, removeChannel() {}, auth: { signOut: async () => ({}) } };
+  }, [market, me]);
+  const at = async (h) => { await ev((x) => { if (location.hash === x) render(); else location.hash = x; }, h); await wait(150); };
+  // geschlossen: weder Anleitung noch Knopf
+  await setup(false, null); await at("#werde-dolmetscher"); all.closed = (await p.locator("#l132-page, #l132-cta").count()) === 0 && (await hash()) === "#login";
+  await setup(true, null); await at("#start"); await p.click("#l132-cta"); await p.waitForSelector("#l132-page"); all.cta = true;
+  await p.click("#l132-back"); await wait(150); all.back = (await hash()) === "#start" && await p.locator("#l132-cta").count() === 1;
+  await p.click("#tab-register"); await p.click('#register-form [data-role="translator"]'); await p.waitForSelector("#l132-page"); all.role = true;
+  const note = { de: /^Wichtiger Hinweis: Diese Anleitung dient ausschließlich zu Informationszwecken und .* oder die IHK\.$/, uk: /^Важливо: ця інструкція має виключно .* у Finanzamt або IHK\.$/, ru: /^Важно: эта инструкция носит исключительно .* в Finanzamt или IHK\.$/ }, bad = [];
+  for (const l of ["de", "uk", "ru"]) {
+    await p.click(`.lang-btn[data-lang="${l}"]`); await wait(80);
+    const r = await ev(() => ({ note: document.querySelector(".l132-note p").textContent.trim(), n: document.querySelectorAll(".l132-step").length, wide: document.documentElement.scrollWidth > innerWidth, txt: document.getElementById("l132-page").textContent, first: document.querySelector("#l132-page > *").id, dis: document.getElementById("l132-go").disabled }));
+    if (!note[l].test(r.note) || r.n !== 5 || r.wide || r.first !== "l132-back" || !r.dis || (l !== "de" && /[ÄÖÜäöüß]/.test(r.txt))) bad.push([l, r]);
+    await shot(l);
+  }
+  all.langs = bad.length === 0; if (bad.length) console.log(JSON.stringify(bad));
+  all.noEn = !(await p.locator('.lang-btn[data-lang="en"]').isVisible());
+  await at("#dolmetscher"); all.gate = (await hash()) === "#werde-dolmetscher" && (await p.locator("#l129-reg").count()) === 0;
+  await p.check("#l132-read"); all.enabled = await p.locator("#l132-go").isEnabled(); await shot("ru-galochka");
+  await p.uncheck("#l132-read"); all.offAgain = await p.locator("#l132-go").isDisabled();
+  await p.check("#l132-read"); await p.click("#l132-go"); await p.waitForSelector("#l129-reg-form"); all.form = (await hash()) === "#dolmetscher";
+  await p.goBack(); await p.waitForSelector("#l132-page"); all.kept = await p.locator("#l132-read").isChecked();
+  // Kunde: keine Anleitung; Verwaltung: Vorschau auch ohne Freischaltung
+  await setup(true, { id: "00000000-0000-4000-8000-0000000000c1", role: "client", full_name: "O", email: "o@example.org", phone: "+4915123456789", phone_verified: true }); await at("#werde-dolmetscher"); all.client = (await p.locator("#l132-page").count()) === 0;
+  await setup(false, { id: "00000000-0000-4000-8000-0000000000a1", role: "admin", full_name: "A", email: "a@example.org" }); await at("#werde-dolmetscher"); all.admin = await p.locator("#l132-page").isVisible();
+  for (const [k, v] of Object.entries(all)) ok(`Teil 132: ${k}`, v === true);
+  ok("Teil 132: keine JavaScript-Fehler", errs.length === 0, errs.slice(0, 3).join(" | "));
   await p.close();
 }
 { // abgelaufener Link (#error=…) und E-Mail-Vorlage
