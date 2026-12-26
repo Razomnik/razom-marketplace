@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<!--
+  RAZOM · Teil 131: Anmeldung per E-Mail ohne Passwort (Link oder Einmal-Code).
+  Einfügen in Supabase: Authentication → Emails → Templates → „Magic link“.
+  Betreff (Subject): RAZOM – Ihr Anmelde-Code / Код для входу
+  Variablen: {{ .ConfirmationURL }} und {{ .Token }} (setzt Supabase ein).
+-->
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<title>Anmeldung bei RAZOM</title>
+<style>
+  @media (max-width: 480px) {
+    .pad { padding-left: 22px !important; padding-right: 22px !important; }
+    .h1 { font-size: 24px !important; line-height: 30px !important; }
+    .btn { display: block !important; padding-left: 14px !important; padding-right: 14px !important; }
+  }
+</style>
+</head>
+<body style="margin:0;padding:0;background-color:#E9EFF1;-webkit-text-size-adjust:100%;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;">Ваш вхід до RAZOM · Ihre Anmeldung · Your sign-in · Ваш вход</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#E9EFF1;">
+<tr><td align="center" style="padding:24px 12px;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+
+    <!-- Dunkle Karte -->
+    <tr><td class="pad" bgcolor="#0E171C" style="background-color:#0E171C;border-radius:18px 18px 0 0;padding:32px 40px 36px;">
+      <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+        <td style="padding-right:12px;"><img src="https://razomnik.github.io/razom-marketplace/icon-192.png" width="44" height="44" alt="" style="display:block;border:0;border-radius:12px;"></td>
+        <td style="color:#FFFFFF;font-size:22px;font-weight:800;letter-spacing:2px;">RAZOM</td>
+      </tr></table>
+      <h1 class="h1" style="margin:28px 0 12px;color:#FFFFFF;font-size:28px;line-height:35px;font-weight:700;">Вхід до RAZOM</h1>
+      <p style="margin:0 0 26px;color:#C6D3D9;font-size:16px;line-height:25px;">Натисніть кнопку або введіть код у застосунку, і ви увійдете без пароля. Нікому не повідомляйте цей код.</p>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" bgcolor="#4FC3C3" style="background-color:#4FC3C3;border-radius:12px;">
+        <a class="btn" href="{{ .ConfirmationURL }}" target="_blank" style="display:block;padding:15px 24px;color:#0E171C;text-decoration:none;font-size:18px;line-height:24px;font-weight:700;">Увійти<br><span style="font-size:13px;line-height:19px;font-weight:600;">Anmelden · Sign in · Войти</span></a>
+      </td></tr></table>
+      <!-- Einmal-Code für die App (Teil 131) -->
+      <p style="margin:26px 0 8px;color:#C6D3D9;font-size:14px;line-height:21px;">Або введіть цей код у застосунку · Oder diesen Code in der App eingeben · Or enter this code in the app · Или введите этот код в приложении:</p>
+      <p style="margin:0;color:#FFFFFF;font-size:32px;line-height:40px;font-weight:800;letter-spacing:6px;">{{ .Token }}</p>
+    </td></tr>
+
+    <!-- DE / EN / RU -->
+    <tr><td class="pad" bgcolor="#FFFFFF" style="background-color:#FFFFFF;padding:28px 40px 8px;color:#22313A;font-size:15px;line-height:23px;">
+      <p lang="de" style="margin:0 0 20px;"><b>Deutsch.</b> Tippen Sie auf den Knopf oder geben Sie den Code in der App ein, dann sind Sie ohne Passwort angemeldet. Geben Sie den Code niemandem weiter. <a href="{{ .ConfirmationURL }}" target="_blank" style="color:#0B6E6E;font-weight:600;">Anmelden</a></p>
+      <p lang="en" style="margin:0 0 20px;"><b>English.</b> Tap the button or enter the code in the app to sign in without a password. Do not share the code with anyone. <a href="{{ .ConfirmationURL }}" target="_blank" style="color:#0B6E6E;font-weight:600;">Sign in</a></p>
+      <p lang="ru" style="margin:0 0 20px;"><b>Русский.</b> Нажмите кнопку или введите код в приложении, и вы войдёте без пароля. Никому не сообщайте этот код. <a href="{{ .ConfirmationURL }}" target="_blank" style="color:#0B6E6E;font-weight:600;">Войти</a></p>
+    </td></tr>
+
+    <!-- Hinweise -->
+    <tr><td class="pad" bgcolor="#FFFFFF" style="background-color:#FFFFFF;border-radius:0 0 18px 18px;padding:0 40px 28px;color:#5A6B75;font-size:13px;line-height:20px;">
+      <div style="border-top:1px solid #DCE4E8;padding-top:18px;">
+        <p style="margin:0 0 10px;">Кнопка не працює? Скопіюйте посилання · Knopf geht nicht? Link kopieren · Button not working? Copy the link · Кнопка не работает? Скопируйте ссылку:</p>
+        <p style="margin:0 0 16px;word-break:break-all;"><a href="{{ .ConfirmationURL }}" target="_blank" style="color:#0B6E6E;">{{ .ConfirmationURL }}</a></p>
+        <p style="margin:0;">Не входили? Просто проігноруйте цей лист. · Nicht Sie? Dann ignorieren Sie diese E-Mail einfach. · Wasn’t you? Just ignore this email. · Это были не вы? Просто не обращайте внимания на это письмо.</p>
+      </div>
+    </td></tr>
+
+    <tr><td class="pad" align="center" style="padding:18px 40px 0;color:#5A6B75;font-size:12px;line-height:18px;">
+      Razom, Inh. Mykola Fedorinskyi · Solitudestraße 59, 71638 Ludwigsburg<br>
+      <a href="mailto:info@razomhilfe.de" style="color:#5A6B75;">info@razomhilfe.de</a> · +49 176 26819653 · USt-IdNr. DE455689406
+    </td></tr>
+  </table>
+</td></tr>
+</table>
+</body>
+</html>

@@ -311,18 +311,32 @@ if (process.env.SHOT98) await page.locator("#oc-modal .modal").screenshot({ path
 await page.evaluate(() => { try { ocClose(); } catch (e) { /* optional */ } });
 // Teil 99: Anfrage ohne Registrierung – Prüfungen, Versand ohne Konto, Dank-Seite, Datenschutz 10g, Admin-Karte
 await page.evaluate(() => { window.__c99 = []; window.__sb99 = Store.sb; Store.me = null; Store.ready = true;
-  Store.sb = { functions: { invoke: async (fn, o) => { window.__c99.push([fn, o.body]); return window.__c99.length === 1 ? { data: null, error: { context: { json: async () => ({ ok: false, reason: "rate" }) } } } : { data: { ok: true }, error: null }; } } };
+  Store.sb = { functions: { invoke: async (fn, o) => { window.__c99.push([fn, o.body]); return window.__c99.length === 1 ? { data: null, error: { context: { json: async () => ({ ok: false, reason: "rate" }) } } } : { data: { ok: true, busy: true }, error: null }; } } };
   location.hash = "#anfrage"; });
 await page.waitForSelector("#l99-form");
 ok("Web-Anfrage: Felder bleiben in der Karte (390 px)", await page.evaluate(() => { const r = document.querySelector("#l99-form .card-body").getBoundingClientRect().right; return [...document.querySelectorAll("#l99-form .input, #l99-form .textarea, #l99-form .select")].filter((x) => x.id !== "l99-hp").every((x) => x.getBoundingClientRect().right <= r); }));
 if (process.env.SHOT99) { await page.click('.lang-btn[data-lang="ru"]'); await page.screenshot({ path: process.env.SHOT99, fullPage: true }); await page.click('.lang-btn[data-lang="de"]'); }
-await page.fill("#l99-name", "Olena Test"); await page.fill("#l99-phone", "0151 23456789"); await page.fill("#l99-desc", "Begleitung zum Jobcenter");
+await page.selectOption("#l99-lang", "Ukrainisch"); await page.fill("#l99-name", "Olena"); await page.fill("#l99-phone", "0151 23456789"); await page.fill("#l99-desc", "Begleitung zum Jobcenter");
+// Teil 133: Pflichtfelder der Reihe nach, Adresse nur bei „Persönlich“, Datum und Uhrzeit nur mit Termin, Telegram-Name nur bei Telegram
+const bad133 = async () => { await page.click("#l99-go"); return page.evaluate(() => (document.querySelector("#l99-form [aria-invalid]") || {}).id); };
+const vis133 = (q) => page.locator(q).isVisible(), seq133 = [], day133 = new Date(Date.now() + 9 * 864e5).toISOString().slice(0, 10);
+seq133.push(await bad133()); await page.fill("#l99-name", "Olena Test"); seq133.push(await bad133()); await page.fill("#l99-street", "Musterweg 5"); await page.fill("#l99-city", "Ludwigsburg"); seq133.push(await bad133());
+await page.fill("#l99-city", "71638 Ludwigsburg"); seq133.push(await bad133()); await page.fill("#l99-date", day133); seq133.push(await bad133()); await page.fill("#l99-time", "10:30");
+ok("Teil 133: Pflichtfelder Name, Anschrift, Datum, Uhrzeit", seq133.join() === "l99-name,l99-street,l99-city,l99-date,l99-time", seq133.join());
+const tog133 = [await vis133("#l99-street"), await vis133("#l99-tg")];
+await page.locator('input[name="l133-fmt"][value="remote"]').check({ force: true }); await page.locator('input[name="l133-via"][value="telegram"]').check({ force: true }); tog133.push(await vis133("#l99-street"), await vis133("#l99-tg"));
+await page.fill("#l99-tg", "ab"); tog133.push((await bad133()) === "l99-tg"); await page.fill("#l99-tg", "@olena_test"); await page.locator('input[name="l133-fmt"][value="vorort"]').check({ force: true });
+await page.check("#l99-nodate"); tog133.push(await page.evaluate(() => document.getElementById("l99-time").disabled && !document.getElementById("l99-date").value)); await page.uncheck("#l99-nodate"); await page.fill("#l99-date", day133); await page.fill("#l99-time", "10:30");
+ok("Teil 133: Felder erscheinen passend zur Auswahl", tog133.join() === "true,false,false,true,true,true", tog133.join());
+ok("Teil 133: unten bleibt Abstand, Zurück-Knopf oben", await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector(".view:has(> #l99-form)")).paddingBottom) >= 40 && !!document.querySelector("#app .l131-back")));
 await page.click("#l99-go");
 ok("Web-Anfrage: ohne Einwilligung nicht gesendet", await page.evaluate(() => window.__c99.length === 0 && document.getElementById("l99-consent").getAttribute("aria-invalid") === "true"));
 await page.evaluate(() => document.getElementById("l99-consent").click());
 await page.click("#l99-go"); await page.waitForFunction(() => !document.getElementById("l99-go").disabled);
 ok("Web-Anfrage: Grenze erreicht → Hinweis mit Telefonnummer, Eingaben bleiben", await page.evaluate(() => /176 26819653/.test(document.getElementById("l99-st").textContent) && document.getElementById("l99-name").value === "Olena Test"));
 await page.click("#l99-go"); await page.waitForSelector("#l99-ok");
+ok("Teil 133: gesendet mit Anschrift, Zeit und Rückweg; belegt → Hinweis auf Kollegen", await page.evaluate((d) => { const b = window.__c99[1][1]; return b.street === "Musterweg 5" && b.zip === "71638" && b.city === "Ludwigsburg" && b.format === "vorort" && b.date === d && b.time === "10:30" && b.contact_via === "telegram" && b.contact_telegram === "olena_test" && !!document.getElementById("l133-busy"); }, day133));
+if (process.env.SHOT99) { await page.click('.lang-btn[data-lang="ru"]'); await page.screenshot({ path: process.env.SHOT99.replace(".png", "-ok.png") }); await page.click('.lang-btn[data-lang="de"]'); }
 const t99 = await page.evaluate(() => {
   const [a, b] = window.__c99; const me0 = Store.me; Store.me = { id: "adm", role: "admin" };
   const o = orderFromRow({ id: "w1", status: "offen", client_id: null, client_name: "Olena Test", contact_phone: "+4915123456789", order_date: null, web_request: true, estimate_breakdown: { src: "l67", pending: true, web: true } });
@@ -1252,7 +1266,7 @@ for (const tg of [false, true]) {
   all.login = await p.locator("#login-form").isVisible() && (await p.locator("#l128-form").count()) === 0; await shot("1-vhod");
   await p.click("#l128-t-reg"); await wait(100);
   all.register = await p.locator("#l128-form").isVisible() && (await ev(() => location.hash)) === "#register" && (await p.getAttribute("#l128-t-reg", "aria-selected")) === "true"; await shot("2-registraciya");
-  all.oauthShown = (await p.locator("[data-l128-oauth]").count()) === (tg ? 0 : 2);
+  all.oauthNurStartseite = (await p.locator("[data-l128-oauth]").count()) === 0;   // Teil 131: Google steht auf der Startseite
   all.oneAccount = /только один аккаунт/.test(await txt("#app"));
   // Prüfung im Browser: keine Anfrage bei falscher E-Mail oder kurzem Passwort
   await p.fill("#l128-email", "olena"); await p.fill("#l128-pass", "1234567"); await p.click("#l128-form button[type=submit]"); const m1 = await txt("#l128-st");
@@ -1286,10 +1300,6 @@ for (const tg of [false, true]) {
     await ev((x) => { __r.signUp = { data: {}, error: { message: x } }; L128.sent = null; location.hash = "#register"; render(); }, m); await p.fill("#l128-email", "a@example.org"); await p.fill("#l128-pass", "geheim-123"); await p.click("#l128-form button[type=submit]"); await wait(350);
     if (!re.test(await txt("#l128-st")) || await p.locator("#l128-form button[type=submit]").isDisabled()) errsT.push(m + ": " + await txt("#l128-st")); }
   all.errors = errsT.length === 0; if (errsT.length) console.log(errsT);
-  if (!tg) {
-    await p.click('[data-l128-oauth="apple"]'); await wait(100); all.appleOff = /Apple пока недоступен/.test(await txt("#l128-ost")) && !(await ev(() => __c.some((x) => x[0] === "oauth")));
-    await p.click('[data-l128-oauth="google"]'); await wait(100); all.google = await ev(() => { const x = __c.at(-1); return x[0] === "oauth" && x[1].provider === "google" && !!x[1].options.redirectTo && document.querySelector('[data-l128-oauth="google"]').disabled; });
-  }
   // Kunde ohne Telefonnummer landet in der App, nicht vor der SMS-Prüfung; Teil 129: ebenso der Dolmetscher (Telefon in Schritt 2)
   all.noSms = await ev(() => { Store.authEmailOk = true; Store.me = { id: "00000000-0000-4000-8000-0000000000b1", role: "client", full_name: "", email: "olena@example.org", phone: "" }; const a = needsVerify(); Store.me.role = "translator"; const b = needsVerify(); Store.me.role = "client"; Store.authEmailOk = false; const d = needsVerify(); Store.authEmailOk = true; location.hash = ""; L128.confirmed = true; render(); return !a && !b && d && !document.getElementById("verify-box") && !L128.confirmed; }); await shot("6-posle-vhoda");
   for (const [k, v] of Object.entries(all)) ok(`Teil 128 (${n}): ${k}`, v === true);
