@@ -471,7 +471,7 @@ function hoLines(o: any, place: string, comment: string): string[] {
   const svc = !bd.pending && bd.src === "l67" ? [SVC_RU[String(bd.svc)] ?? "", String(items[0]?.name ?? "")].filter(Boolean).join(" – ") : o.web_request && bd.kind === "unklar" ? "" : KIND_RU[String(bd.kind ?? "")] ?? "";
   return [
     `📍 ${place}`,
-    `📅 ${o.order_date ? deDay(String(o.order_date)) : "–"}${o.event_time ? " " + String(o.event_time).slice(0, 5) : ""}`,
+    `📅 ${o.order_date ? deDay(String(o.order_date)) : bd.no_termin ? "записи ещё нет" : "–"}${o.event_time ? " " + String(o.event_time).slice(0, 5) : ""}`,
     `🗣 ${LANG_RU[String(o.language ?? "")] ?? String(o.language ?? "–")}`,
     svc ? `🧾 ${svc}` : "",
     comment.trim() ? `📝 ${comment.trim().slice(0, 600)}` : "",
@@ -488,7 +488,7 @@ function hoScrub(o: any): string {
 function hoPublic(o: any): string {   // Text für Kollegen: nur PLZ und Stadt
   const addr = String(o.event_address ?? ""), m = /\b(\d{5})\s+([^,]+)$/.exec(addr);
   const city = String(o.estimate_breakdown?.city ?? "").trim();   // Teil 133: Ort ohne Postleitzahl
-  const place = isRemoteAddr(addr) ? (/video/i.test(addr) ? "Видео" : "По телефону") : m ? `${m[1]} ${m[2].trim()}` : city || "Адрес после подтверждения";
+  const place = isRemoteAddr(addr) ? (/telefon oder video/i.test(addr) ? "Телефон или видео" : /video/i.test(addr) ? "Видео" : "По телефону") : m ? `${m[1]} ${m[2].trim()}` : city || "Адрес после подтверждения";
   // Teil 133: Angaben zur Gesundheit (Art. 9 DSGVO) sieht nur, wer den Termin übernimmt
   return hoLines(o, place, o.web_request && o.health_consent_at ? "Подробности – после «Взять заказ»" : hoScrub(o)).filter(Boolean).join("\n");
 }
@@ -2183,7 +2183,7 @@ async function webRequest(req: Request) {
   const { data, error } = await admin.rpc("razom_web_request", {
     p: {
       id: str(b.id, 36), name: str(b.name, 120), phone: str(b.phone, 20), email: str(b.email, 254), format: str(b.format, 10), city: str(b.city, 60), place: str(b.place, 100), /* Teil 130 */ description: typeof b.description === "string" ? b.description.slice(0, 1200) : "",
-      language: str(b.language, 20), date: str(b.date, 10), consent: b.consent === true, consent_version: str(b.consent_version, 20), health: b.health === true,
+      language: str(b.language, 20), language_other: str(b.language_other, 40), no_appointment: b.no_appointment === true, /* Teil 131 */ date: str(b.date, 10), consent: b.consent === true, consent_version: str(b.consent_version, 20), health: b.health === true,
       time: str(b.time, 5), street: str(b.street, 120), zip: str(b.zip, 5), contact_via: str(b.contact_via, 10), contact_telegram: str(b.contact_telegram, 40),   // Teil 133
     },
     p_ip_hash: ip ? await hashKey(ip) : "",
