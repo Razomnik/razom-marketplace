@@ -122,7 +122,20 @@ async function formular() {
   all.karte = await p.ev(() => { const me = Store.me; Store.me = { id: "adm", role: "admin" }; const c = (x) => l73OrdCard(orderFromRow({ id: "w1", status: "offen", client_name: "O", language: "Deutsch", order_date: null, web_request: true, estimate_breakdown: { src: "l67", pending: true, items: [], no_termin: true }, ...x })); const a = c({ contact_phone: "+4915123456789" }), b = c({ client_email: "o@example.org" }); Store.me = me; return a.includes("Noch kein Termin") && a.includes("tel:+49") && !a.includes("Deutsch ↔ Deutsch") && b.includes("mailto:o@example.org") && b.includes("E-Mail-Adresse nicht geprüft"); });
   flush("Formular", p, all); await p.close();
 }
-await Promise.all([wege(390), wege(320), email("client", false), email("translator", false), email("client", true), iphone(), formular()].map((x) => x.catch((e) => ok("Teil 131: Ablauf", false, String(e.message || e).slice(0, 400)))));
+// Teil 134: iPhone mit Aussparung oben (installierte App) – die Kopfzeile darf ganz oben nichts verdecken
+async function aussparung() {
+  const p = await open(390), all = {}, cdp = await p.context().newCDPSession(p);
+  await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets: { top: 59, bottom: 34 } });
+  const free = (sel) => p.ev((q) => { window.scrollTo(0, 0); const b = document.querySelector(q), h = document.querySelector(".app-header").getBoundingClientRect(); if (!b) return "fehlt"; const r = b.getBoundingClientRect(), hit = document.elementFromPoint(r.x + r.width / 2, r.y + 2);
+    return h.top === 59 && r.top >= h.bottom && b.contains(hit) ? true : JSON.stringify([h.top, h.bottom, r.top]); }, sel);
+  all.start = await free("#l79-login > *");
+  for (const h of ["anfrage", "login", "register", "email"]) { await p.ev((x) => { location.hash = "#" + x; }, h); await p.wait(200); all[h] = await free("[data-l131-back]"); if (h === "anfrage") { if (SHOT) await p.screenshot({ path: `${SHOT}/teil134-nazad.png` }); await p.ev(() => window.scrollTo(0, 400)); all.kopfBleibt = await p.ev(() => document.querySelector(".app-header").getBoundingClientRect().top === 59); await p.ev(() => window.scrollTo(0, 0)); } }
+  await p.ev(() => { location.hash = "#start"; }); await p.wait(150); await p.click("#l79-go"); await p.waitForSelector("#l90-num"); all.telegram = await free("[data-l131-back]");
+  await p.ev(() => { document.documentElement.dataset.role = "admin"; }); all.admin = await p.ev(() => { const h = document.querySelector(".app-header").getBoundingClientRect(); return h.top === 59 && document.querySelector("main").getBoundingClientRect().top >= h.bottom - 1; });
+  for (const [k, v] of Object.entries(all)) if (v !== true) console.log("  ", k, v);
+  flush("Aussparung", p, all); await p.close();
+}
+await Promise.all([wege(390), aussparung(), wege(320), email("client", false), email("translator", false), email("client", true), iphone(), formular()].map((x) => x.catch((e) => ok("Teil 131: Ablauf", false, String(e.message || e).slice(0, 400)))));
 await browser.close();
 console.log(failed ? `\nFAIL ${failed} Test(s)` : "\nok  ANMELDE-TESTS BESTANDEN");
 process.exit(failed ? 1 : 0);
