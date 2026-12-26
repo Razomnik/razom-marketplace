@@ -301,4 +301,4 @@ Alles Frontend liegt weiter in `dolmetscherhub_standalone.html`, Datenbank-Ände
 - [x] `#werde-dolmetscher`: Hinweis „keine Rechts- oder Steuerberatung“, fünf Schritte, Pflicht-Haken, danach weiter zu `#dolmetscher` (Teil 129). DE / UA / RU.
 - [x] Aufruf über die Rolle „Ich bin Dolmetscher“ und den Knopf „Dolmetscher werden“; `#dolmetscher` ohne Haken führt zur Anleitung. Nur bei `marketplace_public = true`, die Verwaltung sieht die Vorschau (Hub).
 - [ ] Ausweis und Deutsch-Nachweis (B2) fragt das Formular aus Teil 129 noch nicht ab.
-- [ ] Schritt 1 schließt beeidigte Dolmetscher aus, Teil 52 und `/partner-terms` lassen sie zu: Entscheidung von Nik offen.
+- [x] Beeidigte Dolmetscher sind willkommen (Entscheidung von Nik, 26.12.2026): Beeidigung nicht nötig, aber mit Dokument nachzuweisen (Teil 52).
