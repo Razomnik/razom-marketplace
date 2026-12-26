@@ -316,7 +316,7 @@ await page.evaluate(() => { window.__c99 = []; window.__sb99 = Store.sb; Store.m
 await page.waitForSelector("#l99-form");
 ok("Web-Anfrage: Felder bleiben in der Karte (390 px)", await page.evaluate(() => { const r = document.querySelector("#l99-form .card-body").getBoundingClientRect().right; return [...document.querySelectorAll("#l99-form .input, #l99-form .textarea, #l99-form .select")].filter((x) => x.id !== "l99-hp").every((x) => x.getBoundingClientRect().right <= r); }));
 if (process.env.SHOT99) { await page.click('.lang-btn[data-lang="ru"]'); await page.screenshot({ path: process.env.SHOT99, fullPage: true }); await page.click('.lang-btn[data-lang="de"]'); }
-await page.fill("#l99-name", "Olena Test"); await page.fill("#l99-phone", "0151 23456789"); await page.fill("#l99-desc", "Begleitung zum Jobcenter");
+await page.selectOption("#l99-lang", "Ukrainisch"); await page.fill("#l99-name", "Olena Test"); await page.fill("#l99-phone", "0151 23456789"); await page.fill("#l99-desc", "Begleitung zum Jobcenter");
 await page.click("#l99-go");
 ok("Web-Anfrage: ohne Einwilligung nicht gesendet", await page.evaluate(() => window.__c99.length === 0 && document.getElementById("l99-consent").getAttribute("aria-invalid") === "true"));
 await page.evaluate(() => document.getElementById("l99-consent").click());
@@ -1252,7 +1252,7 @@ for (const tg of [false, true]) {
   all.login = await p.locator("#login-form").isVisible() && (await p.locator("#l128-form").count()) === 0; await shot("1-vhod");
   await p.click("#l128-t-reg"); await wait(100);
   all.register = await p.locator("#l128-form").isVisible() && (await ev(() => location.hash)) === "#register" && (await p.getAttribute("#l128-t-reg", "aria-selected")) === "true"; await shot("2-registraciya");
-  all.oauthShown = (await p.locator("[data-l128-oauth]").count()) === (tg ? 0 : 2);
+  all.oauthNurStartseite = (await p.locator("[data-l128-oauth]").count()) === 0;   // Teil 131: Google steht auf der Startseite
   all.oneAccount = /только один аккаунт/.test(await txt("#app"));
   // Prüfung im Browser: keine Anfrage bei falscher E-Mail oder kurzem Passwort
   await p.fill("#l128-email", "olena"); await p.fill("#l128-pass", "1234567"); await p.click("#l128-form button[type=submit]"); const m1 = await txt("#l128-st");
@@ -1286,10 +1286,6 @@ for (const tg of [false, true]) {
     await ev((x) => { __r.signUp = { data: {}, error: { message: x } }; L128.sent = null; location.hash = "#register"; render(); }, m); await p.fill("#l128-email", "a@example.org"); await p.fill("#l128-pass", "geheim-123"); await p.click("#l128-form button[type=submit]"); await wait(350);
     if (!re.test(await txt("#l128-st")) || await p.locator("#l128-form button[type=submit]").isDisabled()) errsT.push(m + ": " + await txt("#l128-st")); }
   all.errors = errsT.length === 0; if (errsT.length) console.log(errsT);
-  if (!tg) {
-    await p.click('[data-l128-oauth="apple"]'); await wait(100); all.appleOff = /Apple пока недоступен/.test(await txt("#l128-ost")) && !(await ev(() => __c.some((x) => x[0] === "oauth")));
-    await p.click('[data-l128-oauth="google"]'); await wait(100); all.google = await ev(() => { const x = __c.at(-1); return x[0] === "oauth" && x[1].provider === "google" && !!x[1].options.redirectTo && document.querySelector('[data-l128-oauth="google"]').disabled; });
-  }
   // Kunde ohne Telefonnummer landet in der App, nicht vor der SMS-Prüfung; Teil 129: ebenso der Dolmetscher (Telefon in Schritt 2)
   all.noSms = await ev(() => { Store.authEmailOk = true; Store.me = { id: "00000000-0000-4000-8000-0000000000b1", role: "client", full_name: "", email: "olena@example.org", phone: "" }; const a = needsVerify(); Store.me.role = "translator"; const b = needsVerify(); Store.me.role = "client"; Store.authEmailOk = false; const d = needsVerify(); Store.authEmailOk = true; location.hash = ""; L128.confirmed = true; render(); return !a && !b && d && !document.getElementById("verify-box") && !L128.confirmed; }); await shot("6-posle-vhoda");
   for (const [k, v] of Object.entries(all)) ok(`Teil 128 (${n}): ${k}`, v === true);

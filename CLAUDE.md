@@ -22,6 +22,7 @@
 - **`/hub`** (также `#/hub`, через `404.html`) — изолированный контур переводчика и админки (CRM, биржа, тарифы).
   Вход и регистрация по e-mail — страница `#login` / `#register` (Teil 128, `l128*`): новые аккаунты только клиентские, регистрация переводчиков закрыта; EN есть только на этой странице; письмо — `email-templates/confirm-signup.html` (вставляется в Supabase вручную); старая стартовая маркетплейса (`loginHTML`) видна только при `marketplace_public = true`.
   Разработка `/hub` не должна менять поведение и вид `/`. Маркетплейс скрыт, пока `platform_settings.marketplace_public = false`.
+- Вход в браузере и установленном приложении (Teil 131, `l131*`): стартовая `#start` = Google, Telegram, «Заявка без регистрации», внизу ссылка на e-mail с паролем (`#login` / `#register`) и «Установить приложение» (скрыта в standalone). Код по e-mail без пароля — `#email` (ссылка на `#login`). Выключенный в Supabase способ показывает сообщение. Только бесплатные способы: Apple и SMS не добавлять, пока Nik сам не попросит. Внутри Telegram стартовая остаётся минимальной (Teil 88). Письма: `email-templates/magic-link.html` и `confirm-signup.html` (вставляются в Supabase вручную). Роль = `profiles.role` (`client` / `translator`), после входа — `homeFor()`.
 - Переводчики (Teil 129, `l129*`): анкета в 2 шага. Шаг 1 — `#dolmetscher` (обязательны только имя, город, язык, вход и галочка условий; открыта при `marketplace_public = true`, админ видит просмотр), Шаг 2 — карточка в кабинете (`l129S2*`). Условия — `/partner-terms` (`#partner-terms`, тексты `L129_DOC` на DE/EN/UK/RU; при изменении текста поднять `L129_VERSION`). Минимальная цена звонка — `platform_settings.remote_min_price`. Место в списке предложений не продаётся (тариф на порядок не влияет).
 - Финансовый учёт (оплаты, квитанции, счета клиентов) пока ведётся в AppSheet: новые функции кормят AppSheet
   (очередь выгрузки TSV/CSV, сводки в Telegram), а не заменяют его.
@@ -52,7 +53,6 @@
 | Путь | Что | Как попадает в прод |
 |---|---|---|
 | `dolmetscherhub_standalone.html` | весь фронтенд (один файл, ~3 МБ, код по «Teil N») | auto-merge → `deploy-pages.yml` (GitHub Pages) |
-| `site/` | сайт-одностраничник razomhilfe.de (Teil 130): DE/EN/UK/RU, PWA, форма → `telegram-bot?web=request`; e-mail сайта — только в `site/kontakt.js`; тест `node tests/e2e/site.mjs` | вручную: содержимое папки в корень хостинга домена (не GitHub Pages) |
 | `supabase/migrations/**` | SQL, имя `YYYYMMDDHHMMSS_teilNN_*.sql` | auto-merge → `supabase-migrate.yml` |
 | `supabase/functions/*` | Edge Functions (Deno, импорты с esm.sh) | auto-merge → `deploy-functions.yml` |
 | `scripts/check.mjs` | проверка перед мёржем | локально, `npm run build` |

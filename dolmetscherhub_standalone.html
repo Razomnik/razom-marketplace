@@ -719,14 +719,11 @@
   .l126 .status { flex: none; }
   .l126 .status:empty { display: none; }
   /* Teil 128: Anmelden / Konto erstellen */
-  .lang-btn[data-lang="en"] { display: none; } body:has(#l126-login, #l129-page, #l129-reg) .lang-btn[data-lang="en"] { display: inline-flex; }
+  .lang-btn[data-lang="en"] { display: none; } body:has(#l126-login, #l131-page, #l129-page, #l129-reg) .lang-btn[data-lang="en"] { display: inline-flex; }
   #l126-login { margin-top: 0; }
   .l128-seg { box-sizing: border-box; width: 100%; flex-wrap: nowrap; } .l128-seg button { flex: 1 1 0; }
   .l128-oauth { width: 100%; display: flex; flex-direction: column; gap: 10px; }
   .l128-prov { box-sizing: border-box; width: 100%; min-height: 46px; display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 10px 14px; border: 1px solid #747775; border-radius: 10px; background: #fff; color: #1F1F1F; font: inherit; font-weight: 600; cursor: pointer; }
-  .l128-prov.is-apple { background: #000; border-color: #000; color: #fff; }
-  :root[data-theme="dark"] .l128-prov.is-apple { border-color: #5B6B75; }
-  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .l128-prov.is-apple { border-color: #5B6B75; } }
   .l128-prov:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .l128-prov[disabled] { opacity: .6; cursor: progress; }
   .l128-or { width: 100%; margin: 0; display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: .88rem; } .l128-or::before, .l128-or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
@@ -739,6 +736,23 @@
   :root[data-theme="dark"] .l128-note { --n-bg: #3A2618; --n-fg: #FFD9BC; }
   @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .l128-note { --n-bg: #3A2618; --n-fg: #FFD9BC; } }
   .l128-acts { width: 100%; display: flex; flex-direction: column; align-items: stretch; gap: 10px; } .l128-acts .mark-btn { padding: 11px 12px; } .l128-acts .mark-btn[disabled] { opacity: .6; cursor: default; } .l128-acts .linklike { align-self: center; }
+  /* Teil 131: Startseite mit kostenlosen Anmeldewegen, Zurück, Datum, Kabinett-Karte */
+  .l131-back { align-self: flex-start; min-height: 44px; display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px 8px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--fg); font: inherit; font-weight: 600; cursor: pointer; }
+  .l131-back:focus-visible, .l131-row:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .l79-login:has(> .l131-back) { margin-top: 0; }
+  .l128-prov.is-alt { background: var(--surface); border-color: var(--line); color: var(--fg); }
+  #l79-mail { min-height: 44px; } .l131-install { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; } .l131-install[hidden], body:has(#l79-login) #install-banner { display: none; }
+  .l131-tgi { color: #2AABEE; }
+  #l79-login .l99-link { min-height: 48px; display: inline-flex; align-items: center; gap: 8px; padding: 12px 14px; border: 1.5px solid var(--accent); color: var(--accent); font-weight: 700; text-decoration: none; }
+  #l79-login .l79-step:empty, #l131-page .status:empty, #l79-login .status:empty { display: none; }
+  .l131-code { text-align: center; font-size: 1.5rem; font-weight: 700; letter-spacing: .25em; }
+  .l131-date { position: relative; } .l131-ph { display: none; position: absolute; left: 14px; right: 44px; top: 0; bottom: 0; align-items: center; color: var(--muted); pointer-events: none; }
+  .l131-date.is-empty .l131-ph { display: flex; } .l131-date.is-empty input:not(:focus) { color: transparent; } .l131-date.is-empty input:not(:focus)::-webkit-datetime-edit { opacity: 0; }
+  .l131-date:focus-within .l131-ph { display: none; } .l131-date input { min-height: 48px; } .l131-date input:disabled { opacity: .55; }
+  .l131-cab { display: flex; flex-direction: column; padding: 4px 16px; }
+  .l131-row { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 10px 0; color: var(--fg); text-decoration: none; } .l131-row + .l131-row { border-top: 1px solid var(--line); }
+  .l131-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; } .l131-val { flex: none; max-width: 45%; text-align: right; font-weight: 700; }
+  .l131-val.is-ok { color: var(--accent); } .l131-val.is-bad { color: var(--danger); }
   /* Teil 99: Anfrage ohne Registrierung */
   .l99-link { box-sizing: border-box; width: 100%; justify-content: center; }
   .l99-web { padding: 8px 10px; border-radius: 10px; background: var(--accent-soft); color: var(--accent-ink); }
@@ -1781,7 +1795,7 @@
     .app-header .wrap { flex-wrap: nowrap; padding-block: 8px; gap: 8px; }
     .brand { gap: 0; }
     .brand > span:last-child { display: none; }
-    body:has(#l99-go) .brand { gap: 10px; } body:has(#l99-go) .brand > span:last-child { display: inline; }   /* Teil 108: öffentliche Anfrage zeigt den Namen auch am Handy */
+    body:has(#l99-go, #l79-login) .brand { gap: 10px; } body:has(#l99-go, #l79-login) .brand > span:last-child { display: inline; }   /* Teil 108: öffentliche Anfrage zeigt den Namen auch am Handy */
     .head-right { flex: 1 1 auto; min-width: 0; flex-wrap: nowrap; justify-content: flex-end; gap: 4px; }
     .role-pill, .gloss-top, #sup-btn, #pkg-chip { display: none !important; }
     .logout .lbl { display: none; }
@@ -5887,6 +5901,7 @@
   const AUTH_ERRORS = [
     [/invalid login credentials/i, "E-Mail oder Passwort ist falsch."],
     [/email not confirmed/i, "Bitte bestätigen Sie zuerst Ihre E-Mail-Adresse."],
+    [/token has expired|otp.*(expired|invalid)/i, "Der Code ist falsch oder abgelaufen. Bitte prüfen Sie ihn oder fordern Sie einen neuen an."],   // Teil 131
     [/already registered|already been registered/i, "Diese E-Mail ist bereits registriert."],
     [/rate limit|too many|for security purposes/i, "Zu viele Versuche. Bitte warten Sie einen Moment."],
     [/signups? not allowed|signups? (is|are) disabled/i, "Neue Konten sind zurzeit nicht möglich. Bitte schreiben Sie uns."],   // Teil 128
@@ -5899,12 +5914,17 @@
   const authMsg = m => { const hit = AUTH_ERRORS.find(([re]) => re.test(m || "")); return hit ? hit[1] : (m || "Unbekannter Fehler"); };
 
   const Auth = {
+    /* Angaben für neue Konten (user_metadata), auch bei der Anmeldung per E-Mail-Code (Teil 131) */
+    meta(row) {
+      const meta = { ...row }; delete meta.id; delete meta.email; delete meta.is_verified; delete meta.sworn_doc_base64; delete meta.phone_verified; delete meta.email_verified; meta.accepted_terms = true; meta.pilot_invite = l48SignupInvite();   // Teil 48
+      if (row.role === "client") { const inv = l56InviteTid(); if (inv) meta.invited_by = inv; }   // Teil 56
+      return meta;
+    },
     async signUp(f) {
       const email = String(f.email).trim().toLowerCase();
       const row = rowFromForm(uuid(), f);
       if (Store.mode === "remote") {
-        const meta = { ...row }; delete meta.id; delete meta.email; delete meta.is_verified; delete meta.sworn_doc_base64; delete meta.phone_verified; delete meta.email_verified; meta.accepted_terms = true; meta.pilot_invite = l48SignupInvite();   // Teil 48
-        if (row.role === "client") { const inv = l56InviteTid(); if (inv) meta.invited_by = inv; }   // Teil 56
+        const meta = Auth.meta(row);
         const redirect = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : "";
         const { data, error } = await Store.sb.auth.signUp({ email, password: f.password, options: redirect ? { data: meta, emailRedirectTo: redirect } : { data: meta } });
         if (error) return { error: authMsg(error.message) };
@@ -6378,6 +6398,7 @@
   function render() {
     if (!Store.ready) return;
     try { l128LangBase(); } catch (e) { /* Teil 128 optional */ }
+    try { l131Mark(); } catch (e) { /* Teil 131 optional */ }
     try { checkoutReturnInit(); } catch (e) { /* optional */ }
     try { pwaMark(false); } catch (e) { /* optional */ }
     const role = getRole(), gate = needsVerify();
@@ -6403,6 +6424,7 @@
       if (Store.pendingEmail) { app.innerHTML = pendingHTML(); initPending(); }
       else if (ptParam()) { pubPageRender(ptParam()); }
       else if (l99Want()) { app.innerHTML = l99HTML(); l99Init(); }   // Teil 99: Anfrage ohne Registrierung
+      else if (l131Want()) l131Render();   // Teil 131: E-Mail ohne Passwort
       else if (l88Want()) { app.innerHTML = l88StartHTML(); l88Init(); }   // Teil 88: Telegram – nur „Mit Telefonnummer anmelden“
       else if (l79Want()) { app.innerHTML = l79LoginHTML(); l79InitLogin(); }   // Teil 79: installierte App ohne Telegram → „Mit Telegram anmelden“
       else if (!l62Market()) l126Render();   // Teil 126: E-Mail-Anmeldung bzw. „keine Verbindung“, nie die Marktplatz-Startseite
@@ -6461,6 +6483,7 @@
     try { l122After(); } catch (e) { /* Teil 122 optional */ }
     try { l128After(); } catch (e) { /* Teil 128 optional */ }
     try { l129After(id); } catch (e) { /* Teil 129 optional */ }
+    try { l131After(id); } catch (e) { /* Teil 131 optional */ }
   }
 
   function durText(min, ui = true) {
@@ -16345,13 +16368,14 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       ]
     };
     const old = document.querySelector('link[rel="manifest"]'); if (old) old.remove();
-    link("manifest", "data:application/manifest+json;charset=utf-8," + encodeURIComponent(JSON.stringify(manifest)));
+    const dataMf = "data:application/manifest+json;charset=utf-8," + encodeURIComponent(JSON.stringify(manifest));
+    link("manifest", location.protocol === "https:" ? "manifest.webmanifest" : dataMf);   // Teil 131: im Netz sofort die echte Datei
     /* Teil 79: liegt die echte Datei manifest.webmanifest neben der Seite (deploy-pages.yml), wird sie verwendet –
        mit relativer start_url/scope funktioniert sie unter razomhilfe.de und unter GitHub Pages gleich. */
-    if (/^https:$/.test(location.protocol)) fetch("manifest.webmanifest", { cache: "no-cache" }).then(r => {
-      if (!r.ok || !/json|manifest/.test(r.headers.get("content-type") || "")) return;
-      const l = document.querySelector('link[rel="manifest"]'); if (l) l.href = "manifest.webmanifest";
-    }).catch(() => { /* Datei fehlt: data:-Manifest bleibt */ });
+    if (location.protocol === "https:") fetch("manifest.webmanifest", { cache: "no-cache" }).then(r => {
+      const l = document.querySelector('link[rel="manifest"]');
+      if (l && (!r.ok || !/json|manifest/.test(r.headers.get("content-type") || ""))) l.href = dataMf;
+    }).catch(() => { /* offline: Datei bleibt */ });
   }
 
   /* ===================== Teil 37: Native Mobile Experience ===================== */
@@ -17074,6 +17098,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     const fl = document.getElementById("foot-install"), bn = document.getElementById("install-banner"), ic = document.getElementById("set-install-card");
     if (fl) fl.hidden = done;
     if (ic) ic.hidden = done;
+    const li = document.getElementById("l131-install"); if (li) li.hidden = l131Installed();   // Teil 131: Startseite
     if (bn) bn.hidden = done || installDismissed() || !(isMobileDev() || installEvt);
   }
   /* Teil 76: In Telegram kann keine PWA installiert werden – Fenster mit „Im Browser öffnen“ und 2 Schritten */
@@ -17146,14 +17171,14 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
           <li><span class="ios-ic" aria-hidden="true">${svgI('<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/>', 26)}</span><p><b>2.</b> <span data-i18n="Wählen Sie „Zum Home-Bildschirm“.">${esc(t("Wählen Sie „Zum Home-Bildschirm“."))}</span></p></li>
           <li><span class="ios-ic" aria-hidden="true">${svgI('<path d="M5 12l4 4 10-10"/>', 26)}</span><p><b>3.</b> <span data-i18n="Tippen Sie oben rechts auf „Hinzufügen“.">${esc(t("Tippen Sie oben rechts auf „Hinzufügen“."))}</span></p></li></ol>
           <p class="hint" data-i18n="Die Seite muss in Safari geöffnet sein (nicht in einem In-App-Browser).">${esc(t("Die Seite muss in Safari geöffnet sein (nicht in einem In-App-Browser)."))}</p>` : ""}
-        ${order.map(k => `<div class="itip${k === kind ? " is-you" : ""}"><h3>${esc(t(tips[k][0]))}${k === kind ? ` <span class="tag" data-i18n="Ihr Gerät">${esc(t("Ihr Gerät"))}</span>` : ""}</h3><p data-i18n="${esc(tips[k][1])}">${esc(t(tips[k][1]))}</p></div>`).join("")}
+        ${(kind === "desktop" ? order : kind === "android" ? ["android"] : []).map(k => `<div class="itip${k === kind ? " is-you" : ""}"><h3>${esc(t(tips[k][0]))}${k === kind ? ` <span class="tag" data-i18n="Ihr Gerät">${esc(t("Ihr Gerät"))}</span>` : ""}</h3><p data-i18n="${esc(tips[k][1])}">${esc(t(tips[k][1]))}</p></div>`).join("")}
         ${secure ? "" : `<p class="chat-note" data-i18n="Die Installation funktioniert nur, wenn die Seite über https:// geöffnet wird (nicht als lokale Datei).">${esc(t("Die Installation funktioniert nur, wenn die Seite über https:// geöffnet wird (nicht als lokale Datei)."))}</p>`}
       </div>
       <footer class="modal-foot"><button type="button" class="mark-btn" data-ic data-i18n="Schließen">Schließen</button></footer>
     </div>`;
     installOpener = { el: opener || document.activeElement, ov: document.body.style.overflow };
     document.body.style.overflow = "hidden";
-    document.body.appendChild(m);
+    document.body.appendChild(m); applyLang(m);
     m.addEventListener("mousedown", e => { if (e.target === m) closeInstall(); });
     m.addEventListener("click", async e => {
       if (e.target.closest("[data-ic]")) { closeInstall(); return; }
@@ -17169,7 +17194,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     (m.querySelector("#install-native") || m.querySelector("[data-ic]")).focus();
   }
   window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; updateInstallUI(); });
-  window.addEventListener("appinstalled", () => { installEvt = null; pwaMark(true); updateInstallUI(); });
+  window.addEventListener("appinstalled", () => { installEvt = null; L131.installed = true; pwaMark(true); updateInstallUI(); });
   document.addEventListener("click", e => { const b = e.target.closest("[data-install-open]"); if (b) { if (installEvt) nativeInstall(); else openInstall(b); } });
   try { matchMedia("(display-mode: standalone)").addEventListener("change", updateInstallUI); } catch (e) { /* ältere Browser */ }
   document.getElementById("install-go").addEventListener("click", e => { if (installEvt) nativeInstall(); else openInstall(e.currentTarget); });
@@ -25381,13 +25406,13 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     return `<article class="l66-ord l73-ord${o.status === "storniert" ? " is-storno" : ""}" data-l73-oid="${esc(o.id)}">
       <div class="l73-ord-h"><b>📅 ${esc(dateOrDash(o.datum))}${o.zeit ? " · " + esc(String(o.zeit).slice(0, 5)) : ""}</b><span class="l74-tags">${isNew ? `<span class="tag l74-new">🆕 ${esc(t("Neuer Kunde"))}</span>` : ""}<span class="tag l73-s-${l112State(o) ? "storniert" : esc(o.status)}">${esc(t(l112Label(o) || STATUS_LABEL[o.status] || o.status || "–"))}</span></span></div>
       ${l112State(o) ? `<p class="warn-box">⏰ ${esc(t(l112State(o) === "past" ? "Der Termin ist vorbei. Hat er stattgefunden? Dann „Termin durchgeführt“ antippen, sonst „Absagen“." : "Der Termin ist vorbei, niemand hat die Anfrage übernommen. Hat er doch stattgefunden, tippen Sie auf „Termin durchgeführt“."))}</p>${o.status === "storniert" ? `<div class="l66-acts"><button type="button" class="mark-btn" data-l74-done="${esc(o.id)}">🏁 ${esc(t("Termin durchgeführt"))}</button></div>` : ""}` : ""}
-      ${o.webRequest ? `<p class="l99-web">🌐 ${esc(t("Von der Website, ohne Registrierung – Telefonnummer nicht geprüft."))} ${esc(t("Angegebener Name: {0}", o.kunde || "–"))}</p>` : ""}
+      ${o.webRequest ? `<p class="l99-web">🌐 ${esc(!ph && o.clientEmail ? t("Von der Website, ohne Registrierung.") + " " + t("E-Mail-Adresse nicht geprüft.") : t("Von der Website, ohne Registrierung – Telefonnummer nicht geprüft."))} ${esc(t("Angegebener Name: {0}", o.kunde || "–"))}${l73Bd(o).no_termin && !o.datum ? " " + esc(t("Noch kein Termin vereinbart.")) : ""}</p>` : ""}
       ${l73Svc(o) || Number(o.durationMin) ? `<p>🧾 <b>${esc(l73Svc(o))}</b>${Number(o.durationMin) ? " · ⏱ " + esc(durText(Number(o.durationMin))) : ""}</p>` : ""}
-      <p>🗣 ${esc(t("Deutsch"))} ↔ ${esc(t(o.sprache || "–"))}</p>
+      <p>🗣 ${o.sprache === "Deutsch" ? "" : esc(t("Deutsch")) + " ↔ "}${esc(t(o.sprache || "–"))}</p>
       <p>📍 ${esc(placeOf(o) || "–")}${l73Bd(o).place ? ` <span class="hint">(${esc(String(l73Bd(o).place).slice(0, 100))})</span>` : ""}</p>
       ${l73PriceHTML(o)}
       ${l62CreditLine(o)}
-      <p>👤 ${cl ? `<button type="button" class="linklike" data-l66-open="${esc(cl.id)}">${esc(cl.full_name)}</button> ${l66Badge(cl.tariff_key)}` : esc(o.kunde || "–")}${ph ? ` · <a href="tel:${esc(ph)}">${esc(ph)}</a>` : ""}</p>
+      <p>👤 ${cl ? `<button type="button" class="linklike" data-l66-open="${esc(cl.id)}">${esc(cl.full_name)}</button> ${l66Badge(cl.tariff_key)}` : esc(o.kunde || "–")}${ph ? ` · <a href="tel:${esc(ph)}">${esc(ph)}</a>` : o.webRequest && isEmail(o.clientEmail || "") ? ` · <a href="mailto:${esc(o.clientEmail)}">${esc(o.clientEmail)}</a>` : ""}</p>
       ${o.dolmetscher && o.status !== "offen" ? `<p class="hint">🧑‍💼 ${esc(t(o.dolmetscher))}</p>` : ""}
       ${o.beschreibung ? `<p class="l66-desc">📝 ${esc(String(o.beschreibung).slice(0, 280))}</p>` : ""}
       ${live ? `<p class="l73-grp${o.groupForwardedAt ? " ok" : ""}">${o.groupForwardedAt ? "📤 " + esc(t("In der Telegram-Gruppe seit {0}", deDate(String(o.groupForwardedAt).slice(0, 10)))) : "⏳ " + esc(t("Noch nicht in der Telegram-Gruppe"))}</p>` : ""}
@@ -26306,6 +26331,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   function l79LoginHTML() {
     const o = l79Get();
     if (o) return `<div class="l79-login" id="l79-login">
+      ${l131BackHTML()}
       <h1 class="l79-h">RAZOM</h1>
       <b class="l90-num" id="l90-num">${esc(String(o.code))}</b>
       <ol class="l113-steps">
@@ -26321,11 +26347,17 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       <div class="l79-logo" aria-hidden="true"><img src="${esc(PWA_PNG[192])}" alt="" width="72" height="72"></div>
       <h1 class="l79-h">RAZOM</h1>
       <p class="l79-sub">${esc(t("Dolmetscher und Übersetzer in Stuttgart und im Landkreis Ludwigsburg: Deutsch ↔ Ukrainisch / Russisch."))}</p>
-      <button type="button" class="btn-primary l67-big l79-tg" id="l79-go">✈️ ${esc(t("Mit Telegram anmelden"))}</button>
-      <p class="hint l79-step" id="l79-st" role="status" aria-live="polite">${esc(t("Sicher: kein Passwort, Bestätigung nur in Ihrem Telegram, Link 5 Minuten gültig."))}</p>
-      <p class="hint l97-once">${esc(t("Nur beim ersten Mal – danach öffnet sich RAZOM direkt, ohne Telegram."))}</p>
-      <a class="mark-btn l99-link" href="#anfrage">📝 ${esc(t("Anfrage ohne Registrierung"))}</a>
-      <button type="button" class="linklike l79-mail" id="l79-mail">${esc(t("Mit E-Mail anmelden oder Konto erstellen"))}</button>
+      <div class="l128-oauth">
+        <button type="button" class="l128-prov" data-l128-oauth="google">${L128_G}${l128Tr("Mit Google fortfahren")}</button>
+        <button type="button" class="l128-prov is-alt" id="l79-go"><svg class="l131-tgi" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.9 4.3 18.7 19.4c-.2 1-.9 1.3-1.7.8l-4.8-3.5-2.3 2.2c-.3.3-.5.5-1 .5l.4-4.9 8.9-8c.4-.4-.1-.5-.6-.2L6.600 13.200 1.900 11.700c-1-.3-1-1 .2-1.500L20.500 3.100c.9-.3 1.600.2 1.400 1.200z"/></svg>${l128Tr("Mit Telegram anmelden")}</button>
+        <p class="status" id="l128-ost" role="alert"></p>
+        <p class="hint l79-step" id="l79-st" role="status" aria-live="polite"></p>
+      </div>
+      <p class="l128-or">${l128Tr("oder")}</p>
+      <a class="mark-btn l99-link" href="#anfrage"><span aria-hidden="true">📝</span>${l128Tr("Anfrage ohne Registrierung")}</a>
+      <button type="button" class="linklike l131-maillink" id="l79-mail">${l128Tr("Mit E-Mail anmelden oder Konto erstellen")}</button>
+      <button type="button" class="mark-btn l131-install" id="l131-install" data-install-open${l131Installed() ? " hidden" : ""}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M8 11l4 4 4-4M5 20h14"/></svg>${l128Tr("App installieren")}</button>
+      <p class="hint l88-legal">${l128Tr("Mit der Anmeldung oder Registrierung akzeptieren Sie unsere AGB. Wie wir Ihre Daten verarbeiten, steht in der Datenschutzerklärung.")}<br><button type="button" class="linklike" data-legal="agb" data-i18n="AGB">AGB</button> · <button type="button" class="linklike" data-legal="datenschutz" data-i18n="Datenschutzerklärung">Datenschutzerklärung</button></p>
     </div>`;
   }
   // 5 Min. Gültigkeit prüft der Server; +1 Min., um eine kurz vor Ablauf bestätigte Anmeldung noch abzuholen
@@ -26368,6 +26400,8 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       l79StartPoll(); return;
     }
     const go = document.getElementById("l79-go"); if (!go) return;
+    document.querySelectorAll("#l79-login [data-l128-oauth]").forEach(b => b.addEventListener("click", () => l128Oauth(b)));   // Teil 131
+    l128Ext();
     // Teil 97: iPhone – „Zurück zu RAZOM“ aus dem Bot öffnet Safari statt der installierten App (getrennter Speicher)
     if (new URLSearchParams(location.search).has("tgweb")) l79Say(t("Anmeldung bestätigt. Öffnen Sie jetzt RAZOM über das Symbol auf Ihrem Startbildschirm – dort sind Sie angemeldet."));
     go.addEventListener("click", async () => {
@@ -26694,7 +26728,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       const w = L48.tg; if (!w || !w.BackButton || !l48TgVer("6.1")) return;
       let show = !!document.getElementById("chat-modal") || !!l81Modal();
       try { const role = Store.me && !l48Blocked() ? getRole() : null, key = (location.hash || "").replace("#", ""); if (role && key && key !== homeFor(role)) show = true; } catch (e) { /* optional */ }
-      if (!Store.me && document.getElementById("l126-login")) show = true;   // Teil 126
+      if (!Store.me && document.querySelector("#l126-login, #l131-page")) show = true;   // Teil 126, 131
       try { if (show) w.BackButton.show(); else w.BackButton.hide(); } catch (e) { /* optional */ }
     };
     l48TgBackClick = function () {
@@ -28169,7 +28203,6 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   (() => {
     const add = {
       "Dolmetscher Deutsch ↔ Ukrainisch / Russisch in Stuttgart und im Landkreis Ludwigsburg.": { uk: "Перекладач німецька ↔ українська / російська у Штутгарті та районі Людвігсбург.", ru: "Переводчик немецкий ↔ украинский / русский в Штутгарте и районе Людвигсбург." },
-      "Mit Telefonnummer anmelden": { uk: "Увійти за номером телефону", ru: "Войти по номеру телефона" },
       "Ohne Passwort: Telegram übermittelt Ihre Nummer. Neu bei RAZOM? Danach nur noch Ihren Namen eingeben.": { uk: "Без пароля: Telegram передасть ваш номер. Вперше в RAZOM? Потім лише введіть своє ім'я.", ru: "Без пароля: Telegram передаст ваш номер. Впервые в RAZOM? Потом только введите своё имя." },
       "Mit dem Tippen akzeptieren Sie AGB und Datenschutzerklärung.": { uk: "Натискаючи кнопку, ви приймаєте AGB та політику конфіденційності.", ru: "Нажимая кнопку, вы принимаете AGB и политику конфиденциальности." },
       "Datenschutz": { uk: "Конфіденційність", ru: "Конфиденциальность" },
@@ -29518,13 +29551,16 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   const l99Phone = raw => { const x = String(raw || "").trim().replace(/[\s\-().\/]/g, ""); return normPhone(/^0[1-9]/.test(x) ? "+49" + x.slice(1) : x); };
   function l99HTML() {
     if (L99.done) return `<div class="l79-login" id="l99-ok" role="status">
+      ${l131BackHTML()}
       <div class="l79-logo" aria-hidden="true"><img src="${esc(PWA_PNG[192])}" alt="" width="72" height="72"></div>
       <h1 class="l79-h" data-i18n="Danke! Ihre Anfrage ist da.">Danke! Ihre Anfrage ist da.</h1>
       <p class="l79-sub" data-i18n="Wir melden uns telefonisch bei Ihnen und nennen Termin und Preis. Die Anfrage ist kostenlos und unverbindlich.">Wir melden uns telefonisch bei Ihnen und nennen Termin und Preis. Die Anfrage ist kostenlos und unverbindlich.</p>
       <button type="button" class="mark-btn" id="l99-new" data-i18n="Weitere Anfrage senden">Weitere Anfrage senden</button>
       <a class="linklike l79-mail" href="#start" data-i18n="Zur Startseite">Zur Startseite</a>
     </div>`;
+    const pick = { uk: "Ukrainisch", ru: "Russisch" }[currentLang] || "";
     return `<section class="view flex flex-col gap-4" aria-labelledby="view-title">
+      ${l131BackHTML()}
       <header class="flex flex-col gap-2">
         <p class="eyebrow">RAZOM</p>
         <h1 class="title" id="view-title" data-i18n="Anfrage ohne Registrierung">Anfrage ohne Registrierung</h1>
@@ -29533,8 +29569,11 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       <form id="l99-form" class="card" novalidate><div class="card-body flex flex-col gap-3">
         ${fieldHTML("l99-name", "Ihr Name", `<input id="l99-name" class="input" type="text" autocomplete="name" maxlength="120" required>`)}
         ${fieldHTML("l99-phone", "Telefonnummer", `<input id="l99-phone" class="input" type="tel" inputmode="tel" autocomplete="tel" maxlength="24" placeholder="+49 151 23456789" required>`)}
-        ${fieldHTML("l99-lang", "Sprache", `<div class="select-wrap"><select id="l99-lang" class="select">${["Ukrainisch", "Russisch"].map(l => `<option value="${l}" data-i18n="${l}"${currentLang === "ru" && l === "Russisch" ? " selected" : ""}>${l}</option>`).join("")}</select></div>`)}
-        ${fieldHTML("l99-date", "Wunschtermin (optional)", `<input id="l99-date" class="input" type="date" min="${todayISO()}">`)}
+        ${fieldHTML("l99-lang", "Sprache", `<div class="select-wrap"><select id="l99-lang" class="select" required>${pick ? "" : `<option value="" data-i18n="Bitte wählen">Bitte wählen</option>`}${["Ukrainisch", "Russisch", "Deutsch", "Andere Sprache"].map(l => `<option value="${l}" data-i18n="${l}"${l === pick ? " selected" : ""}>${l}</option>`).join("")}</select></div>`)}
+        <div id="l131-other-f" hidden>${fieldHTML("l99-lang2", "Welche Sprache?", `<input id="l99-lang2" class="input" type="text" maxlength="40" autocomplete="off" data-i18n-placeholder="z. B. Polnisch" placeholder="z. B. Polnisch">`)}</div>
+        ${fieldHTML("l99-date", "Wunschtermin (optional)", `<div class="l131-date is-empty"><input id="l99-date" class="input" type="date" min="${todayISO()}"><span class="l131-ph" aria-hidden="true" data-i18n="Datum auswählen">Datum auswählen</span></div>`)}
+        ${checkHTML("l99-nodate", "Ich habe noch keinen Termin")}
+        <p class="hint" id="l131-nodate-h" data-i18n="Kein Problem: Den Termin besprechen wir am Telefon." hidden>Kein Problem: Den Termin besprechen wir am Telefon.</p>
         ${fieldHTML("l99-desc", "Wobei brauchen Sie Hilfe?", `<textarea id="l99-desc" class="textarea" rows="4" maxlength="1200" required data-i18n-placeholder="z. B. Begleitung zum Jobcenter, Brief vom Amt verstehen, Termin beim Arzt vereinbaren"></textarea>`)}
         <div class="l99-hp" aria-hidden="true"><label for="l99-hp">Bitte leer lassen</label><input id="l99-hp" type="text" tabindex="-1" autocomplete="off"></div>
         <div id="l99-health-f" hidden>${checkHTML("l99-health", HEALTH_TXT)}</div>
@@ -29550,6 +29589,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   const L99_ERR = {
     name: ["l99-name", "Bitte Ihren Namen eintragen."], phone: ["l99-phone", "Bitte eine gültige Telefonnummer eintragen, z. B. 0151 23456789 oder +49 151 23456789."],
     description: ["l99-desc", "Bitte kurz beschreiben, wobei Sie Hilfe brauchen (mindestens 10 Zeichen)."], date: ["l99-date", "Bitte ein Datum ab heute wählen."],
+    language: ["l99-lang", "Bitte die Sprache auswählen."], language_other: ["l99-lang2", "Bitte die Sprache eintragen (nur Buchstaben)."],   // Teil 131
     consent: ["l99-consent", "Ohne Ihre Einwilligung dürfen wir die Anfrage nicht bearbeiten."], health: ["l99-health", HEALTH_ERR],
     junk: ["l99-desc", "Bitte beschreiben Sie in Worten, wobei Sie Hilfe brauchen, ohne Internet-Links."],
     rate: ["", "Zu viele Anfragen in kurzer Zeit. Bitte später erneut versuchen oder anrufen: {0}"], other: ["", "Die Anfrage konnte nicht gesendet werden. Bitte erneut versuchen oder anrufen: {0}"]
@@ -29566,15 +29606,18 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       if (n) { n.setAttribute("aria-invalid", "true"); n.focus(); }
       say(t(key, "+49 176 26819653"), "err");
     };
+    l131DateInit(form);
     const health = () => { const on = HEALTH_RE.test(el("l99-desc").value); el("l99-health-f").hidden = !on; return on; };
     el("l99-desc").addEventListener("input", health);
     form.addEventListener("submit", async e => {
       e.preventDefault();
       const go = el("l99-go"); if (go.disabled) return;
-      const v = { id: L99.id, name: el("l99-name").value.trim(), phone: l99Phone(el("l99-phone").value), language: el("l99-lang").value, date: el("l99-date").value,
+      const v = { id: L99.id, name: el("l99-name").value.trim(), phone: l99Phone(el("l99-phone").value), language: el("l99-lang").value, language_other: el("l99-lang").value === "Andere Sprache" ? el("l99-lang2").value.trim() : "", date: el("l99-date").value, no_appointment: el("l99-nodate").checked,
         description: el("l99-desc").value.trim(), consent: el("l99-consent").checked, consent_version: L99_CONSENT_VERSION, hp: el("l99-hp").value, ms: Date.now() - L99.at };
       if (v.name.length < 2) return fail("name");
       if (!v.phone) return fail("phone");
+      if (!v.language) return fail("language");
+      if (v.language === "Andere Sprache" && !/^\p{L}[\p{L} \-]{1,39}$/u.test(v.language_other)) return fail("language_other");
       if (v.date && v.date < todayISO()) return fail("date");
       if (v.description.length < 10) return fail("description");
       if (l48DiagHit(v.description)) { el("l99-desc").focus(); return say(t(L48_DIAG_ERR), "err"); }
@@ -29600,7 +29643,6 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       "Anfrage ohne Registrierung": { uk: "Заявка без реєстрації", ru: "Заявка без регистрации" },
       "Beschreiben Sie kurz, wobei Sie Hilfe brauchen – wir rufen Sie zurück.": { uk: "Коротко опишіть, з чим потрібна допомога, – ми вам зателефонуємо.", ru: "Коротко опишите, с чем нужна помощь, – мы вам перезвоним." },
       "Ihr Name": { uk: "Ваше ім’я", ru: "Ваше имя" },
-      "Telefonnummer": { uk: "Номер телефону", ru: "Номер телефона" },
       "Wunschtermin (optional)": { uk: "Бажана дата (необов’язково)", ru: "Желаемая дата (необязательно)" },
       "Wobei brauchen Sie Hilfe?": { uk: "З чим потрібна допомога?", ru: "С чем нужна помощь?" },
       "Ich willige ein, dass RAZOM (Razom, Inh. Mykola Fedorinskyi) meine Angaben verarbeitet, um meine Anfrage zu bearbeiten und mich anzurufen. Widerruf jederzeit an info@razomhilfe.de.": { uk: "Я погоджуюся, щоб RAZOM (Razom, Inh. Mykola Fedorinskyi) обробляв мої дані для опрацювання заявки та дзвінка мені. Відкликати згоду можна будь-коли: info@razomhilfe.de.", ru: "Я соглашаюсь, чтобы RAZOM (Razom, Inh. Mykola Fedorinskyi) обрабатывал мои данные для обработки заявки и звонка мне. Отозвать согласие можно в любой момент: info@razomhilfe.de." },
@@ -29614,7 +29656,6 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       "Weitere Anfrage senden": { uk: "Надіслати ще одну заявку", ru: "Отправить ещё одну заявку" },
       "Zur Startseite": { uk: "На головну", ru: "На главную" },
       "Bitte Ihren Namen eintragen.": { uk: "Вкажіть, будь ласка, ваше ім’я.", ru: "Укажите, пожалуйста, ваше имя." },
-      "Bitte eine gültige Telefonnummer eintragen, z. B. 0151 23456789 oder +49 151 23456789.": { uk: "Вкажіть правильний номер, напр. 0151 23456789 або +49 151 23456789.", ru: "Укажите правильный номер, например 0151 23456789 или +49 151 23456789." },
       "Bitte kurz beschreiben, wobei Sie Hilfe brauchen (mindestens 10 Zeichen).": { uk: "Коротко опишіть, з чим потрібна допомога (щонайменше 10 символів).", ru: "Коротко опишите, с чем нужна помощь (не меньше 10 символов)." },
       "Bitte ein Datum ab heute wählen.": { uk: "Оберіть дату від сьогодні.", ru: "Выберите дату начиная с сегодняшней." },
       "Ohne Ihre Einwilligung dürfen wir die Anfrage nicht bearbeiten.": { uk: "Без вашої згоди ми не можемо опрацювати заявку.", ru: "Без вашего согласия мы не можем обработать заявку." },
@@ -33141,12 +33182,11 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
      - Englisch gibt es nur auf dieser Seite (Knopf EN); die übrige App bleibt DE / UA / RU.
      - E-Mail-Vorlage: email-templates/confirm-signup.html (in Supabase einfügen).
      ================================================================================================================ */
-  const L126_HASH = /^#(\/?hub|login|register|registrieren)\b/;
+  const L126_HASH = /^#(\/?hub|login|email|register|registrieren)\b/;
   const L128 = { sent: null, email: "", urlErr: "", confirmed: false, last: 0, ext: null, timer: 0 };
   const L128_EN = "razom.l128.en";
   const L128_WAIT = 60;   // Sekunden bis „Erneut senden“ (Supabase erlaubt eine Nachricht pro Minute und Adresse)
   const L128_G = '<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.2C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.5 28.6A14.5 14.5 0 0 1 9.7 24c0-1.6.3-3.1.8-4.6l-7.9-6.2A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.2 1.5-4.9 2.3-8.2 2.3-6.3 0-11.6-4.2-13.5-9.9l-7.9 6.2C6.5 42.6 14.6 48 24 48z"/></svg>';
-  const L128_A = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.05 12.54c-.03-2.7 2.2-4 2.3-4.06-1.26-1.83-3.2-2.08-3.9-2.11-1.65-.17-3.23.98-4.07.98-.85 0-2.14-.96-3.52-.93-1.8.03-3.48 1.06-4.4 2.67-1.9 3.27-.49 8.1 1.35 10.75.9 1.3 1.97 2.75 3.37 2.7 1.36-.05 1.87-.87 3.51-.87 1.63 0 2.1.87 3.53.84 1.46-.02 2.38-1.32 3.27-2.62 1.04-1.5 1.46-2.96 1.48-3.03-.03-.02-2.83-1.09-2.92-4.32zM14.4 4.6c.74-.9 1.24-2.15 1.1-3.4-1.07.05-2.37.72-3.13 1.61-.69.8-1.3 2.08-1.13 3.3 1.2.1 2.42-.6 3.16-1.5z"/></svg>';
 
   /* Fehler aus dem Bestätigungslink oder von Google/Apple (#error=… bzw. ?error=…) vor dem Start lesen */
   (() => {
@@ -33163,7 +33203,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   })();
 
   /* Englisch nur hier: render() stellt vorher die App-Sprache wieder her */
-  const l128EnOk = () => !!document.querySelector("#l126-login, #l129-page, #l129-reg");   // Teil 129: auch Bedingungen und Dolmetscher-Formular
+  const l128EnOk = () => !!document.querySelector("#l126-login, #l131-page, #l129-page, #l129-reg");   // Teil 129: auch Bedingungen und Dolmetscher-Formular
   function l128LangBase() {
     if (currentLang !== "en") return;
     let s = ""; try { s = localStorage.getItem("appLang") || ""; } catch (e) { /* optional */ }
@@ -33176,15 +33216,6 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   const l128Err = m => (translations[m] && translations[m].en ? m : "Das hat nicht geklappt. Bitte versuchen Sie es später erneut.");
   const l128Tr = k => `<span data-i18n="${esc(k)}">${esc(k)}</span>`;
 
-  function l128OauthHTML() {
-    if (L48.tg) return "";
-    return `<div class="l128-oauth">
-        <button type="button" class="l128-prov" data-l128-oauth="google">${L128_G}${l128Tr("Mit Google-Konto anmelden")}</button>
-        <button type="button" class="l128-prov is-apple" data-l128-oauth="apple">${L128_A}${l128Tr("Mit Apple fortfahren")}</button>
-        <p class="status" id="l128-ost" role="alert"></p>
-      </div>
-      <p class="l128-or">${l128Tr("oder per E-Mail")}</p>`;
-  }
   function l128RegHTML() {
     return `<form id="l128-form" class="card" novalidate aria-labelledby="l128-t-reg"><div class="card-body">
         ${fieldHTML("l128-email", "Ihre E-Mail", `<input id="l128-email" class="input" type="email" autocomplete="email" inputmode="email" maxlength="254" aria-describedby="l128-st">`)}
@@ -33201,6 +33232,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       </div>
       <div class="l128-acts">
         <button type="button" class="btn-primary" data-l128-to="login" data-i18n="Weiter zur Anmeldung">Weiter zur Anmeldung</button>
+        <button type="button" class="mark-btn" id="l131-tocode" data-i18n="Code aus der E-Mail eingeben">Code aus der E-Mail eingeben</button>
         <button type="button" class="mark-btn" id="l128-again"></button>
         <button type="button" class="linklike" id="l128-other" data-i18n="Andere E-Mail-Adresse verwenden">Andere E-Mail-Adresse verwenden</button>
         <p class="status" id="l128-rst" role="alert"></p>
@@ -33213,16 +33245,16 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const mail = RAZOM_CONFIG.legal.email, reg = l128Reg(), sent = L128.sent;
     const tab = (id, on, k) => `<button type="button" role="tab" id="l128-t-${id}" data-l128-to="${id === "reg" ? "register" : "login"}" aria-selected="${on}" data-i18n="${k}">${k}</button>`;
     app.innerHTML = `<section class="l79-login l126" id="l126-login" aria-labelledby="view-title">
+      ${l131BackHTML()}
       <div class="l79-logo" aria-hidden="true"><img src="${esc(PWA_PNG[192])}" alt="" width="56" height="56"></div>
       <h1 class="l79-h" id="view-title" data-i18n="Willkommen bei RAZOM">Willkommen bei RAZOM</h1>
       <div class="seg l128-seg" role="tablist">${tab("login", !reg, "Anmelden")}${tab("reg", reg, "Konto erstellen")}</div>
       ${sent ? l128SentHTML() : `${L128.urlErr ? `<div class="l128-note" id="l128-uerr" role="alert"><p>${l128Tr(L128.urlErr)}</p></div>` : ""}
-      ${l128OauthHTML()}
       ${reg ? l128RegHTML() : `${loginFormHTML("l128-t-login")}
       <p class="l128-line">${l128Tr("Noch kein Konto?")} <button type="button" class="linklike" data-l128-to="register" data-i18n="Konto erstellen">Konto erstellen</button></p>
+      <a class="linklike" id="l131-otp" href="#email" data-i18n="Ohne Passwort: Link oder Code per E-Mail">Ohne Passwort: Link oder Code per E-Mail</a>
       <p class="hint">${l128Tr("Passwort vergessen? Schreiben Sie uns:")} <a class="linklike" href="mailto:${esc(mail)}">${esc(mail)}</a></p>`}
       <p class="hint l88-legal">${l128Tr("Mit der Anmeldung oder Registrierung akzeptieren Sie unsere AGB. Wie wir Ihre Daten verarbeiten, steht in der Datenschutzerklärung.")}<br><button type="button" class="linklike" data-legal="agb" data-i18n="AGB">AGB</button> · <button type="button" class="linklike" data-legal="datenschutz" data-i18n="Datenschutzerklärung">Datenschutzerklärung</button></p>`}
-      <a class="linklike" href="#start">← ${l128Tr("Schon Kunde über Telegram? Mit Telegram anmelden")}</a>
     </section>`;
     if (L48.tg) L48.sawLogin = true;   // danach verknüpft Telegram das Konto (Teil 48)
     const box = document.getElementById("l126-login");
@@ -33231,7 +33263,6 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       if (to) l128To(to.dataset.l128To); else if (oa) l128Oauth(oa);
     });
     if (sent) l128SentInit(); else if (reg) l128RegInit(); else l128LoginInit();
-    if (!L48.tg) l128Ext();
     try { l48TgBackSync(); } catch (e) { /* optional */ }
   }
   /* Wechsel Anmelden / Konto erstellen: E-Mail bleibt stehen, „Zurück“ führt weiter zur Startseite */
@@ -33239,7 +33270,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const f = document.getElementById("l128-email") || document.getElementById("l-email");
     if (f) L128.email = f.value.trim();
     L128.sent = null; L128.urlErr = "";
-    history.replaceState(null, "", location.pathname + location.search + "#" + k);
+    history.replaceState(history.state, "", location.pathname + location.search + "#" + k);
     render();
     const t2 = document.getElementById(k === "register" ? "l128-t-reg" : "l128-t-login"); if (t2) t2.focus();
   }
@@ -33300,6 +33331,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       S.busy = false; key = err || "Die Nachricht wurde erneut gesendet."; state = err ? "err" : "ok"; if (!err) L128.last = Date.now();
       paint();
     });
+    el("l131-tocode").addEventListener("click", () => { lsSet(L131_KEY, JSON.stringify({ email: S.email, at: L128.last || Date.now() })); location.hash = "#email"; });   // Teil 131
     el("l128-other").addEventListener("click", () => { l128To("register"); const f = el("l128-email"); f.value = ""; L128.email = ""; f.focus(); });
     refreshCurrent = paint; paint();
   }
@@ -33317,7 +33349,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     st.removeAttribute("data-i18n"); st.textContent = ""; lock(true);
     try {
       const ext = await l128Ext();
-      if (ext && ext[p] !== true) { lock(false); return say(p === "google" ? "Die Anmeldung mit Google ist noch nicht verfügbar. Bitte nutzen Sie Ihre E-Mail." : "Die Anmeldung mit Apple ist noch nicht verfügbar. Bitte nutzen Sie Ihre E-Mail."); }
+      if (ext && ext[p] !== true) { lock(false); return say("Die Anmeldung mit Google ist noch nicht verfügbar. Bitte nutzen Sie Ihre E-Mail."); }
       const o = { redirectTo: location.origin + location.pathname }; if (p === "google") o.queryParams = { prompt: "select_account" };
       const r = await Store.sb.auth.signInWithOAuth({ provider: p, options: o });
       if (r && r.error) { lock(false); return say(l128Err(authMsg(r.error.message))); }
@@ -33343,9 +33375,6 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       "Willkommen bei RAZOM": { uk: "Ласкаво просимо до RAZOM", ru: "Добро пожаловать в RAZOM", en: "Welcome to RAZOM" },
       "Anmelden": { uk: "Увійти", ru: "Войти", en: "Sign in" },
       "Konto erstellen": { uk: "Створити акаунт", ru: "Создать аккаунт", en: "Create account" },
-      "Mit Google-Konto anmelden": { uk: "Вхід з акаунтом Google", ru: "Вход с аккаунтом Google", en: "Sign in with Google" },
-      "Mit Apple fortfahren": { uk: "Продовжити з Apple", ru: "Продолжить с Apple", en: "Continue with Apple" },
-      "oder per E-Mail": { uk: "або через ел. пошту", ru: "или через эл. почту", en: "or with email" },
       "Ihre E-Mail": { uk: "Ваша ел. пошта", ru: "Ваша эл. почта", en: "Your email" },
       "Passwort wählen (mindestens 8 Zeichen)": { uk: "Оберіть пароль (не менше 8 символів)", ru: "Выберите пароль (не меньше 8 символов)", en: "Choose a password (at least 8 characters)" },
       "E-Mail": { uk: "Електронна пошта", ru: "Электронная почта", en: "Email" },
@@ -33357,7 +33386,6 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       "AGB": { uk: "Умови (AGB)", ru: "Условия (AGB)", en: "Terms (AGB)" },
       "Datenschutzerklärung": { uk: "Політика конфіденційності", ru: "Политика конфиденциальности", en: "Privacy Policy" },
       "Passwort vergessen? Schreiben Sie uns:": { uk: "Забули пароль? Напишіть нам:", ru: "Забыли пароль? Напишите нам:", en: "Forgot your password? Write to us:" },
-      "Schon Kunde über Telegram? Mit Telegram anmelden": { uk: "Уже користуєтеся RAZOM у Telegram? Увійти через Telegram", ru: "Уже пользуетесь RAZOM в Telegram? Войти через Telegram", en: "Already using RAZOM in Telegram? Sign in with Telegram" },
       "Fast fertig: Bitte bestätigen Sie Ihre E-Mail": { uk: "Майже готово: підтвердіть електронну пошту", ru: "Почти готово: подтвердите электронную почту", en: "Almost done: please confirm your email" },
       "Wir haben Ihnen eine Nachricht an {0} geschickt. Öffnen Sie den Link darin, dann ist Ihr Konto aktiv.": { uk: "Ми надіслали лист на {0}. Відкрийте посилання в ньому, і акаунт запрацює.", ru: "Мы отправили письмо на {0}. Откройте ссылку в нём, и аккаунт заработает.", en: "We sent a message to {0}. Open the link in it to activate your account." },
       "Ihre E-Mail-Adresse ist noch nicht bestätigt": { uk: "Вашу електронну адресу ще не підтверджено", ru: "Ваш адрес почты ещё не подтверждён", en: "Your email address is not confirmed yet" },
@@ -33385,7 +33413,6 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       "Neue Konten sind zurzeit nicht möglich. Bitte schreiben Sie uns.": { uk: "Зараз створити акаунт не можна. Напишіть нам.", ru: "Сейчас создать аккаунт нельзя. Напишите нам.", en: "New accounts are not possible right now. Please write to us." },
       "Das hat nicht geklappt. Bitte versuchen Sie es später erneut.": { uk: "Не вийшло. Спробуйте пізніше.", ru: "Не получилось. Попробуйте позже.", en: "That did not work. Please try again later." },
       "Die Anmeldung mit Google ist noch nicht verfügbar. Bitte nutzen Sie Ihre E-Mail.": { uk: "Вхід через Google поки недоступний. Скористайтеся ел. поштою.", ru: "Вход через Google пока недоступен. Используйте эл. почту.", en: "Google sign-in is not available yet. Please use your email." },
-      "Die Anmeldung mit Apple ist noch nicht verfügbar. Bitte nutzen Sie Ihre E-Mail.": { uk: "Вхід через Apple поки недоступний. Скористайтеся ел. поштою.", ru: "Вход через Apple пока недоступен. Используйте эл. почту.", en: "Apple sign-in is not available yet. Please use your email." },
       "Der Link ist abgelaufen oder wurde schon benutzt. Melden Sie sich an oder fordern Sie eine neue E-Mail an.": { uk: "Посилання застаріло або вже використане. Увійдіть або запросіть новий лист.", ru: "Ссылка устарела или уже использована. Войдите или запросите новое письмо.", en: "The link has expired or was already used. Sign in or request a new email." },
       "Die Anmeldung wurde abgebrochen oder ist fehlgeschlagen. Bitte versuchen Sie es erneut.": { uk: "Вхід скасовано або не вдався. Спробуйте ще раз.", ru: "Вход отменён или не удался. Попробуйте ещё раз.", en: "Sign-in was cancelled or failed. Please try again." },
       "Mit E-Mail anmelden oder Konto erstellen": { uk: "Увійти або створити акаунт через e-mail", ru: "Войти или создать аккаунт по e-mail" },
@@ -33403,13 +33430,13 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   /* ---------- Datenschutz 10q ---------- */
   {
     const ds = LEGAL_DOCS.datenschutz, i = ds.findIndex(s => /^11\./.test(s.h.de));
-    if (!ds.some(s => /^10q\./.test(s.h.de))) ds.splice(i < 0 ? ds.length - 1 : i, 0, { h: { de: "10q. Konto per E-Mail, Anmeldung mit Google oder Apple", uk: "10q. Акаунт через e-mail, вхід через Google або Apple", ru: "10q. Аккаунт по e-mail, вход через Google или Apple" },
+    if (!ds.some(s => /^10q\./.test(s.h.de))) ds.splice(i < 0 ? ds.length - 1 : i, 0, { h: { de: "10q. Konto per E-Mail, Anmeldung mit Google", uk: "10q. Акаунт через e-mail, вхід через Google", ru: "10q. Аккаунт по e-mail, вход через Google" },
       p: [{ de: "Erstellen Sie ein Konto mit E-Mail und Passwort, speichern wir bei Supabase (Frankfurt am Main) Ihre E-Mail-Adresse, das Passwort nur als nicht umkehrbaren Prüfwert sowie die Zeitpunkte von Registrierung, Bestätigung und letzter Anmeldung. Wir senden Ihnen eine E-Mail mit einem Link, damit niemand fremde Adressen registriert. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (Nutzungsvertrag), für die Bestätigung auch lit. f (Schutz vor Missbrauch).",
         uk: "Якщо ви створюєте акаунт з e-mail і паролем, ми зберігаємо в Supabase (Франкфурт-на-Майні) вашу адресу, пароль лише як незворотний контрольний хеш, а також час реєстрації, підтвердження й останнього входу. Ми надсилаємо лист із посиланням, щоб ніхто не реєстрував чужі адреси. Правова підстава: ст. 6 абз. 1 літ. b DSGVO (договір користування), для підтвердження також літ. f (захист від зловживань).",
         ru: "Если вы создаёте аккаунт с e-mail и паролем, мы храним в Supabase (Франкфурт-на-Майне) ваш адрес, пароль только в виде необратимого хеша, а также время регистрации, подтверждения и последнего входа. Мы отправляем письмо со ссылкой, чтобы никто не регистрировал чужие адреса. Правовое основание: ст. 6 абз. 1 лит. b DSGVO (договор пользования), для подтверждения также лит. f (защита от злоупотреблений)." },
-      { de: "Tippen Sie auf „Mit Google-Konto anmelden“ oder „Mit Apple fortfahren“, öffnet sich die Seite des Anbieters (Google Ireland Limited bzw. Apple Distribution International Limited, beide Irland). Erst dann erhält er Ihre IP-Adresse und erfährt, dass Sie sich bei RAZOM anmelden. Wir erhalten von ihm Ihre E-Mail-Adresse, eine Kennung und, falls freigegeben, Namen und Profilbild, nie Ihr Passwort. Der Anbieter ist für seine Verarbeitung selbst verantwortlich und kann Daten auch in den USA verarbeiten. Die Nutzung ist freiwillig; mit E-Mail und Passwort geht es ebenso (Art. 6 Abs. 1 lit. b DSGVO).",
-        uk: "Якщо ви натискаєте «Вхід з акаунтом Google» або «Продовжити з Apple», відкривається сторінка постачальника (Google Ireland Limited або Apple Distribution International Limited, обидві в Ірландії). Лише тоді він отримує вашу IP-адресу й дізнається, що ви входите в RAZOM. Ми отримуємо від нього вашу e-mail адресу, ідентифікатор і, якщо ви дозволили, ім’я та фото профілю, але ніколи не пароль. Постачальник сам відповідає за свою обробку даних і може обробляти їх також у США. Це добровільно: так само можна користуватися e-mail і паролем (ст. 6 абз. 1 літ. b DSGVO).",
-        ru: "Если вы нажимаете «Вход с аккаунтом Google» или «Продолжить с Apple», открывается страница провайдера (Google Ireland Limited или Apple Distribution International Limited, обе в Ирландии). Только тогда он получает ваш IP-адрес и узнаёт, что вы входите в RAZOM. Мы получаем от него ваш e-mail, идентификатор и, если вы разрешили, имя и фото профиля, но никогда не пароль. Провайдер сам отвечает за свою обработку данных и может обрабатывать их также в США. Это добровольно: точно так же можно пользоваться e-mail и паролем (ст. 6 абз. 1 лит. b DSGVO)." }] });
+      { de: "Tippen Sie auf „Mit Google fortfahren“, öffnet sich die Seite des Anbieters (Google Ireland Limited, Irland). Erst dann erhält er Ihre IP-Adresse und erfährt, dass Sie sich bei RAZOM anmelden. Wir erhalten von ihm Ihre E-Mail-Adresse, eine Kennung und, falls freigegeben, Namen und Profilbild, nie Ihr Passwort. Der Anbieter ist für seine Verarbeitung selbst verantwortlich und kann Daten auch in den USA verarbeiten. Die Nutzung ist freiwillig; mit E-Mail und Passwort geht es ebenso (Art. 6 Abs. 1 lit. b DSGVO).",
+        uk: "Якщо ви натискаєте «Продовжити з Google», відкривається сторінка постачальника (Google Ireland Limited, Ірландія). Лише тоді він отримує вашу IP-адресу й дізнається, що ви входите в RAZOM. Ми отримуємо від нього вашу e-mail адресу, ідентифікатор і, якщо ви дозволили, ім’я та фото профілю, але ніколи не пароль. Постачальник сам відповідає за свою обробку даних і може обробляти їх також у США. Це добровільно: так само можна користуватися e-mail і паролем (ст. 6 абз. 1 літ. b DSGVO).",
+        ru: "Если вы нажимаете «Продолжить с Google», открывается страница провайдера (Google Ireland Limited, Ирландия). Только тогда он получает ваш IP-адрес и узнаёт, что вы входите в RAZOM. Мы получаем от него ваш e-mail, идентификатор и, если вы разрешили, имя и фото профиля, но никогда не пароль. Провайдер сам отвечает за свою обработку данных и может обрабатывать их также в США. Это добровольно: точно так же можно пользоваться e-mail и паролем (ст. 6 абз. 1 лит. b DSGVO)." }] });
   }
 
   /* ===================== Teil 129: Anfrage-Optionen und Bedingungen für Dolmetscher (/partner-terms) =====================
@@ -33760,12 +33787,13 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     if (lsGet(L128_EN) === "1") l128Lang("en");
     const pv = !!Store.me, tx = k => `<span data-i18n="${esc(k)}">${esc(k)}</span>`;
     if (L129.sent) {
-      app.innerHTML = `<section class="view l129" id="l129-reg" aria-labelledby="view-title"><div class="l128-note" role="status"><b id="view-title">${tx("Fast fertig: Bitte bestätigen Sie Ihre E-Mail")}</b><p id="l129-sent"></p><p>${tx("Keine E-Mail da? Schauen Sie auch im Spam-Ordner nach.")}</p></div><p><a class="btn-primary" href="#login" data-i18n="Weiter zur Anmeldung">Weiter zur Anmeldung</a></p></section>`;
+      app.innerHTML = `<section class="view l129" id="l129-reg" aria-labelledby="view-title">${pv ? "" : l131BackHTML()}<div class="l128-note" role="status"><b id="view-title">${tx("Fast fertig: Bitte bestätigen Sie Ihre E-Mail")}</b><p id="l129-sent"></p><p>${tx("Keine E-Mail da? Schauen Sie auch im Spam-Ordner nach.")}</p></div><p><a class="btn-primary" href="#login" data-i18n="Weiter zur Anmeldung">Weiter zur Anmeldung</a></p></section>`;
       refreshCurrent = () => { document.getElementById("l129-sent").textContent = t("Wir haben Ihnen eine Nachricht an {0} geschickt. Öffnen Sie den Link darin, dann ist Ihr Konto aktiv.", L129.sent); };
       refreshCurrent(); applyLang(app); return;
     }
     const pilot = !pv && (() => { try { return l48IsPilotOn(); } catch (e) { return false; } })();
     app.innerHTML = `<section class="view l129" id="l129-reg" aria-labelledby="view-title">
+      ${pv ? "" : l131BackHTML()}
       <header><p class="eyebrow" data-i18n="Schritt 1 von 2">Schritt 1 von 2</p><h1 class="title" id="view-title" data-i18n="Als Dolmetscher registrieren">Als Dolmetscher registrieren</h1>
         <p class="lead" data-i18n="Das dauert etwa eine Minute. Foto, Steuerdaten und Bankverbindung ergänzen Sie später im Kabinett.">Das dauert etwa eine Minute. Foto, Steuerdaten und Bankverbindung ergänzen Sie später im Kabinett.</p></header>
       ${pv ? `<p class="warn-box">${tx("Vorschau: So sehen Dolmetscher das Formular. Absenden ist hier ausgeschaltet.")}</p>` : ""}
@@ -33947,6 +33975,218 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     s.p.push({ de: "Bei Dolmetschern speichern wir außerdem, ob sie Eilaufträge annehmen und per Telefon oder Video arbeiten, ihren Festpreis dafür (diese Angaben stehen im Katalog) sowie Fassung und Zeitpunkt der Zustimmung zu den Bedingungen für Dolmetscher als Nachweis (Art. 6 Abs. 1 lit. b und f DSGVO).",
       uk: "Щодо перекладачів ми також зберігаємо, чи беруть вони термінові замовлення і чи працюють телефоном або відео, їхню фіксовану ціну за це (ці дані видно в каталозі), а також редакцію та час прийняття Умов для перекладачів як підтвердження (ст. 6 абз. 1 літ. b і f DSGVO).",
       ru: "О переводчиках мы также храним, берут ли они срочные заказы и работают ли по телефону или видео, их фиксированную цену за это (эти данные видны в каталоге), а также редакцию и время принятия Условий для переводчиков как подтверждение (ст. 6 абз. 1 лит. b и f DSGVO)." });
+  })();
+
+  /* ===================== Teil 131: Startseite mit kostenlosen Anmeldewegen, „← Zurück“, Anmeldung per E-Mail ohne Passwort =====================
+     - Startseite (l79LoginHTML, ohne Telegram): Google, Telegram, „Anfrage ohne Registrierung“, unten der Link zu E-Mail und Passwort
+       (#login / #register) und „App installieren“ (nicht in der installierten App). Nur kostenlose Wege: Apple und SMS bewusst nicht (Nik, 26.12.2026).
+     - #email (Link auf der Seite #login): Supabase signInWithOtp → Link oder Code aus derselben Nachricht (verifyOtp type „email“). Neue Konten sind Kundenkonten.
+       Der Code ist für die installierte App wichtig: Auf dem iPhone öffnet der Link Safari, nicht die App.
+       Vorlagen: email-templates/magic-link.html und confirm-signup.html (beide mit {{ .Token }}).
+     - „← Zurück“: history.back(), wenn der vorige Verlaufseintrag die Startseite ist; sonst wird der Eintrag durch #start ersetzt.
+       Dafür trägt jeder Verlaufseintrag in history.state.l131 die Adresse, von der er geöffnet wurde.
+     - Rollen: profiles.role (client / translator, vom Server geschützt, Teil 75) → homeFor(); im Dolmetscher-Kabinett oben eine Karte
+       mit Status, verfügbaren Aufträgen und angenommenen Terminen.
+     ================================================================================================================================= */
+  const L131 = { from: "-", busy: false, timer: 0 };
+  const L131_KEY = "razom.l131.mail";
+  const l131Installed = () => isStandalone() || L131.installed === true;
+  const L131_TTL = 60 * 60e3;   // Adresse höchstens 1 Stunde merken (App wird beim Wechsel zur E-Mail oft beendet)
+  const l131Want = () => /^#email\b/.test(location.hash || "");
+  const l131Get = () => { try { const o = JSON.parse(lsGet(L131_KEY) || "null"); if (o && o.email && Date.now() - o.at < L131_TTL) return o; if (o) lsDel(L131_KEY); return null; } catch (e) { return null; } };
+  const l131IsStart = h => h === "" || h === "#" || h === "#start";
+  function l131BackHTML() { return `<button type="button" class="l131-back" data-l131-back><span aria-hidden="true">←</span> ${l128Tr("Zurück")}</button>`; }
+  window.addEventListener("hashchange", e => { try { L131.from = new URL(e.oldURL).hash; } catch (x) { L131.from = "-"; } });
+  /* in render(): neuen Verlaufseintrag einmal markieren */
+  function l131Mark() {
+    const s = history.state;
+    if (!s || typeof s.l131 !== "string") history.replaceState({ ...(s || {}), l131: L131.from }, "");
+    L131.from = "-";
+  }
+  function l131ToStart() {
+    if (document.getElementById("l90-num")) { l79Stop(); l79Paint(); return; }   // Schritt 2 der Telegram-Anmeldung liegt auf der Startseite
+    if (l99Want()) L99.done = false;
+    const s = history.state;
+    if (s && typeof s.l131 === "string" && l131IsStart(s.l131)) { history.back(); return; }
+    history.replaceState({ l131: "-" }, "", location.pathname + location.search + "#start");
+    render(); window.scrollTo({ top: 0 });
+  }
+  document.addEventListener("click", e => { if (e.target.closest && e.target.closest("[data-l131-back]")) l131ToStart(); });
+  /* Logo: auch dann zur Startseite, wenn die Adresse schon #start ist (Zahl von Telegram, Danke-Seite) */
+  document.getElementById("brand").addEventListener("click", e => {
+    if (Store.me || !Store.ready || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    e.preventDefault(); L99.done = false;
+    if (l79Get()) l79Stop();
+    if (l131IsStart(location.hash || "")) { render(); window.scrollTo({ top: 0 }); } else location.hash = "#start";
+  });
+
+  /* ---------- E-Mail ohne Passwort: Link oder Einmal-Code (#email) ---------- */
+  async function l131Send(email) {
+    const row = rowFromForm(uuid(), { email, role: "client" });
+    const o = { shouldCreateUser: true, data: Auth.meta(row) };   // data gilt nur für neue Konten
+    if (/^https?:$/.test(location.protocol)) o.emailRedirectTo = location.origin + location.pathname;
+    let r; try { r = await Store.sb.auth.signInWithOtp({ email, options: o }); } catch (x) { r = { error: x }; }
+    if (r && r.error) return l128Err(authMsg(r.error.message));
+    lsSet(L131_KEY, JSON.stringify({ email, at: Date.now() }));
+    return "";
+  }
+  async function l131Done() {
+    await hydrate(); if (!Store.me) throw new Error("profile");
+    lsDel(L131_KEY); L128.email = "";
+    history.replaceState(history.state, "", location.pathname + location.search + "#" + homeFor(getRole()));
+    toast(t("Angemeldet."), "ok"); render(); window.scrollTo({ top: 0 });
+  }
+  function l131Render() {
+    if (Store.mode !== "remote" || !Store.sb) { l126Offline(); return; }
+    if (lsGet(L128_EN) === "1") l128Lang("en");
+    const S = l131Get(), h1 = S ? "Prüfen Sie Ihre E-Mail" : "Anmelden per E-Mail", go1 = S ? "Anmelden" : "Code oder Link senden";
+    app.innerHTML = `<section class="l79-login l126" id="l131-page" aria-labelledby="view-title">
+      ${l131BackHTML()}
+      <h1 class="l79-h" id="view-title" data-i18n="${h1}">${h1}</h1>
+      <p class="l79-sub" id="l131-sub"></p>
+      <form id="l131-form" class="card" novalidate aria-labelledby="view-title"><div class="card-body">
+        ${S ? fieldHTML("l131-code", "Code aus der E-Mail", `<input id="l131-code" class="input l131-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="12" aria-describedby="l131-st">`)
+          : fieldHTML("l131-email", "Ihre E-Mail", `<input id="l131-email" class="input" type="email" autocomplete="email" inputmode="email" maxlength="254" aria-describedby="l131-st">`)}
+        <p class="status" id="l131-st" role="alert"></p>
+        <button type="submit" class="btn-primary" data-i18n="${go1}">${go1}</button>
+      </div></form>
+      ${S ? `<div class="l128-acts"><button type="button" class="mark-btn" id="l131-again"></button><button type="button" class="linklike" id="l131-other" data-i18n="Andere E-Mail-Adresse verwenden">Andere E-Mail-Adresse verwenden</button></div>
+      <p class="hint">${l128Tr("Keine E-Mail da? Schauen Sie auch im Spam-Ordner nach.")}</p>`
+      : `<p class="hint">${l128Tr("Noch kein Konto? Es wird dabei automatisch erstellt.")}</p>
+      <p class="hint l88-legal">${l128Tr("Mit der Anmeldung oder Registrierung akzeptieren Sie unsere AGB. Wie wir Ihre Daten verarbeiten, steht in der Datenschutzerklärung.")}<br><button type="button" class="linklike" data-legal="agb" data-i18n="AGB">AGB</button> · <button type="button" class="linklike" data-legal="datenschutz" data-i18n="Datenschutzerklärung">Datenschutzerklärung</button></p>`}
+      <a class="linklike" href="#login" data-i18n="Mit Passwort anmelden">Mit Passwort anmelden</a>
+    </section>`;
+    if (L48.tg) L48.sawLogin = true;
+    const el = id => document.getElementById(id), form = el("l131-form"), btn = form.querySelector("button[type=submit]"), st = el("l131-st"), inp = el(S ? "l131-code" : "l131-email"), again = el("l131-again");
+    let key = "", state = "";
+    const left = () => S ? Math.max(0, L128_WAIT - Math.floor((Date.now() - S.at) / 1000)) : 0;
+    const paint = () => {
+      if (!document.contains(form)) { clearInterval(L131.timer); L131.timer = 0; return; }
+      el("l131-sub").textContent = S ? t("Wir haben eine Nachricht an {0} geschickt. Öffnen Sie den Link darin oder geben Sie den Code ein.", S.email) : t("Ohne Passwort: Wir schicken Ihnen einen Link und einen Einmal-Code.");
+      st.textContent = key ? t(key) : ""; st.dataset.state = state;
+      if (again) { const n = left(); again.disabled = n > 0 || L131.busy; again.textContent = n ? t("Erneut senden in {0} s", n) : t("Erneut senden"); }
+    };
+    const say = (k, s) => { key = k; state = s || ""; paint(); };
+    const lock = on => { L131.busy = on; btn.disabled = on; if (on) btn.setAttribute("aria-busy", "true"); else btn.removeAttribute("aria-busy"); paint(); };
+    const bad = k => { inp.setAttribute("aria-invalid", "true"); inp.focus(); say(k, "err"); };
+    L131.busy = false; clearInterval(L131.timer); L131.timer = S ? setInterval(paint, 1000) : 0;
+    if (!S) inp.value = L128.email;
+    refreshCurrent = paint; paint();
+    form.addEventListener("input", () => { inp.removeAttribute("aria-invalid"); say(""); });
+    form.addEventListener("submit", async e => {
+      e.preventDefault(); if (L131.busy) return;
+      if (!S) {
+        const email = inp.value.trim().toLowerCase();
+        if (!isEmail(email)) return bad("Bitte eine gültige E-Mail-Adresse eingeben.");
+        L128.email = email; lock(true);
+        const err = await l131Send(email);
+        if (!document.contains(form)) { L131.busy = false; return; }
+        lock(false); if (err) return say(err, "err");
+        render(); const c = el("l131-code"); if (c) c.focus(); return;
+      }
+      const token = inp.value.replace(/\D/g, "");
+      if (token.length < 6 || token.length > 10) return bad("Bitte den Code eingeben (nur Ziffern).");
+      lock(true);
+      try {
+        const r = await Store.sb.auth.verifyOtp({ email: S.email, token, type: "email" });
+        if (r && r.error) { lock(false); return bad(l128Err(authMsg(r.error.message))); }
+        await l131Done();
+      } catch (x) { if (document.contains(form)) { lock(false); say(l128Err(authMsg(x && x.message)), "err"); } }
+    });
+    if (S) {
+      again.addEventListener("click", async () => {
+        if (again.disabled) return; lock(true);
+        const err = await l131Send(S.email); if (!document.contains(form)) { L131.busy = false; return; }
+        if (!err) S.at = Date.now(); lock(false); say(err || "Die Nachricht wurde erneut gesendet.", err ? "err" : "ok");
+      });
+      el("l131-other").addEventListener("click", () => { lsDel(L131_KEY); L128.email = ""; render(); el("l131-email").focus(); });
+    }
+  }
+  /* Link in einem anderen Tab desselben Browsers geöffnet → beim Zurückkehren ist die Sitzung schon da */
+  document.addEventListener("visibilitychange", async () => {
+    if (document.hidden || Store.me || L131.busy || !document.getElementById("l131-code") || !Store.sb) return;
+    try { const r = await Store.sb.auth.getSession(); if (r && r.data && r.data.session && !Store.me && !L131.busy) await l131Done(); } catch (e) { /* Code bleibt möglich */ }
+  });
+
+  /* ---------- Anfrage ohne Registrierung: Datum, „noch kein Termin“, Sprache ---------- */
+  function l131DateInit(form) {
+    const d = form.querySelector("#l99-date"), no = form.querySelector("#l99-nodate"), box = d.closest(".l131-date"), hint = form.querySelector("#l131-nodate-h"), lang = form.querySelector("#l99-lang"), of = form.querySelector("#l131-other-f");
+    const paint = () => { box.classList.toggle("is-empty", !d.value); d.disabled = no.checked; hint.hidden = !no.checked; };
+    d.addEventListener("input", paint); d.addEventListener("change", paint);
+    d.addEventListener("click", () => { if (!d.disabled) { try { d.showPicker(); } catch (e) { /* Browser öffnet selbst */ } } });
+    no.addEventListener("change", () => { if (no.checked) d.value = ""; paint(); });
+    lang.addEventListener("change", () => { of.hidden = lang.value !== "Andere Sprache"; if (!of.hidden) form.querySelector("#l99-lang2").focus(); });
+    paint();
+  }
+
+  /* ---------- Dolmetscher-Kabinett: Status, Aufträge, Termine ---------- */
+  function l131After(view) {
+    if ((view !== "dashboard" && view !== "einstieg") || getRole() !== "dolmetscher" || document.getElementById("l131-cab")) return;
+    const head = document.querySelector("#app .view > header"); if (!head) return;
+    const s = accessState(), ok = s === "ok", market = l62Market(), up = upcomingItems();
+    const st = { ok: ["Freigeschaltet", "ok"], pending: ["In Prüfung", "wait"], no_tax: ["Steuernummer fehlt noch", "wait"], suspended: ["Gesperrt", "bad"] }[s];
+    const open = ok && market ? l43Feed().length : 0, next = up[0] && up[0].h;
+    const row = (href, icon, title, sub, val, cls) => { const x = `<span class="l131-ic" aria-hidden="true">${icon}</span><span class="l131-tx"><b>${esc(t(title))}</b><span class="hint">${esc(sub)}</span></span><span class="l131-val${cls ? " is-" + cls : ""}">${esc(val)}</span>`; return href ? `<a class="l131-row" href="${href}">${x}</a>` : `<div class="l131-row">${x}</div>`; };
+    head.insertAdjacentHTML("afterend", `<section class="card l131-cab" id="l131-cab" aria-label="${esc(t("Mein Kabinett"))}">
+      ${row(ok ? "#profil" : view === "einstieg" ? "" : "#einstieg", "👤", "Mein Status", t(ok ? "Sie können Aufträge annehmen." : s === "suspended" ? "Bitte wenden Sie sich an RAZOM." : "Aufträge gibt es nach der Freischaltung durch RAZOM."), t(st[0]), st[1])}
+      ${row(ok && market ? "#boerse" : "", "📋", "Verfügbare Aufträge", t(ok && !market ? "RAZOM bietet Ihnen passende Aufträge direkt an." : open ? "Passend zu Ihren Sprachen und Ihrem Gebiet." : "Zurzeit keine neuen Aufträge."), String(open))}
+      ${row(s === "suspended" ? "" : "#termine", "📅", "Angenommene Termine", next ? t("Nächster: {0}", [dayLabel(next.datum), next.zeit].filter(Boolean).join(", ")) : t("Noch keine Termine."), String(up.length))}
+    </section>`);
+  }
+
+  (() => {
+    const add = {
+      "Mit Google fortfahren": { uk: "Продовжити з Google", ru: "Продолжить с Google", en: "Continue with Google" },
+      "Mit Passwort anmelden": { uk: "Увійти з паролем", ru: "Войти с паролем", en: "Sign in with password" },
+      "Zurück": { uk: "Назад", ru: "Назад", en: "Back" },
+      "oder": { uk: "або", ru: "или", en: "or" },
+      "Anmelden per E-Mail": { uk: "Вхід через E-mail", ru: "Вход через E-mail", en: "Sign in by email" },
+      "Ohne Passwort: Wir schicken Ihnen einen Link und einen Einmal-Code.": { uk: "Без пароля: ми надішлемо посилання та одноразовий код.", ru: "Без пароля: мы отправим ссылку и одноразовый код.", en: "No password: we will send you a link and a one-time code." },
+      "Code oder Link senden": { uk: "Надіслати код або посилання", ru: "Отправить код или ссылку", en: "Send code or link" },
+      "Noch kein Konto? Es wird dabei automatisch erstellt.": { uk: "Ще немає акаунта? Він створиться автоматично.", ru: "Ещё нет аккаунта? Он создастся автоматически.", en: "No account yet? It will be created automatically." },
+      "Prüfen Sie Ihre E-Mail": { uk: "Перевірте пошту", ru: "Проверьте почту", en: "Check your email" },
+      "Wir haben eine Nachricht an {0} geschickt. Öffnen Sie den Link darin oder geben Sie den Code ein.": { uk: "Ми надіслали лист на {0}. Відкрийте посилання в ньому або введіть код.", ru: "Мы отправили письмо на {0}. Откройте ссылку в нём или введите код.", en: "We sent a message to {0}. Open the link in it or enter the code." },
+      "Code aus der E-Mail eingeben": { uk: "Ввести код з листа", ru: "Ввести код из письма", en: "Enter the code from the email" },
+      "Code aus der E-Mail": { uk: "Код з листа", ru: "Код из письма", en: "Code from the email" },
+      "Bitte den Code eingeben (nur Ziffern).": { uk: "Введіть код (лише цифри).", ru: "Введите код (только цифры).", en: "Please enter the code (digits only)." },
+      "Mit Telefonnummer anmelden": { uk: "Увійти за номером телефону", ru: "Войти по номеру телефона", en: "Sign in with phone number" },
+      "Telefonnummer": { uk: "Номер телефону", ru: "Номер телефона", en: "Phone number" },
+      "Bitte eine gültige Telefonnummer eintragen, z. B. 0151 23456789 oder +49 151 23456789.": { en: "Please enter a valid phone number, e.g. 0151 23456789 or +49 151 23456789." },
+      "Der Code ist falsch oder abgelaufen. Bitte prüfen Sie ihn oder fordern Sie einen neuen an.": { uk: "Код неправильний або застарів. Перевірте його або замовте новий.", ru: "Код неверный или устарел. Проверьте его или запросите новый.", en: "The code is wrong or has expired. Please check it or request a new one." },
+      "Ohne Passwort: Link oder Code per E-Mail": { uk: "Без пароля: посилання або код на e-mail", ru: "Без пароля: ссылка или код на e-mail", en: "No password: link or code by email" },
+      "Datum auswählen": { uk: "Оберіть дату", ru: "Выберите дату" },
+      "Ich habe noch keinen Termin": { uk: "Ще немає запису", ru: "Ещё нет записи" },
+      "Kein Problem: Den Termin besprechen wir am Telefon.": { uk: "Нічого страшного: дату обговоримо телефоном.", ru: "Ничего страшного: дату обсудим по телефону." },
+      "Andere Sprache": { uk: "Інша", ru: "Другой" },
+      "E-Mail-Adresse nicht geprüft.": { uk: "E-mail не перевірено.", ru: "E-mail не проверен." },
+      "Von der Website, ohne Registrierung.": { uk: "З сайту, без реєстрації.", ru: "С сайта, без регистрации." },
+      "Bitte wählen": { uk: "Оберіть", ru: "Выберите" },
+      "Welche Sprache?": { uk: "Яка мова?", ru: "Какой язык?" },
+      "z. B. Polnisch": { uk: "напр. польська", ru: "например, польский" },
+      "Bitte die Sprache auswählen.": { uk: "Оберіть мову.", ru: "Выберите язык." },
+      "Bitte die Sprache eintragen (nur Buchstaben).": { uk: "Впишіть мову (лише літери).", ru: "Впишите язык (только буквы)." },
+      "Noch kein Termin vereinbart.": { uk: "Запису ще немає.", ru: "Записи ещё нет." },
+      "Mein Kabinett": { uk: "Мій кабінет", ru: "Мой кабинет" },
+      "Mein Status": { uk: "Мій статус", ru: "Мой статус" },
+      "Steuernummer fehlt noch": { uk: "Немає податкового номера", ru: "Нет налогового номера" },
+      "Gesperrt": { uk: "Заблоковано", ru: "Заблокирован" },
+      "Sie können Aufträge annehmen.": { uk: "Ви можете приймати замовлення.", ru: "Вы можете принимать заказы." },
+      "Bitte wenden Sie sich an RAZOM.": { uk: "Зверніться до RAZOM.", ru: "Обратитесь в RAZOM." },
+      "Aufträge gibt es nach der Freischaltung durch RAZOM.": { uk: "Замовлення з’являться після активації від RAZOM.", ru: "Заказы появятся после активации от RAZOM." },
+      "Verfügbare Aufträge": { uk: "Доступні замовлення", ru: "Доступные заказы" },
+      "RAZOM bietet Ihnen passende Aufträge direkt an.": { uk: "RAZOM пропонує вам відповідні замовлення напряму.", ru: "RAZOM предлагает вам подходящие заказы напрямую." },
+      "Passend zu Ihren Sprachen und Ihrem Gebiet.": { uk: "Відповідно до ваших мов і району.", ru: "По вашим языкам и району." },
+      "Zurzeit keine neuen Aufträge.": { uk: "Нових замовлень поки немає.", ru: "Новых заказов пока нет." },
+      "Angenommene Termine": { uk: "Прийняті зустрічі", ru: "Принятые встречи" },
+      "Nächster: {0}": { uk: "Найближча: {0}", ru: "Ближайшая: {0}" },
+      "Noch keine Termine.": { uk: "Зустрічей ще немає.", ru: "Встреч пока нет." }
+    };
+    Object.keys(add).forEach(k => { translations[k] = { ...add[k], ...(translations[k] || {}), ...(add[k].en ? { en: add[k].en } : {}) }; });
+    translations["Mit E-Mail anmelden oder Konto erstellen"] = { uk: "Увійти або створити акаунт через e-mail", ru: "Войти или создать аккаунт по e-mail", en: "Sign in or create an account with email" };
+    const s = LEGAL_DOCS.datenschutz.find(x => /^10q\./.test(x.h.de));
+    if (s) s.p.splice(1, 0, { de: "Melden Sie sich per E-Mail ohne Passwort an, senden wir Ihnen einen Link und einen Einmal-Code. Gibt es zu der Adresse noch kein Konto, wird es dabei erstellt. Ihre Adresse merkt sich Ihr Gerät bis zur Anmeldung, höchstens eine Stunde, damit Sie den Code nach dem Wechsel zur E-Mail eingeben können (technisch erforderlich, § 25 Abs. 2 Nr. 2 TDDDG; Art. 6 Abs. 1 lit. b DSGVO).",
+      uk: "Якщо ви входите через e-mail без пароля, ми надсилаємо вам посилання та одноразовий код. Якщо для цієї адреси ще немає акаунта, він створюється автоматично. Ваш пристрій пам’ятає адресу до входу, щонайбільше годину, щоб ви могли ввести код після переходу до пошти (технічно необхідно, § 25 абз. 2 № 2 TDDDG; ст. 6 абз. 1 літ. b DSGVO).",
+      ru: "Если вы входите через e-mail без пароля, мы отправляем вам ссылку и одноразовый код. Если для этого адреса ещё нет аккаунта, он создаётся автоматически. Ваше устройство помнит адрес до входа, максимум час, чтобы вы могли ввести код после перехода в почту (технически необходимо, § 25 абз. 2 № 2 TDDDG; ст. 6 абз. 1 лит. b DSGVO)." });
   })();
 
   /* ---------- Start ---------- */
