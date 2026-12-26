@@ -410,10 +410,10 @@ async function orderNotify(uid: string, role: string, orderId: string) {
   const bd = (o.estimate_breakdown && typeof o.estimate_breakdown === "object") ? o.estimate_breakdown : {};
   const text = [
     "🆕 Новая заявка",
-    o.web_request ? "🌐 С сайта, без регистрации – номер телефона не проверен, ответить можно только звонком/SMS" : "",
+    o.web_request ? (phone ? "🌐 С сайта, без регистрации – номер телефона не проверен, ответить можно только звонком/SMS/WhatsApp" : "🌐 С сайта, без регистрации – ответить можно только письмом, адрес не проверен") : "",
     o.is_volunteer ? "🤝 Razom Hilfe – бесплатно, ищем волонтёра (цену не ставить)" : o.hilfe_converted_at ? "💼 Из Razom Hilfe → платно через RAZOM (волонтёр не нашёлся)" : "",
     `👤 ${String(o.client_name ?? "–")}`,
-    `📞 ${phone || "–"}`,
+    phone || !o.client_email ? `📞 ${phone || "–"}` : `✉️ ${String(o.client_email)}`,   // Teil 130: Website-Anfrage mit E-Mail
     ...hoLines(o, `${String(o.event_address ?? "") || "–"}${bd.place ? " (" + String(bd.place).slice(0, 100) + ")" : ""}`, String(o.description ?? "")),
   ].filter(Boolean).join("\n").slice(0, 3900);
   const app = await appTarget();                                                     // Teil 69: „Открыть в Админке“ (Warteschlange AppSheet)
@@ -550,7 +550,7 @@ async function handleHoButton(cq: any) {
   if (!upd?.length) return done("Уже обработано", true);
   let phone = String(o.contact_phone ?? "");
   if (!phone && o.client_id) { const { data: c } = await admin.from("clients").select("phone_norm,phone").eq("profile_id", o.client_id).maybeSingle(); phone = String(c?.phone_norm || c?.phone || ""); }
-  const full = [HO.ru.head, `👤 ${o.client_name ?? "–"}`, `📞 ${phone || "–"}`, ...hoLines(o, String(o.event_address ?? "") || "–", String(o.description ?? "")), "\n" + HO.ru.foot, HO.de.foot].filter(Boolean).join("\n");
+  const full = [HO.ru.head, `👤 ${o.client_name ?? "–"}`, phone || !o.client_email ? `📞 ${phone || "–"}` : `✉️ ${o.client_email}`, ...hoLines(o, String(o.event_address ?? "") || "–", String(o.description ?? "")), "\n" + HO.ru.foot, HO.de.foot].filter(Boolean).join("\n");
   const x = await tg("sendMessage", { chat_id: h.taker_tg_id, text: full.slice(0, 3900), disable_web_page_preview: true });
   if (!x.ok) {   // nichts übermittelt → nicht als freigegeben führen
     await admin.from("order_handovers").update({ status: "angefragt", decided_at: null, decided_by: null }).eq("id", id);
@@ -2073,7 +2073,7 @@ async function webRequest(req: Request) {
   const ip = clientIp(req);
   const { data, error } = await admin.rpc("razom_web_request", {
     p: {
-      id: str(b.id, 36), name: str(b.name, 120), phone: str(b.phone, 20), description: typeof b.description === "string" ? b.description.slice(0, 1200) : "",
+      id: str(b.id, 36), name: str(b.name, 120), phone: str(b.phone, 20), email: str(b.email, 254), format: str(b.format, 10), city: str(b.city, 60), place: str(b.place, 100), /* Teil 130 */ description: typeof b.description === "string" ? b.description.slice(0, 1200) : "",
       language: str(b.language, 20), date: str(b.date, 10), consent: b.consent === true, consent_version: str(b.consent_version, 20), health: b.health === true,
     },
     p_ip_hash: ip ? await hashKey(ip) : "",

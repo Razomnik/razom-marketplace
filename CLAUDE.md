@@ -52,6 +52,7 @@
 | Путь | Что | Как попадает в прод |
 |---|---|---|
 | `dolmetscherhub_standalone.html` | весь фронтенд (один файл, ~3 МБ, код по «Teil N») | auto-merge → `deploy-pages.yml` (GitHub Pages) |
+| `site/` | сайт-одностраничник razomhilfe.de (Teil 130): DE/EN/UK/RU, PWA, форма → `telegram-bot?web=request`; e-mail сайта — только в `site/kontakt.js`; тест `node tests/e2e/site.mjs` | вручную: содержимое папки в корень хостинга домена (не GitHub Pages) |
 | `supabase/migrations/**` | SQL, имя `YYYYMMDDHHMMSS_teilNN_*.sql` | auto-merge → `supabase-migrate.yml` |
 | `supabase/functions/*` | Edge Functions (Deno, импорты с esm.sh) | auto-merge → `deploy-functions.yml` |
 | `scripts/check.mjs` | проверка перед мёржем | локально, `npm run build` |
