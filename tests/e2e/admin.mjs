@@ -79,6 +79,7 @@ await p.click('#main-nav [data-view="l136time"]'); await p.selectOption("#l136-o
 await setup("admin"); all.reload = (await ev(() => L136.mode)) === "work"; await ev(() => { location.hash = "#l136time"; }); await wait();
 all.timerKept = /00:00:\d\d/.test(await txt("#l136-clock")) && (await p.locator('[data-l136-t="stop"]').count()) === 1;
 await p.click('[data-l136-t="stop"]'); await wait(); all.log = (await p.locator(".l136-log li").count()) === 1 && /20,00/.test(await txt(".l136-log")) && (await ev(() => loadOrders().find((o) => o.id === "w2").billedMinutes)) === 15;
+await wait(300); all.summary = await p.locator("#l138-sum").isVisible() && /20,00/.test(await txt("#l138-sum")); await p.click("#chat-close");   // Teil 138
 await p.click('#main-nav [data-view="l136svc"]'); await wait(); all.svc = (await p.locator('[data-l66-tab="prices"]').count()) === 1;
 await ev(() => { location.hash = "#crm"; }); await wait(400); all.link = await p.locator('[data-l136-mode="admin"][aria-pressed="true"]').isVisible();
 for (const l of ["de", "uk", "ru"]) for (const v of ["l73ord", "crm", "l73set", "l136ord", "l136cal", "l136time"]) {

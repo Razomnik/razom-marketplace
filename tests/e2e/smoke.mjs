@@ -527,7 +527,7 @@ const t106 = await page.evaluate(async () => {
   // Zurück aus dem Chat → Anfragen; „Selbst ausfüllen“ → Formular
   const go0 = go; let went = ""; go = (h) => { went = h; }; l101Close(); r.back = went === "#anfragen"; went = "";
   $("[data-l106-chat]").click(); await wait(50); $("[data-l106-self]").click(); await wait(50); r.self = !$("#l101") && went === "" && L106.mode === "form"; host.innerHTML = l67GesuchHTML(); l67InitGesuch(); await wait(30); r.stay = !$("#l101");
-  $("#l67-desc").value = "Письмо из Jobcenter"; $("#l106-note").value = "Позвонить заранее"; $("#l67-datum").value = "2099-05-06"; $("#l69-agb").checked = true; $("#l67-form").requestSubmit(); await wait(50);
+  $("#l67-desc").value = "Письмо из Jobcenter"; $("#l106-note").value = "Позвонить заранее"; $("#l67-datum").value = "2099-05-06"; $("#l67-form").requestSubmit(); await wait(50);
   const f = Store.orders[Store.orders.length - 1]; r.form = Store.orders.length === 2 && f.estimateBreakdown.comment === "Позвонить заранее" && f.beschreibung.endsWith("\n✏️ Позвонить заранее"); r.formSt = ($("#l67-st") || {}).textContent;
   go = go0; Store.orders = Store.orders.slice(0, 1);
   // Karte: Belegart laut Anfrage
@@ -1085,7 +1085,7 @@ ok("keine JavaScript-Fehler nach Teil 104", errors.length === 0, errors.slice(0,
   await p.tap("#toast span"); await wait(150); all.toastSafe = await ev(() => document.getElementById("toast").hidden && __w.logs.length === 1);
   // ganz durch: +1 Anruf, dann Rückgängig
   await drag(K2, 40, 325, 0, async () => { all.held = (await adds()) === "k0:termin_booking"; await shot("3-do-konca"); }); all.full = (await adds()).endsWith(",k2:call") && (await open()) === ""; await shot("4-otmena");
-  await p.tap(".toast-un"); await wait(200); all.undo = await ev(() => __w.logs.length === 1 && __w.crm[2].monthly_calls_count === 0 && !L66.crm.find((x) => x.id === "k2").monthly_calls_count && /Отменено/.test(document.getElementById("toast").innerText));
+  await p.tap(".toast-un"); await p.waitForFunction(() => /Отменено/.test(document.getElementById("toast").innerText), null, { timeout: 5000 }).catch(() => {}); all.undo = await ev(() => __w.logs.length === 1 && __w.crm[2].monthly_calls_count === 0 && !L66.crm.find((x) => x.id === "k2").monthly_calls_count && /Отменено/.test(document.getElementById("toast").innerText));
   await ev(() => { document.getElementById("toast").hidden = true; });
   // nach links
   await drag(K0, 330, -110); all.left = (await open()) === "l3"; await shot("5-vlevo");
@@ -1407,6 +1407,82 @@ for (const tg of [false, true]) {
   await setup(false, { id: "00000000-0000-4000-8000-0000000000a1", role: "admin", full_name: "A", email: "a@example.org" }); await at("#werde-dolmetscher"); all.admin = await p.locator("#l132-page").isVisible();
   for (const [k, v] of Object.entries(all)) ok(`Teil 132: ${k}`, v === true);
   ok("Teil 132: keine JavaScript-Fehler", errs.length === 0, errs.slice(0, 3).join(" | "));
+  await p.close();
+}
+// Teil 137: Anfrage abbrechen, Einwilligung nur bei Gesundheitsangaben, Preis bestätigen
+{
+  const dir = process.env.SHOT137, p = await browser.newPage({ viewport: { width: 390, height: 844 }, colorScheme: "dark", deviceScaleFactor: dir ? 2 : 1 }), errs = [], all = {}; p.on("pageerror", (e) => errs.push(String(e.message || e)));
+  await p.route(/^https?:\/\//, (r) => r.abort());
+  await p.goto(URL, { waitUntil: "load" }); await p.waitForTimeout(1200);
+  await p.addStyleTag({ content: "*,:before,:after{box-sizing:border-box;border:0 solid}button{background:none}.flex{display:flex}.flex-col{flex-direction:column}.gap-2{gap:8px}.gap-3{gap:12px}.gap-4{gap:16px}.gap-5{gap:20px}.gap-6{gap:24px}.grid{display:grid}.grid-cols-2{grid-template-columns:1fr 1fr}.min-w-0{min-width:0}p,h1,h2,h3,ul,ol,dl,dd{margin:0}ul,ol{padding:0;list-style:none}[hidden]{display:none!important}" });
+  const ev = (f, a) => p.evaluate(f, a), wait = (ms) => p.waitForTimeout(ms), hash = () => ev(() => location.hash), lang = (l) => ev((x) => changeLanguage(x), l);
+  const shot = async (x) => { if (dir) { await wait(250); await p.screenshot({ path: `${dir}/teil137-${x}.png` }); } };
+  const setup = (market) => ev((m) => {
+    window.__rpc = []; const q = new Proxy(function () {}, { get: (_, k) => (k === "then" ? (f) => f({ data: [], error: null }) : () => q), apply: () => q });
+    Store.mode = "remote"; L62.market = m; Store.sb = { rpc: async (n) => { window.__rpc.push(n); return { data: n === "razom_dm_poll" ? { ok: true, open: true, ai: false, msgs: [], draft: null } : null, error: null }; }, from: () => q, functions: { invoke: async () => ({ data: { ok: true, result: { ai: true, fallback: true } } }) }, channel: () => q, removeChannel() {}, auth: { signOut: async () => ({}) } };
+    Store.me = { id: "00000000-0000-4000-8000-0000000000c1", role: "client", full_name: "Olena", email: "o@example.org", phone: "+4915123456789", phone_verified: true, email_verified: true }; Store.orders = []; Store.offers = [];
+  }, market);
+  const at = async (h) => { await ev((x) => { if (location.hash === x) render(); else location.hash = x; }, h); await wait(200); };
+  // Chat-Entwurf: Abbrechen leert alles
+  await setup(false); await lang("ru"); await at("#gesuch"); await p.waitForSelector("#l101-in");
+  const say = async (v) => { await p.fill("#l101-in", v); await ev(() => document.getElementById("l101-form").requestSubmit()); await wait(500); };
+  await say("Нужен переводчик с украинского в Jobcenter 04.03.2099 в 10:00, Stuttgart, Königstraße 10, 70173");
+  all.chatDraft = await p.locator("[data-l101-create]").count() === 1; all.chatNoHealth = await p.locator("#l101-health").count() === 0;
+  all.chatCancel = await p.locator("#l101 [data-l137-cancel]").innerText() === "Отменить" && await ev(() => document.querySelector("[data-l101-create]").nextElementSibling.matches("[data-l137-cancel]"));
+  await p.locator("#l101 [data-l137-cancel]").scrollIntoViewIfNeeded(); await shot("1-otmenit");
+  await p.fill("#l106-cmt", "после приёма у кардиолога"); await wait(50); await p.click("[data-l101-create]"); await wait(100);
+  all.chatHealthLate = await p.locator("#l101-health").count() === 1 && await ev(() => Store.orders.length === 0); await shot("2-kardiolog");
+  await p.click("#l101 [data-l137-cancel]"); await wait(200);
+  all.chatGone = await ev(() => !document.getElementById("l101") && !l101LocalDraft() && !L101.draft && !L101.cmt && Store.orders.length === 0 && window.__rpc.includes("razom_dm_draft_done")) && (await hash()) === "#anfragen";
+  await at("#gesuch"); await p.waitForSelector("#l101-in"); all.chatFresh = await p.locator("[data-l101-create]").count() === 0;
+  // Formular: ruhige Zeile statt Haken, Einwilligung folgt dem Text
+  await p.click("[data-l106-self]"); await wait(100);
+  all.formNoTick = await p.locator("input#l69-agb").count() === 0 && await p.locator('#l67-form .l137-legal [data-legal="datenschutz"]').isVisible();
+  const vis = (id) => p.locator("#" + id).isVisible();
+  await p.fill("#l67-desc", "Помощь в банке и письмо из Jobcenter"); const h0 = await vis("l67-health"); await p.fill("#l67-desc", "Приём у кардиолога"); const h1 = await vis("l67-health"); await p.check("#l67-health"); await p.fill("#l67-desc", "Поездка в Грузию, школа"); all.formHealth = !h0 && h1 && !(await vis("l67-health")) && !(await ev(() => document.getElementById("l67-health").checked));
+  await lang("uk"); all.formUk = await p.locator("#l67-form [data-l137-cancel]").innerText() === "Скасувати"; await lang("de"); all.formDe = await p.locator("#l67-form [data-l137-cancel]").innerText() === "Abbrechen"; await lang("ru");
+  await p.locator("#l67-form [data-l137-cancel]").click(); await wait(200); all.formCancel = (await hash()) === "#anfragen";
+  await at("#gesuch"); await p.click("[data-l106-self]"); await wait(100); all.formFresh = await p.inputValue("#l67-desc") === "";
+  // Marktplatz: Assistent und erweitertes Formular
+  await setup(true); await at("#anfragen"); await at("#gesuch"); await p.waitForSelector("#l41-wiz");
+  await ev(() => { document.querySelector('[data-wcat="behoerde"]').click(); }); const w0 = await ev(() => document.getElementById("w-health-f").hidden); await ev(() => document.querySelector('[data-wcat="arzt"]').click()); const w1 = await ev(() => document.getElementById("w-health-f").hidden);
+  all.wizHealth = w0 && !w1; all.wizCancel = await p.locator("#l41-wiz [data-l137-cancel]").isVisible();
+  await p.click("#l41-to-classic"); await p.fill("#r-desc", "Лист до школи"); const r0 = await vis("r-health"); await p.fill("#r-desc", "Прийом у лікаря"); all.classicHealth = !r0 && await vis("r-health");
+  await p.locator("#req-form [data-l137-cancel]").click(); await wait(150); all.classicCancel = (await hash()) === "#anfragen"; await ev(() => lsDel(L41_FORM_KEY));
+  // Angebote → Bestätigung
+  await ev(() => {
+    const me = Store.me.id, base = { created: new Date().toISOString(), clientId: me, status: "offen", kunde: "Olena", datum: isoOf(new Date(Date.now() + 5 * 864e5)), zeit: "10:00", ort: "Königstraße 10, 70173 Stuttgart", sprache: "Ukrainisch", serviceType: "oral_onsite", beschreibung: "Jobcenter", price: "", translatorId: "" };
+    Store.orders = [{ ...base, id: "o137" }];
+    const km = { ref: "km", name: "Anfahrt", unit: "km", price: .3, qty: 20, billed: 20, min: 0, takt: 0, amount: 6 }, C = (r) => l51RateCalc(r);
+    const a = C({ unit: "hour", rate: "40", qty: "1", min: "120" }), b = C({ unit: "interval_15", rate: "11", qty: "6", min: "50" }), c = C({ unit: "minute", rate: "0,9", qty: "60" });
+    window.__calc = [a.price, b.price, b.bd.lines[0].min, c.price];
+    const off = (n, name, price, bd) => ({ id: "f" + n, orderId: "o137", translatorId: "00000000-0000-4000-8000-00000000000" + n, translatorName: name, sworn: n === 1, pro: false, price, note: "", status: "offen", created: base.created, data: JSON.stringify({ name, tax: "12/345", bd }) });
+    Store.offers = [off(1, "Iryna Koval", a.price + 6, { ...a.bd, lines: [...a.bd.lines, km] }), off(2, "Anna Berg", b.price, b.bd), off(3, "Oleh Marko", c.price, c.bd), off(4, "Petro Lys", 75, { mode: "fixed" })];
+    render();
+  }); await wait(150);
+  all.minCalc = await ev(() => JSON.stringify(window.__calc) === "[80,66,4,54]");
+  await ev(() => openRequest("o137", false, "offers")); await wait(150);
+  const list = await p.locator("#chat-modal .offers").innerText();
+  all.list = await p.locator("#chat-modal .offer").count() === 4 && ["За час", "2 ч", "За 15", "За минуту", "Фиксированная цена", "Минимальное время", "Доплаты", "Онлайн через Stripe"].every((x) => list.includes(x)); if (!all.list) console.log(list);
+  await shot("3-otkliki");
+  const pick = p.locator('#chat-modal [data-act="choose"][data-offer="f1"]'); await pick.click(); await p.waitForSelector("#oc-form"); await wait(100);
+  const oc = await p.locator("#oc-modal").innerText(); all.confirm = ["Iryna K.", "10:00", "Königstraße 10", "86,00", "Я согласен(на) с условиями оплаты, указанной стоимостью и AGB.", "Заказать с обязательством оплаты"].every((x) => oc.includes(x)); if (!all.confirm) console.log(oc);
+  await shot("4-podtverzhdenie-ru");
+  await p.click("#oc-buy"); all.needsTick = await ev(() => Store.orders[0].status === "offen" && document.activeElement.id === "oc-agree" && /Подтвердите/.test(document.getElementById("oc-status").textContent));
+  await p.check("#oc-agree"); await p.click("#oc-buy"); all.needsEarly = await ev(() => Store.orders[0].status === "offen" && document.activeElement.id === "oc-early");
+  await p.locator("#oc-status").scrollIntoViewIfNeeded(); await shot("5-podtverzhdenie-niz");
+  all.wide = await ev(() => document.documentElement.scrollWidth <= innerWidth && document.querySelector(".oc-body").scrollWidth <= document.querySelector(".oc-body").clientWidth);
+  await p.click("#oc-modal .oc-actions [data-oc-close]");
+  for (const l of ["de", "uk"]) { await lang(l); await ev(() => openOrderConfirm(Store.offers[0], null)); await shot("4-podtverzhdenie-" + l); const x = await p.locator("#oc-modal").innerText(); all["confirm_" + l] = l === "de" ? /Ich stimme den Zahlungsbedingungen, dem angegebenen Preis und den AGB zu/.test(x) && /Zahlungspflichtig bestellen/.test(x) : /Я погоджуюся з умовами оплати/.test(x) && !/[äöüß]/i.test(x.replace(/Königstraße/g, "")); if (!all["confirm_" + l]) console.log(x); await ev(() => ocClose()); }
+  await lang("ru"); await ev(() => openRequest("o137", false, "offers")); await wait(100);
+  // Angebot ändert sich, während das Fenster offen ist → nicht bestellen
+  await p.locator('#chat-modal [data-offer="f1"]').click(); await p.check("#oc-agree"); await p.check("#oc-early"); await ev(() => { Store.offers[0].price = 90; }); await p.click("#oc-buy"); await wait(100); all.changed = await ev(() => Store.orders[0].status === "offen" && !document.getElementById("oc-modal")); await ev(() => { Store.offers[0].price = 86; });
+  await p.locator('#chat-modal [data-offer="f1"]').click(); await p.check("#oc-agree"); await p.check("#oc-early"); await p.click("#oc-buy"); await wait(200);
+  all.saved = await ev(() => { const o = Store.orders[0], s = o.billingSnapshot, r = orderToRow(o); return o.status === "angenommen" && o.price === 86 && !!o.priceConfirmedAt && !!o.agbAcceptedAt && s.mode === "hourly" && s.rate === 40 && s.min_minutes === 120 && s.surcharges.length === 1 && s.total === 86 && !/Iryna|12\/345/.test(JSON.stringify(s)) && !!r.price_confirmed_at && !!r.agb_accepted_at && r.billing_snapshot.total === 86; });
+  await at("#anfragen"); all.client = await p.locator("[data-live] .l137-agreed").count() === 1; if (all.client) { await p.locator("[data-live] .l137-agreed summary").click(); await p.locator("[data-live] .l137-agreed").scrollIntoViewIfNeeded(); await shot("6-usloviya"); }
+  all.translator = await ev(() => { Store.me = { id: "00000000-0000-4000-8000-000000000001", role: "translator", full_name: "Iryna Koval" }; return /Согласованные условия/.test(liveBoxHTML(Store.orders[0], "dolmetscher")); });
+  for (const [k, v] of Object.entries(all)) ok(`Teil 137: ${k}`, v === true);
+  ok("Teil 137: keine JavaScript-Fehler", errs.length === 0, errs.slice(0, 3).join(" | "));
   await p.close();
 }
 { // abgelaufener Link (#error=…) und E-Mail-Vorlage

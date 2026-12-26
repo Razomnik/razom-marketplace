@@ -311,3 +311,21 @@ Alles Frontend liegt weiter in `dolmetscherhub_standalone.html`, Datenbank-Ände
 - [x] Server: neue Spalten in `platform_settings`, `admin_member_set`, `admin_order_set`; Börse nur über `razom_market_orders()` ohne Name und Telefon.
 - [ ] Bedingungen für Dolmetscher: Text zur Provision prüfen, wenn dauerhaft 0 % gelten sollen.
 - [ ] Zeiterfassung liegt nur auf dem Gerät; bei Bedarf eine Tabelle dafür.
+
+## Teil 137: Anfrage abbrechen, Einwilligung, Preis bestätigen (27.12.2026, Branch `feat/translators`, noch nicht in `main`)
+
+- [x] „Abbrechen“ unter „Anfrage senden“ (Assistent, Formulare, `#anfrage`): Entwurf leer, zurück zur vorigen Ansicht.
+- [x] Einwilligung nach Art. 9 DSGVO nur bei Arztterminen oder Gesundheitsangaben im Text; sonst eine ruhige Zeile mit AGB und Datenschutz.
+- [x] Angebote mit Tarif, Mindestzeit, Zuschlägen und Zahlungsart; Bestätigung vor der Bestellung.
+- [x] Server: `price_confirmed_at`, `agb_accepted_at`, `billing_snapshot` (Trigger `orders_b137_terms`, danach unveränderlich).
+- [ ] Migration von Hand ausführen, solange der Branch nicht in `main` ist.
+
+## Teil 138: Bewertungen, Auftrag wiederholen, Status am Tag, Priorität (27.12.2026, Branch `feat/translators`, noch nicht in `main`)
+
+- [x] Tabelle `reviews`: nur der Kunde des Auftrags, nur nach Abschluss, einmal je Auftrag; Gäste lesen ohne Namen. Ausblenden durch die Verwaltung.
+- [x] Kunde: „Aktiv“ / „Verlauf“, Auftrag wiederholen, Bewertung, Zusammenfassung (kopieren, drucken), Dolmetscher-Karte.
+- [x] Katalog: Bewertung, erledigte Aufträge, Prüfzeichen Ausweis / B2, Filter Preis, Sortierung nach Bewertung und Aufträgen.
+- [x] Status am Tag des Termins mit einem Tipp, Kunde sieht ihn sofort; „Dolmetscher wechseln / Problem melden“.
+- [x] Priorität und Wellen (`priority_waves`, standardmäßig aus): App, Börse, Angebote (RLS) und Bot (`waveHold`).
+- [ ] Bot-Teil läuft erst nach dem Merge in `main`. Die Gruppe folgt nach dem Zeitfenster mit dem Nachhol-Lauf (alle 10 Minuten).
+- [ ] Rechtlich prüfen: Priorität nach Rückgaben und Selbständigkeit der Dolmetscher.
