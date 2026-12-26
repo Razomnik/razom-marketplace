@@ -1,5 +1,5 @@
 // RAZOM · Teil 103: Weitergabe einer Anfrage an Kollegen – kompletter Ablauf des Telegram-Bots gegen eine nachgebildete Datenbank.
-// Kern: Vor der Freigabe durch den Admin verlässt kein Name, keine Telefonnummer und keine Straße den Bot.
+// Kern: Vor „Взять заказ“ verlässt kein Name und keine Telefonnummer den Bot; die Adresse des Termins ist seit Teil 135 sichtbar.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, writeFileSync, rmSync } from "node:fs";
@@ -33,14 +33,15 @@ function from(name) {
   } });
   return q;
 }
-const rpcs = {}, env = { TELEGRAM_BOT_TOKEN: "t", SUPABASE_URL: "https://x.test", SUPABASE_SERVICE_ROLE_KEY: "k" }; let sheet = null, member = "member";
+const rpcs = {}, env = { TELEGRAM_BOT_TOKEN: "t", SUPABASE_URL: "https://x.test", SUPABASE_SERVICE_ROLE_KEY: "k" }; let sheet = null; const moved = {};
 const sheetCalls = [], sent = [], spam = []; let blocked = 0, handler = null;
 globalThis.__sb = { from, rpc: async (n, a) => { if (rpcs[n]) return { data: rpcs[n](a), error: null }; if (n === "razom_spam_block") { spam.push(a); return { data: { ok: true, name: "Olena", blocked: a.p_on === true, cancelled: 2 }, error: null }; } return { data: true, error: null }; }, auth: { getUser: async () => ({ data: null }) } };
 globalThis.Deno = { env: { get: (k) => env[k] }, serve: (f) => { handler = f; } };
 globalThis.fetch = async (u, i) => {
   if (String(u).startsWith("https://sheet.test/")) { sheetCalls.push(String(u)); if (sheet === null) throw new Error("offline"); return new Response(sheet); }
-  if (String(u).endsWith("/getChatMember")) return new Response(JSON.stringify({ ok: true, result: { status: member } }));
-  const method = String(u).split("/").pop(), p = JSON.parse(i?.body ?? "{}"); sent.push({ method, ...p }); return new Response(JSON.stringify(blocked && p.chat_id === blocked ? { ok: false, description: "blocked" } : { ok: true, result: { message_id: sent.length, url: "" } })); };
+  const method = String(u).split("/").pop(), p = JSON.parse(i?.body ?? "{}"); sent.push({ method, ...p });
+  if (moved[p.chat_id]) return new Response(JSON.stringify({ ok: false, error_code: 400, description: "Bad Request: group chat was upgraded to a supergroup chat", parameters: { migrate_to_chat_id: moved[p.chat_id] } }));
+  return new Response(JSON.stringify(blocked && p.chat_id === blocked ? { ok: false, description: "blocked" } : { ok: true, result: { message_id: sent.length, chat: { id: p.chat_id }, url: "" } })); };
 const dir = mkdtempSync(join(ROOT, "tests", "unit", ".tmp-"));
 try {
   const shared = pathToFileURL(join(ROOT, "supabase/functions/_shared")).href;
@@ -54,7 +55,7 @@ let n = 0;
 const update = async (u) => { sent.length = 0; const r = await handler(new Request("https://x.test/telegram-bot", { method: "POST", headers: { "x-telegram-bot-api-secret-token": SECRET }, body: JSON.stringify({ update_id: ++n, ...u }) })); assert.equal(r.status, 200); return sent.filter((x) => /sendMessage|editMessageText|answerCallbackQuery/.test(x.method)); };
 const press = (id, data, lang = "ru") => update({ callback_query: { id: "q", data, from: { id, first_name: "Iryna", username: "iryna_dol", language_code: lang }, message: { chat: { id }, message_id: 7, text: "Meldung" } } });
 const start = (id, arg) => update({ message: { chat: { id, type: "private" }, message_id: 1, from: { id, first_name: "Iryna", language_code: "ru" }, text: "/start " + arg } });
-const SECRETS = /Olena|Petrenko|1701?234567|0170 1234567|Musterweg/i;
+const SECRETS = /Olena|Petrenko|1701?234567|0170 1234567/i, STREET = /Musterweg/i;
 const text = (l) => l.map((x) => x.text ?? "").join("\n");
 
 test("Admin-Meldung: ohne Geburtsdatum und Endbetrag, mit Kommentar und Knopf für Kollegen", async () => {
@@ -64,24 +65,26 @@ test("Admin-Meldung: ohne Geburtsdatum und Endbetrag, mit Kommentar und Knopf f�
   assert.doesNotMatch(m.text, /🎂|Geburts|Итого|💶|1980/);
   assert.equal(m.reply_markup.inline_keyboard[0][0].callback_data, "ho:new:" + OID);
 });
-test("Weitergabe: keine Kundendaten vor der Freigabe, danach vollständig", async () => {
+test("Weitergabe: volle Adresse, aber kein Name und Telefon; wer zuerst nimmt, bekommt die Daten sofort (ohne Konto)", async () => {
   assert.match(text(await press(KOL, "ho:new:" + OID)), /администратора/);
   assert.equal(db.order_handovers.length, 0);
   const fw = (await press(ADM, "ho:new:" + OID)).find((x) => x.method === "sendMessage");
-  assert.doesNotMatch(fw.text, SECRETS); assert.match(fw.text, /71638 Ludwigsburg[\s\S]*Русский[\s\S]*Zahnarzt/);
+  assert.doesNotMatch(fw.text, SECRETS); assert.match(fw.text, /Musterweg 5, 71638 Ludwigsburg[\s\S]*Русский[\s\S]*Zahnarzt/);
   const id = db.order_handovers[0].id; assert.equal(fw.reply_markup.inline_keyboard[0][0].url, "https://t.me/RazomApp?start=job_" + id);
-  const st = await start(KOL, "job_" + id); assert.doesNotMatch(text(st), SECRETS); assert.match(text(st), /Условия передачи/);
+  const st = await start(KOL, "job_" + id); assert.doesNotMatch(text(st), SECRETS); assert.match(text(st), /Musterweg 5[\s\S]*Условия передачи/);
   assert.match(text(await press(KOL, "ho:ok:" + id)), /администратора/);                    // Kollege gibt sich nicht selbst frei
-  const tk = await press(KOL, "ho:take:" + id);
-  assert.doesNotMatch(text(tk.filter((x) => x.chat_id === KOL)), SECRETS); assert.ok(tk.some((x) => x.chat_id === ADM && /iryna_dol/.test(x.text)));
-  assert.match(text(await start(KOL2, "job_" + id)), /занят/);
-  blocked = KOL; await press(ADM, "ho:ok:" + id); blocked = 0; assert.equal(db.order_handovers[0].status, "angefragt");   // nicht zugestellt = nicht freigegeben
-  const ok = (await press(ADM, "ho:ok:" + id)).find((x) => x.chat_id === KOL);
+  blocked = KOL; await press(KOL, "ho:take:" + id); blocked = 0; assert.equal(db.order_handovers[0].status, "offen");   // nicht zugestellt = nicht vergeben
+  const tk = await press(KOL, "ho:take:" + id), ok = tk.find((x) => x.chat_id === KOL && x.method === "sendMessage");
+  const note = tk.find((x) => x.chat_id === ADM); assert.match(note.text, /iryna_dol[\s\S]*tg:\/\/user\?id=2[\s\S]*Musterweg 5/); assert.equal(note.reply_markup.inline_keyboard[0][0].callback_data, "ho:new:" + OID);
+  assert.match(text(await start(KOL2, "job_" + id)), /занят/); assert.match(text(await press(KOL2, "ho:take:" + id)), /занят/);
   assert.match(ok.text, /Olena Petrenko[\s\S]*\+491701234567[\s\S]*Musterweg 5/); assert.ok(db.order_handovers[0].terms_at && db.order_handovers[0].decided_at);
 });
-test("Abgelehnt: Link bleibt für andere offen; stornierte Anfrage ist nicht mehr zu haben", async () => {
-  await press(ADM, "ho:new:" + OID); const h = db.order_handovers[1];
-  await press(KOL, "ho:take:" + h.id); const no = await press(ADM, "ho:no:" + h.id); assert.doesNotMatch(text(no.filter((x) => x.chat_id === KOL)), SECRETS);
+test("Ab 5 Aufträgen in 24 Std. entscheidet der Admin; abgelehnt: Link bleibt für andere offen; stornierte Anfrage ist nicht mehr zu haben", async () => {
+  const old = Array.from({ length: 4 }, () => ({ id: crypto.randomUUID(), order_id: "x", status: "freigegeben", taker_tg_id: KOL, terms_at: new Date().toISOString() }));
+  await press(ADM, "ho:new:" + OID); const h = db.order_handovers[1]; db.order_handovers.push(...old);
+  const tk = await press(KOL, "ho:take:" + h.id); assert.equal(h.status, "angefragt"); assert.doesNotMatch(text(tk.filter((x) => x.chat_id === KOL)), SECRETS);
+  assert.ok(tk.some((x) => x.chat_id === ADM && /больше 5/.test(x.text) && x.reply_markup.inline_keyboard[0][0].callback_data === "ho:ok:" + h.id));
+  db.order_handovers.splice(2, 4); db.order_handovers[0].taker_tg_id = 99; const no = await press(ADM, "ho:no:" + h.id); assert.doesNotMatch(text(no.filter((x) => x.chat_id === KOL)), SECRETS);
   assert.match(text(await press(KOL, "ho:take:" + h.id)), /занят/);
   assert.match(text(await start(KOL2, "job_" + h.id)), /Условия/);
   db.orders[0].status = "storniert"; assert.match(text(await start(KOL2, "job_" + h.id)), /не актуален/);
@@ -110,7 +113,7 @@ rpcs.razom_web_request = ({ p }) => {
 const web = async (n, more = {}) => {
   sent.length = 0;
   const r = await handler(new Request("https://x.test/telegram-bot?web=request", { method: "POST", body: JSON.stringify({ id: WID + n, name: "Olena Petrenko", phone: "+491701234567", language: "Russisch", date: "2099-01-08", time: "10:00",
-    description: "Jobcenter, Musterweg 5, Tel. 0170 1234567", consent: true, consent_version: "2026-12-27", contact_via: "whatsapp", hp: "", ms: 5000, ...more }) }));
+    description: "Jobcenter, Musterweg 5, Tel. 0170 1234567", consent: true, consent_version: "2026-12-28", contact_via: "whatsapp", hp: "", ms: 5000, ...more }) }));
   await wait(); return r.json();
 };
 const msgs = (chat) => sent.filter((x) => x.method === "sendMessage" && String(x.chat_id) === String(chat));
@@ -126,10 +129,10 @@ test("Teil 133: frei oder Tabelle gestört → nur der Inhaber; an die Tabelle g
   assert.match(msgs(ADM)[0].text, /🟢/); assert.equal(msgs(GRP).length, 0);
   for (const [n, s] of [[3, "<html>Login"], [4, null], [5, '{"ok":false}']]) { sheet = s; assert.equal((await web(n)).busy, false); assert.match(msgs(ADM)[0].text, /⚠️ Таблица/); assert.equal(msgs(GRP).length, 0); }
 });
-test("Teil 133: belegt → Aushang ohne Kundendaten, Daten erst nach „Взять заказ“ und nur für Mitglieder der Gruppe", async () => {
+test("Teil 133: belegt → Aushang ohne Kundendaten, Name und Telefon erst nach „Взять заказ“", async () => {
   sheet = '{"ok":true,"busy":true}';
   assert.deepEqual(await web(6), { ok: true, busy: true });
-  const g = msgs(GRP); assert.equal(g.length, 1); assert.doesNotMatch(g[0].text, SECRETS); assert.match(g[0].text, /71638 Ludwigsburg[\s\S]*Jobcenter/);
+  const g = msgs(GRP); assert.equal(g.length, 1); assert.doesNotMatch(g[0].text, SECRETS); assert.match(g[0].text, /Musterweg 5, 71638 Ludwigsburg[\s\S]*Jobcenter/);
   assert.match(msgs(ADM)[0].text, /🔴[\s\S]*в группу переводчиков/);
   assert.equal((await web(6)).busy, true); assert.equal(sent.length, 0);                                    // Wiederholung: gleiche Antwort, keine zweite Meldung
   const h = db.order_handovers.find((x) => x.order_id === WID + 6); assert.equal(btns(g[0])[0], "https://t.me/RazomApp?start=job_" + h.id);
@@ -142,11 +145,11 @@ test("Teil 133: belegt → Aushang ohne Kundendaten, Daten erst nach „Взят
   assert.match(text(msgs(ADM)), /взял\(а\) заказ/);
   assert.match(text(await press(KOL2, "ho:take:" + h.id)), /занят/);
 });
-test("Teil 133: fremde Person mit weitergeleitetem Link bekommt nichts ohne Freigabe", async () => {
+test("Teil 135: Gesundheitsangaben erst nach der Übernahme; alte Einwilligung (27.12.) = Straße bleibt bis dahin verborgen; Person außerhalb der Gruppe darf nehmen", async () => {
   await web(7, { health: true, description: "Zahnarzt, starke Schmerzen" }); assert.doesNotMatch(msgs(GRP)[0].text, /Zahnarzt|Schmerzen/);
-  const h = db.order_handovers.find((x) => x.order_id === WID + 7); member = "left";
-  const tk = await press(KOL2, "ho:take:" + h.id); member = "member";
-  assert.doesNotMatch(text(tk.filter((x) => x.chat_id === KOL2)), SECRETS); assert.equal(h.status, "angefragt"); assert.ok(btns(msgs(ADM)[0]).includes("ho:ok:" + h.id));
+  await web("a", { consent_version: "2026-12-27" }); assert.doesNotMatch(msgs(GRP)[0].text, STREET); assert.match(msgs(GRP)[0].text, /71638 Ludwigsburg/);
+  const h = db.order_handovers.find((x) => x.order_id === WID + 7), tk = await press(KOL2, "ho:take:" + h.id);
+  assert.match(text(tk.filter((x) => x.chat_id === KOL2)), /Olena Petrenko[\s\S]*Musterweg 5[\s\S]*Zahnarzt/); assert.equal(h.status, "freigegeben");
 });
 test("Teil 133: ohne Einwilligung in die Weitergabe kein Aushang", async () => {
   assert.equal((await web(8, { consent_version: "2026-12-21" })).busy, false); assert.equal(msgs(GRP).length, 0); assert.ok(btns(msgs(ADM)[0]).includes("wr:team:" + WID + 8));
@@ -160,6 +163,24 @@ test("Teil 133: Knöpfe nur für den Admin; „Принять“ zieht den Ausha
   rpcs.razom_web_take = () => ({ ok: false, reason: "freigegeben", name: "Iryna" }); assert.match(text(await press(ADM, "wr:ok:" + WID + 6)), /Iryna/);
   delete env.TRANSLATORS_CHAT_ID; assert.match(text(await press(ADM, "wr:team:" + WID + 3)), /start=job_/);
   assert.equal((await web(9)).busy, true); assert.match(msgs(ADM)[0].text, /❗[\s\S]*не настроена/);
+});
+
+// ---------- Teil 135: Auftragsgruppe – Knopf zum Bot, neue Gruppen-ID nach Umstellung auf Supergruppe ----------
+test("Teil 135: „In die Gruppe senden“ mit voller Adresse; neue Gruppen-ID wird gespeichert, gemeldet und die Nachricht wiederholt", async () => {
+  const set = db.platform_settings[0], id = WID + "b"; Object.assign(set, { id: 1, orders_group_id: "-200", translators_group_id: "-300" }); moved["-200"] = -100200;
+  db.orders.push({ ...db.orders[0], id, status: "offen" });
+  await update({ message: { chat: { id: -200, type: "group" }, message_id: 1, from: { id: ADM }, migrate_to_chat_id: -100200 } });   // Dienstnachricht der Gruppe
+  assert.equal(set.orders_group_id, "-100200"); assert.equal(set.translators_group_id, "-300"); assert.match(msgs(ADM)[0].text, /-200[\s\S]*-100200[\s\S]*orders_group_id/);
+  set.orders_group_id = "-201"; moved["-201"] = -100201; await update({ message: { chat: { id: -9, type: "group" }, message_id: 1, from: { id: ADM }, migrate_to_chat_id: -100009 } });   // leert den Zwischenspeicher
+  await press(ADM, "gfwd:" + id);
+  assert.equal(set.orders_group_id, "-100201"); assert.equal(msgs("-201").length, 1); assert.match(text(msgs(ADM)), /-100201/);
+  const g = msgs("-100201"); assert.equal(g.length, 1); assert.match(g[0].text, /Musterweg 5, 71638 Ludwigsburg/); assert.doesNotMatch(g[0].text, SECRETS);
+  const h = db.order_handovers.find((x) => x.order_id === id); assert.equal(h.group_chat, "-100201"); assert.equal(btns(g[0])[0], "https://t.me/RazomApp?start=job_" + h.id);
+  // alter Aushang mit Knopf „Übernehmen“ führt zum selben Link
+  const gr = "30000000-0000-4000-8000-000000000001"; db.group_requests = [{ id: gr, source: "app", order_id: id, taken_at: null }];
+  assert.equal((await press(KOL2, "gtake:" + gr))[0].url, "https://t.me/RazomApp?start=job_" + h.id);
+  await press(KOL2, "ho:take:" + h.id); assert.equal(h.status, "freigegeben");
+  const again = (await press(KOL, "gtake:" + gr))[0]; assert.equal(again.url, undefined); assert.match(again.text, /уже взят/);
 });
 
 // ---------- Teil 133: Apps Script für die Google Tabelle ----------
