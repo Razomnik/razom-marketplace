@@ -1093,6 +1093,33 @@ update public.profiles set is_verified = true, tax_verified = true, accepts_urge
 set role anon;
 select pg_temp.t('Katalog zeigt Eilaufträge, aber keine Zustimmungsdaten', (select x ? 'accepts_urgent' and not x ? 'partner_terms_version' and not x ? 'tax_number' from public.razom_public_translators(:T) x));
 reset role;
+-- ===== Teil 137: Preis und AGB bestätigt, Tarif festgehalten =====
+alter table public.offers add column if not exists translator_data text;
+insert into public.orders (id, client_id, status, address, client_name) values ('ord-137', :A, 'offen', 'Geheimweg 7', 'Anna Opfer'), ('ord-137b', :A, 'offen', 'Geheimweg 7', 'Anna Opfer');
+insert into public.offers (order_id, translator_id, price, translator_data) values
+ ('ord-137', :T, 96.8, '{"name":"Tanja Dolm","tax":"12/345/67890","bd":{"mode":"list","total":96.8,"lines":[{"ref":"rate","name":"Pro 15-Minuten-Intervall","unit":"interval_15","price":11,"qty":4,"billed":8,"min":8,"takt":0,"amount":88},{"ref":"km","name":"Anfahrt","unit":"km","price":0.44,"qty":20,"billed":20,"min":0,"takt":0,"amount":8.8}]}}'),
+ ('ord-137b', :T, 50, 'kein json');
+set role authenticated; set request.jwt.claim.sub = :A;
+update public.orders set price_confirmed_at = '2020-01-01', agb_accepted_at = '2020-01-01', billing_snapshot = '{"total":1}' where id = 'ord-137';
+select pg_temp.t('Ohne Angebot keine Bestätigung', (select price_confirmed_at is null and agb_accepted_at is null and billing_snapshot is null from public.orders where id = 'ord-137'));
+update public.orders set status = 'angenommen', translator_id = :T, agreed_price = 1, price_confirmed_at = '2020-01-01', agb_accepted_at = '2020-01-01', billing_snapshot = '{"total":1}' where id = 'ord-137';
+select pg_temp.t('Bestätigung: Uhrzeit vom Server', (select price_confirmed_at > now() - interval '1 minute' and agb_accepted_at > now() - interval '1 minute' from public.orders where id = 'ord-137'));
+select pg_temp.t('Tarif aus dem Angebot, nicht aus der App', (select (b ->> 'total')::numeric = 96.8 and b ->> 'mode' = 'quarter_hour' and (b ->> 'rate')::numeric = 11 and (b ->> 'min_minutes')::int = 120 and (b ->> 'step_minutes')::int = 15
+  and jsonb_array_length(b -> 'surcharges') = 1 and b ->> 'payment' = 'stripe' from (select billing_snapshot b from public.orders where id = 'ord-137') x));
+select pg_temp.t('Keine Namen oder Steuernummern im Tarif', (select billing_snapshot::text !~ 'Tanja|12/345|Geheimweg' from public.orders where id = 'ord-137'));
+update public.orders set billing_snapshot = '{"total":1}', price_confirmed_at = null, agb_accepted_at = null where id = 'ord-137';
+select pg_temp.t('Kunde ändert die Bestätigung nicht mehr', (select (billing_snapshot ->> 'total')::numeric = 96.8 and price_confirmed_at is not null and agb_accepted_at is not null from public.orders where id = 'ord-137'));
+update public.orders set status = 'angenommen', translator_id = :T where id = 'ord-137b';
+select pg_temp.t('Ältere App ohne neue Felder: Annahme klappt, kein erfundener Haken', (select status = 'angenommen' and agreed_price = 50 and agb_accepted_at is null and price_confirmed_at is null and billing_snapshot ->> 'mode' = 'fixed' from public.orders where id = 'ord-137b'));
+reset role; set role authenticated; set request.jwt.claim.sub = :T;
+select pg_temp.t('Dolmetscher sieht dieselben Bedingungen', (select (billing_snapshot ->> 'total')::numeric = 96.8 from public.orders where id = 'ord-137'));
+update public.orders set billing_snapshot = '{"total":500}' where id = 'ord-137';
+select pg_temp.t('… und ändert sie nicht', (select (billing_snapshot ->> 'total')::numeric = 96.8 from public.orders where id = 'ord-137'));
+reset role; set role authenticated; set request.jwt.claim.sub = :A;
+update public.orders set status = 'offen', translator_id = null, agreed_price = null where id = 'ord-137';
+select pg_temp.t('Wieder offen: alte Bestätigung gilt nicht mehr', (select status = 'offen' and billing_snapshot is null and price_confirmed_at is null and agb_accepted_at is null from public.orders where id = 'ord-137'));
+select pg_temp.denied('Hilfsfunktion nicht aufrufbar', $q$select public.razom_offer_terms('{}')$q$);
+reset role; reset request.jwt.claim.sub;
 -- ===== Teil 136: zwei Bereiche – Einstellungen, Börse ohne Kontaktdaten, Teilnehmer, Eingreifen =====
 reset role; reset request.jwt.claim.sub;
 \set T2 '''00000000-0000-0000-0000-0000000001c2'''
