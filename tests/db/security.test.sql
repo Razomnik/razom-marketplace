@@ -718,6 +718,30 @@ select pg_temp.t('Website: 4. Anfrage derselben E-Mail am Tag blockiert', pg_tem
 select pg_temp.t('Web-Anfrage: andere Sprache mit Ziffern/Link abgelehnt', pg_temp.web('99000000-0000-4000-8000-000000131131', '+491510000131', 'ip131', '{"language": "Andere Sprache", "language_other": "t.me/x1"}') ->> 'reason' = 'language_other');
 select pg_temp.t('Web-Anfrage: andere Sprache gespeichert', (pg_temp.web('99000000-0000-4000-8000-000000131131', '+491510000131', 'ip131', '{"language": "Andere Sprache", "language_other": " Польский ", "no_appointment": true}') ->> 'ok')::boolean);
 select pg_temp.t('… Sprache im Klartext, Kennzeichen „noch kein Termin“', (select language = 'Польский' and (estimate_breakdown ->> 'no_termin')::boolean and order_date is null from public.orders where id::text = '99000000-0000-4000-8000-000000131131'));
+-- Teil 133: Anschrift, Uhrzeit, Rückweg; „Принять“ und Aushang
+select pg_temp.t('Teil 133: Anfrage mit Anschrift, Uhrzeit und Telegram gespeichert', (pg_temp.web('99000000-0000-4000-8000-000000133001', '+491510001331', 'ip133a',
+  jsonb_build_object('street', 'Musterweg 5', 'zip', '71638', 'city', 'Ludwigsburg', 'date', current_date + 5, 'time', '10:30', 'contact_via', 'telegram', 'contact_telegram', '@olena_test')) ->> 'ok')::boolean);
+select pg_temp.t('Teil 133: Werte in den richtigen Spalten', (select event_address = 'Musterweg 5, 71638 Ludwigsburg' and event_time::text like '10:30%' and contact_via = 'telegram' and contact_telegram = 'olena_test'
+  from public.orders where id::text = '99000000-0000-4000-8000-000000133001'));
+select pg_temp.t('Teil 133: Telefon oder Video', (pg_temp.web('99000000-0000-4000-8000-000000133002', '+491510001332', 'ip133a', '{"format": "remote", "street": "Musterweg 5", "city": "Ulm"}') ->> 'ok')::boolean);
+select pg_temp.t('Teil 133: Telefon oder Video ohne Anschrift', (select event_address = 'Remote / Telefon oder Video' and service_type = 'oral_phone' from public.orders where id::text = '99000000-0000-4000-8000-000000133002'));
+select pg_temp.t('Teil 133: falsche Uhrzeit, Rückweg, Telegram-Name und Link als Straße abgelehnt', pg_temp.web('99000000-0000-4000-8000-000000133003', '+491510001333', 'ip133b', '{"time": "25:00"}') ->> 'reason' = 'time'
+  and pg_temp.web('99000000-0000-4000-8000-000000133003', '+491510001333', 'ip133b', '{"contact_via": "x"}') ->> 'reason' = 'contact_via'
+  and pg_temp.web('99000000-0000-4000-8000-000000133003', '+491510001333', 'ip133b', '{"contact_via": "telegram", "contact_telegram": "a b<c"}') ->> 'reason' = 'telegram'
+  and pg_temp.web('99000000-0000-4000-8000-000000133003', '+491510001333', 'ip133b', '{"street": "https://spam.example 1", "city": "Ulm"}') ->> 'reason' = 'street');
+insert into public.order_handovers (order_id, auto, group_chat, group_msg_id) values ('99000000-0000-4000-8000-000000133001', true, '-1', 7);
+select pg_temp.t('Teil 133: Annehmen nur mit Admin-Profil', public.razom_web_take('99000000-0000-4000-8000-000000133001', '00000000-0000-0000-0000-00000000000b') ->> 'reason' = 'admin');
+select pg_temp.t('Teil 133: Annehmen bestätigt und zieht den Aushang zurück', (select (r ->> 'ok')::boolean and r -> 'group' ->> 'msg' = '7' from public.razom_web_take('99000000-0000-4000-8000-000000133001', '00000000-0000-0000-0000-0000000000ad') r)
+  );
+select pg_temp.t('Teil 133: Auftrag bestätigt, kein offener Aushang', (select status = 'angenommen' and translator_id is not null from public.orders where id::text = '99000000-0000-4000-8000-000000133001')
+  and not exists (select 1 from public.order_handovers where order_id = '99000000-0000-4000-8000-000000133001'));
+insert into public.order_handovers (order_id, status, taker_name) values ('99000000-0000-4000-8000-000000133002', 'freigegeben', 'Iryna');
+select pg_temp.t('Teil 133: vom Kollegen übernommen → nicht mehr annehmbar', public.razom_web_take('99000000-0000-4000-8000-000000133002', '00000000-0000-0000-0000-0000000000ad') ->> 'name' = 'Iryna');
+reset role;
+set role authenticated; set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+select pg_temp.denied('Kunde ruft razom_web_take direkt auf', $q$select public.razom_web_take('x', '00000000-0000-0000-0000-0000000000ad')$q$);
+reset role; reset request.jwt.claim.sub;
+set role service_role;
 do $$ begin for i in 1..3 loop perform pg_temp.web('99000000-0000-4000-8000-0000000001' || lpad(i::text, 2, '0'), '+491510000003', 'ip-t' || i); end loop; end $$;
 select pg_temp.t('4. Web-Anfrage derselben Telefonnummer am Tag blockiert', pg_temp.web('99000000-0000-4000-8000-000000000104', '+491510000003', 'ip-t4') ->> 'scope' = 'phone');
 do $$ begin for i in 1..5 loop perform pg_temp.web('99000000-0000-4000-8000-0000000002' || lpad(i::text, 2, '0'), '+49151000001' || i, 'ip-x'); end loop; end $$;

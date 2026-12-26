@@ -109,11 +109,11 @@ async function iphone() {
 async function formular() {
   const p = await open(390), all = {};
   await p.click(".l99-link"); await p.waitForSelector("#l99-form");
-  all.sprachen = await p.ev(() => [...document.getElementById("l99-lang").options].map((o) => o.textContent).join() === "Украинский,Русский,Немецкий,Другой" && document.getElementById("l99-lang").value === "Russisch");
-  all.platzhalter = await p.locator(".l131-ph").isVisible() && /Выберите дату/.test(await p.locator(".l131-ph").innerText()) && await p.fits(); await p.shot("4-zayavka");
-  await p.fill("#l99-date", "2031-05-06"); all.datum = !(await p.locator(".l131-ph").isVisible());
+  all.sprachen = await p.ev(() => [...document.getElementById("l99-lang").options].map((o) => o.textContent).join() === "Русский,Украинский,Немецкий,Другой" && document.getElementById("l99-lang").value === "Russisch");
+  all.platzhalter = await p.locator("#l99-date + .l131-ph").isVisible() && /Выберите дату/.test(await p.locator("#l99-date + .l131-ph").innerText()) && await p.fits(); await p.shot("4-zayavka");
+  await p.fill("#l99-date", "2031-05-06"); all.datum = !(await p.locator("#l99-date + .l131-ph").isVisible());
   await p.check("#l99-nodate"); all.keinTermin = await p.ev(() => { const d = document.getElementById("l99-date"); return d.disabled && d.value === "" && !document.getElementById("l131-nodate-h").hidden; });
-  await p.fill("#l99-name", "Olena Test"); await p.fill("#l99-phone", "0151 23456789"); await p.fill("#l99-desc", "Нужна помощь в Jobcenter"); await p.ev(() => document.getElementById("l99-consent").click());
+  await p.fill("#l99-name", "Olena Test"); await p.fill("#l99-street", "Musterweg 5"); await p.fill("#l99-city", "71638 Ludwigsburg"); await p.fill("#l99-phone", "0151 23456789"); await p.fill("#l99-desc", "Нужна помощь в Jobcenter"); await p.ev(() => document.getElementById("l99-consent").click());
   await p.selectOption("#l99-lang", "Andere Sprache"); await p.click("#l99-go"); all.andereLeer = await p.ev(() => document.getElementById("l99-lang2").getAttribute("aria-invalid") === "true" && !__c.some((x) => /web=request/.test(x[0])));
   await p.fill("#l99-lang2", "Польский"); await p.click("#l99-go"); await p.waitForSelector("#l99-ok");
   all.gesendet = await p.ev(() => { const b = __c.find((x) => /web=request/.test(x[0]))[1]; return b.language === "Andere Sprache" && b.language_other === "Польский" && b.no_appointment === true && b.date === ""; });
