@@ -222,19 +222,22 @@ async function keyboard(L: Record<string, string>, param: string) {
 }
 
 // ---------- Teil 65: Nachrichtengruppe moderieren, Anfragen an die Dolmetscher-Gruppe weitergeben ----------
-type GroupCfg = { news: string; tr: string; defTid: string; bot: string; contact: string; orders: string; auto: boolean };
+type GroupCfg = { news: string; tr: string; defTid: string; bot: string; contact: string; orders: string; auto: boolean; street: boolean; freeTake: boolean };
 let grpCache: { at: number; v: GroupCfg } | null = null;
 async function groupCfg(): Promise<GroupCfg> {
   if (grpCache && Date.now() - grpCache.at < 60_000) return grpCache.v;
-  const v: GroupCfg = { news: "", tr: "", defTid: "", bot: "", contact: "", orders: "", auto: true };
+  const v: GroupCfg = { news: "", tr: "", defTid: "", bot: "", contact: "", orders: "", auto: true, street: true, freeTake: true };
   try {
-    const { data } = await admin.from("platform_settings").select("*").limit(5);
+    const { data, error } = await admin.from("platform_settings").select("*").limit(5);
     for (const r of (data ?? []) as Record<string, unknown>[]) {
       v.news ||= String(r.news_group_id ?? "").trim(); v.tr ||= String(r.translators_group_id ?? "").trim();
       v.defTid ||= String(r.default_translator_id ?? "").trim(); v.bot ||= String(r.telegram_bot_username ?? "").replace(/^@/, "").trim();
       v.contact ||= String(r.group_contact ?? "").trim();   // Teil 67
       v.orders ||= String(r.orders_group_id ?? "").trim(); if (r.orders_group_auto === false) v.auto = false;   // Teil 73
+      if (r.show_full_address === false) v.street = false;       // Teil 136: Plattform-Einstellungen im Admin-Bereich
+      if (r.unverified_link_take === false) v.freeTake = false;
     }
+    if (error) { v.street = grpCache?.v.street ?? false; v.freeTake = grpCache?.v.freeTake ?? false; }   // im Zweifel die strengere Seite
     v.contact ||= "@razom_hilfe";
   } catch { /* Migration fehlt */ }
   grpCache = { at: Date.now(), v };
@@ -512,7 +515,8 @@ function hoLines(o: any, place: string, comment: string): string[] {
   ];
 }
 // Teil 135: Wer nur in die Weitergabe „ohne Straße“ eingewilligt hat (Fassungen vor 2026-12-28), dessen Straße bleibt bis zur Übernahme verborgen
-const hoStreetHidden = (o: any) => !!o?.web_request && String(o.web_consent_version ?? "") < "2026-12-28";
+// Teil 136: oder für alle, wenn der Admin „Адрес до принятия“ ausschaltet (groupCfg vorher laden)
+const hoStreetHidden = (o: any) => grpCache?.v.street === false || !!o?.web_request && String(o.web_consent_version ?? "") < "2026-12-28";
 const hoNoName = (o: any, s: string) => String(o.client_name ?? "").split(/[^\p{L}]+/u).filter((w) => w.length >= 3).reduce((x, w) => x.replace(new RegExp(`(?<!\\p{L})${w}(?!\\p{L})`, "giu"), "[клиент]"), s);
 // Kommentar ohne Telefonnummern, E-Mails, @Namen und Kundennamen
 function hoScrub(o: any): string {
@@ -542,9 +546,18 @@ async function hoTooMany(tgId: number): Promise<boolean> {
   const { data, error } = await admin.from("order_handovers").select("id").eq("taker_tg_id", tgId).eq("status", "freigegeben").gte("terms_at", new Date(Date.now() - 24 * 3600e3).toISOString()).limit(HO_DAILY);
   return !!error || (data?.length ?? 0) >= HO_DAILY;
 }
+// Teil 136: gesperrte Konten nie sofort; ohne geprüftes Konto nur, solange der Admin das erlaubt
+async function hoMayTake(tgId: number): Promise<boolean> {
+  const free = (await groupCfg()).freeTake;
+  const { data: l } = await admin.from("telegram_links").select("user_id").eq("telegram_id", tgId).maybeSingle();
+  if (!l?.user_id) return free;
+  const { data: p } = await admin.from("profiles").select("role,is_verified,suspended").eq("id", l.user_id).maybeSingle();
+  return !p?.suspended && (free || p?.role === "admin" || (p?.role === "translator" && p.is_verified === true));
+}
 const hoLive = (o: any) => !!o && ["offen", "angenommen"].includes(String(o.status ?? "")) && !o.is_volunteer
   && (!o.order_date || String(o.order_date).slice(0, 10) >= new Date().toLocaleDateString("en-CA", { timeZone: "Europe/Berlin" }));
 async function hoLoad(id: string): Promise<{ h: any; o: any }> {
+  await groupCfg();   // Teil 136: Schalter für die Adresse
   const { data: h } = await admin.from("order_handovers").select("*").eq("id", id).maybeSingle();
   const { data: o } = h ? await admin.from("orders").select("*").eq("id", h.order_id).maybeSingle() : { data: null };
   return { h, o };
@@ -621,6 +634,7 @@ async function hoGroupPost(orderId: string): Promise<{ ok: boolean; already?: bo
   return { ok: true };
 }
 async function hoGroupClose(h: any, o: any, mark: string) {
+  await groupCfg();
   if (h?.group_chat && h.group_msg_id) await tg("editMessageText", { chat_id: h.group_chat, message_id: h.group_msg_id, text: `📋 RAZOM\n${hoLines(o, hoPlace(o), "").filter(Boolean).join("\n")}\n\n${mark}` });
 }
 // Meldung an den Inhaber; bei „belegt“ geht zuerst der Aushang in die Gruppe
@@ -671,8 +685,8 @@ async function handleHoButton(cq: any) {
     const { data: upd } = await admin.from("order_handovers").update({ status: "angefragt", taker_tg_id: cq.from.id, taker_name: name, terms_at: new Date().toISOString() }).eq("id", id).eq("status", "offen").select("id");
     if (!upd?.length) return done(HO[L].gone, true);
     // Teil 135: Daten sofort, auch ohne Konto. Der Admin entscheidet nur bei auffällig vielen Aufträgen und bei alten Web-Anfragen ohne Einwilligung in die Weitergabe.
-    const many = await hoTooMany(Number(cq.from.id));
-    if (!many && (!o.web_request || webCanHandOver(o))) {
+    const many = await hoTooMany(Number(cq.from.id)), may = await hoMayTake(Number(cq.from.id));
+    if (!many && may && (!o.web_request || webCanHandOver(o))) {
       const x = await hoRelease(h.id, o, Number(cq.from.id), null);
       if (!x.ok) { await admin.from("order_handovers").update({ status: "offen", taker_tg_id: null, taker_name: "", terms_at: null }).eq("id", id).eq("status", "angefragt"); return done("Telegram: " + (x.description ?? ""), true); }
       await done();
@@ -684,7 +698,7 @@ async function handleHoButton(cq: any) {
     }
     await done();
     await tg("editMessageText", { chat_id: chat, message_id: cq.message.message_id, text: `📋 RAZOM\n${hoPublic(o)}\n\n${HO[L].wait}` });
-    const text = `✋ ${name} хочет взять заказ. ${many ? `За сутки это уже больше ${HO_DAILY} заказов` : "Клиент не давал согласия на передачу коллегам"}, поэтому решаете вы.\n👤 ${o.client_name ?? "–"}\n📅 ${o.order_date ? deDay(String(o.order_date)) : "–"}${o.event_time ? " " + String(o.event_time).slice(0, 5) : ""}\n📍 ${o.event_address ?? "–"}\n\nУсловия конфиденциальности подтверждены. Передать имя, телефон и адрес клиента?`;
+    const text = `✋ ${name} хочет взять заказ. ${many ? `За сутки это уже больше ${HO_DAILY} заказов` : !may ? "Этот человек не проверен в RAZOM или заблокирован" : "Клиент не давал согласия на передачу коллегам"}, поэтому решаете вы.\n👤 ${o.client_name ?? "–"}\n📅 ${o.order_date ? deDay(String(o.order_date)) : "–"}${o.event_time ? " " + String(o.event_time).slice(0, 5) : ""}\n📍 ${o.event_address ?? "–"}\n\nУсловия конфиденциальности подтверждены. Передать имя, телефон и адрес клиента?`;
     for (const c of await adminChats()) await tg("sendMessage", { chat_id: c, text, reply_markup: { inline_keyboard: [[{ text: "✅ Передать данные", callback_data: "ho:ok:" + id }, { text: "❌ Отказать", callback_data: "ho:no:" + id }]] } });
     return;
   }

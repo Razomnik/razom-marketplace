@@ -48,6 +48,8 @@ function cityOnly(addr: unknown) {
 // Checkout-Sitzung für einen Auftrag (gemeinsam für eingeloggte Zahlung und Zahlungslink)
 async function orderSession(o: any, ps: any, payer: { email?: string; clientId: string }, urls: { success: string; cancel: string }, extraMeta: Record<string, string> = {}) {
   if (o.is_pilot) return { error: "Geschlossener Pilot: keine Online-Zahlung", status: 403 };
+  // Teil 136: Online-Zahlung im Admin-Bereich abgeschaltet
+  if (Array.isArray(ps?.payment_methods) && !ps.payment_methods.includes("stripe")) return { error: "Online-Zahlung ist derzeit nicht aktiv", status: 403 };
   const { data: tr } = await admin.from("profiles").select("*").eq("id", o.translator_id).single();
   if (!tr?.stripe_account_id) return { error: "Der Dolmetscher hat noch kein Auszahlungskonto", status: 400 };
   if (tr.tax_verified === false) return { error: "Der Dolmetscher hat noch keine bestätigte Steuernummer", status: 400 };

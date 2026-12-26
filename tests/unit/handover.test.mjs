@@ -196,3 +196,18 @@ test("Teil 133: Apps Script erkennt belegte Zeiten und gibt nur ja/nein zurück"
   assert.equal(make("ЗАМЕНИТЕ_МЕНЯ", [])({ parameter: { key: "ЗАМЕНИТЕ_МЕНЯ", date: "2027-01-15" } }).ok, false);
   const one = make("abc", [["Datum und Uhrzeit", "Leistung"], ["15.01.2027 10:00", "x"]]); assert.equal(one({ parameter: { key: "abc", date: "2027-01-15", time: "10:30" } }).busy, true); assert.equal(one({ parameter: { key: "abc", date: "2027-01-15", time: "15:00" } }).busy, false);
 });
+test("Teil 136: Schalter „Adresse vor der Übernahme“ und „Übernahme ohne Prüfung“", async () => {
+  const ID = "10000000-0000-4000-8000-000000000136", ps = db.platform_settings[0], real = Date.now; let t = real() + 3600e3; Date.now = () => (t += 61e3);   // Zwischenspeicher der Einstellungen läuft ab
+  try {
+    db.orders.push({ ...db.orders[0], id: ID, status: "offen", web_request: false }); db.order_handovers.length = 0; db.telegram_links = [{ telegram_id: KOL2, user_id: "tr" }];
+    db.profiles.push({ id: "tr", role: "translator", is_verified: true });
+    Object.assign(ps, { show_full_address: false, unverified_link_take: false });
+    const fw = (await press(ADM, "ho:new:" + ID)).find((x) => x.method === "sendMessage"); assert.doesNotMatch(fw.text, STREET); assert.match(fw.text, /71638 Ludwigsburg/);
+    const h = db.order_handovers[0]; assert.doesNotMatch(text(await start(KOL, "job_" + h.id)), STREET);
+    const ask = await press(KOL, "ho:take:" + h.id); assert.equal(h.status, "angefragt"); assert.doesNotMatch(text(ask.filter((x) => x.chat_id === KOL)), SECRETS);
+    assert.ok(ask.some((x) => x.chat_id === ADM && /не проверен/.test(x.text)));
+    await press(ADM, "ho:no:" + h.id); db.profiles.at(-1).suspended = true; await press(KOL2, "ho:take:" + h.id); assert.equal(h.status, "angefragt");   // gesperrt: nie sofort
+    db.profiles.at(-1).suspended = false; Object.assign(h, { status: "offen", taker_tg_id: null, declined_ids: [] });
+    const ok = (await press(KOL2, "ho:take:" + h.id)).find((x) => x.chat_id === KOL2 && x.method === "sendMessage"); assert.match(ok.text, /Olena[\s\S]*Musterweg 5/);
+  } finally { Date.now = real; delete ps.show_full_address; delete ps.unverified_link_take; db.orders.pop(); db.profiles.pop(); }
+});
