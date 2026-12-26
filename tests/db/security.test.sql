@@ -1155,4 +1155,98 @@ update public.platform_settings set commission_flat_pct = 7;
 select pg_temp.t('… eigener Satz', public.razom_fee_pct_order(:T, false, null) = 7);
 update public.platform_settings set commission_flat_pct = null, start_free_orders = 0;
 select pg_temp.t('… leer = nach Tarif', public.razom_fee_pct_order(:T, false, null) > 0);
+-- ===== Teil 138: Bewertungen, Ankunftsstatus, Zahlung bestätigt, Prioritätswellen =====
+reset role; reset request.jwt.claim.sub;
+\set T3 '''00000000-0000-0000-0000-0000000001c3'''
+insert into auth.users (id, email) values (:T3, 't138@x.de');
+insert into public.profiles (id, email, full_name, role, city, languages) values (:T3, 't138@x.de', 'Nora Neu', 'translator', 'Stuttgart', '["Russisch"]')
+  on conflict (id) do update set full_name = excluded.full_name, role = 'translator', city = 'Stuttgart', languages = '["Russisch"]';
+update public.profiles set is_verified = true, suspended = false, has_tax_number = true, tax_number = '3/2/1', tax_verified = true where id = :T3;
+update public.profiles set is_verified = true, suspended = false, city = 'Stuttgart', languages = '["Russisch"]' where id = :T;
+insert into public.orders (id, client_id, translator_id, status, order_date, event_time, language, event_address, agreed_price) values
+ ('ord-138', :A, :T, 'angenommen', (now() - interval '1 day')::date, '10:00', 'Russisch', 'Weg 1, 70173 Stuttgart', 60),
+ ('ord-138-z', :A, :T, 'abgeschlossen', (now() + interval '9 days')::date, '10:00', 'Russisch', 'Weg 1, 70173 Stuttgart', 60);
+set role authenticated; set request.jwt.claim.sub = :A;
+select pg_temp.denied('Bewertung vor dem Abschluss', $q$insert into public.reviews (order_id, translator_id, rating) values ('ord-138', '00000000-0000-0000-0000-00000000000c', 5)$q$);
+select pg_temp.denied('Bewertung vor dem Termin', $q$insert into public.reviews (order_id, translator_id, rating) values ('ord-138-z', '00000000-0000-0000-0000-00000000000c', 5)$q$);
+update public.orders set checkin_status = 'arrived' where id = 'ord-138';
+select pg_temp.t('Kunde setzt keinen Ankunftsstatus', (select checkin_status is null from public.orders where id = 'ord-138'));
+set request.jwt.claim.sub = :T;
+update public.orders set checkin_status = 'on_the_way', checkin_updated_at = '2020-01-01' where id = 'ord-138';
+select pg_temp.t('Dolmetscher setzt Ankunftsstatus, Uhrzeit vom Server', (select checkin_status = 'on_the_way' and checkin_updated_at > now() - interval '1 minute' and checkin_first_at is not null from public.orders where id = 'ord-138'));
+select pg_temp.denied('Unbekannter Ankunftsstatus', $q$update public.orders set checkin_status = 'x' where id = 'ord-138'$q$);
+select pg_temp.t('Geld erhalten: erst nach dem Abschluss', public.razom_order_paid('ord-138', 'bar') ->> 'reason' = 'state');
+reset role; reset request.jwt.claim.sub;
+update public.orders set status = 'abgeschlossen', completed_at = now() where id = 'ord-138';
+set role authenticated; set request.jwt.claim.sub = :T;
+update public.orders set paid_confirmed_at = now(), paid_method = 'bar' where id = 'ord-138';
+select pg_temp.t('Zahlung nicht direkt schreibbar', (select paid_confirmed_at is null and paid_method is null from public.orders where id = 'ord-138'));
+select pg_temp.t('Geld erhalten: Dolmetscher über die Funktion', (public.razom_order_paid('ord-138', 'bar') ->> 'ok')::boolean);
+select pg_temp.t('… Zeitpunkt und Art gespeichert', (select paid_method = 'bar' and paid_confirmed_at is not null from public.orders where id = 'ord-138'));
+select pg_temp.denied('Dolmetscher bewertet sich nicht selbst', $q$insert into public.reviews (order_id, translator_id, rating) values ('ord-138', auth.uid(), 5)$q$);
+set request.jwt.claim.sub = :B;
+select pg_temp.t('Fremder bestätigt keine Zahlung', public.razom_order_paid('ord-138', 'bar') ->> 'reason' = 'order');
+select pg_temp.denied('Fremder bewertet nicht', $q$insert into public.reviews (order_id, translator_id, rating) values ('ord-138', '00000000-0000-0000-0000-00000000000c', 1)$q$);
+set request.jwt.claim.sub = :A;
+select pg_temp.denied('Bewertung für einen anderen Dolmetscher', $q$insert into public.reviews (order_id, translator_id, rating) values ('ord-138', '00000000-0000-0000-0000-0000000001c3', 1)$q$);
+select pg_temp.denied('Sechs Sterne', $q$insert into public.reviews (order_id, translator_id, rating) values ('ord-138', '00000000-0000-0000-0000-00000000000c', 6)$q$);
+insert into public.reviews (order_id, translator_id, rating, comment) values ('ord-138', :T, 4, 'Alles gut');
+select pg_temp.t('Kunde bewertet nach dem Abschluss', (select count(*) = 1 from public.reviews where translator_id = :T) and public.razom_my_reviews() -> 0 ->> 'order_id' = 'ord-138');
+select pg_temp.denied('Zweite Bewertung für denselben Auftrag', $q$insert into public.reviews (order_id, translator_id, rating) values ('ord-138', '00000000-0000-0000-0000-00000000000c', 5)$q$);
+select pg_temp.denied('Bewertung ändern', $q$update public.reviews set rating = 1$q$);
+select pg_temp.t('Datenkopie enthält die Bewertung', public.razom_my_data_export()::text like '%Alles gut%');
+reset role; set role anon; reset request.jwt.claim.sub;
+select pg_temp.t('Gast liest Sterne und Text', (select rating = 4 and comment = 'Alles gut' from public.reviews where translator_id = :T));
+select pg_temp.denied('Gast sieht nicht, wer bewertet hat', 'select client_id from public.reviews');
+select pg_temp.denied('Gast sieht keine Auftragsnummer', 'select order_id from public.reviews');
+select pg_temp.denied('Gast schreibt keine Bewertung', $q$insert into public.reviews (order_id, translator_id, rating) values ('x', '00000000-0000-0000-0000-00000000000c', 5)$q$);
+select pg_temp.denied('Gast sieht keine Priorität', 'select * from public.translator_priority');
+select pg_temp.t('Katalog mit Kennzahlen', (select (x ->> 'avg_rating')::numeric = 4 and (x ->> 'reviews_count')::int = 1 and (x ->> 'completed_orders_count')::int >= 1 and x ? 'id_checked' and not x ? 'phone' from public.razom_public_translators(:T) x));
+reset role; set role authenticated; set request.jwt.claim.sub = :T;
+update public.profiles set id_checked = true, b2_checked = true where id = :T;
+select pg_temp.t('Prüfzeichen setzt nur die Verwaltung', (select not id_checked and not b2_checked from public.profiles where id = :T));
+select pg_temp.t('Dolmetscher blendet keine Bewertung aus', public.razom_review_hide((select id from public.reviews where translator_id = :T), true) ->> 'reason' = 'admin');
+select pg_temp.t('Eigene Priorität lesbar, fremde nicht', (public.razom_my_priority() ->> 'ok')::boolean and not exists (select 1 from public.translator_priority where translator_id <> :T));
+set request.jwt.claim.sub = :ADM;
+update public.profiles set id_checked = true where id = :T;
+select pg_temp.t('… die Verwaltung schon', (select id_checked from public.profiles where id = :T));
+select pg_temp.t('Verwaltung blendet aus', (public.razom_review_hide((select id from public.reviews where translator_id = :T), true, 'Test') ->> 'ok')::boolean);
+reset role; set role anon; reset request.jwt.claim.sub;
+select pg_temp.t('Ausgeblendet: nicht sichtbar, zählt nicht', not exists (select 1 from public.reviews) and (select (x ->> 'reviews_count')::int = 0 from public.razom_public_translators(:T) x));
+-- Wellen
+reset role;
+select pg_temp.t('Wellen sind anfangs aus, 15 Minuten', (select not priority_waves and priority_window_min = 15 from public.platform_settings));
+update public.platform_settings set marketplace_public = true, commission_flat_pct = 0;
+select public.razom_priority_refresh();
+select pg_temp.t('Neue Dolmetscher: mittlere Priorität', (select priority_score between 50 and 69 from public.translator_priority where translator_id = :T3));
+update public.translator_priority set priority_score = 80 where translator_id = :T;
+insert into public.orders (id, client_id, status, language, event_address, service_type, order_date, event_time) values
+ ('ord-138-w', :A, 'offen', 'Russisch', 'Weg 1, 70173 Stuttgart', 'oral_onsite', (now() + interval '9 days')::date, '10:00'),
+ ('ord-138-b', :A, 'offen', 'Russisch', 'Weg 1, 10115 Berlin', 'oral_onsite', (now() + interval '9 days')::date, '10:00');
+set role authenticated; set request.jwt.claim.sub = :T3;
+select pg_temp.t('Wellen aus: alle sehen die Anfrage', exists (select 1 from public.razom_market_orders() x where x ->> 'id' = 'ord-138-w'));
+reset role; reset request.jwt.claim.sub; update public.platform_settings set priority_waves = true;
+set role authenticated; set request.jwt.claim.sub = :T3;
+select pg_temp.t('Wellen an: normale Priorität wartet', not exists (select 1 from public.razom_market_orders() x where x ->> 'id' = 'ord-138-w') and public.razom_market_take('ord-138-w') ->> 'reason' = 'wave');
+select pg_temp.denied('… und bietet nicht an', $q$insert into public.offers (order_id, translator_id, price) values ('ord-138-w', auth.uid(), 50)$q$);
+select pg_temp.t('Niemand mit hoher Priorität passt: sofort für alle', exists (select 1 from public.razom_market_orders() x where x ->> 'id' = 'ord-138-b'));
+select pg_temp.denied('Dolmetscher liest keine Telegram-Liste', $q$select public.razom_wave_targets('ord-138-w')$q$);
+set request.jwt.claim.sub = :T;
+select pg_temp.t('Hohe Priorität sieht sie sofort', exists (select 1 from public.razom_market_orders() x where x ->> 'id' = 'ord-138-w'));
+reset role; reset request.jwt.claim.sub;
+select pg_temp.t('Bot: Telegram-ID der ersten Welle', (select (w ->> 'active')::boolean and w -> 'telegram_ids' = '[1003]'::jsonb from public.razom_wave_targets('ord-138-w') w));
+update public.orders set created_at = now() - interval '16 minutes' where id = 'ord-138-w';
+set role authenticated; set request.jwt.claim.sub = :T3;
+select pg_temp.t('Nach dem Zeitfenster sehen sie alle', exists (select 1 from public.razom_market_orders() x where x ->> 'id' = 'ord-138-w'));
+select pg_temp.t('… und können übernehmen', public.razom_market_take('ord-138-w') ->> 'reason' is distinct from 'wave');
+reset role; reset request.jwt.claim.sub;
+update public.orders set translator_id = :T3, status = 'angenommen', order_date = (now() + interval '1 hour')::date, event_time = to_char((now() + interval '1 hour') at time zone 'Europe/Berlin', 'HH24:MI') where id = 'ord-138-w';
+set role authenticated; set request.jwt.claim.sub = :T3;
+update public.orders set status = 'storniert' where id = 'ord-138-w';
+reset role; reset request.jwt.claim.sub;
+select pg_temp.t('Kurzfristige Rückgabe zählt', (select status = 'storniert' from public.orders where id = 'ord-138-w') and exists (select 1 from public.translator_drops where translator_id = :T3 and hours_before < 24) and (select priority_score < 57 from public.translator_priority where translator_id = :T3));
+update public.profiles set erased_at = null where id = :A;
+update public.profiles set erased_at = now() where id = :A;
+select pg_temp.t('Kontolöschung: Text und Bezug weg, Sterne bleiben', (select comment = '' and client_id is null and rating = 4 from public.reviews where order_id = 'ord-138'));
+update public.platform_settings set priority_waves = false;
 \echo ok   ALLE TESTS BESTANDEN

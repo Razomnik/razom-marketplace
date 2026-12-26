@@ -9220,8 +9220,10 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
       ${l63CardHTML(o)}
       <p class="req-line">${svgI(cert ? ICON_DOC : ICON_PIN, 16)}<span>${esc(cert ? umfangText(o) : placeOf(o))}</span></p>
       ${o.aktenzeichen ? `<p class="req-line">${svgI('<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/>', 16)}<span>${esc(t("Aktenzeichen / Fallnummer"))}: <b>${esc(o.aktenzeichen)}</b></span></p>` : ""}
+      ${l138FactsHTML(o)}
       ${promoRowHTML()}
-      <div class="req-meta">${o.teamParentId ? `<span class="tag ev-badge">${esc(t("Team: {0}", o.eventTitle || ""))}</span>` : ""}${o.isB2b ? `<span class="tag b2b">${esc(t("B2B / ORGANISATION"))}</span>` : ""}${o.urgent ? urgentChip() : ""}${o.preferredTranslatorId && o.status === "offen" ? `<span class="tag">${esc(t("Wunsch-Dolmetscher"))}</span>` : ""}${langChip(o.sprache)}${serviceChip(o)}${o.status === "offen" ? offerChip(o) : ""}${o.status === "angenommen" || o.status === "bezahlt" ? payChip(o) : ""}${hasChat(o) && o.dolmetscher ? `<span class="who-line">${esc(t(o.dolmetscher))}${o.dolmetscherSworn ? swornBadge() : ""}${o.translatorId ? starsHTML(o.translatorId) : ""}</span>` : ""}</div>
+      <div class="req-meta">${o.teamParentId ? `<span class="tag ev-badge">${esc(t("Team: {0}", o.eventTitle || ""))}</span>` : ""}${o.isB2b ? `<span class="tag b2b">${esc(t("B2B / ORGANISATION"))}</span>` : ""}${o.urgent ? urgentChip() : ""}${o.preferredTranslatorId && o.status === "offen" ? `<span class="tag">${esc(t("Wunsch-Dolmetscher"))}</span>` : ""}${langChip(o.sprache)}${serviceChip(o)}${o.status === "offen" ? offerChip(o) : ""}${o.status === "angenommen" || o.status === "bezahlt" ? payChip(o) : ""}</div>
+      ${l138TrHTML(o)}
       ${o.status === "angenommen" ? liveBoxHTML(o, "kunde") : ""}
       ${o.completionConfirmedAt && (o.status === "abgeschlossen" || o.status === "bezahlt") ? `<p class="hint ok-hint">${esc(t("Einsatz bestätigt am {0}", new Date(o.completionConfirmedAt).toLocaleDateString(LOCALES[currentLang])))}</p>` : ""}
       ${o.urgent && o.status === "offen" ? `<p class="hint">${esc(t("Der Auftrag ist wieder in der Auftragsbörse (DRINGEND)."))}</p>` : ""}${radarStatusHTML(o)}
@@ -9258,6 +9260,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
         list.sort((a, b) => (isActive(b) - isActive(a)) || (isActive(a) ? key(a).localeCompare(key(b)) : key(b).localeCompare(key(a))));
       }
       const off = l77On() ? list.filter(l115Off) : [], show = off.length ? list.filter(o => !off.includes(o)) : list;   // Teil 115: Stornierte hinter einem Knopf
+      if (!l77On()) { l138ListPaint(box, list); return; }   // Teil 138: Aktive / Verlauf
       box.innerHTML = list.length
         ? (show.length ? `<div class="req-grid">${show.map(requestCardHTML).join("")}</div>` : `<div class="card empty"><p>${esc(t("Keine aktuellen Anfragen."))}</p></div>`) + l115OffHTML(off, x => `<div class="req-grid">${x.map(requestCardHTML).join("")}</div>`)
         : `<div class="card empty"><p>${esc(t("Noch keine Anfragen."))}</p></div>`;
@@ -10292,7 +10295,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
         ${client && o.translatorId ? `<button type="button" class="mark-btn" data-act="specialist" data-order="${esc(o.id)}" data-tid="${esc(o.translatorId)}">${esc(t("Profil des Spezialisten ansehen"))}</button>` : ""}
       </div>
       <div class="quick-row" role="group" aria-label="${esc(t("Schnellnachrichten"))}">${QUICK_BTN.map((k, i) => `<button type="button" class="quick-btn" data-quick="${i}" data-order="${esc(o.id)}">${esc(t(k))}</button>`).join("")}${flash}</div>
-      ${client ? `<button type="button" class="mark-btn danger sos-btn" data-act="sos-client" data-order="${esc(o.id)}">${esc(t("Dringende Vertretung (SOS)"))}</button>` : completeBoxHTML(o)}
+      ${client ? l138ProbBtn(o) : completeBoxHTML(o)}
     </div>`;
   }
   function confirmOnline(id) {
@@ -10959,6 +10962,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
 
   /* ---------- Bewertungen (nur nach Bezahlung) ---------- */
   const ratingOf = tid => {
+    const s138 = l138Stat(tid); if (s138) return { n: Number(s138.reviews_count) || 0, avg: Number(s138.avg_rating) || 0 };   // Teil 138: aus allen Bewertungen
     const r = loadOrders().filter(o => o.translatorId === tid && Number(o.rating) > 0).map(o => Number(o.rating));
     return { n: r.length, avg: r.length ? r.reduce((a, b) => a + b, 0) / r.length : 0 };
   };
@@ -10973,13 +10977,14 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
   }
   const tagCountsHTML = tid => { const c = tagCounts(tid); return c.length ? `<p class="tag-row">${c.map(([k, n]) => `<span class="tag-chip">${esc(t(REVIEW_TAGS[k]))} <b>×${n}</b></span>`).join("")}</p>` : ""; };
   function reviewsBlockHTML(tid, max = 5) {
+    if (l138Remote()) return l138RevBlockHTML(tid);   // Teil 138: Tabelle reviews
     const rv = reviewsOf(tid), r = ratingOf(tid);
     return `<section class="who"><h3>${esc(t("Bewertungen"))}</h3>${r.n ? `<p>${starsHTML(tid)}</p>${tagCountsHTML(tid)}
       <ul class="reviews">${rv.slice(0, max).map(x => `<li>${starRow(Number(x.rating))} <span class="hint">${esc(dateOrDash(String(x.reviewedAt || x.paidAt || x.created).slice(0, 10)))}</span>${tagChipsHTML(x.reviewTags)}${x.review ? `<p>${escBr(x.review)}</p>` : ""}</li>`).join("")}</ul>`
       : `<p class="hint">${esc(t("Neu (noch keine Bewertung)"))}</p>`}</section>`;
   }
   /* Vertrauensabzeichen */
-  const jobsDone = tid => loadOrders().filter(o => o.translatorId === tid && o.status === "bezahlt").length;
+  const jobsDone = tid => l138Stat(tid) ? Number(l138Stat(tid).completed_orders_count) || 0 : loadOrders().filter(o => o.translatorId === tid && o.status === "bezahlt").length;
   const TRUST_ICON = { docs: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 14l2 2 4-4"/>', sworn: '<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/>', dip: '<path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/>', tax: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h4"/>', jobs: '<circle cx="12" cy="9" r="6"/><path d="M8.5 14 7 21l5-3 5 3-1.5-7"/>' };
   function trustList(p, tid, o) {
     if (!p) return [];
@@ -11612,7 +11617,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     const offs = l51SortOffers(liveOffers(o.id));   // Teil 51: Sortierung wählbar (Standard wie § 12 AGB)
     return `<section class="who"><h3>${esc(t("Angebote"))}${offs.length ? ` <span class="tag">${offs.length}</span>` : ""}</h3>${offs.length > 1 ? l51SortHTML() : ""}${offs.length
       ? `<ul class="offers">${offs.map(f => `<li class="offer">
-          <div class="offer-top"><b>${esc(f.translatorName ? l51Short(f.translatorName) : t("Dolmetscher"))}</b>${f.pro ? proPill() : ""}${f.sworn ? swornBadge() : ""}${starsHTML(f.translatorId)}</div>
+          <div class="offer-top"><b>${esc(f.translatorName ? l51Short(f.translatorName) : t("Dolmetscher"))}</b>${f.pro ? proPill() : ""}${f.sworn ? swornBadge() : ""}${starsHTML(f.translatorId)}${l138OffHTML(f.translatorId)}</div>
           <div class="offer-price">${esc(eurFmt(f.price))}</div>
           <ul class="bd-list" aria-label="${esc(t("Preisaufstellung"))}">${bdLinesHTML(f)}</ul>
           ${f.note ? `<p class="offer-note">${escBr(l51Tok(l51Mask(f.note).text))}</p>` : ""}
@@ -15783,7 +15788,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     return back;
   }
   const closeBtnHTML = `<button type="button" class="modal-x" id="chat-close" data-close aria-label="Schließen" data-i18n-aria-label="Schließen">${svgI('<path d="M6 6l12 12M18 6L6 18"/>')}</button>`;
-  function renderModal() { if (chatState && !["offer", "review", "plans", "doc", "notif", "estimate", "contact", "specialist", "pay", "sos", "stripe", "qrcard"].includes(chatState.kind)) (chatState.kind === "request" ? renderRequest : renderChat)(); }
+  function renderModal() { if (chatState && !["offer", "review", "plans", "doc", "notif", "estimate", "contact", "specialist", "pay", "sos", "stripe", "qrcard", "l138"].includes(chatState.kind)) (chatState.kind === "request" ? renderRequest : renderChat)(); }
 
   function openChat(orderId, opener) {
     if (!chatOrder(orderId)) return;
@@ -15980,8 +15985,8 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
           { de: "Tarife für Dolmetscher: Start (0 € pro Monat): Auftragsbörse, Kalender, PDF-Rechnungen, EKS-Export und eigene Preisliste; nach der Start-Phase erscheinen neue Aufträge 15 Minuten später und es sind höchstens 5 offene Angebote gleichzeitig möglich. Pro (9 € pro Monat oder 90 € pro Jahr): Provision 10 %, Zugang zu neuen Aufträgen 15 Minuten vor Start-Nutzern und unbegrenzte Angebote. Business (29 € pro Monat oder 290 € pro Jahr): alle Leistungen von Pro und Provision 5 %. Pro und Business haben eine Mindestlaufzeit von 3 Monaten (bei jährlicher Zahlung 12 Monate) und verlängern sich danach um die gewählte Abrechnungsperiode, sofern sie nicht zum Ende der Laufzeit gekündigt werden; die Abo-Preise sind im Voraus zu zahlen. Der Wechsel zu Start wird zum Ende der bezahlten Laufzeit wirksam. Pro und Business werden derzeit nach Anfrage durch RAZOM freigeschaltet. Preis- und Provisionsänderungen sowie das Ende der Start-Phase werden mindestens 15 Tage vorab angekündigt (§ 15).", uk: "Тарифи для перекладачів: Start (0 € на місяць): біржа замовлень, календар, PDF-рахунки, експорт EKS і власний прайс-лист; після стартової фази нові замовлення з’являються на 15 хвилин пізніше, одночасно можливо не більше 5 відкритих пропозицій. Pro (9 € на місяць або 90 € на рік): комісія 10 %, доступ до нових замовлень на 15 хвилин раніше за Start і необмежені пропозиції. Business (29 € на місяць або 290 € на рік): усе з Pro і комісія 5 %. Pro і Business мають мінімальний строк 3 місяці (при річній оплаті — 12 місяців) і після цього подовжуються на обраний період оплати, якщо їх не скасовано до кінця строку; абонплата вноситься наперед. Перехід на Start набирає чинності з кінця оплаченого строку. Pro і Business наразі вмикає RAZOM за запитом. Зміни цін і комісій та кінець стартової фази оголошуються щонайменше за 15 днів (§ 15).", ru: "Тарифы для переводчиков: Start (0 € в месяц): биржа заказов, календарь, PDF-счета, экспорт EKS и собственный прайс-лист; после стартовой фазы новые заказы появляются на 15 минут позже, одновременно возможно не более 5 открытых предложений. Pro (9 € в месяц или 90 € в год): комиссия 10 %, доступ к новым заказам на 15 минут раньше Start и неограниченные предложения. Business (29 € в месяц или 290 € в год): всё из Pro и комиссия 5 %. Pro и Business имеют минимальный срок 3 месяца (при годовой оплате — 12 месяцев) и затем продлеваются на выбранный период оплаты, если не отменены до конца срока; абонплата вносится заранее. Переход на Start вступает в силу с конца оплаченного срока. Pro и Business сейчас включает RAZOM по запросу. Изменения цен и комиссий и конец стартовой фазы объявляются минимум за 15 дней (§ 15)." },
           { de: "Stundenpakete und Geschenk-Gutscheine verkauft RAZOM selbst; Vertragspartner ist insoweit RAZOM. Der angezeigte Preis ist der Gesamtpreis einschließlich gesetzlicher Umsatzsteuer, soweit sie anfällt. Das Paket enthält die angezeigte Zahl an Stunden; abgezogen wird die tatsächlich in Anspruch genommene Zeit. Das Guthaben gilt für Leistungen von RAZOM bis zum angezeigten Ablaufdatum; nicht genutztes Guthaben wird nach Ablauf auf Anfrage anteilig erstattet, soweit gesetzlich vorgesehen.", uk: "Пакети годин і подарункові ваучери продає сам RAZOM; стороною договору в цій частині є RAZOM. Вказана ціна є повною, включно з ПДВ, якщо він нараховується. Пакет містить указану кількість годин; списується фактично використаний час. Баланс діє для послуг RAZOM до вказаної дати; невикористаний баланс після закінчення строку на запит повертається пропорційно, наскільки це передбачено законом.", ru: "Пакеты часов и подарочные ваучеры продаёт сам RAZOM; стороной договора в этой части является RAZOM. Указанная цена является полной, включая НДС, если он начисляется. Пакет содержит указанное количество часов; списывается фактически использованное время. Баланс действует для услуг RAZOM до указанной даты; неиспользованный баланс после истечения срока по запросу возвращается пропорционально, насколько это предусмотрено законом." }] },
       { h: { de: "§ 12 Reihenfolge der Ergebnisse (Ranking) und unterschiedliche Behandlung", uk: "§ 12 Порядок результатів (ранжування) та різне ставлення", ru: "§ 12 Порядок результатов (ранжирование) и различное обращение" },
-        p: [{ de: "Im Katalog bestimmen die Hauptparameter die Reihenfolge: (1) die vom Nutzer gewählte Sortierung („Beste Bewertung“, „In der Nähe“, „Preis“, „Erfahrung“); (2) ohne Auswahl die durchschnittliche Bewertung, dann die Zahl der Bewertungen und der abgeschlossenen Aufträge; (3) Filter wie Sprache, Stadt bzw. PLZ und Einsatzradius, Leistungsart und Beeidigung (BDÜ- bzw. gerichtlicher Status) schließen nicht passende Profile aus. Angebote zu einer Anfrage werden nach Bewertung, dann nach Preis geordnet; der Auftraggeber kann die Sortierung ändern. Ein besserer Platz ist nicht käuflich, auch nicht mit den Tarifen Pro und Business.", uk: "У каталозі порядок визначають основні параметри: (1) обране користувачем сортування («Найкраща оцінка», «Поблизу», «Ціна», «Досвід»); (2) без вибору — середня оцінка, потім кількість оцінок і виконаних замовлень; (3) фільтри за мовою, містом чи поштовим індексом і радіусом виїзду, видом послуги та присягою (BDÜ чи судовий статус) виключають невідповідні профілі. Пропозиції до запиту впорядковуються за оцінкою, потім за ціною; замовник може змінити сортування. Краще місце не можна купити, навіть із тарифами Pro і Business.", ru: "В каталоге порядок определяют основные параметры: (1) выбранная пользователем сортировка («Лучшая оценка», «Рядом», «Цена», «Опыт»); (2) без выбора — средняя оценка, затем количество оценок и выполненных заказов; (3) фильтры по языку, городу или почтовому индексу и радиусу выезда, виду услуги и присяге (BDÜ или судебный статус) исключают неподходящие профили. Предложения к запросу упорядочиваются по оценке, затем по цене; заказчик может изменить сортировку. Лучшее место нельзя купить, даже с тарифами Pro и Business." },
-          { de: "Unterschiedliche Behandlung (Art. 7 Verordnung (EU) 2019/1150): Nutzer der Tarife Pro und Business erhalten neue Aufträge 15 Minuten früher, können unbegrenzt Angebote abgeben und zahlen eine geringere Provision (§ 11). Wunsch-Dolmetscher sehen eine an sie gerichtete Anfrage 30 Minuten exklusiv. RAZOM bietet selbst keine Sprachmittlungsleistungen an und bevorzugt keine eigenen Angebote.", uk: "Різне ставлення (ст. 7 Регламенту (ЄС) 2019/1150): користувачі тарифів Pro і Business отримують нові замовлення на 15 хвилин раніше, можуть подавати необмежену кількість пропозицій і сплачують меншу комісію (§ 11). Обраний перекладач бачить адресований йому запит 30 хвилин ексклюзивно. RAZOM сам не надає послуг перекладу й не надає переваги власним пропозиціям.", ru: "Различное обращение (ст. 7 Регламента (ЕС) 2019/1150): пользователи тарифов Pro и Business получают новые заказы на 15 минут раньше, могут подавать неограниченное число предложений и платят меньшую комиссию (§ 11). Выбранный переводчик видит адресованный ему запрос 30 минут эксклюзивно. RAZOM сам не оказывает услуг перевода и не отдаёт предпочтения собственным предложениям." }] },
+        p: [{ de: "Im Katalog bestimmen die Hauptparameter die Reihenfolge: (1) die vom Nutzer gewählte Sortierung („Bewertung und Erfahrung“, „In der Nähe“, „Preis“, „Meiste Termine“); (2) ohne Auswahl „Bewertung und Erfahrung“, also die durchschnittliche Bewertung zusammen mit der Zahl der abgeschlossenen Aufträge; (3) Filter wie Sprache, Stadt bzw. PLZ und Einsatzradius, Leistungsart und Beeidigung (BDÜ- bzw. gerichtlicher Status) schließen nicht passende Profile aus. Angebote zu einer Anfrage werden nach Bewertung, dann nach Preis geordnet; der Auftraggeber kann die Sortierung ändern. Ein besserer Platz ist nicht käuflich, auch nicht mit den Tarifen Pro und Business.", uk: "У каталозі порядок визначають основні параметри: (1) обране користувачем сортування («Оцінка та досвід», «Поблизу», «Ціна», «Найбільше зустрічей»); (2) без вибору — «Оцінка та досвід», тобто середня оцінка разом із кількістю виконаних замовлень; (3) фільтри за мовою, містом чи поштовим індексом і радіусом виїзду, видом послуги та присягою (BDÜ чи судовий статус) виключають невідповідні профілі. Пропозиції до запиту впорядковуються за оцінкою, потім за ціною; замовник може змінити сортування. Краще місце не можна купити, навіть із тарифами Pro і Business.", ru: "В каталоге порядок определяют основные параметры: (1) выбранная пользователем сортировка («Оценка и опыт», «Рядом», «Цена», «Больше всего встреч»); (2) без выбора — «Оценка и опыт», то есть средняя оценка вместе с количеством выполненных заказов; (3) фильтры по языку, городу или почтовому индексу и радиусу выезда, виду услуги и присяге (BDÜ или судебный статус) исключают неподходящие профили. Предложения к запросу упорядочиваются по оценке, затем по цене; заказчик может изменить сортировку. Лучшее место нельзя купить, даже с тарифами Pro и Business." },
+          { de: "Unterschiedliche Behandlung (Art. 7 Verordnung (EU) 2019/1150): Nutzer der Tarife Pro und Business erhalten neue Aufträge 15 Minuten früher, können unbegrenzt Angebote abgeben und zahlen eine geringere Provision (§ 11). Wunsch-Dolmetscher sehen eine an sie gerichtete Anfrage 30 Minuten exklusiv. Schaltet RAZOM den Prioritätszugang ein, sehen Dolmetscher mit hoher Priorität neue Anfragen zuerst, höchstens 60 Minuten vor allen anderen; wonach sich die Priorität richtet, steht in den Bedingungen für Dolmetscher (/partner-terms). RAZOM bietet selbst keine Sprachmittlungsleistungen an und bevorzugt keine eigenen Angebote.", uk: "Різне ставлення (ст. 7 Регламенту (ЄС) 2019/1150): користувачі тарифів Pro і Business отримують нові замовлення на 15 хвилин раніше, можуть подавати необмежену кількість пропозицій і сплачують меншу комісію (§ 11). Обраний перекладач бачить адресований йому запит 30 хвилин ексклюзивно. Якщо RAZOM вмикає пріоритетний доступ, перекладачі з високим пріоритетом бачать нові запити першими, щонайбільше на 60 хвилин раніше за інших; від чого залежить пріоритет, описано в умовах для перекладачів (/partner-terms). RAZOM сам не надає послуг перекладу й не надає переваги власним пропозиціям.", ru: "Различное обращение (ст. 7 Регламента (ЕС) 2019/1150): пользователи тарифов Pro и Business получают новые заказы на 15 минут раньше, могут подавать неограниченное число предложений и платят меньшую комиссию (§ 11). Выбранный переводчик видит адресованный ему запрос 30 минут эксклюзивно. Если RAZOM включает приоритетный доступ, переводчики с высоким приоритетом видят новые запросы первыми, не более чем на 60 минут раньше остальных; от чего зависит приоритет, описано в условиях для переводчиков (/partner-terms). RAZOM сам не оказывает услуг перевода и не отдаёт предпочтения собственным предложениям." }] },
       { h: { de: "§ 13 Widerrufsrecht für Verbraucher", uk: "§ 13 Право споживача на відкликання", ru: "§ 13 Право потребителя на отзыв" },
         p: [{ de: "Verbrauchern steht bei Verträgen mit Dolmetschern und beim Kauf von Stundenpaketen oder Gutscheinen ein gesetzliches Widerrufsrecht von 14 Tagen zu. Einzelheiten enthält die Widerrufsbelehrung (Reiter „Widerruf“). Den Widerruf können Verbraucher jederzeit über die Schaltfläche „Vertrag widerrufen“ im Fußbereich jeder Seite und in der Karte des Auftrags erklären; der Eingang wird unverzüglich bestätigt. RAZOM nimmt Widerrufserklärungen für den Dolmetscher entgegen und leitet sie weiter.", uk: "Споживачі мають законне право відкликати договір протягом 14 днів — для договорів із перекладачами та для купівлі пакетів годин чи ваучерів. Деталі — в інформації про відкликання (вкладка «Widerruf»). Відкликання можна заявити будь-коли кнопкою «Vertrag widerrufen» (відкликати договір) у нижній частині кожної сторінки та в картці замовлення; отримання негайно підтверджується. RAZOM приймає заяви про відкликання для перекладача й пересилає їх.", ru: "Потребители имеют законное право отозвать договор в течение 14 дней — для договоров с переводчиками и для покупки пакетов часов или ваучеров. Подробности — в информации об отзыве (вкладка «Widerruf»). Отзыв можно заявить в любое время кнопкой «Vertrag widerrufen» (отозвать договор) в нижней части каждой страницы и в карточке заказа; получение незамедлительно подтверждается. RAZOM принимает заявления об отзыве для переводчика и пересылает их." }] },
       { h: { de: "§ 14 Beschwerden, Meldung rechtswidriger Inhalte, Kontaktstellen", uk: "§ 14 Скарги, повідомлення про незаконний вміст, контактні пункти", ru: "§ 14 Жалобы, сообщения о незаконном содержимом, контактные пункты" },
@@ -17443,12 +17448,14 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     const other = trustList(x, x.id).filter(([k]) => k !== "sworn");
     return `<article class="card l41-card" data-tid="${esc(x.id)}">
       <div class="l41-card-top">${l41AvatarHTML(x, "l41-av")}<div class="min-w-0 flex-1"><h3 class="l41-name">${esc(x.full_name || "–")}</h3>${place ? `<p class="hint l41-place">${svgI(ICON_PIN, 14)}<span>${esc(place)}</span></p>` : ""}</div>${ctx === "client" ? heartBtn(x.id).replace('class="mark-btn fav-btn"', 'class="mark-btn fav-btn l41-fav"') : ""}</div>
-      <p class="l41-badges">${x.is_verified ? `<span class="l41-b ok">${svgI('<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/>', 13)}${esc(t("Geprüft von RAZOM"))}</span>` : ""}${sworn ? swornBadge(x) : ""}${l46BdueOk(x) ? l46BdueBadge() : ""}${l47AvBadge(x)}${l129Badges(x)}${other.map(([k, l]) => `<span class="tbadge" data-trust="${k}">${svgI(TRUST_ICON[k], 13)}${esc(t(l))}</span>`).join("")}</p>
+      <p class="l41-badges">${x.is_verified ? `<span class="l41-b ok">${svgI('<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/>', 13)}${esc(t("Geprüft von RAZOM"))}</span>` : ""}${l138Checks(x)}${sworn ? swornBadge(x) : ""}${l46BdueOk(x) ? l46BdueBadge() : ""}${l47AvBadge(x)}${l129Badges(x)}${other.map(([k, l]) => `<span class="tbadge" data-trust="${k}">${svgI(TRUST_ICON[k], 13)}${esc(t(l))}</span>`).join("")}</p>
       <p class="l41-specs">${l41Specs(x).map(s => `<span class="l41-spec">${esc(t(s))}</span>`).join("")}</p>
       <p class="req-meta">${csvList(x.languages).map(l => langChip(l)).join(" ")}</p>
+      ${l138PlaceHTML(x)}
       <div class="l41-stats"><span>${r.n ? `<b>★ ${esc(avgFmt(r.avg))}</b> <span class="hint">(${esc(reviewsLabel(r.n))})</span>` : `<span class="hint">${esc(t("Neu (noch keine Bewertung)"))}</span>`}</span><span class="hint">${esc(t("Aufträge: {0}", jobs))}</span><b class="l41-price">${esc(l41PriceTxt(pr))}${l47KmRate(x) > 0 && l41CanOnsite(x) ? `<span class="hint l47-kmp">${esc(t("Anfahrt {0} / km", eurFmt(l47KmRate(x))))}</span>` : ""}</b></div>
+      ${l138LatestHTML(x.id)}
       ${d !== undefined && d !== null ? zoneBadgeHTML(z, d) : ""}
-      <div class="l41-acts"><button type="button" class="btn-primary" data-l41="pick" data-tid="${esc(x.id)}">${esc(t("Diesen Dolmetscher wählen"))}</button><button type="button" class="mark-btn" data-l41="more" data-tid="${esc(x.id)}">${esc(t("Mehr erfahren"))}</button></div>
+      <div class="l41-acts"><button type="button" class="btn-primary" data-l41="pick" data-tid="${esc(x.id)}">${esc(t("Dolmetscher wählen / anfragen"))}</button><button type="button" class="mark-btn" data-l41="more" data-tid="${esc(x.id)}">${esc(t("Mehr erfahren"))}</button></div>
     </article>`;
   }
   function l41QualHTML(p) {
@@ -17457,7 +17464,9 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     if (l52Sworn(p)) L.push(l52QualLine(p));   // Teil 52
     if (l52DocCount(p) > 0) L.push(t("Nachweise von RAZOM geprüft: {0}", l52DocCount(p)));
     if (p.verified_diploma) L.push(t("Ausbildung / Diplom von RAZOM bestätigt"));
-    if (p.has_tax_number && p.is_verified) L.push(t("Identität und Steuernummer geprüft"));
+    if (p.has_tax_number && p.is_verified) L.push(t("Steuernummer geprüft"));
+    if (p.id_checked === true) L.push(t("Ausweis von RAZOM geprüft (ID)"));   // Teil 138
+    if (p.b2_checked === true) L.push(t("Deutsch B2 oder höher nachgewiesen"));
     const sp = l41Specs(p).map(s => t(s)).join(", ");
     return `<section class="who l41-qual"><h3>${esc(t("Qualifikation & Nachweise"))}</h3>${L.length ? `<ul class="l41-ql">${L.map(x => `<li>${svgI('<path d="M5 12l4 4 10-10"/>', 14)}<span>${esc(x)}</span></li>`).join("")}</ul>` : ""}<p class="hint"><b>${esc(t("Fachgebiete"))}:</b> ${esc(sp)}</p><p class="hint"><b>${esc(l41PriceTxt(l41Price(p)))}</b></p>${l52DocsSlot(p.id)}</section>`;
   }
@@ -17548,7 +17557,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     const more = opt.catalog ? `
           <div class="l41-fgrid">
             <div class="field"><label class="label" for="${p}-bl" data-i18n="Bundesland">Bundesland</label><div class="select-wrap"><select id="${p}-bl" class="select">${blOptionsHTML("Alle Bundesländer", "")}</select></div></div>
-            <div class="field"><label class="label" for="${p}-sort" data-i18n="Sortierung">Sortierung</label><div class="select-wrap"><select id="${p}-sort" class="select"><option value="rating" data-i18n="Beste Bewertung">Beste Bewertung</option><option value="price" data-i18n="Günstigster Preis">Günstigster Preis</option><option value="jobs" data-i18n="Meiste Termine">Meiste Termine</option><option value="near" data-i18n="Nächste zuerst (nach PLZ)">Nächste zuerst (nach PLZ)</option></select></div></div>
+            <div class="field"><label class="label" for="${p}-sort" data-i18n="Sortierung">Sortierung</label><div class="select-wrap"><select id="${p}-sort" class="select"><option value="rating" data-i18n="Bewertung und Erfahrung">Bewertung und Erfahrung</option><option value="price" data-i18n="Günstigster Preis">Günstigster Preis</option><option value="jobs" data-i18n="Meiste Termine">Meiste Termine</option><option value="near" data-i18n="Nächste zuerst (nach PLZ)">Nächste zuerst (nach PLZ)</option></select></div></div>
           </div>
           <div class="l41-toggles"><label class="l41-tg"><input type="checkbox" id="${p}-fav"><span data-i18n="Nur Favoriten">Nur Favoriten</span></label></div>` : "";
     return `<div class="l46-f" id="${p}-fbox" data-open="false">
@@ -17573,6 +17582,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
             <label class="l41-tg"><input type="checkbox" id="${p}-onsite"${pre.svc === "oral_onsite" ? " checked" : ""}><span data-i18n="Vor Ort">Vor Ort</span></label>
             <label class="l41-tg"><input type="checkbox" id="${p}-remote"${pre.svc === "oral_phone" || pre.svc === "oral_video" ? " checked" : ""}><span data-i18n="Telefon / Video">Telefon / Video</span></label>
           </div></fieldset>
+          <div class="field l138-pmax"><label class="label" for="${p}-pmax" data-i18n="Preis pro Stunde">Preis pro Stunde</label><div class="select-wrap"><select id="${p}-pmax" class="select"><option value="" data-i18n="Jeder Preis">Jeder Preis</option>${L138_PMAX.map(n => `<option value="${n}"${Number(pre.pmax) === n ? " selected" : ""}>${esc(t("bis {0} €", n))}</option>`).join("")}</select></div></div>
           ${more}
           <div class="l46-more-foot"><button type="button" class="linklike" id="${p}-reset" data-i18n="Filter zurücksetzen">Filter zurücksetzen</button><button type="button" class="btn-primary l46-show" id="${p}-show"></button></div>
         </div>
@@ -17586,9 +17596,9 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     const specs = new Set([...box.querySelectorAll("[data-l46-spec][aria-pressed=\"true\"]")].map(b => b.dataset.l46Spec));
     const read = () => ({
       lang: el("lang").value, q: el("plz").value.trim(), specs: [...specs], sworn: el("sworn").checked, bdue: el("bdue").checked,
-      onsite: el("onsite").checked, remote: el("remote").checked, urgent: el("urgent").checked, bl: el("bl") ? el("bl").value : "", sort: el("sort") ? el("sort").value : "", fav: el("fav") ? el("fav").checked : false
+      onsite: el("onsite").checked, remote: el("remote").checked, urgent: el("urgent").checked, pmax: Number(el("pmax").value) || 0, bl: el("bl") ? el("bl").value : "", sort: el("sort") ? el("sort").value : "", fav: el("fav") ? el("fav").checked : false
     });
-    const nMore = f => f.specs.length + (f.sworn ? 1 : 0) + (f.bdue ? 1 : 0) + (f.onsite ? 1 : 0) + (f.remote ? 1 : 0) + (f.urgent ? 1 : 0) + (f.bl ? 1 : 0) + (f.fav ? 1 : 0);
+    const nMore = f => f.specs.length + (f.sworn ? 1 : 0) + (f.bdue ? 1 : 0) + (f.onsite ? 1 : 0) + (f.remote ? 1 : 0) + (f.urgent ? 1 : 0) + (f.pmax ? 1 : 0) + (f.bl ? 1 : 0) + (f.fav ? 1 : 0);
     function paintChips(f) {
       box.querySelectorAll("[data-l46-lang]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.l46Lang === f.lang || (!f.lang && !b.dataset.l46Lang))));
       const other = f.lang && !L46_LANGS.some(([v]) => v === f.lang); el("lang").dataset.on = String(!!other);
@@ -17603,6 +17613,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       if (f.onsite) act.push(["onsite", t("Vor Ort")]);
       if (f.remote) act.push(["remote", t("Telefon / Video")]);
       if (f.urgent) act.push(["urgent", t("Eilauftrag")]);
+      if (f.pmax) act.push(["pmax", t("bis {0} €", f.pmax)]);
       if (f.bl) act.push(["bl", t(f.bl)]);
       if (f.fav) act.push(["fav", t("Nur Favoriten")]);
       el("active").innerHTML = act.map(([k, l]) => `<button type="button" class="l46-x" data-l46-x="${esc(k)}" aria-label="${esc(t("Filter entfernen: {0}", l))}"><span>${esc(l)}</span><span aria-hidden="true">×</span></button>`).join("");
@@ -17772,7 +17783,8 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       && (!f.sworn || l52Sworn(x))
       && (!f.onsite || l41CanOnsite(x))
       && (!f.urgent || x.accepts_urgent === true)   // Teil 129
-      && (!f.remote || l41CanRemote(x)))
+      && (!f.remote || l41CanRemote(x))
+      && (!f.pmax || (pr => !!pr && pr.kind === "hour" && pr.v <= f.pmax)(l41Price(x))))   // Teil 138: Preis bis
       .map(x => { const z = zoneOf(x), d = plz ? geoKm(plz, z.plz) : null; return { x, d, r: ratingOf(x.id), j: jobsDone(x.id), p: l41Price(x) }; })
       .filter(e => !(plz && (f.onsite || f.svc === "oral_onsite") && e.d !== null && e.d > Math.max(zoneOf(e.x).max, 10)));
   }
@@ -17781,7 +17793,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     return list.sort((a, b) => l47AvRank(a.x) - l47AvRank(b.x) || (sort === "near" ? ((a.d === null ? 1e9 : a.d) - (b.d === null ? 1e9 : b.d)) || b.r.avg - a.r.avg
       : sort === "price" ? pv(a) - pv(b) || b.r.avg - a.r.avg
       : sort === "jobs" ? b.j - a.j || b.r.avg - a.r.avg
-      : b.r.avg - a.r.avg || b.r.n - a.r.n || b.j - a.j));   // Teil 47: verfügbare Dolmetscher zuerst
+      : l138Rank(b) - l138Rank(a) || b.r.n - a.r.n || b.j - a.j));   // Teil 138: Bewertung und Zahl erledigter Aufträge zusammen   // Teil 47: verfügbare Dolmetscher zuerst
   }
   function l41AnonResults(again) {   // Teil 46: Treffer mit Filtern (Sprache, Stadt, Fachgebiet, Beeidigt, BDÜ, Format)
     const box = document.getElementById("l41a-res"); if (!box || !l41KatPreset) return;
@@ -17789,9 +17801,9 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     const f0 = l41KatPreset, body = box.querySelector(".card-body");
     box.hidden = false;
     const keep = document.getElementById("l41f-fbox"), open = keep && keep.dataset.open === "true";
-    const cur = keep ? (() => { const v = id => (document.getElementById("l41f-" + id) || {}); const sp = [...keep.querySelectorAll("[data-l46-spec][aria-pressed=\"true\"]")].map(b => b.dataset.l46Spec); return { lang: v("lang").value, q: v("plz").value, specs: sp, sworn: !!v("sworn").checked, bdue: !!v("bdue").checked, urgent: !!v("urgent").checked, svc: v("onsite").checked ? "oral_onsite" : v("remote").checked ? "oral_phone" : "" }; })() : null;
+    const cur = keep ? (() => { const v = id => (document.getElementById("l41f-" + id) || {}); const sp = [...keep.querySelectorAll("[data-l46-spec][aria-pressed=\"true\"]")].map(b => b.dataset.l46Spec); return { lang: v("lang").value, q: v("plz").value, specs: sp, sworn: !!v("sworn").checked, bdue: !!v("bdue").checked, urgent: !!v("urgent").checked, pmax: v("pmax").value, svc: v("onsite").checked ? "oral_onsite" : v("remote").checked ? "oral_phone" : "" }; })() : null;
     /* neue Suche (Startformular): Sprache, Ort und Format aus dem Formular, übrige Filter bleiben; Nachladen: aktueller Zustand */
-    const pre = again && cur ? cur : { lang: f0.lang, q: f0.q, svc: f0.svc, specs: cur ? cur.specs : (f0.specs || []), sworn: cur ? cur.sworn : !!f0.sworn, bdue: cur ? cur.bdue : !!f0.bdue, urgent: cur ? cur.urgent : !!f0.urgent };
+    const pre = again && cur ? cur : { lang: f0.lang, q: f0.q, svc: f0.svc, specs: cur ? cur.specs : (f0.specs || []), sworn: cur ? cur.sworn : !!f0.sworn, bdue: cur ? cur.bdue : !!f0.bdue, urgent: cur ? cur.urgent : !!f0.urgent, pmax: cur ? cur.pmax : "" };
     body.innerHTML = `<h2 class="city-h">${esc(t("Gefundene Dolmetscher"))} <span class="tag" id="l41f-n"></span></h2>${l46FilterHTML("l41f", pre, { pool: pubPool() })}<div id="l41f-list"></div>`;
     applyLang(body);
     const ctl = l46BindFilter("l41f", f => {
@@ -18097,7 +18109,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     if (!o || o.status !== "offen" || isEvent(o)) return "";
     const offs = liveOffers(o.id).sort((a, b) => ratingOf(b.translatorId).avg - ratingOf(a.translatorId).avg || a.price - b.price).slice(0, 3);
     if (!offs.length) return "";
-    return `<ul class="l41-offs">${offs.map(f => `<li class="l41-off"><div class="min-w-0"><b>${esc(f.translatorName ? l51Short(f.translatorName) : t("Dolmetscher"))}</b> ${f.sworn ? swornBadge() : ""}<div>${starsHTML(f.translatorId)}</div></div><b class="l41-off-p">${esc(eurFmt(f.price))}</b><div class="l41-off-a"><button type="button" class="btn-primary" data-act="l41-choose" data-offer="${esc(f.id)}">${esc(t("Diesen Spezialisten wählen"))}</button><button type="button" class="mark-btn" data-act="specialist" data-order="${esc(o.id)}" data-tid="${esc(f.translatorId)}">${esc(t("Profil"))}</button></div></li>`).join("")}</ul>`;
+    return `<ul class="l41-offs">${offs.map(f => `<li class="l41-off"><div class="min-w-0"><b>${esc(f.translatorName ? l51Short(f.translatorName) : t("Dolmetscher"))}</b> ${f.sworn ? swornBadge() : ""}<div>${starsHTML(f.translatorId)}${l138OffHTML(f.translatorId)}</div></div><b class="l41-off-p">${esc(eurFmt(f.price))}</b><div class="l41-off-a"><button type="button" class="btn-primary" data-act="l41-choose" data-offer="${esc(f.id)}">${esc(t("Diesen Spezialisten wählen"))}</button><button type="button" class="mark-btn" data-act="specialist" data-order="${esc(o.id)}" data-tid="${esc(f.translatorId)}">${esc(t("Profil"))}</button></div></li>`).join("")}</ul>`;
   }
   function l41ChooseInline(offerId) {
     const f = loadOffers().find(x => x.id === offerId);
@@ -18641,10 +18653,11 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
         <div class="req-meta">${langChip(o.sprache)}${serviceChip(o)}${o.aktenzeichen ? `<span class="tag">${esc(o.aktenzeichen)}</span>` : ""}</div>
         ${Number(o.price) > 0 ? `<p class="hint">${esc(t("Vereinbarter Preis: {0}", eurFmt(Number(o.price))))}</p>` : ""}
         ${contact}
+        ${active ? arrivalBoxHTML(o, false) : ""}
         <div class="l43-acts">
           <button type="button" class="mark-btn" data-l43-chat="${id}">${svgI('<path d="M4 4h16v12H8l-4 4z"/>', 15)} ${esc(t("Chat"))}${n ? ` (${n})` : ""}</button>
           ${active && /^\d{4}-\d{2}-\d{2}$/.test(o.datum || "") ? `<a class="mark-btn" target="_blank" rel="noopener noreferrer" href="${esc(gcalUrl({ orderId: o.id }))}">${svgI(ICON_CAL, 15)} ${esc(t("In Kalender"))}</a>` : ""}
-          ${active ? `<button type="button" class="${open ? "mark-btn" : "btn-primary"}" data-l43-done="${id}" aria-expanded="${open}">${esc(t(open ? "Ausblenden" : "Ausführung markieren"))}</button>` : `<a class="mark-btn" href="#termine">${esc(t("Rechnung unter Termine"))}</a>`}
+          ${active ? `<button type="button" class="${open ? "mark-btn" : "btn-primary"}" data-l43-done="${id}" aria-expanded="${open}">${esc(t(open ? "Ausblenden" : "Ausführung markieren"))}</button>` : `<button type="button" class="mark-btn" data-l138-sum="${id}">🧾 ${esc(t("Zusammenfassung"))}</button><a class="mark-btn" href="#termine">${esc(t("Rechnung unter Termine"))}</a>`}
         </div>
         ${active && open ? `<div class="l43-done-box">${completeBoxHTML(o)}</div>` : ""}
       </div>
@@ -33564,7 +33577,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
 
      TODO (Nik): vor Gewerbeummeldung und Freischaltung § 3–9 und § 11 von Steuerberater und Jurist prüfen lassen; die Prüfliste liegt als privates Dokument im Projekt.
      ================================================================================================================ */
-  const L129_VERSION = "2026-12-24", L129_HASH = /^#\/?partner-terms\b/, L129_REG = /^#\/?dolmetscher\b/;
+  const L129_VERSION = "2026-12-27", L129_HASH = /^#\/?partner-terms\b/, L129_REG = /^#\/?dolmetscher\b/;
   const L129 = { min: 25, back: "", sent: "" };
   /* UI-Texte: gleiche Schlüssel wie im Wörterbuch (deutscher Text), zusätzlich mit Englisch für die Seite */
   const L129_T = {
@@ -33747,11 +33760,11 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         uk: "Не згодні з рішенням? Напишіть на {DSA}. Скарга безкоштовна, її розглядає людина, і ви отримаєте обґрунтовану відповідь. Звернутися до суду можна завжди.",
         ru: "Не согласны с решением? Напишите на {DSA}. Жалоба бесплатна, её рассматривает человек, и вы получите обоснованный ответ. Обратиться в суд можно всегда." }]],
     [{ de: "Bewertungen und Reihenfolge in der Suche", en: "Reviews and search order", uk: "Відгуки та порядок у пошуку", ru: "Отзывы и порядок в поиске" }, [
-      { de: "Bewerten können nur Kunden, deren Termin über RAZOM gebucht, durchgeführt und bezahlt wurde. Halten Sie eine Bewertung für falsch oder beleidigend, melden Sie das an {DSA}. RAZOM prüft den Fall, hört beide Seiten an und entfernt Bewertungen, die unwahr oder rechtswidrig sind. Kritik allein ist kein Löschgrund.",
-        en: "Only clients whose appointment was booked through RAZOM, took place and was paid can leave a review. If you consider a review false or insulting, report it to {DSA}. RAZOM examines the case, hears both sides and removes reviews that are untrue or unlawful. Criticism alone is no reason for removal.",
-        uk: "Відгук може залишити лише клієнт, чию зустріч замовлено через RAZOM, проведено й оплачено. Якщо вважаєте відгук неправдивим або образливим, напишіть на {DSA}. RAZOM перевірить випадок, вислухає обидві сторони та видалить неправдиві чи протиправні відгуки. Сама критика не є підставою для видалення.",
-        ru: "Отзыв может оставить только клиент, чья встреча заказана через RAZOM, проведена и оплачена. Если считаете отзыв ложным или оскорбительным, напишите на {DSA}. RAZOM проверит случай, выслушает обе стороны и удалит ложные или противоправные отзывы. Сама по себе критика не основание для удаления." },
-      { de: "In der Suche stehen zuerst Dolmetscher, die gerade verfügbar sind. Danach zählen die Sortierung, die der Kunde wählt, oder ohne Auswahl die Bewertungen und die Zahl der erledigten Aufträge. Filter wie Sprache, Ort, Beeidigung, Eilauftrag oder Telefon / Video blenden unpassende Profile aus. Angebote zu einer Anfrage sind nach Preis oder Bewertung geordnet.",
+      { de: "Bewerten können nur Kunden, deren Termin über RAZOM gebucht, durchgeführt und abgeschlossen wurde, je Auftrag einmal. Bewertungen sind mit Sternen, Text und Datum öffentlich, der Name des Kunden erscheint nicht. Halten Sie eine Bewertung für falsch oder beleidigend, melden Sie das an {DSA}. RAZOM prüft den Fall, hört beide Seiten an und entfernt Bewertungen, die unwahr oder rechtswidrig sind. Kritik allein ist kein Löschgrund.",
+        en: "Only clients whose appointment was booked through RAZOM, took place and was completed can leave a review, once per job. Reviews are public with stars, text and date; the client's name is not shown. If you consider a review false or insulting, report it to {DSA}. RAZOM examines the case, hears both sides and removes reviews that are untrue or unlawful. Criticism alone is no reason for removal.",
+        uk: "Відгук може залишити лише клієнт, чию зустріч замовлено через RAZOM, проведено й завершено, один раз на замовлення. Відгуки публічні: зірки, текст і дата, ім’я клієнта не показується. Якщо вважаєте відгук неправдивим або образливим, напишіть на {DSA}. RAZOM перевірить випадок, вислухає обидві сторони та видалить неправдиві чи протиправні відгуки. Сама критика не є підставою для видалення.",
+        ru: "Отзыв может оставить только клиент, чья встреча заказана через RAZOM, проведена и завершена, один раз на заказ. Отзывы публичны: звёзды, текст и дата, имя клиента не показывается. Если считаете отзыв ложным или оскорбительным, напишите на {DSA}. RAZOM проверит случай, выслушает обе стороны и удалит ложные или противоправные отзывы. Сама по себе критика не основание для удаления." },
+      { de: "In der Suche stehen zuerst Dolmetscher, die gerade verfügbar sind. Danach zählen die Sortierung, die der Kunde wählt, oder ohne Auswahl die Bewertung zusammen mit der Zahl der erledigten Aufträge. Filter wie Sprache, Ort, Beeidigung, Eilauftrag oder Telefon / Video blenden unpassende Profile aus. Angebote zu einer Anfrage sind nach Preis oder Bewertung geordnet.",
         en: "Interpreters who are currently available appear first in the search. After that, the order follows the sorting the client selects or, if none is selected, the reviews and the number of completed jobs. Filters such as language, place, sworn status, urgent jobs or phone / video hide profiles that do not match. Offers for a request are sorted by price or by reviews.",
         uk: "У пошуку першими стоять перекладачі, які зараз доступні. Далі порядок визначає сортування, яке обрав клієнт, а без вибору — відгуки та кількість виконаних замовлень. Фільтри, як-от мова, місце, присяга, терміновість чи телефон / відео, приховують невідповідні профілі. Пропозиції до запиту впорядковано за ціною або відгуками.",
         ru: "В поиске первыми стоят переводчики, которые сейчас доступны. Далее порядок определяет сортировка, которую выбрал клиент, а без выбора — отзывы и число выполненных заказов. Фильтры, например язык, место, присяга, срочность или телефон / видео, скрывают неподходящие профили. Предложения к запросу упорядочены по цене или отзывам." },
@@ -34450,7 +34463,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   }
   async function l136Take(id) {
     let r = null; try { r = await l66Rpc("razom_market_take", { p_order: id }); } catch (e) { r = { reason: "" }; }
-    const why = { access: L54_BID_ERR, tax: L48_TAX_ERR, sworn: "Nur für beeidigte Dolmetscher." };
+    const why = { wave: L138_WAVE_ERR, access: L54_BID_ERR, tax: L48_TAX_ERR, sworn: "Nur für beeidigte Dolmetscher." };
     toast(t(r && r.ok ? "Auftrag angenommen und unter Termine gespeichert." : why[r && r.reason] || "Dieser Auftrag wurde bereits vergeben."), r && r.ok ? "ok" : "err");
     await pullNow(true);
   }
