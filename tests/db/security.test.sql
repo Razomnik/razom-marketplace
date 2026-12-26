@@ -701,6 +701,19 @@ select pg_temp.t('Web-Anfrage: gleiche ID = kein zweiter Auftrag', (pg_temp.web(
 select pg_temp.t('Web-Anfrage ohne Einwilligung abgelehnt', pg_temp.web('99000000-0000-4000-8000-000000000002', '+491510000002', 'ip2', '{"consent": false}') ->> 'reason' = 'consent');
 select pg_temp.t('Web-Anfrage mit falscher Telefonnummer abgelehnt', pg_temp.web('99000000-0000-4000-8000-000000000002', '0151', 'ip2') ->> 'reason' = 'phone');
 select pg_temp.t('Web-Anfrage mit altem Datum abgelehnt', pg_temp.web('99000000-0000-4000-8000-000000000002', '+491510000002', 'ip2', '{"date": "2020-01-01"}') ->> 'reason' = 'date');
+-- Teil 130: Formular der Website (E-Mail statt Nummer, Format, Ort, Stelle)
+select pg_temp.t('Website: Anfrage mit E-Mail, Video und Stelle gespeichert', (pg_temp.web('99000000-0000-4000-8000-000000000131', '', 'ip130a',
+  '{"email": "Olena@Example.org", "format": "video", "place": "Jobcenter", "language": "Andere Sprache"}') ->> 'ok')::boolean);
+select pg_temp.t('Website: E-Mail, Video und Stelle in den richtigen Spalten', (select client_email = 'olena@example.org' and contact_phone is null and event_address = 'Remote / Video' and service_type = 'oral_video'
+       and estimate_breakdown ->> 'place' = 'Jobcenter' from public.orders where id::text = '99000000-0000-4000-8000-000000000131'));
+select pg_temp.t('Website: persönlich mit Ort', (pg_temp.web('99000000-0000-4000-8000-000000000132', '+491510000132', 'ip130b', '{"city": "Stuttgart"}') ->> 'ok')::boolean);
+select pg_temp.t('Website: Ort in der Anschrift', (select event_address = 'Nach Absprache (persönlich), Stuttgart' from public.orders where id::text = '99000000-0000-4000-8000-000000000132'));
+select pg_temp.t('Website: ungültige E-Mail abgelehnt', pg_temp.web('99000000-0000-4000-8000-000000000133', '', 'ip130c', '{"email": "olena@"}') ->> 'reason' = 'email');
+select pg_temp.t('Website: ohne Nummer und E-Mail abgelehnt', pg_temp.web('99000000-0000-4000-8000-000000000133', '', 'ip130c') ->> 'reason' = 'phone');
+select pg_temp.t('Website: unbekanntes Format und Link als Stelle abgelehnt', pg_temp.web('99000000-0000-4000-8000-000000000133', '+491510000133', 'ip130c', '{"format": "x"}') ->> 'reason' = 'format'
+  and pg_temp.web('99000000-0000-4000-8000-000000000133', '+491510000133', 'ip130c', '{"place": "https://spam.example"}') ->> 'reason' = 'junk');
+do $$ begin for i in 1..2 loop perform pg_temp.web('99000000-0000-4000-8000-00000000014' || i, '', 'ip130d' || i, '{"email": "olena@example.org"}'); end loop; end $$;
+select pg_temp.t('Website: 4. Anfrage derselben E-Mail am Tag blockiert', pg_temp.web('99000000-0000-4000-8000-000000000149', '', 'ip130e', '{"email": "OLENA@example.org"}') ->> 'scope' = 'phone');
 do $$ begin for i in 1..3 loop perform pg_temp.web('99000000-0000-4000-8000-0000000001' || lpad(i::text, 2, '0'), '+491510000003', 'ip-t' || i); end loop; end $$;
 select pg_temp.t('4. Web-Anfrage derselben Telefonnummer am Tag blockiert', pg_temp.web('99000000-0000-4000-8000-000000000104', '+491510000003', 'ip-t4') ->> 'scope' = 'phone');
 do $$ begin for i in 1..5 loop perform pg_temp.web('99000000-0000-4000-8000-0000000002' || lpad(i::text, 2, '0'), '+49151000001' || i, 'ip-x'); end loop; end $$;
