@@ -736,6 +736,15 @@ select pg_temp.t('Teil 133: Annehmen bestätigt und zieht den Aushang zurück', 
 select pg_temp.t('Teil 133: Auftrag bestätigt, kein offener Aushang', (select status = 'angenommen' and translator_id is not null from public.orders where id::text = '99000000-0000-4000-8000-000000133001')
   and not exists (select 1 from public.order_handovers where order_id = '99000000-0000-4000-8000-000000133001'));
 insert into public.order_handovers (order_id, status, taker_name) values ('99000000-0000-4000-8000-000000133002', 'freigegeben', 'Iryna');
+-- Teil 135: Annahme zieht offene Links zurück; danach kann der Auftrag neu weitergegeben werden
+insert into public.order_handovers (order_id) values ('99000000-0000-4000-8000-000000133002');
+update public.orders set status = 'angenommen' where id::text = '99000000-0000-4000-8000-000000133002';
+select pg_temp.t('Teil 135: Annahme löscht offenen Link, übernommene Weitergabe bleibt', (select array_agg(status) = array['freigegeben'] from public.order_handovers where order_id = '99000000-0000-4000-8000-000000133002'));
+insert into public.order_handovers (order_id) values ('99000000-0000-4000-8000-000000133002');
+update public.orders set status = 'angenommen' where id::text = '99000000-0000-4000-8000-000000133002';
+select pg_temp.t('Teil 135: Weitergabe nach der Annahme bleibt gültig', (select count(*) = 2 from public.order_handovers where order_id = '99000000-0000-4000-8000-000000133002'));
+delete from public.order_handovers where order_id = '99000000-0000-4000-8000-000000133002' and status = 'offen';
+update public.orders set status = 'offen' where id::text = '99000000-0000-4000-8000-000000133002';
 select pg_temp.t('Teil 133: vom Kollegen übernommen → nicht mehr annehmbar', public.razom_web_take('99000000-0000-4000-8000-000000133002', '00000000-0000-0000-0000-0000000000ad') ->> 'name' = 'Iryna');
 reset role;
 set role authenticated; set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
