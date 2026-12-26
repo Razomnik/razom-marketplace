@@ -714,6 +714,10 @@ select pg_temp.t('Website: unbekanntes Format und Link als Stelle abgelehnt', pg
   and pg_temp.web('99000000-0000-4000-8000-000000000133', '+491510000133', 'ip130c', '{"place": "https://spam.example"}') ->> 'reason' = 'junk');
 do $$ begin for i in 1..2 loop perform pg_temp.web('99000000-0000-4000-8000-00000000014' || i, '', 'ip130d' || i, '{"email": "olena@example.org"}'); end loop; end $$;
 select pg_temp.t('Website: 4. Anfrage derselben E-Mail am Tag blockiert', pg_temp.web('99000000-0000-4000-8000-000000000149', '', 'ip130e', '{"email": "OLENA@example.org"}') ->> 'scope' = 'phone');
+-- Teil 131: andere Sprache im Klartext, „noch kein Termin“
+select pg_temp.t('Web-Anfrage: andere Sprache mit Ziffern/Link abgelehnt', pg_temp.web('99000000-0000-4000-8000-000000131131', '+491510000131', 'ip131', '{"language": "Andere Sprache", "language_other": "t.me/x1"}') ->> 'reason' = 'language_other');
+select pg_temp.t('Web-Anfrage: andere Sprache gespeichert', (pg_temp.web('99000000-0000-4000-8000-000000131131', '+491510000131', 'ip131', '{"language": "Andere Sprache", "language_other": " Польский ", "no_appointment": true}') ->> 'ok')::boolean);
+select pg_temp.t('… Sprache im Klartext, Kennzeichen „noch kein Termin“', (select language = 'Польский' and (estimate_breakdown ->> 'no_termin')::boolean and order_date is null from public.orders where id::text = '99000000-0000-4000-8000-000000131131'));
 do $$ begin for i in 1..3 loop perform pg_temp.web('99000000-0000-4000-8000-0000000001' || lpad(i::text, 2, '0'), '+491510000003', 'ip-t' || i); end loop; end $$;
 select pg_temp.t('4. Web-Anfrage derselben Telefonnummer am Tag blockiert', pg_temp.web('99000000-0000-4000-8000-000000000104', '+491510000003', 'ip-t4') ->> 'scope' = 'phone');
 do $$ begin for i in 1..5 loop perform pg_temp.web('99000000-0000-4000-8000-0000000002' || lpad(i::text, 2, '0'), '+49151000001' || i, 'ip-x'); end loop; end $$;
