@@ -33,10 +33,14 @@ function from(name) {
   } });
   return q;
 }
-const sent = [], spam = []; let blocked = 0, handler = null;
-globalThis.__sb = { from, rpc: async (n, a) => { if (n === "razom_spam_block") { spam.push(a); return { data: { ok: true, name: "Olena", blocked: a.p_on === true, cancelled: 2 }, error: null }; } return { data: true, error: null }; }, auth: { getUser: async () => ({ data: null }) } };
-globalThis.Deno = { env: { get: (k) => ({ TELEGRAM_BOT_TOKEN: "t", SUPABASE_URL: "https://x.test", SUPABASE_SERVICE_ROLE_KEY: "k" })[k] }, serve: (f) => { handler = f; } };
-globalThis.fetch = async (u, i) => { const method = String(u).split("/").pop(), p = JSON.parse(i?.body ?? "{}"); sent.push({ method, ...p }); return new Response(JSON.stringify(blocked && p.chat_id === blocked ? { ok: false, description: "blocked" } : { ok: true, result: { message_id: sent.length, url: "" } })); };
+const rpcs = {}, env = { TELEGRAM_BOT_TOKEN: "t", SUPABASE_URL: "https://x.test", SUPABASE_SERVICE_ROLE_KEY: "k" }; let sheet = null, member = "member";
+const sheetCalls = [], sent = [], spam = []; let blocked = 0, handler = null;
+globalThis.__sb = { from, rpc: async (n, a) => { if (rpcs[n]) return { data: rpcs[n](a), error: null }; if (n === "razom_spam_block") { spam.push(a); return { data: { ok: true, name: "Olena", blocked: a.p_on === true, cancelled: 2 }, error: null }; } return { data: true, error: null }; }, auth: { getUser: async () => ({ data: null }) } };
+globalThis.Deno = { env: { get: (k) => env[k] }, serve: (f) => { handler = f; } };
+globalThis.fetch = async (u, i) => {
+  if (String(u).startsWith("https://sheet.test/")) { sheetCalls.push(String(u)); if (sheet === null) throw new Error("offline"); return new Response(sheet); }
+  if (String(u).endsWith("/getChatMember")) return new Response(JSON.stringify({ ok: true, result: { status: member } }));
+  const method = String(u).split("/").pop(), p = JSON.parse(i?.body ?? "{}"); sent.push({ method, ...p }); return new Response(JSON.stringify(blocked && p.chat_id === blocked ? { ok: false, description: "blocked" } : { ok: true, result: { message_id: sent.length, url: "" } })); };
 const dir = mkdtempSync(join(ROOT, "tests", "unit", ".tmp-"));
 try {
   const shared = pathToFileURL(join(ROOT, "supabase/functions/_shared")).href;
@@ -92,4 +96,82 @@ test("Teil 111: Absender sperren – nur Admin, erst nach Rückfrage, wieder fre
   await press(ADM, "sb:on:o:" + OID); assert.equal(spam.pop().p_on, true);
   const e = sent.find((x) => x.method === "editMessageText"); assert.match(e.text, /Olena[\s\S]*2/); assert.equal(e.reply_markup.inline_keyboard[0][0].callback_data, "sb:off:o:" + OID);
   await press(ADM, "sb:off:o:" + OID); assert.equal(spam.pop().p_on, false);
+});
+
+// ---------- Teil 133: Anfrage ohne Registrierung – Belegung und automatische Weitergabe ----------
+const WID = "20000000-0000-4000-8000-00000000000", GRP = "-100777";
+const wait = () => new Promise((r) => setTimeout(r, 30));
+rpcs.razom_web_request = ({ p }) => {
+  if (db.orders.some((o) => o.id === p.id)) return { ok: true, duplicate: true };
+  db.orders.push({ id: p.id, status: "offen", client_name: p.name, contact_phone: p.phone, contact_via: p.contact_via, contact_telegram: p.contact_telegram, event_address: "Musterweg 5, 71638 Ludwigsburg", order_date: p.date, event_time: p.time,
+    language: p.language, description: p.description, web_request: true, web_consent_version: p.consent_version, health_consent_at: p.health ? "x" : null, estimate_breakdown: { src: "l67", pending: true, kind: "unklar" } });
+  return { ok: true, id: p.id };
+};
+const web = async (n, more = {}) => {
+  sent.length = 0;
+  const r = await handler(new Request("https://x.test/telegram-bot?web=request", { method: "POST", body: JSON.stringify({ id: WID + n, name: "Olena Petrenko", phone: "+491701234567", language: "Russisch", date: "2099-01-08", time: "10:00",
+    description: "Jobcenter, Musterweg 5, Tel. 0170 1234567", consent: true, consent_version: "2026-12-27", contact_via: "whatsapp", hp: "", ms: 5000, ...more }) }));
+  await wait(); return r.json();
+};
+const msgs = (chat) => sent.filter((x) => x.method === "sendMessage" && String(x.chat_id) === String(chat));
+const btns = (m) => m.reply_markup.inline_keyboard.flat().map((b) => b.callback_data ?? b.url);
+
+test("Teil 133: ohne Secrets läuft das Formular normal weiter", async () => {
+  assert.deepEqual(await web(1), { ok: true, busy: false }); assert.equal(sheetCalls.length, 0);
+  const m = msgs(ADM)[0]; assert.match(m.text, /Olena Petrenko[\s\S]*WhatsApp/); assert.deepEqual(btns(m).slice(0, 3), ["wr:ok:" + WID + 1, "wr:team:" + WID + 1, "https://wa.me/491701234567"]);
+});
+test("Teil 133: frei oder Tabelle gestört → nur der Inhaber; an die Tabelle gehen nur Datum und Uhrzeit", async () => {
+  env.GOOGLE_SHEET_CHECK_URL = "https://sheet.test/exec?key=abc"; env.TRANSLATORS_CHAT_ID = GRP;
+  sheet = '{"ok":true,"busy":false}'; assert.equal((await web(2)).busy, false); assert.equal(sheetCalls[0], "https://sheet.test/exec?key=abc&date=2099-01-08&time=10%3A00");
+  assert.match(msgs(ADM)[0].text, /🟢/); assert.equal(msgs(GRP).length, 0);
+  for (const [n, s] of [[3, "<html>Login"], [4, null], [5, '{"ok":false}']]) { sheet = s; assert.equal((await web(n)).busy, false); assert.match(msgs(ADM)[0].text, /⚠️ Таблица/); assert.equal(msgs(GRP).length, 0); }
+});
+test("Teil 133: belegt → Aushang ohne Kundendaten, Daten erst nach „Взять заказ“ und nur für Mitglieder der Gruppe", async () => {
+  sheet = '{"ok":true,"busy":true}';
+  assert.deepEqual(await web(6), { ok: true, busy: true });
+  const g = msgs(GRP); assert.equal(g.length, 1); assert.doesNotMatch(g[0].text, SECRETS); assert.match(g[0].text, /71638 Ludwigsburg[\s\S]*Jobcenter/);
+  assert.match(msgs(ADM)[0].text, /🔴[\s\S]*в группу переводчиков/);
+  assert.equal((await web(6)).busy, true); assert.equal(sent.length, 0);                                    // Wiederholung: gleiche Antwort, keine zweite Meldung
+  const h = db.order_handovers.find((x) => x.order_id === WID + 6); assert.equal(btns(g[0])[0], "https://t.me/RazomApp?start=job_" + h.id);
+  const st = await start(KOL, "job_" + h.id); assert.doesNotMatch(text(st), SECRETS); assert.match(text(st), /Условия передачи/);
+  blocked = KOL; await press(KOL, "ho:take:" + h.id); blocked = 0; assert.equal(h.status, "offen");          // nicht zugestellt → wieder frei
+  const tk = await press(KOL, "ho:take:" + h.id);
+  assert.match(tk.find((x) => x.chat_id === KOL && x.method === "sendMessage").text, /Olena Petrenko[\s\S]*\+491701234567[\s\S]*Musterweg 5/);
+  assert.equal(h.status, "freigegeben"); assert.ok(h.terms_at);
+  const ed = sent.find((x) => x.method === "editMessageText" && x.chat_id === GRP); assert.match(ed.text, /взят/); assert.doesNotMatch(ed.text, SECRETS); assert.equal(ed.reply_markup, undefined);
+  assert.match(text(msgs(ADM)), /взял\(а\) заказ/);
+  assert.match(text(await press(KOL2, "ho:take:" + h.id)), /занят/);
+});
+test("Teil 133: fremde Person mit weitergeleitetem Link bekommt nichts ohne Freigabe", async () => {
+  await web(7, { health: true, description: "Zahnarzt, starke Schmerzen" }); assert.doesNotMatch(msgs(GRP)[0].text, /Zahnarzt|Schmerzen/);
+  const h = db.order_handovers.find((x) => x.order_id === WID + 7); member = "left";
+  const tk = await press(KOL2, "ho:take:" + h.id); member = "member";
+  assert.doesNotMatch(text(tk.filter((x) => x.chat_id === KOL2)), SECRETS); assert.equal(h.status, "angefragt"); assert.ok(btns(msgs(ADM)[0]).includes("ho:ok:" + h.id));
+});
+test("Teil 133: ohne Einwilligung in die Weitergabe kein Aushang", async () => {
+  assert.equal((await web(8, { consent_version: "2026-12-21" })).busy, false); assert.equal(msgs(GRP).length, 0); assert.ok(btns(msgs(ADM)[0]).includes("wr:team:" + WID + 8));
+  await press(ADM, "wr:team:" + WID + 8); assert.equal(msgs(GRP).length, 1);                              // Inhaber entscheidet selbst …
+  const h = db.order_handovers.find((x) => x.order_id === WID + 8); await press(KOL, "ho:take:" + h.id); assert.equal(h.status, "angefragt");   // … und gibt die Daten selbst frei
+});
+test("Teil 133: Knöpfe nur für den Admin; „Принять“ zieht den Aushang zurück; ohne Gruppe Nachricht zum Weiterleiten", async () => {
+  let takes = 0; rpcs.razom_web_take = () => { takes++; return { ok: true, group: { chat: GRP, msg: 5 } }; };
+  assert.match(text(await press(KOL, "wr:ok:" + WID + 2)), /администратора/); await press(KOL, "wr:team:" + WID + 2); assert.equal(takes, 0); assert.equal(msgs(GRP).length, 0);
+  await press(ADM, "wr:ok:" + WID + 2); assert.equal(takes, 1); assert.ok(sent.some((x) => x.method === "editMessageText" && x.chat_id === GRP && /не актуален/.test(x.text)));
+  rpcs.razom_web_take = () => ({ ok: false, reason: "freigegeben", name: "Iryna" }); assert.match(text(await press(ADM, "wr:ok:" + WID + 6)), /Iryna/);
+  delete env.TRANSLATORS_CHAT_ID; assert.match(text(await press(ADM, "wr:team:" + WID + 3)), /start=job_/);
+  assert.equal((await web(9)).busy, true); assert.match(msgs(ADM)[0].text, /❗[\s\S]*не настроена/);
+});
+
+// ---------- Teil 133: Apps Script für die Google Tabelle ----------
+test("Teil 133: Apps Script erkennt belegte Zeiten und gibt nur ja/nein zurück", () => {
+  const src = readFileSync(join(ROOT, "docs/google-sheet-belegt.gs"), "utf8");
+  const make = (key, rows) => new Function("SpreadsheetApp", "ContentService", src.replace("const KEY = 'ЗАМЕНИТЕ_МЕНЯ'", `const KEY = '${key}'`) + "\nreturn doGet;")(
+    { getActiveSpreadsheet: () => ({ getSheets: () => [{ getDataRange: () => ({ getDisplayValues: () => rows }) }] }) }, { MimeType: { JSON: 1 }, createTextOutput: (t) => ({ setMimeType: () => JSON.parse(t) }) });
+  const go = make("abc", [["Имя", "Дата", "Время", "Статус"], ["Olena", "15.01.2027", "10:00", ""], ["B", "16.1.27", "", ""], ["C", "17.01.2027", "09:00", "Отменён"]]);
+  const q = (date, time, key = "abc") => go({ parameter: { key, date, time } });
+  assert.deepEqual(q("2027-01-15", "11:30"), { ok: true, busy: true }); assert.equal(q("2027-01-15", "12:00").busy, false); assert.equal(q("2027-01-15", "").busy, true);
+  assert.equal(q("2027-01-16", "18:00").busy, true); assert.equal(q("2027-01-17", "09:00").busy, false); assert.equal(q("2027-01-18", "09:00").busy, false);
+  assert.deepEqual(q("2027-01-15", "10:00", "falsch"), { ok: false, error: "key" });
+  assert.equal(make("ЗАМЕНИТЕ_МЕНЯ", [])({ parameter: { key: "ЗАМЕНИТЕ_МЕНЯ", date: "2027-01-15" } }).ok, false);
+  const one = make("abc", [["Datum und Uhrzeit", "Leistung"], ["15.01.2027 10:00", "x"]]); assert.equal(one({ parameter: { key: "abc", date: "2027-01-15", time: "10:30" } }).busy, true); assert.equal(one({ parameter: { key: "abc", date: "2027-01-15", time: "15:00" } }).busy, false);
 });
