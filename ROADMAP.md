@@ -304,3 +304,9 @@ Alles Frontend liegt weiter in `dolmetscherhub_standalone.html`, Datenbank-Ände
 - [x] Server: neue Spalten in `platform_settings`, `admin_member_set`, `admin_order_set`; Börse nur über `razom_market_orders()` ohne Name und Telefon.
 - [ ] Bedingungen für Dolmetscher: Text zur Provision prüfen, wenn dauerhaft 0 % gelten sollen.
 - [ ] Zeiterfassung liegt nur auf dem Gerät; bei Bedarf eine Tabelle dafür.
+
+## Teil 141: Ein Knopf für den Bereich, Farben je Bereich (27.12.2026)
+
+- [x] Statt zwei Knöpfen einer: links der aktuelle Bereich, rechts das Ziel. Schild „ADMIN“ entfernt, es lag über dem Knopf „Logout“.
+- [x] Admin-Bereich bleibt Bernstein; Arbeitsbereich und Dolmetscher sind hellblau (hell und dunkel, Kontrast ab 4,5:1). Kundenfarben unverändert.
+- [ ] Hintergrund, Schrift, Symbolfarbe und Hervorhebung in den Einstellungen (Teil 142, `feat/translators`).

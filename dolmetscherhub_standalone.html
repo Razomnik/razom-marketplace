@@ -871,17 +871,19 @@
   /* Teil 94: Einladen, kleiner Lösch-Link, Farbwelten nach Rolle */
   .l94-ref { margin: 0; padding: 8px 12px; border-radius: 12px; background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
   #l81-erase.mark-btn { width: auto; min-height: 0; padding: 4px 6px; font-size: .85rem; font-weight: 400; background: transparent; border-color: transparent; text-decoration: underline; justify-content: flex-start; color: var(--muted); }
-  :root[data-role="translator"] { --accent: #3949AB; --accent-soft: #E3E7FA; --accent-ink: #1A237E; }
+  /* Teil 141: Hellblau für Dolmetscher und den Arbeitsbereich des Admins (data-role="work"), Bernstein für den Admin-Bereich */
+  :root[data-role="translator"], :root[data-role="work"] { --accent: #0A6ACB; --accent-soft: #DCEEFF; --accent-ink: #0A3F78; }
   :root[data-role="admin"] { --accent: #B45309; --accent-soft: #FCEBD6; --accent-ink: #6B2F03; }
   @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"])[data-role="translator"] { --accent: #9FA8FF; --accent-soft: #1F2547; --accent-ink: #C9CEFF; }
+    :root:not([data-theme="light"])[data-role="translator"], :root:not([data-theme="light"])[data-role="work"] { --accent: #62BDFF; --accent-soft: #14344D; --accent-ink: #BDE2FF; }
     :root:not([data-theme="light"])[data-role="admin"] { --accent: #F5A524; --accent-soft: #3A2A10; --accent-ink: #FFD38A; }
   }
-  :root[data-theme="dark"][data-role="translator"] { --accent: #9FA8FF; --accent-soft: #1F2547; --accent-ink: #C9CEFF; }
+  :root[data-theme="dark"][data-role="translator"], :root[data-theme="dark"][data-role="work"] { --accent: #62BDFF; --accent-soft: #14344D; --accent-ink: #BDE2FF; }
   :root[data-theme="dark"][data-role="admin"] { --accent: #F5A524; --accent-soft: #3A2A10; --accent-ink: #FFD38A; }
-  :root[data-role="admin"] .app-header { border-top: 4px solid var(--accent); position: relative; top: 0; }
-  :root[data-role="admin"] .app-header::after { content: "ADMIN"; position: absolute; top: 0; right: 12px; padding: 1px 8px; border-radius: 0 0 6px 6px; background: var(--accent); color: var(--surface); font-size: .7rem; font-weight: 800; letter-spacing: .08em; }
+  :root[data-role="admin"] .app-header, :root[data-role="work"] .app-header { border-top: 4px solid var(--accent); position: relative; top: 0; }
   :root[data-role="translator"] .app-header { border-top: 4px solid var(--accent); }
+  /* Teil 141: Weiß auf hellem Akzent ist im dunklen Design kaum lesbar; Kundenansicht bleibt unverändert */
+  :root:is([data-role="admin"], [data-role="work"], [data-role="translator"]) :is(.l80-b.me, .rate-tag[aria-pressed="true"], .city-chip[aria-pressed="true"], .bx-open .cnt, .l41-num, .l41-track li[data-st="done"] .l41-dot, .l66-tabs [aria-selected="true"], .l71-b.is-offer, .l74-badge) { color: var(--surface); }
   /* Teil 91: Meine Daten */
   .l91-drow { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
   .l91-drow > span { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
@@ -2479,9 +2481,13 @@
   .l71-price small { font-size: .8rem; font-weight: 600; color: var(--muted); }
   .l71-feat { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; font-size: .92rem; }
   /* Teil 136: Arbeitsbereich / Admin-Bereich */
-  .app-header .l136-bar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 4px; margin-bottom: 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); max-width: 520px; }
-  .l136-bar button { min-height: 44px; min-width: 0; padding: 6px 8px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font: inherit; font-size: .9rem; font-weight: 700; line-height: 1.2; cursor: pointer; }
-  .l136-bar button[aria-pressed="true"] { background: var(--accent); color: var(--surface); }
+  .app-header .l136-bar { display: block; padding: 0; margin-bottom: 8px; max-width: 520px; }
+  .app-header .l136-bar[hidden] { display: none; }
+  .l136-bar button { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 48px; padding: 6px 6px 6px 12px; border: 0; border-radius: 12px; background: var(--accent); color: var(--surface); font: inherit; font-size: .95rem; font-weight: 700; line-height: 1.2; text-align: left; cursor: pointer; }
+  .l136-bar .l136-now { min-width: 0; }
+  .l136-bar .l136-to { flex: none; padding: 8px 10px; border-radius: 8px; background: var(--surface); color: var(--accent); font-size: .85rem; white-space: nowrap; }
+  @media (max-width: 379px) { .l136-bar button { gap: 4px; padding-left: 8px; font-size: .85rem; } .l136-bar .l136-to { padding: 8px 6px; font-size: .78rem; } }
+  @media (max-width: 339px) { .l136-bar button { font-size: .78rem; } .l136-bar .l136-to { font-size: .72rem; } }
   .l136-bar button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   @media (min-width: 768px) { .app-header .l136-bar { margin-inline: auto; } }
   .l66-tabs > button:only-child { display: none; }
@@ -28772,7 +28778,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
      2) „Freunde einladen“: zeigt den Willkommensrabatt für Eingeladene; der geteilte Text nennt ihn auch.
         Admin: Preisfenster setzt bei Neukunden den Willkommensrabatt vor (änderbar).
      3) „Einwilligung widerrufen und Daten löschen“: kleiner Textlink statt großem roten Knopf (Bestätigungsfenster bleibt).
-     4) Farbwelten nach Rolle (html[data-role]): Kunde = Türkis (wie bisher), Dolmetscher = Indigo, Admin = Bernstein + Streifen „ADMIN“.
+     4) Farbwelten nach Rolle (html[data-role]): Kunde = Türkis (wie bisher), Dolmetscher = Hellblau, Admin = Bernstein, im Arbeitsbereich Hellblau (Teil 141).
      ================================================================================================================================ */
   (() => {
     const add = {
@@ -28810,7 +28816,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     render = function () {
       const out = r0.apply(this, arguments);
       try {
-        const role = Store.me ? (Store.me.role === "admin" ? "admin" : Store.me.role === "translator" ? "translator" : "client") : "guest";
+        const role = Store.me ? (Store.me.role === "admin" ? (l136Work() ? "work" : "admin") : Store.me.role === "translator" ? "translator" : "client") : "guest";
         if (document.documentElement.dataset.role !== role) document.documentElement.dataset.role = role;
       } catch (e) { /* Teil 94 */ }
       return out;
@@ -34352,8 +34358,13 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   }
   function l136Bar() {
     const b = document.getElementById("l136-bar"); if (!b) return;
-    const on = l73Adm() && !needsVerify(); b.hidden = !on; b.innerHTML = "";
-    if (on) b.innerHTML = [["work", "💼", "Arbeitsbereich"], ["admin", "🛡", "Admin-Bereich"]].map(([k, i, l]) => `<button type="button" data-l136-mode="${k}" aria-pressed="${L136.mode === k}"><span aria-hidden="true">${i}</span> <span data-i18n="${l}">${esc(t(l))}</span></button>`).join("");
+    const on = l73Adm() && !needsVerify(); b.hidden = !on; if (!on) { b.innerHTML = ""; return; }
+    const key = L136.mode + currentLang; if (b.firstChild && b.dataset.k === key) return;
+    const foc = b.contains(document.activeElement); b.dataset.k = key;   // Fokus bleibt beim Neuzeichnen
+    // Teil 141: ein Knopf – links der aktuelle Bereich, rechts das Ziel
+    const [to, icon, now, go1, aria] = l136Work() ? ["admin", "💼", "Arbeitsbereich", "Zum Admin", "Arbeitsbereich. Zum Admin-Bereich wechseln"] : ["work", "🛡", "Admin-Bereich", "Zur Arbeit", "Admin-Bereich. Zum Arbeitsbereich wechseln"];
+    b.innerHTML = `<button type="button" data-l136-mode="${to}" aria-label="${esc(t(aria))}" data-i18n-aria-label="${aria}"><span class="l136-now"><span aria-hidden="true">${icon}</span> <span data-i18n="${now}">${esc(t(now))}</span></span><span class="l136-to"><span aria-hidden="true">⇄</span> <span data-i18n="${go1}">${esc(t(go1))}</span></span></button>`;
+    if (foc) b.firstChild.focus({ preventScroll: true });
   }
   {
     const nav0 = l62Nav, rn0 = renderNav;
@@ -34369,7 +34380,6 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   document.getElementById("l136-bar").addEventListener("click", e => {
     const b = e.target.closest("[data-l136-mode]"); if (!b || !l73Adm() || b.dataset.l136Mode === L136.mode) return;
     l136Set(b.dataset.l136Mode); lsSet(L136_MODE, L136.mode); go("#" + ROLES.admin.home); window.scrollTo({ top: 0 });
-    const f = document.querySelector(`[data-l136-mode="${L136.mode}"]`); if (f) f.focus({ preventScroll: true });
   });
 
   Object.assign(L73_TABSETS, { l136ord: [["ord", "🗂 Meine Aufträge"]], l136cal: [["ord", "📅 Kalender"]], l136svc: [["prices", "💶 Preisliste"], ["abos", "⭐ Abos"]] });
@@ -34668,6 +34678,10 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       "Bereich": ["Простір", "Пространство"],
       "Arbeitsbereich": ["Робочий простір", "Рабочее пространство"],
       "Admin-Bereich": ["Адмін-простір", "Админ-пространство"],
+      "Zum Admin": ["В адмінку", "В админку"],
+      "Zur Arbeit": ["До роботи", "К работе"],
+      "Arbeitsbereich. Zum Admin-Bereich wechseln": ["Робочий простір. Перейти в адмін-простір", "Рабочее пространство. Перейти в админ-пространство"],
+      "Admin-Bereich. Zum Arbeitsbereich wechseln": ["Адмін-простір. Перейти в робочий простір", "Админ-пространство. Перейти в рабочее пространство"],
       "Hilfe von RAZOM:": ["Допомога RAZOM:", "Поддержка RAZOM:"],
       "Nur für beeidigte Dolmetscher.": ["Лише для присяжних перекладачів.", "Только для присяжных переводчиков."],
       "⚖️ Streitfälle": ["⚖️ Спірні", "⚖️ Спорные"],

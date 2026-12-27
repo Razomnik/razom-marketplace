@@ -45,8 +45,17 @@ const last = (n) => ev((x) => JSON.stringify((__c.filter((y) => y[0] === x).pop(
 // Nicht-Admins sehen keinen Umschalter
 for (const r of ["client", "translator"]) { await setup(r); all["kein Umschalter: " + r] = !(await p.locator("#l136-bar").isVisible()) && !(await p.locator("[data-l136-mode]").count()); }
 await setup("admin"); await ev(() => localStorage.removeItem("razom.l136.mode")); await setup("admin");
-all.start = (await ev(() => [...document.querySelectorAll("#main-nav .tab")].map((x) => x.dataset.view).sort().join())) === "crm,l73ord,l73set" && (await p.locator('[data-l136-mode="admin"][aria-pressed="true"]').isVisible());
-all.labels = /Рабочее пространство[\s\S]*Админ-пространство/.test(await txt("#l136-bar"));
+all.start = (await ev(() => [...document.querySelectorAll("#main-nav .tab")].map((x) => x.dataset.view).sort().join())) === "crm,l73ord,l73set" && (await p.locator('[data-l136-mode="work"]').isVisible()) && (await p.locator("[data-l136-mode]").count()) === 1;
+all.labels = /Админ-пространство[\s\S]*К работе/.test(await txt("#l136-bar"));
+// Teil 141: ein Knopf, Farbe nach Bereich, Kontrast mindestens 4,5:1, Kopfzeile ohne Überdeckung
+const lum = (c) => { const v = c.match(/[\d.]+/g).slice(0, 3).map((x) => { x /= 255; return x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4; }); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; };
+const look = async (role) => { let min = 21; const acc = {}; for (const th of ["dark", "light"]) { const c = await ev(([th, role]) => { const h = document.documentElement, was = [h.dataset.theme, h.dataset.role]; h.dataset.theme = th; h.dataset.role = role; const d = document.createElement("i"); document.body.append(d); const g = (v) => { d.style.color = `var(--${v})`; return getComputedStyle(d).color; }, out = Object.fromEntries(["accent", "accent-soft", "accent-ink", "surface", "bg"].map((k) => [k, g(k)])); d.remove(); was[0] ? h.dataset.theme = was[0] : delete h.dataset.theme; h.dataset.role = was[1]; return out; }, [th, role]); acc[th] = c.accent;
+  for (const [a, b] of [["accent", "surface"], ["accent", "bg"], ["accent-ink", "accent-soft"]]) { const [x, y] = [lum(c[a]), lum(c[b])].sort((m, n) => n - m); min = Math.min(min, (x + .05) / (y + .05)); } } return { min, acc }; };
+const lw = await look("work"), lt = await look("translator"), la = await look("admin"), lc = await look("client");
+all.kontrast = lw.min >= 4.5 && lt.min >= 4.5; if (!all.kontrast) console.log(lw, lt); all.blau = JSON.stringify(lw.acc) === JSON.stringify(lt.acc) && lw.acc.dark !== la.acc.dark; all.orange = la.acc.dark === "rgb(245, 165, 36)"; all.kundenfarbe = lc.acc.dark === "rgb(79, 195, 195)" && lc.acc.light === "rgb(11, 110, 110)";
+all.rolleAdmin = (await ev(() => document.documentElement.dataset.role)) === "admin"; all.keinSchild = await ev(() => getComputedStyle(document.querySelector(".app-header"), "::after").content === "none");
+for (const w of [320, 360]) { await p.setViewportSize({ width: w, height: 700 }); for (const l of ["de", "uk", "ru"]) for (const m of ["work", "admin"]) { await ev(([l, m]) => { changeLanguage(l); location.hash = m === "work" ? "#l136ord" : "#l73ord"; render(); }, [l, m]); await wait(120); if (!(await ev(() => { const b = document.querySelector("[data-l136-mode]"), n = b.querySelector(".l136-now"), z = b.querySelector(".l136-to"); return b.scrollWidth <= b.clientWidth + 1 && n.offsetHeight < 30 && n.getBoundingClientRect().right <= z.getBoundingClientRect().left; }))) all[`Knopf einzeilig ${w} ${l} ${m}`] = false; } }
+await p.setViewportSize({ width: 390, height: 844 }); await ev(() => { changeLanguage("ru"); location.hash = "#l73ord"; render(); }); await wait();
 all.touch = await ev(() => [...document.querySelectorAll("[data-l136-mode]")].every((b) => b.offsetHeight >= 44 && b.scrollWidth <= b.clientWidth + 1));
 await shot("1-vse-zakazy");
 // Alle Aufträge: Filter und Eingreifen
@@ -71,7 +80,7 @@ all.saved = await ev(() => { const u = __up[0]; return __up.length === 1 && u.co
 all.applied = await ev(() => planPct("start") === 2.5 && !l136PayOn("stripe") && l136CityOk("Stuttgart-West") && !l136CityOk("Berlin") && l136Step() === 30);
 // Arbeitsbereich
 await p.click('[data-l136-mode="work"]'); await wait(400);
-all.work = (await ev(() => location.hash)) === "#l136ord" && (await ev(() => [...document.querySelectorAll("#main-nav .tab")].map((x) => x.dataset.view).join())) === "l136ord,l136cal,l136time,l136svc";
+all.work = (await ev(() => location.hash)) === "#l136ord" && (await ev(() => [...document.querySelectorAll("#main-nav .tab")].map((x) => x.dataset.view).join())) === "l136ord,l136cal,l136time,l136svc" && (await ev(() => document.documentElement.dataset.role)) === "work" && /Рабочее пространство[\s\S]*В админку/.test(await txt("#l136-bar")) && (await ev(() => document.activeElement.dataset.l136Mode)) === "admin";
 all.mine = (await p.locator(".l73-ord").count()) === 1 && !(await p.locator("[data-l136-ord]").count()); await shot("6-moi-zakazy");
 await p.click("[data-l136-new]"); all.neu = (await p.locator("[data-l66-take]").count()) === 1;
 await p.click('#main-nav [data-view="l136cal"]'); await p.waitForSelector(".l136-cal"); await p.click(".cal-day.today"); all.cal = (await p.locator(".l74-row").count()) === 1; await shot("7-kalendar");
@@ -80,7 +89,7 @@ await setup("admin"); all.reload = (await ev(() => L136.mode)) === "work"; await
 all.timerKept = /00:00:\d\d/.test(await txt("#l136-clock")) && (await p.locator('[data-l136-t="stop"]').count()) === 1;
 await p.click('[data-l136-t="stop"]'); await wait(); all.log = (await p.locator(".l136-log li").count()) === 1 && /20,00/.test(await txt(".l136-log")) && (await ev(() => loadOrders().find((o) => o.id === "w2").billedMinutes)) === 15;
 await p.click('#main-nav [data-view="l136svc"]'); await wait(); all.svc = (await p.locator('[data-l66-tab="prices"]').count()) === 1;
-await ev(() => { location.hash = "#crm"; }); await wait(400); all.link = await p.locator('[data-l136-mode="admin"][aria-pressed="true"]').isVisible();
+await ev(() => { location.hash = "#crm"; }); await wait(400); all.link = await p.locator('[data-l136-mode="work"]').isVisible();
 for (const l of ["de", "uk", "ru"]) for (const v of ["l73ord", "crm", "l73set", "l136ord", "l136cal", "l136time"]) {
   await ev(([l, v]) => { changeLanguage(l); location.hash = "#" + v; render(); }, [l, v]); await wait(200); if (await wide()) all[`Breite ${l} ${v}`] = false;
   if (l !== "de") { const x = (await ev(() => (document.querySelector("#l136-form, #l136-time, .l136-cal, #l136-bar")).innerText + document.querySelector("#main-nav").innerText + document.querySelector("#app .view > header").innerText)).match(/[A-Za-z]*[ÄÖÜäöüß][a-zäöüß]*|\bAufträge\b|\bZeit\b/); if (x) all[`Übersetzung ${l} ${v}: ${x[0]}`] = false; } }
