@@ -2,7 +2,7 @@
 # RAZOM · Teil 82: Datenbank-Sicherheitstests (Pentest-Simulation) auf einer lokalen PostgreSQL-16-Instanz.
 #   npm run test:db
 # Legt einen Wegwerf-Cluster an (oder nutzt PG_URL), spielt stub.sql + ALLE Migrationen + seed.sql ein
-# und führt security.test.sql aus. Jeder fehlgeschlagene Test bricht mit „FAIL …“ ab (Exit-Code 1).
+# und führt security.test.sql und belege.test.sql (Teil 139) aus. Jeder fehlgeschlagene Test bricht mit „FAIL …“ ab (Exit-Code 1).
 set -euo pipefail
 DIR="$(cd "$(dirname "$0")" && pwd)"; ROOT="$DIR/../.."
 PGBIN="${PGBIN:-$(ls -d /usr/lib/postgresql/*/bin 2>/dev/null | sort -V | tail -1)}"
@@ -26,4 +26,6 @@ for f in "$ROOT"/supabase/migrations/*.sql; do
 done
 echo "✓ $(ls "$ROOT"/supabase/migrations/*.sql | wc -l) Migrationen eingespielt"
 out=$("${P[@]}" -f "$DIR/seed.sql" 2>&1) || { echo "FAIL seed.sql"; echo "$out" | grep ERROR | head; exit 1; }
-"${P[@]}" -f "$DIR/security.test.sql" 2>&1 | sed -E "s/^psql:[^ ]+ (NOTICE|ERROR):  /\1 /; s/^NOTICE //" | grep -vE "^(SET|RESET|CREATE|GRANT|INSERT|UPDATE|DO|DELETE|\s*)$" || exit 1
+for f in security.test.sql belege.test.sql; do
+  "${P[@]}" -f "$DIR/$f" 2>&1 | sed -E "s/^psql:[^ ]+ (NOTICE|ERROR):  /\1 /; s/^NOTICE //" | grep -vE "^(SET|RESET|CREATE|GRANT|INSERT|UPDATE|DO|DELETE|\s*)$" || exit 1
+done
