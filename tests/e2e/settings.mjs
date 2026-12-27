@@ -48,9 +48,9 @@ const last = (t) => ev((x) => (__up.filter((u) => u[0] === x).pop() || [])[1] ||
 await setup("client"); await ev(() => localStorage.clear()); await setup("client");
 all.kunde = !/card|vac|billing/.test(await menu()) && /look.*data/.test(await menu()); all.kundeLeer = !(await p.locator("#l140-bill, #l140-card").count());
 await shot("6-klient");
-await setup("admin"); all.admin = (await menu()) === "plan,prepay,start,svc,billing,numbers,look,data";
-await setup("translator"); all.dolm = (await menu()) === "card,vac,plan,prepay,start,svc,billing,numbers,look,partner,data"; await shot("1-menu");
-all.eins = true; for (const k of ["card", "vac", "plan", "svc", "billing", "numbers", "look", "partner", "data"]) { await open(k); const v = await vis(); if (!v.includes("l140-top") || !v.includes(k) || v.split(",").length > 3) { all.eins = false; console.log("Bereich", k, v); } if (await wide()) all["Breite " + k] = false; }
+await setup("admin"); all.admin = (await menu()) === "card,billing,plan,svc,numbers,look,ai,data";
+await setup("translator"); all.dolm = (await menu()) === "card,billing,plan,svc,numbers,look,ai,partner,data"; await shot("1-menu");
+all.eins = true; for (const k of ["card", "plan", "svc", "billing", "numbers", "look", "partner", "data"]) { await open(k); const v = await vis(); if (!v.includes("l140-top") || !v.includes(k) || v.split(",").some((x) => ![k, "l140-top", "hours", "privacy"].includes(x))) { all.eins = false; console.log("Bereich", k, v); } if (await wide()) all["Breite " + k] = false; }
 await p.click("#l140-top [data-l140-back]"); all.zurueck = (await ev(() => L140.sec)) === "" && await p.locator("#l140-menu").isVisible();
 
 // Meine Karte
@@ -88,11 +88,11 @@ await open("look"); const contrast = () => ev(() => {
   return bad; });
 for (const [k, scheme] of [["dark", "dark"], ["light", "light"]]) {
   await open("look"); await p.click(`[data-l140-theme="${k}"]`); await wait(250); if ((await last("profiles")).theme !== k || (await ev(() => document.documentElement.dataset.theme)) !== scheme) all["Design " + k] = false;
-  for (const s of ["", "card", "vac", "plan", "billing", "numbers", "look", "data"]) { await open(s); const b = await contrast(); if (b.length) all[`Kontrast ${k} ${s || "menu"}`] = (console.log(k, s, b.join(" | ")), false); }
+  for (const s of ["", "card", "plan", "billing", "numbers", "look", "data"]) { await open(s); const b = await contrast(); if (b.length) all[`Kontrast ${k} ${s || "menu"}`] = (console.log(k, s, b.join(" | ")), false); }
 }
 await open("look"); await shot("7-svetlaya-tema"); await open("billing"); await shot("8-rekvizity-svetlaya"); await open(""); await shot("9-menu-svetlaya"); await open("look");
 await p.click('[data-l140-theme="system"]'); await wait(); all.system = (await last("profiles")).theme === "system" && !(await ev(() => document.documentElement.dataset.theme)) && (await p.getAttribute('[data-l140-theme="system"]', "aria-checked")) === "true";
-await p.click('[data-l140-lang="uk"]'); await wait(); all.sprache = (await last("profiles")).locale === "ua" && (await txt("#l140-h")) === "Вигляд і мова";
+await p.click('[data-l140-lang="uk"]'); await wait(); all.sprache = (await last("profiles")).locale === "ua" && (await txt("#l140-h")) === "Вигляд і тема";
 await ev(() => { Store.me.locale = "de"; render(); }); await wait(); all.spracheVomKonto = (await ev(() => currentLang)) === "de";
 await open("look"); await p.uncheck("#l140-n-orders"); await wait(); all.hinweise = await ev(() => Store.me.notifications_prefs.orders === false && Store.me.notifications_prefs.chat === true && !notifEvents().some((e) => e.id === "o:n1"));
 
@@ -179,7 +179,37 @@ await setup("translator"); await open("numbers");
   for (const l of ["de", "uk", "ru"]) for (const n of [{ answered: false }, { offer: true }]) { await setup("translator", l, { nst: n }); await go("#meine"); const chk = async (k) => { if (await wide()) all[`Breite 146 ${l} ${k}`] = false; const x = l === "de" ? null : (await at()).match(/[A-Za-z]*[ÄÖÜäöüß][A-Za-zäöüß]*/g); if (x) all[`Text 146 ${l} ${k}`] = (console.log(x.join()), false); }; await chk("a"); if (n.offer) continue; await say("RE-2026-12-015"); await chk("m"); await p.click('[data-l146="edit"]'); await say("СЧ-2025-015, QU 2026-020"); await chk("b"); await p.click('[data-l146="edit"]'); await p.click('[data-l146="fresh"]'); await wait(); await chk("c"); }
 }
 // Übersetzungen vollständig, keine deutsche Umschrift, keine Überbreite
-for (const l of ["de", "uk", "ru"]) { await setup("translator", l); for (const s of ["", "card", "vac", "plan", "billing", "numbers", "look", "data"]) { await open(s); if (await wide()) all[`Breite ${l} ${s}`] = false; if (l !== "de") { const x = (await txt("#settings-box")).replace(/Gemäß § 19[^.]*\./g, "").match(/[A-Za-z]*[ÄÖÜäöüß][A-Za-zäöüß]*/g); if (x && x.some((w) => !/^Behörden$/.test(w))) all[`Text ${l} ${s}`] = (console.log(l, s, x.join()), false); } } }
+for (const l of ["de", "uk", "ru"]) { await setup("translator", l); for (const s of ["", "card", "plan", "billing", "numbers", "look", "data"]) { await open(s); if (await wide()) all[`Breite ${l} ${s}`] = false; if (l !== "de") { const x = (await txt("#settings-box")).replace(/Gemäß § 19[^.]*\./g, "").match(/[A-Za-z]*[ÄÖÜäöüß][A-Za-zäöüß]*/g); if (x && x.some((w) => !/^Behörden$/.test(w))) all[`Text ${l} ${s}`] = (console.log(l, s, x.join()), false); } } }
+
+// Teil 152: ⚙ in der Kopfzeile, acht Punkte, Karte und Urlaub im Arbeitsbereich gelten für das Standard-Konto
+const gear = () => p.locator("#l152-gear").isVisible(), DEF = { id: "t1", role: "translator", full_name: "Микола Приклад", languages: "Ukrainisch", services: "oral_onsite", city: "Ludwigsburg", bio_de: "Hallo", availability: "available", is_visible_in_catalog: true, is_verified: true };
+const work = (lang = "ru") => setup("admin", lang).then(() => ev((d) => { L62.defTid = "t1"; Store.profiles = [{ ...d }]; l136Set("work"); location.hash = "#l136ord"; render(); }, DEF)).then(() => wait(300));
+await setup("client"); all.zahnradKunde = !(await gear()); await setup("translator"); all.zahnradDolm = await gear();
+await setup("admin"); await ev(() => { l136Set("admin"); location.hash = "#l73ord"; render(); }); await wait(); all.zahnradAdmin = !(await gear());
+await work(); all.zahnradArbeit = await gear();
+for (const h of ["l136ord", "l144mkt", "l139task", "l139cli", "l136cal", "l136time", "l136svc"]) { await ev((x) => go("#" + x), h); await wait(); if (!(await gear())) all["Zahnrad " + h] = false; }
+await p.click("#l152-gear"); await wait(); all.zahnradZiel = (await ev(() => location.hash)) === "#einstellungen" && await p.locator("#l140-menu").isVisible() && (await menu()).split(",").length === 8;
+await open("billing"); await p.click("#l152-gear"); await wait(); all.zahnradInnen = await p.locator("#l140-menu").isVisible();
+await shot("9-arbeit-menu");
+for (const k of ["card", "billing", "plan", "numbers", "look", "data"]) { await p.click(`[data-l140-open="${k}"]`); await wait(); if (!(await p.locator("#l140-top [data-l140-back]").isVisible())) all["Zurück " + k] = false; await p.click("#l140-top [data-l140-back]"); await wait(); if (!(await p.locator("#l140-menu").isVisible())) all["Zurück führt zur Liste " + k] = false; }
+await p.click('[data-l140-open="svc"]'); await wait(); all.tarifeZurueck = await p.locator("#l144-back").isVisible(); await p.click("#l144-back"); await wait(400); all.tarifeZurueckZiel = (await ev(() => location.hash)) === "#einstellungen";
+await p.click('[data-l140-open="ai"]'); await wait(400); all.ki = await p.locator("#oc-modal .l148-m, #oc-modal.l148-m, .l148-m").first().isVisible(); await ev(() => ocClose());
+await open("card"); all.karteStandard = (await p.inputValue("#l140-name")) === "Микола Приклад" && (await p.inputValue("#l140-bio-de")) === "Hallo"; await shot("10-arbeit-karte");
+await p.fill("#l140-cities", "Stuttgart"); await p.click('#l140-card [type="submit"]'); await wait(); all.karteGespeichert = ((await last("profiles")) || {}).service_cities === "Stuttgart" && (await ev(() => Store.profiles[0].service_cities === "Stuttgart" && !Store.me.service_cities && Store.me.full_name === "Олена Приклад"));
+await open("vac"); await wait(200); all.urlaubSeite = await p.isVisible("#l140-away") && await p.isVisible("#l144-link"); await p.check("#l140-away"); await p.click('#l140-vac [type="submit"]'); await wait();
+all.urlaubStandard = await ev(() => Store.profiles[0].availability === "away" && Store.me.availability === "available"); await shot("11-arbeit-plan"); await open(""); all.urlaubListe = /Пауза/.test(await txt('[data-l140-open="plan"]'));
+for (const [k, f, s2] of [["prepay", "#l149-pre", "plan"], ["start", "#l149-start", "card"], ["vac", "#l140-vac", "plan"]]) { await open(k); all["Alias " + k] = (await ev(() => L140.sec)) === s2 && await p.isVisible(f); }
+await open("billing"); all.steuer = /без НДС/.test(await txt("#l152-tax")); await p.uncheck("#l140-kl"); all.steuerMit = /с НДС/.test(await txt("#l152-tax"));
+for (const w of [320, 360, 390, 1280]) for (const l of ["de", "uk", "ru"]) { await p.setViewportSize({ width: w, height: 800 }); await work(l); const b = await ev(() => { const v = [...document.querySelectorAll(".app-header .wrap:first-child > *, .head-right > *")].filter((x) => x.offsetHeight).map((x) => x.getBoundingClientRect()), g = document.getElementById("l152-gear").getBoundingClientRect(), k = [...document.querySelectorAll(".head-right > *")].filter((x) => x.offsetHeight).map((x) => x.getBoundingClientRect()); return { in: v.every((r) => r.left >= 0 && r.right <= innerWidth), hit: g.width >= 40 && g.height >= 36, frei: k.every((r, i) => !i || r.left >= k[i - 1].right - 0.5 || r.top >= k[i - 1].bottom), marke: document.getElementById("brand").getBoundingClientRect().right <= k[0].left }; });
+  if (!b.in || !b.hit || !b.frei || (w < 768 && !b.marke) || (await wide())) { all[`Kopfzeile ${w} ${l}`] = false; console.log(w, l, b); } if (l === "ru") await shot("12-kopf-" + w, false); }
+for (const [r, w] of [["translator", 320], ["translator", 360], ["admin", 320], ["admin", 390]]) {   // volle Kopfzeile: Glocke, Rollenknopf; Admin in Telegram mit „Mein Konto“
+  await p.setViewportSize({ width: w, height: 800 }); if (r === "admin") await work("ru"); else await setup(r, "ru");
+  if (r === "admin") await ev(() => { if (!document.getElementById("l66-adm-btn")) document.getElementById("logout-btn").insertAdjacentHTML("beforebegin", `<button type="button" class="l66-adm-btn" id="l66-adm-btn">👤 Мой аккаунт</button>`); });
+  const b = await ev(() => { const k = [document.getElementById("brand"), ...document.querySelectorAll(".head-right > *")].filter((x) => x.offsetHeight).map((x) => [x.id || x.className, x.getBoundingClientRect()]); return k.map(([n, q]) => [n, Math.round(q.left), Math.round(q.right), Math.round(q.top)]).filter(([, l, rr, tp], i, L) => l < 0 || rr > innerWidth || (i && l < L[i - 1][2] - 1 && Math.abs(tp - L[i - 1][3]) < 30)); });
+  all[`Volle Kopfzeile ${r} ${w}`] = !b.length && !(await wide()); if (b.length) console.log(r, w, JSON.stringify(b)); await shot(`13-voll-${r}-${w}`, false);
+}
+await p.setViewportSize({ width: 390, height: 844 });
+
 await browser.close();
 let failed = 0; for (const k in all) { console.log(`${all[k] ? "ok  " : "FAIL"} ${k}`); if (!all[k]) failed++; }
 if (errs.length) { console.log("FAIL Seitenfehler", errs.slice(0, 5)); failed++; }

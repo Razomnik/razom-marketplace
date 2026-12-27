@@ -371,6 +371,12 @@ Alles Frontend liegt weiter in `dolmetscherhub_standalone.html`, Datenbank-Ände
 - [x] Zeitplan in den Einstellungen; ruhiger Hinweis „belegt“ im Kundenformular, Senden bleibt möglich.
 - [ ] Börse für andere Dolmetscher öffnen (`marketplace_public`), erst auf Wunsch von Nik.
 
+## Teil 152: ⚙ Einstellungen in der Kopfzeile (27.12.2026)
+
+- [x] Zahnrad neben der Sprachwahl für Dolmetscher und den Arbeitsbereich, von jedem Bildschirm aus erreichbar.
+- [x] Acht Punkte: Karte und Daten (mit Startpunkt), Zahlungsdaten und Steuer, Zeitplan und Urlaub (mit Anzahlung), Tarife, Belegnummern, Aussehen, KI, Daten und Konto.
+- [x] Karte und Urlaub auch im Arbeitsbereich des Admins (Standard-Dolmetscher-Konto).
+
 ## Teil 149: Vorkasse, Wege, Orte und Rückgabe an die Börse (27.12.2026)
 
 - [x] Karte in der Börse aufgeräumt: nur „Auftrag übernehmen“, „Leistung und Preis festlegen“, „Chat“; Weiterleiten, Gruppe, Tabelle und Sperren nur im Admin-Bereich.

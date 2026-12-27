@@ -49,12 +49,12 @@ const S = (title, item_type, category, unit, unit_code, price) => ({ title, item
 
 // Knöpfe in den Einstellungen, jeder mit seinem Bereich
 await setup("translator"); await shot("1-nastroiki");
-all.banner = /Настроить через ИИ/.test(await txt("#settings-box .l148-ban")) && await p.isVisible('[data-l148-open="all"]');
+all.banner = /Настройка через ИИ/.test(await txt('[data-l140-open="ai"]'));
 for (const [s, m] of [["svc", "services"], ["numbers", "numbering"], ["billing", "billing"], ["plan", "schedule"]]) { await open(s); all["Knopf " + s] = (await p.locator(`[data-l140-sec="${s}"] [data-l148-open="${m}"]:visible`).count()) === 1 && !(await wide()); }
 await open("svc"); all.svcText = /Настроить прайс и счета через AI/.test(await txt("#l147-svc")); await shot("2-uslugi");
 
 // Text → Vorschau
-await open(""); await p.click('[data-l148-open="all"]'); await wait(400); await shot("3-okno"); all.hinweis = /Mistral AI/.test(await txt("#l148-b")) && /запросов сегодня: 9/.test(await txt("#l148-b"));
+await open(""); await p.click('[data-l140-open="ai"]'); await wait(400); await shot("3-okno"); all.hinweis = /Mistral AI/.test(await txt("#l148-b")) && /запросов сегодня: 9/.test(await txt("#l148-b"));
 await p.click('#l148-f [type="submit"]'); await wait(); all.leer = /Напишите/.test(await txt("#l148-st")) && (await ev(() => __ai.length)) === 0;
 await ans({ services: [S("Begleitung", "service", "translation", "hourly", "hour", 35), S("Fahrt", "surcharge", "surcharges", "per_trip", "trip", 10), S("Brief", "service", "forms_docs", "", "", null)],
   billing_defaults: { rate_type: "hourly", rate: 35, rounding_minutes: 15, min_amount: 30 }, numbering: [{ type: "RE", example: "T-2026-014", ok: true, prefix: "T", sep: "-", year: 2026, month: null, digits: 3, last_no: 14 }], question: "Сколько стоит «Brief»?", missing: [{ index: 2, field: "price" }] });
@@ -111,10 +111,10 @@ await ev(() => l147SvcOpen("own:11111111-1111-4111-8111-111111111111")); await w
 await setup("translator", { at: "#dashboard" }); await ev(() => document.getElementById("l148-step").scrollIntoView({ block: "center" })); await shot("9-shag"); all.schritt = /прямо сейчас \(скинуть скрин или описать словами\)/.test(await txt("#l148-step")); await p.click("[data-l148-later]"); await wait(); await ev(() => render()); await wait(400);
 all.spaeter = !(await p.locator("#l148-step").count()) && await ev(() => __up.some((x) => x[0] === "profiles" && x[2].ai_setup_seen_at));
 // Ohne Schlüssel oder ohne Funktion: ruhige Meldung
-for (const [n, o] of [["ohneSchluessel", { ready: false }], ["ohneFunktion", { gone: true }]]) { await setup("translator", o); await p.click('[data-l148-open="all"]'); await wait(400); all[n] = /Скоро будет доступно/.test(await txt("#l148-b")) && !(await p.locator("#l148-f").count()); if (o.ready === false) await shot("10-skoro"); }
+for (const [n, o] of [["ohneSchluessel", { ready: false }], ["ohneFunktion", { gone: true }]]) { await setup("translator", o); await p.click('[data-l140-open="ai"]'); await wait(400); all[n] = /Скоро будет доступно/.test(await txt("#l148-b")) && !(await p.locator("#l148-f").count()); if (o.ready === false) await shot("10-skoro"); }
 await p.click('[data-l148="manual"]'); await wait(); all.vonHand = !(await p.locator("#oc-modal").count());
 // Sprachen ohne deutsche Reste, Kunde ohne Knöpfe
-for (const l of ["uk", "de"]) { await setup("translator", { lang: l }); await p.click('[data-l148-open="all"]'); await wait(400); const x = await txt("#l148-b"); all["Sprache " + l] = l === "uk" ? /Надіслати/.test(x) && !/[äöüß]/.test(x) : /Senden/.test(x); }
+for (const l of ["uk", "de"]) { await setup("translator", { lang: l }); await p.click('[data-l140-open="ai"]'); await wait(400); const x = await txt("#l148-b"); all["Sprache " + l] = l === "uk" ? /Надіслати/.test(x) && !/[äöüß]/.test(x) : /Senden/.test(x); }
 await setup("client"); all.kunde = !(await p.locator("[data-l148-open]").count());
 // Admin: eigene Preise getrennt, Grenzen
 await setup("admin", { at: "#l136svc" }); await wait(400); await shot("11-admin"); all.admin = /Минимум за заказ/.test(await txt("#l148-minf")) && /Express/.test(await txt("#l148-own")) && (await p.locator('[data-l148-open="services"]').count()) === 1;
