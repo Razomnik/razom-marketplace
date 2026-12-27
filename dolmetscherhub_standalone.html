@@ -2540,6 +2540,14 @@
   .l136-set { display: flex; flex-direction: column; gap: 14px; } .l136-set fieldset { border: 0; margin: 0; padding: 0; min-width: 0; } .l136-opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 8px; }
   .l136-acts { display: grid; gap: 8px; } .l136-acts button { min-height: 48px; justify-content: center; white-space: normal; }
   .l136-sup { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  /* Teil 147: Leistungen nach Kategorien, Einnahmen */
+  .l147-pick { display: flex; flex-direction: column; gap: 8px; } .l147-pick summary, .l147-m summary { min-height: 44px; display: flex; align-items: center; font-weight: 700; cursor: pointer; } .l147-pick summary::before, .l147-m summary::before { content: "▸"; margin-right: 8px; color: var(--muted); } .l147-pick[open] summary::before, .l147-m[open] summary::before { content: "▾"; }
+  .l147-pick .l100-list { margin-top: 8px; max-height: 52vh; overflow-y: auto; overscroll-behavior: contain; } .l147-pick .l100-h { background: var(--surface); }
+  .l147-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; } .l147-nav b { font-size: 1.1rem; text-align: center; } .l147-nav .mark-btn { min-width: 48px; min-height: 44px; font-size: 1.3rem; } .l147-nav .mark-btn:disabled { opacity: .35; }
+  .l147-dl { margin: 0; display: flex; flex-direction: column; } .l147-dl[aria-busy="true"] { opacity: .55; } .l147-l { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); } .l147-l:first-child { border-top: 0; }
+  .l147-l dt { min-width: 0; overflow-wrap: anywhere; font-weight: 600; } .l147-l dd { margin: 0; white-space: nowrap; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .l147-l[data-lv="2"] { padding: 6px 0 6px 16px; border-top: 0; } .l147-l[data-lv="2"] dt, .l147-l[data-lv="2"] dd { font-weight: 400; color: var(--muted); }
+  .l147-l[data-lv="0"] { border-top: 2px solid var(--line); font-size: 1.15rem; } .l147-l[data-lv="0"] dt, .l147-l[data-lv="0"] dd { font-weight: 800; }
   /* Teil 139: Zahlung, Belege, Aufgaben */
   .l139-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .l139-row .mark-btn { min-height: 44px; }
   .l139-pill { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; font-size: .82rem; font-weight: 700; background: var(--bg); color: var(--muted); border: 1px solid var(--line); font-variant-numeric: tabular-nums; }
@@ -6631,8 +6639,8 @@
     </div>`;
   }
 
-  const BODY = () => ({ einstieg: einstiegHTML, dashboard: dashboardHTML, boerse: boerseHTML, meine: l43MeineHTML, termine: termineHTML, profil: profilHTML, anfragen: l41AnfragenHTML, gesuch: () => (l67Mode() ? l67GesuchHTML() : l41GesuchHTML()), nutzer: nutzerHTML, auftraege: auftraegeHTML, telegram: telegramHTML, katalog: l41KatalogHTML, buchhaltung: buchhaltungHTML, plattform: plattformHTML, einstellungen: einstellungenHTML, kabinett: l62KabinettHTML, hub: l62HubHTML, crm: () => l73ShellHTML("crm"), l73ord: () => l73ShellHTML("l73ord"), l73set: () => l73ShellHTML("l73set"), l136ord: () => l73ShellHTML("l136ord"), l144mkt: () => l73ShellHTML("l144mkt"), l136cal: () => l73ShellHTML("l136cal"), l136svc: () => l73ShellHTML("l136svc"), l136time: () => l136TimeHTML(), l139task: () => l139TasksHTML(), l139cli: () => l73ShellHTML("l139cli") });   // Teil 73
-  const INIT = () => ({ einstieg: () => { initEinstieg(); l43After("einstieg"); l47After("einstieg"); }, dashboard: () => { initDashboard(); l43After("dashboard"); l47After("dashboard"); }, boerse: l43InitBoerse, meine: l43InitMeine, termine: initTermine, profil: () => { initProfil(); l43After("profil"); l47After("profil"); }, anfragen: l41InitAnfragen, gesuch: () => (l67Mode() ? l67InitGesuch() : l41InitGesuch()), nutzer: initNutzer, auftraege: initAuftraege, telegram: initTelegram, katalog: l41InitKatalog, buchhaltung: initBuchhaltung, plattform: initPlattform, einstellungen: initEinstellungen, kabinett: l62InitKabinett, hub: l62InitHub, crm: () => l73Init("crm"), l73ord: () => l73Init("l73ord"), l73set: () => l73Init("l73set"), l136ord: () => l73Init("l136ord"), l144mkt: () => l73Init("l144mkt"), l136cal: () => l73Init("l136cal"), l136svc: () => l73Init("l136svc"), l136time: () => l136TimeInit(), l139task: () => l139TasksInit(), l139cli: () => l73Init("l139cli") });   // Teil 73
+  const BODY = () => ({ einstieg: einstiegHTML, dashboard: dashboardHTML, boerse: boerseHTML, meine: l43MeineHTML, termine: termineHTML, profil: profilHTML, anfragen: l41AnfragenHTML, gesuch: () => (l67Mode() ? l67GesuchHTML() : l41GesuchHTML()), nutzer: nutzerHTML, auftraege: auftraegeHTML, telegram: telegramHTML, katalog: l41KatalogHTML, buchhaltung: buchhaltungHTML, plattform: plattformHTML, einstellungen: einstellungenHTML, kabinett: l62KabinettHTML, hub: l62HubHTML, crm: () => l73ShellHTML("crm"), l73ord: () => l73ShellHTML("l73ord"), l73set: () => l73ShellHTML("l73set"), l136ord: () => l73ShellHTML("l136ord"), l144mkt: () => l73ShellHTML("l144mkt"), l136cal: () => l73ShellHTML("l136cal"), l136svc: () => l73ShellHTML("l136svc"), l136time: () => l136TimeHTML(), l147fin: () => l147FinHTML(), l139task: () => l139TasksHTML(), l139cli: () => l73ShellHTML("l139cli") });   // Teil 73
+  const INIT = () => ({ einstieg: () => { initEinstieg(); l43After("einstieg"); l47After("einstieg"); }, dashboard: () => { initDashboard(); l43After("dashboard"); l47After("dashboard"); }, boerse: l43InitBoerse, meine: l43InitMeine, termine: initTermine, profil: () => { initProfil(); l43After("profil"); l47After("profil"); }, anfragen: l41InitAnfragen, gesuch: () => (l67Mode() ? l67InitGesuch() : l41InitGesuch()), nutzer: initNutzer, auftraege: initAuftraege, telegram: initTelegram, katalog: l41InitKatalog, buchhaltung: initBuchhaltung, plattform: initPlattform, einstellungen: initEinstellungen, kabinett: l62InitKabinett, hub: l62InitHub, crm: () => l73Init("crm"), l73ord: () => l73Init("l73ord"), l73set: () => l73Init("l73set"), l136ord: () => l73Init("l136ord"), l144mkt: () => l73Init("l144mkt"), l136cal: () => l73Init("l136cal"), l136svc: () => l73Init("l136svc"), l136time: () => l136TimeInit(), l147fin: () => l147FinInit(), l139task: () => l139TasksInit(), l139cli: () => l73Init("l139cli") });   // Teil 73
 
   function render() {
     if (!Store.ready) return;
@@ -23401,7 +23409,28 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     ["umschlag", "extra", "Briefumschlag", "Конверт", "Конверт", "piece", 2, 0, false, 0, 216],
     ["mahngebuehr", "sonst", "Mahngebühr", "Плата за напоминание о просрочке", "Плата за нагадування про прострочення", "piece", 3, 0, false, 0, 300],
     ["ausfallgebuehr", "sonst", "Ausfallgebühr (Terminversäumnis)", "Плата за неявку на термин", "Плата за неявку на термін", "piece", 10, 0, false, 0, 310]
-  ].map(([key, grp, name_de, name_ru, name_uk, unit, price, min_eur, from_price, free_qty, sort]) => ({ key, grp, name_de, name_ru, name_uk, unit, price, min_eur, from_price, free_qty, note_de: "", note_ru: "", note_uk: "", sort, active: true, client_visible: !["senioren", "brief_komplex", "brief_premium", "lebenslauf"].includes(key) }));
+  ].map(([key, grp, name_de, name_ru, name_uk, unit, price, min_eur, from_price, free_qty, sort]) => ({ key, grp, name_de, name_ru, name_uk, unit, price, min_eur, from_price, free_qty, note_de: "", note_ru: "", note_uk: "", sort, active: true, client_visible: !["senioren", "brief_komplex", "brief_premium", "lebenslauf"].includes(key) }))
+    /* Teil 147: nur im Arbeitsbereich, für Kunden unsichtbar */
+    .concat([
+      ["termin_basis", "sonst", "translation", "Übersetzung mit Termin (Basispauschale)", "Перевод с термином (базовая ставка)", "Переклад з терміном (базова ставка)", "fixed", 20, 11],
+      ["termin_min", "sonst", "translation", "Übersetzung mit Termin (ab 41. Min.)", "Перевод с термином (с 41-й мин.)", "Переклад з терміном (з 41-ї хв)", "minute", 0.5, 12],
+      ["ohne_termin_basis", "sonst", "translation", "Übersetzung ohne Termin (Basispauschale)", "Перевод без термина (базовая ставка)", "Переклад без терміну (базова ставка)", "fixed", 20, 13],
+      ["ohne_termin_min", "sonst", "translation", "Übersetzung ohne Termin (ab 41. Min.)", "Перевод без термина (с 41-й мин.)", "Переклад без терміну (з 41-ї хв)", "minute", 0.5, 14],
+      ["alltag_basis", "sonst", "translation", "Alltagshilfe (Basispauschale)", "Помощь в быту (базовая ставка)", "Допомога в побуті (базова ставка)", "fixed", 10, 21],
+      ["alltag_min", "sonst", "translation", "Alltagshilfe (ab 21. Min.)", "Помощь в быту (с 21-й мин.)", "Допомога в побуті (з 21-ї хв)", "minute", 0.5, 22],
+      ["korrespondenz", "formular", "forms_docs", "Korrespondenz im Kundenauftrag (digital)", "Переписка по поручению клиента (онлайн)", "Листування за дорученням клієнта (онлайн)", "piece", 10, 126],
+      ["terminbestaetigung", "termin", "appointments", "Terminbestätigung", "Подтверждение термина", "Підтвердження терміну", "piece", 0, 62],
+      ["rabatt_standard", "sonst", "discounts", "Rabatt: Razom Standard", "Скидка: Razom Standard", "Знижка: Razom Standard", "fixed", 5, 400],
+      ["rabatt_freunde", "sonst", "discounts", "Rabatt: Razom Freunde", "Скидка: Razom Freunde", "Знижка: Razom Freunde", "fixed", 10, 410],
+      ["rabatt_familie", "sonst", "discounts", "Rabatt: Razom Familie", "Скидка: Razom Familie", "Знижка: Razom Familie", "fixed", 20, 420]
+    ].map(([key, grp, category, name_de, name_ru, name_uk, unit, price, sort]) => ({ key, grp, category, item_type: category === "discounts" ? "discount" : "service", name_de, name_ru, name_uk, unit, price, min_eur: 0, from_price: false, free_qty: 0, note_de: "", note_ru: "", note_uk: "", sort, active: price > 0, client_visible: false })));
+  /* Teil 147: Kategorie → [Art, Name] */
+  const L147_CAT = { translation: ["service", "Übersetzung und Alltagshilfe"], forms_docs: ["service", "Formulare und Dokumente"], appointments: ["service", "Termine vereinbaren"], surcharges: ["surcharge", "Zuschläge und Auslagen"], fees: ["fee", "Gebühren"], discounts: ["discount", "Rabatte"] };
+  /* Zeilen ohne Kategorie (Standardliste) einordnen wie die Migration */
+  function l147Of(p) {
+    const cat = L147_CAT[p.category] ? p.category : ["mahngebuehr", "ausfallgebuehr"].includes(p.key) ? "fees" : p.key === "scannen" || ["formular", "beratung"].includes(p.grp) ? "forms_docs" : ["zuschlag", "extra"].includes(p.grp) ? "surcharges" : p.grp === "termin" ? "appointments" : "translation";
+    return { type: L147_CAT[cat][0], cat };
+  }
   const L67_DEF_TIERS = { familie: [{ from: 40, off: 20 }, { from: 30, off: 10 }, { from: 25, off: 5 }], freunde: [{ from: 30, off: 10 }, { from: 25, off: 5 }], standart: [{ from: 25, off: 5 }] };
   const L67_SVC = [
     { k: "vorort", ic: "🤝", t: "Persönliche Begleitung", s: "vor Ort / zum Termin", grp: "begleitung" },
@@ -23411,7 +23440,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     { k: "beratung", ic: "💬", t: "Beratung", s: "kurze Beratung, Bescheid prüfen", grp: "beratung" }
   ];
   const L67_GRP = { begleitung: "Begleitung vor Ort", telefon: "Telefon", termin: "Terminvereinbarung", formular: "Formulare und Schreiben", beratung: "Beratung", zuschlag: "Fahrt und Zuschläge", extra: "Extras", sonst: "Sonstiges" };
-  const L67_UNIT = { hour: "/ Std.", minute: "/ Min.", page: "/ Seite", piece: "/ Stück", km: "/ km", fixed: "" };
+  const L67_UNIT = { hour: "/ Std.", minute: "/ Min.", page: "/ Seite", piece: "/ Stück", km: "/ km", quarter: "/ 15 Min.", trip: "/ Fahrt", percent: "%", fixed: "" };
   const L67_FMT_DUR = { vorort: [[30, "30 Min."], [60, "1 Std."], [90, "1,5 Std."], [120, "2 Std."], [180, "3 Std."]], telefon: [[10, "10 Min."], [20, "20 Min."], [30, "30 Min."], [45, "45 Min."], [60, "60 Min."]] };
 
   function l67Mode() {
@@ -23956,30 +23985,30 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   const l100Norm = s => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ß/g, "ss");
   const l100Rows = () => (L67.prices || []).slice().sort((a, b) => (a.sort || 0) - (b.sort || 0));
   function l100Match(p, q) {
-    const hay = l100Norm([p.name_de, p.name_ru, p.name_uk].join(" "));
+    const hay = l100Norm([p.name_de, p.title_de, p.name_ru, p.name_uk].join(" "));
     return l100Norm(q).split(/\s+/).filter(Boolean).every(w => hay.includes(w));
   }
   function l100RowHTML(p) {
-    const on = p.active !== false, unit = L67_UNIT[p.unit] ? " " + t(L67_UNIT[p.unit]) : "";
+    const on = p.active !== false, pct = p.unit === "percent", unit = !pct && L67_UNIT[p.unit] ? " " + t(L67_UNIT[p.unit]) : "", minus = l147Of(p).type === "discount" ? "−" : "";
     return `<li><button type="button" class="l100-row${on ? "" : " is-off"}" data-l100-k="${esc(p.key)}">
       <span class="l100-on" role="img" aria-label="${esc(t(on ? "Aktiv" : "aus"))}">${on ? "✓" : esc(t("aus"))}</span>
       <span class="l100-t"><span lang="de">${esc(p.name_de)}</span>${p.name_ru ? `<small lang="ru">${esc(p.name_ru)}</small>` : ""}</span>
-      <span class="l100-p"><b>${esc((p.from_price ? t("ab") + " " : "") + fmtPrice(p.price) + unit)}</b>${on && p.client_visible !== false ? `<span class="l100-form">${esc(t("Im Formular"))}</span>` : ""}</span>
+      <span class="l100-p"><b>${esc(Number(p.price) ? minus + (p.from_price ? t("ab") + " " : "") + (pct ? String(p.price).replace(".", ",") + " %" : fmtPrice(p.price)) + unit : t("Preis fehlt"))}</b>${on && p.client_visible !== false ? `<span class="l100-form">${esc(t("Im Formular"))}</span>` : ""}</span>
     </button></li>`;
   }
   function l100Paint() {
     const list = document.getElementById("l100-list"), chips = document.getElementById("l100-chips"); if (!list || !chips) return;
     const all = l100Rows(), q = L100.q.trim();
-    const grps = Object.keys(L67_GRP).filter(g => all.some(p => p.grp === g));
+    const of = p => l147Of(p).cat, grps = Object.keys(L147_CAT).filter(g => all.some(p => of(p) === g));   // Teil 147: nach Kategorien
     if (L100.grp !== "all" && !grps.includes(L100.grp)) L100.grp = "all";
     document.getElementById("l100-title").textContent = "📋 " + t("Preisliste ({0} Positionen)", all.length);
     const x = chips.scrollLeft;
-    chips.innerHTML = [["all", "Alle"], ...grps.map(g => [g, L67_GRP[g]])].map(([k, l]) => `<button type="button" class="l66-chip" data-l100-f="${k}" aria-pressed="${L100.grp === k}">${esc(t(l))}</button>`).join("");
+    chips.innerHTML = [["all", "Alle"], ...grps.map(g => [g, L147_CAT[g][1]])].map(([k, l]) => `<button type="button" class="l66-chip" data-l100-f="${k}" aria-pressed="${L100.grp === k}">${esc(t(l))}</button>`).join("");
     chips.scrollLeft = x;
     list.innerHTML = grps.filter(g => L100.grp === "all" || L100.grp === g).map(g => {
-      const r = all.filter(p => p.grp === g && (!q || l100Match(p, q))); if (!r.length) return "";
+      const r = all.filter(p => of(p) === g && (!q || l100Match(p, q))); if (!r.length) return "";
       const open = q ? !L100.shut[g] : !!L100.open[g];
-      return `<div><button type="button" class="l100-h" data-l100-g="${g}" aria-expanded="${open}"><span>${esc(t(L67_GRP[g]))}</span><span class="l100-n">${r.length}</span></button>${open ? `<ul class="l100-ul">${r.map(l100RowHTML).join("")}</ul>` : ""}</div>`;
+      return `<div><button type="button" class="l100-h" data-l100-g="${g}" aria-expanded="${open}"><span>${esc(t(L147_CAT[g][1]))}</span><span class="l100-n">${r.length}</span></button>${open ? `<ul class="l100-ul">${r.map(l100RowHTML).join("")}</ul>` : ""}</div>`;
     }).join("") || `<p class="hint" role="status">${esc(t("Keine Leistung gefunden."))}</p>`;
   }
   function l100Init(pane) {
@@ -24010,7 +24039,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   }
   function l100Open(key, opener) {
     const old = key ? (L67.prices || []).find(x => x.key === key) : null; if (key && !old) return;
-    const p = old || { grp: L100.grp !== "all" ? L100.grp : "begleitung", name_de: "", name_ru: "", name_uk: "", unit: "fixed", price: "", min_eur: 0, free_qty: 0, from_price: false, active: true, client_visible: true };
+    const p = old || { grp: ({ forms_docs: "formular", appointments: "termin", surcharges: "zuschlag", fees: "sonst", discounts: "sonst" })[L100.grp] || "begleitung", category: L147_CAT[L100.grp] ? L100.grp : "translation", title_de: "", name_de: "", name_ru: "", name_uk: "", unit: "fixed", price: "", min_eur: 0, free_qty: 0, from_price: false, active: true, client_visible: true };
     const dec = v => String(v == null ? "" : v).replace(".", ",");
     const inp = (id, v, extra) => `<input id="${id}" class="input" value="${esc(v || "")}"${extra}>`;
     const sel = (id, opts, cur) => `<div class="select-wrap"><select id="${id}" class="select">${opts.map(([k, l]) => `<option value="${k}"${k === cur ? " selected" : ""}>${esc(l)}</option>`).join("")}</select></div>`;
@@ -24018,13 +24047,16 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const m = ocMount(`<div class="modal oc-modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="oc-title">
       ${ocHead(old ? old.name_de : t("Leistung hinzufügen"), old ? old.name_ru : "")}
       <form class="oc-body flex flex-col gap-3" id="l100-f" novalidate>
-        <div class="l100-two">${fieldHTML("l100-pr", "Preis (€)", inp("l100-pr", dec(p.price), ' inputmode="decimal" autocomplete="off" maxlength="9"'))}${fieldHTML("l100-un", "Einheit", sel("l100-un", Object.keys(L67_UNIT).map(u => [u, u === "fixed" ? t("Festpreis") : "€ " + t(L67_UNIT[u])]), p.unit))}</div>
+        <div class="l100-two">${fieldHTML("l100-pr", "Preis (€)", inp("l100-pr", dec(p.price), ' inputmode="decimal" autocomplete="off" maxlength="9"'))}${fieldHTML("l100-un", "Einheit", sel("l100-un", Object.keys(L67_UNIT).map(u => [u, u === "fixed" ? t("Festpreis") : u === "percent" ? "%" : "€ " + t(L67_UNIT[u])]), p.unit))}</div>
+        ${fieldHTML("l100-cat", "Kategorie", sel("l100-cat", Object.keys(L147_CAT).map(k => [k, t(L147_CAT[k][1])]), l147Of(p).cat))}
         ${fieldHTML("l100-de", "Name (DE)", inp("l100-de", p.name_de, ' maxlength="120" lang="de"'))}
+        ${fieldHTML("l100-ti", "Name auf dem Beleg (DE)", inp("l100-ti", p.title_de, ` maxlength="120" lang="de" placeholder="${esc(p.name_de)}"`))}
         ${fieldHTML("l100-ru", "Name (RU)", inp("l100-ru", p.name_ru, ' maxlength="120" lang="ru"'))}
         ${fieldHTML("l100-uk", "Name (UA)", inp("l100-uk", p.name_uk, ' maxlength="120" lang="uk"'))}
         <div class="l100-two">${fieldHTML("l100-min", "Mindestbetrag (€)", inp("l100-min", dec(p.min_eur || 0), ' inputmode="decimal" autocomplete="off" maxlength="9"'))}${fieldHTML("l100-fq", "Frei (km)", inp("l100-fq", dec(p.free_qty || 0), ' inputmode="decimal" autocomplete="off" maxlength="9"'))}</div>
-        ${fieldHTML("l100-g", "Gruppe", sel("l100-g", Object.keys(L67_GRP).map(g => [g, t(L67_GRP[g])]), p.grp))}
+        ${fieldHTML("l100-g", "Gruppe im Kundenformular", sel("l100-g", Object.keys(L67_GRP).map(g => [g, t(L67_GRP[g])]), p.grp))}
         ${chk("l100-ab", p.from_price, "„ab“-Preis")}${chk("l100-on", p.active !== false, "Aktiv")}${chk("l100-cv", p.client_visible !== false, "Im Kundenformular")}
+        <p class="hint">${esc(t("Rabatte und die Einheiten 15 Min., Fahrt und Prozent gibt es im Kundenformular nicht."))}</p>
         <p class="status" id="l100-st" role="status" aria-live="polite"></p>
       </form>
       <footer class="modal-foot"><button type="button" class="mark-btn" data-oc-close>${esc(t("Schließen"))}</button><button type="submit" form="l100-f" class="btn-primary" id="l100-save">${esc(t("Speichern"))}</button></footer></div>`, opener);
@@ -24037,7 +24069,9 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       const v = { pr: num("pr", true), min: num("min"), fq: num("fq") };
       for (const id of ["pr", "min", "fq"]) if (!(v[id] >= 0 && v[id] <= 10000)) return fail(id, t("Bitte gültige Beträge eingeben."));
       const row = { grp: el("g").value, name_de: el("de").value.trim(), name_ru: el("ru").value.trim(), name_uk: el("uk").value.trim(), unit: el("un").value,
-        price: round2(v.pr), min_eur: round2(v.min), free_qty: round2(v.fq), from_price: el("ab").checked, active: el("on").checked, client_visible: el("cv").checked };
+        price: round2(v.pr), min_eur: round2(v.min), free_qty: round2(v.fq), from_price: el("ab").checked, active: el("on").checked, client_visible: el("cv").checked, category: el("cat").value, item_type: L147_CAT[el("cat").value][0], title_de: el("ti").value.trim() };
+      if (row.item_type === "discount" || ["quarter", "trip", "percent"].includes(row.unit)) row.client_visible = false;   // wie price_list_client_ck
+      if (row.unit === "percent" && row.price > 100) return fail("pr", t("Bitte gültige Beträge eingeben."));
       if (row.name_de.length < 2) return fail("de", t("Bitte den Namen (DE) eingeben."));
       row.key = old ? old.key : l100Key(row.name_de);
       row.sort = old ? old.sort || 0 : Math.max(0, ...(L67.prices || []).map(x => x.sort || 0)) + 10;
@@ -24050,7 +24084,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       try { auditAdd("price_list", "teil100", `${row.key}=${row.price}`); } catch (x) { /* optional */ }
       await l67LoadPrices(true);
       if (document.contains(m)) ocClose();
-      L100.open[row.grp] = true; if (L100.grp !== "all") L100.grp = row.grp;
+      L147.cat = null; L100.open[row.category] = true; if (L100.grp !== "all") L100.grp = row.category;
       l100Paint();
       const b = document.querySelector(`[data-l100-k="${row.key}"]`); if (b) { b.focus({ preventScroll: true }); b.scrollIntoView({ block: "nearest" }); }
       toast(t("Gespeichert: {0}", row.name_de), "ok");
@@ -36352,7 +36386,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
      ===================================================================================================== */
   const L139 = { id: "", d: null, items: [], disc: 0, dirty: false, form: null, ov: null, ovErr: "", tab: "plan", busy: false };
   const L139_PM = ["Barzahlung", "Kartenzahlung", "Banküberweisung", "PayPal"];
-  const L139_UNIT = { hour: "Std.", minute: "Min.", page: "Seite", piece: "Stück", km: "km", fixed: "pauschal" };
+  const L139_UNIT = { hour: "Std.", minute: "Min.", page: "Seite", piece: "Stück", km: "km", quarter: "15 Min.", trip: "Fahrt", percent: "%", fixed: "pauschal" };
   const L139_LVL = { reminder: "Zahlungserinnerung", mahnung_1: "1. Mahnung", mahnung_2: "2. Mahnung" };
   const L139_TYPE = { RE: "Rechnung", QU: "Quittung", REQ: "Zahlungsbestätigung", ST: "Stornorechnung", MA: "Mahnung" };
   const L139_ERR = {
@@ -36399,12 +36433,10 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const sum = round2(out.reduce((a, x) => a + round2(x.qty * x.unit_price), 0));
     return { items: out, disc: Math.min(round2(disc), sum) };
   }
-  const l139Svcs = () => l73Adm() ? (L67.prices || []).filter(p => p.active !== false).map(p => ({ id: p.key, de: p.name_de, n: (currentLang === "ru" && p.name_ru) || (currentLang === "uk" && p.name_uk) || p.name_de, unit: p.unit, price: p.price }))
-    : normTariffs(loadProfile().tariffs).map(p => ({ id: "", de: p.name, n: p.name, unit: L139_UNIT[p.unit] ? p.unit : "fixed", price: round2(p.price) }));
   const l139Acc = () => (L139.d && L139.d.account) || {};
   const l139Doc = () => { const id = l139Acc().document_id; return id ? L139.d.documents.find(x => x.id === id) : null; };
   function l139Sums() {   // Teil 145: Gutschein mindert die Summe, eigenes Guthaben ist eine Zahlung; ohne Auftragskonto gilt der Stand der Anfrage
-    const a = l139Acc(), cr = L139.d.credit || {}, sub = round2(L139.items.reduce((s, x) => s + round2(x.qty * x.unit_price), 0)), base = Math.max(round2(sub - L139.disc), 0), coupon = Math.min(Number(a.order_id ? a.coupon_sum : cr.gift) || 0, base);
+    const a = l139Acc(), cr = L139.d.credit || {}, sub = l147Sub(L139.items), base = Math.max(round2(sub - L139.disc), 0), coupon = Math.min(Number(a.order_id ? a.coupon_sum : cr.gift) || 0, base);
     const total = round2(base - coupon), paid = Number(a.order_id ? a.paid_sum : cr.own) || 0;
     return { sub, base, coupon, total, paid, tip: round2(L139.d.payments.reduce((n, y) => n + (Number(y.tip) || 0), 0)), rest: Math.max(round2(total - paid), 0), fee: Math.max(round2((Number(a.fees_sum) || 0) - Math.max(paid - total, 0)), 0), st: coupon > 0 && !total ? "paid" : paid <= 0 ? "unpaid" : total > 0 && paid >= total ? "paid" : "partial" };
   }
@@ -36420,7 +36452,9 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     m.addEventListener("change", l139Change);
     m.addEventListener("submit", l139Submit);
     m.querySelector(".l139-back").focus({ preventScroll: true });
+    L147.q = ""; L147.open = {};
     if (l73Adm()) await l67LoadPrices();
+    await Promise.all([l147Load(), l73Adm() ? l67LoadTariffs() : null]);   // Teil 147
     await l139Reload(true);
   }
   function l139Say(msg, bad) { const s = document.getElementById("l139-st"); if (s) { s.textContent = msg || ""; s.dataset.state = bad ? "err" : "ok"; if (msg) s.scrollIntoView({ block: "nearest" }); } }
@@ -36429,7 +36463,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     if (id !== L139.id || !document.getElementById("l139-b")) return false;
     if (!r.ok || !r.v) { if (first) document.getElementById("l139-b").innerHTML = ""; l139Say(r.msg || t("Fehler: {0}", "–"), true); return false; }
     L139.d = r.v; const a = r.v.account;
-    L139.items = r.v.items.map(x => ({ service_id: x.service_id || "", title: x.title, qty: Number(x.qty), unit: x.unit, unit_price: Number(x.unit_price) })); L139.disc = Number(a && a.discount) || 0; L139.dirty = false;
+    L139.items = r.v.items.map(x => ({ service_id: x.service_id || "", title: x.title, qty: Number(x.qty), unit: x.unit, unit_price: Number(x.unit_price), item_type: x.item_type || "service", category: x.category || "translation" })); L139.disc = Number(a && a.discount) || 0; L139.dirty = false;
     if (!L139.items.length && r.v.write && !(a && a.document_id)) { const o = loadOrders().find(x => x.id === id), s = o ? l139Suggest(o) : { items: [], disc: 0 }; L139.items = s.items; L139.disc = s.disc; L139.dirty = s.items.length > 0; }
     l139Paint(); return true;
   }
@@ -36453,10 +36487,10 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const f = L139.form; if (!f) return "";
     const foot = (l, del) => `<div class="l139-acts"><button type="submit" class="btn-primary">${esc(t(l))}</button>${del ? l139Btn("item-del", "🗑 " + esc(t("Position löschen"))) : ""}${l139Btn("x", esc(t("Abbrechen")))}</div>`;
     if (f.k === "item") {
-      const x = L139.items[f.i] || { title: "", qty: 1, unit: "fixed", unit_price: "" }, sv = l139Svcs();
-      return `<form class="l139-f" data-l139-f="item" novalidate>${sv.length ? l139Sel("l139-sv", "Leistung aus der Preisliste", [["", "–"]].concat(sv.map((p, i) => [String(i), `${p.n} · ${eurFmt(p.price)}`])), "", true) : ""}
+      const x = L139.items[f.i] || { title: "", qty: 1, unit: "fixed", unit_price: "" };
+      return `<form class="l139-f" data-l139-f="item" novalidate>${l147PickHTML(!L139.items[f.i])}
         ${l139In("l139-ti", "Bezeichnung auf dem Beleg", x.title, 'maxlength="200" required', true)}${l139In("l139-q", "Menge", l139Qty(x.qty).replace(/\./g, ""), 'inputmode="decimal" maxlength="9"')}${l139Sel("l139-u", "Einheit", Object.entries(L139_UNIT).map(([k, n]) => [k, t(n)]), x.unit)}
-        ${l139In("l139-p", "Einzelpreis, €", x.unit_price === "" ? "" : l139Dec(x.unit_price), 'inputmode="decimal" maxlength="10"', true)}${foot("Übernehmen", !!L139.items[f.i])}</form>`;
+        ${l139In("l139-p", "Einzelpreis, €", x.unit_price === "" ? "" : l139Dec(x.unit_price), 'inputmode="decimal" maxlength="10"', true)}${l147KindHTML(x)}${foot("Übernehmen", !!L139.items[f.i])}</form>`;
     }
     if (f.k === "disc") return `<form class="l139-f" data-l139-f="disc" novalidate>${l139In("l139-d", "Rabatt, €", l139Dec(L139.disc), 'inputmode="decimal" maxlength="10"', true)}${foot("Übernehmen")}</form>`;
     if (f.k === "pay") { const s = l139Sums(); return `<form class="l139-f" data-l139-f="pay" novalidate>${l139In("l139-am", "Betrag, €", s.rest + s.fee > 0 ? l139Dec(s.rest + s.fee) : "", 'inputmode="decimal" maxlength="10"')}${l139In("l139-pd", "Datum", L139.d.today, `type="date" max="${esc(L139.d.today)}"`)}
@@ -36475,7 +36509,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   function l139Paint() {
     const box = document.getElementById("l139-b"), D = L139.d; if (!box || !D) return;
     const w = D.write, cur = l139Doc(), s = l139Sums(), f = (k, i) => (L139.form && L139.form.k === k && (i === undefined || L139.form.i === i) ? l139FormHTML() : ""), edit = w && !cur, sc = box.parentElement.scrollTop, b = D.buyer, miss = !D.seller.business_name || !D.seller.address || (!D.seller.tax_number && !D.seller.vat_id);
-    const row = (x, i) => { const h = `<span>${esc(x.title)}<small>${esc(l139Qty(x.qty))} ${esc(t(L139_UNIT[x.unit] || ""))} × ${esc(eurFmt(x.unit_price))}</small></span><b>${esc(eurFmt(round2(x.qty * x.unit_price)))}</b>`; return `<li>${edit ? `<button type="button" class="l139-li" data-l139="item" data-i="${i}" aria-label="${esc(t("Position ändern: {0}", x.title))}">${h}<span aria-hidden="true" style="flex:none">✏️</span></button>` : `<div class="l139-li">${h}</div>`}${f("item", i)}</li>`; };
+    const row = (x, i) => { const h = `<span>${esc(x.title)}<small>${x.unit === "percent" ? esc(l139Dec(x.unit_price)) + " %" : `${esc(l139Qty(x.qty))} ${esc(t(L139_UNIT[x.unit] || ""))} × ${esc(eurFmt(x.unit_price))}`}</small></span><b>${esc(eurFmt(l147Amt(x, L139.items)))}</b>`; return `<li>${edit ? `<button type="button" class="l139-li" data-l139="item" data-i="${i}" aria-label="${esc(t("Position ändern: {0}", x.title))}">${h}<span aria-hidden="true" style="flex:none">✏️</span></button>` : `<div class="l139-li">${h}</div>`}${f("item", i)}</li>`; };
     box.innerHTML = `${w ? "" : `<p class="warn-box">${esc(t("Nur Ansicht: Diesen Auftrag rechnet ein anderer Dolmetscher ab."))}</p>`}
       <div class="l139-row">${l139Pill(s.st, s.rest)}${l145Early(loadOrders().find(x => x.id === L139.id), s.st)}${l139Acc().payment_method ? `<span class="hint">${esc(t(l139Acc().payment_method))}</span>` : ""}${cur ? `<span class="l139-pill">🔒 ${esc(cur.number)}</span>` : ""}</div>
       <div class="l139-sum"><div><span>${esc(t("Summe"))}</span><b>${esc(eurFmt(s.total))}</b></div><div><span>${esc(t("Bezahlt"))}</span><b>${esc(eurFmt(s.paid))}</b></div><div class="is-open"><span>${esc(t("Restbetrag"))}</span><b id="l139-rest">${esc(eurFmt(s.rest))}</b></div></div>
@@ -36502,17 +36536,12 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         ${D.documents.length ? `<ul class="l139-ul">${D.documents.map(x => `<li><button type="button" class="l139-li" data-l139="show" data-id="${esc(x.id)}"><span>${esc(x.number)}<small>${esc(t(x.type === "MA" ? L139_LVL[x.snapshot_json.level] : L139_TYPE[x.type]))} · ${esc(deDate(x.snapshot_json.date))}${(x.type === "RE" || x.type === "QU") && D.documents.some(y => y.type === "ST" && y.related_document_id === x.id) ? " · " + esc(t("storniert")) : ""}</small></span><b>${esc(eurFmt(Number(x.total)))}</b></button></li>`).join("")}</ul>` : ""}</section>`;
     box.parentElement.scrollTop = sc;
   }
-  function l139Change(e) {
-    if (e.target.name === "l145-src") { l145UseSync(e.target); return; }
-    if (e.target.id !== "l139-sv" || e.target.value === "") return;
-    const p = l139Svcs()[Number(e.target.value)], q = i => document.getElementById(i); if (!p) return;
-    L139.form.sid = p.id; q("l139-ti").value = p.de; q("l139-u").value = L139_UNIT[p.unit] ? p.unit : "fixed"; q("l139-p").value = l139Dec(p.price); q("l139-q").focus(); q("l139-q").select();
-  }
+  function l139Change() { /* Teil 147: Auswahl in l147Pick */ }
   async function l139Click(e) {
     const b = e.target.closest("[data-l139]"); if (!b || b.disabled) return;
     const k = b.dataset.l139, focus = id => { const x = document.getElementById(id); if (x) { x.focus({ preventScroll: true }); x.closest("form").scrollIntoView({ block: "nearest" }); } }, form = (k, i) => { L139.form = { k, i }; l139Say(""); l139Paint(); };
     if (k === "x") { L139.form = null; l139Say(""); l139Paint(); return; }
-    if (k === "item") { form("item", Number(b.dataset.i)); return focus(l139Svcs().length && !L139.items[Number(b.dataset.i)] ? "l139-sv" : "l139-ti"); }
+    if (k === "item") { form("item", Number(b.dataset.i)); { const x = L139.items[Number(b.dataset.i)]; if (x) { L139.form.sid = x.service_id || ""; L139.form.ty = x.item_type; L139.form.cat = x.category; } l147KindPaint(); document.getElementById("l139-u").dispatchEvent(new Event("change", { bubbles: true })); } return focus(!L139.items[Number(b.dataset.i)] && document.getElementById("l147-q") ? "l147-q" : "l139-ti"); }
     if (k === "over") return l145Over(b.dataset.v);
     if (k === "cpn-del") { if (l136Arm(b)) await l139Run("razom_ws_coupon", { p_order: L139.id, p_coupon: b.dataset.id, p_amount: 0 }, "Gutschein entfernt."); return; }
     if (["disc", "pay", "credit", "data", "send", "qu", "st"].includes(k)) { form(k); return focus({ credit: "l145-am", disc: "l139-d", pay: "l139-am", data: "l139-bn", send: "l139-du", st: "l139-re" }[k]); }
@@ -36524,16 +36553,18 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     if (k === "req") { const d = await l139Run("razom_ws_confirm", { p_order: L139.id }); if (d) l139View(d.snapshot_json); }
   }
   async function l139SaveItems() {
-    const sub = round2(L139.items.reduce((s, x) => s + round2(x.qty * x.unit_price), 0)); if (L139.disc > sub) L139.disc = sub;
+    const sub = l147Sub(L139.items); if (sub < 0) { await l139Reload(); return l139Say(t(L139_ERR.discount), true); } if (L139.disc > sub) L139.disc = sub;
     L139.dirty = true; return l139Run("razom_ws_save", { p_order: L139.id, p: { items: L139.items, discount: L139.disc } }, "Gespeichert.");
   }
   async function l139Submit(e) {
     const f = e.target.closest("[data-l139-f]"); if (!f) return; e.preventDefault();
     const k = f.dataset.l139F, v = id => { const x = document.getElementById(id); return x ? x.value.trim() : ""; }, bad = c => l139Say(t(L139_ERR[c]), true);
     if (k === "item") {
-      const x = { service_id: L139.form.sid !== undefined ? L139.form.sid : (L139.items[L139.form.i] || {}).service_id || "", title: v("l139-ti"), qty: l139Num(v("l139-q")), unit: v("l139-u"), unit_price: round2(l139Num(v("l139-p"))) };
+      const x = { service_id: L139.form.sid !== undefined ? L139.form.sid : (L139.items[L139.form.i] || {}).service_id || "", title: v("l139-ti"), qty: l139Num(v("l139-q")), unit: v("l139-u"), unit_price: round2(Math.abs(l139Num(v("l139-p")))), category: v("l147-k"), item_type: L147_CAT[v("l147-k")][0] };
       if (!x.title || !(x.qty > 0) || !(x.unit_price >= 0) || v("l139-p") === "") return bad("items");
-      L139.items[Math.min(L139.form.i, L139.items.length)] = x; return l139SaveItems();
+      if (x.unit === "percent" && x.unit_price > 100) return bad("items");
+      const next = L139.items.slice(); next[Math.min(L139.form.i, next.length)] = x; if (l147Sub(next) < 0) return bad("discount");
+      L139.items = next; return l139SaveItems();
     }
     if (k === "disc") { const n = round2(l139Num(v("l139-d"))); if (n < 0 || n > l139Sums().sub) return bad("discount"); L139.disc = n; return l139SaveItems(); }
     if (k === "pay") { const n = round2(l139Num(v("l139-am"))); if (!(n > 0)) return bad("amount"); if (!v("l139-pd")) return bad("date"); if (l145Ask(n, v)) return; return l139Run("razom_ws_pay_add", { p_order: L139.id, p_amount: n, p_method: v("l139-pm"), p_date: v("l139-pd"), p_note: v("l139-no") }, "Zahlung gespeichert."); }
@@ -36548,7 +36579,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   function l139Draft() {
     const s = l139Sums(), D = L139.d, kl = l139Kl(), net = kl ? s.total : round2(s.total / 1.19);
     return { type: "RE", number: "", date: D.today, due_date: l139Plus(Number(D.seller.payment_due_days) || 0), service_date: D.service_date, seller: D.seller, buyer: D.buyer, small_business: kl, subtotal: s.sub, discount: round2(L139.disc + s.coupon), coupon: s.coupon, coupon_title: l145CpnTitle(), total: s.total, net, vat: round2(s.total - net), paid: s.paid, payments: D.payments.filter(y => Number(y.amount) > 0),
-      items: L139.items.map(x => ({ ...x, total: round2(x.qty * x.unit_price) })) };
+      items: L139.items.map(x => ({ ...x, total: l147Amt(x, L139.items) })) };
   }
 
   /* ---------- Druckvorlagen (immer Deutsch, nur aus dem unveränderbaren Snapshot) ---------- */
@@ -36559,7 +36590,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const intro = { RE: "Vielen Dank für Ihren Auftrag. Für meine Leistungen berechne ich:", QU: `Den Betrag von <b>${E(x.total)}</b> habe ich von <b>${esc(b.name || "")}</b> dankend erhalten.`,
       REQ: `Zu Ihrer Rechnung <b>${esc(r.number || "")}</b> vom ${D(r.date)} habe ich folgende Zahlungen erhalten:`, ST: `Hiermit storniere ich die ${esc(L139_TYPE[r.type] || "Rechnung")} <b>${esc(r.number || "")}</b> vom ${D(r.date)} vollständig.${x.reason ? ` Grund: ${esc(x.reason)}.` : ""}`,
       MA: x.level === "reminder" ? `sicher haben Sie es nur übersehen: Die Rechnung <b>${esc(r.number || "")}</b> vom ${D(r.date)} war am ${D(r.due_date)} fällig, und ich konnte noch keinen vollständigen Zahlungseingang feststellen.` : `trotz Fälligkeit am ${D(r.due_date)} ist die Rechnung <b>${esc(r.number || "")}</b> vom ${D(r.date)} noch nicht vollständig bezahlt.` }[x.type];
-    const items = `<table class="d-i"><thead><tr><th>Leistung</th><th class="r">Menge</th><th class="r">Einzelpreis</th><th class="r">Betrag</th></tr></thead><tbody>${(x.items || []).map(i => `<tr><td>${esc(i.title)}</td><td class="r">${esc(l139Qty(sg * i.qty))} ${i.unit === "fixed" ? "" : esc(L139_UNIT[i.unit] || "")}</td><td class="r">${E(i.unit_price)}</td><td class="r">${E(sg * i.total)}</td></tr>`).join("")}</tbody></table>`;
+    const items = `<table class="d-i"><thead><tr><th>Leistung</th><th class="r">Menge</th><th class="r">Einzelpreis</th><th class="r">Betrag</th></tr></thead><tbody>${(x.items || []).map(i => `<tr><td>${esc(i.title)}</td><td class="r">${i.unit === "percent" ? "" : `${esc(l139Qty(sg * i.qty))} ${i.unit === "fixed" ? "" : esc(L139_UNIT[i.unit] || "")}`}</td><td class="r">${i.unit === "percent" ? `${esc(l139Dec(i.unit_price))} %` : E(Number(i.total) < 0 ? -i.unit_price : i.unit_price)}</td><td class="r">${E(sg * i.total)}</td></tr>`).join("")}</tbody></table>`;
     const cp = Number(x.coupon) || 0, less = Number(x.discount) > 0 ? tr("Zwischensumme", E(sg * x.subtotal)) + (round2(x.discount - cp) > 0 ? tr("Rabatt", E(-sg * round2(x.discount - cp))) : "") + (cp > 0 ? tr(`Rabatt / Gutschein${x.coupon_title ? ` „${x.coupon_title}“` : ""}`, E(-sg * cp)) : "") : "";
     const totals = `<table class="d-t">${less}${x.small_business ? "" : tr("Nettobetrag", E(sg * x.net)) + tr("Umsatzsteuer 19 %", E(sg * x.vat))}${tr("Gesamtbetrag", E(sg * x.total), "g")}${x.type === "RE" && Number(x.paid) > 0 ? tr("Bereits bezahlt", E(-x.paid)) + tr("Noch zu zahlen", E(Math.max(round2(x.total - x.paid), 0)), "g") : ""}</table>`;
     const payTab = `<table class="d-i"><thead><tr><th>Datum</th><th>Zahlungsart</th><th></th><th class="r">Betrag</th></tr></thead><tbody>${pays.map(y => `<tr><td>${D(y.date)}</td><td>${esc(y.method)}</td><td>${esc(y.note || "")}</td><td class="r">${E(y.amount)}</td></tr>`).join("")}</tbody></table>`;
@@ -36602,7 +36633,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   async function l139Mark(id, method) {
     const pm = { bar: "Barzahlung", ueberweisung: "Banküberweisung", karte: "Kartenzahlung" }[method], o = loadOrders().find(x => x.id === id), r = pm && o ? await l139Rpc("razom_ws_order", { p_order: id, p_seller: l139Seller() }) : null;
     if (r && r.ok && r.v && r.v.write) {
-      const a = r.v.account, has = r.v.items.length > 0, s = has ? null : l139Suggest(o), cr = r.v.credit || {}, total = has ? Number(a.total) : round2(s.items.reduce((n, x) => n + round2(x.qty * x.unit_price), 0) - s.disc - (Number(cr.gift) || 0)), rest = round2(total - (Number(a ? a.paid_sum : cr.own) || 0));   // Teil 145: Gutschein und Guthaben zählen mit
+      const a = r.v.account, has = r.v.items.length > 0, s = has ? null : l139Suggest(o), cr = r.v.credit || {}, total = has ? Number(a.total) : round2(l147Sub(s.items) - s.disc - (Number(cr.gift) || 0)), rest = round2(total - (Number(a ? a.paid_sum : cr.own) || 0));   // Teil 145: Gutschein und Guthaben zählen mit
       if (rest > 0) {
         const w = has ? { ok: true } : await l139Rpc("razom_ws_save", { p_order: id, p: { items: s.items, discount: s.disc } }), y = w.ok ? await l139Rpc("razom_ws_pay_add", { p_order: id, p_amount: rest, p_method: pm, p_date: r.v.today, p_note: "" }) : w;
         if (y.ok) l139Load(true);
@@ -36635,7 +36666,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       <p class="hint">${esc(x.status === "done" ? t("Erledigt am {0}", x.completed_at ? deDate(isoOf(new Date(x.completed_at))) : "–") : t("Zahlbar bis {0}", deDate(x.due_date)))}${x.level ? " · " + esc(t(L139_LVL[x.level])) : ""}${Number(x.fees) > 0 ? " · " + esc(t("Mahngebühr {0}", eurFmt(Number(x.fees)))) : ""}</p>
       <div class="l139-row"><button type="button" class="mark-btn" data-l139-open="${esc(x.order_id)}">🧾 ${esc(t("Öffnen"))}</button>${od && x.level !== "mahnung_2" ? `<button type="button" class="btn-primary" data-l139-ma="${esc(x.id)}">✉️ ${esc(t("Mahnung hinzufügen"))}</button>` : ""}${x.cancelled ? "" : x.status === "plan" ? `<button type="button" class="mark-btn" data-l139-td="${esc(x.id)}" data-s="done">✓ ${esc(t("Fertig"))}</button>` : Number(x.remaining) > 0 ? `<button type="button" class="mark-btn" data-l139-td="${esc(x.id)}" data-s="plan">${esc(t("Wieder öffnen"))}</button>` : ""}</div></li>`;
   }
-  const l139TasksHTML = () => `<div class="flex flex-col gap-4"><div id="l139-tasks" class="flex flex-col gap-4"></div><button type="button" class="mark-btn self-start" style="min-height:44px" data-l143-go>🔢 ${esc(t("Nummern der Belege"))}</button><button type="button" class="mark-btn self-start" style="min-height:44px" data-l145-inc>💶 ${esc(t("Einnahmen und Trinkgeld"))}</button></div>`;
+  const l139TasksHTML = () => `<div class="flex flex-col gap-4"><div id="l139-tasks" class="flex flex-col gap-4"></div><button type="button" class="mark-btn self-start" style="min-height:44px" data-l143-go>🔢 ${esc(t("Nummern der Belege"))}</button><a class="mark-btn self-start" style="min-height:44px;display:inline-flex;align-items:center;text-decoration:none" href="#l147fin">📊 ${esc(t("Einnahmen"))}</a></div>`;
   function l139TasksPaint() {
     const box = document.getElementById("l139-tasks"); if (!box) return;
     const all = (L139.ov && L139.ov.tasks) || [], rows = all.filter(x => x.status === L139.tab);
@@ -36685,7 +36716,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     };
     l73OrdHTML = function () {
       if (l136View() !== "l136ord") return html0.apply(this, arguments);
-      const more = `<nav class="l139-links" aria-label="${esc(t("Weitere Werkzeuge"))}"><a class="mark-btn" href="#l136time">⏱ ${esc(t("Zeiterfassung"))}</a><a class="mark-btn" href="#l136svc">🏷 ${esc(t("Leistungen und Tarife"))}</a><button type="button" class="mark-btn" data-l145-inc>💶 ${esc(t("Einnahmen und Trinkgeld"))}</button><button type="button" class="mark-btn" data-l140-open="plan">🗓 ${esc(t("Zeitplan und Belegung"))}</button></nav>`;
+      const more = `<nav class="l139-links" aria-label="${esc(t("Weitere Werkzeuge"))}"><a class="mark-btn" href="#l136time">⏱ ${esc(t("Zeiterfassung"))}</a><a class="mark-btn" href="#l136svc">🏷 ${esc(t("Leistungen und Tarife"))}</a><a class="mark-btn" href="#l147fin">📊 ${esc(t("Einnahmen"))}</a><button type="button" class="mark-btn" data-l140-open="plan">🗓 ${esc(t("Zeitplan und Belegung"))}</button></nav>`;
       if (L73.mode === "month") return l74ModeHTML() + l136CalHTML() + more;
       if (L73.mode === "day") L73.mode = "list";
       return html0.apply(this, arguments) + more;
@@ -37740,6 +37771,250 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       "Mit diesem Gutschein darf die Summe nicht unter den Mindestauftrag fallen.": ["З цим купоном сума не може бути меншою за мінімальне замовлення.", "С этим купоном сумма не может быть меньше минимального заказа."], "Gutscheine dürfen nur einen Teil des Auftrags decken (Einstellungen, Boni).": ["Купони покривають лише частину замовлення (Налаштування, бонуси).", "Купоны покрывают только часть заказа (Настройки, бонусы)."],
       "Das Guthaben aus dieser Zahlung ist schon verbraucht. Bitte zuerst dort zurücknehmen.": ["Передоплату з цієї оплати вже витрачено. Спершу скасуйте її там.", "Предоплата из этой оплаты уже потрачена. Сначала отмените её там."], "Der Auftrag ist storniert.": ["Замовлення скасовано.", "Заказ отменён."], "Die Summe ist 0 €, dafür gibt es keinen Beleg.": ["Сума 0 €, документ не потрібен.", "Сумма 0 €, документ не нужен."],
       "Bitte eine Bezeichnung eingeben.": ["Введіть назву.", "Введите название."]
+    };
+    Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = { uk: add[k][0], ru: add[k][1] }; });
+  })();
+
+  /* =====================================================================================================
+     TEIL 147: Leistungen nach Kategorien, eigene Preise, Einnahmen nach Kategorien
+     Quelle der Preise bleibt price_list. Der Arbeitsbereich liest sie über services_catalog: dort steht zu jeder Position
+     Art (service, surcharge, fee, discount), Kategorie und – bei Dolmetschern – der eigene Preis (translator_prices).
+     Rabatt-Positionen haben einen positiven Preis und zählen immer mit Minus. Trinkgeld gehört nie zum Umsatz.
+     Server: supabase/migrations/20261229160147_teil147_leistungen_kategorien.sql
+     ===================================================================================================== */
+  const L147 = { cat: null, uid: "", err: "", q: "", open: {}, sq: "", sopen: {}, per: "month", at: "", basis: "ist", data: null, key: "", ferr: "", busy: false, seq: 0, msg: null };
+  const l147Keys = () => Object.keys(L147_CAT);
+  /* Betrag einer Position mit Vorzeichen; Prozent rechnet auf Leistungen und Zuschläge (wie razom_ws_save) */
+  function l147Amt(x, items) {
+    const abs = x.unit === "percent" ? round2(items.filter(y => y.unit !== "percent" && !["fee", "discount"].includes(y.item_type)).reduce((s, y) => s + round2(y.qty * y.unit_price), 0) * x.unit_price / 100) : round2(x.qty * x.unit_price);
+    return x.item_type === "discount" ? -abs : abs;
+  }
+  const l147Sub = items => round2(items.reduce((s, x) => s + l147Amt(x, items), 0));
+  async function l147Load(force) {
+    const uid = myUid();
+    if (L147.cat && L147.uid === uid && !force) return L147.cat;
+    let rows = null; L147.err = "";
+    if (Store.mode === "remote" && Store.sb) {
+      try {
+        const r = await Store.sb.from("services_catalog").select("*").order("sort_order");
+        if (r.error) throw new Error(r.error.message);
+        if (Array.isArray(r.data) && r.data.length) rows = r.data.map(x => ({ id: x.id, de: x.name_de, ru: x.name_ru, uk: x.name_ua, type: x.item_type, cat: x.category, unit: x.unit_code, price: Number(x.price), base: Number(x.base_price), own: x.own_price === true, on: x.is_active !== false, active: x.active !== false, note_de: x.note_de, note_ru: x.note_ru, note_uk: x.note_ua }));
+      } catch (e) { L147.err = (e && e.message) || String(e); }
+    }
+    if (!rows) rows = (L67.prices && L67.prices.length ? L67.prices : L67_DEF).map(p => ({ id: p.key, de: p.title_de || p.name_de, ru: p.name_ru, uk: p.name_uk, ...l147Of(p), unit: p.unit, price: Number(p.price) || 0, base: Number(p.price) || 0, own: false, on: p.active !== false, active: p.active !== false, note_de: p.note_de, note_ru: p.note_ru, note_uk: p.note_uk }));
+    if (uid !== myUid()) return l147Load(true);
+    L147.cat = rows; L147.uid = uid; return rows;
+  }
+  const l147Lang = () => (currentLang === "ru" ? "ru" : currentLang === "uk" ? "uk" : "de");
+  const l147Name = p => p[l147Lang()] || p.de, l147Note = p => p["note_" + l147Lang()] || p.note_de || "";
+  const l147Price = p => `${p.type === "discount" ? "−" : ""}${p.unit === "percent" ? String(p.price).replace(".", ",") + " %" : eurFmt(p.price)}${p.unit === "percent" || !L67_UNIT[p.unit] ? "" : " " + t(L67_UNIT[p.unit])}`;
+  const l147Hit = (p, q) => l100Match({ name_de: p.de, name_ru: p.ru, name_uk: p.uk }, q);
+  /* Kategorien zum Auf- und Zuklappen; bei der Suche sind alle Treffer offen */
+  function l147Groups(rows, q, open, attr, row) {
+    q = q.trim();
+    const cats = l147Keys().concat("own").map(c => [c, rows.filter(p => p.cat === c && (!q || l147Hit(p, q)))]).filter(x => x[1].length);
+    return cats.map(([c, r]) => { const on = !!q || !!open[c]; return `<div><button type="button" class="l100-h" data-${attr}="${c}" aria-expanded="${on}"><span>${esc(t(c === "own" ? "Eigene Tarife" : L147_CAT[c][1]))}</span><span class="l100-n">${r.length}</span></button>${on ? `<ul class="l100-ul">${r.map(row).join("")}</ul>` : ""}</div>`; }).join("") || `<p class="hint" role="status">${esc(t("Keine Leistung gefunden."))}</p>`;
+  }
+
+  /* ---------- Auswahl im Auftrag ---------- */
+  const l147Pickable = () => (L147.cat || []).filter(p => p.on).concat(l73Adm() ? [] : normTariffs(loadProfile().tariffs).map((p, i) => ({ id: "own:" + i, de: p.name, type: "service", cat: "own", unit: L139_UNIT[p.unit] ? p.unit : "fixed", price: round2(p.price) })));
+  function l147PickHTML(fresh) {
+    if (!l147Pickable().length) return "";
+    return `<details class="l147-pick is-w"${fresh ? " open" : ""}><summary>${esc(t("Leistung aus der Preisliste"))}</summary>
+      <input type="search" id="l147-q" class="input" placeholder="${esc(t("Leistung suchen (DE, RU, UA)"))}" aria-label="${esc(t("Leistung suchen (DE, RU, UA)"))}" autocomplete="off" enterkeyhint="search" value="${esc(L147.q)}"><div class="l100-list" id="l147-list">${l147PickList()}</div></details>`;
+  }
+  const l147PickList = () => l147Groups(l147Pickable(), L147.q, L147.open, "l147-g", p => `<li><button type="button" class="l100-row" data-l147-p="${esc(p.id)}"><span class="l100-t"><span>${esc(l147Name(p))}</span>${l147Name(p) !== p.de ? `<small lang="de">${esc(p.de)}</small>` : l147Note(p) ? `<small>${esc(l147Note(p))}</small>` : ""}</span><span class="l100-p"><b>${esc(l147Price(p))}</b></span></button></li>`);
+  /* RAZOM-Rabatte sind gestaffelt (Teil 67): ab 25 € 5 €, ab 30 € 10 €, ab 40 € 20 € */
+  function l147Tier(p) {
+    const k = { rabatt_standard: "standart", rabatt_freunde: "freunde", rabatt_familie: "familie" }[p.id]; if (!k) return null;
+    const row = (L67.tariffs || []).find(x => x.key === k), tiers = (row && Array.isArray(row.tiers) && row.tiers.length ? row.tiers : L67_DEF_TIERS[k]).slice().sort((a, b) => b.from - a.from);
+    const base = l147Sub(L139.items.filter((x, i) => i !== L139.form.i && x.item_type !== "discount" && x.unit !== "percent")), hit = tiers.find(x => base >= Number(x.from));
+    return hit ? { off: Math.min(Number(hit.off), p.price) } : { off: 0, from: Number(tiers[tiers.length - 1].from) };
+  }
+  function l147Pick(id) {
+    const p = l147Pickable().find(x => x.id === id), q = i => document.getElementById(i); if (!p || !L139.form) return;
+    const ti = l147Tier(p), own = p.cat === "own";
+    Object.assign(L139.form, { sid: own ? "" : p.id, ty: p.type, cat: own ? "translation" : p.cat });
+    q("l139-ti").value = p.de; q("l139-u").value = L139_UNIT[p.unit] ? p.unit : "fixed"; q("l139-p").value = l139Dec(ti && ti.off ? ti.off : p.price); q("l139-q").value = "1";
+    q("l147-k").value = own ? "translation" : p.cat; l147KindPaint(); q("l139-u").dispatchEvent(new Event("change", { bubbles: true }));
+    l139Say(ti && !ti.off ? t("Dieser Rabatt gilt erst ab {0}.", eurFmt(ti.from)) : p.type === "discount" && L139.disc > 0 ? t("Im Auftrag steht schon ein Rabatt von {0}.", eurFmt(L139.disc)) : "", !!(ti && !ti.off));
+    const d = document.querySelector(".l147-pick"); if (d) d.open = false;
+    const f = q(p.type === "discount" || ["fixed", "percent"].includes(p.unit) ? "l139-p" : "l139-q"); f.focus({ preventScroll: true }); f.select(); f.closest("form").scrollIntoView({ block: "nearest" });
+  }
+  function l147KindPaint() {
+    const k = document.getElementById("l147-k"), n = document.getElementById("l147-minus"); if (!k) return;
+    k.disabled = !!(L139.form && L139.form.sid); if (n) n.hidden = k.value !== "discounts";
+  }
+  const l147KindHTML = x => l139Sel("l147-k", "Kategorie", l147Keys().map(k => [k, t(L147_CAT[k][1])]), x.category || "translation", true) + `<p class="hint is-w" id="l147-minus"${x.item_type === "discount" ? "" : " hidden"}>${esc(t("Rabatte werden automatisch abgezogen. Bitte den Betrag ohne Minus eintragen."))}</p>`;
+  document.addEventListener("input", e => { if (e.target.id === "l147-q") { L147.q = e.target.value; document.getElementById("l147-list").innerHTML = l147PickList(); } if (e.target.id === "l147-sq") { L147.sq = e.target.value; l147SvcPaint(); } });
+  document.addEventListener("change", e => {
+    if (e.target.id === "l147-k") l147KindPaint();
+    if (e.target.id === "l139-u" && document.getElementById("l139-q")) { const q = document.getElementById("l139-q"); q.disabled = e.target.value === "percent"; if (q.disabled) q.value = "1"; const l = document.querySelector('label[for="l139-p"]'); if (l) l.textContent = t(q.disabled ? "Prozent" : "Einzelpreis, €"); }
+  });
+
+  /* ---------- Eigene Preise (Dolmetscher): Einstellungen → Leistungen und Tarife ---------- */
+  const l147SvcHTML = () => `<section class="card" data-l140-sec="svc" id="l147-svc"><div class="card-body flex flex-col gap-3"><p class="hint">${esc(t("Vorgegeben sind die Preise von RAZOM. Tippen Sie auf eine Leistung, um Ihren eigenen Preis einzutragen. Er gilt nur für Ihre Aufträge."))}</p>
+    <input type="search" id="l147-sq" class="input" placeholder="${esc(t("Leistung suchen (DE, RU, UA)"))}" aria-label="${esc(t("Leistung suchen (DE, RU, UA)"))}" autocomplete="off" enterkeyhint="search" value="${esc(L147.sq)}"><div class="l100-list" id="l147-slist"><p class="hint">${esc(t("Wird geladen …"))}</p></div></div></section>`;
+  function l147SvcPaint() {
+    const box = document.getElementById("l147-slist"); if (!box || !L147.cat) return;
+    box.innerHTML = (L147.err ? `<p class="warn-box">${esc(t("Fehler: {0}", L147.err))}</p>` : "") + l147Groups(L147.cat.filter(p => p.active), L147.sq, L147.sopen, "l147-sg", p => `<li><button type="button" class="l100-row${p.on ? "" : " is-off"}" data-l147-s="${esc(p.id)}"><span class="l100-t"><span>${esc(l147Name(p))}</span>${l147Name(p) !== p.de ? `<small lang="de">${esc(p.de)}</small>` : ""}</span><span class="l100-p"><b>${esc(p.on ? l147Price(p) : t("aus"))}</b>${p.own ? `<span class="l100-form">${esc(t("Mein Preis"))}</span>` : ""}</span></button></li>`);
+  }
+  function l147SvcOpen(id, opener) {
+    const p = (L147.cat || []).find(x => x.id === id); if (!p) return;
+    const m = ocMount(`<div class="modal oc-modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="oc-title">${ocHead(l147Name(p), l147Name(p) !== p.de ? p.de : "")}
+      <form class="oc-body flex flex-col gap-3" id="l147-sf" novalidate>${l147Note(p) ? `<p class="hint">${esc(l147Note(p))}</p>` : ""}
+        ${fieldHTML("l147-sp", p.unit === "percent" ? "Prozent" : "Mein Preis, €", `<input id="l147-sp" class="input" style="font-size:16px" inputmode="decimal" autocomplete="off" maxlength="9" value="${esc(l139Dec(p.price))}"><span class="hint">${esc(t("Vorgabe: {0}", l147Price({ ...p, price: p.base })))}</span>`)}
+        <label class="check" for="l147-so"><input id="l147-so" type="checkbox"${p.on ? " checked" : ""}><span>${esc(t("Diese Leistung biete ich an"))}</span></label><p class="status" id="l147-st" role="status" aria-live="polite"></p></form>
+      <footer class="modal-foot">${p.own ? `<button type="button" class="mark-btn" id="l147-reset">${esc(t("Vorgabe nehmen"))}</button>` : `<button type="button" class="mark-btn" data-oc-close>${esc(t("Schließen"))}</button>`}<button type="submit" form="l147-sf" class="btn-primary">${esc(t("Speichern"))}</button></footer></div>`, opener);
+    applyLang(m);
+    const save = async price => {
+      const st = m.querySelector("#l147-st"), on = m.querySelector("#l147-so").checked, say = (x, k) => { st.textContent = x; st.dataset.state = k || ""; };
+      if (price !== null && !(price >= 0 && price <= (p.unit === "percent" ? 100 : 10000))) { m.querySelector("#l147-sp").focus(); return say(t("Bitte gültige Beträge eingeben."), "err"); }
+      const own = price !== null && price !== p.base ? price : null; m.querySelectorAll("button").forEach(b => { b.disabled = true; }); say(t("Wird gespeichert …"));
+      try {
+        const tb = Store.sb.from("translator_prices"), r = own === null && on ? await tb.delete().eq("owner_id", myUid()).eq("price_key", p.id) : await tb.upsert({ owner_id: myUid(), price_key: p.id, price: own, hidden: !on, updated_at: new Date().toISOString() }, { onConflict: "owner_id,price_key" });
+        if (r && r.error) throw new Error(r.error.message);
+      } catch (x) { m.querySelectorAll("button").forEach(b => { b.disabled = false; }); return say(t("Speichern fehlgeschlagen: {0}", (x && x.message) || ""), "err"); }
+      await l147Load(true); if (document.contains(m)) ocClose(); L147.sopen[p.cat] = true; l147SvcPaint();
+      const b = document.querySelector(`[data-l147-s="${CSS.escape(p.id)}"]`); if (b) b.focus({ preventScroll: true }); toast(t("Gespeichert: {0}", l147Name(p)), "ok");
+    };
+    m.querySelector("#l147-sf").addEventListener("submit", e => { e.preventDefault(); const v = m.querySelector("#l147-sp").value.trim(); save(/^\s*\d+([.,]\d{1,2})?\s*€?\s*$/.test(v) ? round2(l139Num(v)) : NaN); });
+    const rs = m.querySelector("#l147-reset"); if (rs) rs.addEventListener("click", () => save(null));
+  }
+
+  /* ---------- Einnahmen nach Kategorien ---------- */
+  const L147_PER = [["month", "Monat"], ["quarter", "Quartal"], ["year", "Jahr"]];
+  const L147_ROWS = [["service", "Hauptleistungen", 1], ["translation", "", 2], ["forms_docs", "", 2], ["appointments", "", 2], ["surcharge", "Zuschläge und Auslagen", 1], ["fee", "Gebühren", 1], ["discount", "Gewährte Rabatte", 1], ["other", "Zahlungen ohne Positionen", 3], ["revenue", "Umsatz", 0], ["tips", "Trinkgeld", 1], ["total", "Umsatz mit Trinkgeld", 0]];
+  const l147RowName = r => t(r[1] || L147_CAT[r[0]][1]);
+  function l147Span() {   // gewählter Zeitraum; at = erster Tag
+    const today = berlinToday(), g = L147.per, a = L147.at || today, y = Number(a.slice(0, 4)), m = Number(a.slice(5, 7)) - 1, m0 = g === "year" ? 0 : g === "quarter" ? Math.floor(m / 3) * 3 : m, n = { month: 1, quarter: 3, year: 12 }[g];
+    const from = isoOf(new Date(y, m0, 1, 12)), to = isoOf(new Date(y, m0 + n, 0, 12)); return { from, to, n, y, m0, label: l53PeriodLabel(l53PeriodOf(from, g)), last: to >= today };
+  }
+  function l147FinHTML() {
+    return `<div class="flex flex-col gap-4"><section class="card" id="l147-fin"><div class="card-body flex flex-col gap-3"><div id="l147-ctl" class="flex flex-col gap-3"></div><div id="l147-body" aria-live="polite"></div>
+      <button type="button" class="btn-primary" data-l147="csv" style="min-height:48px">⬇️ ${esc(t("CSV für Excel und Steuerberater"))}</button><button type="button" class="mark-btn self-start" style="min-height:44px" data-l145-inc>💶 ${esc(t("Geldeingang und Vorauszahlungen"))}</button><p class="status" id="l147-fst" role="status" aria-live="polite"></p></div></section>${l53HTML("self")}</div>`;
+  }
+  function l147FinPaint() {
+    const ctl = document.getElementById("l147-ctl"), body = document.getElementById("l147-body"); if (!ctl) return;
+    const s = l147Span(), ae = document.activeElement, fk = ae && ctl.contains(ae) ? ae.id : "";
+    ctl.innerHTML = `<div class="l66-chips" role="group" aria-label="${esc(t("Zeitraum"))}">${L147_PER.map(([k, l]) => `<button type="button" id="l147-per-${k}" class="l66-chip" style="min-height:44px" data-l147="per" data-v="${k}" aria-pressed="${L147.per === k}">${esc(t(l))}</button>`).join("")}</div>
+      <div class="l147-nav"><button type="button" id="l147-prev" class="mark-btn" data-l147="step" data-v="-1" aria-label="${esc(t("Früher"))}">‹</button><b>${esc(s.label)}</b><button type="button" id="l147-next" class="mark-btn" data-l147="step" data-v="1" aria-label="${esc(t("Später"))}"${s.last ? " disabled" : ""}>›</button></div>
+      ${l139Sel("l147-basis", "Zählen nach", [["ist", t("Zahlungseingang")], ["soll", t("Rechnungsdatum")]], L147.basis)}`;
+    if (fk && document.getElementById(fk)) document.getElementById(fk).focus({ preventScroll: true });
+    const st = document.getElementById("l147-fst"); st.textContent = L147.msg ? L147.msg.text : ""; st.dataset.state = L147.msg ? L147.msg.k : "";
+    document.querySelector('[data-l147="csv"]').disabled = !L147.data || L147.busy;
+    if (L147.ferr) { body.innerHTML = `<p class="warn-box">${esc(L147.ferr)}</p>`; return; }
+    if (!L147.data) { body.innerHTML = `<p class="hint">${esc(t("Wird geladen …"))}</p>`; return; }
+    const d = L147.data, T = d.totals, N = k => Number(T[k]) || 0, pos = N("service"), sm = d.basis === "ist";
+    const line = r => { const [k, , lv] = r, v = N(k); if (lv === 3 && !v) return ""; return `<div class="l147-l" data-lv="${lv}"><dt>${esc(l147RowName(r))}${lv === 2 && pos > 0 ? ` <span class="hint">${Math.round(v / pos * 100)} %</span>` : ""}</dt><dd>${esc(eurFmt(v))}</dd></div>`; };
+    const months = d.periods.filter(p => Number(p.total) || Number(p.revenue));
+    const cols = L147_ROWS.filter(r => r[2] !== 2 && (r[2] !== 3 || N("other")));
+    const table = L147.per !== "month" && months.length ? `<details class="l147-m"><summary>${esc(t("Nach Monaten"))}</summary><div class="tbl-wrap"><table class="tbl l53-tbl"><thead><tr><th>${esc(t("Monat"))}</th>${cols.map(r => `<th class="r">${esc(l147RowName(r))}</th>`).join("")}</tr></thead><tbody>${d.periods.map(p => `<tr><td>${esc(l53PeriodLabel(p.p))}</td>${cols.map(r => `<td class="r">${esc(eurFmt(Number(p[r[0]]) || 0))}</td>`).join("")}</tr>`).join("")}</tbody></table></div></details>` : "";
+    const notes = [N("other") ? t("Bei einigen bezahlten Aufträgen fehlen die Positionen. Tragen Sie sie im Auftrag ein, dann ordnet RAZOM das Geld zu.") : "", Number(d.undocumented) > 0 ? t("Bezahlt, aber ohne Rechnung oder Quittung: {0}. Das ist hier nicht enthalten.", eurFmt(Number(d.undocumented))) : "",
+      sm && N("from_credit") > 0 ? t("Davon mit Guthaben bezahlt: {0}. Dieses Geld kam schon früher herein.", eurFmt(N("from_credit"))) : "", t("Alle Beträge sind brutto. Trinkgeld steht nicht auf der Rechnung und zählt nicht zum Umsatz.")].filter(Boolean);
+    body.innerHTML = `<dl class="l147-dl"${L147.busy ? ' aria-busy="true"' : ""}>${L147_ROWS.map(line).join("")}</dl>${table}<ul class="l53-notes">${notes.map(n => `<li>${esc(n)}</li>`).join("")}</ul>`;
+  }
+  const l147Args = detail => { const s = l147Span(); return { p_from: s.from, p_to: s.to, p_group: "month", p_basis: L147.basis, p_owner: null, p_detail: !!detail }; };
+  async function l147FinLoad(force) {
+    const key = JSON.stringify([myUid(), l147Args()]); if (!force && L147.key === key && L147.data) return l147FinPaint();
+    const seq = ++L147.seq; if (L147.key.split(",")[0] !== key.split(",")[0]) L147.data = null; L147.busy = true; L147.ferr = ""; l147FinPaint();
+    const r = Store.mode === "remote" ? await l139Rpc("razom_income_cat", l147Args()) : { ok: false, msg: t("Die Einnahmen sind nur mit der Datenbank verfügbar.") };
+    if (seq !== L147.seq) return; L147.busy = false;
+    if (r.ok && r.v) { L147.data = r.v; L147.key = key; } else { L147.data = null; L147.key = ""; L147.ferr = r.msg || t("Fehler: {0}", "–"); }
+    l147FinPaint();
+  }
+  /* CSV immer deutsch: Übersicht je Monat, danach jeder Einzelposten */
+  function l147CSV(d) {
+    const L = [], cell = v => (/^-?\d+(,\d+)?$/.test(String(v)) ? String(v) : csvCell(v)), row = a => L.push(a.map(cell).join(";")), nm = r => r[1] || L147_CAT[r[0]][1], ty = { service: "Leistung", surcharge: "Zuschlag", fee: "Gebühr", discount: "Rabatt", tip: "Trinkgeld", other: "ohne Zuordnung" };
+    [["Bericht", "RAZOM Einnahmen nach Kategorien"], ["Zeitraum", `${l53De(d.from)} bis ${l53De(d.to)}`], ["Zählweise", d.basis === "soll" ? "nach Rechnungsdatum" : "nach Zahlungseingang"], ["Aussteller", l139Seller().business_name || ""], ["Beträge", "EUR, brutto"], ["Erstellt am", new Date().toLocaleString("de-DE")]].forEach(row);
+    L.push(""); row(["Monat", ...L147_ROWS.map(r => nm(r) + " EUR"), "davon mit Guthaben bezahlt EUR"]);
+    const vals = p => [...L147_ROWS.map(r => numCsv(p[r[0]] || 0)), numCsv(p.from_credit || 0)];
+    d.periods.forEach(p => row([l53PeriodDe(p.p), ...vals(p)])); row(["Summe", ...vals(d.totals)]);
+    L.push(""); row(["Datum", "Beleg", "Auftrag", "Art", "Kategorie", "Bezeichnung", "Zahlungsart", "Betrag EUR"]);
+    (d.detail || []).forEach(x => row([l53De(x.d), x.number || "", x.order_id, ty[x.item_type] || x.item_type, (L147_CAT[x.category] || ["", ""])[1], x.title, x.method || "", numCsv(x.amount)]));
+    L.push(""); row(["Hinweis", "Trinkgeld ist nicht im Umsatz enthalten. Teilzahlungen sind im Verhältnis der Positionen aufgeteilt."]);
+    row(["Hinweis", "Rabatte sind mit Minus ausgewiesen. Diese Übersicht ersetzt keine Prüfung durch den Steuerberater."]);
+    return "\ufeff" + L.join("\r\n") + "\r\n";
+  }
+  async function l147Csv() {
+    if (L147.busy) return; const say = (text, k) => { L147.msg = { text, k }; l147FinPaint(); };
+    L147.busy = true; say(t("Export wird erstellt …"), "");
+    const s = l147Span(), r = await l139Rpc("razom_income_cat", l147Args(true)); L147.busy = false;
+    if (!r.ok || !r.v) return say(r.msg || t("Fehler: {0}", "–"), "err");
+    const name = `RAZOM_Einnahmen_${l53PeriodOf(s.from, L147.per)}_${L147.basis === "soll" ? "Rechnungsdatum" : "Zahlungseingang"}.csv`;
+    try { const x = await deliverFile(new Blob([l147CSV(r.v)], { type: "text/csv;charset=utf-8" }), name); say(x === "declined" ? t("Speichern abgebrochen. Sie können es erneut versuchen.") : t("Export erstellt: {0}", name), x === "declined" ? "" : "ok"); }
+    catch (e) { say(t("Export fehlgeschlagen: {0}", (e && e.message) || ""), "err"); }
+  }
+  const l147FinInit = () => { L147.msg = null; l147FinLoad(true); l53Mount(); };
+  document.addEventListener("change", e => { if (e.target.id === "l147-basis") { L147.basis = e.target.value; L147.msg = null; l147FinLoad(); } });
+  document.addEventListener("click", e => {
+    const q = s => e.target.closest && e.target.closest(s), g = q("[data-l147-g]"), p = q("[data-l147-p]"), sg = q("[data-l147-sg]"), sv = q("[data-l147-s]"), b = q("[data-l147]");
+    if (g) { if (!L147.q.trim()) { const c = g.dataset.l147G; L147.open = { [c]: !L147.open[c] }; document.getElementById("l147-list").innerHTML = l147PickList(); document.querySelector(`[data-l147-g="${c}"]`).focus({ preventScroll: true }); } return; }
+    if (p) return l147Pick(p.dataset.l147P);
+    if (sg) { if (!L147.sq.trim()) { const c = sg.dataset.l147Sg; L147.sopen[c] = !L147.sopen[c]; l147SvcPaint(); document.querySelector(`[data-l147-sg="${c}"]`).focus({ preventScroll: true }); } return; }
+    if (sv) return l147SvcOpen(sv.dataset.l147S, sv);
+    if (!b) return; const k = b.dataset.l147; L147.msg = null;
+    if (k === "csv") return l147Csv();
+    if (k === "per") { L147.per = b.dataset.v; return l147FinLoad(); }
+    if (k === "step") { const s = l147Span(); L147.at = isoOf(new Date(s.y, s.m0 + s.n * Number(b.dataset.v), 1, 12)); return l147FinLoad(); }
+    if (k === "go") { if (document.getElementById("oc-modal")) ocClose(); if (l73Adm()) { l136Set("work"); lsSet(L136_MODE, "work"); } go("#l147fin"); }
+  });
+
+  /* ---------- Einbau ---------- */
+  Object.assign(NAV_LABEL, { l147fin: "Einnahmen" }); Object.assign(NAV_SHORT, { l147fin: "Einnahmen" });
+  Object.assign(NAV_ICON, { l147fin: '<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>' });
+  Object.assign(views, { l147fin: { title: "Einnahmen", eyebrow: "Arbeitsbereich", lead: "Umsatz nach Leistungen, Zuschlägen, Gebühren und Rabatten. Trinkgeld steht getrennt." } });
+  L136_SUB.work.push("l147fin");
+  {
+    const mine0 = l43MeineHTML, nav0 = l62Nav, post0 = l67NavPost, secs0 = l140Secs, open0 = l140Open, html0 = einstellungenHTML, init0 = initEinstellungen, a83 = l83Paint;
+    l43MeineHTML = function () { return mine0.apply(this, arguments).replace('<a class="mark-btn self-start" id="l139-lnk"', () => `<a class="mark-btn self-start" id="l147-lnk" style="min-height:44px;display:inline-flex;align-items:center;text-decoration:none" href="#l147fin">📊 ${esc(t("Einnahmen"))}</a><a class="mark-btn self-start" id="l139-lnk"`); };
+    l62Nav = function (role) { const n = nav0.apply(this, arguments); return role === "dolmetscher" && hasAccess() && !n.includes("l147fin") ? n.concat("l147fin") : n; };
+    l67NavPost = function (role, nav) { post0.apply(this, arguments); const x = nav && role === "dolmetscher" && nav.querySelector('.tab[data-view="l147fin"]'); if (x) { x.remove(); nav.dataset.count = String(nav.querySelectorAll(".tab").length); } };
+    l140Secs = function () { const s = secs0.apply(this, arguments), i = s.findIndex(x => x[0] === "billing"); if (i >= 0) s.splice(i, 0, ["svc", "🏷", "Leistungen und Tarife", l73Adm() ? "Preisliste nach Kategorien" : "Eigene Preise nach Kategorien"]); return s; };
+    l140Open = function (sec) { if (sec === "svc" && l73Adm()) { l136Set("work"); lsSet(L136_MODE, "work"); go("#l136svc"); return; } return open0.apply(this, arguments); };
+    einstellungenHTML = function () { const h = html0.apply(this, arguments); return l140Tr() ? h.replace('<section class="card" data-l140-sec="look"', () => l147SvcHTML() + '<section class="card" data-l140-sec="look"') : h; };
+    initEinstellungen = function () { init0.apply(this, arguments); if (l140Tr()) l147Load(true).then(l147SvcPaint); };
+    l83Paint = function () { a83.apply(this, arguments); const k = document.querySelector("#l83-body .l83-kpis"); if (k && !document.getElementById("l147-83")) k.insertAdjacentHTML("afterend", `<button type="button" class="mark-btn self-start" id="l147-83" data-l147="go" style="min-height:44px">📊 ${esc(t("Einnahmen nach Kategorien"))}</button>`); };
+  }
+
+  (() => {
+    const add = {
+      "Übersetzung und Alltagshilfe": ["Переклад і допомога в побуті", "Перевод и помощь в быту"],
+      "Formulare und Dokumente": ["Бланки й документи", "Бланки и документы"],
+      "Termine vereinbaren": ["Запис на термін", "Запись на термин"],
+      "Zuschläge und Auslagen": ["Доплати й накладні витрати", "Доплаты и накладные"],
+      "Gebühren": ["Збори та штрафи", "Сборы и штрафы"],
+      "Rabatte": ["Знижки", "Скидки"],
+      "Eigene Tarife": ["Власні тарифи", "Свои тарифы"],
+      "Kategorie": ["Категорія", "Категория"],
+      "Prozent": ["Відсоток", "Процент"],
+      "15 Min.": ["15 хв", "15 мин"], "Fahrt": ["поїздка", "поездка"],
+      "/ 15 Min.": ["/ 15 хв", "/ 15 мин"], "/ Fahrt": ["/ поїздка", "/ поездка"],
+      "Rabatte werden automatisch abgezogen. Bitte den Betrag ohne Minus eintragen.": ["Знижки віднімаються автоматично. Введіть суму без мінуса.", "Скидки вычитаются автоматически. Введите сумму без минуса."],
+      "Dieser Rabatt gilt erst ab {0}.": ["Ця знижка діє лише від {0}.", "Эта скидка действует только от {0}."],
+      "Im Auftrag steht schon ein Rabatt von {0}.": ["У замовленні вже є знижка {0}.", "В заказе уже есть скидка {0}."],
+      "Vorgegeben sind die Preise von RAZOM. Tippen Sie auf eine Leistung, um Ihren eigenen Preis einzutragen. Er gilt nur für Ihre Aufträge.": ["Спочатку стоять ціни RAZOM. Натисніть на послугу, щоб вказати свою ціну. Вона діє лише для ваших замовлень.", "Изначально стоят цены RAZOM. Нажмите на услугу, чтобы указать свою цену. Она действует только для ваших заказов."],
+      "Mein Preis": ["Моя ціна", "Моя цена"], "Mein Preis, €": ["Моя ціна, €", "Моя цена, €"],
+      "Vorgabe: {0}": ["Ціна RAZOM: {0}", "Цена RAZOM: {0}"], "Vorgabe nehmen": ["Повернути ціну RAZOM", "Вернуть цену RAZOM"],
+      "Diese Leistung biete ich an": ["Я надаю цю послугу", "Я оказываю эту услугу"],
+      "Preisliste nach Kategorien": ["Прайс за категоріями", "Прайс по категориям"], "Eigene Preise nach Kategorien": ["Свої ціни за категоріями", "Свои цены по категориям"],
+      "Name auf dem Beleg (DE)": ["Назва в документі (DE)", "Название в документе (DE)"],
+      "Gruppe im Kundenformular": ["Група у формі клієнта", "Группа в форме клиента"],
+      "Preis fehlt": ["Немає ціни", "Нет цены"],
+      "Rabatte und die Einheiten 15 Min., Fahrt und Prozent gibt es im Kundenformular nicht.": ["Знижки та одиниці «15 хв», «поїздка» і «відсоток» у формі клієнта не показуються.", "Скидки и единицы «15 мин», «поездка» и «процент» в форме клиента не показываются."],
+      "Einnahmen": ["Доходи", "Доходы"], "Einnahmen nach Kategorien": ["Доходи за категоріями", "Доходы по категориям"],
+      "Umsatz nach Leistungen, Zuschlägen, Gebühren und Rabatten. Trinkgeld steht getrennt.": ["Виручка за послугами, доплатами, зборами та знижками. Чайові окремо.", "Выручка по услугам, доплатам, сборам и скидкам. Чаевые отдельно."],
+      "Geldeingang und Vorauszahlungen": ["Надходження та передоплати", "Поступления и предоплаты"],
+      "Hauptleistungen": ["Основні послуги", "Основные услуги"], "Gewährte Rabatte": ["Надані знижки", "Выданные скидки"], "Zahlungen ohne Positionen": ["Оплати без позицій", "Оплаты без позиций"],
+      "Umsatz": ["Виручка", "Выручка"], "Trinkgeld": ["Чайові", "Чаевые"], "Umsatz mit Trinkgeld": ["Загальний оборот із чайовими", "Итоговый оборот с чаевыми"],
+      "Monat": ["Місяць", "Месяц"], "Quartal": ["Квартал", "Квартал"], "Jahr": ["Рік", "Год"], "Zeitraum": ["Період", "Период"], "Früher": ["Раніше", "Раньше"], "Später": ["Пізніше", "Позже"],
+      "Zählen nach": ["Рахувати за", "Считать по"], "Zahlungseingang": ["датою оплати", "дате оплаты"], "Rechnungsdatum": ["датою рахунку", "дате счёта"], "Nach Monaten": ["За місяцями", "По месяцам"],
+      "CSV für Excel und Steuerberater": ["CSV для Excel і Steuerberater", "CSV для Excel и Steuerberater"],
+      "Bei einigen bezahlten Aufträgen fehlen die Positionen. Tragen Sie sie im Auftrag ein, dann ordnet RAZOM das Geld zu.": ["У деяких оплачених замовленнях немає позицій. Додайте їх у замовленні, і RAZOM розподілить гроші.", "В некоторых оплаченных заказах нет позиций. Добавьте их в заказе, и RAZOM распределит деньги."],
+      "Bezahlt, aber ohne Rechnung oder Quittung: {0}. Das ist hier nicht enthalten.": ["Оплачено, але без рахунку чи квитанції: {0}. Тут ця сума не врахована.", "Оплачено, но без счёта и квитанции: {0}. Здесь эта сумма не учтена."],
+      "Davon mit Guthaben bezahlt: {0}. Dieses Geld kam schon früher herein.": ["З них оплачено передоплатою: {0}. Ці гроші надійшли раніше.", "Из них оплачено предоплатой: {0}. Эти деньги пришли раньше."],
+      "Alle Beträge sind brutto. Trinkgeld steht nicht auf der Rechnung und zählt nicht zum Umsatz.": ["Усі суми брутто. Чайових немає в рахунку, до виручки вони не входять.", "Все суммы брутто. Чаевых нет в счёте, в выручку они не входят."],
+      "Die Einnahmen sind nur mit der Datenbank verfügbar.": ["Доходи доступні лише з базою даних.", "Доходы доступны только с базой данных."]
     };
     Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = { uk: add[k][0], ru: add[k][1] }; });
   })();
