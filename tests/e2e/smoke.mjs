@@ -1085,7 +1085,7 @@ ok("keine JavaScript-Fehler nach Teil 104", errors.length === 0, errors.slice(0,
   await p.tap("#toast span"); await wait(150); all.toastSafe = await ev(() => document.getElementById("toast").hidden && __w.logs.length === 1);
   // ganz durch: +1 Anruf, dann Rückgängig
   await drag(K2, 40, 325, 0, async () => { all.held = (await adds()) === "k0:termin_booking"; await shot("3-do-konca"); }); all.full = (await adds()).endsWith(",k2:call") && (await open()) === ""; await shot("4-otmena");
-  await p.tap(".toast-un"); await wait(200); all.undo = await ev(() => __w.logs.length === 1 && __w.crm[2].monthly_calls_count === 0 && !L66.crm.find((x) => x.id === "k2").monthly_calls_count && /Отменено/.test(document.getElementById("toast").innerText));
+  await p.tap(".toast-un"); await p.waitForFunction(() => /Отменено/.test(document.getElementById("toast").innerText), null, { timeout: 5000 }).catch(() => {}); all.undo = await ev(() => __w.logs.length === 1 && __w.crm[2].monthly_calls_count === 0 && !L66.crm.find((x) => x.id === "k2").monthly_calls_count && /Отменено/.test(document.getElementById("toast").innerText));
   await ev(() => { document.getElementById("toast").hidden = true; });
   // nach links
   await drag(K0, 330, -110); all.left = (await open()) === "l3"; await shot("5-vlevo");
