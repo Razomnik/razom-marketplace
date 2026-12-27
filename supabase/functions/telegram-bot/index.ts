@@ -1852,11 +1852,11 @@ async function couponNotify(id: string) {
   const name = String(c.full_name ?? "").split(" ")[0];
   const min = k.kind === "gift" || k.kind === "birthday" ? await minOrder() : "";
   const text = k.kind === "birthday" ? bdText(name, val, until, min) : k.kind === "gift" ? [                                                  // Teil 69: Geschenk mit Konfetti in der App
-    `🎉 ${name ? name + ", в" : "В"}ам начислено ${val}! Сумма уже на вашем балансе, RAZOM спишет её со следующей заявки${until ? ` (до ${until})` : ""}. Минимальный заказ всегда ${min}.`,
+    `🎉 ${name ? name + ", в" : "В"}ам начислено ${val}! Сумма уже на вашем балансе, RAZOM спишет её со следующей заявки${until ? ` (до ${until})` : ""}. Минимальный заказ ${min}.`,
     "Откройте RAZOM – там вас ждёт сюрприз 🎊",
     "",
-    `🎉 Вам нараховано ${val}! Сума вже на вашому балансі. Мінімальне замовлення завжди ${min}.`,
-    `🎉 Ihnen wurden ${val} gutgeschrieben! Der Betrag steht auf Ihrem Konto. Der Mindestauftrag beträgt immer ${min}.`,
+    `🎉 Вам нараховано ${val}! Сума вже на вашому балансі. Мінімальне замовлення ${min}.`,
+    `🎉 Ihnen wurden ${val} gutgeschrieben! Der Betrag steht auf Ihrem Konto. Der Mindestauftrag beträgt ${min}.`,
   ].join("\n") : [
     `🎁 ${name ? name + ", д" : "Д"}ля вас подарок от RAZOM: «${k.title}» – ${val}${until ? `, действует до ${until}` : ""}.`,
     Number(k.amount_eur) > 0 ? "Сумма уже на вашем балансе – откройте «Моя карточка»." : "Купон уже в разделе «Моя карточка» – напишите нам о нём при следующей заявке.",
@@ -2263,16 +2263,18 @@ async function reminderSweep() {
 const eur = (n: unknown) => new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR" }).format(Number(n) || 0);
 async function minOrder() {   // Teil 121: Mindestauftrag in Geschenk-Nachrichten
   const { data } = await admin.from("platform_settings").select("min_total_eur").limit(1).maybeSingle();
-  return eur(data?.min_total_eur ?? 20);
+  const { data: a } = await admin.from("price_list").select("min_eur").eq("key", "alltagshilfe").maybeSingle();   // Teil 153: eigener Mindestbetrag
+  const min = Number(data?.min_total_eur ?? 20), low = Number(a?.min_eur ?? 0);
+  return eur(min) + (low > 0 && low < min ? ` (Alltagshilfe: ${eur(low)})` : "");
 }
 // Teil 122: Glückwunsch; die Karte als Bild zeichnet die App (Knopf), der Bot verschickt sie nicht von selbst
 const BD_BTN = "🎂 Моя открытка / Meine Karte";
 const bdText = (name: string, amount: string, until: string, min: string) => [
   `🎉 ${name ? name + ", с" : "С"} днём рождения! Команда RAZOM желает вам здоровья, радости и лёгких встреч без языковых барьеров.`,
-  `🎁 Ваш подарок: +${amount} на балансе${until ? `, действует до ${until}` : ""}. В приложении вас ждёт открытка. RAZOM спишет сумму со следующей заявки. Минимальный заказ всегда ${min}.`,
+  `🎁 Ваш подарок: +${amount} на балансе${until ? `, действует до ${until}` : ""}. В приложении вас ждёт открытка. RAZOM спишет сумму со следующей заявки. Минимальный заказ ${min}.`,
   "",
-  `🎉 ${name ? name + ", з" : "З"} днем народження! Ваш подарунок: +${amount} на балансі${until ? `, до ${until}` : ""}. У застосунку на вас чекає листівка. Мінімальне замовлення завжди ${min}.`,
-  `🎉 Alles Gute zum Geburtstag${name ? ", " + name : ""}! Ihr Geschenk: +${amount} auf Ihrem Konto${until ? `, gültig bis ${until}` : ""}. In der App wartet eine Karte auf Sie. Der Mindestauftrag beträgt immer ${min}.`,
+  `🎉 ${name ? name + ", з" : "З"} днем народження! Ваш подарунок: +${amount} на балансі${until ? `, до ${until}` : ""}. У застосунку на вас чекає листівка. Мінімальне замовлення ${min}.`,
+  `🎉 Alles Gute zum Geburtstag${name ? ", " + name : ""}! Ihr Geschenk: +${amount} auf Ihrem Konto${until ? `, gültig bis ${until}` : ""}. In der App wartet eine Karte auf Sie. Der Mindestauftrag beträgt ${min}.`,
 ].join("\n");
 const GIFT_RE = /^gift_([0-9a-f]{32})$/;
 async function giftHello(token: string, lang: Lang) {   // /start gift_…: Begrüßung für eingeladene Menschen; eingelöst wird erst in der App
