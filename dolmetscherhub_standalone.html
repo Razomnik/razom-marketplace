@@ -2624,6 +2624,15 @@
   .l145-yr { display: flex; align-items: center; justify-content: center; gap: 14px; } .l145-yr button { min-width: 44px; min-height: 44px; } .l145-yr button:disabled { opacity: .35; } #l145-inc .l139-sec > :first-child { border-top: 0; padding-top: 0; }
   @media print { .l139-doc { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
   @media (max-width: 420px) { .l139-sum > div { padding: 10px 8px; } .l139-sum b { font-size: .95rem; } .l139-sum .is-open b { font-size: 1.1rem; } }
+  /* Teil 150: Zahlungskontrolle */
+  .l150-inv { display: flex; flex-direction: column; gap: 6px; width: 100%; min-height: 48px; padding: 0; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; } .l150-inv:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 8px; }
+  .l150-due { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: .9rem; } .l150-due[data-u="r"] { color: var(--err-fg); } .l150-tri { flex: none; }
+  .l150-nb, .l144-nb, .l120-nb { background: #C62828; color: #fff; }
+  .l150-info { padding: 10px 14px; border-radius: 12px; background: var(--accent-soft); color: var(--accent-ink); }
+  .l150-sum { font-size: 1.15rem; font-variant-numeric: tabular-nums; } .l150-acts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; } .l150-acts button { min-height: 48px; white-space: normal; }
+  .l139-task[data-u="y"] { border-left-color: #FFC93C; } .l139-task[data-u="o"] { border-left-color: #F97316; } .l139-task[data-u="r"] { border-left-color: #C62828; }
+  #l139-lnk .l150-nb { margin-left: 8px; } .l150-ch { border: 0; margin: 0; padding: 0; } .l150-ch label span { min-width: 0; } .l150-ch small { display: block; color: var(--muted); font-weight: 400; } .l150-ch label[data-off] { opacity: .7; }
+  .l150-x { display: flex; flex-direction: column; gap: 10px; } .l139-tot.l150-x { flex-direction: row; } .l150-x[hidden] { display: none !important; } .l150-let { padding: 6px 0 10px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
   /* Teil 73: Administration in 3 Reitern (Aufträge · Kunden · Einstellungen) */
   #main-nav .tab[data-view="l73ord"] { order: -2; }
   #main-nav .tab[data-view="l73set"] { order: 1; }
@@ -16283,7 +16292,8 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       { h: { de: "6. Zahlungen: Stripe", uk: "6. Платежі: Stripe", ru: "6. Платежи: Stripe" },
         p: [{ de: "Zahlungen, Auszahlungen an Dolmetscher und die Einbehaltung der Provision wickelt Stripe Payments Europe, Ltd., 1 Grand Canal Street Lower, Dublin 2, Irland, ab (Stripe Checkout und Stripe Connect). Dabei werden Name, E-Mail-Adresse, Betrag, Auftragsnummer und Ihre Zahlungsdaten (z. B. Kartendaten) direkt an Stripe übermittelt; Kartendaten erhält RAZOM nicht. Für die Einrichtung des Auszahlungskontos prüft Stripe die Identität der Dolmetscher (Know-your-Customer). Stripe ist für die Zahlungsabwicklung und gesetzliche Prüfpflichten (z. B. Geldwäscheprävention) eigenständig verantwortlich; Datenschutzhinweise: stripe.com/de/privacy. Rechtsgrundlage: Art. 6 Abs. 1 lit. b und c DSGVO. Eine Übermittlung an Stripe Inc. (USA) erfolgt auf Grundlage des EU-US Data Privacy Framework.", uk: "Платежі, виплати перекладачам і утримання комісії здійснює Stripe Payments Europe, Ltd., 1 Grand Canal Street Lower, Dublin 2, Ірландія (Stripe Checkout і Stripe Connect). При цьому ім’я, e-mail, сума, номер замовлення та ваші платіжні дані (напр. дані картки) передаються безпосередньо Stripe; дані картки RAZOM не отримує. Для налаштування рахунку виплат Stripe перевіряє особу перекладачів (KYC). Stripe самостійно відповідає за обробку платежів і законні перевірки (напр. запобігання відмиванню коштів); політика: stripe.com/de/privacy. Підстава: ст. 6 абз. 1 літ. b і c DSGVO. Передача до Stripe Inc. (США) — на підставі EU-US Data Privacy Framework.", ru: "Платежи, выплаты переводчикам и удержание комиссии осуществляет Stripe Payments Europe, Ltd., 1 Grand Canal Street Lower, Dublin 2, Ирландия (Stripe Checkout и Stripe Connect). При этом имя, e-mail, сумма, номер заказа и ваши платёжные данные (напр. данные карты) передаются непосредственно Stripe; данные карты RAZOM не получает. Для настройки счёта выплат Stripe проверяет личность переводчиков (KYC). Stripe самостоятельно отвечает за обработку платежей и законные проверки (напр. предотвращение отмывания денег); политика: stripe.com/de/privacy. Основание: ст. 6 абз. 1 лит. b и c DSGVO. Передача в Stripe Inc. (США) — на основании EU-US Data Privacy Framework." }] },
       { h: { de: "7. E-Mail und SMS: EmailJS, Resend, Twilio", uk: "7. E-mail і SMS: EmailJS, Resend, Twilio", ru: "7. E-mail и SMS: EmailJS, Resend, Twilio" },
-        p: [{ de: "Für Benachrichtigungen (neue Aufträge, Angebote, Bestätigungen, Stornierungen, Widerrufsbestätigungen, Rechnungen) übermitteln wir E-Mail-Adresse bzw. Telefonnummer, Name und die nötigen Auftragsangaben an: EmailJS (emailjs.com), Resend Inc. (USA) und für SMS-Bestätigungscodes und Terminhinweise Twilio Inc. (USA). Die Anbieter sind Auftragsverarbeiter (Art. 28 DSGVO); Übermittlungen in die USA erfolgen auf Grundlage des EU-US Data Privacy Framework bzw. von Standardvertragsklauseln. Chat-Inhalte und Gesundheitsangaben werden nicht per E-Mail oder SMS versendet. Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO; Benachrichtigungen können Sie in den Einstellungen abschalten.", uk: "Для сповіщень (нові замовлення, пропозиції, підтвердження, скасування, підтвердження відкликання, рахунки) ми передаємо e-mail або телефон, ім’я та потрібні дані замовлення: EmailJS (emailjs.com), Resend Inc. (США), а для SMS-кодів і нагадувань — Twilio Inc. (США). Провайдери є обробниками (ст. 28 DSGVO); передача до США — на підставі EU-US Data Privacy Framework або стандартних договірних положень. Вміст чату й дані про здоров’я не надсилаються e-mail чи SMS. Підстава: ст. 6 абз. 1 літ. b DSGVO; сповіщення можна вимкнути в налаштуваннях.", ru: "Для уведомлений (новые заказы, предложения, подтверждения, отмены, подтверждения отзыва, счета) мы передаём e-mail или телефон, имя и нужные данные заказа: EmailJS (emailjs.com), Resend Inc. (США), а для SMS-кодов и напоминаний — Twilio Inc. (США). Провайдеры являются обработчиками (ст. 28 DSGVO); передача в США — на основании EU-US Data Privacy Framework или стандартных договорных положений. Содержимое чата и данные о здоровье не отправляются по e-mail или SMS. Основание: ст. 6 абз. 1 лит. b DSGVO; уведомления можно отключить в настройках." }] },
+        p: [{ de: "Für Benachrichtigungen (neue Aufträge, Angebote, Bestätigungen, Stornierungen, Widerrufsbestätigungen, Rechnungen) übermitteln wir E-Mail-Adresse bzw. Telefonnummer, Name und die nötigen Auftragsangaben an: EmailJS (emailjs.com), Resend Inc. (USA) und für SMS-Bestätigungscodes und Terminhinweise Twilio Inc. (USA). Die Anbieter sind Auftragsverarbeiter (Art. 28 DSGVO); Übermittlungen in die USA erfolgen auf Grundlage des EU-US Data Privacy Framework bzw. von Standardvertragsklauseln. Chat-Inhalte und Gesundheitsangaben werden nicht per E-Mail oder SMS versendet. Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO; Benachrichtigungen können Sie in den Einstellungen abschalten.", uk: "Для сповіщень (нові замовлення, пропозиції, підтвердження, скасування, підтвердження відкликання, рахунки) ми передаємо e-mail або телефон, ім’я та потрібні дані замовлення: EmailJS (emailjs.com), Resend Inc. (США), а для SMS-кодів і нагадувань — Twilio Inc. (США). Провайдери є обробниками (ст. 28 DSGVO); передача до США — на підставі EU-US Data Privacy Framework або стандартних договірних положень. Вміст чату й дані про здоров’я не надсилаються e-mail чи SMS. Підстава: ст. 6 абз. 1 літ. b DSGVO; сповіщення можна вимкнути в налаштуваннях.", ru: "Для уведомлений (новые заказы, предложения, подтверждения, отмены, подтверждения отзыва, счета) мы передаём e-mail или телефон, имя и нужные данные заказа: EmailJS (emailjs.com), Resend Inc. (США), а для SMS-кодов и напоминаний — Twilio Inc. (США). Провайдеры являются обработчиками (ст. 28 DSGVO); передача в США — на основании EU-US Data Privacy Framework или стандартных договорных положений. Содержимое чата и данные о здоровье не отправляются по e-mail или SMS. Основание: ст. 6 абз. 1 лит. b DSGVO; уведомления можно отключить в настройках." },
+          { de: "Ist eine Rechnung überfällig, kann der Rechnungsaussteller über RAZOM eine Zahlungserinnerung oder Mahnung per E-Mail (Resend), in der App, per Telegram-Nachricht oder als Brief schicken. Dafür verwenden wir Name, Kontaktweg, Anschrift und Rechnungsangaben. Briefe drucken wir selbst und geben sie bei der Post auf; Empfängerangaben des Versands löschen wir nach 90 Tagen. Rechtsgrundlage: Art. 6 Abs. 1 lit. b und f DSGVO (Durchsetzung offener Forderungen). Diese Schreiben lassen sich nicht abschalten.", uk: "Якщо рахунок прострочено, той, хто його виставив, може надіслати через RAZOM нагадування про оплату або Mahnung на e-mail (Resend), у застосунку, повідомленням у Telegram або листом. Для цього ми використовуємо ім’я, контакт, адресу та дані рахунку. Листи друкуємо самі й здаємо на пошту; дані одержувача видаляємо через 90 днів. Підстава: ст. 6 абз. 1 літ. b і f DSGVO (стягнення неоплачених вимог). Ці листи вимкнути не можна.", ru: "Если счёт просрочен, тот, кто его выставил, может отправить через RAZOM напоминание об оплате или Mahnung на e-mail (Resend), в приложении, сообщением в Telegram или письмом. Для этого мы используем имя, контакт, адрес и данные счёта. Письма печатаем сами и сдаём на почту; данные получателя удаляем через 90 дней. Основание: ст. 6 абз. 1 лит. b и f DSGVO (взыскание неоплаченных требований). Эти письма отключить нельзя." }] },
       { h: { de: "8. Videodolmetschen: Jitsi Meet", uk: "8. Відеопереклад: Jitsi Meet", ru: "8. Видеоперевод: Jitsi Meet" },
         p: [{ de: "Für Videotermine im Komm-Raum binden wir den Dienst Jitsi Meet (meet.jit.si) der 8x8 Inc., Campbell, USA, ein. Beim Betreten des Raums werden Ihre IP-Adresse, der gewählte Anzeigename sowie Audio- und Videodaten an die Server von 8x8 übertragen; RAZOM zeichnet Gespräche nicht auf. Kamera und Mikrofon werden erst nach Ihrer Freigabe im Browser genutzt. Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO; Übermittlungen in die USA erfolgen auf Grundlage von Standardvertragsklauseln bzw. des EU-US Data Privacy Framework. Ohne Videotermin findet keine Übertragung an Jitsi statt.", uk: "Для відеозустрічей у кімнаті зв’язку ми використовуємо Jitsi Meet (meet.jit.si) компанії 8x8 Inc., Кемпбелл, США. Під час входу в кімнату ваша IP-адреса, обране ім’я, аудіо- та відеодані передаються на сервери 8x8; RAZOM не записує розмови. Камера й мікрофон використовуються лише після вашого дозволу в браузері. Підстава: ст. 6 абз. 1 літ. b DSGVO; передача до США — на підставі стандартних договірних положень або EU-US Data Privacy Framework. Без відеозустрічі передачі до Jitsi немає.", ru: "Для видеовстреч в комнате связи мы используем Jitsi Meet (meet.jit.si) компании 8x8 Inc., Кэмпбелл, США. При входе в комнату ваш IP-адрес, выбранное имя, аудио- и видеоданные передаются на серверы 8x8; RAZOM не записывает разговоры. Камера и микрофон используются только после вашего разрешения в браузере. Основание: ст. 6 абз. 1 лит. b DSGVO; передача в США — на основании стандартных договорных положений или EU-US Data Privacy Framework. Без видеовстречи передачи в Jitsi нет." }] },
       { h: { de: "9. Telegram-Bot", uk: "9. Telegram-бот", ru: "9. Telegram-бот" },
@@ -33833,7 +33843,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
 
      TODO (Nik): vor Gewerbeummeldung und Freischaltung § 3–9 und § 11 von Steuerberater und Jurist prüfen lassen; die Prüfliste liegt als privates Dokument im Projekt.
      ================================================================================================================ */
-  const L129_VERSION = "2026-12-27", L129_HASH = /^#\/?partner-terms\b/, L129_REG = /^#\/?dolmetscher\b/;
+  const L129_VERSION = "2026-12-28", L129_HASH = /^#\/?partner-terms\b/, L129_REG = /^#\/?dolmetscher\b/;
   const L129 = { min: 25, back: "", sent: "" };
   /* UI-Texte: gleiche Schlüssel wie im Wörterbuch (deutscher Text), zusätzlich mit Englisch für die Seite */
   const L129_T = {
@@ -33975,7 +33985,16 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       { de: "Ausgenommen ist nur, was ein Gesetz aufzubewahren verlangt (Art. 17 Abs. 3 lit. b DSGVO). Rechnungen und Buchungsbelege sind 8 Jahre aufzubewahren (§ 147 AO, § 14b UStG). RAZOM bewahrt außerdem seine Aufzeichnungen nach dem PStTG 10 Jahre auf (§ 24 PStTG).",
         en: "The only exception is data that a law requires to be kept (Art. 17 (3) (b) GDPR). Invoices and accounting vouchers must be kept for 8 years (§ 147 AO, § 14b UStG). In addition, RAZOM keeps its own records under the PStTG for 10 years (§ 24 PStTG).",
         uk: "Виняток становить лише те, що вимагає зберігати закон (ст. 17 абз. 3 літ. b DSGVO). Рахунки та бухгалтерські документи зберігають 8 років (§ 147 AO, § 14b UStG). RAZOM також зберігає власні записи за PStTG 10 років (§ 24 PStTG).",
-        ru: "Исключение составляет только то, что требует хранить закон (ст. 17 абз. 3 лит. b DSGVO). Счета и бухгалтерские документы хранят 8 лет (§ 147 AO, § 14b UStG). RAZOM также хранит собственные записи по PStTG 10 лет (§ 24 PStTG)." }]],
+        ru: "Исключение составляет только то, что требует хранить закон (ст. 17 абз. 3 лит. b DSGVO). Счета и бухгалтерские документы хранят 8 лет (§ 147 AO, § 14b UStG). RAZOM также хранит собственные записи по PStTG 10 лет (§ 24 PStTG)." },
+      /* Teil 150: Auftragsverarbeitung für Belege, Zahlungskontrolle, Erinnerungen und Briefe */
+      { de: "Erstellen, speichern oder versenden Sie mit RAZOM eigene Rechnungen, Zahlungserinnerungen und Mahnungen, verarbeitet RAZOM die Daten Ihrer Kunden (Name, Anschrift, E-Mail, Rechnungs- und Zahlungsdaten) in Ihrem Auftrag nach Art. 28 DSGVO, solange Sie diese Funktionen nutzen. RAZOM handelt nur nach Ihren Weisungen, die Sie in der App erteilen, verpflichtet alle Beteiligten zur Vertraulichkeit, schützt die Daten nach Art. 32 DSGVO, unterstützt Sie bei Anfragen Betroffener und bei Datenpannen, meldet Ihnen Pannen unverzüglich und weist die Einhaltung auf Verlangen nach, auch durch Überprüfungen. Als weitere Dienstleister setzt RAZOM Supabase (Datenbank), Resend (E-Mail) und Telegram-Nachrichten ein; über neue Dienstleister informiert RAZOM Sie vorher, und Sie können widersprechen. Nach dem Ende löscht RAZOM die Daten, soweit kein Gesetz die Aufbewahrung verlangt.",
+        en: "If you use RAZOM to create, store or send your own invoices, payment reminders and dunning letters, RAZOM processes your clients’ data (name, address, e-mail, invoice and payment data) on your behalf under Art. 28 GDPR for as long as you use these functions. RAZOM acts only on the instructions you give in the app, binds everyone involved to confidentiality, protects the data under Art. 32 GDPR, supports you with requests from data subjects and with data breaches, reports breaches to you without delay and proves compliance on request, including through audits. RAZOM uses Supabase (database), Resend (e-mail) and Telegram messages as further service providers; it informs you before adding new ones, and you may object. Afterwards RAZOM deletes the data unless a law requires it to be kept.",
+        uk: "Якщо ви створюєте, зберігаєте чи надсилаєте через RAZOM власні рахунки, нагадування про оплату та Mahnung, RAZOM обробляє дані ваших клієнтів (ім’я, адресу, e-mail, дані рахунків та оплат) за вашим дорученням згідно зі ст. 28 DSGVO, доки ви користуєтеся цими функціями. RAZOM діє лише за вашими вказівками, які ви даєте в застосунку, зобов’язує всіх учасників до конфіденційності, захищає дані за ст. 32 DSGVO, допомагає із запитами осіб та при витоках, негайно повідомляє про витоки й на вимогу підтверджує дотримання правил, зокрема через перевірки. Інші постачальники RAZOM: Supabase (база даних), Resend (e-mail) і повідомлення Telegram; про нових RAZOM повідомляє заздалегідь, і ви можете заперечити. Після завершення RAZOM видаляє дані, якщо закон не вимагає їх зберігати.",
+        ru: "Если вы создаёте, храните или отправляете через RAZOM собственные счета, напоминания об оплате и Mahnung, RAZOM обрабатывает данные ваших клиентов (имя, адрес, e-mail, данные счетов и оплат) по вашему поручению согласно ст. 28 DSGVO, пока вы пользуетесь этими функциями. RAZOM действует только по вашим указаниям, которые вы даёте в приложении, обязывает всех участников к конфиденциальности, защищает данные по ст. 32 DSGVO, помогает с запросами людей и при утечках, сразу сообщает об утечках и по требованию подтверждает соблюдение правил, в том числе через проверки. Другие поставщики RAZOM: Supabase (база данных), Resend (e-mail) и сообщения Telegram; о новых RAZOM сообщает заранее, и вы можете возразить. После окончания RAZOM удаляет данные, если закон не требует их хранить." },
+      { de: "Beauftragen Sie eine Mahnung per Post, druckt RAZOM den Beleg und verschickt ihn an die von Ihnen eingetragene Anschrift. Den Preis je Brief sehen Sie vor dem Auftrag; Sie zahlen ihn an RAZOM. Bis zum Druck können Sie den Auftrag kostenlos zurückziehen. Dem Kunden dürfen Sie nur zulässige Verzugskosten berechnen. RAZOM prüft die Forderung nicht und treibt sie nicht ein. Die Anschrift im Briefauftrag wird 90 Tage nach dem Versand gelöscht.",
+        en: "If you order a dunning letter by post, RAZOM prints the document and sends it to the address you entered. You see the price per letter before ordering and pay it to RAZOM. You may withdraw the order free of charge until the letter is printed. You may charge the client only permitted default costs. RAZOM does not check the claim and does not collect it. The address in the letter order is deleted 90 days after dispatch.",
+        uk: "Якщо ви замовляєте Mahnung поштою, RAZOM друкує документ і надсилає його на вказану вами адресу. Ціну за лист видно до замовлення; ви сплачуєте її RAZOM. До друку заявку можна скасувати безкоштовно. Клієнтові можна нарахувати лише дозволені витрати через прострочення. RAZOM не перевіряє вимогу й не стягує борг. Адресу в заявці видаляють через 90 днів після відправлення.",
+        ru: "Если вы заказываете Mahnung почтой, RAZOM печатает документ и отправляет его на указанный вами адрес. Цену за письмо видно до заказа; вы платите её RAZOM. До печати заявку можно отменить бесплатно. Клиенту можно начислить только допустимые расходы из-за просрочки. RAZOM не проверяет требование и не взыскивает долг. Адрес в заявке удаляется через 90 дней после отправки." }]],
     [{ de: "Haftung und Versicherung", en: "Liability and insurance", uk: "Відповідальність і страхування", ru: "Ответственность и страхование" }, [
       { de: "Für Ihre Leistung und für Schäden, die Sie dabei verursachen, haften Sie dem Kunden selbst nach den gesetzlichen Regeln.",
         en: "You are liable to the client for your service and for damage you cause in the process, according to the statutory rules.",
@@ -36572,6 +36591,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       <div class="l139-row">${l139Pill(s.st, s.rest)}${l145Early(loadOrders().find(x => x.id === L139.id), s.st)}${l139Acc().payment_method ? `<span class="hint">${esc(t(l139Acc().payment_method))}</span>` : ""}${cur ? `<span class="l139-pill">🔒 ${esc(cur.number)}</span>` : ""}</div>
       <div class="l139-sum"><div><span>${esc(t("Summe"))}</span><b>${esc(eurFmt(s.total))}</b></div><div><span>${esc(t("Bezahlt"))}</span><b>${esc(eurFmt(s.paid))}</b></div><div class="is-open"><span>${esc(t("Restbetrag"))}</span><b id="l139-rest">${esc(eurFmt(s.rest))}</b></div></div>
       ${s.fee > 0 ? `<p class="hint">${esc(t("Dazu Mahngebühr: {0}", eurFmt(s.fee)))}</p>` : ""}
+      ${l150SecHTML(cur, s)}
       <section class="l139-sec"><h3>${esc(t("Positionen"))}${cur ? `<span class="hint">🔒 ${esc(t("festgeschrieben"))}</span>` : ""}</h3>
         ${edit && L139.dirty ? `<p class="hint">${esc(t("Vorschlag aus dem Auftrag. Zum Ändern antippen."))}</p>` : ""}
         ${L139.items.length ? `<ul class="l139-ul">${L139.items.map(row).join("")}</ul>` : `<p class="hint">${esc(t("Noch keine Positionen."))}</p>`}
@@ -36711,60 +36731,43 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     else if (l136View() === "l136ord" && L66.tab === "ord") l66Paint();
     else if (document.getElementById("l43-mine")) l43MeinePaint();
   }
-  const l139Due = () => ((L139.ov && L139.ov.tasks) || []).filter(x => x.status === "plan" && l139Days(x.due_date) < 0).length;
+  const l139Due = () => ((L139.ov && L139.ov.tasks) || []).filter(x => l150Open(x) && l139Days(x.due_date) <= 3).length;   // Teil 150: höchstens 3 Tage Zeit oder überfällig
   function l139RowHTML(o) {
     const a = L139.ov && L139.ov.accounts && L139.ov.accounts[o.id];
     return `<div class="l139-row"><button type="button" class="mark-btn" data-l139-open="${esc(o.id)}">🧾 ${esc(t("Zahlung und Belege"))}</button>${a ? l139Pill(a.st, Math.max(Number(a.rest) || 0, 0)) + l145Early(o, a.st) + (Number(a.tip) > 0 ? `<span class="l139-pill" data-c="ok">💝 ${esc(t("Trinkgeld {0}", eurFmt(Number(a.tip))))}</span>` : "") : ""}</div>`;
   }
-  const L139_COL = x => { const n = l139Days(x.due_date); return x.cancelled ? ["", t("storniert")] : x.status === "done" ? ["ok", t("Fertig")] : n < 0 ? ["err", t("Überfällig: {0} Tg.", -n)] : n === 0 ? ["warn", t("Heute fällig")] : [n <= 3 ? "warn" : "ok", t("Noch {0} Tg.", n)]; };
+  /* Teil 150: Zahlungskontrolle. Offen oder Archiv entscheidet nur der Restbetrag, nicht mehr ein Häkchen */
   function l139TaskHTML(x) {
-    const [c, l] = L139_COL(x), od = x.status === "plan" && l139Days(x.due_date) < 0;
-    return `<li class="l139-task" data-c="${c}"><div class="l139-th"><b>${esc(t("Prüfen: № {0}", x.number))}</b><span class="l139-pill" data-c="${c}">${esc(l)}</span></div>
-      <div class="l139-th"><span>${esc(x.client || "–")}</span><b>${esc(eurFmt(Number(x.status === "done" ? x.total : x.remaining)))}</b></div>
-      <p class="hint">${esc(x.status === "done" ? t("Erledigt am {0}", x.completed_at ? deDate(isoOf(new Date(x.completed_at))) : "–") : t("Zahlbar bis {0}", deDate(x.due_date)))}${x.level ? " · " + esc(t(L139_LVL[x.level])) : ""}${Number(x.fees) > 0 ? " · " + esc(t("Mahngebühr {0}", eurFmt(Number(x.fees)))) : ""}</p>
-      <div class="l139-row"><button type="button" class="mark-btn" data-l139-open="${esc(x.order_id)}">🧾 ${esc(t("Öffnen"))}</button>${od && x.level !== "mahnung_2" ? `<button type="button" class="btn-primary" data-l139-ma="${esc(x.id)}">✉️ ${esc(t("Mahnung hinzufügen"))}</button>` : ""}${x.cancelled ? "" : x.status === "plan" ? `<button type="button" class="mark-btn" data-l139-td="${esc(x.id)}" data-s="done">✓ ${esc(t("Fertig"))}</button>` : Number(x.remaining) > 0 ? `<button type="button" class="mark-btn" data-l139-td="${esc(x.id)}" data-s="plan">${esc(t("Wieder öffnen"))}</button>` : ""}</div></li>`;
+    const on = l150Open(x), d = l139Days(x.due_date), u = on ? l150Urg(d) : "", rest = round2(Number(x.remaining) + Number(x.fees || 0));
+    const pill = x.cancelled ? `<span class="l139-pill">${esc(t("storniert"))}</span>` : on ? `<span class="l150-due" data-u="${u}">${l150Tri(u)}${esc(l150Left(d))}</span>` : `<span class="l139-pill" data-c="ok">✓ ${esc(t("Bezahlt"))}</span>`;
+    return `<li class="l139-task" data-u="${u}"${on ? "" : ' data-c="ok"'}><button type="button" class="l150-inv" data-l139-open="${esc(x.order_id)}" aria-label="${esc(t("Rechnung {0} öffnen", x.number))}, ${esc(x.client || "–")}, ${esc(eurFmt(on ? rest : Number(x.total)))}, ${esc(x.cancelled ? t("storniert") : on ? l150Left(d) : t("Bezahlt"))}">
+      <span class="l139-th"><b>${esc(x.client || "–")}</b>${pill}</span>
+      <span class="l139-th"><span>№ ${esc(x.number)}</span><b class="l150-sum">${esc(eurFmt(on ? rest : Number(x.total)))}</b></span>
+      <span class="hint">${esc(on ? t("Zahlbar bis {0}", deDate(x.due_date)) : x.cancelled ? t("Zahlbar bis {0}", deDate(x.first_due || x.due_date)) : t("Bezahlt am {0}", x.completed_at ? deDate(isoOf(new Date(x.completed_at))) : "–"))}${on && Number(x.remaining) < Number(x.total) ? " · " + esc(t("von {0}", eurFmt(Number(x.total)))) : ""}${x.level ? " · " + esc(t(L139_LVL[x.level])) : ""}${Number(x.fees) > 0 ? " · " + esc(t("Mahngebühr {0}", eurFmt(Number(x.fees)))) : ""}</span></button>
+      ${on && d < 0 ? l150Acts(x, d) : ""}</li>`;
   }
-  const l139TasksHTML = () => `<div class="flex flex-col gap-4"><div id="l139-tasks" class="flex flex-col gap-4"></div><button type="button" class="mark-btn self-start" style="min-height:44px" data-l143-go>🔢 ${esc(t("Nummern der Belege"))}</button><a class="mark-btn self-start" style="min-height:44px;display:inline-flex;align-items:center;text-decoration:none" href="#l147fin">📊 ${esc(t("Einnahmen"))}</a></div>`;
+  const l139TasksHTML = () => `<div class="flex flex-col gap-4"><div id="l139-tasks" class="flex flex-col gap-4"></div><a class="mark-btn self-start" style="min-height:44px;display:inline-flex;align-items:center;text-decoration:none" href="#l147fin">📊 ${esc(t("Einnahmen"))}</a></div>`;
   function l139TasksPaint() {
     const box = document.getElementById("l139-tasks"); if (!box) return;
-    const all = (L139.ov && L139.ov.tasks) || [], rows = all.filter(x => x.status === L139.tab);
-    box.innerHTML = `<div class="l66-chips" role="group" aria-label="${esc(t("Aufgaben"))}">${[["plan", "Plan"], ["done", "Fertig"]].map(([k, l]) => `<button type="button" class="l66-chip" style="min-height:44px" data-l139-tab="${k}" aria-pressed="${L139.tab === k}">${esc(t(l))} <span class="hint">${all.filter(x => x.status === k).length}</span></button>`).join("")}</div>
-      ${L139.ovErr ? `<p class="warn-box">${esc(L139.ovErr)}</p>` : !L139.ov ? `<p class="hint">${esc(t("Wird geladen …"))}</p>` : rows.length ? `<ul class="l139-ul flex flex-col gap-3">${rows.map(l139TaskHTML).join("")}</ul>` : `<p class="hint">${esc(t(L139.tab === "plan" ? "Alles bezahlt. Neue Aufgaben entstehen, wenn Sie eine Rechnung ausstellen." : "Noch nichts erledigt."))}</p>`}`;
+    const all = (L139.ov && L139.ov.tasks) || [], on = all.filter(l150Open).sort((a, b) => String(a.due_date).localeCompare(String(b.due_date))), off = all.filter(x => !l150Open(x)).sort((a, b) => String(b.completed_at || b.due_date).localeCompare(String(a.completed_at || a.due_date))), rows = L139.tab === "plan" ? on : off;
+    box.innerHTML = `<div class="l66-chips" role="group" aria-label="${esc(t("Zahlungskontrolle"))}">${[["plan", "Warten auf Zahlung", on], ["done", "Archiv (bezahlt)", off]].map(([k, l, r]) => `<button type="button" class="l66-chip" style="min-height:44px" data-l139-tab="${k}" aria-pressed="${L139.tab === k}">${esc(t(l))} <span class="hint">${r.length}</span></button>`).join("")}</div>
+      ${L139.ovErr ? `<p class="warn-box">${esc(L139.ovErr)}</p>` : !L139.ov ? `<p class="hint">${esc(t("Wird geladen …"))}</p>` : rows.length ? `<ul class="l139-ul flex flex-col gap-3">${rows.map(l139TaskHTML).join("")}</ul>` : `<p class="hint">${esc(t(L139.tab === "plan" ? "Alles bezahlt. Neue Rechnungen erscheinen hier, sobald Sie sie ausstellen." : "Noch keine bezahlte Rechnung."))}</p>`}`;
   }
   function l139TasksInit() {
     l139TasksPaint(); l139Load(true); refreshCurrent = () => {};
   }
-  /* Mahnung zu einer überfälligen Aufgabe */
-  function l139Remind(id, opener) {
-    const x = ((L139.ov && L139.ov.tasks) || []).find(y => y.id === id); if (!x) return;
-    const keys = Object.keys(L139_LVL), opts = keys.slice(x.level ? keys.indexOf(x.level) + 1 : 0), base = Number(x.remaining) + Number(x.fees || 0);
-    const m = ocMount(`<div class="modal oc-modal l66-sheet l139-m" role="dialog" aria-modal="true" aria-labelledby="oc-title"><header class="l139-top"><button type="button" class="mark-btn l139-back" data-oc-close>← ${esc(t("Zurück"))}</button><div><h2 id="oc-title">${esc(t("Mahnung hinzufügen"))}</h2><p class="hint">${esc([x.number, x.client].filter(Boolean).join(" · "))}</p></div></header><div class="oc-body l66-sbody">
-      <form class="l139-f" id="l139-maf" novalidate>${l139Sel("l139-lv", "Stufe", opts.map(k => [k, t(L139_LVL[k])]), opts[0], true)}${l139In("l139-fe", "Mahngebühr, €", "0", 'inputmode="decimal" maxlength="6"')}${l139In("l139-nd", "Neue Frist", l139Plus(10), `type="date" min="${l139Plus(1)}"`)}
-        <p class="hint is-w" id="l139-hint"></p><div class="l139-tot is-big is-w"><span>${esc(t("Zu zahlen"))}</span><span id="l139-mt"></span></div><div class="l139-acts"><button type="submit" class="btn-primary">${esc(t("Erstellen und ansehen"))}</button></div></form><p class="status" id="l139-st" role="status" aria-live="polite"></p></div></div>`, opener), q = i => m.querySelector("#" + i);
-    const upd = () => { const free = q("l139-lv").value === "reminder"; q("l139-fe").disabled = free; if (free) q("l139-fe").value = "0"; q("l139-mt").textContent = eurFmt(round2(base + l139Num(q("l139-fe").value)));
-      q("l139-hint").textContent = t(free ? "Die Zahlungserinnerung ist kostenlos. Die Rechnung selbst bleibt unverändert." : "Von Privatkunden dürfen Sie nur die wirklichen Kosten verlangen (Papier, Porto), meist 1 bis 3 €, und nur, wenn der Kunde schon in Verzug ist."); };
-    m.addEventListener("input", upd); m.addEventListener("change", upd); upd();
-    q("l139-maf").addEventListener("submit", async e => {
-      e.preventDefault(); const b = m.querySelector('[type="submit"]'); if (b.disabled) return; b.disabled = true;
-      const r = await l139Rpc("razom_ws_remind", { p_document: x.document_id, p_level: q("l139-lv").value, p_fee: round2(l139Num(q("l139-fe").value)), p_due: q("l139-nd").value || null });
-      if (!r.ok) { b.disabled = false; return l139Say(r.msg, true); }
-      ocClose(); await l139Load(true); l139View(r.v.snapshot_json);
-    });
-  }
   document.addEventListener("click", async e => {
-    const q = s => e.target.closest && e.target.closest(s), o = q("[data-l139-open]"), tb = q("[data-l139-tab]"), ma = q("[data-l139-ma]"), td = q("[data-l139-td]"), mo = q("[data-l139-mode]");
+    const q = s => e.target.closest && e.target.closest(s), o = q("[data-l139-open]"), tb = q("[data-l139-tab]"), mo = q("[data-l139-mode]");
     if (o) return l139Open(o.dataset.l139Open, o);
-    if (ma) return l139Remind(ma.dataset.l139Ma, ma);
     if (tb) { L139.tab = tb.dataset.l139Tab; l139TasksPaint(); const n = document.querySelector(`[data-l139-tab="${L139.tab}"]`); if (n) n.focus({ preventScroll: true }); return; }
     if (mo) { L73.mode = mo.dataset.l139Mode; l66Paint(); return; }
-    if (td && l136Arm(td)) { td.disabled = true; const r = await l139Rpc("razom_ws_task", { p_task: td.dataset.l139Td, p_status: td.dataset.s }); if (!r.ok) { td.disabled = false; toast(r.msg, "err"); } l139Load(true); }
   });
 
   /* ---------- Einbau: Reiter „Aufträge · Aufgaben · Kunden“, Liste / Monat, Karten ---------- */
   Object.assign(L73_TABSETS, { l139cli: [["clients", "👥 Kunden"], ["chats", "💬 Chats"]] });
-  Object.assign(NAV_LABEL, { l139task: "Aufgaben", l139cli: "Kunden" }); Object.assign(NAV_SHORT, { l139task: "Aufgaben", l139cli: "Kunden" });
-  Object.assign(NAV_ICON, { l139task: '<path d="M9 6h11M9 12h11M9 18h11"/><path d="m3 6 1.2 1.2L6.5 5M3 12l1.2 1.2L6.5 11M3 18l1.2 1.2L6.5 17"/>', l139cli: NAV_ICON.crm });
-  Object.assign(views, { l139task: { title: "Aufgaben", eyebrow: "Arbeitsbereich", lead: "Offene Rechnungen mit Frist. Nach voller Zahlung schließt sich die Aufgabe selbst." }, l139cli: { title: "Kunden", eyebrow: "Arbeitsbereich", lead: "Kundenkarten und Chats." } });
+  Object.assign(NAV_LABEL, { l139task: "Zahlungen", l139cli: "Kunden" }); Object.assign(NAV_SHORT, { l139task: "Zahlungen", l139cli: "Kunden" });
+  Object.assign(NAV_ICON, { l139task: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>', l139cli: NAV_ICON.crm });
+  Object.assign(views, { l139task: { title: "Zahlungskontrolle", eyebrow: "Arbeitsbereich", lead: "Für alle, die auf Rechnung arbeiten: Fristen, Zahlungen und Erinnerungen an Kunden im Blick." }, l139cli: { title: "Kunden", eyebrow: "Arbeitsbereich", lead: "Kundenkarten und Chats." } });
   {
     const card0 = l73OrdCard, html0 = l73OrdHTML, mode0 = l74ModeHTML, init0 = l73Init, appt0 = l43ApptHTML, mine0 = l43MeineHTML, initM0 = l43InitMeine, nav0 = l62Nav, post0 = l67NavPost;
     l73OrdCard = function (o) { const h = card0.apply(this, arguments); return l136Work() && l73Adm() && o.status !== "storniert" && !l149Pre(o) ? h.replace('<div class="l66-acts">', l139RowHTML(o) + '<div class="l66-acts">') : h; };
@@ -36782,13 +36785,12 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     l73Init = async function (view) { if (view === "l136ord") l139Load(); return init0.apply(this, arguments); };
     /* Dolmetscher: gleiches Fenster an den eigenen Terminen */
     l43ApptHTML = function (o) { return appt0.apply(this, arguments).replace('<div class="l43-acts">', l139RowHTML(o) + '<div class="l43-acts">'); };
-    l43MeineHTML = function () { return mine0.apply(this, arguments).replace('<div class="l43-stats" id="l43-stats"></div>', `$&<a class="mark-btn self-start" id="l139-lnk" style="min-height:44px;display:inline-flex;align-items:center;text-decoration:none" href="#l139task">✅ ${esc(t("Aufgaben"))}${l139Due() ? ` · ${esc(t("überfällig: {0}", l139Due()))}` : ""}</a>`); };
+    l43MeineHTML = function () { return mine0.apply(this, arguments).replace('<div class="l43-stats" id="l43-stats"></div>', `$&<a class="mark-btn self-start" id="l139-lnk" style="min-height:44px;display:inline-flex;align-items:center;text-decoration:none" href="#l139task">💶 ${esc(t("Zahlungskontrolle"))}</a>`); };
     l43InitMeine = function () { l139Load(); return initM0.apply(this, arguments); };
     l62Nav = function (role) { const n = nav0.apply(this, arguments); return role === "dolmetscher" && hasAccess() && !n.includes("l139task") ? n.concat("l139task") : n; };
     l67NavPost = function (role, nav) {
       post0.apply(this, arguments); if (!nav) return;
       const x = nav.querySelector('.tab[data-view="l139task"]'); if (x && role === "dolmetscher") { x.remove(); nav.dataset.count = String(nav.querySelectorAll(".tab").length); }
-      else if (x && l139Due()) x.insertAdjacentHTML("beforeend", `<span class="l101-n l120-nb" aria-label="${esc(t("überfällig: {0}", l139Due()))}">${l139Due()}</span>`);
     };
   }
 
@@ -37227,7 +37229,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   /* l146Read Ende */
   const l146Row = ty => L146.st.rows.find(x => x.type === ty);
   const l146On = () => Store.mode === "remote" && l140Pays() && (getRole() !== "dolmetscher" || hasAccess());
-  const l146Views = () => (l73Adm() ? ["l136ord", "l139task", "l139cli"] : ["dashboard", "meine", "termine", "l139task"]);
+  const l146Views = () => (l73Adm() ? ["l136ord", "l139cli"] : ["dashboard", "meine", "termine"]);
   function l146Say(html, me) { return `<div class="msg ${me ? "me" : "other"}"><div class="bubble">${html}</div></div>`; }
   function l146Bad(x) {   // gleiche Regeln wie auf dem Server
     const r = l146Row(x.type), o = L146.got[x.type === "RE" ? "QU" : "RE"], pf = x.prefix.toLowerCase();
@@ -37795,7 +37797,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const v = r.v, E = n => esc(eurFmt(Number(n) || 0)), row = (l, n) => `<div class="l139-tot"><span>${esc(t(l))}</span><b>${E(n)}</b></div>`, adm = l73Adm();
     box.innerHTML = nav + `<section class="l139-sec">${row("Zahlungen für Aufträge", v.received)}${row("Trinkgeld", v.tips)}${adm ? row("Vorauszahlungen", v.prepay) : ""}<div class="l139-tot is-big"><span>${esc(t("Erhalten"))}</span><span>${E(v.total)}</span></div>${Number(v.used) > 0 ? `<p class="hint">${esc(t("Dazu mit früheren Vorauszahlungen bezahlt: {0}. Dieses Geld ist schon mitgezählt.", eurFmt(Number(v.used))))}</p>` : ""}</section>
       ${v.months.length ? `<ul class="l145-tx">${v.months.slice().reverse().map(m => `<li><span><b>${esc(l114Month(m.m))}</b><span class="hint">${esc([t("Aufträge") + " " + eurFmt(Number(m.received)), Number(m.tips) ? t("Trinkgeld {0}", eurFmt(Number(m.tips))) : "", Number(m.prepay) ? t("Vorauszahlungen") + " " + eurFmt(Number(m.prepay)) : ""].filter(Boolean).join(" · "))}</span></span><span><b>${E(m.total)}</b></span></li>`).join("")}</ul>` : `<p class="hint">${esc(t("Noch keine Zahlung."))}</p>`}
-      <p class="hint">${esc(t("Gezählt wird der Tag, an dem das Geld kam, und nur, was im Fenster „Zahlung und Belege“ oder als Vorauszahlung eingetragen ist."))}</p>`;
+      <p class="hint">${esc(t("Gezählt wird der Tag, an dem das Geld kam, und nur, was im Fenster „Zahlung und Belege“ oder als Vorauszahlung eingetragen ist."))}</p><p class="l150-info">💝 ${esc(t("Tipp: Tragen Sie jedes Trinkgeld ein. Bei Selbstständigen ist es eine steuerpflichtige Einnahme und gehört in die Steuererklärung."))}</p>`;
   }
 
   (() => {
@@ -37972,7 +37974,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const cols = L147_ROWS.filter(r => r[2] !== 2 && (r[2] !== 3 || N("other")));
     const table = L147.per !== "month" && months.length ? `<details class="l147-m"><summary>${esc(t("Nach Monaten"))}</summary><div class="tbl-wrap"><table class="tbl l53-tbl"><thead><tr><th>${esc(t("Monat"))}</th>${cols.map(r => `<th class="r">${esc(l147RowName(r))}</th>`).join("")}</tr></thead><tbody>${d.periods.map(p => `<tr><td>${esc(l53PeriodLabel(p.p))}</td>${cols.map(r => `<td class="r">${esc(eurFmt(Number(p[r[0]]) || 0))}</td>`).join("")}</tr>`).join("")}</tbody></table></div></details>` : "";
     const notes = [N("other") ? t("Bei einigen bezahlten Aufträgen fehlen die Positionen. Tragen Sie sie im Auftrag ein, dann ordnet RAZOM das Geld zu.") : "", Number(d.undocumented) > 0 ? t("Bezahlt, aber ohne Rechnung oder Quittung: {0}. Das ist hier nicht enthalten.", eurFmt(Number(d.undocumented))) : "",
-      sm && N("from_credit") > 0 ? t("Davon mit Guthaben bezahlt: {0}. Dieses Geld kam schon früher herein.", eurFmt(N("from_credit"))) : "", t("Alle Beträge sind brutto. Trinkgeld steht nicht auf der Rechnung und zählt nicht zum Umsatz.")].filter(Boolean);
+      sm && N("from_credit") > 0 ? t("Davon mit Guthaben bezahlt: {0}. Dieses Geld kam schon früher herein.", eurFmt(N("from_credit"))) : "", t("Alle Beträge sind brutto. Trinkgeld steht nicht auf der Rechnung und zählt nicht zum Umsatz."), t("Tipp: Tragen Sie jedes Trinkgeld ein. Bei Selbstständigen ist es eine steuerpflichtige Einnahme und gehört in die Steuererklärung.")].filter(Boolean);
     body.innerHTML = `<dl class="l147-dl"${L147.busy ? ' aria-busy="true"' : ""}>${L147_ROWS.map(line).join("")}</dl>${table}<ul class="l53-notes">${notes.map(n => `<li>${esc(n)}</li>`).join("")}</ul>`;
   }
   const l147Args = detail => { const s = l147Span(); return { p_from: s.from, p_to: s.to, p_group: "month", p_basis: L147.basis, p_owner: null, p_detail: !!detail }; };
@@ -38997,6 +38999,262 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = { uk: add[k][0], ru: add[k][1] }; });
   })();
   /* Teil 152 Ende */
+
+  /* =====================================================================
+     Teil 150: Zahlungskontrolle – Erinnerung und Mahnung zustellen (E-Mail, App, Brief über RAZOM), Briefaufträge im Admin-Bereich
+     Server: supabase/migrations/20261230130150_teil150_zahlungskontrolle.sql; Versand: telegram-bot (reminderSend)
+     Die Rechnung bleibt unverändert, jedes Schreiben ist ein eigener Beleg MA-…. „Gesendet“ steht nur da, wenn der Versand gemeldet hat, dass es geklappt hat.
+     ===================================================================== */
+  const L150 = { ways: null, asked: false, mine: [], letF: "open", letN: undefined, s: null };
+  Object.assign(L139_ERR, {
+    email: "Bitte eine gültige E-Mail-Adresse eintragen.", no_app: "Dieser Kunde nutzt die App nicht. Bitte einen anderen Weg wählen.", channel: "Bitte einen Weg wählen.", too_many: "Heute wurden schon zu viele Schreiben verschickt. Bitte morgen weitermachen.",
+    letter_off: "Der Briefdienst ist zurzeit ausgeschaltet.", letter_ack: "Bitte den Briefauftrag bestätigen.", letter_price: "Der Preis hat sich geändert. Bitte neu öffnen und prüfen.", letter_address: "Bitte Name, Straße, Postleitzahl und Ort eintragen.",
+    letter_twice: "Für dieses Schreiben gibt es schon einen Briefauftrag.", letter_state: "Der Brief ist schon in Arbeit. Bitte neu laden."
+  });
+  const L150_CH = { email: ["✉️", "E-Mail"], app: ["📱", "In der App"], post: ["📮", "Per Post über RAZOM"], self: ["🖨", "Selbst senden (Druck / PDF)"] };
+  const L150_ST = { pending: ["warn", "nicht gesendet"], sending: ["warn", "Versand läuft"], sent: ["ok", "gesendet"], failed: ["err", "nicht gesendet"], open: ["warn", "beauftragt"], printed: ["warn", "gedruckt"], cancelled: ["", "zurückgezogen"] };
+  /* Dringlichkeit nach Kalendertagen (Berlin): y = 3 bis 7 Tage, o = 1 oder 2 Tage, r = heute fällig (weniger als 24 Stunden) oder überfällig */
+  const l150Urg = d => (d <= 0 ? "r" : d <= 2 ? "o" : d <= 7 ? "y" : "");
+  const l150Open = x => !x.cancelled && Number(x.remaining) > 0;
+  const l150Left = d => (d < 0 ? t("überfällig seit {0} Tg.", -d) : d === 0 ? t("Heute fällig") : t("Noch {0} Tg.", d));
+  function l150Tri(u) {
+    if (!u) return "";
+    const c = { y: ["#FFC93C", "#2B2100"], o: ["#F97316", "#2B1000"], r: ["#C62828", "#FFFFFF"] }[u];
+    return `<svg class="l150-tri" data-u="${u}" viewBox="0 0 24 22" width="28" height="26" aria-hidden="true"><path d="M12 1.6 23 20.4H1z" fill="${c[0]}" stroke="${c[0]}" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8v6" stroke="${c[1]}" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.4" r="1.4" fill="${c[1]}"/></svg>`;
+  }
+  function l150Badge() {   // roter Kreis am Reiter und am Link der Dolmetscher
+    const n = l139Due(), l = t("Frist in höchstens 3 Tagen oder überfällig: {0}", n);
+    document.querySelectorAll('#main-nav .tab[data-view="l139task"], #l139-lnk').forEach(x => {
+      let b = x.querySelector(".l150-nb"); if (!n) { if (b) b.remove(); return; }
+      if (!b) { b = document.createElement("span"); b.className = `l101-n l150-nb${x.id ? "" : " l120-nb"}`; b.setAttribute("role", "img"); x.appendChild(b); }
+      b.textContent = n > 99 ? "99+" : String(n); b.setAttribute("aria-label", l);
+    });
+  }
+  {
+    const load0 = l139Load, post0 = l67NavPost, after0 = l131After;
+    l139Load = async function () { const r = await load0.apply(this, arguments); l150Badge(); return r; };
+    l67NavPost = function (role, nav) {
+      post0.apply(this, arguments); if (nav) setTimeout(l150Badge, 0);
+      if (!L150.asked && nav && l66Remote() && !L139.ov && nav.querySelector('.tab[data-view="l139task"]')) { L150.asked = true; setTimeout(() => l139Load(), 0); }
+    };
+    l131After = function (view) { const r = after0.apply(this, arguments); try { l150Badge(); if (view === "kabinett") l150Mine(); } catch (e) { /* optional */ } return r; };
+  }
+
+  /* ---------- Knöpfe an der Rechnung ---------- */
+  function l150Acts(x, days) {   // Rechnungszeile und Fenster „Zahlung und Belege“
+    if (!(days < 0)) return `<p class="hint">${esc(t("Erinnerung und Mahnung gehen ab {0}, einen Tag nach der Frist.", deDate(l150Next(x.due_date))))}</p>`;
+    const rem = !x.level || x.level === "reminder", at = `data-doc="${esc(x.document_id)}"`;
+    return `<div class="l150-acts">${rem ? `<button type="button" class="btn-primary" data-l150="reminder" ${at}>✉️ ${esc(t("Erinnerung senden"))}</button>` : ""}<button type="button" class="${rem ? "mark-btn" : "btn-primary"}" data-l150="mahnung" ${at}>⚠️ ${esc(t("Mahnung senden"))}</button></div>`;
+  }
+  const l150Next = iso => { const d = new Date(iso + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + 1); return d.toISOString().slice(0, 10); };
+  function l150SecHTML(cur, s) {   // im Fenster eines Auftrags: nur bei offener Rechnung
+    if (!cur || cur.type !== "RE" || !L139.d.write || !(s.rest > 0)) return "";
+    const k = L139.d.task || {}, ma = L139.d.documents.find(x => x.type === "MA" && x.related_document_id === cur.id), due = k.due_date || cur.due_date;
+    if (!due) return "";
+    const d = Math.round((Date.parse(due + "T12:00:00Z") - Date.parse(L139.d.today + "T12:00:00Z")) / 864e5);
+    return `<section class="l139-sec" id="l150-sec"><h3><span>${esc(t("Zahlbar bis {0}", deDate(due)))}</span><span class="l150-due" data-u="${l150Urg(d)}">${l150Tri(l150Urg(d))}${esc(l150Left(d))}</span></h3>${L139.form && L139.form.k === "pay" ? "" : l139Btn("pay", "+ " + esc(t("Zahlung hinzufügen")), d < 0 ? "mark-btn" : "btn-primary", 'style="min-height:48px"')}${l150Acts({ due_date: due, level: ma ? ma.snapshot_json.level : "", document_id: cur.id }, d)}</section>`;
+  }
+
+  /* ---------- Fenster: Erinnerung oder Mahnung senden ---------- */
+  async function l150Ways() {
+    if (L150.ways && L150.ways.ok) return L150.ways;
+    try { const r = await tgbApi("reminderWays"); L150.ways = { ok: true, mail: r.mail === true }; } catch (e) { L150.ways = { ok: false, mail: false }; }
+    return L150.ways;
+  }
+  async function l150Sheet(kind, doc, opener) {
+    const back = document.getElementById("l139-b") ? L139.id : "", S = L150.s = { kind, doc, back, info: null, ch: "", again: "", busy: false };
+    const m = ocMount(`<div class="modal oc-modal l66-sheet l139-m" role="dialog" aria-modal="true" aria-labelledby="oc-title"><header class="l139-top"><button type="button" class="mark-btn l139-back" data-l150-x>← ${esc(t("Zurück"))}</button><div><h2 id="oc-title">${esc(t(kind === "reminder" ? "Erinnerung senden" : "Mahnung senden"))}</h2><p class="hint" id="l150-sub"></p></div></header>
+      <div class="oc-body l66-sbody"><div class="l139-b" id="l150-b"><p class="hint">${esc(t("Wird geladen …"))}</p></div><p class="status" id="l139-st" role="status" aria-live="polite"></p></div></div>`, opener);
+    m.addEventListener("click", l150Click); m.addEventListener("change", l150Change); m.addEventListener("input", l150Sum); m.addEventListener("submit", l150Submit);
+    m.querySelector(".l139-back").focus({ preventScroll: true });
+    const [w] = await Promise.all([l150Ways(), l150Load()]); if (L150.s !== S) return; S.ways = w; l150Paint();
+  }
+  async function l150Load() {
+    const S = L150.s, r = await l139Rpc("razom_ws_reminders", { p_document: S.doc }); if (L150.s !== S) return;
+    if (!r.ok || !r.v) { l139Say(r.msg || t("Bitte später erneut versuchen."), true); return; } S.info = r.v;
+  }
+  const l150Lvl = () => {   // Stufe, die als nächste kommt; leer = schon verschickt
+    const L = L150.s.info.letters, last = L.length ? L[L.length - 1].level : "";
+    return L150.s.kind === "reminder" ? (last ? "" : "reminder") : { "": "mahnung_1", reminder: "mahnung_1", mahnung_1: "mahnung_2", mahnung_2: "" }[last];
+  };
+  function l150Hist() {
+    const L = L150.s.info.letters; if (!L.length) return "";
+    return `<section class="l139-sec"><h3>${esc(t("Bisherige Schreiben"))}</h3><ul class="l139-ul">${L.map(x => `<li class="l150-let"><button type="button" class="l139-li" data-l150-doc="${esc(x.id)}"><span>${esc(x.number)}<small>${esc(t(L139_LVL[x.level]))} · ${esc(deDate(x.snapshot.date))}</small></span><b>${esc(eurFmt(Number(x.snapshot.total)))}</b></button>
+      ${x.sent.map(y => { const c = L150_CH[y.channel], st = L150_ST[y.status] || L150_ST.pending; return `<div class="l139-row"><span class="l139-pill" data-c="${st[0]}">${c[0]} ${esc(t(c[1]))}: ${esc(t(y.channel === "post" && y.status === "sent" ? "per Post aufgegeben" : st[1]))}</span>${y.channel === "post" && y.status === "open" ? `<button type="button" class="linklike" data-l150-cancel="${esc(y.id)}">${esc(t("Briefauftrag zurückziehen"))}</button>` : ""}</div>`; }).join("")}
+      ${L150.s.info.open && L150.s.again !== x.id ? `<button type="button" class="mark-btn" data-l150-again="${esc(x.id)}">${esc(t(x.sent.length ? "Noch einmal oder anders senden" : "Senden"))}</button>` : ""}</li>`).join("")}</ul></section>`;
+  }
+  function l150Paint() {
+    const S = L150.s, box = document.getElementById("l150-b"), I = S && S.info; if (!box) return; if (!I) { box.innerHTML = ""; return; }
+    document.getElementById("l150-sub").textContent = [I.name, t("offen {0}", eurFmt(Number(I.remaining)))].filter(Boolean).join(" · ");
+    const old = S.again ? I.letters.find(x => x.id === S.again) : null, lvl = old ? old.level : l150Lvl(), form = I.open && (old || (lvl && I.overdue));
+    if (!form) {
+      const why = !I.open ? "Die Rechnung ist bezahlt." : !lvl ? "" : "Die Frist läuft noch bis {0}. Danach können Sie das nächste Schreiben senden.";
+      box.innerHTML = `${why ? `<p class="l150-info">${esc(t(why, deDate(I.due_date)))}</p>` : ""}${l150Hist()}<div class="l139-acts"><button type="button" class="btn-primary" data-l150-x>${esc(t("Fertig"))}</button></div>`; return;
+    }
+    const price = I.letter_price === null || I.letter_price === undefined ? null : Number(I.letter_price), twice = old && old.sent.some(y => y.channel === "post" && y.status !== "cancelled");
+    const off = { email: S.ways.mail ? "" : S.ways.ok ? "Der E-Mail-Versand ist noch nicht eingerichtet." : "Der E-Mail-Versand ist gerade nicht erreichbar.", app: I.app ? "" : "Dieser Kunde nutzt die App nicht.", post: price === null ? "Der Briefdienst ist zurzeit ausgeschaltet." : twice ? "Der Brief ist schon beauftragt." : "", self: "" };
+    const chs = ["email", "app", ...(lvl === "reminder" ? [] : ["post"]), ...(old ? [] : ["self"])]; if (!chs.includes(S.ch) || off[S.ch]) S.ch = chs.find(c => !off[c]) || "";
+    const note = { email: "Der Text geht als E-Mail von RAZOM in Ihrem Namen hinaus. Antworten kommen an Ihre Adresse.", app: "Der Kunde sieht das Schreiben unter „Meine Karte“. Ist Telegram verbunden, kommt dort auch eine Nachricht an.", post: price > 0 ? "Druck, Umschlag, Porto und Aufgabe: {0}" : "Der Brief kommt in Ihre Liste „Briefe“.", self: "Es entsteht nur der Beleg. Drucken oder schicken Sie ihn selbst." };
+    box.innerHTML = `${l150Hist()}<form class="l139-f" id="l150-f" novalidate><p class="is-w"><b>${esc(t(L139_LVL[lvl]))}${old ? " · " + esc(old.number) : ""}</b></p>
+      <fieldset class="is-w l145-pick l150-ch"><legend class="label">${esc(t("Wie senden?"))}</legend>${chs.map(c => `<label${off[c] ? ' data-off' : ""}><input type="radio" name="l150-c" value="${c}"${S.ch === c ? " checked" : ""}${off[c] ? " disabled" : ""}><span><b>${L150_CH[c][0]} ${esc(t(L150_CH[c][1]))}</b><small>${esc(off[c] ? t(off[c]) : t(note[c], eurFmt(price || 0)))}</small></span></label>`).join("")}</fieldset>
+      <div class="is-w l150-x" data-for="email">${l139In("l150-em", "E-Mail des Kunden", I.email, 'type="email" maxlength="160" autocomplete="off"', true)}</div>
+      <div class="is-w l150-x" data-for="post">${l139In("l150-nm", "Name des Kunden", I.name, 'maxlength="160"', true)}${l139In("l150-ad", "Anschrift für den Brief", I.address, 'maxlength="300" placeholder="Straße 1, 71638 Ort"', true)}
+        <label class="check"><input type="checkbox" id="l150-ack"><span>${esc(price > 0 ? t("Ich beauftrage RAZOM kostenpflichtig, diesen Brief zu drucken und zu verschicken. Preis: {0}, ich zahle ihn an RAZOM.", eurFmt(price)) : t("Brief in die Liste zum Drucken aufnehmen."))}</span></label>${price > 0 ? `<p class="hint">${esc(t("RAZOM verarbeitet dafür Name und Anschrift des Kunden in Ihrem Auftrag."))} <a class="linklike" href="#partner-terms" target="_blank" rel="noopener">${esc(t("Bedingungen für Dolmetscher"))}</a></p>` : ""}</div>
+      ${old ? "" : `${lvl === "reminder" ? "" : l139In("l150-fe", "Mahngebühr, €", "", 'inputmode="decimal" maxlength="6" placeholder="0"')}${l139In("l150-nd", "Neue Frist", l139Plus(7), `type="date" min="${l139Plus(1)}" max="${l139Plus(60)}"`, lvl === "reminder")}
+      <p class="hint is-w">${esc(t(lvl === "reminder" ? "Die Zahlungserinnerung ist kostenlos. Die Rechnung selbst bleibt unverändert." : "Von Privatkunden dürfen Sie nur die wirklichen Kosten verlangen (Papier, Porto), meist 1 bis 3 €, und nur, wenn der Kunde schon in Verzug ist."))}</p>
+      <div class="l139-tot is-big is-w"><span>${esc(t("Zu zahlen"))}</span><span id="l150-t"></span></div>`}
+      <div class="l139-tot is-w l150-x" data-for="post"><span>${esc(t("Ihr Preis für den Brief (nicht auf dem Beleg)"))}</span><b>${esc(eurFmt(price || 0))}</b></div>
+      <div class="l139-acts"><button type="submit" class="btn-primary" id="l150-go"></button></div></form>`;
+    l150Change(); l150Sum();
+  }
+  function l150Change(e) {
+    const S = L150.s, f = document.getElementById("l150-f"); if (!f) return; if (e && e.target.name === "l150-c") S.ch = e.target.value;
+    f.querySelectorAll(".l150-x").forEach(x => { x.hidden = x.dataset.for !== S.ch; });
+    document.getElementById("l150-go").textContent = t(S.ch === "self" ? "Beleg erstellen" : S.ch === "post" ? (Number(S.info.letter_price) > 0 ? "Kostenpflichtig beauftragen" : "Brief anlegen") : S.kind === "reminder" ? "Erinnerung senden" : "Mahnung senden");
+  }
+  function l150Sum() { const S = L150.s, o = document.getElementById("l150-t"), f = document.getElementById("l150-fe"); if (o) o.textContent = eurFmt(round2(Number(S.info.remaining) + Number(S.info.fees || 0) + (f ? l139Num(f.value) : 0))); }
+  async function l150Submit(e) {
+    e.preventDefault(); const S = L150.s, v = id => { const x = document.getElementById(id); return x ? x.value.trim() : ""; }, bad = (k, id) => { l139Say(t(L139_ERR[k]), true); const x = document.getElementById(id); if (x) x.focus(); };
+    if (S.busy || !S.info) return; const lvl = l150Lvl(), fee = round2(l139Num(v("l150-fe"))), p = {};
+    if (!S.ch) return bad("channel");
+    if (S.ch === "email") { p.email = v("l150-em"); if (!/^[^@\s,;]+@[^@\s,;]+\.[a-z]{2,}$/i.test(p.email)) return bad("email", "l150-em"); }
+    if (S.ch === "post") { Object.assign(p, { name: v("l150-nm"), address: v("l150-ad"), price: Number(S.info.letter_price) || 0, ack: document.getElementById("l150-ack").checked }); if (!p.name || !/\S+.*\b\d{5}\s+\S+/.test(p.address)) return bad("letter_address", "l150-ad"); if (!p.ack) return bad("letter_ack", "l150-ack"); }
+    if (!S.again) { if (fee < 0 || fee > 50) return bad("fee", "l150-fe"); if (!v("l150-nd")) return bad("due", "l150-nd"); }
+    S.busy = true; document.getElementById("l150-go").disabled = true; l139Say(t("Wird gesendet …"));
+    const due = v("l150-nd"), r = S.again ? await l139Rpc("razom_ws_deliver", { p_reminder: S.again, p_channel: S.ch, p })
+      : S.ch === "self" ? await l139Rpc("razom_ws_remind", { p_document: S.doc, p_level: lvl, p_fee: fee, p_due: due })
+      : await l139Rpc("razom_ws_remind_send", { p_document: S.doc, p_level: lvl, p_fee: fee, p_due: due, p_channel: S.ch, p });
+    if (!r.ok) { S.busy = false; if (L150.s === S) { const b = document.getElementById("l150-go"); if (b) b.disabled = false; l139Say(r.msg, true); } return; }
+    let msg = "", err = false;
+    if (S.ch !== "self") {   // Ergebnis kommt vom Server, nicht aus der Vermutung
+      const d = S.again ? r.v : r.v.delivery; let a = null; try { a = await tgbApi("reminderSend", { id: d.id }); } catch (x) { a = null; }
+      if (S.ch === "email") { err = !(a && a.status === "sent"); msg = err ? "Der Beleg ist erstellt, aber die E-Mail ging nicht hinaus. Bitte noch einmal oder auf einem anderen Weg senden." : "Die E-Mail ist unterwegs."; }
+      else if (S.ch === "app") msg = a && a.telegram ? "Der Kunde sieht das Schreiben in der App und hat eine Nachricht in Telegram bekommen." : "Der Kunde sieht das Schreiben, sobald er die App öffnet. Eine Nachricht in Telegram ging nicht hinaus.";
+      else msg = "Der Brief ist beauftragt. Den Stand sehen Sie hier.";
+    }
+    S.busy = false; l139Load(true); if (L150.s !== S || !document.getElementById("l150-b")) return;
+    const self = S.ch === "self"; S.again = ""; S.ch = ""; await l150Load(); if (L150.s !== S) return; l150Paint(); l139Say(self ? "" : t(msg), err); if (self) l139View(r.v.snapshot_json);
+  }
+  async function l150Click(e) {
+    const q = s => e.target.closest(s), S = L150.s, x = q("[data-l150-x]"), d = q("[data-l150-doc]"), a = q("[data-l150-again]"), c = q("[data-l150-cancel]");
+    if (x) { L150.s = null; ocClose(); if (S.back) l139Open(S.back); return; }
+    if (d) { const l = S.info.letters.find(y => y.id === d.dataset.l150Doc); if (l) l139View(l.snapshot, false, d); return; }
+    if (a) { S.again = a.dataset.l150Again; S.ch = ""; l139Say(""); l150Paint(); const f = document.getElementById("l150-f"); if (f) f.scrollIntoView({ block: "nearest" }); return; }
+    if (c && l136Arm(c)) { const r = await l139Rpc("razom_ws_letter_cancel", { p_id: c.dataset.l150Cancel }); await l150Load(); if (L150.s === S) { l150Paint(); l139Say(r.ok ? t("Briefauftrag zurückgezogen.") : r.msg, !r.ok); } }
+  }
+  document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-l150]"); if (b) l150Sheet(b.dataset.l150, b.dataset.doc, b); });
+
+  /* ---------- Admin-Bereich: Briefe zum Drucken und Aufgeben ---------- */
+  L73_TABSETS.l73ord.push(["letters", "📮 Briefe"]);
+  const l150Letters = done => l66Rpc("razom_letters_admin", { p_done: done }).then(r => (Array.isArray(r) ? r : []));
+  function l150LetCard(r) {
+    const st = L150_ST[r.status], b = r.recipient || {}, live = r.status === "open" || r.status === "printed", bt = (a, l, c) => `<button type="button" class="${c || "mark-btn"}" data-l150-set="${a}" data-id="${esc(r.id)}">${esc(t(l))}</button>`;
+    return `<article class="card" data-l150-let="${esc(r.id)}"><div class="card-body flex flex-col gap-2"><div class="l139-th"><b>📮 ${esc(r.number)}</b><span class="l139-pill" data-c="${st[0]}">${esc(t(r.status === "sent" ? "per Post aufgegeben" : st[1]))}</span></div>
+      <div>${b.name ? `<b>${esc(b.name)}</b><br>${esc(b.address)} ${l69CopyBtn(`${b.name}\n${b.address}`, "Anschrift")}` : `<span class="hint">${esc(t("Anschrift nach 90 Tagen gelöscht"))}</span>`}</div>
+      <p class="hint">${esc(t(L139_LVL[r.snapshot.level]))} · ${esc(t("beauftragt {0}", l87Dt(r.created_at)))}${r.own ? "" : " · " + esc(t("Aussteller: {0}", r.owner || "–"))}${r.sent_at ? " · " + esc(t("aufgegeben {0}", l87Dt(r.sent_at))) : ""}</p>
+      ${live && (r.cancelled || !(Number(r.remaining) > 0)) ? `<p class="warn-box">${esc(t(r.cancelled ? "Die Rechnung ist storniert. Bitte nicht mehr verschicken." : "Die Rechnung ist inzwischen bezahlt. Bitte nicht mehr verschicken."))}</p>` : ""}
+      ${Number(r.price) > 0 ? `<div class="l139-row"><span class="l139-pill" data-c="${r.paid ? "ok" : "warn"}">${esc(eurFmt(Number(r.price)))} · ${esc(t(r.paid ? "Bezahlt" : "Nicht bezahlt"))}</span><button type="button" class="linklike" data-l150-set="${r.paid ? "unpaid" : "paid"}" data-id="${esc(r.id)}">${esc(t(r.paid ? "Zahlung zurücknehmen" : "Zahlung vermerken"))}</button></div>` : ""}
+      <div class="l139-row"><button type="button" class="${live ? "btn-primary" : "mark-btn"}" data-l150-pdf="${esc(r.id)}">🖨 ${esc(t("PDF zum Drucken"))}</button>${r.status === "open" ? bt("printed", "Gedruckt") : ""}${live ? bt("sent", "Aufgegeben") + bt("cancelled", "Zurückziehen", "mark-btn danger") : r.status === "sent" ? bt("reopen", "Wieder öffnen", "linklike") : ""}</div></div></article>`;
+  }
+  async function l150LetPaint(pane) {
+    pane.innerHTML = `<p class="hint">${esc(t("Wird geladen …"))}</p>`; const f = L150.letF; let err = "";
+    try { L150.let = await l150Letters(f === "done"); if (f === "open") L150.letN = L150.let.length; } catch (e) { L150.let = []; err = /schema cache|does not exist|could not find/i.test(String(e && e.message)) ? t(L139_ERR.sql) : (e && e.message) || String(e); }
+    if (!document.contains(pane) || L66.tab !== "letters" || L150.letF !== f) return;
+    pane.innerHTML = `<p class="hint">${esc(t("Mahnungen, die RAZOM drucken und mit der Post verschicken soll. Den Preis ändern Sie unter Einstellungen → Plattform."))}</p>
+      <div class="l66-chips" role="group">${[["open", "Zu verschicken"], ["done", "Erledigte Briefe"]].map(([k, l]) => `<button type="button" class="l66-chip" style="min-height:44px" data-l150-f="${k}" aria-pressed="${f === k}">${esc(t(l))}</button>`).join("")}</div>
+      ${err ? `<p class="warn-box">${esc(err)}</p>` : L150.let.length ? L150.let.map(l150LetCard).join("") : `<p class="hint">${esc(t("Hier ist nichts."))}</p>`}`;
+    l66Counts();
+  }
+  {
+    const paint0 = l66Paint, counts0 = l66Counts;
+    l66Paint = function () { const pane = document.getElementById("l66-pane"); if (pane && !L66.err && L66.tab === "letters" && l73Adm()) { l150LetPaint(pane); return; } return paint0.apply(this, arguments); };
+    l66Counts = function () {
+      counts0.apply(this, arguments); const x = document.querySelector('[data-l66-cnt="letters"]'); if (!x) return;
+      if (L150.letN === undefined && l73Adm() && l66Remote()) { L150.letN = 0; l150Letters(false).then(r => { L150.letN = r.length; l66Counts(); }, () => {}); }
+      x.textContent = L150.letN ? " " + L150.letN : "";
+    };
+  }
+  document.addEventListener("click", async e => {
+    const pane = e.target.closest && l73Adm() && L66.tab === "letters" ? e.target.closest("#l66-pane") : null; if (!pane) return;
+    const f = e.target.closest("[data-l150-f]"), s = e.target.closest("[data-l150-set]"), p = e.target.closest("[data-l150-pdf]"), cp = e.target.closest("[data-l69-cp]");
+    if (f) { L150.letF = f.dataset.l150F; l150LetPaint(pane); return; }
+    if (cp) { l69Copy(cp.dataset.l69Cp, cp); return; }
+    if (p) { const r = L150.let.find(x => x.id === p.dataset.l150Pdf); if (r) l139View({ ...r.snapshot, buyer: { ...r.snapshot.buyer, ...(r.recipient && r.recipient.name ? r.recipient : {}) } }, false, p); return; }
+    if (s) {
+      if (s.dataset.l150Set === "cancelled" && !l136Arm(s)) return; s.disabled = true;
+      const r = await l139Rpc("razom_letter_set", { p_id: s.dataset.id, p_action: s.dataset.l150Set }); if (!r.ok) toast(r.msg, "err");
+      L150.letN = undefined; if (document.contains(pane)) l150LetPaint(pane);
+    }
+  });
+  /* Einstellungen → Plattform: Preis des Briefs */
+  document.addEventListener("razom:platform-form", e => {
+    const { box, settings: s } = e.detail || {}; if (!box || !s) return;
+    box.insertAdjacentHTML("beforeend", `<section class="card"><div class="card-body l136-set" id="l150-set"><h2 class="city-h">📮 ${esc(t("Mahnung per Post über RAZOM"))}</h2>${s.postal_letter_price === undefined ? `<p class="warn-box">${esc(t(L139_ERR.sql))}</p>` : `
+      ${fieldHTML("l150-pr", "Preis je Brief, €", `<input id="l150-pr" class="input" inputmode="decimal" maxlength="5" value="${esc(s.postal_letter_price === null ? "" : l139Dec(s.postal_letter_price))}"><span class="hint">${esc(t("Für Druck, Umschlag, Porto und Aufgabe. Diesen Preis zahlt der Dolmetscher an RAZOM. Leer = Dienst aus. Für Ihre eigenen Mahnungen ist er immer an und kostenlos."))}</span>`)}
+      <p class="status" id="l150-prs" role="status"></p><p class="hint">${esc(t("Dieser Abschnitt wird sofort gespeichert."))}</p>`}</div></section>`);
+    const i = document.getElementById("l150-pr"), st = document.getElementById("l150-prs"); if (!i) return; const say = (m, k) => { st.textContent = t(m); st.dataset.state = k; };
+    i.addEventListener("keydown", x => { if (x.key === "Enter") { x.preventDefault(); i.blur(); } });
+    i.addEventListener("change", async x => {
+      x.stopPropagation(); const raw = i.value.trim().replace(",", "."), v = raw === "" ? null : Number(raw); if (v !== null && !(v > 0 && v <= 50)) return say("Bitte einen Preis zwischen 0,01 und 50 € eintragen oder das Feld leeren.", "err");
+      let r = null; try { r = await psUpsert({ postal_letter_price: v === null ? null : round2(v), updated_at: new Date().toISOString() }); } catch (y) { r = { error: y }; }
+      if (r && r.error) return say("Speichern nicht möglich. Bitte später noch einmal.", "err"); s.postal_letter_price = v; say("Gespeichert.", "ok"); try { auditAdd("platform_settings", "teil150", String(v)); } catch (y) { /* optional */ }
+    });
+  });
+
+  /* ---------- Kunde: Erinnerung in „Meine Karte“, nur solange die Rechnung offen ist ---------- */
+  async function l150Mine() {
+    if (!l87Client()) return; let r = null; try { r = await l66Rpc("razom_my_reminders"); } catch (e) { return; }
+    const kab = document.getElementById("l62-kab"), old = document.getElementById("l150-mine"); if (old) old.remove(); L150.mine = Array.isArray(r) ? r : []; if (!kab || !L150.mine.length) return;
+    kab.insertAdjacentHTML("afterbegin", `<section class="card" id="l150-mine" aria-labelledby="l150-mh"><div class="card-body flex flex-col gap-3"><h2 class="city-h" id="l150-mh">🧾 ${esc(t("Offene Rechnung"))}</h2>${L150.mine.map(x => { const s = x.snapshot; return `<div class="l114-due" data-due><b>${esc(eurFmt(Number(s.total) - Math.max(Number(s.open) - Number(x.remaining), 0)))}</b><span>№ ${esc((s.related || {}).number || "")} · ${esc(t("Zahlbar bis {0}", deDate(s.due_date)))}</span></div><button type="button" class="mark-btn self-start" style="min-height:44px" data-l150-my="${esc(x.id)}">${esc(t("Schreiben und Bankdaten ansehen"))}</button>`; }).join("")}<p class="hint">${esc(t("Schon bezahlt? Dann müssen Sie nichts tun."))}</p></div></section>`);
+  }
+  document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-l150-my]"), x = b && L150.mine.find(y => y.id === b.dataset.l150My); if (x) l139View(x.snapshot, false, b); });
+
+  (() => {
+    const add = {
+      "Zahlungskontrolle": ["Контроль оплат", "Контроль оплат"], "Warten auf Zahlung": ["Очікують оплати", "Ожидают оплаты"], "Archiv (bezahlt)": ["Архів (оплачено)", "Архив (оплачено)"],
+      "Für alle, die auf Rechnung arbeiten: Fristen, Zahlungen und Erinnerungen an Kunden im Blick.": ["Для тих, хто працює за рахунком (Rechnung): контроль термінів, оплат і нагадувань клієнтам.", "Для тех, кто работает по счёту (Rechnung): контроль сроков, оплат и напоминаний клиентам."],
+      "Alles bezahlt. Neue Rechnungen erscheinen hier, sobald Sie sie ausstellen.": ["Усе оплачено. Нові рахунки з’являться тут, щойно ви їх виставите.", "Всё оплачено. Новые счета появятся здесь, как только вы их выставите."],
+      "Noch keine bezahlte Rechnung.": ["Оплачених рахунків ще немає.", "Оплаченных счетов пока нет."], "Bezahlt am {0}": ["Оплачено {0}", "Оплачено {0}"], "von {0}": ["з {0}", "из {0}"], "offen {0}": ["залишок {0}", "остаток {0}"],
+      "Rechnung {0} öffnen": ["Відкрити рахунок {0}", "Открыть счёт {0}"], "überfällig seit {0} Tg.": ["прострочено на {0} дн.", "просрочено на {0} дн."],
+      "Frist in höchstens 3 Tagen oder überfällig: {0}": ["До строку не більше 3 днів або прострочено: {0}", "До срока не больше 3 дней или просрочено: {0}"],
+      "Erinnerung und Mahnung gehen ab {0}, einen Tag nach der Frist.": ["Нагадування й Mahnung можна надіслати з {0}, наступного дня після строку.", "Напоминание и Mahnung можно отправить с {0}, на следующий день после срока."],
+      "Erinnerung senden": ["Надіслати Erinnerung", "Отправить Erinnerung"], "Mahnung senden": ["Надіслати Mahnung", "Отправить Mahnung"], "Zu verschicken": ["До відправлення", "К отправке"], "Erledigte Briefe": ["Готові", "Готовые"],
+      "Wie senden?": ["Як надіслати?", "Как отправить?"], "E-Mail": ["E-mail", "E-mail"], "In der App": ["У застосунку", "В приложении"], "Per Post über RAZOM": ["Поштою через сервіс RAZOM", "Почтой через сервис RAZOM"], "Selbst senden (Druck / PDF)": ["Надіслати самостійно (друк / PDF)", "Отправить самостоятельно (печать / PDF)"],
+      "nicht gesendet": ["не надіслано", "не отправлено"], "Versand läuft": ["надсилається", "отправляется"], "gesendet": ["надіслано", "отправлено"], "beauftragt": ["заявку створено", "заявка создана"], "gedruckt": ["надруковано", "напечатано"], "zurückgezogen": ["скасовано", "отменена"], "per Post aufgegeben": ["відправлено поштою", "отправлено почтой"],
+      "Bisherige Schreiben": ["Попередні листи", "Прошлые письма"], "Briefauftrag zurückziehen": ["Скасувати заявку на лист", "Отменить заявку на письмо"], "Briefauftrag zurückgezogen.": ["Заявку на лист скасовано.", "Заявка на письмо отменена."],
+      "Noch einmal oder anders senden": ["Надіслати ще раз або іншим способом", "Отправить ещё раз или другим способом"], "Senden": ["Надіслати", "Отправить"],
+      "Die Frist läuft noch bis {0}. Danach können Sie das nächste Schreiben senden.": ["Строк ще триває до {0}. Після цього можна надіслати наступний лист.", "Срок ещё идёт до {0}. После этого можно отправить следующее письмо."],
+      "Der E-Mail-Versand ist noch nicht eingerichtet.": ["Надсилання e-mail ще не налаштовано.", "Отправка e-mail ещё не настроена."], "Der E-Mail-Versand ist gerade nicht erreichbar.": ["Надсилання e-mail зараз недоступне.", "Отправка e-mail сейчас недоступна."],
+      "Dieser Kunde nutzt die App nicht.": ["Цей клієнт не користується застосунком.", "Этот клиент не пользуется приложением."], "Der Briefdienst ist zurzeit ausgeschaltet.": ["Послугу листів зараз вимкнено.", "Услуга писем сейчас выключена."], "Der Brief ist schon beauftragt.": ["Заявку на лист уже створено.", "Заявка на письмо уже создана."],
+      "Der Text geht als E-Mail von RAZOM in Ihrem Namen hinaus. Antworten kommen an Ihre Adresse.": ["Лист надійде від RAZOM від вашого імені. Відповіді приходитимуть на вашу адресу.", "Письмо уйдёт от RAZOM от вашего имени. Ответы придут на ваш адрес."],
+      "Der Kunde sieht das Schreiben unter „Meine Karte“. Ist Telegram verbunden, kommt dort auch eine Nachricht an.": ["Клієнт побачить лист у розділі «Моя картка». Якщо підключено Telegram, туди теж прийде повідомлення.", "Клиент увидит письмо в разделе «Моя карточка». Если подключён Telegram, туда тоже придёт сообщение."],
+      "Druck, Umschlag, Porto und Aufgabe: {0}": ["Друк, конверт, марка й відправлення: {0}", "Печать, конверт, марка и отправка: {0}"], "Der Brief kommt in Ihre Liste „Briefe“.": ["Лист з’явиться у вашому списку «Листи».", "Письмо появится в вашем списке «Письма»."],
+      "Es entsteht nur der Beleg. Drucken oder schicken Sie ihn selbst.": ["Буде створено лише документ. Роздрукуйте або надішліть його самі.", "Будет создан только документ. Распечатайте или отправьте его сами."],
+      "E-Mail des Kunden": ["E-mail клієнта", "E-mail клиента"], "Anschrift für den Brief": ["Адреса для листа", "Адрес для письма"],
+      "Ich beauftrage RAZOM kostenpflichtig, diesen Brief zu drucken und zu verschicken. Preis: {0}, ich zahle ihn an RAZOM.": ["Доручаю RAZOM платно надрукувати й надіслати цей лист. Ціна: {0}, я сплачую її RAZOM.", "Поручаю RAZOM платно напечатать и отправить это письмо. Цена: {0}, я плачу её RAZOM."],
+      "Brief in die Liste zum Drucken aufnehmen.": ["Додати лист до списку для друку.", "Добавить письмо в список на печать."], "RAZOM verarbeitet dafür Name und Anschrift des Kunden in Ihrem Auftrag.": ["Для цього RAZOM обробляє ім’я та адресу клієнта за вашим дорученням.", "Для этого RAZOM обрабатывает имя и адрес клиента по вашему поручению."],
+      "Ihr Preis für den Brief (nicht auf dem Beleg)": ["Ваша ціна за лист (у документі її немає)", "Ваша цена за письмо (в документе её нет)"], "Beleg erstellen": ["Створити документ", "Создать документ"], "Kostenpflichtig beauftragen": ["Замовити платно", "Заказать платно"], "Brief anlegen": ["Створити лист", "Создать письмо"], "Wird gesendet …": ["Надсилається …", "Отправляется …"],
+      "Der Beleg ist erstellt, aber die E-Mail ging nicht hinaus. Bitte noch einmal oder auf einem anderen Weg senden.": ["Документ створено, але e-mail не надіслано. Спробуйте ще раз або іншим способом.", "Документ создан, но e-mail не отправлен. Попробуйте ещё раз или другим способом."], "Die E-Mail ist unterwegs.": ["E-mail надіслано.", "E-mail отправлен."],
+      "Der Kunde sieht das Schreiben in der App und hat eine Nachricht in Telegram bekommen.": ["Клієнт бачить лист у застосунку й отримав повідомлення в Telegram.", "Клиент видит письмо в приложении и получил сообщение в Telegram."],
+      "Der Kunde sieht das Schreiben, sobald er die App öffnet. Eine Nachricht in Telegram ging nicht hinaus.": ["Клієнт побачить лист, коли відкриє застосунок. Повідомлення в Telegram не надіслано.", "Клиент увидит письмо, когда откроет приложение. Сообщение в Telegram не ушло."],
+      "Der Brief ist beauftragt. Den Stand sehen Sie hier.": ["Заявку на лист створено. Її стан видно тут.", "Заявка на письмо создана. Её статус виден здесь."],
+      "📮 Briefe": ["📮 Листи", "📮 Письма"], "Anschrift": ["Адреса", "Адрес"], "Anschrift nach 90 Tagen gelöscht": ["Адресу видалено через 90 днів", "Адрес удалён через 90 дней"], "beauftragt {0}": ["заявка від {0}", "заявка от {0}"], "Aussteller: {0}": ["Виставив: {0}", "Выставил: {0}"], "aufgegeben {0}": ["відправлено {0}", "отправлено {0}"],
+      "Die Rechnung ist storniert. Bitte nicht mehr verschicken.": ["Рахунок сторновано. Лист надсилати не потрібно.", "Счёт сторнирован. Письмо отправлять не нужно."], "Die Rechnung ist inzwischen bezahlt. Bitte nicht mehr verschicken.": ["Рахунок уже оплачено. Лист надсилати не потрібно.", "Счёт уже оплачен. Письмо отправлять не нужно."],
+      "Zahlung vermerken": ["Позначити оплату", "Отметить оплату"], "Zahlung zurücknehmen": ["Скасувати позначку", "Снять отметку"], "PDF zum Drucken": ["PDF для друку", "PDF для печати"], "Gedruckt": ["Надруковано", "Напечатано"], "Aufgegeben": ["Відправлено", "Отправлено"], "Zurückziehen": ["Скасувати", "Отменить"],
+      "Mahnungen, die RAZOM drucken und mit der Post verschicken soll. Den Preis ändern Sie unter Einstellungen → Plattform.": ["Mahnung, які RAZOM має надрукувати й надіслати поштою. Ціну змінюють у «Налаштування» → «Платформа».", "Mahnung, которые RAZOM должен напечатать и отправить почтой. Цена меняется в «Настройки» → «Платформа»."],
+      "Mahnung per Post über RAZOM": ["Mahnung поштою через RAZOM", "Mahnung почтой через RAZOM"], "Preis je Brief, €": ["Ціна за лист, €", "Цена за письмо, €"],
+      "Für Druck, Umschlag, Porto und Aufgabe. Diesen Preis zahlt der Dolmetscher an RAZOM. Leer = Dienst aus. Für Ihre eigenen Mahnungen ist er immer an und kostenlos.": ["За друк, конверт, марку й відправлення. Цю ціну перекладач платить RAZOM. Порожньо = послугу вимкнено. Для ваших власних Mahnung вона завжди доступна й безкоштовна.", "За печать, конверт, марку и отправку. Эту цену переводчик платит RAZOM. Пусто = услуга выключена. Для ваших собственных Mahnung она всегда доступна и бесплатна."],
+      "Bitte einen Preis zwischen 0,01 und 50 € eintragen oder das Feld leeren.": ["Вкажіть ціну від 0,01 до 50 € або залиште поле порожнім.", "Укажите цену от 0,01 до 50 € или оставьте поле пустым."],
+      "Offene Rechnung": ["Неоплачений рахунок", "Неоплаченный счёт"], "Schreiben und Bankdaten ansehen": ["Лист і реквізити", "Письмо и реквизиты"], "Schon bezahlt? Dann müssen Sie nichts tun.": ["Уже оплатили? Тоді нічого робити не потрібно.", "Уже оплатили? Тогда ничего делать не нужно."],
+      "Tipp: Tragen Sie jedes Trinkgeld ein. Bei Selbstständigen ist es eine steuerpflichtige Einnahme und gehört in die Steuererklärung.": ["Порада: записуйте всі чайові. Для самозайнятих це оподатковуваний дохід, який вказують у податковій декларації.", "Совет: записывайте все чаевые. Для самозанятых это облагаемый налогом доход, его указывают в налоговой декларации."],
+      "Bitte eine gültige E-Mail-Adresse eintragen.": ["Вкажіть правильну адресу e-mail.", "Укажите правильный адрес e-mail."], "Dieser Kunde nutzt die App nicht. Bitte einen anderen Weg wählen.": ["Цей клієнт не користується застосунком. Оберіть інший спосіб.", "Этот клиент не пользуется приложением. Выберите другой способ."],
+      "Bitte einen Weg wählen.": ["Оберіть спосіб.", "Выберите способ."], "Heute wurden schon zu viele Schreiben verschickt. Bitte morgen weitermachen.": ["Сьогодні надіслано забагато листів. Продовжте завтра.", "Сегодня отправлено слишком много писем. Продолжите завтра."],
+      "Bitte den Briefauftrag bestätigen.": ["Підтвердьте заявку на лист.", "Подтвердите заявку на письмо."], "Der Preis hat sich geändert. Bitte neu öffnen und prüfen.": ["Ціна змінилася. Відкрийте вікно знову й перевірте.", "Цена изменилась. Откройте окно заново и проверьте."],
+      "Bitte Name, Straße, Postleitzahl und Ort eintragen.": ["Вкажіть ім’я, вулицю, індекс і місто.", "Укажите имя, улицу, индекс и город."], "Für dieses Schreiben gibt es schon einen Briefauftrag.": ["Для цього листа вже є заявка.", "Для этого письма уже есть заявка."], "Der Brief ist schon in Arbeit. Bitte neu laden.": ["Лист уже в роботі. Оновіть сторінку.", "Письмо уже в работе. Обновите страницу."]
+    };
+    Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = { uk: add[k][0], ru: add[k][1] }; });
+  })();
+  /* Teil 150 Ende */
 
   /* ---------- Start ---------- */
   document.querySelector(".lang").addEventListener("click", e => {
