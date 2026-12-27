@@ -377,3 +377,10 @@ Alles Frontend liegt weiter in `dolmetscherhub_standalone.html`, Datenbank-Ände
 - [x] Monat in der Nummer (RE-2026-12-024), Neustart jeden Monat, jedes Jahr oder nie.
 - [x] 15.–31. Dezember: Angebot, ab 1. Januar zu RE-JJJJ-001 / QU-JJJJ-001 zu wechseln; bis dahin rücknehmbar.
 - [x] „AppSheet“ steht in keinem sichtbaren Text mehr.
+
+## Teil 145: Vorauszahlung, Gutscheine und Trinkgeld (27.12.2026)
+
+- [x] Kundenkarte und „Meine Karte“: Vorauszahlung und Gutscheine getrennt, Verlauf mit Stand nach jeder Buchung und Filter.
+- [x] Auftrag: Gutschein auch in Teilen (Zeile „Rabatt / Gutschein“ auf RE, QU, REQ), Bezahlen mit Guthaben, Schild „Im Voraus bezahlt“.
+- [x] Mehr bezahlt als offen: Trinkgeld oder Vorauszahlung. Einnahmen je Monat und Super-Analytik zeigen Trinkgeld extra.
+- [ ] Steuerberater: § 19 UStG, Umsatzsteuer auf nicht zugeordnete Vorauszahlungen, Buchung von Trinkgeld.

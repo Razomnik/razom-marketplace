@@ -594,7 +594,7 @@ if (process.env.SHOT104 && t114) for (const [k, i] of [["orders", 0], ["bills", 
 }
 // Teil 115: Kundenkonto mit Verlauf, Kategorie, Promo-Code, Abzug im Preisfenster, Stornierte hinter einem Knopf
 const t115 = await page.evaluate(async () => {
-  if (typeof l115AccHTML !== "function") return null;
+  if (typeof l145Paint !== "function") return null;
   const wait = (ms) => new Promise((r) => setTimeout(r, ms)), $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)], tx = (s) => $(s).innerText.replace(/\s+/g, " "), r = {}, cid = "00000000-0000-4000-8000-0000000000f5";
   const keep = { me: Store.me, mode: Store.mode, sb: Store.sb, orders: Store.orders }, k0 = [L66.card, L66.cardLoaded, L71.u, L71.loaded, L81.card, L66.crm, L66.tariffs, L67.tariffs], calls = [], day = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return isoOf(d); };
   changeLanguage("ru");
@@ -604,21 +604,22 @@ const t115 = await page.evaluate(async () => {
   const cl = { id: "k5", profile_id: cid, full_name: "Olena Petrenko", phone_norm: "+491701234567", tariff_key: "freunde", balance: 10, coupon_eur: 5, orders_count: 4 };
   const card = { linked: true, full_name: "Olena Petrenko", coupons, requests: [], tariff: null, orders_count: 4 };
   const tiers = [{ key: "freunde", name: "Razom Freunde", tiers: [{ from: 30, off: 10 }, { from: 25, off: 5 }], discount_percent: 0, active: true }];
-  const log = [{ created_at: day(1) + "T09:30:00Z", delta_balance: -4, delta_coupon: 0, kind: "order_credit", order_id: "a" }, { created_at: day(1) + "T09:30:00Z", delta_balance: 0, delta_coupon: -15, kind: "order_credit", order_id: "a", note: "Geburtstagsgutschein" },
-    { created_at: day(3) + "T07:00:00Z", delta_balance: 0, delta_coupon: 20, kind: "birthday", order_id: "" }, { created_at: day(40) + "T07:00:00Z", delta_balance: 14, delta_coupon: 0, kind: "crm_transfer", order_id: "" }, { created_at: day(45) + "T07:00:00Z", delta_balance: 10, delta_coupon: 0, kind: "admin", order_id: "" }];
-  const T = { client_balance_log: log, profiles: { balance_eur: 10 }, client_tariffs: tiers };
+  const bk = (id, n, account, kind, amount, after, x) => ({ id, at: day(n) + "T09:30:00Z", account, kind, amount, after, note: "", order_id: "", ...x });
+  const acc = { client_id: "k5", credit_balance: 10, coupon_balance: 5, coupons: [{ id: "g1", kind: "birthday", title: "Geburtstagsgutschein", initial: 20, rest: 5, min: 0, expires_at: day(-20) }],
+    tx: [bk(4, 1, "prepayment", "order_credit", -4, 10, { order_id: "a", order_date: "2027-03-03" }), bk(3, 1, "coupon", "order_credit", -15, 5, { order_id: "a", note: "Geburtstagsgutschein" }), bk(2, 3, "coupon", "birthday", 20, 20), bk(1, 45, "prepayment", "prepay", 14, 14, { method: "Barzahlung" })] };
+  const T = { profiles: { balance_eur: 10 }, client_tariffs: tiers };
   const from = (n) => { const q = new Proxy(function () {}, { get: (_, k) => (k === "then" ? (f) => f({ data: T[n] || null, error: null }) : () => q), apply: () => q }); return q; };
   Store.mode = "remote"; Store.sb = { rpc: async (n, a) => { calls.push([n, a]);
     if (n === "redeem_promo_code") { coupons.push({ id: "p1", kind: "personal", title: "Winter", amount_eur: 7, rest_eur: 7, discount_percent: 0, activated_at: "x", valid: true, is_used: false }); return { data: { ok: true, id: "p1", title: "Winter" }, error: null }; }
     if (n === "crm_order_credit") return { data: a.p_dry ? { ok: true, max: 15, gift_max: 5, own_max: 10, applied: 0, percent: 100 } : a.p_amount > 15 ? { ok: false, reason: "limit", max: 15 } : { ok: true, applied: a.p_amount, gift: 5, own: a.p_amount - 5 }, error: null };
-    return { data: { my_client: card, my_doc_requests: [], my_usage: { logs: [] }, crm_clients: [cl] }[n] || null, error: null }; }, from, channel: () => from("x"), removeChannel() {}, auth: from("x"), functions: { invoke: async () => ({ data: null, error: null }) } };
+    return { data: { my_client: card, my_doc_requests: [], my_usage: { logs: [] }, crm_clients: [cl], razom_client_account: acc }[n] || null, error: null }; }, from, channel: () => from("x"), removeChannel() {}, auth: from("x"), functions: { invoke: async () => ({ data: null, error: null }) } };
   Store.me = { id: cid, role: "client", full_name: "Olena Petrenko", balance_eur: 10, referral_code: "RAZOM-1234" };
   Store.orders = [mk("a", "2027-03-03", "angenommen"), mk("x", day(2), "storniert", { cancel_reason: "Termin entfällt" }), mk("e1", day(2), "storniert", { cancel_reason: WHY }), mk("e2", day(9), "storniert", { cancel_reason: WHY })];
   Object.assign(L114, { tab: "orders", of: "all", bf: "all", open: {} }); L115.off = false; L66.cardLoaded = false; L67.tariffs = null; L71.loaded = false; L87.mine = null;
   const host = document.createElement("div"); host.id = "s115"; host.style.cssText = "padding:12px;background:var(--bg,#fff)"; document.body.prepend(host);
   host.innerHTML = l62KabinettHTML(); l62InitKabinett(); await l66KabInit(); await l71KabAfter(); await wait(200);
   r.tiles = tx("#l81-tiles"); window.__t115 = { karte: $("#l81-money").outerHTML };
-  $("[data-l115-acc]").click(); await wait(100); r.acc = tx("#l115-b"); r.n = $$("#l115-b .l115-tx li").length; r.wide = $("#l115-b").scrollWidth <= $("#l115-b").clientWidth; window.__t115.konto = $("#oc-modal").innerHTML; ocClose(); await wait(30);
+  $("[data-l115-acc]").click(); await wait(100); r.acc = tx("#l115-b"); r.n = $$("#l115-b .l145-tx:not([data-l145-cps]) li").length; r.wide = $("#l115-b").scrollWidth <= $("#l115-b").clientWidth; window.__t115.konto = $("#oc-modal").innerHTML; ocClose(); await wait(30);
   $("[data-l115-cat]").click(); r.cat = tx("#oc-modal"); ocClose(); await wait(30);
   card.tariff = { key: "freunde", name: "Razom Freunde", percent: 0 }; await l66LoadCard(true); r.tar = l115Cat().name + "|" + l115Cat().lines.join("|"); card.tariff = null; await l66LoadCard(true);
   $("#l81-cp").open = true; $("#l66-code").value = " раzом 20 "; $("#l66-promo").requestSubmit(); await wait(200);
@@ -635,15 +636,15 @@ const t115 = await page.evaluate(async () => {
   r.adm = l73OrdCard(Store.orders.find((x) => x.id === "a")).replace(/<[^>]+>/g, " ").replace(/\s+/g, " "); r.dbl = /angerechnet|Зачтён|зачтен/i.test(r.adm);
   Store.me = { id: cid, role: "client" }; r.line = l77CardHTML(Store.orders.find((x) => x.id === "a")).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
   if ($("#oc-modal")) ocClose();
-  r.i18n = ["uk", "de"].map((l) => { changeLanguage(l); return l115AccHTML(log).replace(/<[^>]+>/g, " "); }).map((x, i) => (i ? /Kontostand.*Bewegungen.*Anfrage bezahlt/s : /Ваш баланс.*Історія.*Оплата заявки/s).test(x)).join();
+  r.i18n = ["uk", "de"].map((l) => { changeLanguage(l); const h = document.createElement("div"); l145Paint(h, acc); return h.textContent; }).map((x, i) => (i ? /Vorauszahlung \(Guthaben\).*Verlauf des Guthabens.*Anfrage bezahlt/s : /Передоплата \(Guthaben\).*Історія балансу.*Оплата заявки/s).test(x)).join();
   host.remove(); [L66.card, L66.cardLoaded, L71.u, L71.loaded, L81.card, L66.crm, L66.tariffs, L67.tariffs] = k0; L87.mine = null; Object.assign(Store, keep); $("#toast").hidden = true; changeLanguage("de");
   return r;
 });
 const j115 = JSON.stringify(t115);
-ok("Teil 115: Kacheln – Konto mit Geschenk, Gutschein in Euro, Kategorie ohne „−5 €“", !!t115 && /Баланс 15,00/i.test(t115.tiles) && /5,00/.test(t115.tiles) && /Razom Standart/.test(t115.tiles) && !/−5/.test(t115.tiles), j115);
-ok("Teil 115: Verlauf wie im Bankkonto, Abbuchung zusammengefasst, Übernahme nur mit dem Rest", !!t115 && t115.n === 4 && /−19,00/.test(t115.acc) && /\+20,00/.test(t115.acc) && /\+10,00/.test(t115.acc) && /\+4,00/.test(t115.acc) && t115.wide);
+ok("Teil 115: Kacheln – Konto mit Geschenk, Gutschein in Euro, Kategorie ohne „−5 €“", !!t115 && /Мой баланс 10,00.*Купоны 🎁 5,00/i.test(t115.tiles) && /Razom Standart/.test(t115.tiles) && !/−5/.test(t115.tiles), j115);
+ok("Teil 115/145: Verlauf mit Stand nach jeder Buchung, Vorauszahlung und Gutscheine getrennt", !!t115 && t115.n === 4 && /−4,00.*остаток 10,00/.test(t115.acc) && /−15,00.*остаток 5,00/.test(t115.acc) && /\+20,00/.test(t115.acc) && /\+14,00/.test(t115.acc) && t115.wide, t115?.acc);
 ok("Teil 115: Kategorie zeigt die Bedingungen", !!t115 && /Razom Standart.*−5,00.*25,00.*первую заявку/.test(t115.cat) && /^Razom Freunde\|−10,00.*30,00.*\|−5,00.*25,00/.test(t115.tar));
-ok("Teil 115: Promo-Code mit kyrillischen Buchstaben, Betrag sichtbar", !!t115 && t115.code === "RAZOM20" && (t115.promo.match(/\+7,00/g) || []).length === 2 && t115.promo.endsWith("true") && /22,00/.test(t115.after));
+ok("Teil 115: Promo-Code mit kyrillischen Buchstaben, Betrag sichtbar", !!t115 && t115.code === "RAZOM20" && (t115.promo.match(/\+7,00/g) || []).length === 2 && t115.promo.endsWith("true") && /12,00/.test(t115.after));
 ok("Teil 115: Stornierte hinter dem Knopf, abgelaufene erst nach 7 Tagen", !!t115 && t115.vis === "a,e1" && /Отменённые \(2\)/.test(t115.offBtn) && t115.shut && t115.offL === "e2,x" && t115.shut2 && t115.home === "2/2");
 ok("Teil 115: Preisfenster schlägt die Kategorie vor und bucht vom Konto ab", !!t115 && t115.sug === "10|Razom Freunde|30" && /15,00/.test(t115.max) && t115.fin === "15" && t115.keepFin === "20" && t115.bd === "40,5,Razom Freunde,15,5,20" && t115.rpc === "35/15" && t115.ntf === 1, JSON.stringify([t115?.ntf, t115?.bd]));
 ok("Teil 115: Abzug sichtbar bei Admin und Kunde, Sprachen", !!t115 && /подарок\/купон −5,00.*уже оплачено −10,00/.test(t115.adm) && !t115.dbl && /Razom Freunde −5,00.*Оплачено с баланса: 15,00/.test(t115.line) && t115.i18n === "true,true");
@@ -1010,7 +1011,7 @@ ok("keine JavaScript-Fehler nach Teil 104", errors.length === 0, errors.slice(0,
   all.gate = await ev(async (tok) => { const n = __g.calls.filter((x) => x[0] === "my_gift_redeem").length; L69.gateOpen = true; lsSet("razom.l122.gift", tok + "|" + Date.now()); await l122Redeem(); const r = __g.calls.filter((x) => x[0] === "my_gift_redeem").length === n && !!l122Token(); L69.gateOpen = false; __g.res = { ok: false, reason: "gift_used" }; await l122Redeem(); document.querySelectorAll(".toast").forEach((x) => x.remove()); return r && !l122Token(); }, tok);
   all.old = await ev((tok) => { lsSet("razom.l122.gift", tok + "|" + (Date.now() - 22 * 864e5)); return l122Token() === ""; }, tok);
   all.start = await ev((tok) => { const a = /l122-note/.test(l88StartHTML()); lsSet("razom.l122.gift", tok + "|" + Date.now()); const b = /Вас ждёт подарок/.test(l88StartHTML()); l122Forget(); return !a && b; }, tok);
-  all.acc = await ev(() => /data-l122-card="c1"/.test(l115AccHTML([])) && /data-l122-card="c1"/.test(l66CouponHTML(L66.card.coupons[0])));
+  all.acc = await ev(() => (() => { const h = document.createElement("div"); l145Paint(h, { credit_balance: 0, coupon_balance: 10, coupons: [{ id: "c1", kind: "birthday", title: "x", initial: 10, rest: 10 }], tx: [] }); return /data-l122-card="c1"/.test(h.innerHTML); })() && /data-l122-card="c1"/.test(l66CouponHTML(L66.card.coupons[0])));
   // Admin
   await ev(() => { Store.me = { id: "adm", role: "admin", full_name: "Nik" }; L66.crm = [{ id: "k1", full_name: "Olena Petrenko", profile_id: __g.cid, phone_norm: "+4915112345678" }, { id: "k2", full_name: "Ivan Test" }]; L66.tab = "gifts"; location.hash = "#crm"; });
   await p.waitForSelector("#l122-new", { timeout: 6000 }).catch(() => {}); await wait(500);
