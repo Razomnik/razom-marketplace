@@ -30,8 +30,9 @@ select pg_temp.t('alle 33 Positionen von Nik sind eingeordnet', (select count(*)
   ('fahrt_km', 'surcharges'), ('wartezeit', 'surcharges'), ('umschlag', 'surcharges'), ('wochenende', 'surcharges'), ('ausserhalb', 'surcharges'), ('rueckantwort', 'surcharges'),
   ('mahngebuehr', 'fees'), ('ausfallgebuehr', 'fees'), ('rabatt_standard', 'discounts'), ('rabatt_freunde', 'discounts'), ('rabatt_familie', 'discounts')) v(k, c) on v.k = p.key and v.c = p.category));
 select pg_temp.t('neue Positionen für Kunden unsichtbar', (select bool_and(not client_visible) from public.price_list where key in ('termin_basis', 'termin_min', 'ohne_termin_basis', 'ohne_termin_min', 'alltag_basis', 'alltag_min', 'korrespondenz', 'terminbestaetigung') or item_type = 'discount'));
+select pg_temp.t('Teil 151: Terminbestätigung 5 € pauschal, an, für Kunden unsichtbar', (select price = 5 and unit = 'fixed' and active and not client_visible from public.price_list where key = 'terminbestaetigung'));
 select pg_temp.t('Kundenpreise und Namen unverändert', (select count(*) = 3 from public.price_list where (key, price, name_de) in (('termin', 5.00, 'Terminvereinbarung (Arzt / Behörde)'), ('scannen', 0.50, 'Scannen'), ('bescheid', 15.00, 'Prüfung und Analyse von Bescheiden')) and client_visible));
-select pg_temp.t('ohne Preis: ausgeschaltet', (select bool_and(not active) from public.price_list where price = 0));
+select pg_temp.t('ohne Preis: ausgeschaltet', not exists (select 1 from public.price_list where price = 0 and active));
 select pg_temp.err('Rabatt nie im Kundenrechner', 'price_list_client_ck', $q$update public.price_list set client_visible = true where key = 'rabatt_freunde'$q$);
 select pg_temp.err('Art und Kategorie passen zusammen', 'price_list_type_ck', $q$update public.price_list set category = 'fees' where key = 'wba'$q$);
 
