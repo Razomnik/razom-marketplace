@@ -414,9 +414,26 @@ async function groupForward(uid: string, role: string, orderId: string, opt: { f
   return { ok: true, result: { forwarded: true } };
 }
 // Teil 73: neue Anfrage automatisch in die Auftragsgruppe (nur wenn orders_group_id eingetragen und Automatik an)
+// Teil 138: erste Welle – nur bei eingeschalteten Wellen (razom_wave_targets). Dolmetscher mit hoher Priorität bekommen eine Nachricht,
+// die Gruppe folgt nach Ende des Zeitfensters (Nachhol-Lauf alle 10 Min.). Fehlt die Migration oder schlägt etwas fehl: wie bisher sofort in die Gruppe.
+async function waveHold(orderId: string): Promise<boolean> {
+  const { data: w, error } = await admin.rpc("razom_wave_targets", { p_order: orderId });
+  if (error || !w?.active) return false;
+  const { data: lock } = await admin.from("orders").update({ wave_sent_at: new Date().toISOString() }).eq("id", orderId).is("wave_sent_at", null).select("id");
+  if (!lock?.length) return true;   // Nachrichten sind schon raus
+  const { data: o } = await admin.from("orders").select("*").eq("id", orderId).maybeSingle();
+  const h = o && hoLive(o) ? await hoLiveRow(orderId) : null;
+  if (!h || h.status !== "offen") return true;
+  const cfg = await groupCfg(), url = await hoUrl(h.id), until = new Date(w.until).toLocaleTimeString("de-DE", { timeZone: "Europe/Berlin", hour: "2-digit", minute: "2-digit" });
+  const text = `⚡ Приоритетная заявка: до ${until} её видят только переводчики с высоким приоритетом\n\n${razomGroupText(o, cfg.contact)}\n🔒 Имя и телефон – после «Взять заказ»`;
+  let sent = 0;
+  for (const id of (w.telegram_ids ?? []) as number[]) { const x = await tg("sendMessage", { chat_id: id, text, reply_markup: { inline_keyboard: [[{ text: "✅ Взять заказ", url }]] }, disable_web_page_preview: true }); if (x.ok) sent++; }
+  return sent > 0;   // niemand erreichbar: sofort in die Gruppe
+}
 async function autoGroupPost(orderId: string) {
   const cfg = await groupCfg();
   if (!cfg.orders || !cfg.auto) return { ok: true, result: { forwarded: false, reason: "off" } };
+  if (await waveHold(orderId)) return { ok: true, result: { forwarded: false, reason: "wave" } };   // Teil 138
   return groupForward("", "admin", orderId, { auto: true });
 }
 // Nachhol-Lauf (Cron alle 10 Min.): neue offene Anfragen der letzten 6 Std., die noch nicht veröffentlicht sind
@@ -427,7 +444,7 @@ async function autoGroupSweep() {
   const { data } = await admin.from("orders").select("*").eq("status", "offen").is("group_forwarded_at", null).gte("created_at", since).order("created_at").limit(20);
   let posted = 0;
   // Teil 98: Razom-Hilfe-Anfragen (kostenlos, Ehrenamt) nicht in die Gruppe der bezahlten Dolmetscher
-  for (const r of (data ?? []).filter((x: any) => !x.is_volunteer && !x.web_request))   /* Teil 99: Web-Anfragen prüft zuerst der Admin */ { const x: any = await groupForward("", "admin", String(r.id), { auto: true }); if (x?.result?.forwarded) posted++; }
+  for (const r of (data ?? []).filter((x: any) => !x.is_volunteer && !x.web_request))   /* Teil 99: Web-Anfragen prüft zuerst der Admin */ { const x: any = await autoGroupPost(String(r.id)); if (x?.result?.forwarded) posted++; }
   return { posted };
 }
 

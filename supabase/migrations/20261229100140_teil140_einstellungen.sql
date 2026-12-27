@@ -8,10 +8,11 @@
 --        away_until, availability_note (Teil 47).
 --   2. translator_billing_profiles: Absender und Bankverbindung für RE, QU, REQ, ST, MA. Nur Inhaber und Admin.
 --      Steuernummer und § 19 bleiben mit profiles.tax_number / is_kleinunternehmer im Gleichschritt.
---   3. razom_on_vacation(): im Urlaub gibt es keine Zustellung neuer Aufträge.
+--   3. razom_on_vacation(): im Urlaub gibt es keine Zustellung neuer Aufträge (Abschnitt 7, razom_wave_ok aus Teil 138).
 --   4. razom_settings_export(): Datenkopie aus Teil 82 plus Angaben als Dolmetscher.
 --   5. razom_account_check() / razom_account_delete(): Löschen erst, wenn nichts mehr offen ist. Rechnungen bleiben.
 --
+-- Nach Teil 138 ausführen. Wird Teil 138 später noch einmal ausgeführt, danach auch diese Datei wiederholen.
 -- Kann mehrmals ausgeführt werden (von Hand im SQL Editor und später beim Merge). Die Kunden-App und der Bot aus main
 -- laufen unverändert weiter: vorhandene Spalten und Funktionen behalten Namen und Verhalten.
 -- =====================================================================================
@@ -75,7 +76,7 @@ do $$ begin
     insert into public.translator_billing_profiles (user_id, business_name, address, phone, email, is_small_business_19_ustg, tax_number, vat_id)
     select p.id, left(coalesce(nullif(btrim(p.company_name), ''), p.full_name, ''), 160),
            left(btrim(regexp_replace(coalesce(p.address, ''), '\s*\n\s*', ', ', 'g')), 400), left(coalesce(p.phone, ''), 40), left(coalesce(p.email, ''), 254),
-           coalesce(p.is_kleinunternehmer, false),
+           p.role <> 'translator' or coalesce(p.is_kleinunternehmer, false),   -- beim Betreiber wurde das Feld im Profil nie gesetzt: § 19 bleibt an
            case when upper(replace(p.tax_number, ' ', '')) ~ '^DE[0-9]{9}$' then '' else left(btrim(p.tax_number), 30) end,
            case when upper(replace(p.tax_number, ' ', '')) ~ '^DE[0-9]{9}$' then upper(replace(p.tax_number, ' ', '')) else '' end
       from public.profiles p
@@ -149,7 +150,8 @@ begin
   if coalesce(current_setting('razom.t140', true), '') = '1' then return null; end if;
   if new.tax_number is distinct from old.tax_number or new.is_kleinunternehmer is distinct from old.is_kleinunternehmer then
     perform set_config('razom.t140', '1', true);
-    update public.translator_billing_profiles b set is_small_business_19_ustg = coalesce(new.is_kleinunternehmer, false),
+    update public.translator_billing_profiles b set
+           is_small_business_19_ustg = case when new.role = 'translator' and new.is_kleinunternehmer is distinct from old.is_kleinunternehmer then coalesce(new.is_kleinunternehmer, false) else b.is_small_business_19_ustg end,
            vat_id = case when vat then upper(replace(tax, ' ', '')) when tax <> '' and new.tax_number is distinct from old.tax_number then '' else b.vat_id end,
            tax_number = case when tax <> '' and not vat then left(tax, 30) else b.tax_number end
      where b.user_id = new.id;
@@ -240,8 +242,10 @@ create or replace function public.razom_public_translators(p_id uuid default nul
                          'is_kleinunternehmer', 'bdue_member', 'bdue_verified', 'hourly_rate', 'km_rate', 'page_rate', 'billing_takt',
                          'availability', 'away_until', 'availability_note', 'sworn_kind', 'sworn_status', 'verified_docs',
                          'bio_de', 'bio_ua', 'bio_ru', 'promo_tagline', 'is_online_radar', 'radar_since', 'suspended',
-                         'accepts_urgent', 'remote_available', 'remote_price', 'translator_type'))
+                         'accepts_urgent', 'remote_available', 'remote_price', 'id_checked', 'b2_checked', 'translator_type'))
+         || jsonb_build_object('avg_rating', s.avg_rating, 'reviews_count', coalesce(s.reviews_count, 0), 'completed_orders_count', coalesce(s.completed_orders_count, 0))
     from public.profiles p
+    left join public.razom_translator_stats(case when p_id is null then null else array[p_id] end) s on s.translator_id = p.id
    where p.role = 'translator' and coalesce(p.is_verified, false)
      and not coalesce((to_jsonb(p) ->> 'suspended')::boolean, false)
      and (p.id = p_id or (p_id is null and p.is_visible_in_catalog))
@@ -250,3 +254,33 @@ create or replace function public.razom_public_translators(p_id uuid default nul
 $$;
 revoke all on function public.razom_public_translators(uuid) from public;
 grant execute on function public.razom_public_translators(uuid) to anon, authenticated, service_role;
+
+-- ---------- 7. Urlaub: keine neuen Aufträge (baut auf den Wellen aus Teil 138 auf) ----------
+-- Wer im Urlaub ist, sieht neue Anfragen nicht, kann sie nicht annehmen und bekommt keine Nachricht der ersten Welle.
+-- Direkt an ihn gerichtete Anfragen und bereits angenommene Aufträge bleiben.
+create or replace function public.razom_wave_fit(p_order jsonb, p_profile jsonb) returns boolean
+  language sql stable set search_path = public as $$
+  select coalesce(p_profile ->> 'role', '') = 'translator' and coalesce((p_profile ->> 'is_verified')::boolean, false)
+     and not coalesce((p_profile ->> 'suspended')::boolean, false)
+     and not (coalesce(p_profile ->> 'availability', '') = 'away' and coalesce(nullif(p_profile ->> 'away_until', '')::date, 'infinity') >= (now() at time zone 'Europe/Berlin')::date)
+     and coalesce(p_profile ->> 'id', '') <> coalesce(p_order ->> 'client_id', '')
+     and (not coalesce((p_order ->> 'requires_sworn')::boolean, false) or coalesce((p_profile ->> 'is_sworn')::boolean, false))
+     and (coalesce(p_profile ->> 'languages', '') in ('', '[]') or position(lower(coalesce(p_order ->> 'language', '')) in lower(p_profile ->> 'languages')) > 0)
+     and (coalesce(p_order ->> 'service_type', 'oral_onsite') <> 'oral_onsite'
+          or (not coalesce((p_profile ->> 'online_only')::boolean, false) and exists (
+                select 1 from unnest(string_to_array(regexp_replace(lower(coalesce(p_profile ->> 'city', '') || ',' || coalesce(p_profile ->> 'service_cities', '')), '["\[\]]', '', 'g'), ',')) c
+                 where length(btrim(c)) > 2 and position(btrim(c) in lower(coalesce(p_order ->> 'event_address', ''))) > 0)));
+$$;
+revoke all on function public.razom_wave_fit(jsonb, jsonb) from public, anon, authenticated;
+
+create or replace function public.razom_wave_ok(p_order text, p_translator uuid) returns boolean
+  language plpgsql stable security definer set search_path = public as $$
+begin
+  if exists (select 1 from public.orders o where o.id::text = p_order and to_jsonb(o) ->> 'preferred_translator_id' = p_translator::text) then return true; end if;
+  if public.razom_on_vacation(p_translator) then return false; end if;
+  if not exists (select 1 from public.platform_settings where priority_waves) then return true; end if;
+  if exists (select 1 from public.translator_priority where translator_id = p_translator and priority_score >= 70) then return true; end if;
+  return public.razom_wave_until(p_order) is null;
+end $$;
+revoke all on function public.razom_wave_ok(text, uuid) from public, anon;
+grant execute on function public.razom_wave_ok(text, uuid) to authenticated, service_role;

@@ -63,6 +63,7 @@ await setup("translator"); all.neuVorher = await ev(() => notifEvents().some((e)
 await open("vac"); await p.check("#l140-away"); await p.fill("#l140-until", await ev(() => { const d = new Date(); d.setDate(d.getDate() + 10); return isoOf(d); })); await p.fill("#l140-note", "Отдыхаю"); all.termine = /остаются: 1/.test(await txt("#l140-jobs")); await shot("4-otpusk");
 await p.click('#l140-vac [type="submit"]'); await wait(); { const u = await last("profiles"); all.urlaub = u && u.availability === "away" && /^\d{4}-/.test(u.away_until) && u.availability_note === "Отдыхаю"; }
 all.neuNachher = await ev(() => !notifEvents().some((e) => e.id === "o:n1") && loadOrders().some((o) => o.id === "w1")); all.abzeichen = /В отпуске до/.test(await ev(() => l47AvBadge(Store.me)));
+await ev(() => go("#boerse")); await wait(); all.boerse = /Вы в отпуске/.test(await txt("#l140-vacnote")); await p.click("#l140-vacnote button"); await wait(); all.boerseLink = await p.isVisible("#l140-away");
 await p.uncheck("#l140-away"); await p.click('#l140-vac [type="submit"]'); await wait(); all.zurueckDa = ((await last("profiles")) || {}).availability === "available";
 
 // Zahlungsdaten
