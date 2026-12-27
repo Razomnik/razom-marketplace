@@ -748,6 +748,15 @@
   #l79-login .l99-link { min-height: 48px; display: inline-flex; align-items: center; gap: 8px; padding: 12px 14px; border: 1.5px solid var(--accent); color: var(--accent); font-weight: 700; text-decoration: none; }
   #l79-login .l79-step:empty, #l131-page .status:empty, #l79-login .status:empty { display: none; }
   .l131-code { text-align: center; font-size: 1.5rem; font-weight: 700; letter-spacing: .25em; }
+  /* Teil 154: Passwortregeln, Passwort zeigen */
+  .l154 { display: grid; gap: 14px; min-width: 0; } .l154-in { position: relative; display: block; } .l154-in .input { padding-right: 52px; }
+  .l154-eye { position: absolute; right: 2px; top: 0; bottom: 0; width: 44px; display: inline-flex; align-items: center; justify-content: center; border: 0; background: none; color: var(--muted); cursor: pointer; border-radius: 10px; }
+  .l154-eye:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; } .l154-eye[aria-pressed="true"] { color: var(--accent); } .l154-eye[aria-pressed="true"] .l154-off { display: none; }
+  .l154-rules { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; font-size: .88rem; color: var(--muted); }
+  .l154-rules li { display: flex; gap: 8px; } .l154-rules li::before { content: "○"; flex: none; width: 1.1em; text-align: center; font-weight: 700; }
+  .l154-rules li[data-ok="1"] { color: var(--ok, #3fb68b); } .l154-rules li[data-ok="1"]::before { content: "✓"; }
+  .l154-rules li[data-ok="0"] { color: var(--danger); } .l154-rules li[data-ok="0"]::before { content: "✕"; }
+  .l154-msg { margin: 6px 0 0; font-size: .88rem; font-weight: 600; color: var(--danger); } .l154-msg[data-state="ok"] { color: var(--ok, #3fb68b); } .l154-msg:empty { display: none; }
   .l131-date { position: relative; } .l131-ph { display: none; position: absolute; left: 14px; right: 44px; top: 0; bottom: 0; align-items: center; color: var(--muted); pointer-events: none; }
   .l131-date.is-empty .l131-ph { display: flex; } .l131-date.is-empty input:not(:focus) { color: transparent; } .l131-date.is-empty input:not(:focus)::-webkit-datetime-edit { opacity: 0; }
   .l131-date:focus-within .l131-ph { display: none; } .l131-date input { min-height: 48px; } .l131-date input:disabled { opacity: .55; }
@@ -5859,6 +5868,22 @@
   }
 
   const isEmail = s => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s);
+  /* Teil 154: E-Mail ohne Leerzeichen (auch geschützte und unsichtbare); Regeln nur für NEUE Passwörter, nie für die Anmeldung */
+  const cleanEmail = v => String(v == null ? "" : v).replace(/[\s\u200B-\u200D\u2060]/g, "").toLowerCase();
+  const PW_SPACE = /[\s\u200B-\u200D\u2060]/;
+  const PW_RULES = [
+    ["len", "Mindestens 8 Zeichen, ohne Leerzeichen", v => v.length >= 8 && !PW_SPACE.test(v)],
+    ["up", "Mindestens 1 Großbuchstabe (A–Z)", v => /[A-Z]/.test(v)],
+    ["low", "Mindestens 1 Kleinbuchstabe (a–z)", v => /[a-z]/.test(v)],
+    ["num", "Mindestens 1 Ziffer (0–9)", v => /[0-9]/.test(v)]
+  ];
+  function pwBad(v) {   // "" = in Ordnung, sonst Fehlertext
+    v = String(v == null ? "" : v);
+    if (PW_SPACE.test(v)) return "Das Passwort darf keine Leerzeichen enthalten.";
+    if (v.length < 8) return "Das Passwort muss mindestens 8 Zeichen lang sein.";
+    if (new TextEncoder().encode(v).length > 72) return "Das Passwort ist zu lang (höchstens 72 Zeichen).";   // Grenze von Supabase (bcrypt)
+    return PW_RULES.every(x => x[2](v)) ? "" : "Das Passwort erfüllt noch nicht alle Regeln.";
+  }
   /* ---------- Bestätigung von E-Mail und Telefon (E.164) ----------
      TEST_VERIFY = true: Test-Schaltflächen und Testcodes sind sichtbar, solange kein SMTP-/SMS-Anbieter (Twilio) in Supabase verbunden ist.
      Vor dem Live-Betrieb auf false setzen. */
@@ -6198,6 +6223,9 @@
     [/rate limit|too many|for security purposes/i, "Zu viele Versuche. Bitte warten Sie einen Moment."],
     [/signups? not allowed|signups? (is|are) disabled/i, "Neue Konten sind zurzeit nicht möglich. Bitte schreiben Sie uns."],   // Teil 128
     [/address not authorized|error sending/i, "Die Bestätigungs-E-Mail konnte nicht gesendet werden. Bitte versuchen Sie es später erneut oder schreiben Sie uns."],
+    [/should be different from the old|same.?password/i, "Das ist Ihr bisheriges Passwort. Bitte wählen Sie ein neues."],   // Teil 154
+    [/session.*(missing|expired|not found)|reauthenticat/i, "Die Zeit ist abgelaufen. Bitte fordern Sie einen neuen Code an."],
+    [/password should contain/i, "Das Passwort erfüllt noch nicht alle Regeln."],
     [/password should be at least/i, "Das Passwort muss mindestens 8 Zeichen lang sein."],
     [/password.*(weak|easy to guess|should contain)|weak.?password/i, "Dieses Passwort ist zu einfach. Bitte wählen Sie ein anderes."],
     [/email address .*invalid|unable to validate email|invalid format/i, "Bitte eine gültige E-Mail-Adresse eingeben."],
@@ -6213,7 +6241,8 @@
       return meta;
     },
     async signUp(f) {
-      const email = String(f.email).trim().toLowerCase();
+      const email = cleanEmail(f.email), weak = pwBad(f.password);
+      if (weak) return { error: weak };   // Teil 154: gilt für jedes Registrierungsformular
       const row = rowFromForm(uuid(), f);
       if (Store.mode === "remote") {
         const meta = Auth.meta(row);
@@ -6223,7 +6252,6 @@
         if (data.user && Array.isArray(data.user.identities) && !data.user.identities.length) return { error: "Diese E-Mail ist bereits registriert." };
         if (!data.session) {
           if (row.sworn_doc_base64) lsSet("razom.pendingdoc:" + email, row.sworn_doc_base64);   // wird nach der Bestätigung angehängt
-          Store.pendingEmail = { email, password: f.password };
           return { pending: true };
         }
         try { await hydrate(); } catch (e) { return { error: authMsg(e.message) }; }
@@ -6243,7 +6271,7 @@
       return {};
     },
     async signIn(emailRaw, password) {
-      const email = String(emailRaw).trim().toLowerCase();
+      const email = cleanEmail(emailRaw);
       if (Store.mode === "remote") {
         const { error } = await Store.sb.auth.signInWithPassword({ email, password });
         if (error) return { error: authMsg(error.message) };
@@ -6259,7 +6287,7 @@
     async signOut() {
       if (Store.mode === "remote") { try { await Store.sb.auth.signOut(); } catch (e) {} }
       lsDel(SESSION_KEY);
-      Store.authEmailOk = false; Store.pendingEmail = null;
+      Store.authEmailOk = false;
       Store.me = null; Store.orders = []; Store.chats = []; Store.offers = []; Store.profiles = []; Store.catalog = [];
       try { lsDel("razom.boot.me"); } catch (e) { /* Teil 76 */ }
     }
@@ -6719,8 +6747,7 @@
     if (!role) {
       if (l62Hub()) ssSet(L62_HUB_SS, null);   // Teil 126: Marktplatz-Vorschau endet mit der Abmeldung des Admins
       try { l62SyncMarket(); l62Route(); } catch (e) { /* Teil 62 optional */ }
-      if (Store.pendingEmail) { app.innerHTML = pendingHTML(); initPending(); }
-      else if (ptParam()) { pubPageRender(ptParam()); }
+      if (ptParam()) { pubPageRender(ptParam()); }
       else if (l99Want()) { app.innerHTML = l99HTML(); l99Init(); }   // Teil 99: Anfrage ohne Registrierung
       else if (l131Want()) l131Render();   // Teil 131: E-Mail ohne Passwort
       else if (l88Want()) { app.innerHTML = l88StartHTML(); l88Init(); }   // Teil 88: Telegram – nur „Mit Telefonnummer anmelden“
@@ -8797,8 +8824,9 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
   const loginFormHTML = labelId => `<form id="login-form" class="card" novalidate aria-labelledby="${labelId}">
         <div class="card-body">
           ${fieldHTML("l-email", "E-Mail", `<input id="l-email" class="input" type="email" autocomplete="email" inputmode="email">`)}
-          ${fieldHTML("l-pass", "Passwort", `<input id="l-pass" class="input" type="password" autocomplete="current-password">`)}
+          ${fieldHTML("l-pass", "Passwort", `${l154Eye(`<input id="l-pass" class="input" type="password" autocomplete="current-password">`)}`)}
           <div class="action-bar"><span class="status" id="l-status" role="alert"></span><button type="submit" class="btn-primary" data-i18n="Anmelden">Anmelden</button></div>
+          <a class="linklike" id="l154-forgot" href="#passwort" data-i18n="Passwort vergessen?">Passwort vergessen?</a>
         </div>
       </form>`;
   /* Absenden der E-Mail-Anmeldung; say(textFn, state) zeigt den Status */
@@ -8807,14 +8835,15 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
     lf.addEventListener("input", e => { if (e.target.removeAttribute) e.target.removeAttribute("aria-invalid"); say(null); });
     lf.addEventListener("submit", async e => {
       e.preventDefault();
-      const email = el("l-email").value.trim(), pass = el("l-pass").value;
+      const email = cleanEmail(el("l-email").value), pass = el("l-pass").value;   // Teil 154: Passwort unverändert senden, ältere Konten bleiben nutzbar
       if (!isEmail(email)) { el("l-email").setAttribute("aria-invalid", "true"); el("l-email").focus(); return say(() => t("Bitte eine gültige E-Mail-Adresse eingeben."), "err"); }
-      if (!pass) { el("l-pass").setAttribute("aria-invalid", "true"); el("l-pass").focus(); return say(() => t("Bitte das Passwort eingeben."), "err"); }
+      if (!pass.trim()) { el("l-pass").setAttribute("aria-invalid", "true"); el("l-pass").focus(); return say(() => t("Bitte das Passwort eingeben."), "err"); }
       const btn = lf.querySelector("button[type=submit]"); if (btn.disabled) return;
       btn.disabled = true; btn.setAttribute("aria-busy", "true");
       say(() => t("Anmeldung läuft …"), "");
       let r; try { r = await Auth.signIn(email, pass); } catch (x) { r = { error: authMsg(x && x.message) }; }
       btn.disabled = false; btn.removeAttribute("aria-busy");
+      if (r.error === "Bitte bestätigen Sie zuerst Ihre E-Mail-Adresse.") return l154Pending(email, true);
       if (r.error) return say(Object.assign(() => t(l62Market() ? r.error : l128Err(r.error)), { key: r.error }), "err");
       go("#" + homeFor(getRole()));
     });
@@ -8849,7 +8878,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
             ${fieldHTML("a-name", "Vor- und Nachname", `<input id="a-name" class="input" type="text" autocomplete="name">`, "sm:col-span-2")}
             ${fieldHTML("a-email", "E-Mail", `<input id="a-email" class="input" type="email" autocomplete="email" inputmode="email">`)}
-            ${fieldHTML("a-pass", "Passwort", `<input id="a-pass" class="input" type="password" autocomplete="new-password"><span class="hint" data-i18n="Mindestens 8 Zeichen.">Mindestens 8 Zeichen.</span>`)}
+            ${l154PwHTML("a-pass", "Passwort", "sm:col-span-2")}
             ${fieldHTML("a-phone", "Mobilnummer (mit Ländervorwahl)", `<input id="a-phone" class="input" type="tel" inputmode="tel" autocomplete="tel" maxlength="24" placeholder="+49 151 23456789"><span class="hint" data-i18n="Format: +49, +380, +7, +685 … Die Nummer wird per SMS-Code bestätigt.">Format: +49, +380, +7, +685 … Die Nummer wird per SMS-Code bestätigt.</span>`, "sm:col-span-2")}
           </div>
           ${fieldHTML("a-ref", "Promocode / Einladungscode (optional)", `<input id="a-ref" class="input" type="text" maxlength="10" autocomplete="off" spellcheck="false" data-i18n-placeholder="z. B. RAZOM-7492" placeholder="z. B. RAZOM-7492"><span class="hint" data-i18n="Haben Sie eine Einladung? Dann erhält Ihr Einlader einen Bonus, sobald Sie als Dolmetscher Ihren ersten Auftrag abschließen.">Haben Sie eine Einladung? Dann erhält Ihr Einlader einen Bonus, sobald Sie als Dolmetscher Ihren ersten Auftrag abschließen.</span>`)}
@@ -8879,7 +8908,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
       ["login", "register"].forEach(k => el("tab-" + k).setAttribute("aria-selected", String(k === tab)));
       syncForm();
     }
-    const isAdminEmail = () => el("a-email").value.trim().toLowerCase() === ADMIN_EMAIL;
+    const isAdminEmail = () => cleanEmail(el("a-email").value) === ADMIN_EMAIL;
     function syncForm() {
       const admin = isAdminEmail();
       el("role-field").hidden = admin || !l62Market();
@@ -8927,6 +8956,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
     const refreshHints = () => rf.querySelectorAll(".field-err").forEach(h => { h.textContent = h.dataset.key ? t(h.dataset.key) : ""; });
 
     loginFormBind(lf, (fn, state) => setStatus("l", fn, state));
+    const pwPaint = l154PwBind(rf, "a-pass");
 
     try {
       const rc = new URLSearchParams(location.search).get("ref");
@@ -8939,13 +8969,13 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
       e.preventDefault();
       const admin = isAdminEmail();
       const f = {
-        email: el("a-email").value.trim(), password: el("a-pass").value, role: st.role,
+        email: cleanEmail(el("a-email").value), password: el("a-pass").value, role: st.role,
         full_name: admin ? "Administrator" : el("a-name").value.trim(), phone: el("a-phone").value,
         referred_by_code: el("a-ref").value.trim().toUpperCase()
       };
       const fail = (id, key) => { el(id).setAttribute("aria-invalid", "true"); if (FIELD_RULES[id]) fieldMsg(el(id), key); el(id).focus(); setStatus("a", () => t(key), "err"); };
       if (!isEmail(f.email)) return fail("a-email", "Bitte eine gültige E-Mail-Adresse eingeben.");
-      if (f.password.length < 8) return fail("a-pass", "Das Passwort muss mindestens 8 Zeichen lang sein.");
+      const pw = l154PwCheck("a-pass"); if (pw) return fail(pw[0], pw[1]);
       if (!admin) {
         if (!normPhone(f.phone)) return fail("a-phone", "Bitte die Mobilnummer mit Ländervorwahl eingeben (z. B. +49 151 23456789).");
         if (!f.full_name) return fail("a-name", "Bitte Namen oder Organisation eintragen.");
@@ -8960,11 +8990,11 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
       const r = await Auth.signUp(f);
       btn.disabled = false;
       if (r.error) return setStatus("a", () => t(r.error), "err");
-      if (r.pending) { render(); return; }
+      if (r.pending) return l154Pending(f.email);
       go("#" + homeFor(getRole()));
     });
 
-    refreshCurrent = () => { syncForm(); refreshHints(); ["l", "a"].forEach(k => { if (statusFns[k]) el(k + "-status").textContent = statusFns[k](); }); };
+    refreshCurrent = () => { syncForm(); refreshHints(); pwPaint(); ["l", "a"].forEach(k => { if (statusFns[k]) el(k + "-status").textContent = statusFns[k](); }); };
     syncForm();
   }
 
@@ -9104,52 +9134,6 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
     });
     refreshCurrent = paint;
     paint();
-  }
-
-  function pendingHTML() {
-    const pe = Store.pendingEmail;
-    return `<section class="view flex flex-col gap-6 auth" id="pending-box" aria-labelledby="view-title">
-      <header class="flex flex-col gap-2">
-        <p class="eyebrow" data-i18n="Sicherheit">Sicherheit</p>
-        <h1 class="title" id="view-title" data-i18n="E-Mail bestätigen">E-Mail bestätigen</h1>
-        <p class="lead" id="p-lead"></p>
-      </header>
-      <div class="card"><div class="card-body">
-        ${fieldHTML("p-code", "Code aus der E-Mail (falls vorhanden)", `<input id="p-code" class="input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8">`)}
-        <div class="v-actions">
-          <button type="button" class="btn-primary" id="p-code-ok" data-i18n="Code bestätigen">Code bestätigen</button>
-          <button type="button" class="mark-btn" id="p-done" data-i18n="Ich habe die E-Mail bestätigt">Ich habe die E-Mail bestätigt</button>
-          <button type="button" class="mark-btn" id="p-resend" data-i18n="Erneut senden">Erneut senden</button>
-          <button type="button" class="mark-btn" id="p-back" data-i18n="Zurück zur Anmeldung">Zurück zur Anmeldung</button>
-        </div>
-        <p class="status" id="p-status" role="alert"></p>
-        <p class="hint" data-i18n="Testmodus: Die Testbestätigung ist für Tests gedacht, solange in Supabase kein SMTP eingerichtet ist (alternativ „Confirm email“ unter Authentication → Providers → Email deaktivieren).">Testmodus: Die Testbestätigung ist für Tests gedacht, solange in Supabase kein SMTP eingerichtet ist (alternativ „Confirm email“ unter Authentication → Providers → Email deaktivieren).</p>
-      </div></div>
-    </section>`;
-  }
-  function initPending() {
-    const el = id => document.getElementById(id), pe = Store.pendingEmail;
-    let fn = null;
-    const setSt = (f, state) => { fn = f; el("p-status").textContent = f ? f() : ""; el("p-status").dataset.state = state || ""; };
-    const lead = () => { el("p-lead").textContent = t("Wir haben eine Nachricht mit Bestätigungslink an {0} gesendet. Danach können Sie fortfahren.", pe.email); };
-    lead();
-    async function signInNow() {
-      const r = await Auth.signIn(pe.email, pe.password);
-      if (r.error) return setSt(() => t(r.error), "err");
-      Store.pendingEmail = null; go("#" + homeFor(getRole()));
-    }
-    el("p-done").addEventListener("click", signInNow);
-    el("p-code-ok").addEventListener("click", async () => {
-      const code = el("p-code").value.trim();
-      if (!/^\d{6,8}$/.test(code)) return setSt(() => t("Bitte den Code aus der E-Mail eingeben."), "err");
-      let ok = false;
-      try { const r = await Store.sb.auth.verifyOtp({ email: pe.email, token: code, type: "signup" }); ok = !!(r && !r.error); } catch (e) {}
-      if (!ok) return setSt(() => t("Der Code ist falsch oder abgelaufen."), "err");
-      signInNow();
-    });
-    el("p-resend").addEventListener("click", async () => { try { await Store.sb.auth.resend({ type: "signup", email: pe.email }); } catch (e) {} setSt(() => t("Die Nachricht wurde erneut gesendet."), "ok"); });
-    el("p-back").addEventListener("click", () => { Store.pendingEmail = null; render(); });
-    refreshCurrent = () => { lead(); if (fn) el("p-status").textContent = fn(); };
   }
 
   /* ---------- Start-Bereich für Dolmetscher ohne Zugang (Steuernummer fehlt oder Prüfung läuft) ---------- */
@@ -33568,14 +33552,14 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   /* ===================== Teil 128: Anmelden / Konto erstellen per E-Mail (Supabase Auth) =====================
      Ersetzt die reine Anmeldeseite aus Teil 126 (gleiche Adresse #login; #register öffnet „Konto erstellen“).
      - Neue Konten sind Kundenkonten; Dolmetscher-Konten bleiben geschlossen, solange marketplace_public aus ist.
-     - Nach signUp ohne Sitzung: Hinweis „E-Mail bestätigen“ statt Formular. Das Passwort wird nicht zwischengespeichert.
+     - Nach signUp ohne Sitzung: Seite #email mit dem Feld für den Code (Teil 154). Das Passwort wird nicht zwischengespeichert.
      - Google / Apple über signInWithOAuth; ist der Anbieter in Supabase nicht eingeschaltet (/auth/v1/settings), erscheint ein
        Hinweis statt der technischen Fehlerseite. In Telegram ausgeblendet: Google sperrt die Anmeldung in eingebetteten Fenstern.
      - Englisch gibt es nur auf dieser Seite (Knopf EN); die übrige App bleibt DE / UA / RU.
      - E-Mail-Vorlage: email-templates/confirm-signup.html (in Supabase einfügen).
      ================================================================================================================ */
-  const L126_HASH = /^#(\/?hub|login|email|register|registrieren)\b/;
-  const L128 = { sent: null, email: "", urlErr: "", confirmed: false, last: 0, ext: null, timer: 0 };
+  const L126_HASH = /^#(\/?hub|login|email|passwort|register|registrieren)\b/;
+  const L128 = { email: "", urlErr: "", confirmed: false, ext: null };
   const L128_EN = "razom.l128.en";
   const L128_WAIT = 60;   // Sekunden bis „Erneut senden“ (Supabase erlaubt eine Nachricht pro Minute und Adresse)
   const L128_G = '<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.2C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.5 28.6A14.5 14.5 0 0 1 9.7 24c0-1.6.3-3.1.8-4.6l-7.9-6.2A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.2 1.5-4.9 2.3-8.2 2.3-6.3 0-11.6-4.2-13.5-9.9l-7.9 6.2C6.5 42.6 14.6 48 24 48z"/></svg>';
@@ -33611,42 +33595,28 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   function l128RegHTML() {
     return `<form id="l128-form" class="card" novalidate aria-labelledby="l128-t-reg"><div class="card-body">
         ${fieldHTML("l128-email", "Ihre E-Mail", `<input id="l128-email" class="input" type="email" autocomplete="email" inputmode="email" maxlength="254" aria-describedby="l128-st">`)}
-        ${fieldHTML("l128-pass", "Passwort wählen (mindestens 8 Zeichen)", `<input id="l128-pass" class="input" type="password" autocomplete="new-password" minlength="8" maxlength="72" aria-describedby="l128-st">`)}
+        ${l154PwHTML("l128-pass", "Passwort wählen")}
         <div class="action-bar"><span class="status" id="l128-st" role="alert"></span><button type="submit" class="btn-primary" data-i18n="Konto erstellen">Konto erstellen</button></div>
       </div></form>
       <p class="l128-line">${l128Tr("Schon ein Konto?")} <button type="button" class="linklike" data-l128-to="login" data-i18n="Anmelden">Anmelden</button></p>
       <p class="hint">${l128Tr("Jede Person darf nur ein Konto haben.")}</p>`;
   }
-  function l128SentHTML() {
-    return `<div class="l128-note" id="l128-sent" role="status" tabindex="-1">
-        <b id="l128-sh"></b><p id="l128-sp"></p>
-        <p>${l128Tr("Keine E-Mail da? Schauen Sie auch im Spam-Ordner nach.")}</p>
-      </div>
-      <div class="l128-acts">
-        <button type="button" class="btn-primary" data-l128-to="login" data-i18n="Weiter zur Anmeldung">Weiter zur Anmeldung</button>
-        <button type="button" class="mark-btn" id="l131-tocode" data-i18n="Code aus der E-Mail eingeben">Code aus der E-Mail eingeben</button>
-        <button type="button" class="mark-btn" id="l128-again"></button>
-        <button type="button" class="linklike" id="l128-other" data-i18n="Andere E-Mail-Adresse verwenden">Andere E-Mail-Adresse verwenden</button>
-        <p class="status" id="l128-rst" role="alert"></p>
-      </div>`;
-  }
-
   function l126Render() {
     if (Store.mode !== "remote" || !Store.sb) { l126Offline(); return; }
     if (lsGet(L128_EN) === "1") l128Lang("en");
-    const mail = RAZOM_CONFIG.legal.email, reg = l128Reg(), sent = L128.sent;
+    const mail = RAZOM_CONFIG.legal.email, reg = l128Reg();
     const tab = (id, on, k) => `<button type="button" role="tab" id="l128-t-${id}" data-l128-to="${id === "reg" ? "register" : "login"}" aria-selected="${on}" data-i18n="${k}">${k}</button>`;
     app.innerHTML = `<section class="l79-login l126" id="l126-login" aria-labelledby="view-title">
       ${l131BackHTML()}
       <div class="l79-logo" aria-hidden="true"><img src="${esc(PWA_PNG[192])}" alt="" width="56" height="56"></div>
       <h1 class="l79-h" id="view-title" data-i18n="Willkommen bei RAZOM">Willkommen bei RAZOM</h1>
       <div class="seg l128-seg" role="tablist">${tab("login", !reg, "Anmelden")}${tab("reg", reg, "Konto erstellen")}</div>
-      ${sent ? l128SentHTML() : `${L128.urlErr ? `<div class="l128-note" id="l128-uerr" role="alert"><p>${l128Tr(L128.urlErr)}</p></div>` : ""}
+      ${L128.urlErr ? `<div class="l128-note" id="l128-uerr" role="alert"><p>${l128Tr(L128.urlErr)}</p></div>` : ""}
       ${reg ? l128RegHTML() : `${loginFormHTML("l128-t-login")}
       <p class="l128-line">${l128Tr("Noch kein Konto?")} <button type="button" class="linklike" data-l128-to="register" data-i18n="Konto erstellen">Konto erstellen</button></p>
-      <a class="linklike" id="l131-otp" href="#email" data-i18n="Ohne Passwort: Link oder Code per E-Mail">Ohne Passwort: Link oder Code per E-Mail</a>
-      <p class="hint">${l128Tr("Passwort vergessen? Schreiben Sie uns:")} <a class="linklike" href="mailto:${esc(mail)}">${esc(mail)}</a></p>`}
-      <p class="hint l88-legal">${l128Tr("Mit der Anmeldung oder Registrierung akzeptieren Sie unsere AGB. Wie wir Ihre Daten verarbeiten, steht in der Datenschutzerklärung.")}<br><button type="button" class="linklike" data-legal="agb" data-i18n="AGB">AGB</button> · <button type="button" class="linklike" data-legal="datenschutz" data-i18n="Datenschutzerklärung">Datenschutzerklärung</button></p>`}
+      <a class="linklike" id="l131-otp" href="#email" data-i18n="Ohne Passwort: Code per E-Mail">Ohne Passwort: Code per E-Mail</a>
+      <p class="hint">${l128Tr("Probleme bei der Anmeldung? Schreiben Sie uns:")} <a class="linklike" href="mailto:${esc(mail)}">${esc(mail)}</a></p>`}
+      <p class="hint l88-legal">${l128Tr("Mit der Anmeldung oder Registrierung akzeptieren Sie unsere AGB. Wie wir Ihre Daten verarbeiten, steht in der Datenschutzerklärung.")}<br><button type="button" class="linklike" data-legal="agb" data-i18n="AGB">AGB</button> · <button type="button" class="linklike" data-legal="datenschutz" data-i18n="Datenschutzerklärung">Datenschutzerklärung</button></p>
     </section>`;
     if (L48.tg) L48.sawLogin = true;   // danach verknüpft Telegram das Konto (Teil 48)
     const box = document.getElementById("l126-login");
@@ -33654,14 +33624,14 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       const to = e.target.closest("[data-l128-to]"), oa = e.target.closest("[data-l128-oauth]");
       if (to) l128To(to.dataset.l128To); else if (oa) l128Oauth(oa);
     });
-    if (sent) l128SentInit(); else if (reg) l128RegInit(); else l128LoginInit();
+    if (reg) l128RegInit(); else l128LoginInit();
     try { l48TgBackSync(); } catch (e) { /* optional */ }
   }
   /* Wechsel Anmelden / Konto erstellen: E-Mail bleibt stehen, „Zurück“ führt weiter zur Startseite */
   function l128To(k) {
     const f = document.getElementById("l128-email") || document.getElementById("l-email");
-    if (f) L128.email = f.value.trim();
-    L128.sent = null; L128.urlErr = "";
+    if (f) L128.email = cleanEmail(f.value);
+    L128.urlErr = "";
     history.replaceState(history.state, "", location.pathname + location.search + "#" + k);
     render();
     const t2 = document.getElementById(k === "register" ? "l128-t-reg" : "l128-t-login"); if (t2) t2.focus();
@@ -33672,7 +33642,6 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     el("l-email").value = L128.email;
     loginFormBind(el("login-form"), (f, state) => {
       fn = f; paint(); st.dataset.state = state || "";
-      if (f && f.key === "Bitte bestätigen Sie zuerst Ihre E-Mail-Adresse.") { L128.sent = { email: el("l-email").value.trim().toLowerCase(), known: true }; L128.urlErr = ""; render(); }
     });
     refreshCurrent = paint;
   }
@@ -33682,52 +33651,23 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const say = (k, state) => { key = k; st.textContent = k ? t(k) : ""; st.dataset.state = state || ""; };
     const bad = (id, k) => { el(id).setAttribute("aria-invalid", "true"); el(id).focus(); say(k, "err"); };
     el("l128-email").value = L128.email;
-    refreshCurrent = () => { st.textContent = key ? t(key) : ""; };
     form.addEventListener("input", e => { e.target.removeAttribute("aria-invalid"); say(""); });
+    const pwPaint = l154PwBind(form, "l128-pass");
+    refreshCurrent = () => { st.textContent = key ? t(key) : ""; pwPaint(); };
     form.addEventListener("submit", async e => {
       e.preventDefault();
       if (btn.disabled) return;
-      const email = el("l128-email").value.trim().toLowerCase(), password = el("l128-pass").value;
+      const email = cleanEmail(el("l128-email").value), password = el("l128-pass").value;
       if (!isEmail(email)) return bad("l128-email", "Bitte eine gültige E-Mail-Adresse eingeben.");
-      if (password.length < 8) return bad("l128-pass", "Das Passwort muss mindestens 8 Zeichen lang sein.");
+      const pw = l154PwCheck("l128-pass"); if (pw) return bad(pw[0], pw[1]);
       btn.disabled = true; btn.setAttribute("aria-busy", "true"); say("Konto wird erstellt …");
       let r;
       try { r = await Auth.signUp({ email, password, role: "client" }); } catch (x) { r = { error: authMsg(x && x.message) }; }
-      Store.pendingEmail = null;   // Teil 128: Passwort nicht aufbewahren, eigener Hinweis statt pendingHTML
-      if (r.pending) {
-        L128.email = email; L128.sent = { email }; L128.last = Date.now(); L128.urlErr = "";
-        if (document.contains(form)) { render(); const n = el("l128-sent"); if (n) n.focus(); }
-        return;
-      }
+      if (r.pending) { if (document.contains(form)) l154Pending(email); return; }
       if (!r.error) { L128.email = ""; go("#" + homeFor(getRole())); return; }
       btn.disabled = false; btn.removeAttribute("aria-busy"); say(l128Err(r.error), "err");
     });
   }
-  function l128SentInit() {
-    const el = id => document.getElementById(id), S = L128.sent, again = el("l128-again");
-    let key = "", state = "";
-    const left = () => Math.max(0, L128_WAIT - Math.floor((Date.now() - L128.last) / 1000));
-    const paint = () => {
-      if (!document.contains(again)) { clearInterval(L128.timer); L128.timer = 0; return; }
-      el("l128-sh").textContent = t(S.known ? "Ihre E-Mail-Adresse ist noch nicht bestätigt" : "Fast fertig: Bitte bestätigen Sie Ihre E-Mail");
-      el("l128-sp").textContent = t(S.known ? "Öffnen Sie den Link in unserer Nachricht an {0} oder lassen Sie sich eine neue senden." : "Wir haben Ihnen eine Nachricht an {0} geschickt. Öffnen Sie den Link darin, dann ist Ihr Konto aktiv.", S.email);
-      const n = left(); again.disabled = n > 0 || S.busy === true; again.textContent = n ? t("Erneut senden in {0} s", n) : t("Erneut senden");
-      el("l128-rst").textContent = key ? t(key) : ""; el("l128-rst").dataset.state = state;
-    };
-    clearInterval(L128.timer); L128.timer = setInterval(paint, 1000);
-    again.addEventListener("click", async () => {
-      if (again.disabled) return;
-      S.busy = true; key = ""; paint();
-      let err = "";
-      try { const r = await Store.sb.auth.resend({ type: "signup", email: S.email, options: { emailRedirectTo: location.origin + location.pathname } }); if (r && r.error) err = l128Err(authMsg(r.error.message)); } catch (x) { err = l128Err(authMsg(x && x.message)); }
-      S.busy = false; key = err || "Die Nachricht wurde erneut gesendet."; state = err ? "err" : "ok"; if (!err) L128.last = Date.now();
-      paint();
-    });
-    el("l131-tocode").addEventListener("click", () => { lsSet(L131_KEY, JSON.stringify({ email: S.email, at: L128.last || Date.now() })); location.hash = "#email"; });   // Teil 131
-    el("l128-other").addEventListener("click", () => { l128To("register"); const f = el("l128-email"); f.value = ""; L128.email = ""; f.focus(); });
-    refreshCurrent = paint; paint();
-  }
-
   /* Welche Anbieter sind in Supabase eingeschaltet? Öffentliche Auskunft, ohne Nutzerdaten; unbekannt = Versuch erlauben */
   function l128Ext() {
     if (!L128.ext) L128.ext = withTimeout(fetch(SUPABASE_URL + "/auth/v1/settings", { headers: { apikey: SUPABASE_KEY } }).then(r => (r.ok ? r.json() : null)), 6000).then(d => (d && d.external) || null).catch(() => { L128.ext = null; return null; });
@@ -33750,7 +33690,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   }
   window.addEventListener("pageshow", e => { if (e.persisted && document.querySelector(".l128-oauth [aria-busy]")) render(); });
   /* Nach dem ersten Start mit bestätigtem Link */
-  function l128After() { L128.sent = null; L128.urlErr = ""; L128.email = ""; if (L128.confirmed) { L128.confirmed = false; toast(t("E-Mail bestätigt. Ihr Konto ist aktiv."), "ok"); } }
+  function l128After() { L128.urlErr = ""; L128.email = ""; if (L128.confirmed) { L128.confirmed = false; toast(t("E-Mail bestätigt. Ihr Konto ist aktiv."), "ok"); } }
 
   function l126Offline() {
     app.innerHTML = `<section class="l79-login" id="l126-off" aria-labelledby="view-title">
@@ -33768,7 +33708,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       "Anmelden": { uk: "Увійти", ru: "Войти", en: "Sign in" },
       "Konto erstellen": { uk: "Створити акаунт", ru: "Создать аккаунт", en: "Create account" },
       "Ihre E-Mail": { uk: "Ваша ел. пошта", ru: "Ваша эл. почта", en: "Your email" },
-      "Passwort wählen (mindestens 8 Zeichen)": { uk: "Оберіть пароль (не менше 8 символів)", ru: "Выберите пароль (не меньше 8 символов)", en: "Choose a password (at least 8 characters)" },
+      "Passwort wählen": { uk: "Придумайте пароль", ru: "Придумайте пароль", en: "Choose a password" },
       "E-Mail": { uk: "Електронна пошта", ru: "Электронная почта", en: "Email" },
       "Passwort": { uk: "Пароль", ru: "Пароль", en: "Password" },
       "Schon ein Konto?": { uk: "Уже є акаунт?", ru: "Уже есть аккаунт?", en: "Already have an account?" },
@@ -33777,13 +33717,10 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       "Mit der Anmeldung oder Registrierung akzeptieren Sie unsere AGB. Wie wir Ihre Daten verarbeiten, steht in der Datenschutzerklärung.": { uk: "Входячи або реєструючись, ви приймаєте наші Умови (AGB). Як ми обробляємо ваші дані, описано в Політиці конфіденційності.", ru: "Входя или регистрируясь, вы принимаете наши Условия (AGB). Как мы обрабатываем ваши данные, описано в Политике конфиденциальности.", en: "By signing in or signing up you accept our Terms (AGB). Our Privacy Policy explains how we process your data." },
       "AGB": { uk: "Умови (AGB)", ru: "Условия (AGB)", en: "Terms (AGB)" },
       "Datenschutzerklärung": { uk: "Політика конфіденційності", ru: "Политика конфиденциальности", en: "Privacy Policy" },
-      "Passwort vergessen? Schreiben Sie uns:": { uk: "Забули пароль? Напишіть нам:", ru: "Забыли пароль? Напишите нам:", en: "Forgot your password? Write to us:" },
+      "Probleme bei der Anmeldung? Schreiben Sie uns:": { uk: "Не вдається увійти? Напишіть нам:", ru: "Не получается войти? Напишите нам:", en: "Trouble signing in? Write to us:" },
       "Fast fertig: Bitte bestätigen Sie Ihre E-Mail": { uk: "Майже готово: підтвердіть електронну пошту", ru: "Почти готово: подтвердите электронную почту", en: "Almost done: please confirm your email" },
-      "Wir haben Ihnen eine Nachricht an {0} geschickt. Öffnen Sie den Link darin, dann ist Ihr Konto aktiv.": { uk: "Ми надіслали лист на {0}. Відкрийте посилання в ньому, і акаунт запрацює.", ru: "Мы отправили письмо на {0}. Откройте ссылку в нём, и аккаунт заработает.", en: "We sent a message to {0}. Open the link in it to activate your account." },
       "Ihre E-Mail-Adresse ist noch nicht bestätigt": { uk: "Вашу електронну адресу ще не підтверджено", ru: "Ваш адрес почты ещё не подтверждён", en: "Your email address is not confirmed yet" },
-      "Öffnen Sie den Link in unserer Nachricht an {0} oder lassen Sie sich eine neue senden.": { uk: "Відкрийте посилання в нашому листі на {0} або надішліть собі новий.", ru: "Откройте ссылку в нашем письме на {0} или запросите новое.", en: "Open the link in our message to {0} or request a new one." },
       "Keine E-Mail da? Schauen Sie auch im Spam-Ordner nach.": { uk: "Листа немає? Перевірте також папку «Спам».", ru: "Письма нет? Проверьте также папку «Спам».", en: "No email? Please check your spam folder too." },
-      "Weiter zur Anmeldung": { uk: "Перейти до входу", ru: "Перейти ко входу", en: "Go to sign in" },
       "Erneut senden": { uk: "Надіслати ще раз", ru: "Отправить ещё раз", en: "Send again" },
       "Erneut senden in {0} s": { uk: "Надіслати ще раз через {0} с", ru: "Отправить ещё раз через {0} с", en: "Send again in {0} s" },
       "Andere E-Mail-Adresse verwenden": { uk: "Вказати іншу адресу", ru: "Указать другой адрес", en: "Use a different email address" },
@@ -33823,9 +33760,9 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   {
     const ds = LEGAL_DOCS.datenschutz, i = ds.findIndex(s => /^11\./.test(s.h.de));
     if (!ds.some(s => /^10q\./.test(s.h.de))) ds.splice(i < 0 ? ds.length - 1 : i, 0, { h: { de: "10q. Konto per E-Mail, Anmeldung mit Google", uk: "10q. Акаунт через e-mail, вхід через Google", ru: "10q. Аккаунт по e-mail, вход через Google" },
-      p: [{ de: "Erstellen Sie ein Konto mit E-Mail und Passwort, speichern wir bei Supabase (Frankfurt am Main) Ihre E-Mail-Adresse, das Passwort nur als nicht umkehrbaren Prüfwert sowie die Zeitpunkte von Registrierung, Bestätigung und letzter Anmeldung. Wir senden Ihnen eine E-Mail mit einem Link, damit niemand fremde Adressen registriert. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (Nutzungsvertrag), für die Bestätigung auch lit. f (Schutz vor Missbrauch).",
-        uk: "Якщо ви створюєте акаунт з e-mail і паролем, ми зберігаємо в Supabase (Франкфурт-на-Майні) вашу адресу, пароль лише як незворотний контрольний хеш, а також час реєстрації, підтвердження й останнього входу. Ми надсилаємо лист із посиланням, щоб ніхто не реєстрував чужі адреси. Правова підстава: ст. 6 абз. 1 літ. b DSGVO (договір користування), для підтвердження також літ. f (захист від зловживань).",
-        ru: "Если вы создаёте аккаунт с e-mail и паролем, мы храним в Supabase (Франкфурт-на-Майне) ваш адрес, пароль только в виде необратимого хеша, а также время регистрации, подтверждения и последнего входа. Мы отправляем письмо со ссылкой, чтобы никто не регистрировал чужие адреса. Правовое основание: ст. 6 абз. 1 лит. b DSGVO (договор пользования), для подтверждения также лит. f (защита от злоупотреблений)." },
+      p: [{ de: "Erstellen Sie ein Konto mit E-Mail und Passwort, speichern wir bei Supabase (Frankfurt am Main) Ihre E-Mail-Adresse, das Passwort nur als nicht umkehrbaren Prüfwert sowie die Zeitpunkte von Registrierung, Bestätigung und letzter Anmeldung. Wir senden Ihnen eine E-Mail mit einem Einmal-Code, damit niemand fremde Adressen registriert. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (Nutzungsvertrag), für die Bestätigung auch lit. f (Schutz vor Missbrauch).",
+        uk: "Якщо ви створюєте акаунт з e-mail і паролем, ми зберігаємо в Supabase (Франкфурт-на-Майні) вашу адресу, пароль лише як незворотний контрольний хеш, а також час реєстрації, підтвердження й останнього входу. Ми надсилаємо лист з одноразовим кодом, щоб ніхто не реєстрував чужі адреси. Правова підстава: ст. 6 абз. 1 літ. b DSGVO (договір користування), для підтвердження також літ. f (захист від зловживань).",
+        ru: "Если вы создаёте аккаунт с e-mail и паролем, мы храним в Supabase (Франкфурт-на-Майне) ваш адрес, пароль только в виде необратимого хеша, а также время регистрации, подтверждения и последнего входа. Мы отправляем письмо с одноразовым кодом, чтобы никто не регистрировал чужие адреса. Правовое основание: ст. 6 абз. 1 лит. b DSGVO (договор пользования), для подтверждения также лит. f (защита от злоупотреблений)." },
       { de: "Tippen Sie auf „Mit Google fortfahren“, öffnet sich die Seite des Anbieters (Google Ireland Limited, Irland). Erst dann erhält er Ihre IP-Adresse und erfährt, dass Sie sich bei RAZOM anmelden. Wir erhalten von ihm Ihre E-Mail-Adresse, eine Kennung und, falls freigegeben, Namen und Profilbild, nie Ihr Passwort. Der Anbieter ist für seine Verarbeitung selbst verantwortlich und kann Daten auch in den USA verarbeiten. Die Nutzung ist freiwillig; mit E-Mail und Passwort geht es ebenso (Art. 6 Abs. 1 lit. b DSGVO).",
         uk: "Якщо ви натискаєте «Продовжити з Google», відкривається сторінка постачальника (Google Ireland Limited, Ірландія). Лише тоді він отримує вашу IP-адресу й дізнається, що ви входите в RAZOM. Ми отримуємо від нього вашу e-mail адресу, ідентифікатор і, якщо ви дозволили, ім’я та фото профілю, але ніколи не пароль. Постачальник сам відповідає за свою обробку даних і може обробляти їх також у США. Це добровільно: так само можна користуватися e-mail і паролем (ст. 6 абз. 1 літ. b DSGVO).",
         ru: "Если вы нажимаете «Продолжить с Google», открывается страница провайдера (Google Ireland Limited, Ирландия). Только тогда он получает ваш IP-адрес и узнаёт, что вы входите в RAZOM. Мы получаем от него ваш e-mail, идентификатор и, если вы разрешили, имя и фото профиля, но никогда не пароль. Провайдер сам отвечает за свою обработку данных и может обрабатывать их также в США. Это добровольно: точно так же можно пользоваться e-mail и паролем (ст. 6 абз. 1 лит. b DSGVO)." }] });
@@ -33844,7 +33781,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
      TODO (Nik): vor Gewerbeummeldung und Freischaltung § 3–9 und § 11 von Steuerberater und Jurist prüfen lassen; die Prüfliste liegt als privates Dokument im Projekt.
      ================================================================================================================ */
   const L129_VERSION = "2026-12-28", L129_HASH = /^#\/?partner-terms\b/, L129_REG = /^#\/?dolmetscher\b/;
-  const L129 = { min: 25, back: "", sent: "" };
+  const L129 = { min: 25, back: "" };
   /* UI-Texte: gleiche Schlüssel wie im Wörterbuch (deutscher Text), zusätzlich mit Englisch für die Seite */
   const L129_T = {
     "Bedingungen für Dolmetscher": { en: "Interpreter Terms", uk: "Умови для перекладачів", ru: "Условия для переводчиков" },
@@ -34110,7 +34047,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   function l129Page() {
     if (l129Want()) { l129Render(); return true; }
     L129.back = "1";
-    if (!L129_REG.test(location.hash || "")) { L129.sent = ""; return false; }
+    if (!L129_REG.test(location.hash || "")) return false;
     try { l62SyncMarket(); } catch (e) { /* optional */ }
     if (Store.me ? Store.me.role === "admin" : l62Market()) { l129RegRender(); return true; }   // Admin sieht die Vorschau
     history.replaceState(null, "", location.pathname + location.search + (Store.me ? "#" + homeFor(getRole()) : "#login"));
@@ -34191,11 +34128,6 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   function l129RegRender() {
     if (lsGet(L128_EN) === "1") l128Lang("en");
     const pv = !!Store.me, tx = k => `<span data-i18n="${esc(k)}">${esc(k)}</span>`;
-    if (L129.sent) {
-      app.innerHTML = `<section class="view l129" id="l129-reg" aria-labelledby="view-title">${pv ? "" : l131BackHTML()}<div class="l128-note" role="status"><b id="view-title">${tx("Fast fertig: Bitte bestätigen Sie Ihre E-Mail")}</b><p id="l129-sent"></p><p>${tx("Keine E-Mail da? Schauen Sie auch im Spam-Ordner nach.")}</p></div><p><a class="btn-primary" href="#login" data-i18n="Weiter zur Anmeldung">Weiter zur Anmeldung</a></p></section>`;
-      refreshCurrent = () => { document.getElementById("l129-sent").textContent = t("Wir haben Ihnen eine Nachricht an {0} geschickt. Öffnen Sie den Link darin, dann ist Ihr Konto aktiv.", L129.sent); };
-      refreshCurrent(); applyLang(app); return;
-    }
     const pilot = !pv && (() => { try { return l48IsPilotOn(); } catch (e) { return false; } })();
     app.innerHTML = `<section class="view l129" id="l129-reg" aria-labelledby="view-title">
       ${pv ? "" : l131BackHTML()}
@@ -34208,7 +34140,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         <fieldset class="l129-fs" id="a-langs" tabindex="-1"><legend class="label" data-i18n="Ihre Sprachen neben Deutsch">Ihre Sprachen neben Deutsch</legend><div class="l129-langs">${l136Langs().map((l, i) => `<label class="l41-tg"><input type="checkbox" name="a-lang" id="a-lang-${i}" value="${esc(l)}"><span data-i18n="${esc(l)}">${esc(l)}</span></label>`).join("")}</div></fieldset>
         ${l129OptsHTML("a")}
         ${fieldHTML("a-email", "E-Mail", `<input id="a-email" class="input" type="email" autocomplete="email" inputmode="email" maxlength="254">`)}
-        ${fieldHTML("a-pass", "Passwort wählen (mindestens 8 Zeichen)", `<input id="a-pass" class="input" type="password" autocomplete="new-password" minlength="8" maxlength="72">`)}
+        ${l154PwHTML("a-pass", "Passwort wählen")}
         ${pilot ? fieldHTML("a-pilot", "Pilot-Einladungscode", `<input id="a-pilot" class="input" type="text" maxlength="24" autocomplete="off" spellcheck="false" autocapitalize="characters" placeholder="PILOT-XXXX-XXXX" value="${esc(ssGet(L48_INVITE_SS) || "")}">`) : ""}
         ${l129WarnHTML()}
         ${l129AcceptHTML("a")}
@@ -34221,7 +34153,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const el = id => document.getElementById(id), form = el("l129-reg-form"), btn = form.querySelector("button[type=submit]");
     let errs = null;
     const show = fn => { errs = fn; return l129Errs("l129-err", fn ? fn() : []); };
-    l129Bind("a"); l129Clear(form, "l129-err"); form.addEventListener("input", () => { errs = null; });
+    l129Bind("a"); l129Clear(form, "l129-err"); const pwPaint = l154PwBind(form, "a-pass"); form.addEventListener("input", () => { errs = null; });
     el("a-name").addEventListener("input", () => { el("l129-av").textContent = l129Letter(el("a-name").value); });
     const langsOf = () => [...form.querySelectorAll('[name="a-lang"]:checked')].map(x => x.value);
     const check = f => {
@@ -34232,7 +34164,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       if (!f.languages) out.push(["a-lang-0", t("Bitte mindestens eine Sprache wählen.")]);
       if (f.remote_available && !l129PriceOk(f.remote_price)) out.push(["a-rprice", l129PriceErr()]);
       if (!isEmail(f.email) || f.email === ADMIN_EMAIL) out.push(["a-email", t("Bitte eine gültige E-Mail-Adresse eingeben.")]);
-      if (f.password.length < 8) out.push(["a-pass", t("Das Passwort muss mindestens 8 Zeichen lang sein.")]);
+      const pw = l154PwCheck("a-pass"); if (pw) out.push([pw[0], t(pw[1])]);
       if (pilot && !L48_CODE_RE.test(l48Norm(el("a-pilot").value))) out.push(["a-pilot", t("Bitte den Pilot-Einladungscode eingeben (Format PILOT-XXXX-XXXX).")]);
       if (!f.partner_terms_version) out.push(["a-pterms", t("Bitte akzeptieren Sie die Bedingungen für Dolmetscher.")]);
       return out;
@@ -34240,7 +34172,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     form.addEventListener("submit", async e => {
       e.preventDefault(); if (btn.disabled || pv) return;
       let ref = ""; try { ref = String(new URLSearchParams(location.search).get("ref") || "").toUpperCase(); } catch (er) { /* ohne Code */ }
-      const f = { role: "translator", full_name: el("a-name").value.trim(), city: el("a-city").value.trim(), languages: langsOf().join(","), email: el("a-email").value.trim().toLowerCase(), password: el("a-pass").value,
+      const f = { role: "translator", full_name: el("a-name").value.trim(), city: el("a-city").value.trim(), languages: langsOf().join(","), email: cleanEmail(el("a-email").value), password: el("a-pass").value,
         ...l129Read("a"), partner_terms_version: el("a-pterms").checked ? L129_VERSION : "", referred_by_code: ref };
       if (!show(() => check(f))) return;
       btn.disabled = true; btn.setAttribute("aria-busy", "true");
@@ -34249,13 +34181,12 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         if (pilot) { const code = l48Norm(el("a-pilot").value), c = await l48Check(code); if (!c.ok || (c.role !== "any" && c.role !== "translator")) r = { error: c.ok ? "Dieser Code gilt nur für Auftraggeber." : c.err }; else { L48.invite = code; ssSet(L48_INVITE_SS, code); } }
         if (!r) r = await Auth.signUp(f);
       } catch (er) { r = { error: authMsg(er && er.message) }; }
-      Store.pendingEmail = null;   // Passwort nicht aufbewahren (wie Teil 128)
       btn.disabled = false; btn.removeAttribute("aria-busy");
       if (r.error) return show(() => [["", t(translations[r.error] ? r.error : "Das hat nicht geklappt. Bitte versuchen Sie es später erneut.")]]);
-      if (r.pending) { L129.sent = f.email; render(); window.scrollTo({ top: 0 }); return; }
+      if (r.pending) return l154Pending(f.email);
       go("#" + homeFor(getRole()));
     });
-    refreshCurrent = () => { l129Repaint("a"); if (errs) l129Errs("l129-err", errs()); };
+    refreshCurrent = () => { l129Repaint("a"); pwPaint(); if (errs) l129Errs("l129-err", errs()); };
     applyLang(app);
   }
 
@@ -34596,20 +34527,23 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   /* ===================== Teil 131: Startseite mit kostenlosen Anmeldewegen, „← Zurück“, Anmeldung per E-Mail ohne Passwort =====================
      - Startseite (l79LoginHTML, ohne Telegram): Google, Telegram, „Anfrage ohne Registrierung“, unten der Link zu E-Mail und Passwort
        (#login / #register) und „App installieren“ (nicht in der installierten App). Nur kostenlose Wege: Apple und SMS bewusst nicht (Nik, 26.12.2026).
-     - #email (Link auf der Seite #login): Supabase signInWithOtp → Link oder Code aus derselben Nachricht (verifyOtp type „email“). Neue Konten sind Kundenkonten.
-       Der Code ist für die installierte App wichtig: Auf dem iPhone öffnet der Link Safari, nicht die App.
+     - #email (Link auf der Seite #login): Supabase signInWithOtp → Einmal-Code (verifyOtp type „email“). Neue Konten sind Kundenkonten.
+       Nur Code, kein Link (Teil 154): Postfächer öffnen Links vorab und verbrauchen sie, auf dem iPhone öffnet der Link Safari statt der App.
+       Dieselbe Seite bestätigt neue Konten (kind „signup“) und setzt unter #passwort das Passwort neu (kind „reset“).
        Vorlagen: email-templates/magic-link.html und confirm-signup.html (beide mit {{ .Token }}).
      - „← Zurück“: history.back(), wenn der vorige Verlaufseintrag die Startseite ist; sonst wird der Eintrag durch #start ersetzt.
        Dafür trägt jeder Verlaufseintrag in history.state.l131 die Adresse, von der er geöffnet wurde.
      - Rollen: profiles.role (client / translator, vom Server geschützt, Teil 75) → homeFor(); im Dolmetscher-Kabinett oben eine Karte
        mit Status, verfügbaren Aufträgen und angenommenen Terminen.
      ================================================================================================================================= */
-  const L131 = { from: "-", busy: false, timer: 0 };
+  const L131 = { from: "-", busy: false, timer: 0, pw: "" };
   const L131_KEY = "razom.l131.mail";
   const l131Installed = () => isStandalone() || L131.installed === true;
   const L131_TTL = 60 * 60e3;   // Adresse höchstens 1 Stunde merken (App wird beim Wechsel zur E-Mail oft beendet)
-  const l131Want = () => /^#email\b/.test(location.hash || "");
-  const l131Get = () => { try { const o = JSON.parse(lsGet(L131_KEY) || "null"); if (o && o.email && Date.now() - o.at < L131_TTL) return o; if (o) lsDel(L131_KEY); return null; } catch (e) { return null; } };
+  const l131Reset = () => /^#passwort\b/.test(location.hash || "");
+  const l131Want = () => /^#email\b/.test(location.hash || "") || l131Reset();
+  const l131Get = () => { try { const o = JSON.parse(lsGet(L131_KEY) || "null"); if (o && o.email && Date.now() - o.at < L131_TTL) return (o.kind === "reset") === l131Reset() ? o : null; if (o) lsDel(L131_KEY); return null; } catch (e) { return null; } };
+  const l131Put = o => lsSet(L131_KEY, JSON.stringify(o));
   const l131IsStart = h => h === "" || h === "#" || h === "#start";
   function l131BackHTML() { return `<button type="button" class="l131-back" data-l131-back><span aria-hidden="true">←</span> ${l128Tr("Zurück")}</button>`; }
   window.addEventListener("hashchange", e => { try { L131.from = new URL(e.oldURL).hash; } catch (x) { L131.from = "-"; } });
@@ -34636,27 +34570,97 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     if (l131IsStart(location.hash || "")) { render(); window.scrollTo({ top: 0 }); } else location.hash = "#start";
   });
 
-  /* ---------- E-Mail ohne Passwort: Link oder Einmal-Code (#email) ---------- */
-  async function l131Send(email) {
-    const row = rowFromForm(uuid(), { email, role: "client" });
-    const o = { shouldCreateUser: true, data: Auth.meta(row) };   // data gilt nur für neue Konten
-    if (/^https?:$/.test(location.protocol)) o.emailRedirectTo = location.origin + location.pathname;
-    let r; try { r = await Store.sb.auth.signInWithOtp({ email, options: o }); } catch (x) { r = { error: x }; }
-    if (r && r.error) return l128Err(authMsg(r.error.message));
-    lsSet(L131_KEY, JSON.stringify({ email, at: Date.now() }));
+  /* ===================== Teil 154: Passwortregeln, Felder ohne Leerzeichen, Code per E-Mail, Passwort zurücksetzen =====================
+     Regeln (PW_RULES / pwBad) nur bei Registrierung und neuem Passwort. Die Anmeldung prüft nur „nicht leer“, damit ältere Konten weiter gehen.
+     Auf dem Server erzwingt sie Supabase: Authentication → Email → Mindestlänge 8 und „Lowercase, uppercase letters and digits“. */
+  const L154_EYE = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="l154-off" d="M4 4l16 16"/></svg>';
+  function l154Eye(input) { return `<span class="l154-in">${input}<button type="button" class="l154-eye" data-l154-eye aria-pressed="false" data-i18n-aria-label="Passwort anzeigen" aria-label="Passwort anzeigen">${L154_EYE}</button></span>`; }
+  function l154PwHTML(id, label, cls = "") {
+    const inp = (x, d) => l154Eye(`<input id="${x}" class="input" type="password" autocomplete="new-password" autocapitalize="none" spellcheck="false" passwordrules="minlength: 8; required: lower; required: upper; required: digit; allowed: [-!@#$%];" aria-describedby="${d}">`);
+    return `<div class="l154 ${cls}">${fieldHTML(id, label, `${inp(id, `${id}-msg ${id}-rules`)}<p class="l154-msg" id="${id}-msg" aria-live="polite"></p>
+        <ul class="l154-rules" id="${id}-rules">${PW_RULES.map(x => `<li data-rule="${x[0]}"><span data-i18n="${esc(x[1])}">${esc(x[1])}</span></li>`).join("")}</ul>`)}
+      ${fieldHTML(id + "2", "Passwort wiederholen", `${inp(id + "2", id + "2-msg")}<p class="l154-msg" id="${id}2-msg" aria-live="polite"></p>`)}</div>`;
+  }
+  /* null = in Ordnung, sonst [Feld, Fehlertext] */
+  function l154PwCheck(id) {
+    const v = document.getElementById(id).value, w = document.getElementById(id + "2").value, k = pwBad(v);
+    return k ? [id, k] : v !== w ? [id + "2", w ? "Die Passwörter stimmen nicht überein." : "Bitte das Passwort wiederholen."] : null;
+  }
+  /* Nach dem allgemeinen input-Handler des Formulars aufrufen: der entfernt die rote Markierung, diese Prüfung setzt sie neu */
+  function l154PwBind(form, id) {
+    const a = document.getElementById(id), b = document.getElementById(id + "2"), left = { [id]: false, [id + "2"]: false };
+    const mark = (x, ok, key) => {
+      if (ok) x.dataset.ok = "1"; else delete x.dataset.ok;
+      if (key) x.setAttribute("aria-invalid", "true"); else x.removeAttribute("aria-invalid");
+      const m = document.getElementById(x.id + "-msg"), s = key ? t(key) : ok && x === b ? t("Die Passwörter stimmen überein.") : ""; if (m.textContent !== s) m.textContent = s; m.dataset.state = ok ? "ok" : "err";
+    };
+    const paint = () => {
+      const v = a.value, w = b.value, k = v ? pwBad(v) : "";
+      PW_RULES.forEach(([r, , f]) => { document.querySelector(`#${id}-rules [data-rule="${r}"]`).dataset.ok = v ? (f(v) ? "1" : "0") : ""; });
+      mark(a, !!v && !k, k);
+      mark(b, !!w && v === w && !k, w && v !== w && (left[b.id] || !v.startsWith(w)) ? "Die Passwörter stimmen nicht überein." : "");
+    };
+    form.addEventListener("input", e => { if (e.target === a || e.target === b) { left[e.target.id] = false; paint(); } });
+    form.addEventListener("focusout", e => { if (e.target === b) { left[b.id] = true; paint(); } });
+    paint(); return paint;
+  }
+  document.addEventListener("click", e => {
+    const b = e.target.closest && e.target.closest("[data-l154-eye]"); if (!b) return;
+    const x = b.parentElement.querySelector("input"), on = x.type === "password", k = on ? "Passwort verbergen" : "Passwort anzeigen";
+    x.type = on ? "text" : "password"; b.setAttribute("aria-pressed", String(on)); b.setAttribute("data-i18n-aria-label", k); b.setAttribute("aria-label", t(k));
+  });
+  /* E-Mail-Felder: Leerzeichen gar nicht erst annehmen, eingefügte sofort entfernen. type=email verschweigt Leerzeichen am Rand, daher beim Verlassen neu setzen */
+  const L154_MAIL = "#l-email, #a-email, #l128-email, #l131-email";
+  document.addEventListener("beforeinput", e => { if (e.data && !e.data.trim() && e.target.matches && e.target.matches(L154_MAIL)) e.preventDefault(); });
+  ["input", "focusout"].forEach(ev => document.addEventListener(ev, e => {
+    const x = e.target; if (!x.matches || !x.matches(L154_MAIL)) return;
+    const v = x.value.replace(/[\s\u200B-\u200D\u2060]/g, "");
+    if (ev === "focusout" && v) { x.value = ""; x.value = v; } else if (v !== x.value) x.value = v;
+  }, true));
+
+  /* Konto angelegt, aber noch nicht bestätigt → Seite mit dem Code-Feld; known = Anmeldung ohne Bestätigung, es wurde gerade nichts gesendet */
+  function l154Pending(email, known) {
+    l131Put({ email, at: Date.now(), kind: "signup", known: !!known }); L128.email = email; L128.urlErr = "";
+    location.hash = "#email"; render(); window.scrollTo({ top: 0 });
+  }
+  document.addEventListener("click", e => {   // neuer Einstieg: nicht auf dem Code-Schritt eines anderen Vorgangs landen
+    const a = e.target.closest && e.target.closest("#l131-otp, #l154-forgot"); if (!a) return;
+    const f = document.getElementById("l-email"); if (f && f.value) L128.email = cleanEmail(f.value);
+    try { const o = JSON.parse(lsGet(L131_KEY) || "null"); if (o && (o.kind === "signup" || (L128.email && o.email !== L128.email))) lsDel(L131_KEY); } catch (x) { lsDel(L131_KEY); }
+  });
+
+  /* ---------- Einmal-Code per E-Mail: Anmelden (#email), Konto bestätigen, Passwort zurücksetzen (#passwort) ---------- */
+  async function l131Send(email, kind) {
+    const to = /^https?:$/.test(location.protocol) ? { emailRedirectTo: location.origin + location.pathname } : {};
+    let r;
+    try {
+      if (kind === "signup") r = await Store.sb.auth.resend({ type: "signup", email, options: to });
+      else if (kind === "reset") r = await Store.sb.auth.signInWithOtp({ email, options: { shouldCreateUser: false, ...to } });
+      else r = await Store.sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true, data: Auth.meta(rowFromForm(uuid(), { email, role: "client" })), ...to } });   // data gilt nur für neue Konten
+    } catch (x) { r = { error: x }; }
+    /* Kein Konto zu dieser Adresse: nicht verraten, der Text der nächsten Seite ist neutral */
+    if (r && r.error && !(kind === "reset" && /signups? not allowed for otp|otp_disabled|user not found/i.test((r.error.code || "") + " " + r.error.message))) return l128Err(authMsg(r.error.message));
+    l131Put({ email, at: Date.now(), kind: kind || "" });
     return "";
   }
-  async function l131Done() {
+  async function l131Done(msg) {
     await hydrate(); if (!Store.me) throw new Error("profile");
-    lsDel(L131_KEY); L128.email = "";
+    lsDel(L131_KEY); L128.email = ""; L131.pw = "";
     history.replaceState(history.state, "", location.pathname + location.search + "#" + homeFor(getRole()));
-    toast(t("Angemeldet."), "ok"); render(); window.scrollTo({ top: 0 });
+    toast(t(msg || "Angemeldet."), "ok"); render(); window.scrollTo({ top: 0 });
   }
   function l131Render() {
     if (Store.mode !== "remote" || !Store.sb) { l126Offline(); return; }
     if (lsGet(L128_EN) === "1") l128Lang("en");
-    const S = l131Get(), h1 = S ? "Prüfen Sie Ihre E-Mail" : "Anmelden per E-Mail", go1 = S ? "Anmelden" : "Code oder Link senden";
-    app.innerHTML = `<section class="l79-login l126" id="l131-page" aria-labelledby="view-title">
+    if (!l131Reset()) L131.pw = "";
+    if (L131.pw) return l154NewPw();
+    const S = l131Get(), kind = S ? S.kind || "" : l131Reset() ? "reset" : "";
+    const h1 = !S ? (kind ? "Passwort zurücksetzen" : "Anmelden per E-Mail") : kind !== "signup" ? "Prüfen Sie Ihre E-Mail" : S.known ? "Ihre E-Mail-Adresse ist noch nicht bestätigt" : "Fast fertig: Bitte bestätigen Sie Ihre E-Mail";
+    const sub = !S ? (kind ? "Wir schicken Ihnen einen Code per E-Mail. Danach wählen Sie ein neues Passwort." : "Ohne Passwort: Wir schicken Ihnen einen Einmal-Code.")
+      : kind === "reset" ? "Wenn es ein Konto mit {0} gibt, haben wir einen Code dorthin geschickt. Geben Sie ihn hier ein."
+      : S.known ? "Geben Sie den Code aus unserer Nachricht an {0} ein oder lassen Sie sich einen neuen senden." : "Wir haben einen Code an {0} geschickt. Geben Sie ihn hier ein.";
+    const go1 = !S ? "Code senden" : kind === "reset" ? "Weiter" : kind === "signup" ? "Code bestätigen" : "Anmelden", mail = RAZOM_CONFIG.legal.email;
+    app.innerHTML = `<section class="l79-login l126" id="l131-page" data-kind="${esc(kind)}" aria-labelledby="view-title">
       ${l131BackHTML()}
       <h1 class="l79-h" id="view-title" data-i18n="${h1}">${h1}</h1>
       <p class="l79-sub" id="l131-sub"></p>
@@ -34667,20 +34671,21 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         <button type="submit" class="btn-primary" data-i18n="${go1}">${go1}</button>
       </div></form>
       ${S ? `<div class="l128-acts"><button type="button" class="mark-btn" id="l131-again"></button><button type="button" class="linklike" id="l131-other" data-i18n="Andere E-Mail-Adresse verwenden">Andere E-Mail-Adresse verwenden</button></div>
-      <p class="hint">${l128Tr("Keine E-Mail da? Schauen Sie auch im Spam-Ordner nach.")}</p>`
-      : `<p class="hint">${l128Tr("Noch kein Konto? Es wird dabei automatisch erstellt.")}</p>
+      <p class="hint">${l128Tr("Keine E-Mail da? Schauen Sie auch im Spam-Ordner nach.")} ${l128Tr("Steht in der E-Mail nur ein Link und kein Code, öffnen Sie den Link.")}</p>`
+      : kind ? "" : `<p class="hint">${l128Tr("Noch kein Konto? Es wird dabei automatisch erstellt.")}</p>
       <p class="hint l88-legal">${l128Tr("Mit der Anmeldung oder Registrierung akzeptieren Sie unsere AGB. Wie wir Ihre Daten verarbeiten, steht in der Datenschutzerklärung.")}<br><button type="button" class="linklike" data-legal="agb" data-i18n="AGB">AGB</button> · <button type="button" class="linklike" data-legal="datenschutz" data-i18n="Datenschutzerklärung">Datenschutzerklärung</button></p>`}
-      <a class="linklike" href="#login" data-i18n="Mit Passwort anmelden">Mit Passwort anmelden</a>
+      <a class="linklike" id="l131-pass" href="#login" data-i18n="Mit Passwort anmelden">Mit Passwort anmelden</a>
+      <p class="hint">${l128Tr("Probleme bei der Anmeldung? Schreiben Sie uns:")} <a class="linklike" href="mailto:${esc(mail)}">${esc(mail)}</a></p>
     </section>`;
     if (L48.tg) L48.sawLogin = true;
     const el = id => document.getElementById(id), form = el("l131-form"), btn = form.querySelector("button[type=submit]"), st = el("l131-st"), inp = el(S ? "l131-code" : "l131-email"), again = el("l131-again");
     let key = "", state = "";
-    const left = () => S ? Math.max(0, L128_WAIT - Math.floor((Date.now() - S.at) / 1000)) : 0;
+    const left = () => S && !S.known ? Math.max(0, L128_WAIT - Math.floor((Date.now() - S.at) / 1000)) : 0;
     const paint = () => {
       if (!document.contains(form)) { clearInterval(L131.timer); L131.timer = 0; return; }
-      el("l131-sub").textContent = S ? t("Wir haben eine Nachricht an {0} geschickt. Öffnen Sie den Link darin oder geben Sie den Code ein.", S.email) : t("Ohne Passwort: Wir schicken Ihnen einen Link und einen Einmal-Code.");
+      el("l131-sub").textContent = S ? t(sub, S.email) : t(sub);
       st.textContent = key ? t(key) : ""; st.dataset.state = state;
-      if (again) { const n = left(); again.disabled = n > 0 || L131.busy; again.textContent = n ? t("Erneut senden in {0} s", n) : t("Erneut senden"); }
+      if (again) { const n = left(); again.disabled = n > 0 || L131.busy; again.textContent = n ? t("Erneut senden in {0} s", n) : t(S.known ? "Code senden" : "Erneut senden"); }
     };
     const say = (k, s) => { key = k; state = s || ""; paint(); };
     const lock = on => { L131.busy = on; btn.disabled = on; if (on) btn.setAttribute("aria-busy", "true"); else btn.removeAttribute("aria-busy"); paint(); };
@@ -34692,10 +34697,10 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     form.addEventListener("submit", async e => {
       e.preventDefault(); if (L131.busy) return;
       if (!S) {
-        const email = inp.value.trim().toLowerCase();
+        const email = cleanEmail(inp.value);
         if (!isEmail(email)) return bad("Bitte eine gültige E-Mail-Adresse eingeben.");
         L128.email = email; lock(true);
-        const err = await l131Send(email);
+        const err = await l131Send(email, kind);
         if (!document.contains(form)) { L131.busy = false; return; }
         lock(false); if (err) return say(err, "err");
         render(); const c = el("l131-code"); if (c) c.focus(); return;
@@ -34706,21 +34711,61 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       try {
         const r = await Store.sb.auth.verifyOtp({ email: S.email, token, type: "email" });
         if (r && r.error) { lock(false); return bad(l128Err(authMsg(r.error.message))); }
-        await l131Done();
+        if (kind === "reset") { lsDel(L131_KEY); L131.busy = false; L131.pw = S.email; if (document.contains(form)) render(); return; }   // Sitzung steht, erst das neue Passwort
+        await l131Done(kind === "signup" ? "E-Mail bestätigt. Ihr Konto ist aktiv." : "");
       } catch (x) { if (document.contains(form)) { lock(false); say(l128Err(authMsg(x && x.message)), "err"); } }
     });
     if (S) {
       again.addEventListener("click", async () => {
         if (again.disabled) return; lock(true);
-        const err = await l131Send(S.email); if (!document.contains(form)) { L131.busy = false; return; }
+        const err = await l131Send(S.email, kind); if (!document.contains(form)) { L131.busy = false; return; }
+        if (!err && S.known) { L131.busy = false; render(); return; }
         if (!err) S.at = Date.now(); lock(false); say(err || "Die Nachricht wurde erneut gesendet.", err ? "err" : "ok");
       });
-      el("l131-other").addEventListener("click", () => { lsDel(L131_KEY); L128.email = ""; render(); el("l131-email").focus(); });
+      el("l131-other").addEventListener("click", () => { lsDel(L131_KEY); L128.email = ""; if (kind === "signup") { history.replaceState(history.state, "", location.pathname + location.search + "#register"); render(); return; } render(); el("l131-email").focus(); });
+      el("l131-pass").addEventListener("click", () => { L128.email = S.email; });
     }
+  }
+  /* Letzter Schritt von #passwort: der Code war richtig, die Sitzung steht */
+  function l154NewPw() {
+    app.innerHTML = `<section class="l79-login l126" id="l131-page" data-kind="newpw" aria-labelledby="view-title">
+      <h1 class="l79-h" id="view-title" data-i18n="Neues Passwort">Neues Passwort</h1>
+      <p class="l79-sub" id="l131-sub"></p>
+      <form id="l154-form" class="card" novalidate aria-labelledby="view-title"><div class="card-body">
+        <input type="email" autocomplete="username" value="${esc(L131.pw)}" readonly hidden>
+        ${l154PwHTML("l154-pass", "Neues Passwort")}
+        <p class="status" id="l131-st" role="alert"></p>
+        <button type="submit" class="btn-primary" data-i18n="Passwort speichern">Passwort speichern</button>
+      </div></form>
+      <button type="button" class="linklike" id="l154-skip" data-i18n="Ohne neues Passwort weiter">Ohne neues Passwort weiter</button>
+    </section>`;
+    const el = id => document.getElementById(id), form = el("l154-form"), btn = form.querySelector("button[type=submit]"), st = el("l131-st");
+    let key = "";
+    const say = (k, s) => { key = k; st.textContent = k ? t(k) : ""; st.dataset.state = s || ""; };
+    form.addEventListener("input", () => say(""));
+    const pwPaint = l154PwBind(form, "l154-pass");
+    refreshCurrent = () => { el("l131-sub").textContent = t("Für das Konto {0}", L131.pw); if (key) st.textContent = t(key); pwPaint(); };
+    refreshCurrent(); window.scrollTo({ top: 0 }); el("l154-pass").focus();
+    const run = async (b, fn) => {
+      if (btn.disabled) return; btn.disabled = el("l154-skip").disabled = true; b.setAttribute("aria-busy", "true");
+      let err = ""; try { err = await fn(); } catch (x) { err = authMsg(x && x.message); }
+      if (!document.contains(form)) return;
+      btn.disabled = el("l154-skip").disabled = false; b.removeAttribute("aria-busy"); if (err) say(l128Err(err), "err");
+    };
+    let saved = false;   // Passwort steht schon, nur das Laden des Profils schlug fehl
+    form.addEventListener("submit", e => {
+      e.preventDefault();
+      const bad = l154PwCheck("l154-pass"); if (bad) { el(bad[0]).setAttribute("aria-invalid", "true"); el(bad[0]).focus(); return say(bad[1], "err"); }
+      run(btn, async () => {
+        if (!saved) { const r = await Store.sb.auth.updateUser({ password: el("l154-pass").value }); if (r && r.error) return authMsg(r.error.message); saved = true; }
+        await l131Done("Neues Passwort gespeichert."); return "";
+      });
+    });
+    el("l154-skip").addEventListener("click", () => run(el("l154-skip"), async () => { await l131Done(); return ""; }));
   }
   /* Link in einem anderen Tab desselben Browsers geöffnet → beim Zurückkehren ist die Sitzung schon da */
   document.addEventListener("visibilitychange", async () => {
-    if (document.hidden || Store.me || L131.busy || !document.getElementById("l131-code") || !Store.sb) return;
+    if (document.hidden || Store.me || L131.busy || l131Reset() || !document.getElementById("l131-code") || !Store.sb) return;
     try { const r = await Store.sb.auth.getSession(); if (r && r.data && r.data.session && !Store.me && !L131.busy) await l131Done(); } catch (e) { /* Code bleibt möglich */ }
   });
 
@@ -34755,23 +34800,50 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   (() => {
     const add = {
       "Mit Google fortfahren": { uk: "Продовжити з Google", ru: "Продолжить с Google", en: "Continue with Google" },
+      "Mindestens 8 Zeichen, ohne Leerzeichen": { uk: "Щонайменше 8 символів, без пробілів", ru: "Не менее 8 символов, без пробелов", en: "At least 8 characters, no spaces" },
+      "Mindestens 1 Großbuchstabe (A–Z)": { uk: "Щонайменше 1 велика літера (A–Z)", ru: "Минимум 1 заглавная буква (A–Z)", en: "At least 1 capital letter (A–Z)" },
+      "Mindestens 1 Kleinbuchstabe (a–z)": { uk: "Щонайменше 1 мала літера (a–z)", ru: "Минимум 1 строчная буква (a–z)", en: "At least 1 lowercase letter (a–z)" },
+      "Mindestens 1 Ziffer (0–9)": { uk: "Щонайменше 1 цифра (0–9)", ru: "Минимум 1 цифра (0–9)", en: "At least 1 digit (0–9)" },
+      "Das Passwort darf keine Leerzeichen enthalten.": { uk: "Пароль не повинен містити пробіли.", ru: "Пароль не должен содержать пробелы.", en: "The password must not contain spaces." },
+      "Das Passwort ist zu lang (höchstens 72 Zeichen).": { uk: "Пароль задовгий (не більше 72 символів).", ru: "Пароль слишком длинный (не более 72 символов).", en: "The password is too long (72 characters at most)." },
+      "Das Passwort erfüllt noch nicht alle Regeln.": { uk: "Пароль ще не відповідає всім правилам.", ru: "Пароль пока не соответствует всем правилам.", en: "The password does not meet all the rules yet." },
+      "Das ist Ihr bisheriges Passwort. Bitte wählen Sie ein neues.": { uk: "Це ваш теперішній пароль. Придумайте новий.", ru: "Это ваш прежний пароль. Придумайте новый.", en: "This is your current password. Please choose a new one." },
+      "Die Zeit ist abgelaufen. Bitte fordern Sie einen neuen Code an.": { uk: "Час минув. Запросіть новий код.", ru: "Время истекло. Запросите новый код.", en: "Time has run out. Please request a new code." },
+      "Passwort wiederholen": { uk: "Повторіть пароль", ru: "Повторите пароль", en: "Repeat password" },
+      "Bitte das Passwort wiederholen.": { uk: "Повторіть пароль.", ru: "Повторите пароль.", en: "Please repeat the password." },
+      "Die Passwörter stimmen nicht überein.": { uk: "Паролі не збігаються.", ru: "Пароли не совпадают.", en: "The passwords do not match." },
+      "Die Passwörter stimmen überein.": { uk: "Паролі збігаються.", ru: "Пароли совпадают.", en: "The passwords match." },
+      "Passwort anzeigen": { uk: "Показати пароль", ru: "Показать пароль", en: "Show password" },
+      "Passwort verbergen": { uk: "Сховати пароль", ru: "Скрыть пароль", en: "Hide password" },
+      "Passwort vergessen?": { uk: "Забули пароль?", ru: "Забыли пароль?", en: "Forgot your password?" },
+      "Passwort zurücksetzen": { uk: "Відновлення пароля", ru: "Восстановление пароля", en: "Reset password" },
+      "Wir schicken Ihnen einen Code per E-Mail. Danach wählen Sie ein neues Passwort.": { uk: "Ми надішлемо код на e-mail. Потім ви оберете новий пароль.", ru: "Мы отправим код на e-mail. Затем вы зададите новый пароль.", en: "We will email you a code. Then you choose a new password." },
+      "Wenn es ein Konto mit {0} gibt, haben wir einen Code dorthin geschickt. Geben Sie ihn hier ein.": { uk: "Якщо акаунт із адресою {0} існує, ми надіслали туди код. Введіть його тут.", ru: "Если аккаунт с адресом {0} существует, мы отправили туда код. Введите его здесь.", en: "If an account with {0} exists, we have sent a code there. Enter it here." },
+      "Geben Sie den Code aus unserer Nachricht an {0} ein oder lassen Sie sich einen neuen senden.": { uk: "Введіть код з нашого листа на {0} або надішліть собі новий.", ru: "Введите код из нашего письма на {0} или запросите новый.", en: "Enter the code from our message to {0} or request a new one." },
+      "Wir haben einen Code an {0} geschickt. Geben Sie ihn hier ein.": { uk: "Ми надіслали код на {0}. Введіть його тут.", ru: "Мы отправили код на {0}. Введите его здесь.", en: "We sent a code to {0}. Enter it here." },
+      "Steht in der E-Mail nur ein Link und kein Code, öffnen Sie den Link.": { uk: "Якщо в листі лише посилання без коду, відкрийте його.", ru: "Если в письме только ссылка без кода, откройте её.", en: "If the email has only a link and no code, open the link." },
+      "Ohne Passwort: Wir schicken Ihnen einen Einmal-Code.": { uk: "Без пароля: ми надішлемо одноразовий код.", ru: "Без пароля: мы отправим одноразовый код.", en: "No password: we will send you a one-time code." },
+      "Ohne Passwort: Code per E-Mail": { uk: "Без пароля: код на e-mail", ru: "Без пароля: код на e-mail", en: "No password: code by email" },
+      "Code senden": { uk: "Надіслати код", ru: "Отправить код", en: "Send code" },
+      "Weiter": { uk: "Далі", ru: "Далее", en: "Continue" },
+      "Code bestätigen": { uk: "Підтвердити код", ru: "Подтвердить код", en: "Confirm code" },
+      "Neues Passwort": { uk: "Новий пароль", ru: "Новый пароль", en: "New password" },
+      "Für das Konto {0}": { uk: "Для акаунта {0}", ru: "Для аккаунта {0}", en: "For the account {0}" },
+      "Passwort speichern": { uk: "Зберегти пароль", ru: "Сохранить пароль", en: "Save password" },
+      "Ohne neues Passwort weiter": { uk: "Продовжити без нового пароля", ru: "Продолжить без нового пароля", en: "Continue without a new password" },
+      "Neues Passwort gespeichert.": { uk: "Новий пароль збережено.", ru: "Новый пароль сохранён.", en: "New password saved." },
       "Mit Passwort anmelden": { uk: "Увійти з паролем", ru: "Войти с паролем", en: "Sign in with password" },
       "Zurück": { uk: "Назад", ru: "Назад", en: "Back" },
       "oder": { uk: "або", ru: "или", en: "or" },
       "Anmelden per E-Mail": { uk: "Вхід через E-mail", ru: "Вход через E-mail", en: "Sign in by email" },
-      "Ohne Passwort: Wir schicken Ihnen einen Link und einen Einmal-Code.": { uk: "Без пароля: ми надішлемо посилання та одноразовий код.", ru: "Без пароля: мы отправим ссылку и одноразовый код.", en: "No password: we will send you a link and a one-time code." },
-      "Code oder Link senden": { uk: "Надіслати код або посилання", ru: "Отправить код или ссылку", en: "Send code or link" },
       "Noch kein Konto? Es wird dabei automatisch erstellt.": { uk: "Ще немає акаунта? Він створиться автоматично.", ru: "Ещё нет аккаунта? Он создастся автоматически.", en: "No account yet? It will be created automatically." },
       "Prüfen Sie Ihre E-Mail": { uk: "Перевірте пошту", ru: "Проверьте почту", en: "Check your email" },
-      "Wir haben eine Nachricht an {0} geschickt. Öffnen Sie den Link darin oder geben Sie den Code ein.": { uk: "Ми надіслали лист на {0}. Відкрийте посилання в ньому або введіть код.", ru: "Мы отправили письмо на {0}. Откройте ссылку в нём или введите код.", en: "We sent a message to {0}. Open the link in it or enter the code." },
-      "Code aus der E-Mail eingeben": { uk: "Ввести код з листа", ru: "Ввести код из письма", en: "Enter the code from the email" },
       "Code aus der E-Mail": { uk: "Код з листа", ru: "Код из письма", en: "Code from the email" },
       "Bitte den Code eingeben (nur Ziffern).": { uk: "Введіть код (лише цифри).", ru: "Введите код (только цифры).", en: "Please enter the code (digits only)." },
       "Mit Telefonnummer anmelden": { uk: "Увійти за номером телефону", ru: "Войти по номеру телефона", en: "Sign in with phone number" },
       "Telefonnummer": { uk: "Номер телефону", ru: "Номер телефона", en: "Phone number" },
       "Bitte eine gültige Telefonnummer eintragen, z. B. 0151 23456789 oder +49 151 23456789.": { en: "Please enter a valid phone number, e.g. 0151 23456789 or +49 151 23456789." },
       "Der Code ist falsch oder abgelaufen. Bitte prüfen Sie ihn oder fordern Sie einen neuen an.": { uk: "Код неправильний або застарів. Перевірте його або замовте новий.", ru: "Код неверный или устарел. Проверьте его или запросите новый.", en: "The code is wrong or has expired. Please check it or request a new one." },
-      "Ohne Passwort: Link oder Code per E-Mail": { uk: "Без пароля: посилання або код на e-mail", ru: "Без пароля: ссылка или код на e-mail", en: "No password: link or code by email" },
       "Datum auswählen": { uk: "Оберіть дату", ru: "Выберите дату" },
       "Ich habe noch keinen Termin": { uk: "Ще немає точного запису", ru: "Ещё нет точной записи" },
       "Kein Problem: Den Termin besprechen wir am Telefon.": { uk: "Нічого страшного: дату обговоримо телефоном.", ru: "Ничего страшного: дату обсудим по телефону." },

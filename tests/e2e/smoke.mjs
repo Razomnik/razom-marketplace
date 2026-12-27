@@ -664,8 +664,9 @@ const t107 = await page.evaluate(async () => {
   const lang0 = currentLang, keep = { me: Store.me, mode: Store.mode, sb: Store.sb }, $ = (s) => document.querySelector(s), wait = (ms) => new Promise((r) => setTimeout(r, ms)), r = { bad: [] };
   changeLanguage("ru"); Store.me = { id: "00000000-0000-4000-8000-0000000000f7", role: "client", full_name: "Olena", phone: "+491701234567", phone_verified: true }; Store.mode = "demo"; Store.sb = null;
   const next = (d, m) => { const y = +todayISO().slice(0, 4), v = `${y}-${m}-${d}`; return v >= todayISO() ? v : `${y + 1}-${m}-${d}`; };
+  const tm = isoOf(new Date(Date.now() + 864e5));   // morgen: ein festes Datum wäre am Tag selbst nach 10 Uhr schon vorbei
   const T = [
-    ["Мне нужно переводчик к кардиохирургу в людвигсюурге на аспергерштрассе 48 в 10:00 27.12", { datum: next("27", "12"), zeit: "10:00", street: "Aspergerstraße", hno: "48", city: "Ludwigsburg", place: "Arzttermin – Herzchirurgie", auto: "Russisch" }],
+    ["Мне нужно переводчик к кардиохирургу в людвигсюурге на аспергерштрассе 48 в 10:00 " + tm.slice(8) + "." + tm.slice(5, 7), { datum: tm, zeit: "10:00", street: "Aspergerstraße", hno: "48", city: "Ludwigsburg", place: "Arzttermin – Herzchirurgie", auto: "Russisch" }],
     ["Потрібен перекладач до лікаря 15.03 о 14:30, Штутгарт, Кенігштрассе 10", { datum: next("15", "03"), zeit: "14:30", street: "Königstraße", hno: "10", city: "Stuttgart", place: "Arzttermin", auto: "Ukrainisch" }],
     ["нужен переводчик в джобцентр 5 марта в 9", { datum: next("05", "03"), zeit: "09:00", place: "Jobcenter", city: undefined, auto: "Russisch" }],
     ["ludwigsburg, asperger str. 48, 27.12. um 10 uhr zahnarzt", { datum: next("27", "12"), zeit: "10:00", street: "Asperger Straße", hno: "48", city: "Ludwigsburg", place: "Zahnarzt" }],
@@ -689,7 +690,7 @@ const t107 = await page.evaluate(async () => {
   aiS = null; L101.cmt = null; l101Open(null, { intake: true }); await wait(50);
   const tap = async (txt) => { const b = [...document.querySelectorAll("#l101 [data-l108-a]")].find((x) => x.textContent === txt); if (!b) { r.miss = (r.miss || []).concat(txt); return; } b.click(); await wait(420); }, last = () => [...document.querySelectorAll("#l101-log .msg.other .bubble")].pop().innerText;
   r.steps = []; const q = () => r.steps.push(last().split("\n").slice(0, 1)[0]);
-  await tap("Лично на месте"); q(); await tap("Врач"); q(); window.__t108 = $("#l101").outerHTML; await say("27"); q(); await say("10 30"); q(); await tap("Ludwigsburg"); q(); await say("???"); await say("аспергерштрассе"); q(); await say("48а");
+  await tap("Лично на месте"); q(); await tap("Врач"); q(); window.__t108 = $("#l101").outerHTML; await say(String(+tm.slice(8))); q(); await say("10 30"); q(); await tap("Ludwigsburg"); q(); await say("???"); await say("аспергерштрассе"); q(); await say("48а");
   const dr = () => $(".l101-draft") ? $(".l101-draft").innerText : ""; r.card = dr();
   r.guided = /10:30/.test(dr()) && /Aspergerstraße 48a/.test(dr()) && /Ludwigsburg/.test(dr()) && !r.miss;
   $('[data-l108-e="zeit"]').click(); await wait(50); r.edit = !$("[data-l101-create]") && !!$("#l108-in[type=time]"); $("#l108-in").value = "11:15"; $("[data-l108-ok]").click(); await wait(420); r.edit = r.edit && /11:15/.test(dr());
@@ -1233,7 +1234,7 @@ for (const tg of [false, true]) {
   // Anmelden und Abmelden je Rolle
   for (const role of ["translator", "admin"]) {
     await ev(() => { ssSet(L62_WANT_HUB, null); location.hash = "#login"; }); await wait(150);
-    await p.fill("#l-email", role + "@example.org"); await p.fill("#l-pass", "richtig1"); await p.click("#login-form button"); await wait(500);
+    await p.fill("#l-email", role + "@example.org"); await p.fill("#l-pass", "richtig1"); await p.click("#login-form button[type=submit]"); await wait(500);
     all[role] = await ev((r) => location.hash === "#" + homeFor(getRole()) && Store.me.role === r && !document.getElementById("l126-login"), role) && !(await old()); await shot("3-" + role);
     if (role === "admin") await ev(() => { ssSet(L62_HUB_SS, "1"); render(); });
     await ev(() => logout()); await wait(300); all[role + "Out"] = await p.locator(start).isVisible() && !(await old());
@@ -1275,7 +1276,7 @@ for (const tg of [false, true]) {
   await p.fill("#l128-email", "Olena@Example.org"); await p.click("#l128-form button[type=submit]"); const m2 = await txt("#l128-st");
   all.validate = /адрес/.test(m1) && /8 символов/.test(m2) && (await ev(() => __c.length)) === 0;
   // vier Sprachen: Eingabe bleibt, keine deutschen Reste, keine Überbreite
-  const want = { en: /Create account[\s\S]*Choose a password/, uk: /Створити акаунт[\s\S]*Оберіть пароль/, ru: /Создать аккаунт[\s\S]*Выберите пароль/, de: /Konto erstellen[\s\S]*Passwort wählen/ }, badL = [];
+  const want = { en: /Create account[\s\S]*Choose a password[\s\S]*Repeat password/, uk: /Створити акаунт[\s\S]*Придумайте пароль/, ru: /Создать аккаунт[\s\S]*Придумайте пароль/, de: /Konto erstellen[\s\S]*Passwort wählen/ }, badL = [];
   for (const l of ["en", "uk", "ru", "de"]) { await p.click(`.lang-btn[data-lang="${l}"]`); const x = await txt("#app"); if (!want[l].test(x) || (l !== "de" && /[ÄÖÜäöüß]|Anmeld|Konto|Passwort/.test(x)) || (await p.inputValue("#l128-email")) !== "Olena@Example.org" || (await ev(() => document.documentElement.scrollWidth > innerWidth)) || (await ev(() => document.documentElement.lang)) !== l) badL.push(l); if (l === "en") await shot("3-en"); }
   all.langs = badL.length === 0; if (badL.length) console.log("Sprachen:", badL);
   await p.click('.lang-btn[data-lang="en"]');
@@ -1284,22 +1285,22 @@ for (const tg of [false, true]) {
   const enOut = await ev(async () => { location.hash = "#start"; render(); const a = [currentLang, getComputedStyle(document.querySelector('.lang-btn[data-lang="en"]')).display]; location.hash = "#register"; render(); return [...a, currentLang]; });
   all.enOnlyHere = enOut.join() === "de,none,en"; await ev(() => changeLanguage("ru"));
   // Senden: gesperrt + Ladeanzeige, Doppelklick = eine Anfrage, danach Hinweis statt Formular
-  await p.fill("#l128-email", "Olena@Example.org"); await p.fill("#l128-pass", "geheim-123");
+  await p.fill("#l128-email", "Olena@Example.org"); await p.fill("#l128-pass", "Geheim-123"); await p.fill("#l128-pass2", "Geheim-123");
   await ev(() => { const f = document.getElementById("l128-form"), b = f.querySelector("button[type=submit]"); b.click(); b.click(); f.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true })); });
   all.busy = await ev(() => { const b = document.querySelector("#l128-form button[type=submit]"); return b.disabled && b.getAttribute("aria-busy") === "true"; }); await shot("4-otpravka");
-  await p.waitForSelector("#l128-sent");
+  await p.waitForSelector("#l131-code");   // Teil 154: Code statt Link
   const c = await ev(() => __c);
-  all.once = c.length === 1 && c[0][1].email === "olena@example.org" && c[0][1].options.data.role === "client" && "emailRedirectTo" in c[0][1].options === (await ev(() => /^https?:$/.test(location.protocol)));
-  all.notice = (await p.locator("#l128-form").count()) === 0 && /olena@example\.org/.test(await txt("#l128-sent")) && await ev(() => getComputedStyle(document.getElementById("l128-sent")).borderLeftWidth === "4px" && !Store.pendingEmail); await shot("5-podtverdite");
-  await ev(() => changeLanguage("en")); all.noticeEn = /Almost done/.test(await txt("#l128-sent")); await ev(() => changeLanguage("ru"));
-  all.wait = await p.locator("#l128-again").isDisabled(); await ev(() => { L128.last = 0; }); await wait(1100);
-  await p.click("#l128-again"); await wait(400); all.resend = (await ev(() => __c.at(-1)[0])) === "resend" && (await p.getAttribute("#l128-rst", "data-state")) === "ok" && await p.locator("#l128-again").isDisabled();
-  // Anmeldung ohne Bestätigung → derselbe Hinweis
-  await p.click('.l128-acts [data-l128-to="login"]'); await wait(80); all.mailKept = (await p.inputValue("#l-email")) === "olena@example.org";
-  await p.fill("#l-pass", "geheim-123"); await p.press("#l-pass", "Enter"); await p.waitForSelector("#l128-sent"); all.unconfirmed = /ещё не подтверждён/.test(await txt("#l128-sent"));
+  all.once = c.length === 1 && c[0][1].email === "olena@example.org" && c[0][1].password === "Geheim-123" && c[0][1].options.data.role === "client" && "emailRedirectTo" in c[0][1].options === (await ev(() => /^https?:$/.test(location.protocol)));
+  all.notice = (await p.locator("#l128-form").count()) === 0 && /olena@example\.org/.test(await txt("#l131-sub")) && (await ev(() => !JSON.stringify({ ...localStorage }).includes("Geheim-123"))); await shot("5-podtverdite");
+  await ev(() => changeLanguage("en")); all.noticeEn = /Almost done/.test(await txt("#view-title")); await ev(() => changeLanguage("ru"));
+  all.wait = await p.locator("#l131-again").isDisabled(); await ev(() => { l131Put({ ...l131Get(), at: Date.now() - 61e3 }); render(); });
+  await p.click("#l131-again"); await wait(400); all.resend = (await ev(() => __c.at(-1)[0])) === "resend" && (await p.getAttribute("#l131-st", "data-state")) === "ok" && await p.locator("#l131-again").isDisabled();
+  // Anmeldung ohne Bestätigung → dieselbe Seite, sofort neuer Code möglich
+  await p.click("#l131-pass"); await wait(80); all.mailKept = (await p.inputValue("#l-email")) === "olena@example.org";
+  await p.fill("#l-pass", "geheim-123"); await p.press("#l-pass", "Enter"); await p.waitForSelector("#l131-code"); all.unconfirmed = /ещё не подтверждён/.test(await txt("#view-title")) && await p.locator("#l131-again").isEnabled();
   // Server-Fehler übersetzt; Unbekanntes nie als Rohtext
   const errsT = []; for (const [m, re] of [["Email address not authorized", /Не удалось отправить/], ["Signups not allowed for this instance", /нельзя/], ["User already registered", /уже зарегистрирован/], ["email rate limit exceeded", /Слишком много/], ["strange thing", /Не получилось/]]) {
-    await ev((x) => { __r.signUp = { data: {}, error: { message: x } }; L128.sent = null; location.hash = "#register"; render(); }, m); await p.fill("#l128-email", "a@example.org"); await p.fill("#l128-pass", "geheim-123"); await p.click("#l128-form button[type=submit]"); await wait(350);
+    await ev((x) => { __r.signUp = { data: {}, error: { message: x } }; location.hash = "#register"; render(); }, m); await p.fill("#l128-email", "a@example.org"); await p.fill("#l128-pass", "Geheim-123"); await p.fill("#l128-pass2", "Geheim-123"); await p.click("#l128-form button[type=submit]"); await wait(350);
     if (!re.test(await txt("#l128-st")) || await p.locator("#l128-form button[type=submit]").isDisabled()) errsT.push(m + ": " + await txt("#l128-st")); }
   all.errors = errsT.length === 0; if (errsT.length) console.log(errsT);
   // Kunde ohne Telefonnummer landet in der App, nicht vor der SMS-Prüfung; Teil 129: ebenso der Dolmetscher (Telefon in Schritt 2)
@@ -1346,10 +1347,10 @@ for (const tg of [false, true]) {
   all.regLangs = bl.length === 0; if (bl.length) console.log(JSON.stringify(bl));
   await p.fill("#a-name", "fedor K"); all.letter = (await txt("#l129-av")) === "F";
   await p.fill("#a-city", "Ludwigsburg"); await p.check("#a-lang-0"); await p.check("#a-remote"); await p.fill("#a-rprice", "10"); await p.check("#a-urgent");
-  await p.fill("#a-email", "Fedor@Example.org"); await p.fill("#a-pass", "geheim-123"); await p.check("#a-pterms"); await p.click("#l129-reg-form button[type=submit]"); await wait(100);
+  await p.fill("#a-email", "Fedor@Example.org"); await p.fill("#a-pass", "Geheim-123"); await p.fill("#a-pass2", "Geheim-123"); await p.check("#a-pterms"); await p.click("#l129-reg-form button[type=submit]"); await wait(100);
   all.minPrice = /25/.test(await txt("#l129-err")) && (await p.locator("#l129-err li").count()) === 1 && (await ev(() => __c.length)) === 0;
   await ev(() => { l129Pull({ remote_min_price: 8 }); }); await p.fill("#a-rprice", "10"); all.errGone = !(await p.locator("#l129-err").isVisible()); await shot("2-shag1");
-  await p.click("#l129-reg-form button[type=submit]"); await p.waitForSelector("#l129-sent"); await shot("4-pochta");
+  await p.click("#l129-reg-form button[type=submit]"); await p.waitForSelector("#l131-code"); await shot("4-pochta");
   const m = await ev(() => __c[0]);
   all.signup = m.email === "fedor@example.org" && m.options.data.role === "translator" && m.options.data.city === "Ludwigsburg" && m.options.data.languages === "Ukrainisch" && m.options.data.accepts_urgent === true && m.options.data.remote_price === 10 && !!m.options.data.partner_terms_version && !m.options.data.has_tax_number && !(await ev(() => Store.pendingEmail));
   // Kabinett: Schritt 2 ohne SMS-Sperre
@@ -1492,8 +1493,8 @@ for (const tg of [false, true]) {
   await p.goto(URL + "#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired", { waitUntil: "load" }); await p.waitForTimeout(1200);
   ok("Teil 128: abgelaufener Link → Hinweis auf der Anmeldeseite", await p.evaluate(() => { Store.mode = "remote"; Store.sb = { auth: {} }; render(); return location.hash === "#login" && /abgelaufen/.test(document.getElementById("l128-uerr").innerText); }));
   const { readFileSync } = await import("node:fs"), tpl = readFileSync(join(ROOT, "email-templates", "confirm-signup.html"), "utf8");
-  for (const w of [360, 700]) { await p.setViewportSize({ width: w, height: 900 }); await p.setContent(tpl); ok(`Teil 128: E-Mail-Vorlage passt bei ${w}px`, await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.querySelectorAll('a[href="{{ .ConfirmationURL }}"]').length === 5)); }
-  if (process.env.SHOT128) { const q = await browser.newPage({ viewport: { width: 620, height: 900 }, deviceScaleFactor: 2 }); await q.setContent(tpl.replaceAll("{{ .ConfirmationURL }}", "https://example.org/verify?token=beispiel")); await q.waitForTimeout(800); await q.screenshot({ path: `${process.env.SHOT128}/teil128-pismo.png`, fullPage: true }); await q.close(); }
+  for (const w of [360, 700]) { await p.setViewportSize({ width: w, height: 900 }); await p.setContent(tpl); ok(`Teil 128: E-Mail-Vorlage passt bei ${w}px`, await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && !/ConfirmationURL/.test(document.documentElement.outerHTML) && document.body.innerText.split("{{ .Token }}").length === 2)); }
+  if (process.env.SHOT128) { const q = await browser.newPage({ viewport: { width: 620, height: 900 }, deviceScaleFactor: 2 }); await q.setContent(tpl.replaceAll("{{ .Token }}", "482913")); await q.waitForTimeout(800); await q.screenshot({ path: `${process.env.SHOT128}/teil128-pismo.png`, fullPage: true }); await q.close(); }
   await p.close();
 }
 
