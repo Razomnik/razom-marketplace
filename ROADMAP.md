@@ -371,6 +371,12 @@ Alles Frontend liegt weiter in `dolmetscherhub_standalone.html`, Datenbank-Ände
 - [x] Zeitplan in den Einstellungen; ruhiger Hinweis „belegt“ im Kundenformular, Senden bleibt möglich.
 - [ ] Börse für andere Dolmetscher öffnen (`marketplace_public`), erst auf Wunsch von Nik.
 
+## Teil 155: Fünf Reiter und sichtbares Speichern (27.12.2026)
+
+- [x] Arbeitsbereich: Börse, Aufträge, Zahlungen, Kunden, Einstellungen; Beschriftungen einzeilig ab 320 px, ⚙ in der Kopfzeile nur ohne diesen Reiter.
+- [x] Einstellungen: grüne Meldung und „✓ Gespeichert“ auf dem Knopf.
+- [x] Gespeicherter Startpunkt als eine Zeile mit „Ändern“.
+
 ## Teil 150: Zahlungskontrolle (27.12.2026)
 
 - [x] „Aufgaben“ heißt „Zahlungen“: Warten auf Zahlung / Archiv (bezahlt), Dreiecke nach Dringlichkeit, roter Kreis ab 3 Tagen.
