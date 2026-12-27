@@ -1,0 +1,107 @@
+// RAZOM · Teil 140: Einstellungen – Bereiche je Rolle, Karte, Urlaub, Zahlungsdaten, Design und Sprache, Datenkopie, Konto löschen.
+//   SHOT140=/pfad node tests/e2e/settings.mjs   legt zusätzlich Bildschirmfotos ab
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { dirname, join } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+const require = createRequire(import.meta.url);
+let pw; try { pw = require("playwright"); } catch { pw = require("/opt/node22/lib/node_modules/playwright"); }
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", ".."), URL = pathToFileURL(join(ROOT, "dolmetscherhub_standalone.html")).href, SHOT = process.env.SHOT140;
+const CSS = /const CSS = (".*?");/.exec(readFileSync(join(ROOT, "tests/e2e/admin.mjs"), "utf8"))[1];   // Ersatz für Tailwind (kein Netz im Test)
+const browser = await pw.chromium.launch();
+const p = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: SHOT ? 2 : 1, colorScheme: "dark" });
+const errs = [], all = {}; p.on("pageerror", (e) => errs.push(e.message)); await p.route(/^https?:\/\//, (r) => r.abort());
+const ev = (f, a) => p.evaluate(f, a), wait = (ms = 200) => p.waitForTimeout(ms), txt = (s) => ev((x) => (document.querySelector(x) || {}).innerText || "", s);
+const shot = async (n, full = true) => { if (SHOT) { await wait(300); await ev(() => { const x = document.getElementById("toast"); if (x) x.style.display = "none"; }); await p.screenshot({ path: `${SHOT}/teil140-${n}.png`, fullPage: full }); } };
+const wide = () => ev(() => document.documentElement.scrollWidth > innerWidth);
+async function setup(role, lang = "ru", extra = {}) {
+  await p.goto(URL + (role === "admin" ? "" : "#start"), { waitUntil: "load" }); await p.waitForFunction(() => typeof Store !== "undefined" && Store.ready); await p.addStyleTag({ content: JSON.parse(CSS) });
+  await p.evaluate(([role, lang, extra]) => {
+    window.__up = []; window.__c = []; window.__chk = { ok: true, active_orders: 0, open_documents: 0, can_delete: true };
+    const settings = { id: 1, marketplace_public: true, time_step_min: 15, market_languages: ["Ukrainisch", "Russisch", "Englisch"], market_cities: [], payment_methods: ["bar"], commission_flat_pct: 0, support_telegram: "", support_whatsapp: "", support_phone: "" };
+    const q = (table) => { const x = new Proxy(function () {}, { get: (_, k) => k === "then" ? (f) => Promise.resolve({ data: table === "platform_settings" ? [settings] : [], error: null }).then(f)
+      : (a) => { if (k === "update" || k === "upsert") __up.push([table, a]); return x; } }); return x; };
+    const me = { id: "u1", role, full_name: "Олена Приклад", email: "o@example.org", onboarded: true, onboarding_completed: true, is_verified: role === "translator", has_tax_number: true, tax_number: "12345/67890", is_kleinunternehmer: true, phone_verified: true, phone: "+4915100000000",
+      email_verified: true, street: "Weg", house_number: "1", postal_code: "71638", city: "Ludwigsburg", address: "Weg 1\n71638 Ludwigsburg", languages: "Ukrainisch,Russisch", services: "oral_onsite,oral_phone", bio_de: "Ich helfe bei Behörden.", availability: "available",
+      sworn_status: "none", is_sworn: false, translator_type: "standard", is_visible_in_catalog: true, theme: null, locale: null, notifications_prefs: {}, ...extra };
+    const day = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return isoOf(d); };
+    const orders = role === "translator" ? [{ id: "w1", clientId: "c9", translatorId: "u1", status: "angenommen", datum: day(3), zeit: "10:00", created: day(-1) + "T08:00:00Z", serviceType: "oral_onsite", ort: "Weg 1, 71638 Ludwigsburg", kunde: "Иван", sprache: "Ukrainisch", price: 60 },
+      { id: "n1", clientId: "c9", status: "offen", datum: day(4), zeit: "10:00", created: new Date(Date.now() + 5000).toISOString(), serviceType: "oral_onsite", ort: "Weg 1, 71638 Ludwigsburg", kunde: "", sprache: "Ukrainisch" }] : [];
+    const st = { list: async () => ({ data: [] }), remove: async () => ({}) };
+    Store.sb = { rpc: async (n, a) => { __c.push([n, a]); return { error: null, data: n === "razom_account_check" ? __chk : n === "razom_settings_export" ? { ok: true, data: { orders: [], orders_as_translator: [{ id: "w1", order_date: "2026-12-30", event_time: "10:00", language: "=1+1", status: "angenommen", agreed_price: 60 }] } } : n === "razom_account_delete" ? { ok: true } : null }; },
+      from: q, storage: { from: () => st }, functions: { invoke: async () => ({ data: { ok: true } }) }, channel: () => q("x"), removeChannel() {}, auth: q("x") };
+    pullNow = async () => {}; Store.mode = "remote"; Store.me = me; Store.profiles = []; Store.catalog = []; Store.offers = []; Store.chats = []; Store.orders = orders; l136Pull(settings); l62Pull(settings);
+    L140.uid = ""; changeLanguage(lang); location.hash = "#einstellungen"; render();
+  }, [role, lang, extra]);
+  await wait(400);
+}
+const open = async (k) => { await ev((x) => l140Open(x), k); await wait(150); }, menu = () => ev(() => [...document.querySelectorAll("[data-l140-open]")].map((b) => b.dataset.l140Open).join());
+const vis = () => ev(() => [...document.querySelectorAll("#settings-box > *")].filter((x) => x.offsetHeight).map((x) => x.dataset.l140Sec ?? x.dataset.spanel ?? x.id).join());
+const last = (t) => ev((x) => (__up.filter((u) => u[0] === x).pop() || [])[1] || null, t);
+
+// Bereiche je Rolle
+await setup("client"); await ev(() => localStorage.clear()); await setup("client");
+all.kunde = !/card|vac|billing/.test(await menu()) && /look.*data/.test(await menu()); all.kundeLeer = !(await p.locator("#l140-bill, #l140-card").count());
+await shot("6-klient");
+await setup("admin"); all.admin = (await menu()) === "billing,look,data";
+await setup("translator"); all.dolm = (await menu()) === "card,vac,billing,look,partner,data"; await shot("1-menu");
+all.eins = true; for (const k of ["card", "vac", "billing", "look", "partner", "data"]) { await open(k); const v = await vis(); if (!v.includes("l140-top") || !v.includes(k) || v.split(",").length > 3) { all.eins = false; console.log("Bereich", k, v); } if (await wide()) all["Breite " + k] = false; }
+await p.click("#l140-top [data-l140-back]"); all.zurueck = (await ev(() => L140.sec)) === "" && await p.locator("#l140-menu").isVisible();
+
+// Meine Karte
+await p.click('[data-l140-open="card"]'); await shot("2-kartochka");
+await p.click('[data-l140-type="sworn"]'); all.beeidigt = /после проверки документа/.test(await txt("#l140-card [data-l140-st]")) && (await p.getAttribute('[data-l140-type="sworn"]', "aria-checked")) === "false";
+all.ehrenamt = !(await p.locator('[data-l140-type="volunteer"]').isVisible());
+await p.fill("#l140-cities", "Stuttgart, Kornwestheim"); await p.uncheck("#l140-vis"); await p.click('[data-l140-biotab="ru"]'); await p.fill("#l140-bio-ru", "Помогаю в Jobcenter."); await p.click("[data-l140-pv]");
+all.vorschau = /Олена Приклад[\s\S]*Помогаю/.test(await txt("#oc-modal")) && !(await p.locator("#oc-modal .l41-acts").isVisible()); await shot("3-predprosmotr", false); await p.click("#oc-modal [data-oc-close] >> nth=0");
+await p.click('#l140-card [type="submit"]'); await wait(); { const u = await last("profiles"); all.karte = !!u && u.is_visible_in_catalog === false && u.service_cities === "Stuttgart, Kornwestheim" && u.bio_ru === "Помогаю в Jobcenter." && !("translator_type" in u) && !("services" in u) && !("full_name" in u); }
+all.katalog = await ev(() => l41Filter([{ id: "a", languages: "" }, { id: "b", languages: "", is_visible_in_catalog: false }], {}).length === 1);
+await setup("translator", "ru", { is_sworn: true, sworn_status: "approved" }); await open("card"); await p.click('[data-l140-type="sworn"]'); await p.click('#l140-card [type="submit"]'); await wait(); all.beeidigtOk = ((await last("profiles")) || {}).translator_type === "sworn";
+
+// Urlaub
+await setup("translator"); all.neuVorher = await ev(() => notifEvents().some((e) => e.id === "o:n1"));
+await open("vac"); await p.check("#l140-away"); await p.fill("#l140-until", await ev(() => { const d = new Date(); d.setDate(d.getDate() + 10); return isoOf(d); })); await p.fill("#l140-note", "Отдыхаю"); all.termine = /остаются: 1/.test(await txt("#l140-jobs")); await shot("4-otpusk");
+await p.click('#l140-vac [type="submit"]'); await wait(); { const u = await last("profiles"); all.urlaub = u && u.availability === "away" && /^\d{4}-/.test(u.away_until) && u.availability_note === "Отдыхаю"; }
+all.neuNachher = await ev(() => !notifEvents().some((e) => e.id === "o:n1") && loadOrders().some((o) => o.id === "w1")); all.abzeichen = /В отпуске до/.test(await ev(() => l47AvBadge(Store.me)));
+await ev(() => go("#boerse")); await wait(); all.boerse = /Вы в отпуске/.test(await txt("#l140-vacnote")); await p.click("#l140-vacnote button"); await wait(); all.boerseLink = await p.isVisible("#l140-away");
+await p.uncheck("#l140-away"); await p.click('#l140-vac [type="submit"]'); await wait(); all.zurueckDa = ((await last("profiles")) || {}).availability === "available";
+
+// Zahlungsdaten
+await open("billing"); all.vorbelegt = (await p.inputValue("#l140-address")) === "Weg 1, 71638 Ludwigsburg" && (await p.inputValue("#l140-tax_number")) === "12345/67890" && await p.isChecked("#l140-kl");
+await p.fill("#l140-iban", "DE89 3704 0044 0532 0130 01"); await p.click('#l140-bill [type="submit"]'); all.iban = /IBAN/.test(await txt("#l140-bill [data-l140-st]")) && !(await last("translator_billing_profiles"));
+await p.fill("#l140-iban", "de89370400440532013000"); await p.fill("#l140-payment_due_days", "21"); await p.fill("#l140-paypal_email", "pay@example.org"); await p.click('#l140-bill [type="submit"]'); await wait();
+{ const u = await last("translator_billing_profiles"); all.zahlung = u && u.user_id === "u1" && u.iban === "DE89370400440532013000" && u.payment_due_days === 21 && u.is_small_business_19_ustg === true && u.invoice_prefix === "RE-"; }
+all.profilIban = await ev(() => loadProfile().iban === "DE89370400440532013000" && l140Billing().paypal_email === "pay@example.org"); await shot("5-rekvizity");
+all.steuerWarn = !(await p.locator("#l140-taxwarn").isVisible()); await p.fill("#l140-vat_id", "DE123456789"); all.steuerWarn = all.steuerWarn && await p.locator("#l140-taxwarn").isVisible();
+await ev(() => l140IbanSync("DE02120300000000202051")); await wait(); all.altForm = ((await last("translator_billing_profiles")) || {}).iban === "DE02120300000000202051";
+
+// Aussehen: Kontrast in beiden Designs, Sprache am Konto, Benachrichtigungen
+await open("look"); const contrast = () => ev(() => {
+  const rgb = (c) => { const m = c.match(/[\d.]+/g).map(Number); return m.length > 3 && m[3] === 0 ? null : m; }, lum = (c) => { const a = c.slice(0, 3).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * a[0] + 0.7152 * a[1] + 0.0722 * a[2]; };
+  const bg = (n) => { for (; n; n = n.parentElement) { const c = rgb(getComputedStyle(n).backgroundColor); if (c && (c.length < 4 || c[3] === 1)) return c; } return [255, 255, 255]; }, bad = [];
+  document.querySelectorAll("#settings-box *").forEach((n) => { if (!n.offsetHeight || !n.textContent.trim() || n.children.length || n.closest("[aria-hidden]")) return; const a = lum(rgb(getComputedStyle(n).color)), b = lum(bg(n)), r = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); if (r < 4.5) bad.push(n.textContent.trim().slice(0, 20) + " " + r.toFixed(2)); });
+  return bad; });
+for (const [k, scheme] of [["dark", "dark"], ["light", "light"]]) {
+  await open("look"); await p.click(`[data-l140-theme="${k}"]`); await wait(250); if ((await last("profiles")).theme !== k || (await ev(() => document.documentElement.dataset.theme)) !== scheme) all["Design " + k] = false;
+  for (const s of ["", "card", "vac", "billing", "look", "data"]) { await open(s); const b = await contrast(); if (b.length) all[`Kontrast ${k} ${s || "menu"}`] = (console.log(k, s, b.join(" | ")), false); }
+}
+await open("look"); await shot("7-svetlaya-tema"); await open("billing"); await shot("8-rekvizity-svetlaya"); await open(""); await shot("9-menu-svetlaya"); await open("look");
+await p.click('[data-l140-theme="system"]'); await wait(); all.system = (await last("profiles")).theme === "system" && !(await ev(() => document.documentElement.dataset.theme)) && (await p.getAttribute('[data-l140-theme="system"]', "aria-checked")) === "true";
+await p.click('[data-l140-lang="uk"]'); await wait(); all.sprache = (await last("profiles")).locale === "ua" && (await txt("#l140-h")) === "Вигляд і мова";
+await ev(() => { Store.me.locale = "de"; render(); }); await wait(); all.spracheVomKonto = (await ev(() => currentLang)) === "de";
+await open("look"); await p.uncheck("#l140-n-orders"); await wait(); all.hinweise = await ev(() => Store.me.notifications_prefs.orders === false && Store.me.notifications_prefs.chat === true && !notifEvents().some((e) => e.id === "o:n1"));
+
+// Daten und Konto
+await ev(() => { changeLanguage("ru"); render(); window.__f = []; deliverFile = async (b, n) => { __f.push([n, await b.text()]); return "saved"; }; }); await open("data"); await shot("10-dannye");
+await p.click('[data-l140-exp="json"]'); await wait(); await p.click('[data-l140-exp="csv"]'); await wait();
+all.export = await ev(() => __f.length === 2 && /\.json$/.test(__f[0][0]) && /orders_as_translator/.test(__f[0][1]) && /\.csv$/.test(__f[1][0]) && /60,00/.test(__f[1][1]) && !/;=1/.test(__f[1][1]) && __c.filter((x) => x[0] === "razom_settings_export").length === 1);
+await ev(() => { __chk = { ok: true, active_orders: 2, open_documents: 1, can_delete: false }; }); await p.click("[data-l140-del]"); await wait(); all.offen = /заказы: 2[\s\S]*счета: 1/.test(await txt("#l140-active")) && !(await p.locator("#l81-er-go").count()); await shot("11-udalenie", false);
+await p.click("#oc-modal [data-oc-close] >> nth=0"); await ev(() => { __chk = { ok: true, active_orders: 0, open_documents: 0, can_delete: true }; logout = async () => { window.__out = 1; }; });
+await p.click("[data-l140-del]"); await wait(); all.erstHaken = await p.locator("#l81-er-go").isDisabled(); await p.check("#l81-er-ok"); await p.click("#l81-er-go"); await wait(400); all.loeschen = await ev(() => __out === 1 && __c.some((x) => x[0] === "razom_account_delete"));
+
+// Übersetzungen vollständig, keine deutsche Umschrift, keine Überbreite
+for (const l of ["de", "uk", "ru"]) { await setup("translator", l); for (const s of ["", "card", "vac", "billing", "look", "data"]) { await open(s); if (await wide()) all[`Breite ${l} ${s}`] = false; if (l !== "de") { const x = (await txt("#settings-box")).replace(/Gemäß § 19[^.]*\./g, "").match(/[A-Za-z]*[ÄÖÜäöüß][A-Za-zäöüß]*/g); if (x && x.some((w) => !/^Behörden$/.test(w))) all[`Text ${l} ${s}`] = (console.log(l, s, x.join()), false); } } }
+await browser.close();
+let failed = 0; for (const k in all) { console.log(`${all[k] ? "ok  " : "FAIL"} ${k}`); if (!all[k]) failed++; }
+if (errs.length) { console.log("FAIL Seitenfehler", errs.slice(0, 5)); failed++; }
+console.log(failed ? `${failed} Fehler` : "ok   Teil 140"); process.exit(failed ? 1 : 0);

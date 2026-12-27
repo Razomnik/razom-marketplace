@@ -296,6 +296,13 @@ Alles Frontend liegt weiter in `dolmetscherhub_standalone.html`, Datenbank-Ände
 - [x] Katalogfilter „Eilauftrag“, Festpreis im Katalog. Angebote nach Bewertung, dann Preis; kein bezahlter Vorrang mehr für Pro / Business (AGB § 11, § 12 angepasst).
 - [ ] Vor dem Start: Prüfliste für Steuerberater und Jurist (privates Dokument im Projekt).
 
+## Teil 132: Anleitung „Dolmetscher werden“ (26.12.2026)
+
+- [x] `#werde-dolmetscher`: Hinweis „keine Rechts- oder Steuerberatung“, fünf Schritte, Pflicht-Haken, danach weiter zu `#dolmetscher` (Teil 129). DE / UA / RU.
+- [x] Aufruf über die Rolle „Ich bin Dolmetscher“ und den Knopf „Dolmetscher werden“; `#dolmetscher` ohne Haken führt zur Anleitung. Nur bei `marketplace_public = true`, die Verwaltung sieht die Vorschau (Hub).
+- [ ] Ausweis und Deutsch-Nachweis (B2) fragt das Formular aus Teil 129 noch nicht ab.
+- [x] Beeidigte Dolmetscher sind willkommen (Entscheidung von Nik, 26.12.2026): Beeidigung nicht nötig, aber mit Dokument nachzuweisen (Teil 52).
+
 ## Teil 136: Arbeitsbereich und Admin-Bereich (27.12.2026)
 
 - [x] Umschalter in der Kopfzeile, nur bei `role = admin`, Auswahl bleibt nach dem Neuladen. DE / UA / RU.
@@ -305,8 +312,42 @@ Alles Frontend liegt weiter in `dolmetscherhub_standalone.html`, Datenbank-Ände
 - [ ] Bedingungen für Dolmetscher: Text zur Provision prüfen, wenn dauerhaft 0 % gelten sollen.
 - [ ] Zeiterfassung liegt nur auf dem Gerät; bei Bedarf eine Tabelle dafür.
 
+## Teil 137: Anfrage abbrechen, Einwilligung, Preis bestätigen (27.12.2026)
+
+- [x] „Abbrechen“ unter „Anfrage senden“ (Assistent, Formulare, `#anfrage`): Entwurf leer, zurück zur vorigen Ansicht.
+- [x] Einwilligung nach Art. 9 DSGVO nur bei Arztterminen oder Gesundheitsangaben im Text; sonst eine ruhige Zeile mit AGB und Datenschutz.
+- [x] Angebote mit Tarif, Mindestzeit, Zuschlägen und Zahlungsart; Bestätigung vor der Bestellung.
+- [x] Server: `price_confirmed_at`, `agb_accepted_at`, `billing_snapshot` (Trigger `orders_b137_terms`, danach unveränderlich).
+
+## Teil 138: Bewertungen, Auftrag wiederholen, Status am Tag, Priorität (27.12.2026)
+
+- [x] Tabelle `reviews`: nur der Kunde des Auftrags, nur nach Abschluss, einmal je Auftrag; Gäste lesen ohne Namen. Ausblenden durch die Verwaltung.
+- [x] Kunde: „Aktiv“ / „Verlauf“, Auftrag wiederholen, Bewertung, Zusammenfassung (kopieren, drucken), Dolmetscher-Karte.
+- [x] Katalog: Bewertung, erledigte Aufträge, Prüfzeichen Ausweis / B2, Filter Preis, Sortierung nach Bewertung und Aufträgen.
+- [x] Status am Tag des Termins mit einem Tipp, Kunde sieht ihn sofort; „Dolmetscher wechseln / Problem melden“.
+- [x] Priorität und Wellen (`priority_waves`, standardmäßig aus): App, Börse, Angebote (RLS) und Bot (`waveHold`).
+- [x] Die Gruppe folgt nach dem Zeitfenster mit dem Nachhol-Lauf (alle 10 Minuten).
+- [ ] Rechtlich prüfen: Priorität nach Rückgaben und Selbständigkeit der Dolmetscher.
+
+## Teil 139: Belege, Zahlungen, Aufgaben (27.12.2026)
+
+- [x] Positionen, Teil- und Mischzahlungen, Restbetrag, Status und Zahlungsart je Auftrag (nur über `razom_ws_*`).
+- [x] Belege RE, QU, REQ, ST, MA mit festem Snapshot, Sperre nach dem Ausstellen, Druckvorlagen A4.
+- [x] Aufgaben „Plan / Fertig“ mit Ampel, Zahlungserinnerung (kostenlos) und Mahnung mit Gebühr.
+- [x] Arbeitsbereich: Aufträge (Liste / Monate), Aufgaben, Kunden.
+- [ ] Startnummer für Belege eintragen.
+- [ ] Steuerberater: § 19 ja / nein, Übergang der Nummern aus AppSheet, eigene Nummernkreise QU und ST, Mahngebühr.
+
+## Teil 140: Einstellungen (27.12.2026)
+
+- [x] Übersicht mit Bereichen: Meine Karte, Urlaub, Zahlungsdaten, Aussehen und Sprache, Daten und Konto.
+- [x] Tabelle `translator_billing_profiles` (nur Inhaber und Admin), Gleichschritt von Steuernummer und § 19 mit dem Profil.
+- [x] Urlaub: keine neuen Anfragen in Börse, Angeboten und erster Welle; direkte Anfragen und angenommene Aufträge bleiben.
+- [x] Datenkopie JSON/CSV, Konto löschen erst ohne offene Aufträge und Rechnungen.
+- [ ] Die Nachricht in der Telegram-Gruppe erreicht weiterhin alle Mitglieder, auch im Urlaub.
+
 ## Teil 141: Ein Knopf für den Bereich, Farben je Bereich (27.12.2026)
 
 - [x] Statt zwei Knöpfen einer: links der aktuelle Bereich, rechts das Ziel. Schild „ADMIN“ entfernt, es lag über dem Knopf „Logout“.
 - [x] Admin-Bereich bleibt Bernstein; Arbeitsbereich und Dolmetscher sind hellblau (hell und dunkel, Kontrast ab 4,5:1). Kundenfarben unverändert.
-- [ ] Hintergrund, Schrift, Symbolfarbe und Hervorhebung in den Einstellungen (Teil 142, `feat/translators`).
+- [ ] Hintergrund, Schrift, Symbolfarbe und Hervorhebung in den Einstellungen (Teil 142).
