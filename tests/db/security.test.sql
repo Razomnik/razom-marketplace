@@ -1276,4 +1276,77 @@ update public.profiles set erased_at = null where id = :A;
 update public.profiles set erased_at = now() where id = :A;
 select pg_temp.t('Kontolöschung: Text und Bezug weg, Sterne bleiben', (select comment = '' and client_id is null and rating = 4 from public.reviews where order_id = 'ord-138'));
 update public.platform_settings set priority_waves = false;
+-- ===== Teil 140: Einstellungen, Zahlungsdaten, Urlaub, Datenkopie, Konto löschen =====
+reset role; reset request.jwt.claim.sub;
+\set S1 '''00000000-0000-0000-0000-0000000014a1'''
+\set S2 '''00000000-0000-0000-0000-0000000014a2'''
+insert into auth.users (id, email) values (:S1, 's1@x.de'), (:S2, 's2@x.de');
+insert into public.profiles (id, email, full_name, role, is_verified, has_tax_number, tax_number) values
+ (:S1, 's1@x.de', 'Sina Eins', 'translator', true, true, '1/2/3'), (:S2, 's2@x.de', 'Sven Zwei', 'translator', true, true, '4/5/6')
+ on conflict (id) do update set full_name = excluded.full_name, role = 'translator', is_verified = true, has_tax_number = true, tax_number = excluded.tax_number;
+update public.profiles set is_verified = true where id in (:S1, :S2);
+set role authenticated; set request.jwt.claim.sub = :S1;
+insert into public.translator_billing_profiles (user_id, business_name, iban, vat_id) values (:S1, 'Sina', 'de89 3704 0044 0532 0130 00', 'DE123456789');
+select pg_temp.t('Zahlungsdaten: IBAN bereinigt, Vorgaben 14 Tage, § 19, RE-', (select iban = 'DE89370400440532013000' and payment_due_days = 14 and is_small_business_19_ustg and invoice_prefix = 'RE-' from public.translator_billing_profiles));
+select pg_temp.denied('Zahlungsdaten für andere anlegen', $q$insert into public.translator_billing_profiles (user_id) values ('00000000-0000-0000-0000-0000000014a2')$q$);
+select pg_temp.denied('Falsche IBAN abgelehnt', $q$update public.translator_billing_profiles set iban = 'abc'$q$);
+update public.profiles set translator_type = 'sworn' where id = :S1;
+select pg_temp.t('Beeidigt nicht ohne Nachweis', (select translator_type = 'standard' from public.profiles where id = :S1));
+update public.profiles set translator_type = 'volunteer', theme = 'light', locale = 'ua' where id = :S1;
+select pg_temp.t('Eigene Einstellungen speichern', (select translator_type = 'volunteer' and theme = 'light' and locale = 'ua' from public.profiles where id = :S1));
+set request.jwt.claim.sub = :S2;
+select pg_temp.t('Fremde Zahlungsdaten unsichtbar', not exists (select 1 from public.translator_billing_profiles));
+update public.translator_billing_profiles set iban = '' where user_id = :S1;
+set request.jwt.claim.sub = :A;
+select pg_temp.denied('Kunden legen keine Zahlungsdaten an', $q$insert into public.translator_billing_profiles (user_id) values (auth.uid())$q$);
+set request.jwt.claim.sub = :ADM;
+select pg_temp.t('Admin sieht Zahlungsdaten, Fremdzugriff blieb wirkungslos', (select iban <> '' from public.translator_billing_profiles where user_id = :S1));
+reset role; reset request.jwt.claim.sub; set role anon;
+select pg_temp.denied('Gast: keine Zahlungsdaten', 'select * from public.translator_billing_profiles');
+reset role;
+select pg_temp.t('USt-IdNr. steht auch im Profil', (select tax_number = 'DE123456789' and is_kleinunternehmer and not tax_verified from public.profiles where id = :S1));
+update public.profiles set tax_number = '99/88/77', is_kleinunternehmer = false where id = :S1;
+select pg_temp.t('Altes Formular: Zahlungsdaten ziehen nach', (select tax_number = '99/88/77' and vat_id = '' and not is_small_business_19_ustg from public.translator_billing_profiles where user_id = :S1));
+update public.profiles set is_sworn = true, sworn_status = 'approved', translator_type = 'standard' where id = :S1;
+select pg_temp.t('Nachweis bestätigt: Typ wird beeidigt', (select translator_type = 'sworn' from public.profiles where id = :S1));
+update public.profiles set is_sworn = false where id = :S1;
+select pg_temp.t('Nachweis weg: Typ fällt zurück', (select translator_type = 'standard' from public.profiles where id = :S1));
+update public.profiles set availability = 'away', away_until = (now() at time zone 'Europe/Berlin')::date where id = :S1;
+select pg_temp.t('Urlaub gilt bis einschließlich', public.razom_on_vacation(:S1) and not public.razom_on_vacation(:S2));
+insert into public.orders (id, client_id, status, language, event_address, service_type, order_date, event_time, preferred_translator_id) values
+ ('ord-140-u', :A, 'offen', 'Russisch', 'Weg 1, 70173 Stuttgart', 'oral_onsite', (now() + interval '9 days')::date, '10:00', null),
+ ('ord-140-p', :A, 'offen', 'Russisch', 'Weg 1, 70173 Stuttgart', 'oral_onsite', (now() + interval '9 days')::date, '10:00', :S1);
+select pg_temp.t('Urlaub: keine neuen Anfragen, direkte schon', not public.razom_wave_ok('ord-140-u', :S1) and public.razom_wave_ok('ord-140-p', :S1) and public.razom_wave_ok('ord-140-u', :S2));
+set role authenticated; set request.jwt.claim.sub = :S1;
+select pg_temp.t('Urlaub: Börse leer, Übernehmen gesperrt', not exists (select 1 from public.razom_market_orders() x where x ->> 'id' = 'ord-140-u') and public.razom_market_take('ord-140-u') ->> 'reason' = 'wave');
+select pg_temp.denied('Urlaub: kein Angebot', $q$insert into public.offers (order_id, translator_id, price) values ('ord-140-u', auth.uid(), 50)$q$);
+reset role; reset request.jwt.claim.sub;
+select pg_temp.t('Urlaub: nicht in der ersten Welle', not public.razom_wave_fit((select to_jsonb(o) from public.orders o where id = 'ord-140-u'), (select to_jsonb(p) from public.profiles p where id = :S1)));
+update public.profiles set away_until = (now() at time zone 'Europe/Berlin')::date - 1 where id = :S1;
+set role authenticated; set request.jwt.claim.sub = :S1;
+select pg_temp.t('Nach dem Urlaub wieder sichtbar', exists (select 1 from public.razom_market_orders() x where x ->> 'id' = 'ord-140-u'));
+reset role; reset request.jwt.claim.sub; update public.orders set status = 'storniert' where id in ('ord-140-u', 'ord-140-p');
+-- Betreiber: § 19 bleibt an, auch wenn das Feld im Profil nie gesetzt wurde
+insert into public.translator_billing_profiles (user_id) values (:ADM) on conflict (user_id) do nothing;
+update public.translator_billing_profiles set is_small_business_19_ustg = true where user_id = :ADM;
+update public.profiles set is_kleinunternehmer = false, tax_number = '71/1/2' where id = :ADM;
+select pg_temp.t('Betreiber: § 19 nicht aus dem Profil überschrieben', (select is_small_business_19_ustg and tax_number = '71/1/2' from public.translator_billing_profiles where user_id = :ADM));
+select pg_temp.t('Urlaub vorbei', not public.razom_on_vacation(:S1));
+set role anon;
+select pg_temp.t('Katalog: Typ sichtbar', (select x ->> 'translator_type' = 'standard' from public.razom_public_translators() x where x ->> 'id' = :S1));
+reset role; update public.profiles set is_visible_in_catalog = false where id = :S1; set role anon;
+select pg_temp.t('Verborgen: nicht im Katalog, eigener Link geht', not exists (select 1 from public.razom_public_translators() x where x ->> 'id' = :S1) and exists (select 1 from public.razom_public_translators(:S1) x));
+reset role;
+insert into public.orders (id, client_id, status, client_name, contact_phone) values ('ord-140', :A, 'offen', 'Anna Opfer', '+491711111111');
+update public.orders set status = 'angenommen', translator_id = :S1 where id = 'ord-140';
+set role authenticated; set request.jwt.claim.sub = :S1;
+select pg_temp.t('Datenkopie: Aufträge ohne Kontaktdaten der Kunden, mit Zahlungsdaten', (select x #>> '{data,orders_as_translator,0,id}' = 'ord-140' and (x #> '{data,orders_as_translator}')::text !~ 'Anna|0171|1711' and x #>> '{data,billing_profile,iban}' <> '' from public.razom_settings_export() x));
+select pg_temp.t('Löschen gesperrt bei offenem Auftrag', public.razom_account_delete('LÖSCHEN') ->> 'reason' = 'active' and public.razom_account_check() ->> 'active_orders' = '1');
+reset role; reset request.jwt.claim.sub; update public.orders set status = 'abgeschlossen' where id = 'ord-140';
+set role authenticated; set request.jwt.claim.sub = :S1;
+select pg_temp.t('Ohne Bestätigungswort kein Löschen', public.razom_account_delete('') ->> 'reason' = 'confirm');
+select pg_temp.t('Löschen', (public.razom_account_delete('LÖSCHEN') ->> 'ok')::boolean);
+reset role; reset request.jwt.claim.sub;
+select pg_temp.t('Profil anonym und nicht im Katalog, Zahlungsdaten weg, Auftrag bleibt', (select full_name = 'Gelöscht' and not is_verified and not is_visible_in_catalog and tax_number is null from public.profiles where id = :S1)
+  and not exists (select 1 from public.translator_billing_profiles where user_id = :S1) and exists (select 1 from public.orders where id = 'ord-140') and not exists (select 1 from public.razom_public_translators(:S1)));
 \echo ok   ALLE TESTS BESTANDEN

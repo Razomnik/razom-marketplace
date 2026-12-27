@@ -2499,6 +2499,22 @@
   .l71-price { font-size: 1.3rem; font-weight: 800; white-space: nowrap; }
   .l71-price small { font-size: .8rem; font-weight: 600; color: var(--muted); }
   .l71-feat { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; font-size: .92rem; }
+  /* Teil 140: Einstellungen */
+  #settings-box { gap: 20px; } #settings-box > #set-tabs { display: none; }
+  #settings-box > [data-spanel] { display: none !important; }
+  #settings-box[data-l140="look"] > [data-spanel="hours"], #settings-box[data-l140="org"] > [data-spanel="org"], #settings-box[data-l140="partner"] > [data-spanel="partner"], #settings-box[data-l140="data"] > [data-spanel="privacy"] { display: block !important; }
+  #settings-box > [data-spanel="privacy"] .dp-block { display: none; }
+  #settings-box:not([data-l140=""]) > :not([data-l140-sec], [data-spanel], .l140-top, #set-status) { display: none; }
+  body:has(#settings-box:not([data-l140=""])) #l48-tg, body:has(#settings-box:not([data-l140=""])) #app .view > header, body:has(#settings-box:not([data-l140=""])) #l140-home { display: none; }
+  .l140-top { display: flex; flex-direction: column; gap: 14px; align-items: flex-start; } .l140-top h2 { margin: 0; font-family: var(--font-display); font-size: 1.5rem; line-height: 1.2; }
+  .l140-menu { padding: 4px 18px; } .l140-menu .l131-row { width: 100%; background: none; border: 0; font: inherit; text-align: left; cursor: pointer; } .l140-menu .l131-row + .l131-row { border-top: 1px solid var(--line); }
+  .l140-menu .l131-tx { flex: 1 1 auto; min-width: 0; } .l140-go { color: var(--muted); font-size: 1.3rem; }
+  .l140-f h3 { margin: 0; font-size: 1rem; } .l140-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 16px; } .l140-chips { display: flex; flex-wrap: wrap; gap: 8px; } .l140-chips .chip-check { min-height: 44px; }
+  .l140-seg button { flex: 1 1 auto; min-height: 44px; padding: 10px 8px; overflow-wrap: normal; } .l140-f fieldset { margin: 0; padding: 0; border: 0; min-width: 0; } .l140-acts { display: flex; flex-wrap: wrap; gap: 10px; } .l140-acts > * { min-height: 44px; }
+  .l140-f .field-err { margin: 0; } .l140-f [hidden] { display: none !important; } .l140-pv .l41-acts, .l140-pv .l41-fav { display: none; } .l140-pv .card { border-width: 1px; }
+  .l140-f .toggle-row > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; } .l140-link { align-self: flex-start; text-decoration: none; display: inline-flex; align-items: center; min-height: 44px; }
+  .l140-vacnote { display: grid; gap: 10px; justify-items: start; margin: 0 0 16px; }
+  /* Teil 140 Ende */
   /* Teil 136: Arbeitsbereich / Admin-Bereich */
   .app-header .l136-bar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 4px; margin-bottom: 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); max-width: 520px; }
   .l136-bar button { min-height: 44px; min-width: 0; padding: 6px 8px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font: inherit; font-size: .9rem; font-weight: 700; line-height: 1.2; cursor: pointer; }
@@ -10668,7 +10684,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
         const r = await saveMe({ stripe_account_id: id, stripe_onboarding_complete: true, stripe_iban_last4: iban.slice(-4) });
         if (r && r.error) { st.dataset.state = "err"; st.textContent = t("Speichern fehlgeschlagen: {0}", r.error); btn.disabled = false; return; }
         if (!String(prof.iban || "").trim()) {            // Profil-IBAN für Rechnungen übernehmen
-          try { const k = STORE_KEY + ":" + Store.me.id, cur = JSON.parse(lsGet(k) || "{}"); cur.iban = iban; lsSet(k, JSON.stringify(cur)); const fi = document.getElementById("f-iban"); if (fi && !fi.value.trim()) fi.value = iban; } catch (e2) {}
+          try { const k = STORE_KEY + ":" + Store.me.id, cur = JSON.parse(lsGet(k) || "{}"); cur.iban = iban; lsSet(k, JSON.stringify(cur)); l140IbanSync(iban); const fi = document.getElementById("f-iban"); if (fi && !fi.value.trim()) fi.value = iban; } catch (e2) {}
         }
         closeChat(true); if (done) done();
         toast(t("Auszahlungskonto verbunden: {0}. Sie können jetzt Online-Zahlungen erhalten.", id), "ok");
@@ -26914,7 +26930,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     ok.addEventListener("change", () => { go2.disabled = !ok.checked; });
     go2.addEventListener("click", async () => {
       go2.disabled = true; st.textContent = t("Wird gespeichert …");
-      const r = await l81Erase();
+      const r = await l140Erase();
       if (r.err) { go2.disabled = false; st.dataset.state = "err"; st.textContent = t(r.err); return; }
       ocClose(); toast(t("Ihr Konto wurde gelöscht, die Daten sind anonymisiert."), "ok"); await logout();
     });
@@ -26929,7 +26945,9 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       if (paths.length) await st.remove(paths);
     } catch (e) { /* Rest räumt der nächtliche Lauf auf */ }
     try {
-      const r = await Store.sb.rpc("razom_my_account_erase", { p_confirm: "LÖSCHEN" });
+      let r = await Store.sb.rpc("razom_account_delete", { p_confirm: "LÖSCHEN" });   // Teil 140: prüft offene Aufträge und Rechnungen
+      if (r.error && /PGRST202|does not exist|Could not find the function/i.test(String(r.error.code || "") + " " + String(r.error.message || ""))) r = await Store.sb.rpc("razom_my_account_erase", { p_confirm: "LÖSCHEN" });
+      if (!r.error && r.data && r.data.reason === "active") return { err: "Es ist noch etwas offen" };
       if (!r.error) return r.data && r.data.ok === false ? { err: r.data.reason || r.data.error || "Löschen nicht möglich." } : { ok: true };
       if (!/PGRST202|does not exist|Could not find the function/i.test(String(r.error.code || "") + " " + String(r.error.message || ""))) return { err: r.error.message };
     } catch (e) { /* ältere Datenbank */ }
@@ -34085,7 +34103,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       const btn = form.querySelector("button[type=submit]"); btn.disabled = true;
       const r = Object.keys(patch).length ? await saveMe(patch) : {}; btn.disabled = false;
       if (r.error) return l129Errs("l129-s2-err", [["", t("Speichern fehlgeschlagen: {0}", r.error)]]);
-      try { const k = STORE_KEY + ":" + cur.id, o = JSON.parse(lsGet(k) || "{}") || {}; if ((o.iban || "").replace(/\s+/g, "") !== iban) { o.iban = iban; lsSet(k, JSON.stringify(o)); auditAdd("bank_changed", cur.id, "IBAN geändert"); } } catch (er) { /* optional */ }
+      try { const k = STORE_KEY + ":" + cur.id, o = JSON.parse(lsGet(k) || "{}") || {}; if ((o.iban || "").replace(/\s+/g, "") !== iban) { o.iban = iban; lsSet(k, JSON.stringify(o)); auditAdd("bank_changed", cur.id, "IBAN geändert"); l140IbanSync(iban); } } catch (er) { /* optional */ }
       toast(t("Gespeichert."), "ok"); render();
     });
   }
@@ -34625,7 +34643,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   }
   async function l136Take(id) {
     let r = null; try { r = await l66Rpc("razom_market_take", { p_order: id }); } catch (e) { r = { reason: "" }; }
-    const why = { wave: L138_WAVE_ERR, access: L54_BID_ERR, tax: L48_TAX_ERR, sworn: "Nur für beeidigte Dolmetscher." };
+    const why = { wave: l140OnVac() ? L140_VAC_ERR : L138_WAVE_ERR, access: L54_BID_ERR, tax: L48_TAX_ERR, sworn: "Nur für beeidigte Dolmetscher." };
     toast(t(r && r.ok ? "Auftrag angenommen und unter Termine gespeichert." : why[r && r.reason] || "Dieser Auftrag wurde bereits vergeben."), r && r.ok ? "ok" : "err");
     await pullNow(true);
   }
@@ -35616,6 +35634,584 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       "Wieder zeigen": ["Показати знову", "Показать снова"],
       "Noch keine Bewertungen.": ["Відгуків ще немає.", "Отзывов пока нет."],
       "Ausblenden nur, wenn die Bewertung unwahr oder rechtswidrig ist. Kritik allein ist kein Grund.": ["Приховуйте лише неправдиві або протиправні відгуки. Сама критика не є підставою.", "Скрывайте только ложные или противоправные отзывы. Сама по себе критика не основание."]
+    };
+    Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = { uk: add[k][0], ru: add[k][1] }; });
+  })();
+
+  /* =====================================================================================================
+     TEIL 140: Einstellungen für alle Rollen – Übersicht mit Bereichen
+     Dolmetscher: Meine Karte · Urlaub · Zahlungsdaten. Alle: Aussehen und Sprache · Daten und Konto. Admin: Zahlungsdaten
+     für den Arbeitsbereich. Die Tafeln aus Teil 17/19/31 (Arbeitszeit, Organisation, Partner, Datenschutz) bleiben und
+     erscheinen als eigene Bereiche. Foto, Beschreibung und Urlaub nutzen die vorhandenen Spalten (avatar_base64, bio_*, availability).
+     Öffnen von außen: l140Open("card" | "vac" | "billing" | "look" | "data"). Zahlungsdaten: l140Billing().
+     Server: supabase/migrations/20261229100140_teil140_einstellungen.sql
+     ===================================================================================================== */
+  const L140 = { sec: "", bill: null, uid: "", busy: false, exp: null, expAt: 0 };
+  const L140_LOC = { de: "de", uk: "ua", ru: "ru" }, L140_LANG = { de: "de", ua: "uk", ru: "ru" };
+  const L140_BILL = { business_name: "", address: "", phone: "", email: "", iban: "", bic: "", bank_name: "", paypal_email: "", is_small_business_19_ustg: true, tax_number: "", vat_id: "", invoice_prefix: "RE-", payment_due_days: 14 };
+  const L140_TYPES = [["standard", "Dolmetscher"], ["sworn", "Beeidigt"], ["volunteer", "Ehrenamtlich"]];
+  const l140Tr = () => getRole() === "dolmetscher";
+  const l140Pays = () => l140Tr() || l73Adm();
+  const L140_VAC_ERR = "Sie sind im Urlaub: Neue Anfragen sehen und übernehmen Sie erst wieder danach. Angenommene Aufträge bleiben unter „Termine“.";
+  const l140OnVac = () => l140Tr() && !!Store.me && l47Av(Store.me) === "away";
+  settingsTab = "";
+  views.einstellungen.lead = "Ihre Angaben, Ihre Daten und das Aussehen der App.";
+
+  function l140Secs() {
+    const role = getRole();
+    return [
+      ...(role === "dolmetscher" ? [["card", "🪪", "Meine Karte", "Foto, Beschreibung, Sprachen, Städte"], ["vac", "🏖", "Urlaub und Verfügbarkeit", "Neue Aufträge pausieren"]] : []),
+      ...(l140Pays() ? [["billing", "💶", "Zahlungsdaten", "IBAN, PayPal, Steuernummer, § 19 UStG"]] : []),
+      ["look", "🎨", "Aussehen und Sprache", "Design, Sprache, Benachrichtigungen"],
+      ...(role === "kunde" ? [["org", "🏢", "Organisation (B2B)", "Rechnungen für Firmen und Einrichtungen"]] : []),
+      ...(role === "admin" ? [] : [["partner", "🤝", "Partnerprogramm", "Kollegen und Freunde einladen"]]),
+      ["data", "🔒", "Daten und Konto", "Daten herunterladen, Konto löschen"]
+    ];
+  }
+  function l140Open(sec) {
+    const ok = l140Secs().some(s => s[0] === sec) ? sec : "";
+    L140.sec = ok;
+    if ((location.hash || "") !== "#einstellungen") { go("#einstellungen"); return; }
+    if (document.getElementById("settings-box")) l140Paint(); else render();
+    window.scrollTo({ top: 0 });
+  }
+  function l140Back() {
+    if (L140.sec) {
+      const was = L140.sec; l140Open("");
+      const b = document.querySelector(`[data-l140-open="${was}"]`); if (b) b.focus({ preventScroll: true });
+      setTimeout(() => { try { l48TgBackSync(); } catch (e) { /* optional */ } }, 0); return;
+    }
+    go("#" + homeFor(getRole()));
+  }
+
+  /* ---------- Zahlungsdaten: lesen, speichern ---------- */
+  const l140VatRe = /^DE\d{9}$/;
+  function l140Defaults() {
+    const me = Store.me || {}; let loc = {}; try { loc = JSON.parse(lsGet(STORE_KEY + ":" + (me.id || "")) || "{}") || {}; } catch (e) { loc = {}; }
+    const tax = String(me.tax_number || "").trim(), vat = l140VatRe.test(tax.replace(/\s+/g, "").toUpperCase());
+    return { ...L140_BILL, business_name: me.company_name || me.full_name || "", address: String(me.address || "").trim().replace(/\s*\n\s*/g, ", "), phone: me.phone || "", email: me.email || "",
+      iban: String(loc.iban || "").replace(/\s+/g, "").toUpperCase(), bic: String(loc.bic || "").trim(), is_small_business_19_ustg: tax && l140Tr() ? !!me.is_kleinunternehmer : true, tax_number: vat ? "" : tax, vat_id: vat ? tax.replace(/\s+/g, "").toUpperCase() : "" };
+  }
+  function l140Billing() {
+    const d = l140Defaults(), b = L140.uid === myUid() ? L140.bill : null; if (!b) return d;
+    const out = { ...d }; Object.keys(L140_BILL).forEach(k => { if (b[k] !== undefined && b[k] !== null) out[k] = b[k]; });
+    if (!out.iban) { out.iban = d.iban; if (!out.bic) out.bic = d.bic; }   // IBAN lag bisher nur auf diesem Gerät
+    return out;
+  }
+  async function l140Load(force) {
+    const uid = myUid(); if (!uid || !l140Pays() || (L140.uid === uid && !force)) return;
+    L140.uid = uid; L140.bill = null;
+    if (Store.mode !== "remote") { try { L140.bill = JSON.parse(lsGet("razom.l140.bill:" + uid) || "null"); } catch (e) { L140.bill = null; } return; }
+    try {
+      const r = await Store.sb.from("translator_billing_profiles").select("*").eq("user_id", uid);
+      if (myUid() !== uid) return;
+      if (r && r.error) { L140.uid = ""; return; }
+      L140.bill = (r && Array.isArray(r.data) && r.data[0]) || null;
+      const f = document.getElementById("l140-bill"); if (f && !f.dataset.dirty) l140BillFill();
+    } catch (e) { L140.uid = ""; }
+  }
+  async function l140BillSave(row) {
+    const me = Store.me, uid = me.id, full = { ...l140Billing(), ...row };
+    if (Store.mode === "remote") {
+      let r; try { r = await Store.sb.from("translator_billing_profiles").upsert({ user_id: uid, ...full }, { onConflict: "user_id" }); } catch (x) { r = { error: x }; }
+      if (r && r.error) return { error: r.error.message || String(r.error) };
+    } else lsSet("razom.l140.bill:" + uid, JSON.stringify(full));
+    L140.uid = uid; L140.bill = full;
+    try { const k = STORE_KEY + ":" + uid, o = JSON.parse(lsGet(k) || "{}") || {}; if ((o.iban || "") !== full.iban) auditAdd("bank_changed", uid, "IBAN geändert"); o.iban = full.iban; o.bic = full.bic; lsSet(k, JSON.stringify(o)); } catch (e) { /* optional */ }
+    const tax = full.vat_id || full.tax_number, patch = {};
+    if (tax && tax !== (me.tax_number || "")) patch.tax_number = tax;
+    if (tax && !me.has_tax_number) patch.has_tax_number = true;
+    if (!!me.is_kleinunternehmer !== !!full.is_small_business_19_ustg) patch.is_kleinunternehmer = !!full.is_small_business_19_ustg;
+    return Object.keys(patch).length ? saveMe(patch) : {};
+  }
+  /* Ältere Formulare (Profil, Schritt 2, Rechnung) ändern die IBAN: Zahlungsdaten ziehen nach */
+  function l140IbanSync(iban) {
+    const v = String(iban || "").replace(/\s+/g, "").toUpperCase();
+    if (!v || !l140Pays() || !ibanValid(v) || (L140.bill && L140.bill.iban === v)) return;
+    const was = L140.bill && L140.bill.iban;
+    l140BillSave({ iban: v, ...(was ? { bic: "", bank_name: "" } : {}) }).catch(() => {});   // neue IBAN: alte BIC und Bank passen nicht mehr
+  }
+  {
+    const load0 = loadProfile, save0 = saveProfile;
+    loadProfile = function () {
+      const p = load0.apply(this, arguments), b = L140.uid === myUid() ? L140.bill : null;
+      if (b && b.iban) { p.iban = b.iban; p.bic = b.bic || ""; }
+      return p;
+    };
+    saveProfile = function (data) { const r = save0.apply(this, arguments); if (r && data) l140IbanSync(data.iban); return r; };
+  }
+
+  /* ---------- Seite ---------- */
+  const l140Tog = (id, title, hint) => `<div class="toggle-row"><div><label class="label" for="${id}" data-i18n="${esc(title)}">${esc(title)}</label>${hint ? `<span class="hint" data-i18n="${esc(hint)}">${esc(hint)}</span>` : ""}</div><input id="${id}" class="toggle" type="checkbox" role="switch"></div>`;
+  const l140Inp = (id, label, attrs, hint) => fieldHTML(id, label, `<input id="${id}" class="input" ${attrs || 'type="text"'}>${hint ? `<span class="hint" data-i18n="${esc(hint)}">${esc(hint)}</span>` : ""}`);
+  const l140Foot = `<p class="status" data-l140-st role="alert"></p><div class="l140-acts">%X<button type="submit" class="btn-primary" data-i18n="Speichern">Speichern</button></div>`;
+  const l140H = k => `<h3 data-i18n="${esc(k)}">${esc(k)}</h3>`;
+  function l140CardHTML() {
+    const own = csvList(Store.me.languages), langs = [...new Set(l136Langs().concat(own))];
+    const area = (l, k) => `<textarea id="l140-bio-${k}" class="textarea" rows="5" maxlength="600" lang="${k === "ua" ? "uk" : k}" aria-labelledby="l140-bio-l" data-l140-bio="${k}"${k === "de" ? "" : " hidden"}></textarea>`;
+    return `<form class="card" data-l140-sec="card" id="l140-card" novalidate><div class="card-body l140-f">
+      ${avatarPickerHTML()}
+      ${l140Inp("l140-name", "Vor- und Nachname", 'type="text" autocomplete="name" maxlength="120"')}
+      <div class="field"><span class="label" id="l140-bio-l" data-i18n="Über mich">Über mich</span><div class="seg l140-seg" role="tablist" aria-label="Sprache der Beschreibung" data-i18n-aria-label="Sprache der Beschreibung">${[["de", "DE"], ["ua", "UA"], ["ru", "RU"]].map(([k, l], i) => `<button type="button" role="tab" data-l140-biotab="${k}" aria-selected="${!i}">${l}</button>`).join("")}</div>${area("DE", "de")}${area("UA", "ua")}${area("RU", "ru")}<span class="hint" data-i18n="Telefonnummern, E-Mail-Adressen und Links werden ausgeblendet.">Telefonnummern, E-Mail-Adressen und Links werden ausgeblendet.</span></div>
+      <fieldset class="field"><legend class="label" data-i18n="Sprachen">Sprachen</legend><div class="l140-chips">${langs.map(l => `<label class="chip-check"><input type="checkbox" name="l140-lang" value="${esc(l)}"><span data-i18n="${esc(l)}">${esc(l)}</span></label>`).join("")}</div></fieldset>
+      <div class="l140-two">${l140Inp("l140-city", "Stadt", 'type="text" autocomplete="address-level2" maxlength="80"')}${l140Inp("l140-cities", "Weitere Städte, durch Komma getrennt", 'type="text" maxlength="300"')}</div>
+      <fieldset class="field"><legend class="label" data-i18n="Formate">Formate</legend><div class="l140-chips">${L43_FMTS.map(([k, l]) => `<label class="chip-check"><input type="checkbox" name="l140-fmt" value="${k}"><span data-i18n="${l}">${l}</span></label>`).join("")}</div></fieldset>
+      <div class="field"><span class="label" id="l140-type-l" data-i18n="Art der Tätigkeit">Art der Tätigkeit</span><div class="seg l140-seg" role="radiogroup" aria-labelledby="l140-type-l">${L140_TYPES.map(([k, l]) => `<button type="button" role="radio" data-l140-type="${k}" aria-checked="false" data-i18n="${l}">${l}</button>`).join("")}</div><span class="hint" id="l140-type-h" role="status"></span>
+        <button type="button" class="mark-btn l140-link" data-l140-proof data-i18n="Nachweis hochladen">Nachweis hochladen</button></div>
+      ${l140Tog("l140-vis", "Im Katalog zeigen", "Aus: Neue Kunden finden Sie nicht im Katalog. Ihr persönlicher Link und laufende Aufträge funktionieren weiter.")}
+      ${l140Foot.replace("%X", `<button type="button" class="mark-btn" data-l140-pv data-i18n="So sehen mich Kunden">So sehen mich Kunden</button>`)}
+    </div></form>`;
+  }
+  function l140VacHTML() {
+    return `<form class="card" data-l140-sec="vac" id="l140-vac" novalidate><div class="card-body l140-f">
+      ${l140Tog("l140-away", "Im Urlaub / Pause", "Neue Aufträge werden Ihnen nicht zugestellt. Im Katalog steht, bis wann Sie weg sind.")}
+      <div id="l140-away-f" class="l140-two">${l140Inp("l140-until", "Im Urlaub bis einschließlich", 'type="date"', "Ohne Datum gilt die Pause, bis Sie sie beenden.")}${l140Inp("l140-note", "Kurze Notiz für Kunden (freiwillig)", 'type="text" maxlength="140"')}</div>
+      <p class="hint" id="l140-jobs"></p>
+      ${l140Foot.replace("%X", "")}
+    </div></form>`;
+  }
+  function l140BillHTML() {
+    return `<form class="card" data-l140-sec="billing" id="l140-bill" novalidate><div class="card-body l140-f">
+      <p class="hint" data-i18n="Diese Angaben stehen auf Ihren Rechnungen, Quittungen und Mahnungen. Bereits verschickte Dokumente ändern sich nicht. Nur Sie und RAZOM sehen sie.">Diese Angaben stehen auf Ihren Rechnungen, Quittungen und Mahnungen. Bereits verschickte Dokumente ändern sich nicht. Nur Sie und RAZOM sehen sie.</p>
+      ${l140H("Absender")}
+      ${l140Inp("l140-business_name", "Name oder Firma", 'type="text" autocomplete="organization" maxlength="160"')}
+      ${l140Inp("l140-address", "Straße Hausnummer, PLZ Ort", 'type="text" autocomplete="street-address" maxlength="400" placeholder="Musterstraße 1, 70173 Stuttgart"')}
+      <div class="l140-two">${l140Inp("l140-phone", "Telefon", 'type="tel" inputmode="tel" autocomplete="tel" maxlength="40"')}${l140Inp("l140-email", "E-Mail", 'type="email" autocomplete="email" maxlength="254"')}</div>
+      ${l140H("Bankverbindung")}
+      ${l140Inp("l140-iban", "IBAN", 'type="text" autocomplete="off" spellcheck="false" maxlength="42" placeholder="DE00 0000 0000 0000 0000 00"')}
+      <div class="l140-two">${l140Inp("l140-bic", "BIC (freiwillig)", 'type="text" autocomplete="off" spellcheck="false" maxlength="11"')}${l140Inp("l140-bank_name", "Bank (freiwillig)", 'type="text" maxlength="120"')}</div>
+      ${l140Inp("l140-paypal_email", "PayPal-E-Mail (freiwillig)", 'type="email" autocomplete="off" maxlength="254"')}
+      ${l140H("Steuer")}
+      <div class="l140-two">${l140Inp("l140-tax_number", "Steuernummer", 'type="text" autocomplete="off" spellcheck="false" maxlength="20" placeholder="12345/67890"')}${l140Inp("l140-vat_id", "USt-IdNr.", 'type="text" autocomplete="off" spellcheck="false" maxlength="14" placeholder="DE123456789"')}</div>
+      <p class="warn-box" id="l140-taxwarn" hidden data-i18n="Eine geänderte Steuernummer prüft RAZOM erneut. Bis dahin sind neue Aufträge pausiert.">Eine geänderte Steuernummer prüft RAZOM erneut. Bis dahin sind neue Aufträge pausiert.</p>
+      ${l140Tog("l140-kl", "Kleinunternehmer nach § 19 UStG", "Auf der Rechnung steht: Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.")}
+      ${l140H("Rechnungen")}
+      <div class="l140-two">${l140Inp("l140-payment_due_days", "Zahlungsfrist in Tagen", 'type="number" inputmode="numeric" min="0" max="90" step="1"')}${l140Inp("l140-invoice_prefix", "Kürzel vor der Rechnungsnummer", 'type="text" autocomplete="off" spellcheck="false" maxlength="8"')}</div>
+      ${l140Foot.replace("%X", "")}
+    </div></form>`;
+  }
+  function l140LookHTML() {
+    const rad = (attr, list, lbl) => `<div class="seg l140-seg" role="radiogroup" aria-label="${lbl}" data-i18n-aria-label="${lbl}">${list.map(([k, l, raw]) => `<button type="button" role="radio" ${attr}="${k}" aria-checked="false"${raw ? "" : ` data-i18n="${l}"`}>${l}</button>`).join("")}</div>`;
+    return `<section class="card" data-l140-sec="look" id="l140-look"><div class="card-body l140-f">
+      ${l140H("Design")}${rad("data-l140-theme", [["dark", "Dunkel"], ["light", "Hell"], ["system", "Wie das Gerät"]], "Design")}
+      ${l140H("Sprache")}${rad("data-l140-lang", [["de", "Deutsch", 1], ["uk", "Українська", 1], ["ru", "Русский", 1]], "Sprache")}
+      ${l140H("Benachrichtigungen")}
+      ${l140Tog("l140-n-inapp", "In der App", "Hinweise im Glockensymbol der App.")}
+      <div class="flex flex-col gap-2" id="l140-n-sub">${l140Tog("l140-n-orders", l140Tr() ? "Neue Aufträge" : "Neue Angebote")}${l140Tog("l140-n-chat", "Nachrichten im Chat")}${l140Tog("l140-n-reminders", "Erinnerungen an Termine")}</div>
+      ${l140Tog("l140-n-email", "Per E-Mail", "Wichtige Hinweise zusätzlich per E-Mail, sobald der Versand eingerichtet ist.")}
+    </div></section>`;
+  }
+  function l140DataHTML() {
+    return `<section class="card" data-l140-sec="data" id="l140-data"><div class="card-body l140-f">
+      ${l140H("Meine Daten herunterladen")}<p class="hint" data-i18n="Profil, Aufträge, Rechnungen und Nachrichten, die RAZOM über Sie speichert (Art. 15 und 20 DSGVO).">Profil, Aufträge, Rechnungen und Nachrichten, die RAZOM über Sie speichert (Art. 15 und 20 DSGVO).</p>
+      <div class="l140-acts"><button type="button" class="btn-primary" data-l140-exp="json" data-i18n="Alle Daten (JSON)">Alle Daten (JSON)</button><button type="button" class="mark-btn" data-l140-exp="csv" data-i18n="Aufträge als Tabelle (CSV)">Aufträge als Tabelle (CSV)</button><button type="button" class="mark-btn" id="l84-export" data-i18n="Lesbar anzeigen">Lesbar anzeigen</button></div>
+      ${l140H("Konto löschen")}<p class="hint" data-i18n="Name, Kontaktdaten, Foto und Zahlungsdaten werden gelöscht. Rechnungen bewahren wir so lange auf, wie es das Gesetz verlangt.">Name, Kontaktdaten, Foto und Zahlungsdaten werden gelöscht. Rechnungen bewahren wir so lange auf, wie es das Gesetz verlangt.</p>
+      ${l73Adm() ? `<p class="hint" data-i18n="Admin-Konten lassen sich hier nicht löschen.">Admin-Konten lassen sich hier nicht löschen.</p>` : `<div class="l140-acts"><button type="button" class="mark-btn danger" data-l140-del data-i18n="Konto löschen">Konto löschen</button></div>`}
+    </div></section>`;
+  }
+  {
+    const html0 = einstellungenHTML, init0 = initEinstellungen;
+    einstellungenHTML = function () {
+      const add = `<div class="l140-top" id="l140-top" hidden><button type="button" class="l131-back" data-l140-back><span aria-hidden="true">←</span> <span data-i18n="Zurück">Zurück</span></button><h2 id="l140-h" tabindex="-1"></h2></div>
+        <nav data-l140-sec="" class="card l140-menu" id="l140-menu" aria-label="${esc(t("Einstellungen"))}"></nav>
+        ${l140Tr() ? l140CardHTML() + l140VacHTML() : ""}${l140Pays() ? l140BillHTML() : ""}${l140LookHTML()}${l140DataHTML()}`;
+      return html0.apply(this, arguments).replace(/(<div [^>]*id="settings-box")>/, (m, a) => `${a} data-l140="">${add}`);
+    };
+    initEinstellungen = function () {
+      if (settingsTab === "notify") L140.sec = "look";   // Glocke → Benachrichtigungen
+      settingsTab = "";
+      init0.apply(this, arguments); settingsTab = "";
+      const old = refreshCurrent;
+      refreshCurrent = () => { settingsTab = ""; if (old) old(); l140Paint(); };
+      if (l140Tr()) { l140CardInit(); l140VacInit(); }
+      if (l140Pays()) { l140BillInit(); l140Load(); }
+      l140LookInit(); l140Paint();
+    };
+  }
+  function l140Paint() {
+    const box = document.getElementById("settings-box"); if (!box) return;
+    const secs = l140Secs(), cur = secs.find(s => s[0] === L140.sec); if (!cur) L140.sec = "";
+    box.dataset.l140 = L140.sec;
+    box.querySelectorAll("[data-l140-sec]").forEach(x => { x.hidden = x.dataset.l140Sec !== L140.sec; });
+    box.querySelectorAll(":scope > [data-spanel]").forEach(x => { x.hidden = false; });   // sichtbar macht sie die CSS-Regel
+    document.getElementById("l140-top").hidden = !cur;
+    document.getElementById("l140-h").textContent = cur ? t(cur[2]) : "";
+    const me = Store.me || {}, away = l140Tr() && l47Av(me) === "away", val = { vac: away ? (me.away_until ? t("bis {0}", dateOrDash(String(me.away_until).slice(0, 10))) : t("Pause")) : "", card: me.is_visible_in_catalog === false ? t("Verborgen") : "" };
+    document.getElementById("l140-menu").innerHTML = secs.map(([k, i, h, s]) => `<button type="button" class="l131-row" data-l140-open="${k}"><span class="l131-ic" aria-hidden="true">${i}</span><span class="l131-tx"><b>${esc(t(h))}</b><span class="hint">${esc(t(s))}</span></span>${val[k] ? `<span class="l131-val is-wait">${esc(val[k])}</span>` : ""}<span class="l140-go" aria-hidden="true">›</span></button>`).join("");
+    if (document.getElementById("l140-card")) l140TypePaint();
+    if (document.getElementById("l140-vac")) l140VacPaint();
+    l140LookPaint();
+    box.querySelectorAll("[data-l140-st]").forEach(s => { if (s._k) s.textContent = s._k(); });
+  }
+  const l140Say = (form, fn, st) => { const s = form.querySelector("[data-l140-st]"); s._k = fn; s.textContent = fn ? fn() : ""; s.dataset.state = st || ""; };
+  function l140Form(form, check, save) {   // check() → [Feld, Text] oder null; save() → {error}
+    form.addEventListener("input", e => { form.dataset.dirty = "1"; if (e.target.removeAttribute) e.target.removeAttribute("aria-invalid"); l140Say(form, null); });
+    form.addEventListener("submit", async e => {
+      e.preventDefault(); if (form.dataset.busy) return;
+      const bad = check();
+      if (bad) { const n = bad[0] && document.getElementById(bad[0]); if (n) { n.setAttribute("aria-invalid", "true"); n.focus(); } return l140Say(form, () => t(bad[1]), "err"); }
+      const b = form.querySelector("button[type=submit]"); form.dataset.busy = "1"; b.disabled = true;
+      let r; try { r = await save(); } catch (x) { r = { error: (x && x.message) || String(x) }; }
+      delete form.dataset.busy; b.disabled = false;
+      if (!document.contains(form)) return;
+      if (r && r.error) return l140Say(form, () => t("Speichern fehlgeschlagen: {0}", r.error), "err");
+      delete form.dataset.dirty; l140Say(form, () => t("Gespeichert."), "ok"); l140Paint();
+    });
+  }
+
+  /* ---------- Meine Karte ---------- */
+  let l140Av = null, l140Type = "standard";
+  const l140Proved = () => { const m = Store.me || {}; return !!m.is_sworn && m.sworn_status === "approved"; };
+  function l140TypePaint() {
+    const f = document.getElementById("l140-card"), st = String((Store.me || {}).sworn_status || "none"), ok = l140Proved();
+    if (!ok && l140Type === "sworn") l140Type = "standard";
+    f.querySelectorAll("[data-l140-type]").forEach(b => {
+      const k = b.dataset.l140Type; b.setAttribute("aria-checked", String(k === l140Type));
+      b.hidden = k === "volunteer" && L98.paused && l140Type !== "volunteer";   // Ehrenamt ruht (Teil 111)
+    });
+    document.getElementById("l140-type-h").textContent = ok ? t("Ihr Nachweis ist bestätigt.") : st === "pending" ? t("RAZOM prüft Ihren Nachweis. Danach wird „Beeidigt“ freigeschaltet.") : st === "rejected" ? t("Der Nachweis wurde nicht bestätigt. Bitte laden Sie einen neuen hoch.") : t("„Beeidigt“ gibt es nur mit geprüftem Nachweis.");
+    f.querySelector("[data-l140-proof]").hidden = ok || st === "pending";
+    if (l140Av) l140Av.show();
+  }
+  function l140CardRead() {
+    const v = id => document.getElementById(id).value.trim(), on = n => [...document.querySelectorAll(`input[name="${n}"]:checked`)].map(x => x.value), me = Store.me, fmts = on("l140-fmt");
+    return { avatar_base64: l140Av.get(), full_name: v("l140-name"), bio_de: v("l140-bio-de"), bio_ua: v("l140-bio-ua"), bio_ru: v("l140-bio-ru"), languages: on("l140-lang").join(","), city: v("l140-city"),
+      service_cities: [...new Set(csvList(v("l140-cities")))].join(", "), services: fmts.concat(csvList(me.services).filter(s => !L43_FMTS.some(x => x[0] === s))).join(","), online_only: !fmts.includes("oral_onsite"),
+      translator_type: l140Type, is_visible_in_catalog: document.getElementById("l140-vis").checked };
+  }
+  function l140CardInit() {
+    const form = document.getElementById("l140-card"), me = Store.me, p = loadProfile(), set = (id, v) => { document.getElementById(id).value = v || ""; };
+    l140Type = L140_TYPES.some(x => x[0] === me.translator_type) ? me.translator_type : l140Proved() ? "sworn" : "standard";
+    l140Av = bindAvatar(me.avatar_base64 || "", (key, ch) => { if (key) l140Say(form, () => t(key), "err"); else if (ch) l140Say(form, () => t("Ungespeicherte Änderungen"), ""); });
+    set("l140-name", me.full_name); set("l140-bio-de", p.bio); set("l140-bio-ua", p.bioUa); set("l140-bio-ru", p.bioRu); set("l140-city", me.city); set("l140-cities", l43Get(me).cities.join(", "));
+    const lg = csvList(me.languages), sv = csvList(me.services), any = !L43_FMTS.some(x => sv.includes(x[0]));
+    form.querySelectorAll('input[name="l140-lang"]').forEach(i => { i.checked = lg.includes(i.value); });
+    form.querySelectorAll('input[name="l140-fmt"]').forEach(i => { i.checked = (any || sv.includes(i.value)) && !(me.online_only && i.value === "oral_onsite"); });
+    document.getElementById("l140-vis").checked = me.is_visible_in_catalog !== false;
+    form.addEventListener("click", e => {
+      const b = e.target.closest("button"); if (!b) return;
+      if (b.dataset.l140Biotab) { form.querySelectorAll("[data-l140-biotab]").forEach(x => x.setAttribute("aria-selected", String(x === b))); form.querySelectorAll("[data-l140-bio]").forEach(x => { x.hidden = x.dataset.l140Bio !== b.dataset.l140Biotab; }); }
+      if (b.dataset.l140Type) {
+        if (b.dataset.l140Type === "sworn" && !l140Proved()) { l140Say(form, () => t("„Beeidigt“ gibt es nur mit geprüftem Nachweis."), "err"); return; }
+        l140Type = b.dataset.l140Type; l140TypePaint(); l140Say(form, () => t("Ungespeicherte Änderungen"), "");
+      }
+      if ("l140Proof" in b.dataset) { go("#profil"); setTimeout(() => { const c = document.getElementById("c-sworn"); if (c) c.scrollIntoView({ block: "start" }); }, 400); }
+      if ("l140Pv" in b.dataset) l140Preview(b);
+    });
+    l140Form(form, () => {
+      const x = l140CardRead();
+      return x.full_name.length < 2 ? ["l140-name", "Bitte Ihren Namen eintragen."] : !x.languages ? ["", "Bitte mindestens eine Sprache wählen."] : x.city.length < 2 ? ["l140-city", "Bitte die Stadt eintragen."]
+        : !document.querySelector('input[name="l140-fmt"]:checked') ? ["", "Bitte mindestens ein Format wählen."] : null;
+    }, async () => {
+      const x = l140CardRead(), cur = Store.me, patch = {};
+      Object.keys(x).forEach(k => { if (cur[k] !== x[k] && !(x[k] === "" && !cur[k])) patch[k] = x[k]; });
+      if (patch.service_cities !== undefined) { try { const o = l43Local(cur.id); o.service_cities = csvList(x.service_cities); lsSet(L43_KEY(cur.id), JSON.stringify(o)); } catch (e) { /* optional */ } }
+      return Object.keys(patch).length ? saveMe(patch) : {};
+    });
+  }
+  function l140Preview(opener) {
+    const x = { ...Store.me, ...l140CardRead() }, bio = bioPick({ bio: x.bio_de, bioUa: x.bio_ua, bioRu: x.bio_ru });
+    const m = ocMount(`<div class="modal oc-modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="oc-title">${ocHead(t("So sehen mich Kunden"), t(x.is_visible_in_catalog ? "Vorschau mit Ihren aktuellen Eingaben." : "Zurzeit im Katalog verborgen."))}
+      <div class="oc-body flex flex-col gap-3"><div class="l140-pv" inert>${l41CardHTML(x, "preview")}</div>${bio ? `<p>${escBr(bio)}</p>` : ""}</div>
+      <footer class="modal-foot"><button type="button" class="btn-primary" data-oc-close>${esc(t("Schließen"))}</button></footer></div>`, opener);
+    applyLang(m);
+  }
+
+  /* ---------- Urlaub ---------- */
+  function l140VacPaint() {
+    const n = upcomingItems().length;
+    document.getElementById("l140-away-f").hidden = !document.getElementById("l140-away").checked;
+    document.getElementById("l140-jobs").textContent = n ? t("Angenommene Termine bleiben bestehen: {0}", n) : t("Bereits angenommene Termine bleiben bestehen.");
+  }
+  function l140VacInit() {
+    const form = document.getElementById("l140-vac"), me = Store.me, el = id => document.getElementById(id), away = l47Av(me) === "away";
+    el("l140-away").checked = away; el("l140-until").min = todayISO(); el("l140-until").value = away ? String(me.away_until || "").slice(0, 10) : ""; el("l140-note").value = away ? me.availability_note || "" : "";
+    el("l140-away").addEventListener("change", l140VacPaint);
+    l140Form(form, () => el("l140-away").checked && el("l140-until").value && el("l140-until").value < todayISO() ? ["l140-until", "Bitte ein Datum ab heute wählen."] : null,
+      () => el("l140-away").checked ? l47SetAv("away", el("l140-until").value, el("l140-note").value) : l47Av(Store.me) === "busy" ? {} : l47SetAv("available"));
+  }
+  l47AvBadge = function (p) {   // „Im Urlaub bis …“ statt „Abwesend bis …“
+    const a = l47Av(p); if (a === "available") return "";
+    const until = a === "away" && p.away_until ? dateOrDash(String(p.away_until).slice(0, 10)) : "", lab = a === "busy" ? t("Zurzeit ausgebucht") : until ? t("Im Urlaub bis {0}", until) : t("Im Urlaub / Pause");
+    return `<span class="l41-b l47-avb" data-av="${a}"${p.availability_note ? ` title="${esc(p.availability_note)}"` : ""}>${esc(lab)}</span>`;
+  };
+  {
+    const flt0 = l41Filter, ev0 = notifEvents, set0 = getSettings;
+    l41Filter = function (list, f) { return flt0.call(this, (list || []).filter(x => x && x.is_visible_in_catalog !== false), f); };
+    getSettings = function () {
+      const s = set0.apply(this, arguments), p = (Store.me && Store.me.notifications_prefs) || {};
+      if (typeof p.inapp === "boolean") s.notify_inapp = p.inapp; if (typeof p.email === "boolean") s.notify_email = p.email;
+      return s;
+    };
+    notifEvents = function () {
+      const p = l140Prefs(), away = l140Tr() && l47Av(Store.me) === "away";
+      return ev0.apply(this, arguments).filter(e => /^o:/.test(e.id) ? !away && p.orders : /^f:/.test(e.id) ? p.orders : e.type === "chat" ? p.chat : e.type === "remind" ? p.reminders : true);
+    };
+  }
+
+  /* ---------- Zahlungsdaten ---------- */
+  function l140BillFill() {
+    const b = l140Billing(), el = id => document.getElementById("l140-" + id);
+    ["business_name", "address", "phone", "email", "bic", "bank_name", "paypal_email", "tax_number", "vat_id", "invoice_prefix", "payment_due_days"].forEach(k => { el(k).value = b[k]; });
+    el("iban").value = fmtIban(b.iban); el("kl").checked = !!b.is_small_business_19_ustg;
+  }
+  function l140BillRead() {
+    const v = k => document.getElementById("l140-" + k).value.trim(), z = k => v(k).replace(/\s+/g, "").toUpperCase();
+    return { business_name: v("business_name"), address: v("address"), phone: v("phone"), email: v("email"), iban: z("iban"), bic: z("bic"), bank_name: v("bank_name"), paypal_email: v("paypal_email"),
+      is_small_business_19_ustg: document.getElementById("l140-kl").checked, tax_number: v("tax_number").replace(/\s+/g, ""), vat_id: z("vat_id"), invoice_prefix: v("invoice_prefix"), payment_due_days: /^\d{1,2}$/.test(v("payment_due_days")) ? Number(v("payment_due_days")) : -1 };
+  }
+  function l140BillInit() {
+    const form = document.getElementById("l140-bill"); l140BillFill();
+    form.addEventListener("input", () => { const x = l140BillRead(), me = Store.me, tax = x.vat_id || x.tax_number; document.getElementById("l140-taxwarn").hidden = !(l140Tr() && me.is_verified && tax && tax !== String(me.tax_number || "")); });
+    l140Form(form, () => {
+      const x = l140BillRead(), had = l140Billing();
+      if (x.business_name.length < 2) return ["l140-business_name", "Bitte Name oder Firma eintragen."];
+      if (!/\d{5}\s+\S/.test(x.address) || x.address.length < 10) return ["l140-address", "Bitte Straße, Hausnummer, Postleitzahl und Ort eintragen."];
+      if (x.email && !isEmail(x.email)) return ["l140-email", "Bitte eine gültige E-Mail-Adresse eingeben."];
+      if (x.iban && !ibanValid(x.iban)) return ["l140-iban", "Die IBAN scheint ungültig zu sein."];
+      if (!x.iban && had.iban && !x.paypal_email) return ["l140-iban", "Bitte IBAN oder PayPal eintragen, damit Kunden zahlen können."];
+      if (x.bic && !/^[A-Z0-9]{8}([A-Z0-9]{3})?$/.test(x.bic)) return ["l140-bic", "Die BIC hat 8 oder 11 Zeichen."];
+      if (x.paypal_email && !isEmail(x.paypal_email)) return ["l140-paypal_email", "Bitte eine gültige E-Mail-Adresse eingeben."];
+      if (x.tax_number && !validTaxNumber(x.tax_number)) return ["l140-tax_number", "Bitte eine gültige Steuernummer eingeben (z. B. 12345/67890)."];
+      if (x.vat_id && !l140VatRe.test(x.vat_id)) return ["l140-vat_id", "Bitte eine gültige USt-IdNr. eingeben (z. B. DE123456789)."];
+      if (!x.tax_number && !x.vat_id) return ["l140-tax_number", "Auf jeder Rechnung muss eine Steuernummer oder USt-IdNr. stehen."];
+      if (x.payment_due_days < 0 || x.payment_due_days > 90) return ["l140-payment_due_days", "Bitte eine Zahl von 0 bis 90 eingeben."];
+      return /^[A-Za-z0-9-]{0,8}$/.test(x.invoice_prefix) ? null : ["l140-invoice_prefix", "Nur Buchstaben, Ziffern und Bindestrich, höchstens 8 Zeichen."];
+    }, async () => { const r = await l140BillSave(l140BillRead()); if (!r || !r.error) { document.getElementById("l140-taxwarn").hidden = true; l140BillFill(); } return r; });
+  }
+
+  /* ---------- Aussehen, Sprache, Benachrichtigungen ---------- */
+  function l140Prefs() {
+    const p = (Store.me && Store.me.notifications_prefs) || {}, s = getSettings(); let loc = {}; try { loc = JSON.parse(lsGet("razom.l140.prefs:" + myUid()) || "{}") || {}; } catch (e) { loc = {}; }
+    const v = k => (typeof p[k] === "boolean" ? p[k] : typeof loc[k] === "boolean" ? loc[k] : true);
+    return { inapp: s.notify_inapp !== false, email: s.notify_email !== false, orders: v("orders"), chat: v("chat"), reminders: v("reminders") };
+  }
+  const l140Theme = () => { const v = getSettings().theme; return v === "dark" || v === "light" ? v : "system"; };
+  function l140LookPaint() {
+    const f = document.getElementById("l140-look"); if (!f) return; const p = l140Prefs(), th = l140Theme();
+    f.querySelectorAll("[data-l140-theme]").forEach(b => b.setAttribute("aria-checked", String(b.dataset.l140Theme === th)));
+    f.querySelectorAll("[data-l140-lang]").forEach(b => b.setAttribute("aria-checked", String(b.dataset.l140Lang === currentLang)));
+    Object.keys(p).forEach(k => { document.getElementById("l140-n-" + k).checked = p[k]; });
+    document.getElementById("l140-n-sub").hidden = !p.inapp;
+  }
+  function l140LookInit() {
+    const f = document.getElementById("l140-look");
+    f.addEventListener("click", async e => {
+      const b = e.target.closest("[data-l140-theme], [data-l140-lang]"); if (!b) return;
+      if (b.dataset.l140Lang) { changeLanguage(b.dataset.l140Lang); l140LocSave(); return; }
+      const v = b.dataset.l140Theme; applyTheme(v); const r = await saveSettings({ theme: v }); l140LookPaint();
+      if (r && r.error) toast(t("Speichern fehlgeschlagen: {0}", r.error), "err");
+    });
+    f.addEventListener("change", async e => {
+      const k = (/^l140-n-(\w+)$/.exec(e.target.id) || [])[1]; if (!k) return;
+      const p = { ...l140Prefs(), [k]: e.target.checked }; lsSet("razom.l140.prefs:" + myUid(), JSON.stringify(p));
+      const r = await saveSettings({ notifications_prefs: p, ...(k === "inapp" || k === "email" ? { ["notify_" + k]: p[k] } : {}) });
+      l140LookPaint(); renderBell(true); toast(r && r.error ? t("Speichern fehlgeschlagen: {0}", r.error) : t("Einstellungen gespeichert."), r && r.error ? "err" : "ok");
+    });
+  }
+  /* Sprache am Konto: zuletzt gewählte Sprache gilt auch auf dem nächsten Gerät */
+  const l140LocKey = () => "razom.l140.loc:" + myUid();
+  function l140LocSave() {
+    const v = L140_LOC[currentLang]; if (!Store.me || !v || !("locale" in Store.me)) return;
+    lsSet(l140LocKey(), v); if (Store.me.locale !== v) saveMe({ locale: v });
+  }
+  document.querySelector(".lang").addEventListener("click", e => { if (e.target.closest("[data-lang]")) setTimeout(l140LocSave, 0); });
+  function l140Sync() {
+    const me = Store.me; if (!me) { L140.uid = ""; L140.bill = null; L140.sec = ""; L140.exp = null; return; }
+    if (me.locale && L140_LANG[me.locale] && lsGet(l140LocKey()) !== me.locale) { lsSet(l140LocKey(), me.locale); if (currentLang !== L140_LANG[me.locale]) changeLanguage(L140_LANG[me.locale]); }
+    l140Load();
+  }
+
+  /* ---------- Daten und Konto ---------- */
+  async function l140Data() {   // höchstens 5 Abrufe je Stunde (Server): zehn Minuten merken
+    if (L140.exp && L140.expUid === myUid() && Date.now() - L140.expAt < 6e5) return L140.exp;
+    let d;
+    if (Store.mode !== "remote") { const x = dsgvoBuild(); d = { ok: true, generated_at: new Date().toISOString(), data: { ...x, billing_profile: l140Pays() ? l140Billing() : null } }; }
+    else {
+      let r = await Store.sb.rpc("razom_settings_export");
+      if (r.error && /PGRST202|does not exist|Could not find the function/i.test(String(r.error.code || "") + " " + String(r.error.message || ""))) r = await Store.sb.rpc("razom_my_data_export");
+      if (r.error) throw new Error(r.error.message); d = r.data || {};
+    }
+    if (d.ok !== false) { L140.exp = d; L140.expAt = Date.now(); L140.expUid = myUid(); }
+    return d;
+  }
+  function l140Csv(d) {
+    const x = d.data || {}, uid = myUid(), rows = [["Rolle", "Auftrag", "Datum", "Uhrzeit", "Leistung", "Sprache", "Status", "Betrag EUR", "Zahlung"]];
+    const cell = v => { let s = String(v == null ? "" : v).replace(/\r?\n/g, " "); if (/^[=+\-@\t]/.test(s)) s = "'" + s; return /[";]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+    const put = (r, role) => { const o = r.datum !== undefined ? r : orderFromRow(r), pr = Number(o.price); rows.push([role, o.id, o.datum || "", o.zeit || "", t(SVC_CHIP[svcOf(o)] || ""), o.sprache ? t(o.sprache) : "", o.status || "", pr > 0 ? pr.toFixed(2).replace(".", ",") : "", r.payment_status || o.paymentStatus || ""]); };
+    (x.orders || []).forEach(r => put(r, t((r.translatorId || r.translator_id) === uid ? "Dolmetscher" : "Kunde"))); (x.orders_as_translator || []).forEach(r => put(r, t("Dolmetscher")));
+    return "\ufeff" + rows.map((r, i) => r.map(c => cell(i ? c : t(c))).join(";")).join("\r\n");
+  }
+  async function l140Export(kind, btn) {
+    btn.disabled = true;
+    try {
+      toast(t("Daten werden vorbereitet …"));
+      const d = await l140Data(), day = l84Day();
+      if (d.ok === false) { toast(t(d.reason === "rate" ? "Sie haben Ihre Daten gerade erst heruntergeladen. Bitte versuchen Sie es in einer Stunde erneut." : "Bitte später erneut versuchen."), "err"); return; }
+      const n = document.getElementById("toast"); if (n) n.hidden = true;
+      if (kind === "csv") await l84Save(l140Csv(d), `razom-auftraege-${day}.csv`, "text/csv;charset=utf-8", btn);
+      else await l84Save(JSON.stringify(d, null, 2), `razom-meine-daten-${day}.json`, "application/json", btn);
+      auditAdd("dsgvo_export", myUid(), kind.toUpperCase());
+    } catch (x) { toast(t("Bitte später erneut versuchen."), "err"); }
+    finally { btn.disabled = false; }
+  }
+  async function l140Check() {
+    if (Store.mode === "remote") {
+      const r = await Store.sb.rpc("razom_account_check");
+      if (!r.error) return r.data || { ok: false };
+      if (!/PGRST202|does not exist|Could not find the function/i.test(String(r.error.code || "") + " " + String(r.error.message || ""))) throw new Error(r.error.message);
+    }
+    const uid = myUid(), n = loadOrders().filter(o => (o.clientId === uid || o.translatorId === uid) && (payState(o) === "escrow_held" || (o.status === "angenommen" && (o.translatorId === uid || !o.datum || o.datum >= todayISO())))).length;
+    return { ok: true, active_orders: n, open_documents: 0, can_delete: !n };
+  }
+  async function l140Erase() {
+    if (Store.mode === "remote") {
+      const uid = myUid();
+      try {   // Nachweise und Zertifikate: SQL darf Storage nicht löschen
+        const st = Store.sb.storage.from(L47_BUCKET), l = await st.list(uid, { limit: 1000 }), ps = ((l && l.data) || []).map(x => uid + "/" + x.name); if (ps.length) await st.remove(ps);
+      } catch (e) { /* Rest räumt der nächtliche Lauf auf */ }
+    }
+    return l81Erase();
+  }
+  async function l140DelOpen(opener) {
+    if (l73Adm()) { toast(t("Admin-Konten lassen sich hier nicht löschen."), "info"); return; }
+    if (opener) opener.disabled = true;
+    let c; try { c = await l140Check(); } catch (e) { c = null; } finally { if (opener) opener.disabled = false; }
+    if (!c || c.ok === false) { toast(t("Bitte später erneut versuchen."), "err"); return; }
+    const a = Number(c.active_orders) || 0, d = Number(c.open_documents) || 0;
+    if (!a && !d) { l140Del0(opener); return; }
+    const m = ocMount(`<div class="modal oc-modal modal-sm" role="alertdialog" aria-modal="true" aria-labelledby="oc-title">${ocHead(t("Es ist noch etwas offen"), "")}
+      <div class="oc-body flex flex-col gap-3" id="l140-active">${a ? `<p class="warn-box">${esc(t("Nicht abgeschlossene Aufträge: {0}", a))}</p>` : ""}${d ? `<p class="warn-box">${esc(t("Unbezahlte Rechnungen: {0}", d))}</p>` : ""}
+        <p>${esc(t(l140Tr() ? "Bitte schließen Sie die Aufträge zuerst ab oder geben Sie sie über RAZOM an Kollegen weiter. Danach können Sie Ihr Konto löschen." : "Bitte warten Sie den Termin ab oder sagen Sie ihn ab. Danach können Sie Ihr Konto löschen."))}</p></div>
+      <footer class="modal-foot"><button type="button" class="mark-btn" data-oc-close>${esc(t("Schließen"))}</button><button type="button" class="btn-primary" data-l140-orders>${esc(t("Zu den Aufträgen"))}</button></footer></div>`, opener);
+    m.querySelector("[data-l140-orders]").addEventListener("click", () => { ocClose(); go(l140Tr() ? "#termine" : "#anfragen"); });
+  }
+  const l140Del0 = l81EraseOpen;
+  l81EraseOpen = function (opener) { return l140DelOpen(opener); };   // auch der Link in „Meine Karte“ prüft offene Aufträge
+
+  document.addEventListener("click", e => {
+    const b = e.target.closest && e.target.closest("[data-l140-open], [data-l140-back], [data-l140-exp], [data-l140-del]"); if (!b) return;
+    if (b.dataset.l140Open) { l140Open(b.dataset.l140Open); const h = document.getElementById("l140-h"); if (h) h.focus({ preventScroll: true }); }
+    else if ("l140Back" in b.dataset) l140Back();
+    else if (b.dataset.l140Exp) l140Export(b.dataset.l140Exp, b);
+    else l140DelOpen(b);
+  });
+  window.addEventListener("hashchange", () => { if ((location.hash || "") !== "#einstellungen") L140.sec = ""; });
+  {
+    const after0 = l131After, tg0 = l48TgBackClick;
+    l131After = function (view) {
+      after0.apply(this, arguments); l140Sync();
+      const head = document.querySelector("#app .view > header");
+      if (head && view === "einstellungen") {   // Zurück ganz oben, Telegram-Karte unter der Übersicht
+        const tg = document.getElementById("l48-tg"), box = document.getElementById("settings-box"); if (tg && box) box.after(tg);
+        if (!document.getElementById("l140-home")) head.insertAdjacentHTML("beforebegin", `<button type="button" class="l131-back" id="l140-home" data-l140-back><span aria-hidden="true">←</span> <span data-i18n="Zurück">${esc(t("Zurück"))}</span></button>`);
+      }
+      if (head && (view === "boerse" || view === "dashboard") && l140OnVac() && !document.getElementById("l140-vacnote")) head.insertAdjacentHTML("afterend", `<div class="warn-box l140-vacnote" id="l140-vacnote" role="status"><p>🏖 ${esc(t(L140_VAC_ERR))}</p><button type="button" class="mark-btn" data-l140-open="vac">${esc(t("Urlaub ändern"))}</button></div>`);
+      if (head && !document.getElementById("l140-link") && (view === "profil" || view === "l136svc" || view === "l73set")) head.insertAdjacentHTML("afterend", `<a class="mark-btn l140-link" id="l140-link" href="#einstellungen">⚙️ ${esc(t("Meine Einstellungen"))}</a>`);
+    };
+    l48TgBackClick = function () { if (L140.sec && document.getElementById("settings-box") && !l81Modal()) { l140Back(); return; } return tg0.apply(this, arguments); };
+  }
+
+  (() => {
+    const add = {
+      "Ihre Angaben, Ihre Daten und das Aussehen der App.": ["Ваші дані та вигляд застосунку.", "Ваши данные и внешний вид приложения."],
+      [L140_VAC_ERR]: ["Ви у відпустці: нові заявки ви побачите й зможете взяти лише після неї. Прийняті замовлення залишаються у «Зустрічах».", "Вы в отпуске: новые заявки вы увидите и сможете взять только после него. Принятые заказы остаются во «Встречах»."],
+      "Urlaub ändern": ["Змінити відпустку", "Изменить отпуск"],
+      "Meine Einstellungen": ["Мої налаштування", "Мои настройки"],
+      "Meine Karte": ["Моя картка", "Моя карточка"],
+      "Foto, Beschreibung, Sprachen, Städte": ["Фото, опис, мови, міста", "Фото, описание, языки, города"],
+      "Urlaub und Verfügbarkeit": ["Відпустка та доступність", "Отпуск и доступность"],
+      "Neue Aufträge pausieren": ["Призупинити нові замовлення", "Приостановить новые заказы"],
+      "Zahlungsdaten": ["Реквізити та оплата", "Реквизиты и оплата"],
+      "IBAN, PayPal, Steuernummer, § 19 UStG": ["IBAN, PayPal, податковий номер, § 19 UStG", "IBAN, PayPal, налоговый номер, § 19 UStG"],
+      "Aussehen und Sprache": ["Вигляд і мова", "Внешний вид и язык"],
+      "Design, Sprache, Benachrichtigungen": ["Тема, мова, сповіщення", "Тема, язык, уведомления"],
+      "Rechnungen für Firmen und Einrichtungen": ["Рахунки для фірм та установ", "Счета для фирм и учреждений"],
+      "Kollegen und Freunde einladen": ["Запросити колег і друзів", "Пригласить коллег и друзей"],
+      "Daten und Konto": ["Дані та акаунт", "Данные и аккаунт"],
+      "Daten herunterladen, Konto löschen": ["Завантажити дані, видалити акаунт", "Скачать данные, удалить аккаунт"],
+      "bis {0}": ["до {0}", "до {0}"],
+      "Pause": ["Пауза", "Пауза"],
+      "Verborgen": ["Приховано", "Скрыта"],
+      "Gespeichert.": ["Збережено.", "Сохранено."],
+      "Vor- und Nachname": ["Ім’я та прізвище", "Имя и фамилия"],
+      "Über mich": ["Про мене", "О себе"],
+      "Telefonnummern, E-Mail-Adressen und Links werden ausgeblendet.": ["Телефони, e-mail і посилання буде приховано.", "Телефоны, e-mail и ссылки будут скрыты."],
+      "Stadt": ["Місто", "Город"],
+      "Weitere Städte, durch Komma getrennt": ["Інші міста через кому", "Другие города через запятую"],
+      "Formate": ["Формати", "Форматы"],
+      "Vor Ort": ["На місці", "На месте"], "Telefon": ["Телефон", "Телефон"], "Video": ["Відео", "Видео"],
+      "Art der Tätigkeit": ["Тип перекладача", "Тип переводчика"],
+      "Beeidigt": ["Присяжний", "Присяжный"],
+      "Ehrenamtlich": ["Волонтер", "Волонтёр"],
+      "Ihr Nachweis ist bestätigt.": ["Ваш документ підтверджено.", "Ваш документ подтверждён."],
+      "RAZOM prüft Ihren Nachweis. Danach wird „Beeidigt“ freigeschaltet.": ["RAZOM перевіряє ваш документ. Після цього статус «Присяжний» стане доступним.", "RAZOM проверяет ваш документ. После этого статус «Присяжный» станет доступен."],
+      "Der Nachweis wurde nicht bestätigt. Bitte laden Sie einen neuen hoch.": ["Документ не підтверджено. Завантажте новий.", "Документ не подтверждён. Загрузите новый."],
+      "„Beeidigt“ gibt es nur mit geprüftem Nachweis.": ["Статус «Присяжний» можливий лише після перевірки документа.", "Статус «Присяжный» возможен только после проверки документа."],
+      "Nachweis hochladen": ["Завантажити документ", "Загрузить документ"],
+      "Im Katalog zeigen": ["Показувати в каталозі", "Показывать в каталоге"],
+      "Aus: Neue Kunden finden Sie nicht im Katalog. Ihr persönlicher Link und laufende Aufträge funktionieren weiter.": ["Вимкнено: нові клієнти не бачать вас у каталозі. Особисте посилання й поточні замовлення працюють далі.", "Выключено: новые клиенты не видят вас в каталоге. Личная ссылка и текущие заказы продолжают работать."],
+      "So sehen mich Kunden": ["Як мене бачать клієнти", "Как меня видят клиенты"],
+      "Vorschau mit Ihren aktuellen Eingaben.": ["Попередній перегляд з вашими змінами.", "Предпросмотр с вашими изменениями."],
+      "Zurzeit im Katalog verborgen.": ["Зараз прихована в каталозі.", "Сейчас скрыта в каталоге."],
+      "Bitte mindestens eine Sprache wählen.": ["Виберіть хоча б одну мову.", "Выберите хотя бы один язык."],
+      "Bitte mindestens ein Format wählen.": ["Виберіть хоча б один формат.", "Выберите хотя бы один формат."],
+      "Im Urlaub / Pause": ["У відпустці / На паузі", "В отпуске / На паузе"],
+      "Im Urlaub bis {0}": ["У відпустці до {0}", "В отпуске до {0}"],
+      "Neue Aufträge werden Ihnen nicht zugestellt. Im Katalog steht, bis wann Sie weg sind.": ["Нові замовлення вам не надходять. У каталозі видно, до якого дня вас немає.", "Новые заказы вам не приходят. В каталоге видно, до какого дня вас нет."],
+      "Im Urlaub bis einschließlich": ["У відпустці до (включно)", "В отпуске до (включительно)"],
+      "Ohne Datum gilt die Pause, bis Sie sie beenden.": ["Без дати пауза діє, доки ви її не вимкнете.", "Без даты пауза действует, пока вы её не выключите."],
+      "Kurze Notiz für Kunden (freiwillig)": ["Коротка нотатка для клієнтів (необов’язково)", "Короткая заметка для клиентов (необязательно)"],
+      "Angenommene Termine bleiben bestehen: {0}": ["Прийняті зустрічі залишаються: {0}", "Принятые встречи остаются: {0}"],
+      "Bereits angenommene Termine bleiben bestehen.": ["Уже прийняті зустрічі залишаються.", "Уже принятые встречи остаются."],
+      "Bitte ein Datum ab heute wählen.": ["Виберіть дату від сьогодні.", "Выберите дату начиная с сегодня."],
+      "Diese Angaben stehen auf Ihren Rechnungen, Quittungen und Mahnungen. Bereits verschickte Dokumente ändern sich nicht. Nur Sie und RAZOM sehen sie.": ["Ці дані підставляються в рахунки, квитанції та нагадування. Уже надіслані документи не змінюються. Розділ бачите лише ви та RAZOM.", "Эти данные подставляются в счета, квитанции и напоминания. Уже отправленные документы не меняются. Раздел видите только вы и RAZOM."],
+      "Absender": ["Відправник", "Отправитель"],
+      "Name oder Firma": ["Ім’я або фірма", "Имя или фирма"],
+      "Straße Hausnummer, PLZ Ort": ["Вулиця, будинок, індекс, місто", "Улица, дом, индекс, город"],
+      "Bankverbindung": ["Банківські дані", "Банковские данные"],
+      "BIC (freiwillig)": ["BIC (необов’язково)", "BIC (необязательно)"],
+      "Bank (freiwillig)": ["Банк (необов’язково)", "Банк (необязательно)"],
+      "PayPal-E-Mail (freiwillig)": ["E-mail PayPal (необов’язково)", "E-mail PayPal (необязательно)"],
+      "Steuer": ["Податки", "Налоги"],
+      "Steuernummer": ["Податковий номер (Steuernummer)", "Налоговый номер (Steuernummer)"],
+      "Eine geänderte Steuernummer prüft RAZOM erneut. Bis dahin sind neue Aufträge pausiert.": ["Змінений податковий номер RAZOM перевірить ще раз. До цього нові замовлення призупинено.", "Изменённый налоговый номер RAZOM проверит ещё раз. До этого новые заказы приостановлены."],
+      "Kleinunternehmer nach § 19 UStG": ["Kleinunternehmer за § 19 UStG", "Kleinunternehmer по § 19 UStG"],
+      "Auf der Rechnung steht: Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.": ["У рахунку буде: «Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.»", "В счёте будет: «Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.»"],
+      "Rechnungen": ["Рахунки", "Счета"],
+      "Zahlungsfrist in Tagen": ["Термін оплати, днів", "Срок оплаты, дней"],
+      "Kürzel vor der Rechnungsnummer": ["Префікс номера рахунка", "Префикс номера счёта"],
+      "Bitte Name oder Firma eintragen.": ["Введіть ім’я або фірму.", "Введите имя или фирму."],
+      "Bitte Straße, Hausnummer, Postleitzahl und Ort eintragen.": ["Введіть вулицю, будинок, індекс і місто.", "Введите улицу, дом, индекс и город."],
+      "Bitte IBAN oder PayPal eintragen, damit Kunden zahlen können.": ["Введіть IBAN або PayPal, щоб клієнти могли платити.", "Введите IBAN или PayPal, чтобы клиенты могли платить."],
+      "Die BIC hat 8 oder 11 Zeichen.": ["BIC має 8 або 11 символів.", "BIC состоит из 8 или 11 символов."],
+      "Bitte eine gültige Steuernummer eingeben (z. B. 12345/67890).": ["Введіть правильний податковий номер (напр. 12345/67890).", "Введите правильный налоговый номер (например, 12345/67890)."],
+      "Bitte eine gültige USt-IdNr. eingeben (z. B. DE123456789).": ["Введіть правильний USt-IdNr. (напр. DE123456789).", "Введите правильный USt-IdNr. (например, DE123456789)."],
+      "Auf jeder Rechnung muss eine Steuernummer oder USt-IdNr. stehen.": ["У кожному рахунку має бути Steuernummer або USt-IdNr.", "В каждом счёте должен быть Steuernummer или USt-IdNr."],
+      "Bitte eine Zahl von 0 bis 90 eingeben.": ["Введіть число від 0 до 90.", "Введите число от 0 до 90."],
+      "Nur Buchstaben, Ziffern und Bindestrich, höchstens 8 Zeichen.": ["Лише латинські літери, цифри та дефіс, до 8 символів.", "Только латинские буквы, цифры и дефис, до 8 символов."],
+      "Design": ["Тема", "Тема"], "Dunkel": ["Темна", "Тёмная"], "Hell": ["Світла", "Светлая"], "Wie das Gerät": ["Системна", "Системная"],
+      "Sprache": ["Мова", "Язык"],
+      "Neue Aufträge": ["Нові замовлення", "Новые заказы"],
+      "Neue Angebote": ["Нові пропозиції", "Новые предложения"],
+      "Nachrichten im Chat": ["Повідомлення в чаті", "Сообщения в чате"],
+      "Erinnerungen an Termine": ["Нагадування про зустрічі", "Напоминания о встречах"],
+      "Wichtige Hinweise zusätzlich per E-Mail, sobald der Versand eingerichtet ist.": ["Важливі сповіщення також на e-mail, щойно розсилку буде налаштовано.", "Важные уведомления ещё и на e-mail, как только рассылка будет настроена."],
+      "Meine Daten herunterladen": ["Завантажити мої дані", "Скачать мои данные"],
+      "Profil, Aufträge, Rechnungen und Nachrichten, die RAZOM über Sie speichert (Art. 15 und 20 DSGVO).": ["Профіль, замовлення, рахунки та повідомлення, які зберігає RAZOM (ст. 15 і 20 DSGVO).", "Профиль, заказы, счета и сообщения, которые хранит RAZOM (ст. 15 и 20 DSGVO)."],
+      "Alle Daten (JSON)": ["Усі дані (JSON)", "Все данные (JSON)"],
+      "Aufträge als Tabelle (CSV)": ["Замовлення таблицею (CSV)", "Заказы таблицей (CSV)"],
+      "Lesbar anzeigen": ["Показати для читання", "Показать для чтения"],
+      "Konto löschen": ["Видалити акаунт", "Удалить аккаунт"],
+      "Name, Kontaktdaten, Foto und Zahlungsdaten werden gelöscht. Rechnungen bewahren wir so lange auf, wie es das Gesetz verlangt.": ["Ім’я, контакти, фото й реквізити буде видалено. Рахунки зберігаємо стільки, скільки вимагає закон.", "Имя, контакты, фото и реквизиты будут удалены. Счета храним столько, сколько требует закон."],
+      "Admin-Konten lassen sich hier nicht löschen.": ["Акаунт адміністратора тут видалити не можна.", "Аккаунт администратора здесь удалить нельзя."],
+      "Es ist noch etwas offen": ["Є незавершені справи", "Есть незавершённые дела"],
+      "Nicht abgeschlossene Aufträge: {0}": ["Незавершені замовлення: {0}", "Незавершённые заказы: {0}"],
+      "Unbezahlte Rechnungen: {0}": ["Неоплачені рахунки: {0}", "Неоплаченные счета: {0}"],
+      "Bitte schließen Sie die Aufträge zuerst ab oder geben Sie sie über RAZOM an Kollegen weiter. Danach können Sie Ihr Konto löschen.": ["Спершу завершіть замовлення або передайте їх колегам через RAZOM. Після цього акаунт можна буде видалити.", "Сначала завершите заказы или передайте их коллегам через RAZOM. После этого аккаунт можно будет удалить."],
+      "Bitte warten Sie den Termin ab oder sagen Sie ihn ab. Danach können Sie Ihr Konto löschen.": ["Дочекайтеся зустрічі або скасуйте її. Після цього акаунт можна буде видалити.", "Дождитесь встречи или отмените её. После этого аккаунт можно будет удалить."],
+      "Zu den Aufträgen": ["До замовлень", "К заказам"],
+      "Uhrzeit": ["Час", "Время"], "Leistung": ["Послуга", "Услуга"], "Betrag EUR": ["Сума EUR", "Сумма EUR"], "Zahlung": ["Оплата", "Оплата"]
     };
     Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = { uk: add[k][0], ru: add[k][1] }; });
   })();

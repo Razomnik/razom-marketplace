@@ -25,7 +25,7 @@ for f in "$ROOT"/supabase/migrations/*.sql; do
   out=$("${P[@]}" -f "$f" 2>&1) || { echo "FAIL Migration $(basename "$f")"; echo "$out" | grep -v NOTICE | tail -5; exit 1; }
 done
 # Dateien ab Teil 138 führt Nik von Hand aus: zweimal hintereinander darf nichts kaputtgehen
-for f in "$ROOT"/supabase/migrations/*teil13[89]*.sql; do
+for f in $(ls "$ROOT"/supabase/migrations/*.sql | sed -n '/teil138/,$p'); do
   out=$("${P[@]}" -f "$f" 2>&1) || { echo "FAIL zweiter Lauf $(basename "$f")"; echo "$out" | grep -v NOTICE | tail -5; exit 1; }
 done
 echo "✓ $(ls "$ROOT"/supabase/migrations/*.sql | wc -l) Migrationen eingespielt"

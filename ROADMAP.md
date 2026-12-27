@@ -329,3 +329,12 @@ Alles Frontend liegt weiter in `dolmetscherhub_standalone.html`, Datenbank-Ände
 - [x] Priorität und Wellen (`priority_waves`, standardmäßig aus): App, Börse, Angebote (RLS) und Bot (`waveHold`).
 - [ ] Bot-Teil läuft erst nach dem Merge in `main`. Die Gruppe folgt nach dem Zeitfenster mit dem Nachhol-Lauf (alle 10 Minuten).
 - [ ] Rechtlich prüfen: Priorität nach Rückgaben und Selbständigkeit der Dolmetscher.
+
+## Teil 140: Einstellungen (27.12.2026, Branch `feat/translators`, noch nicht in `main`)
+
+- [x] Übersicht mit Bereichen: Meine Karte, Urlaub, Zahlungsdaten, Aussehen und Sprache, Daten und Konto.
+- [x] Tabelle `translator_billing_profiles` (nur Inhaber und Admin), Gleichschritt von Steuernummer und § 19 mit dem Profil.
+- [x] Urlaub: keine neuen Anfragen in Börse, Angeboten und erster Welle; direkte Anfragen und angenommene Aufträge bleiben.
+- [x] Datenkopie JSON/CSV, Konto löschen erst ohne offene Aufträge und Rechnungen.
+- [ ] Migration von Hand ausführen (nach Teil 138), solange der Branch nicht in `main` ist.
+- [ ] Die Nachricht in der Telegram-Gruppe erreicht weiterhin alle Mitglieder, auch im Urlaub.
