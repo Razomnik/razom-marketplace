@@ -48,8 +48,8 @@ select pg_temp.err('direktes Schreiben gesperrt', 'permission denied', $q$update
 select pg_temp.err('direkte Zahlung gesperrt', 'permission denied', $q$insert into public.order_payments (owner_id, order_id, amount, method, paid_at) values (auth.uid(), 'b1', 1, 'PayPal', current_date)$q$);
 
 -- Startnummer: Anschluss an AppSheet, auch nach Tippfehler korrigierbar
-select public.razom_ws_series('RE', current_setting('t.y')::int, 500);
-select public.razom_ws_series('RE', current_setting('t.y')::int, 188);
+select public.razom_ws_numbering_set('{"type":"RE","prefix":"RE","sep":"-","with_year":true,"digits":3,"yearly_reset":true,"last_no":499}');
+select pg_temp.t('Vorschau: letzte 187 → 188', (select x ->> 'next' = 'RE-' || current_setting('t.y') || '-188' and (x ->> 'floor_no')::int = 0 from jsonb_array_elements(public.razom_ws_numbering_set('{"type":"RE","prefix":"RE","sep":"-","with_year":true,"digits":3,"yearly_reset":true,"last_no":187}')) x where x ->> 'type' = 'RE'));
 select pg_temp.err('Quittung erst nach voller Zahlung', 'RAZOM_WS:not_paid', $q$select public.razom_ws_issue('b1', 'QU')$q$);
 
 -- Rechnung ausstellen
@@ -60,9 +60,9 @@ select pg_temp.t('Ablage Teil 44: gleiche Nummer, § 19, Zeilen = Summe', (selec
 select pg_temp.t('Aufgabe im Plan mit Zahlungsziel', (select status = 'plan' and title like 'Prüfen: RE-%' and due_date = public.invoice_berlin_today() from public.tasks where document_id = current_setting('t.re')::uuid));
 select pg_temp.err('Positionen gesperrt', 'RAZOM_WS:locked', $q$select public.razom_ws_save('b1', '{"discount":0}')$q$);
 select pg_temp.err('zweite Rechnung gesperrt', 'RAZOM_WS:locked', $q$select public.razom_ws_issue('b1', 'RE')$q$);
-select pg_temp.err('Startnummer jetzt gesperrt', 'RAZOM_WS:series_locked', $q$select public.razom_ws_series('RE', current_setting('t.y')::int, 5)$q$);
+select pg_temp.err('nicht hinter die vergebene Nummer zurück', 'RAZOM_WS:number_back', $q$select public.razom_ws_numbering_set('{"type":"RE","prefix":"RE","sep":"-","with_year":true,"digits":3,"yearly_reset":true,"last_no":187}')$q$);
 select pg_temp.err('alter Rechnungsweg: Zahlung gesperrt', 'im Auftrag', format('select public.set_invoice_payment(%L, ''bezahlt'')', (select invoice_id from public.documents where id = current_setting('t.re')::uuid)));
-select pg_temp.t('alte Vorschau zählt weiter', public.invoice_peek_next('') like 'RE-%-0189');
+select pg_temp.t('alte Vorschau zählt weiter', public.invoice_peek_next('') like 'RE-%-189');
 
 -- gemischte Teilzahlungen
 select pg_temp.err('noch nichts bezahlt: keine Bestätigung', 'RAZOM_WS:not_paid', $q$select public.razom_ws_confirm('b1')$q$);
@@ -70,7 +70,7 @@ select public.razom_ws_pay_add('b1', 40, 'Barzahlung', public.invoice_berlin_tod
 select pg_temp.t('teilweise, Barzahlung', (select payment_status = 'partial' and payment_method = 'Barzahlung' and remaining_sum = 36 from public.order_accounts where order_id = 'b1'));
 select pg_temp.t('Kunde sieht „nicht bezahlt“', (select pay_mark = 'offen' and paid_confirmed_at is null and paid_method is null from public.orders where id = 'b1'));
 select set_config('t.req', public.razom_ws_confirm('b1') ->> 'number', false);
-select pg_temp.t('unveränderte Zahlungen: derselbe Beleg', public.razom_ws_confirm('b1') ->> 'number' = current_setting('t.req') and current_setting('t.req') = 'REQ-RE-' || current_setting('t.y') || '-188');
+select pg_temp.t('unveränderte Zahlungen: derselbe Beleg', public.razom_ws_confirm('b1') ->> 'number' = current_setting('t.req') and current_setting('t.req') = 'REQ-' || current_setting('t.y') || '-001');
 select pg_temp.err('Überzahlung abgelehnt', 'RAZOM_WS:overpaid', $q$select public.razom_ws_pay_add('b1', 36.01, 'PayPal', current_date)$q$);
 select pg_temp.err('Zahlung in der Zukunft', 'RAZOM_WS:date', $q$select public.razom_ws_pay_add('b1', 1, 'PayPal', current_date + 3)$q$);
 select public.razom_ws_pay_add('b1', 36, 'Kartenzahlung', public.invoice_berlin_today());
@@ -78,7 +78,7 @@ select pg_temp.t('bezahlt, Gemischt, Rest 0', (select payment_status = 'paid' an
 select pg_temp.t('Aufgabe automatisch fertig', (select status = 'done' and completed_at is not null from public.tasks where document_id = current_setting('t.re')::uuid));
 select pg_temp.t('Ablage: bezahlt', (select i.payment_status = 'bezahlt' and i.payment_method = 'gemischt' from public.invoices i join public.documents d on d.invoice_id = i.id where d.id = current_setting('t.re')::uuid));
 select pg_temp.t('Kunde sieht „bezahlt“', (select pay_mark = 'bezahlt' and paid_confirmed_at is not null and paid_method = 'gemischt' from public.orders where id = 'b1'));
-select pg_temp.t('zweite Bestätigung zeigt beide Zahlungen', (select x ->> 'number' = current_setting('t.req') || '-2' and jsonb_array_length(x -> 'snapshot_json' -> 'payments') = 2 from public.razom_ws_confirm('b1') x));
+select pg_temp.t('zweite Bestätigung zeigt beide Zahlungen', (select x ->> 'number' = 'REQ-' || current_setting('t.y') || '-002' and jsonb_array_length(x -> 'snapshot_json' -> 'payments') = 2 from public.razom_ws_confirm('b1') x));
 select pg_temp.err('bezahlt: keine Mahnung', 'RAZOM_WS:paid', format('select public.razom_ws_remind(%L, ''reminder'', 0, current_date + 7)', current_setting('t.re')));
 select public.razom_ws_pay_del((select id from public.order_payments where order_id = 'b1' and method = 'Kartenzahlung'));
 select pg_temp.t('Zahlung gelöscht: Aufgabe wieder offen, Zeile bleibt', (select status = 'plan' from public.tasks where document_id = current_setting('t.re')::uuid) and (select count(*) = 2 from public.order_payments where order_id = 'b1'));
@@ -91,15 +91,15 @@ select public.razom_ws_remind(current_setting('t.re')::uuid, 'reminder', 0, publ
 select pg_temp.t('neue Frist in der Aufgabe, Rechnung unverändert', (select k.due_date = public.invoice_berlin_today() + 7 and d.due_date = public.invoice_berlin_today() and d.total = 76 from public.tasks k join public.documents d on d.id = k.document_id where d.id = current_setting('t.re')::uuid));
 reset role; update public.tasks set due_date = public.invoice_berlin_today() - 1 where document_id = current_setting('t.re')::uuid; set role authenticated;
 select pg_temp.err('Stufe nicht doppelt', 'RAZOM_WS:level', format('select public.razom_ws_remind(%L, ''reminder'', 0, current_date + 7)', current_setting('t.re')));
-select pg_temp.t('Mahnung: 36 + 2,50', (select (x ->> 'total')::numeric = 38.5 and x ->> 'number' like 'MA-RE-%-188-2' from public.razom_ws_remind(current_setting('t.re')::uuid, 'mahnung_1', 2.5, public.invoice_berlin_today() + 7) x));
+select pg_temp.t('Mahnung: 36 + 2,50', (select (x ->> 'total')::numeric = 38.5 and x ->> 'number' like 'MA-%-002' from public.razom_ws_remind(current_setting('t.re')::uuid, 'mahnung_1', 2.5, public.invoice_berlin_today() + 7) x));
 select public.razom_ws_pay_add('b1', 38.5, 'Banküberweisung', public.invoice_berlin_today());
 select pg_temp.t('mit Mahngebühr bezahlt', (select payment_status = 'paid' and remaining_sum = -2.5 from public.order_accounts where order_id = 'b1'));
 
 -- Storno
 select pg_temp.err('Storno am Auftrag vorbei gesperrt', 'gehört zu einem Auftrag', format('select public.issue_invoice(jsonb_build_object(''kind'', ''credit_note'', ''client_ref'', ''x1'', ''cancels_invoice_id'', %L, ''net_total'', -76, ''vat_total'', 0, ''gross_total'', -76, ''seller'', ''{"name":"T","address_text":"W","tax_number":"1","kleinunternehmer":true}''::jsonb, ''buyer'', ''{"name":"K"}''::jsonb))', (select invoice_id from public.documents where id = current_setting('t.re')::uuid)));
-select pg_temp.t('Storno ST-RE, −76, verknüpft', (select x ->> 'number' = 'ST-RE-' || current_setting('t.y') || '-188' and (x ->> 'total')::numeric = -76 and x ->> 'related_document_id' = current_setting('t.re') from public.razom_ws_storno(current_setting('t.re')::uuid, 'Falscher Preis') x));
+select pg_temp.t('Storno ST-RE, −76, verknüpft', (select x ->> 'number' = 'ST-' || current_setting('t.y') || '-001' and (x ->> 'total')::numeric = -76 and x ->> 'related_document_id' = current_setting('t.re') from public.razom_ws_storno(current_setting('t.re')::uuid, 'Falscher Preis') x));
 select pg_temp.err('kein zweites Storno', 'RAZOM_WS:cancelled', format('select public.razom_ws_storno(%L)', current_setting('t.re')));
-select pg_temp.t('Storno in der Ablage', (select kind = 'credit_note' and gross_total = -76 and series_no is null from public.invoices where number = 'ST-RE-' || current_setting('t.y') || '-188'));
+select pg_temp.t('Storno in der Ablage', (select kind = 'credit_note' and gross_total = -76 and series_no is null from public.invoices where number = 'ST-' || current_setting('t.y') || '-001'));
 select public.razom_ws_save('b1', '{"items":[{"title":"Begleitung","qty":3,"unit":"hour","unit_price":119}],"discount":0,"small_business":false,"service_date":"2026-12-20"}');
 select pg_temp.err('ab 250 € Anschrift Pflicht', 'RAZOM_WS:buyer_address', $q$select public.razom_ws_issue('b1', 'RE')$q$);
 select public.razom_ws_save('b1', '{"buyer":{"name":"Kira Kundin","address":"Kundenweg 3, 70173 Stuttgart"}}');
@@ -113,6 +113,36 @@ select pg_temp.t('Quittung QU-…-001, eigener Kreis', (select x ->> 'number' = 
 select pg_temp.err('quittierte Zahlung bleibt', 'RAZOM_WS:receipt_issued', format('select public.razom_ws_pay_del(%L)', (select id from public.order_payments where order_id = 'b2')));
 select pg_temp.t('Übersicht', (select jsonb_array_length(x -> 'tasks') = 2 and x -> 'accounts' -> 'b2' ->> 'st' = 'paid' from public.razom_ws_overview() x));
 select pg_temp.t('nur eine gültige Folge ohne Lücke', (select array_agg(series_no order by series_no) = array[188, 189] from public.invoices where issuer_id = '00000000-0000-0000-0000-000000139001' and series_no is not null));
+
+-- Teil 143: eigenes Muster je Dolmetscher und Belegart
+create function pg_temp.num(p text) returns text language sql as $$ select x ->> 'next' from jsonb_array_elements(public.razom_ws_numbering_set(p::jsonb)) x where x ->> 'type' = p::jsonb ->> 'type' $$;
+grant execute on function pg_temp.num(text) to authenticated;
+select pg_temp.t('143 anderes Muster: Schrägstrich, 4 Stellen', pg_temp.num('{"type":"RE","prefix":"INV","sep":"/","with_year":true,"digits":4,"yearly_reset":true,"last_no":189}') = 'INV/' || current_setting('t.y') || '/0190');
+select pg_temp.err('143 Neustart ohne Jahr', 'RAZOM_WS:reset_year', $q$select pg_temp.num('{"type":"RE","prefix":"INV","sep":"/","with_year":false,"digits":4,"yearly_reset":true,"last_no":189}')$q$);
+select pg_temp.t('143 ohne Jahr, fortlaufend', pg_temp.num('{"type":"RE","prefix":"INV","sep":"-","with_year":false,"digits":3,"yearly_reset":false,"last_no":189}') = 'INV-190');
+select pg_temp.err('143 Kürzel einer anderen Belegart', 'RAZOM_WS:prefix_taken', $q$select pg_temp.num('{"type":"QU","prefix":"inv","sep":"-","with_year":true,"digits":3,"yearly_reset":true,"last_no":1}')$q$);
+select pg_temp.err('143 kyrillisches Kürzel', 'RAZOM_WS:prefix', $q$select pg_temp.num('{"type":"QU","prefix":"СЧ","sep":"-","with_year":true,"digits":3,"yearly_reset":true,"last_no":1}')$q$);
+select pg_temp.err('143 keine Zahl', 'RAZOM_WS:number', $q$select pg_temp.num('{"type":"QU","prefix":"QU","sep":"-","with_year":true,"digits":3,"yearly_reset":true,"last_no":"-4"}')$q$);
+select pg_temp.err('143 direkt schreiben gesperrt', 'permission denied', $q$update public.document_numbering set last_no = 0$q$);
+select pg_temp.err('143 Vergabe nicht direkt aufrufbar', 'permission denied', $q$select * from public.razom_ws_number(auth.uid(), 'RE', null)$q$);
+-- älterer Rechnungsweg (Teil 44): gleicher Zähler, gleiches Muster
+select pg_temp.t('143 Rechnungsweg Teil 44 zählt im selben Kreis', (select x ->> 'number' = 'INV-190' and (x ->> 'series_no')::int = 190 from public.issue_invoice('{"kind":"invoice","client_ref":"alt-143","net_total":10,"vat_total":0,"gross_total":10,"seller":{"name":"T","address_text":"Weg 1","tax_number":"1/2","kleinunternehmer":true},"buyer":{"name":"K"}}') x));
+select pg_temp.t('143 Vorschau danach 191', public.invoice_peek_next('') = 'INV-191');
+reset role;
+-- Jahreswechsel: Zähler aus dem Vorjahr
+begin;
+update public.document_numbering set period = period - 1 where owner_id = '00000000-0000-0000-0000-000000139001';
+select pg_temp.t('143 neues Jahr: fortlaufend zählt weiter', (select nr = 'INV-191' from public.razom_ws_number('00000000-0000-0000-0000-000000139001', 'RE', null)));
+select pg_temp.t('143 neues Jahr: Neustart, belegte Nummern werden übersprungen', (select nr = 'QU-' || current_setting('t.y') || '-002' from public.razom_ws_number('00000000-0000-0000-0000-000000139001', 'QU', null)));
+update public.document_numbering set prefix = 'QX', period = period - 1, last_no = 77, floor_no = 77 where owner_id = '00000000-0000-0000-0000-000000139001' and type = 'QU';
+select pg_temp.t('143 neues Jahr beginnt mit 001', (select nr = 'QX-' || current_setting('t.y') || '-001' from public.razom_ws_number('00000000-0000-0000-0000-000000139001', 'QU', null)));
+rollback;
+select pg_temp.err('143 Regel auch in der Tabelle', 'document_numbering_reset_ck', $q$update public.document_numbering set with_year = false, yearly_reset = true$q$);
+set role authenticated; set request.jwt.claim.sub = '00000000-0000-0000-0000-000000139002';
+select pg_temp.t('143 anderer Dolmetscher: eigener Kreis ab 001', (select x ->> 'next' = 'RE-' || current_setting('t.y') || '-001' from jsonb_array_elements(public.razom_ws_numbering()) x where x ->> 'type' = 'RE'));
+select pg_temp.t('143 sieht nur die eigenen fünf Kreise', (select count(*) = 5 and bool_and(owner_id = auth.uid()) from public.document_numbering));
+set request.jwt.claim.sub = '00000000-0000-0000-0000-000000139003';
+select pg_temp.err('143 Kundin: kein Zugriff', 'RAZOM_WS:access', 'select public.razom_ws_numbering()');
 
 -- anderer Dolmetscher und Kundin sehen nichts, Admin liest nur
 set request.jwt.claim.sub = '00000000-0000-0000-0000-000000139002';

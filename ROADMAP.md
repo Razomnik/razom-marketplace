@@ -356,3 +356,10 @@ Alles Frontend liegt weiter in `dolmetscherhub_standalone.html`, Datenbank-Ände
 
 - [x] Einstellungen → Aussehen: 5 Hintergründe, 3 Schriften (lokal eingebettet), größere Schrift, Farbe der Symbole, Hervorhebung mit Farbe oder aus, „Standard wiederherstellen“.
 - [x] Am Konto gespeichert (`profiles.appearance`), alle Kombinationen in Dunkel und Hell auf Kontrast geprüft.
+
+## Teil 143: Eigene Belegnummern (27.12.2026)
+
+- [x] Je Dolmetscher und Belegart: Kürzel, Trennzeichen, Jahr, Stellen, letzte vergebene Nummer, Neustart im Januar oder durchlaufend, mit Vorschau.
+- [x] Eine Vergabestelle auf dem Server (auch für Teil 44 und 49), keine doppelten Nummern: kein Neustart ohne Jahr, eigenes Kürzel je Belegart, Zähler nie zurück.
+- [x] Storno, Zahlungsbestätigung und Mahnung haben eigene Zähler (vorher von der Rechnungsnummer abgeleitet).
+- [ ] Letzte Nummern aus AppSheet eintragen (Nik), Nummernkreise mit dem Steuerberater abstimmen.
