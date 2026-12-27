@@ -376,7 +376,7 @@ function razomGroupText(o: any, contact: string) {
   const bd = (o?.estimate_breakdown && typeof o.estimate_breakdown === "object") ? o.estimate_breakdown : {};
   const addr = String(o?.event_address ?? ""), remote = isRemoteAddr(addr) || /^nach absprache/i.test(addr);
   const where = remote ? "" : hoPlace(o);
-  const place = String(bd.place ?? "").trim().slice(0, 100) || CAT_RU[String(o?.category_key ?? "")] || "";
+  const place = hoPassedHealth(o) ? "" : String(bd.place ?? "").trim().slice(0, 100) || CAT_RU[String(o?.category_key ?? "")] || "";
   const fmt = String(o?.service_type) === "oral_phone" ? "по телефону" : String(o?.service_type) === "oral_video" ? "видео" : (bd.svc === "formular" || bd.svc === "beratung") ? "лично" : "на месте";
   const head = [o?.order_date ? deDay(String(o.order_date)) : "", o?.event_time ? String(o.event_time).slice(0, 5) : ""].filter(Boolean).join(" ");
   const loc = [place, where].filter(Boolean).join(", ");
@@ -433,6 +433,9 @@ async function waveHold(orderId: string): Promise<boolean> {
 async function autoGroupPost(orderId: string) {
   const cfg = await groupCfg();
   if (!cfg.orders || !cfg.auto) return { ok: true, result: { forwarded: false, reason: "off" } };
+  // Teil 144: persönliche Anfrage – nur der gewählte Dolmetscher, bis er sie weitergibt
+  const { data: d } = await admin.from("orders").select("direct_request").eq("id", orderId).maybeSingle();
+  if (d?.direct_request) return { ok: true, result: { forwarded: false, reason: "direct" } };
   if (await waveHold(orderId)) return { ok: true, result: { forwarded: false, reason: "wave" } };   // Teil 138
   return groupForward("", "admin", orderId, { auto: true });
 }
@@ -444,7 +447,7 @@ async function autoGroupSweep() {
   const { data } = await admin.from("orders").select("*").eq("status", "offen").is("group_forwarded_at", null).gte("created_at", since).order("created_at").limit(20);
   let posted = 0;
   // Teil 98: Razom-Hilfe-Anfragen (kostenlos, Ehrenamt) nicht in die Gruppe der bezahlten Dolmetscher
-  for (const r of (data ?? []).filter((x: any) => !x.is_volunteer && !x.web_request))   /* Teil 99: Web-Anfragen prüft zuerst der Admin */ { const x: any = await autoGroupPost(String(r.id)); if (x?.result?.forwarded) posted++; }
+  for (const r of (data ?? []).filter((x: any) => !x.is_volunteer && !x.web_request && !x.direct_request))   /* Teil 99: Web-Anfragen prüft zuerst der Admin */ { const x: any = await autoGroupPost(String(r.id)); if (x?.result?.forwarded) posted++; }
   return { posted };
 }
 
@@ -533,7 +536,9 @@ function hoLines(o: any, place: string, comment: string): string[] {
 }
 // Teil 135: Wer nur in die Weitergabe „ohne Straße“ eingewilligt hat (Fassungen vor 2026-12-28), dessen Straße bleibt bis zur Übernahme verborgen
 // Teil 136: oder für alle, wenn der Admin „Адрес до принятия“ ausschaltet (groupCfg vorher laden)
-const hoStreetHidden = (o: any) => grpCache?.v.street === false || !!o?.web_request && String(o.web_consent_version ?? "") < "2026-12-28";
+// Teil 144: weitergegebene persönliche Anfrage mit Angaben zur Gesundheit – Ort und Einzelheiten erst nach der Übernahme
+const hoPassedHealth = (o: any) => !!o?.passed_on_at && !!o?.health_consent_at;
+const hoStreetHidden = (o: any) => grpCache?.v.street === false || hoPassedHealth(o) || !!o?.web_request && String(o.web_consent_version ?? "") < "2026-12-28";
 const hoNoName = (o: any, s: string) => String(o.client_name ?? "").split(/[^\p{L}]+/u).filter((w) => w.length >= 3).reduce((x, w) => x.replace(new RegExp(`(?<!\\p{L})${w}(?!\\p{L})`, "giu"), "[клиент]"), s);
 // Kommentar ohne Telefonnummern, E-Mails, @Namen und Kundennamen
 function hoScrub(o: any): string {
@@ -549,7 +554,7 @@ function hoPlace(o: any): string {   // volle Adresse des Termins (Teil 135)
   return hoStreetHidden(o) ? (m ? `${m[1]} ${m[2].trim()}` : city || "адрес после «Взять заказ»") : hoNoName(o, addr);
 }
 // Teil 133: Angaben zur Gesundheit (Art. 9 DSGVO) sieht nur, wer den Termin übernimmt
-const hoPublic = (o: any) => hoLines(o, hoPlace(o), o.web_request && o.health_consent_at ? "Подробности – после «Взять заказ»" : hoScrub(o)).filter(Boolean).join("\n");
+const hoPublic = (o: any) => hoLines(o, hoPlace(o), (o.web_request || o.passed_on_at) && o.health_consent_at ? "Подробности – после «Взять заказ»" : hoScrub(o)).filter(Boolean).join("\n");
 // offene Weitergabe des Auftrags holen oder anlegen (gleichzeitiger Klick: eindeutiger Index)
 async function hoLiveRow(orderId: string): Promise<any> {
   const live = async () => (await admin.from("order_handovers").select("*").eq("order_id", orderId).neq("status", "freigegeben").maybeSingle()).data;
@@ -746,13 +751,14 @@ async function handleHoButton(cq: any) {
 //   event "price"     – Leistung und Endbetrag festgelegt
 //   event "confirmed" – Termin bestätigt (Dolmetscher steht fest; Name des Dolmetschers wird NICHT genannt)
 //   event "cancelled" – Anfrage abgesagt (mit Grund)
+//   event "passed"    – Teil 144: persönliche Anfrage an die Auftragsbörse weitergegeben (note = Nachricht des Dolmetschers)
 const KIND_RU: Record<string, string> = { beratung: "💬 Консультация", termin: "📅 Термин с переводчиком", anfrage: "📝 Письмо / формуляр / перевод", unklar: "❓ Клиент не знает, какая услуга – подобрать" };
 const CANCEL_RU: Record<string, string> = {
   "Kein Dolmetscher verfügbar": "нет свободного переводчика", "Termin passt nicht": "время не подходит", "Doppelte Anfrage": "повторная заявка",
-  "Kunde hat abgesagt": "вы отменили", "Termin entfällt": "термин отменён", "Sonstiges": "другое",
+  "Kunde hat abgesagt": "вы отменили", "Termin entfällt": "термин отменён", "Sonstiges": "другое", "Dolmetscher kann nicht": "переводчик не может в это время",
 };
 async function orderClientNotify(orderId: string, event: string, note: string) {
-  if (!["price", "confirmed", "cancelled"].includes(event)) return { ok: false, description: "Ungültiges Ereignis." };
+  if (!["price", "confirmed", "cancelled", "passed"].includes(event)) return { ok: false, description: "Ungültiges Ereignis." };
   const { data: o } = await admin.from("orders").select("*").eq("id", orderId).maybeSingle();
   if (!o) return { ok: false, description: "Auftrag nicht gefunden." };
   if (!o.client_id) return { ok: true, result: { sent: false, reason: "no_client" } };
@@ -788,6 +794,11 @@ async function orderClientNotify(orderId: string, event: string, note: string) {
     if (where) lines.push(`📍 ${where}`);
     if (total) lines.push(`💶 ${total}`);
     lines.push("", "Мы напомним вам о термине заранее. / Wir erinnern Sie rechtzeitig an den Termin.");
+  } else if (event === "passed") {
+    lines.push("🔄 Ищем для вас другого переводчика / Wir suchen einen anderen Dolmetscher");
+    if (when) lines.push(`📅 ${when}`);
+    if (note) lines.push("", String(note).slice(0, 500));
+    lines.push("", "Заявка остаётся в силе, ничего делать не нужно. / Ihre Anfrage bleibt bestehen, Sie müssen nichts tun.");
   } else {
     const r = String(o.cancel_reason ?? "");
     lines.push("ℹ️ Заявка отменена / Anfrage abgesagt");

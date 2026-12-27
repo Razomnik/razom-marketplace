@@ -1363,4 +1363,73 @@ select pg_temp.t('Aussehen: eigenes speichern', (select appearance ->> 'bg' = 'b
 select pg_temp.denied('Aussehen: nur Objekte', $q$update public.profiles set appearance = '[1]' where id = auth.uid()$q$);
 reset role; reset request.jwt.claim.sub;
 select pg_temp.t('Aussehen: fremdes bleibt', (select appearance is null from public.profiles where id = :A));
+-- ===== Teil 144: persönliche Anfragen, Börse, Zeitplan =====
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000001441', 't1441@x.de'), ('00000000-0000-0000-0000-000000001442', 't1442@x.de'), ('00000000-0000-0000-0000-000000001443', 'c1443@x.de');
+insert into public.profiles (id, email, full_name, role, is_verified) values
+ ('00000000-0000-0000-0000-000000001441', 't1441@x.de', 'Tara Wahl', 'translator', true), ('00000000-0000-0000-0000-000000001442', 't1442@x.de', 'Uwe Boerse', 'translator', true), ('00000000-0000-0000-0000-000000001443', 'c1443@x.de', 'Carla Kundin', 'client', false)
+ on conflict (id) do update set full_name = excluded.full_name, role = excluded.role, is_verified = excluded.is_verified;
+\set T1 '''00000000-0000-0000-0000-000000001441'''
+\set T2 '''00000000-0000-0000-0000-000000001442'''
+\set K1 '''00000000-0000-0000-0000-000000001443'''
+update public.profiles set tax_number = '1/2/3', has_tax_number = true, tax_verified = true where id in (:T1, :T2);
+create temp table s144 as select marketplace_public, default_translator_id from public.platform_settings;
+update public.platform_settings set marketplace_public = true, default_translator_id = '00000000-0000-0000-0000-00000000000c';
+set role authenticated; set request.jwt.claim.sub = :K1;
+insert into public.orders (id, client_id, status, client_name, language, description, event_address, service_type, order_date, event_time, preferred_translator_id, health_consent_at) values
+ ('ord-144-p', auth.uid(), 'offen', 'Carla Kundin', 'Russisch', 'Termin geheim', 'Klinikweg 5, 70173 Stuttgart', 'oral_onsite', (now() + interval '20 days')::date, '10:00', :T1, now()),
+ ('ord-144-q', auth.uid(), 'offen', 'Carla Kundin', 'Russisch', 'zweite Anfrage', 'Weg 1, 70173 Stuttgart', 'oral_onsite', (now() + interval '21 days')::date, '10:00', :T1, null),
+ ('ord-144-r', auth.uid(), 'offen', 'Carla Kundin', 'Russisch', 'dritte Anfrage', 'Weg 1, 70173 Stuttgart', 'oral_onsite', (now() + interval '22 days')::date, '10:00', :T1, null);
+insert into public.orders (id, client_id, status, client_name, language, description, event_address, service_type, order_date, event_time) values
+ ('ord-144-g', auth.uid(), 'offen', 'Carla Kundin', 'Russisch', 'offen fuer alle', 'Weg 1, 70173 Stuttgart', 'oral_onsite', (now() + interval '23 days')::date, '10:00');
+reset role;
+select pg_temp.t('Gewählter Dolmetscher = persönlich, ohne Wahl = allgemein', (select bool_and(direct_request = (id <> 'ord-144-g')) from public.orders where id like 'ord-144-%') and (select preferred_translator_id::text = '00000000-0000-0000-0000-00000000000c' from public.orders where id = 'ord-144-g'));
+set role authenticated; set request.jwt.claim.sub = :T2;
+select pg_temp.t('Fremder sieht nur die allgemeine Anfrage', (select array_agg(x ->> 'id') from public.razom_market_orders() x where x ->> 'id' like 'ord-144-%') = array['ord-144-g'] and not exists (select 1 from public.orders where id like 'ord-144-%'));
+select pg_temp.t('Fremder: persönliche Anfrage nicht übernehmbar', public.razom_market_take('ord-144-p') ->> 'ok' = 'false' and public.razom_request_accept('ord-144-p') ->> 'reason' = 'state' and public.razom_request_decline('ord-144-p', 'cancel', 'x') ->> 'reason' = 'state');
+select pg_temp.denied('Fremder: kein Angebot auf persönliche Anfrage', $q$insert into public.offers (order_id, translator_id, price) values ('ord-144-p', auth.uid(), 50)$q$);
+set request.jwt.claim.sub = :T1;
+select pg_temp.t('Empfänger sieht sie als persönlich, nicht in der Börse', (select count(*) = 3 from public.orders where id like 'ord-144-%') and not exists (select 1 from public.razom_market_orders() x where x ->> 'id' = 'ord-144-p'));
+update public.orders set direct_request = false, passed_on_at = now(), declined_by = '["x"]' where id = 'ord-144-p';
+select pg_temp.t('Markierungen setzt nur der Server', (select direct_request and passed_on_at is null and declined_by is null from public.orders where id = 'ord-144-p'));
+select pg_temp.t('Weitergeben mit Nachricht', (public.razom_request_decline('ord-144-p', 'market', 'Leider kann ich nicht.') ->> 'ok')::boolean);
+select pg_temp.t('Weitergegeben: für den Absender weg, nicht in seiner Börse', not exists (select 1 from public.orders where id = 'ord-144-p') and not exists (select 1 from public.razom_market_orders() x where x ->> 'id' = 'ord-144-p'));
+select pg_temp.t('Annehmen', (public.razom_request_accept('ord-144-q') ->> 'ok')::boolean);
+select pg_temp.t('Angenommen, nur einmal', (select status = 'angenommen' and translator_id = auth.uid() from public.orders where id = 'ord-144-q') and public.razom_request_accept('ord-144-q') ->> 'reason' = 'state');
+set request.jwt.claim.sub = :T2;
+select pg_temp.t('Weitergegeben: in der Börse ohne Gesundheitsangaben, Straße und Namen', (select x ->> 'description' = '' and x ->> 'event_address' = '70173 Stuttgart' and not x ? 'category_key' and x::text !~ 'Carla|geheim|Klinikweg' from public.razom_market_orders() x where x ->> 'id' = 'ord-144-p'));
+set request.jwt.claim.sub = :K1;
+select pg_temp.t('Kunde sieht die Nachricht', exists (select 1 from public.messages where order_id = 'ord-144-p' and content = 'Leider kann ich nicht.'));
+select pg_temp.t('Kunde gibt selbst frei, nur einmal', (public.razom_request_release('ord-144-r') ->> 'ok')::boolean and public.razom_request_release('ord-144-r') ->> 'reason' = 'state' and public.razom_request_release('ord-144-q') ->> 'reason' = 'state');
+create or replace function pg_temp.b(d int, z text, m int default null) returns text language sql as $f$ select public.razom_busy_check('00000000-0000-0000-0000-000000001441', ((now() + make_interval(days => d))::date)::text, z, m) ->> 'state' $f$;
+select pg_temp.t('Belegt mit 60 Min. Puffer auf beiden Seiten', pg_temp.b(21, '10:30') = 'busy' and pg_temp.b(21, '11:59') = 'busy' and pg_temp.b(21, '12:00') = 'free' and pg_temp.b(21, '08:00') = 'free' and pg_temp.b(21, '08:01') = 'busy' and pg_temp.b(21, '07:00', 180) = 'busy' and pg_temp.b(20, '10:00') = 'free');
+select pg_temp.t('Antwort ohne Einzelheiten', public.razom_busy_check(:T1, ((now() + interval '21 days')::date)::text, '10:00') = '{"ok": true, "state": "busy"}'::jsonb and public.razom_busy_check('00000000-0000-0000-0000-00000000000b', ((now() + interval '21 days')::date)::text, '10:00') ->> 'reason' = 'translator' and public.razom_busy_check(:T1, '2027-02-31', '10:00') ->> 'reason' = 'invalid');
+select pg_temp.t('Kunde hat keinen Zeitplan', public.razom_schedule_set('{"duration":60,"buffer":60,"days":[1],"from":"09:00","to":"17:00"}') ->> 'reason' = 'auth');
+set request.jwt.claim.sub = :T1;
+select pg_temp.t('Zeitplan prüfen', public.razom_schedule_set('{"duration":5,"buffer":60,"days":[1],"from":"09:00","to":"17:00"}') ->> 'reason' = 'invalid' and public.razom_schedule_set('{"duration":60,"buffer":60,"hours":true,"days":[],"from":"09:00","to":"17:00"}') ->> 'reason' = 'days' and public.razom_schedule_set('{"duration":60,"buffer":60,"hours":true,"days":[1],"from":"17:00","to":"09:00"}') ->> 'reason' = 'hours');
+select pg_temp.t('Zeitplan speichern', (public.razom_schedule_set('{"link":true,"duration":90,"buffer":0,"hours":true,"days":[1,2,3,4,5,6,7],"from":"09:00","to":"17:00"}') ->> 'ok')::boolean);
+update public.profiles set schedule_prefs = '{"duration":"x"}' where id = auth.uid();
+select pg_temp.t('Zeitplan: ungültige Werte prallen ab', (select schedule_prefs ->> 'duration' = '90' from public.profiles where id = auth.uid()));
+set request.jwt.claim.sub = :K1;
+select pg_temp.t('Arbeitszeit und Standarddauer zählen', pg_temp.b(24, '08:30') = 'off' and pg_temp.b(24, '15:30') = 'free' and pg_temp.b(24, '15:31') = 'off' and pg_temp.b(21, '11:30') = 'free' and pg_temp.b(21, '11:29') = 'busy');
+set request.jwt.claim.sub = :T1;
+select public.razom_schedule_set('{"link":false,"duration":60,"buffer":60,"hours":false,"days":[1],"from":"09:00","to":"17:00"}') is null;
+set request.jwt.claim.sub = :K1;
+select pg_temp.t('Ohne Verknüpfung kein „belegt“', pg_temp.b(21, '10:00') = 'free');
+reset role; reset request.jwt.claim.sub; set role anon;
+select pg_temp.denied('Gast: keine Abfrage', $q$select public.razom_busy_check('x', '2027-01-10', '10:00')$q$);
+reset role;
+-- Admin arbeitet über das Standard-Konto
+insert into public.orders (id, client_id, status, order_date, event_time, preferred_translator_id, direct_request) values
+ ('ord-144-n', :K1, 'offen', (now() + interval '25 days')::date, '10:00', '00000000-0000-0000-0000-00000000000c', true),
+ ('ord-144-m', :K1, 'offen', (now() + interval '26 days')::date, '10:00', '00000000-0000-0000-0000-00000000000c', true);
+set role authenticated; set request.jwt.claim.sub = :ADM;
+select pg_temp.t('Admin nimmt eigene persönliche Anfrage an, fremde nicht', (public.razom_request_accept('ord-144-n') ->> 'ok')::boolean and public.razom_request_accept('ord-144-r') ->> 'reason' = 'state');
+select pg_temp.t('Admin lehnt ab: Anfrage endet mit Nachricht', (public.razom_request_decline('ord-144-m', 'cancel', 'Tut mir leid') ->> 'ok')::boolean);
+select pg_temp.t('Abgelehnt: storniert mit Nachricht', (select status = 'storniert' and cancel_note = 'Tut mir leid' and cancelled_at is not null from public.orders where id = 'ord-144-m'));
+select public.razom_schedule_set('{"link":true,"duration":60,"buffer":90,"hours":false,"days":[1],"from":"09:00","to":"17:00"}') is null;
+reset role; reset request.jwt.claim.sub;
+select pg_temp.t('Zeitplan des Admins gilt auch für das Standard-Konto', (select schedule_prefs ->> 'buffer' = '90' from public.profiles where id = '00000000-0000-0000-0000-00000000000c'));
+update public.orders set status = 'offen', translator_id = null where id = 'ord-144-q';
+select pg_temp.t('Zurückgegeben: wieder allgemein', (select not direct_request from public.orders where id = 'ord-144-q'));
+update public.platform_settings set (marketplace_public, default_translator_id) = (select * from s144 limit 1);
 \echo ok   ALLE TESTS BESTANDEN
