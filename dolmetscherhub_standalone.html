@@ -2812,12 +2812,24 @@
   @media (max-width: 768px) { .l152-gear svg { width: 20px; height: 20px; } }
   @media (max-width: 480px) {   /* mit ⚙ wird es eng: Knöpfe behalten ihre Größe, „Mein Konto“ (Telegram) zeigt nur das Symbol */
     .l152-gear, .l152-gear ~ .logout { flex: none; } .logout.l152-gear { width: 44px; }
-    .l152-gear:not([hidden]) ~ .l66-adm-btn { flex: none; width: 40px; height: 40px; padding: 0 10px; overflow: hidden; text-align: left; letter-spacing: 14px; }
+    body[data-mrole="admin"] .l152-gear ~ .l66-adm-btn { flex: none; width: 40px; height: 40px; padding: 0 10px; overflow: hidden; text-align: left; letter-spacing: 14px; }
   }
-  @media (max-width: 379px) { .app-header .wrap:has(#l152-gear:not([hidden])):has(#mode-switch:not([hidden])) .brand { display: none; } }
-  @media (max-width: 379px) { .app-header:has(#l152-gear:not([hidden])) .lang-btn { padding: 0 6px; } }
-  @media (max-width: 339px) { .app-header .wrap:has(#l152-gear:not([hidden])):has(#mode-switch:not([hidden])) :is(.lang-btn, #mode-switch) { padding-inline: 3px; } }
+  @media (max-width: 379px) { body[data-mrole="dolmetscher"] .app-header .wrap:has(#mode-switch:not([hidden])) .brand { display: none; } }
+  @media (max-width: 379px) { body:is([data-mrole="dolmetscher"], [data-mrole="admin"]) .app-header .lang-btn { padding: 0 6px; } }
+  @media (max-width: 339px) { body[data-mrole="dolmetscher"] .app-header .wrap:has(#mode-switch:not([hidden])) :is(.lang-btn, #mode-switch) { padding-inline: 3px; } }
   /* Teil 152 Ende */
+  /* Teil 155: grüne Bestätigung, Startpunkt als Zeile, fünf Reiter */
+  #toast[data-kind="saved"] { background: #1B7A3D; border-color: #1B7A3D; color: #fff; font-weight: 700; }
+  .btn-primary.l155-ok, .btn-primary.l155-ok:hover { background: #1B7A3D; border-color: #1B7A3D; color: #fff; }
+  .l155-sum { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .l155-sum p { margin: 0; min-width: 0; font-weight: 600; overflow-wrap: anywhere; } .l155-sum .mark-btn { flex: none; min-height: 44px; }
+  .l155-f { display: flex; flex-direction: column; gap: inherit; }
+  @media (max-width: 768px) {
+    body[data-mrole="admin"] #main-nav[data-count="5"] { gap: 0; } body[data-mrole="admin"] #main-nav[data-count="5"] .tab { flex: 1 1 auto; white-space: nowrap; min-width: 56px; overflow-wrap: normal; hyphens: none; }
+    body[data-mrole="admin"] #main-nav[data-count="5"] .tab > .l101-n { left: calc(50% + 4px); min-width: 18px; padding: 0 4px; font-size: .68rem; line-height: 18px; }
+    body[data-mrole="dolmetscher"] #main-nav .tab[data-view="einstellungen"] { flex: 0 0 auto; white-space: nowrap; }
+  }
+  @media (max-width: 359px) { body[data-mrole="admin"] #main-nav[data-count="5"] { padding-inline: 2px; } body[data-mrole="admin"] #main-nav[data-count="5"] .tab { min-width: 50px; font-size: .6rem; padding-inline: 1px; } }
+  /* Teil 155 Ende */
 </style>
 </head>
 <body>
@@ -34888,7 +34900,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   const L136_MODE = "razom.l136.mode", L136_TIME = "razom.l136.time", L136_RATE = "razom.l136.rate", L136_ALLTAG = "razom.l136.alltag";
   const L136 = { mode: lsGet(L136_MODE) === "work" ? "work" : "admin", cfg: { flat: null, unverified: false, step: 0, langs: null, cities: [], pay: null, tg: "", wa: "", tel: "" }, asked: false,
     flt: { from: "", to: "", tr: "" }, fltOpen: false, month: null, day: "", role: "all", st: "all", q: "", int: null };
-  const L136_NAV = { work: ["l136ord", "l144mkt", "l139task", "l139cli"], admin: ["l73ord", "crm", "l73set"] };
+  const L136_NAV = { work: ["l144mkt", "l136ord", "l139task", "l139cli", "einstellungen"], admin: ["l73ord", "crm", "l73set"] };
   const L136_SUB = { work: ["l136cal", "l136time", "l136svc"], admin: [] };   // Teil 139: per Link erreichbar, ohne eigenen Reiter
   const L136_LANGS = L62_LANGS_ALL.concat(["Französisch", "Spanisch", "Italienisch", "Bulgarisch", "Ungarisch", "Albanisch", "Kurdisch", "Georgisch"]);
   const L136_PAY = [["bar", "Bar"], ["ueberweisung", "Überweisung"], ["karte", "Karte vor Ort"], ["stripe", "Online (Stripe)"]];
@@ -34937,7 +34949,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   function l136Set(mode) {
     const was = L136.mode; L136.mode = mode === "work" ? "work" : "admin";
     L73_MAIN.splice(0, L73_MAIN.length, ...L136_NAV[L136.mode]);
-    ROLES.admin.nav = L73_MAIN.slice(); ROLES.admin.home = L73_MAIN[0];
+    ROLES.admin.nav = L73_MAIN.slice(); ROLES.admin.home = l136Work() ? "l136ord" : L73_MAIN[0];   // Teil 155: Börse steht vorn, Start bleibt „Meine Aufträge“
     L73_FILTERS.splice(0, L73_FILTERS.length, ...L136_FILTERS[L136.mode]);
     if (!L73_FILTERS.some(x => x[0] === L73.f) || was !== L136.mode) L73.f = l136Work() ? "mine" : "akt";
   }
@@ -34957,7 +34969,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     renderNav = function (role) {
       if (role === "admin") {   // Link in den anderen Bereich (Bot, Lesezeichen, Zurück-Taste) schaltet mit um
         const key = (location.hash || "").replace("#", ""), other = l136Work() ? "admin" : "work";
-        if (L136_NAV[other].concat(L136_SUB[other]).includes(key)) { l136Set(other); lsSet(L136_MODE, other); }
+        if (key !== "einstellungen" && L136_NAV[other].concat(L136_SUB[other]).includes(key)) { l136Set(other); lsSet(L136_MODE, other); }
       }
       rn0.apply(this, arguments); l136Bar();
     };
@@ -34971,7 +34983,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   L73_TABSETS.crm.unshift(["all", "👥 Alle Teilnehmer"]);
   L73_TABSETS.l73set.unshift(["plat", "🛡 Plattform"]);
   Object.assign(NAV_LABEL, { l73ord: "Alle Aufträge", crm: "Teilnehmer", l73set: "Einstellungen", l136ord: "Meine Aufträge", l136cal: "Kalender", l136time: "Zeiterfassung", l136svc: "Leistungen und Tarife" });
-  Object.assign(NAV_SHORT, { l73ord: "Aufträge", crm: "Teilnehmer", l73set: "Einstellungen", l136ord: "Meine Aufträge", l136cal: "Kalender", l136time: "Zeit", l136svc: "Tarife" });
+  Object.assign(NAV_SHORT, { l73ord: "Aufträge", crm: "Teilnehmer", l73set: "Einstellungen", l136ord: "Aufträge", l136cal: "Kalender", l136time: "Zeit", l136svc: "Tarife" });
   Object.assign(NAV_ICON, { l136ord: NAV_ICON.l73ord, l136cal: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>', l136time: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/>', l136svc: '<path d="M20.6 13.4 12 22l-9-9V4a1 1 0 0 1 1-1h8z"/><circle cx="7.5" cy="7.5" r="1.3"/>' });
   Object.assign(views, {
     l73ord: { ...views.l73ord, title: "Alle Aufträge", lead: "Alle Anfragen und Termine auf der Plattform. Mit „Eingreifen“ weisen Sie einen Auftrag neu zu oder klären einen Streitfall." },
@@ -36152,6 +36164,13 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     box.querySelectorAll("[data-l140-st]").forEach(s => { if (s._k) s.textContent = s._k(); });
   }
   const l140Say = (form, fn, st) => { const s = form.querySelector("[data-l140-st]"); s._k = fn; s.textContent = fn ? fn() : ""; s.dataset.state = st || ""; };
+  /* Teil 155: grüne Meldung und „✓ Gespeichert“ auf dem Knopf, beides etwa 2,5 Sekunden */
+  function l155Saved(form, b) {
+    toast(t(form.id === "l149-start" ? "Adresse gespeichert" : "Gespeichert"), "ok");
+    const n = document.getElementById("toast"); if (n) { n.dataset.kind = "saved"; clearTimeout(toastTimer); toastTimer = setTimeout(() => { n.hidden = true; }, 3000); }
+    b.classList.add("l155-ok"); b.textContent = "✓ " + t("Gespeichert"); clearTimeout(b._l155);
+    b._l155 = setTimeout(() => { b.classList.remove("l155-ok"); b.textContent = t("Speichern"); }, 2300);
+  }
   function l140Form(form, check, save) {   // check() → [Feld, Text] oder null; save() → {error}
     form.addEventListener("input", e => { form.dataset.dirty = "1"; if (e.target.removeAttribute) e.target.removeAttribute("aria-invalid"); l140Say(form, null); });
     form.addEventListener("submit", async e => {
@@ -36163,7 +36182,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       delete form.dataset.busy; b.disabled = false;
       if (!document.contains(form)) return;
       if (r && r.error) return l140Say(form, () => t("Speichern fehlgeschlagen: {0}", r.error), "err");
-      delete form.dataset.dirty; l140Say(form, () => t("Gespeichert."), "ok"); l140Paint();
+      delete form.dataset.dirty; l140Say(form, () => t("Gespeichert."), "ok"); l140Paint(); l155Saved(form, b);
     });
   }
 
@@ -36414,7 +36433,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       const head = document.querySelector("#app .view > header");
       if (head && view === "einstellungen") {   // Zurück ganz oben, Telegram-Karte unter der Übersicht
         const tg = document.getElementById("l48-tg"), box = document.getElementById("settings-box"); if (tg && box) box.after(tg);
-        if (!document.getElementById("l140-home")) head.insertAdjacentHTML("beforebegin", `<button type="button" class="l131-back" id="l140-home" data-l140-back><span aria-hidden="true">←</span> <span data-i18n="Zurück">${esc(t("Zurück"))}</span></button>`);
+        if (!document.getElementById("l140-home") && !(l73Adm() && l136Work())) head.insertAdjacentHTML("beforebegin", `<button type="button" class="l131-back" id="l140-home" data-l140-back><span aria-hidden="true">←</span> <span data-i18n="Zurück">${esc(t("Zurück"))}</span></button>`);
       }
       if (head && (view === "boerse" || view === "dashboard") && l140OnVac() && !document.getElementById("l140-vacnote")) head.insertAdjacentHTML("afterend", `<div class="warn-box l140-vacnote" id="l140-vacnote" role="status"><p>🏖 ${esc(t(L140_VAC_ERR))}</p><button type="button" class="mark-btn" data-l140-open="vac">${esc(t("Urlaub ändern"))}</button></div>`);
       if (head && !document.getElementById("l140-link") && (view === "profil" || view === "l136svc" || view === "l73set")) head.insertAdjacentHTML("afterend", `<a class="mark-btn l140-link" id="l140-link" href="#einstellungen">⚙️ ${esc(t("Meine Einstellungen"))}</a>`);
@@ -38873,22 +38892,33 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   }
   function l149StartHTML() {
     return `<form class="card" data-l140-sec="start" id="l149-start" novalidate><div class="card-body l140-f">
+      <div class="l155-sum" id="l155-sum" hidden><p>✅ <span id="l155-a"></span></p><button type="button" class="mark-btn" id="l155-edit" data-i18n="Ändern">Ändern</button></div>
+      <div class="l140-f l155-f" id="l155-f">
       ${l140Inp("l149h-street", "Heimatadresse oder Startpunkt", 'type="text" maxlength="200" autocomplete="off" placeholder="Solitudestraße 1, 71638 Ludwigsburg"', "Diese Adresse sehen nur Sie. Kunden, Kollegen und die Verwaltung sehen sie nicht.")}
       <ul class="l149-ul hint"><li data-i18n="Haben Sie am selben Tag vorher schon einen Termin, rechnen wir von dort.">Haben Sie am selben Tag vorher schon einen Termin, rechnen wir von dort.</li><li data-i18n="Beim ersten Termin des Tages rechnen wir von Ihrem Startpunkt.">Beim ersten Termin des Tages rechnen wir von Ihrem Startpunkt.</li><li data-i18n="Es ist eine Schätzung nach Postleitzahlen, ohne Verkehr. Für den Preis zählt sie nicht.">Es ist eine Schätzung nach Postleitzahlen, ohne Verkehr. Für den Preis zählt sie nicht.</li></ul>
-      ${l140Foot.replace("%X", `<button type="button" class="mark-btn danger" id="l149h-del" hidden data-i18n="Adresse löschen">Adresse löschen</button>`)}
+      ${l140Foot.replace("%X", `<button type="button" class="mark-btn danger" id="l149h-del" hidden data-i18n="Adresse löschen">Adresse löschen</button><button type="button" class="mark-btn" id="l155-x" hidden data-i18n="Abbrechen">Abbrechen</button>`)}
+      </div>
     </div></form>`;
   }
   function l149StartInit() {
     const f = document.getElementById("l149-start"); if (!f) return; const inp = document.getElementById("l149h-street"), del = document.getElementById("l149h-del"); let pos = null;
-    const show = () => { if (!f.dataset.dirty) inp.value = L149.home || ""; del.hidden = !L149.home; }; show(); l149HomeLoad(true).then(() => { if (document.contains(f)) show(); });
+    let open = false;
+    const el = id => document.getElementById(id), show = () => {   // Teil 155: gespeicherte Adresse als eine Zeile
+      if (!f.dataset.dirty) inp.value = L149.home || ""; del.hidden = el("l155-x").hidden = !L149.home;
+      const small = !!L149.home && !open && !f.dataset.dirty, had = el("l155-f").contains(document.activeElement);
+      el("l155-sum").hidden = !small; el("l155-f").hidden = small; const h = f.querySelector(".card-body > h3"); if (h) h.hidden = small;
+      el("l155-a").textContent = t("Startpunkt: {0}", L149.home || ""); if (small && had) el("l155-edit").focus({ preventScroll: true });
+    }; show();
+    el("l155-edit").addEventListener("click", () => { open = true; show(); inp.focus(); });
+    el("l155-x").addEventListener("click", () => { open = false; delete f.dataset.dirty; l140Say(f, null); show(); }); l149HomeLoad(true).then(() => { if (document.contains(f)) show(); });
     try { l69Photon("l149h", x => { inp.value = x.label; pos = x.lat && x.lon ? { a: x.label, lat: x.lat, lon: x.lon } : null; }); } catch (e) { /* Vorschläge optional */ }
     const save = async a => {
       const p = pos && pos.a === a ? pos : null, r = await l136Rpc("razom_home_set", { p_address: a, p_lat: p ? p.lat : null, p_lon: p ? p.lon : null });
       if (!r.ok) return { error: l149Err(r) };
-      L149.home = a; L149.h.clear(); del.hidden = !a; return {};
+      L149.home = a; L149.h.clear(); del.hidden = !a; open = !!a; if (a) setTimeout(() => { open = false; if (document.contains(f)) { if (!f.dataset.dirty) l140Say(f, null); show(); } }, 2300); return {};
     };
     l140Form(f, () => (inp.value.trim().length < 5 ? ["l149h-street", "Bitte die Adresse eingeben."] : null), () => save(inp.value.trim()));
-    del.addEventListener("click", async () => { if (del.disabled || !l136Arm(del)) return; del.disabled = true; const r = await save(""); del.disabled = false; delete del.dataset.arm; del.textContent = t("Adresse löschen"); if (r.error) return l140Say(f, () => r.error, "err"); delete f.dataset.dirty; inp.value = ""; del.hidden = true; l140Say(f, () => t("Adresse gelöscht."), "ok"); });
+    del.addEventListener("click", async () => { if (del.disabled || !l136Arm(del)) return; del.disabled = true; const r = await save(""); del.disabled = false; delete del.dataset.arm; del.textContent = t("Adresse löschen"); if (r.error) return l140Say(f, () => r.error, "err"); delete f.dataset.dirty; inp.value = ""; open = false; show(); l140Say(f, () => t("Adresse gelöscht."), "ok"); });
   }
 
   /* ---------- Datenschutz 10t ---------- */
@@ -38992,7 +39022,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
 
   /* =====================================================================================================
      TEIL 152: „Einstellungen“ immer erreichbar – ⚙ in der Kopfzeile und acht klare Punkte
-     - #l152-gear: Dolmetscher und Admin im Arbeitsbereich. Kunden und Admin-Bereich bleiben wie bisher.
+     - #l152-gear: nur dort, wo das Menü keinen Reiter „Einstellungen“ hat (Teil 155). Kunden und Admin-Bereich bleiben wie bisher.
      - Reihenfolge und Titel der Punkte: L152_SECS (nur Dolmetscher und Admin). „plan“ und „vac“ sind eine Seite.
      - „Meine Karte“ und Urlaub gibt es auch im Arbeitsbereich: l140Acc() ist dort das Standard-Dolmetscher-Konto,
        also das, was Kunden sehen und razom_busy_check liest. Speichern über l140AccSave().
@@ -39012,7 +39042,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   const l152On = () => getRole() === "dolmetscher" || (l73Adm() && l136Work());
   function l152Gear() {
     const b = document.getElementById("l152-gear"); if (!b) return;
-    let on = false; try { on = !!Store.me && !needsVerify() && l152On(); } catch (e) { on = false; }
+    let on = false; try { on = !!Store.me && !needsVerify() && l152On() && !document.querySelector('#main-nav .tab[data-view="einstellungen"]'); } catch (e) { on = false; }
     b.hidden = !on; if ((location.hash || "") === "#einstellungen") b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
   }
   document.getElementById("l152-gear").addEventListener("click", () => { L140.from = false; l140Open(""); });
@@ -39071,6 +39101,27 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = { uk: add[k][0], ru: add[k][1] }; });
   })();
   /* Teil 152 Ende */
+
+  /* ---------- Teil 155: Reiter „Einstellungen“ im Menü ---------- */
+  {
+    const post0 = l67NavPost;
+    l67NavPost = function (role, nav) {
+      post0.apply(this, arguments); const x = nav && l144Staff() && nav.querySelector('.tab[data-view="einstellungen"] .tl-short');
+      if (x) { x.dataset.i18n = "Einstellungen"; x.textContent = t("Einstellungen"); }
+    };
+  }
+  document.getElementById("main-nav").addEventListener("click", e => {   // Reiter führt aus jedem Bereich zur Liste
+    if (e.target.closest('.tab[data-view="einstellungen"]') && l144Staff() && (location.hash || "") === "#einstellungen") { e.preventDefault(); L140.from = false; l140Open(""); }
+  });
+  (() => {
+    const add = {
+      "Ändern": ["Змінити", "Изменить"],
+      "Adresse gespeichert": ["Адресу збережено", "Адрес сохранён"],
+      "Startpunkt: {0}": ["Точка старту: {0}", "Точка старта: {0}"]
+    };
+    Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = { uk: add[k][0], ru: add[k][1] }; });
+  })();
+  /* Teil 155 Ende */
 
   /* =====================================================================
      Teil 150: Zahlungskontrolle – Erinnerung und Mahnung zustellen (E-Mail, App, Brief über RAZOM), Briefaufträge im Admin-Bereich

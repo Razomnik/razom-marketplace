@@ -80,7 +80,7 @@ all.saved = await ev(() => { const u = __up[0]; return __up.length === 1 && u.co
 all.applied = await ev(() => planPct("start") === 2.5 && !l136PayOn("stripe") && l136CityOk("Stuttgart-West") && !l136CityOk("Berlin") && l136Step() === 30);
 // Arbeitsbereich
 await p.click('[data-l136-mode="work"]'); await wait(400);
-all.work = (await ev(() => location.hash)) === "#l136ord" && (await ev(() => [...document.querySelectorAll("#main-nav .tab")].map((x) => x.dataset.view).join())) === "l136ord,l144mkt,l139task,l139cli" && (await ev(() => document.documentElement.dataset.role)) === "work" && /Рабочее пространство[\s\S]*В админку/.test(await txt("#l136-bar")) && (await ev(() => document.activeElement.dataset.l136Mode)) === "admin";
+all.work = (await ev(() => location.hash)) === "#l136ord" && (await ev(() => [...document.querySelectorAll("#main-nav .tab")].map((x) => x.dataset.view).join())) === "l144mkt,l136ord,l139task,l139cli,einstellungen" && (await ev(() => document.documentElement.dataset.role)) === "work" && /Рабочее пространство[\s\S]*В админку/.test(await txt("#l136-bar")) && (await ev(() => document.activeElement.dataset.l136Mode)) === "admin";
 all.mine = (await p.locator(".l73-ord").count()) === 1 && !(await p.locator("[data-l136-ord]").count()); await shot("6-moi-zakazy");
 await p.click(".l136-new"); await wait(); all.neu = (await ev(() => location.hash)) === "#l144mkt" && (await p.locator("[data-l66-take]").count()) === 1; await ev(() => go("#l136ord")); await wait();   // Teil 144: neue Anfragen in der Börse
 await p.click('[data-l139-mode="month"]'); await p.waitForSelector(".l136-cal"); await p.click(".cal-day.today"); all.cal = (await p.locator(".l74-row").count()) === 1; await shot("7-kalendar");
