@@ -295,3 +295,12 @@ Alles Frontend liegt weiter in `dolmetscherhub_standalone.html`, Datenbank-Ände
 - [x] `/partner-terms`: § 1–12 in DE / EN / UA / RU, Zustimmung mit Fassung und Serverzeit gespeichert.
 - [x] Katalogfilter „Eilauftrag“, Festpreis im Katalog. Angebote nach Bewertung, dann Preis; kein bezahlter Vorrang mehr für Pro / Business (AGB § 11, § 12 angepasst).
 - [ ] Vor dem Start: Prüfliste für Steuerberater und Jurist (privates Dokument im Projekt).
+
+## Teil 136: Arbeitsbereich und Admin-Bereich (27.12.2026)
+
+- [x] Umschalter in der Kopfzeile, nur bei `role = admin`, Auswahl bleibt nach dem Neuladen. DE / UA / RU.
+- [x] Arbeitsbereich: eigene Aufträge, Kalender, Zeiterfassung mit Betrag, Preisliste und Abos, Sprung zu neuen Anfragen.
+- [x] Admin-Bereich: alle Teilnehmer (freischalten, Rolle, sperren), alle Aufträge (Filter, neu zuweisen, Streitfall), Plattform-Einstellungen.
+- [x] Server: neue Spalten in `platform_settings`, `admin_member_set`, `admin_order_set`; Börse nur über `razom_market_orders()` ohne Name und Telefon.
+- [ ] Bedingungen für Dolmetscher: Text zur Provision prüfen, wenn dauerhaft 0 % gelten sollen.
+- [ ] Zeiterfassung liegt nur auf dem Gerät; bei Bedarf eine Tabelle dafür.
