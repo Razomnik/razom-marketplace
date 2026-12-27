@@ -144,6 +144,65 @@ select pg_temp.t('143 sieht nur die eigenen fünf Kreise', (select count(*) = 5 
 set request.jwt.claim.sub = '00000000-0000-0000-0000-000000139003';
 select pg_temp.err('143 Kundin: kein Zugriff', 'RAZOM_WS:access', 'select public.razom_ws_numbering()');
 
+-- Teil 146: Einrichtung über den Assistenten und Jahreswechsel (Datum wird nachgestellt, danach alles zurück)
+reset role; reset request.jwt.claim.sub;
+begin;
+create temp table t146 (d date); insert into t146 values ('2026-12-14'); grant select on t146 to public;
+create or replace function public.invoice_berlin_today() returns date language sql stable as $$ select d from pg_temp.t146 $$;
+create function pg_temp.nx(ty text) returns text language sql as $$ select x ->> 'next' from jsonb_array_elements(public.razom_ws_numbering_state() -> 'rows') x where x ->> 'type' = ty $$;
+create function pg_temp.st(k text) returns text language sql as $$ select public.razom_ws_numbering_state() ->> k $$;
+grant execute on function pg_temp.nx(text), pg_temp.st(text) to authenticated;
+delete from public.document_numbering where owner_id = '00000000-0000-0000-0000-000000139002'; delete from public.document_numbering_setup where owner_id = '00000000-0000-0000-0000-000000139002';
+set local role authenticated; set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000139002';
+select pg_temp.t('146 ohne Antwort: Start mit 001, Frage offen', pg_temp.nx('RE') = 'RE-2026-001' and pg_temp.nx('QU') = 'QU-2026-001' and pg_temp.st('answered') = 'false');
+select pg_temp.err('146 vor dem 15. Dezember keine Umstellung', 'RAZOM_WS:window', $q$select public.razom_ws_numbering_year('simple')$q$);
+select pg_temp.err('146 nur RE und QU', 'RAZOM_WS:type', $q$select public.razom_ws_numbering_setup('{"mode":"own","items":[{"type":"ST","prefix":"X","sep":"-","with_year":true,"digits":3,"last_no":1}]}')$q$);
+select pg_temp.err('146 gleiche Kürzel', 'RAZOM_WS:prefix_taken', $q$select public.razom_ws_numbering_setup('{"mode":"own","items":[{"type":"RE","prefix":"A","sep":"-","with_year":true,"digits":3,"last_no":1},{"type":"QU","prefix":"a","sep":"-","with_year":true,"digits":3,"last_no":1}]}')$q$);
+select pg_temp.t('146 Fehler ändert nichts', pg_temp.nx('RE') = 'RE-2026-001' and pg_temp.st('answered') = 'false');
+select public.razom_ws_numbering_setup('{"mode":"own","items":[{"type":"RE","prefix":"QU","sep":"-","with_year":true,"digits":3,"last_no":1},{"type":"QU","prefix":"RE","sep":"-","with_year":true,"digits":3,"last_no":1}]}');
+select pg_temp.t('146 Kürzel getauscht in einem Schritt', pg_temp.nx('RE') = 'QU-2026-002' and pg_temp.nx('QU') = 'RE-2026-002');
+select public.razom_ws_numbering_setup('{"mode":"own","items":[{"type":"RE","prefix":"INV","sep":"/","with_year":false,"yearly_reset":false,"digits":4,"last_no":15},{"type":"QU","prefix":"QU","sep":"-","with_year":true,"digits":3,"last_no":20}]}');
+select pg_temp.t('146 eigenes Muster gespeichert', pg_temp.nx('RE') = 'INV/0016' and pg_temp.nx('QU') = 'QU-2026-021' and pg_temp.st('answered') = 'true' and pg_temp.st('offer') = 'false');
+select pg_temp.err('146 Tabelle nicht direkt beschreibbar', 'permission denied', $q$update public.document_numbering_setup set switch_year = 2000$q$);
+select pg_temp.err('146 Hilfsfunktion gesperrt', 'permission denied', $q$select public.razom_ws_numbering_put(auth.uid(), '{}')$q$);
+reset role; update t146 set d = '2026-12-15'; set local role authenticated;
+select pg_temp.t('146 ab 15. Dezember Angebot', pg_temp.st('offer') = 'true');
+select public.razom_ws_numbering_year('keep');
+select pg_temp.t('146 „Mein Muster behalten“', pg_temp.st('offer') = 'false' and pg_temp.st('switch_year') is null);
+select public.razom_ws_numbering_year('simple');
+select pg_temp.t('146 vorgemerkt, 2026 unverändert', pg_temp.st('switch_year') = '2027' and pg_temp.nx('RE') = 'INV/0016');
+select pg_temp.err('146 RE bleibt bis Januar reserviert', 'RAZOM_WS:prefix_taken', $q$select public.razom_ws_numbering_set('{"type":"ST","prefix":"RE","sep":"-","with_year":true,"digits":3,"last_no":0}')$q$);
+reset role; update t146 set d = '2026-12-31';
+select pg_temp.t('146 31. Dezember: noch das eigene Muster', (select nr = 'INV/0016' from public.razom_ws_number('00000000-0000-0000-0000-000000139002', 'RE', null)));
+update t146 set d = '2027-01-01';
+select pg_temp.t('146 1. Januar: erste Nummer im einfachen Muster', (select nr = 'RE-2027-001' from public.razom_ws_number('00000000-0000-0000-0000-000000139002', 'RE', null)));
+select pg_temp.t('146 zählt danach weiter', (select nr = 'RE-2027-002' from public.razom_ws_number('00000000-0000-0000-0000-000000139002', 'RE', null)));
+set local role authenticated;
+select pg_temp.t('146 Quittung ebenso, Vormerkung erledigt', pg_temp.nx('QU') = 'QU-2027-001' and pg_temp.st('switch_year') is null and pg_temp.st('offer') = 'false');
+select public.razom_ws_numbering_setup('{"mode":"fresh"}');
+select pg_temp.t('146 „Mit 001 beginnen“ wiederholt keine vergebene Nummer', pg_temp.nx('RE') = 'RE-2027-003');
+reset role; update t146 set d = '2027-12-20'; set local role authenticated;
+select pg_temp.t('146 einfaches Muster: keine Frage mehr', pg_temp.st('offer') = 'false');
+-- Monat in der Nummer
+select pg_temp.err('146 Neustart im Monat nur mit Monat', 'RAZOM_WS:reset_month', $q$select public.razom_ws_numbering_set('{"type":"RE","prefix":"RE","sep":"-","with_year":true,"with_month":false,"monthly_reset":true,"digits":3,"last_no":24}')$q$);
+select pg_temp.err('146 Monat nur mit Jahr', 'RAZOM_WS:reset_year', $q$select public.razom_ws_numbering_set('{"type":"RE","prefix":"RE","sep":"-","with_year":false,"with_month":true,"digits":3,"last_no":24}')$q$);
+select public.razom_ws_numbering_setup('{"mode":"own","items":[{"type":"RE","prefix":"RE","sep":"-","with_year":true,"with_month":true,"yearly_reset":true,"monthly_reset":true,"digits":3,"last_no":24},{"type":"QU","prefix":"QU","sep":"-","with_year":true,"with_month":true,"yearly_reset":true,"monthly_reset":false,"digits":3,"last_no":7}]}');
+select pg_temp.t('146 Monat in der Nummer', pg_temp.nx('RE') = 'RE-2027-12-025' and pg_temp.nx('QU') = 'QU-2027-12-008' and pg_temp.st('offer') = 'true');
+reset role;
+select pg_temp.t('146 Zählerstand je Monat eindeutig', (select nr = 'RE-2027-12-025' and n = 12000025 from public.razom_ws_number('00000000-0000-0000-0000-000000139002', 'RE', null)));
+update t146 set d = '2028-01-03';
+select pg_temp.t('146 neuer Monat: wieder 001', (select nr = 'RE-2028-01-001' and n = 1000001 from public.razom_ws_number('00000000-0000-0000-0000-000000139002', 'RE', null)));
+select pg_temp.t('146 Neustart nur im Jahr', (select nr = 'QU-2028-01-001' from public.razom_ws_number('00000000-0000-0000-0000-000000139002', 'QU', null)));
+update t146 set d = '2028-02-01';
+select pg_temp.t('146 Februar: Rechnung neu, Quittung weiter', (select nr = 'RE-2028-02-001' from public.razom_ws_number('00000000-0000-0000-0000-000000139002', 'RE', null)) and (select nr = 'QU-2028-02-002' from public.razom_ws_number('00000000-0000-0000-0000-000000139002', 'QU', null)));
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000139003';
+select pg_temp.err('146 Kundin: kein Zugriff', 'RAZOM_WS:access', 'select public.razom_ws_numbering_state()');
+select pg_temp.err('146 Kundin: keine Einrichtung', 'RAZOM_WS:access', $q$select public.razom_ws_numbering_setup('{"mode":"fresh"}')$q$);
+reset role;
+rollback;
+set role authenticated;
+
 -- anderer Dolmetscher und Kundin sehen nichts, Admin liest nur
 set request.jwt.claim.sub = '00000000-0000-0000-0000-000000139002';
 select pg_temp.t('fremder Dolmetscher sieht nichts', (select count(*) = 0 from public.documents) and (select count(*) = 0 from public.order_payments) and (select count(*) = 0 from public.tasks));
