@@ -16689,6 +16689,9 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       const l = document.createElement("link"); l.rel = rel; l.href = href; Object.entries(extra).forEach(([k, v]) => l.setAttribute(k, v)); head.appendChild(l);
     };
     link("apple-touch-icon", PWA_PNG[180], { sizes: "180x180" });
+    /* Teil 157: Im Netz die echte Datei icon-180.png (deploy-pages.yml) – Safari auf dem iPhone übernimmt beim „Zum Home-Bildschirm“
+       eine Bilddatei zuverlässiger als eine data:-URL; offline/lokal bleibt das eingebettete Bild. */
+    if (location.protocol === "https:") document.querySelectorAll('link[rel="apple-touch-icon"]').forEach(l => { l.href = "icon-180.png"; });
     link("icon", PWA_ICON_SVG, { type: "image/svg+xml" });
     /* Manifest dynamisch als data:-URL. start_url muss absolut sein, weil eine data:-URL keine Basisadresse hat. */
     const start = siteBase();
