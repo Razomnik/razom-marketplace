@@ -82,6 +82,9 @@ if (SHOT) { await p.emulateMedia({ colorScheme: "light" }); await ev(() => { cha
 await setup("translator");
 await step("Dolmetscher: gleiches Fenster an den eigenen Terminen, Aufgaben per Link", async () => { const a = await n('[data-l139-open="w2"]'); await p.click("#l139-lnk"); await wait(400); return a === 1 && (await n("#l139-tasks")) === 1 && (await n('#main-nav [data-view="l139task"]')) === 0; });
 await step("„Als bezahlt markieren“ bucht den Rest", async () => { const r = await ev(() => l139Mark("w4", "bar")), a = await last("razom_ws_pay_add"); return r.ok && a.p_amount === 60 && a.p_method === "Barzahlung"; });
+await setup(); await step("Teil 146: Hinweis auf die erste Nummer, solange die Frage offen ist", async () => {
+  await ev(() => { L146.uid = myUid(); L146.st = { answered: false, rows: ["RE", "QU"].map((ty) => ({ type: ty, prefix: ty, next: ty + "-2026-001", floor_no: 0, last_no: 0 })) }; }); await p.click('[data-l139-open="w2"]'); await wait(); await p.click('[data-l139="send"]'); await wait(); const a = await txt("#l139-b");
+  await p.click("#l139-b [data-l143-go]"); await wait(400); const r = [/получит номер RE-2026-001/.test(a), (await ev(() => location.hash)) === "#einstellungen", !(await n("#oc-modal"))]; return r.every(Boolean) || r.join() + a.slice(0, 300); });
 await setup("client"); await step("Kunde sieht davon nichts", async () => !(await n("[data-l139-open]")) && !(await n("#l139-lnk")));
 ok("keine JavaScript-Fehler", !errs.length, errs.slice(0, 3).join(" | "));
 await browser.close(); console.log(failed ? `\n${failed} Test(s) fehlgeschlagen` : "\nok  ALLE BELEG-TESTS BESTANDEN"); process.exit(failed ? 1 : 0);

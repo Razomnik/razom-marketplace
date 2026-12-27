@@ -2665,7 +2665,13 @@
   .l143-t { border: 1px solid var(--line); border-radius: 14px; } .l143-t > summary { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; min-height: 56px; padding: 10px 14px; cursor: pointer; list-style: none; } .l143-t > summary::-webkit-details-marker { display: none; }
   .l143-t > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 14px; } .l143-t > summary code, .l143-pv code { font-family: inherit; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; } .l143-t > form { display: flex; flex-direction: column; gap: 14px; padding: 4px 14px 14px; }
   .l143-pv { display: grid; gap: 4px; padding: 12px 14px; border-radius: 12px; background: var(--bg); } .l143-pv p { margin: 0; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; } .l143-pv p:first-child code { font-size: 1.25rem; color: var(--accent-ink); }
-  .l143-r { display: grid; gap: 4px; } .l143-r label { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; } .l143-r input { flex: none; width: 20px; height: 20px; accent-color: var(--accent); } .l143-r label:has(:disabled) { opacity: .55; cursor: default; }
+  .l143-r { display: grid; gap: 4px; } .l143-r label[hidden] { display: none !important; } .l143-r label { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; } .l143-r input { flex: none; width: 20px; height: 20px; accent-color: var(--accent); } .l143-r label:has(:disabled) { opacity: .55; cursor: default; }
+  /* Teil 146: Belegnummern über den Assistenten */
+  .l146 .card-body { display: flex; flex-direction: column; gap: 12px; } .l146-h { margin: 0; font-size: 1rem; font-weight: 700; } .l146-log { display: flex; flex-direction: column; gap: 8px; } .l146-log .msg { max-width: 94%; } .l146-log .bubble { background: var(--bg); display: grid; gap: 8px; } .l146-log .msg.me .bubble { background: var(--accent); }
+  .l146-log p { margin: 0; } .l146-w { font-size: .92rem; } .l146-f { display: flex; gap: 8px; } .l146-f .input { flex: 1; min-width: 0; min-height: 48px; font-size: 16px; } .l146-f .btn-primary { flex: none; min-width: 52px; min-height: 48px; }
+  .l146-acts { display: flex; flex-wrap: wrap; gap: 8px; } .l146-acts > * { flex: 1 1 140px; min-height: 48px; justify-content: center; text-align: center; white-space: normal; }
+  .l146-dl { margin: 0; display: grid; gap: 4px; } .l146-dl > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 14px; } .l146-dl dt { color: var(--muted); } .l146-dl dd { margin: 0; font-weight: 700; font-size: 1.1rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .l146-sw { display: grid; gap: 8px; padding: 12px 14px; border-radius: 12px; background: var(--accent-soft); color: var(--accent-ink); } .l146-sw p { margin: 0; } .l146-sw .mark-btn { justify-self: start; min-height: 44px; white-space: normal; }
   /* Teil 142: eigenes Aussehen – Hintergrund, Schrift, Symbole, Hervorhebung. Kontraste geprüft: Text mindestens 4,5 : 1.
      Eigene Attribute und Variablen; --accent* der Rolle bleiben unberührt und gelten nur innerhalb hervorgehobener Elemente anders. */
   :root[data-ui-bg="graphite"] { --bg: #F1F3F5; --surface: #FAFAFA; --line: #D2D6DA; --muted: #54606A; }
@@ -6703,6 +6709,7 @@
     try { l128After(); } catch (e) { /* Teil 128 optional */ }
     try { l129After(id); } catch (e) { /* Teil 129 optional */ }
     try { l131After(id); } catch (e) { /* Teil 131 optional */ }
+    try { l146After(id); } catch (e) { /* Teil 146 optional */ }
   }
 
   function durText(min, ui = true) {
@@ -22593,7 +22600,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       b.addEventListener("click", l66AdminSwitch);
     }
     b.hidden = false;
-    b.textContent = isAdm ? "👤 " + t("Mein Konto") : "🛠 " + t("Admin / AppSheet");
+    b.textContent = isAdm ? "👤 " + t("Mein Konto") : "🛠 " + t("Admin-Bereich öffnen");
   }
   async function l66AdminSwitch() {
     const toAdmin = !(Store.me && Store.me.role === "admin"), b = document.getElementById("l66-adm-btn");
@@ -23815,7 +23822,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       <div class="l67-kab-acts">
         <button type="button" class="mark-btn" id="l67-idea">💡 ${esc(t("Idee vorschlagen"))}</button>
         <a class="mark-btn" href="#einstellungen">⚙️ ${esc(t("Einstellungen und Datenschutz"))}</a>
-        ${l67IsAdminTg() && L48.tg && l66Remote() ? `<button type="button" class="btn-primary" id="l67-crm">🛠 ${esc(t("Admin / AppSheet"))}</button>` : ""}
+        ${l67IsAdminTg() && L48.tg && l66Remote() ? `<button type="button" class="btn-primary" id="l67-crm">🛠 ${esc(t("Admin-Bereich öffnen"))}</button>` : ""}
       </div>
     </div></section>`;
   }
@@ -24302,7 +24309,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   (function l69Path() {                                  // eigener Bildschirm /admin/appsheet (gleiche Seite, Reiter „AppSheet“)
     try { if (/\/admin\/appsheet\/?$/i.test(location.pathname)) { L66.tab = "appsheet"; history.replaceState(null, "", location.pathname.replace(/admin\/appsheet\/?$/i, "") + location.search + "#l73ord"); } } catch (e) { /* optional */ }
   })();
-  if (!L66_TABS.some(x => x[0] === "appsheet")) L66_TABS.unshift(["appsheet", "📋 AppSheet"]);
+  if (!L66_TABS.some(x => x[0] === "appsheet")) L66_TABS.unshift(["appsheet", "📋 Für die Tabelle"]);
   if (!L66_TABS.some(x => x[0] === "faq")) L66_TABS.push(["faq", "🧠 Wissen"]);
 
   /* ---------- 2. AppSheet-Warteschlange ---------- */
@@ -24354,7 +24361,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       ${isC ? l69FieldRows(cols, row, [0, 1, 3, 4]) : l103Rows(row, 0)}
       ${isC && x.extra_contacts ? `<p class="hint">☎️ ${esc(x.extra_contacts)}</p>` : ""}
       <div class="l69-scb"><button type="button" class="btn-primary" data-l69-tsv="${esc(l69Tsv(row))}">📋 ${esc(t("Zeile für die Tabelle kopieren (TSV)"))}</button>
-        ${L69.sheetArch ? `<button type="button" class="mark-btn" data-l69-mark="0">↩️ ${esc(t("Zurück in „Neu“"))}</button>` : `<button type="button" class="mark-btn l69-done" data-l69-mark="1">✅ ${esc(t("Erledigt: in AppSheet eingetragen"))}</button>`}</div>
+        ${L69.sheetArch ? `<button type="button" class="mark-btn" data-l69-mark="0">↩️ ${esc(t("Zurück in „Neu“"))}</button>` : `<button type="button" class="mark-btn l69-done" data-l69-mark="1">✅ ${esc(t("Erledigt: in die Tabelle eingetragen"))}</button>`}</div>
     </div></li>`;
   }
   function l69SheetHTML() {
@@ -24362,9 +24369,9 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     return `<div class="flex flex-col gap-3" id="l69-sheet">
       <div class="l66-chips" role="tablist">
         <button type="button" class="l66-chip" role="tab" data-l69-arch="0" aria-pressed="${!arch}">🆕 ${esc(t("Neu / wartet auf Übertragung"))}</button>
-        <button type="button" class="l66-chip" role="tab" data-l69-arch="1" aria-pressed="${arch}">🗂 ${esc(t("In AppSheet übertragen"))}</button>
+        <button type="button" class="l66-chip" role="tab" data-l69-arch="1" aria-pressed="${arch}">🗂 ${esc(t("In die Tabelle übertragen"))}</button>
       </div>
-      <p class="hint">${esc(t("Reihenfolge der Felder wie in Ihrer AppSheet-Tabelle. „Zeile kopieren (TSV)“ und in Google Sheets / AppSheet mit Strg+V einfügen – jeder Wert landet in seiner Spalte."))}</p>
+      <p class="hint">${esc(t("Reihenfolge der Felder wie in Ihrer Tabelle. „Zeile kopieren (TSV)“ und in Google Sheets oder Excel mit Strg+V einfügen – jeder Wert landet in seiner Spalte."))}</p>
       <section class="flex flex-col gap-2"><div class="l69-sech"><h2 class="city-h">🧾 ${esc(t("Anfragen"))} <span class="tag">${d.orders.length}</span></h2>${!arch && d.orders.length ? `<button type="button" class="mark-btn" data-l69-csv="orders">📥 ${esc(t("CSV herunterladen (alle neuen)"))}</button>` : ""}</div>
         ${d.orders.length ? `<ul class="l69-list">${d.orders.map(o => l69SheetCardHTML("order", o)).join("")}</ul>` : `<p class="hint">${esc(t(arch ? "Noch nichts übertragen." : "Keine neuen Anfragen."))}</p>`}</section>
       <section class="flex flex-col gap-2"><div class="l69-sech"><h2 class="city-h">👤 ${esc(t("Kunden (neu oder geändert)"))} <span class="tag">${d.clients.length}</span></h2>${!arch && d.clients.length ? `<button type="button" class="mark-btn" data-l69-csv="clients">📥 ${esc(t("CSV herunterladen (alle neuen)"))}</button>` : ""}</div>
@@ -24393,7 +24400,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       if (csv) {
         const d = L69.sheet || { clients: [], orders: [] }, isC = csv.dataset.l69Csv === "clients";
         const rows = [(isC ? L69_CLIENT_COLS : L69_ORDER_COLS).map(c => t(c)), ...(isC ? d.clients.map(l69ClientRow) : d.orders.map(l69OrderRow))];
-        try { await deliverFile(new Blob([l68Csv(rows)], { type: "text/csv;charset=utf-8" }), `razom-appsheet-${isC ? "kunden" : "anfragen"}-${berlinToday()}.csv`); } catch (x) { toast((x && x.message) || String(x), "err"); }
+        try { await deliverFile(new Blob([l68Csv(rows)], { type: "text/csv;charset=utf-8" }), `razom-tabelle-${isC ? "kunden" : "anfragen"}-${berlinToday()}.csv`); } catch (x) { toast((x && x.message) || String(x), "err"); }
         return;
       }
       if (mk) {
@@ -24403,7 +24410,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
           const r = await l66Rpc("crm_appsheet_mark", { p_kind: li.dataset.l69Kind, p_ids: [li.dataset.l69Id], p_done: mk.dataset.l69Mark === "1" });
           if (!r || !r.ok) throw new Error(l66Reason(r));
           li.classList.add("l69-gone"); setTimeout(() => l69SheetInit(), 220);
-          toast(t(mk.dataset.l69Mark === "1" ? "Ins Archiv „In AppSheet übertragen“ verschoben." : "Wieder unter „Neu“."), "ok");
+          toast(t(mk.dataset.l69Mark === "1" ? "Ins Archiv „In die Tabelle übertragen“ verschoben." : "Wieder unter „Neu“."), "ok");
         } catch (x) { mk.disabled = false; toast((x && x.message) || String(x), "err"); }
       }
     });
@@ -24826,8 +24833,8 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
 
   {
     const add = {
-      "Admin / AppSheet": { uk: "Адмінка / AppSheet", ru: "Админка / AppSheet" },
-      "📋 AppSheet": { uk: "📋 Черга AppSheet", ru: "📋 Очередь в AppSheet" },
+      "Admin-Bereich öffnen": { uk: "Відкрити адмінку", ru: "Открыть админку" },
+      "📋 Für die Tabelle": { uk: "📋 Для таблиці", ru: "📋 Для таблицы" },
       "🧠 Wissen": { uk: "🧠 База знань", ru: "🧠 База знаний" },
       "Vor- und Nachname": { uk: "Ім’я та прізвище", ru: "Имя и фамилия" },
       "Straße und Hausnummer": { uk: "Вулиця і будинок", ru: "Улица и дом" },
@@ -24847,18 +24854,18 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       "Kopiert.": { uk: "Скопійовано.", ru: "Скопировано." },
       "Kopieren nicht möglich – bitte markieren und manuell kopieren.": { uk: "Не вдалося скопіювати – виділіть і скопіюйте вручну.", ru: "Не удалось скопировать – выделите и скопируйте вручную." },
       "Zeile für die Tabelle kopieren (TSV)": { uk: "Скопіювати рядок для таблиці (TSV)", ru: "Скопировать строку для таблицы (TSV)" },
-      "Erledigt: in AppSheet eingetragen": { uk: "Відмітити: внесено в AppSheet", ru: "Отметить: внесено в AppSheet" },
+      "Erledigt: in die Tabelle eingetragen": { uk: "Відмітити: внесено в таблицю", ru: "Отметить: внесено в таблицу" },
       "Zurück in „Neu“": { uk: "Повернути в «Нові»", ru: "Вернуть в «Новые»" },
       "Neu / wartet auf Übertragung": { uk: "Нові / чекають перенесення", ru: "Новые / ожидают переноса" },
-      "In AppSheet übertragen": { uk: "Перенесено в AppSheet", ru: "Перенесено в AppSheet" },
-      "Reihenfolge der Felder wie in Ihrer AppSheet-Tabelle. „Zeile kopieren (TSV)“ und in Google Sheets / AppSheet mit Strg+V einfügen – jeder Wert landet in seiner Spalte.": { uk: "Порядок полів як у вашій таблиці AppSheet. «Скопіювати рядок (TSV)» і вставте в Google Sheets / AppSheet через Ctrl+V – кожне значення ляже у свій стовпець.", ru: "Порядок полей как в вашей таблице AppSheet. «Скопировать строку (TSV)» и вставьте в Google Sheets / AppSheet через Ctrl+V – каждое значение само ляжет в свой столбец." },
+      "In die Tabelle übertragen": { uk: "Перенесено в таблицю", ru: "Перенесено в таблицу" },
+      "Reihenfolge der Felder wie in Ihrer Tabelle. „Zeile kopieren (TSV)“ und in Google Sheets oder Excel mit Strg+V einfügen – jeder Wert landet in seiner Spalte.": { uk: "Порядок полів як у вашій таблиці. «Скопіювати рядок (TSV)» і вставте в Google Sheets або Excel через Ctrl+V – кожне значення ляже у свій стовпець.", ru: "Порядок полей как в вашей таблице. «Скопировать строку (TSV)» и вставьте в Google Sheets или Excel через Ctrl+V – каждое значение само ляжет в свой столбец." },
       "CSV herunterladen (alle neuen)": { uk: "Завантажити CSV (усі нові)", ru: "Скачать CSV (все новые)" },
       "Kunden (neu oder geändert)": { uk: "Клієнти (нові або змінені)", ru: "Клиенты (новые или изменённые)" },
       "Noch nichts übertragen.": { uk: "Ще нічого не перенесено.", ru: "Пока ничего не перенесено." },
       "Keine neuen Anfragen.": { uk: "Нових заявок немає.", ru: "Новых заявок нет." },
       "Keine neuen oder geänderten Kunden.": { uk: "Нових або змінених клієнтів немає.", ru: "Новых или изменённых клиентов нет." },
       "Warteschlange nicht geladen: {0}": { uk: "Черга не завантажилась: {0}", ru: "Очередь не загрузилась: {0}" },
-      "Ins Archiv „In AppSheet übertragen“ verschoben.": { uk: "Перенесено в архів «Перенесено в AppSheet».", ru: "Перенесено в архив «Перенесено в AppSheet»." },
+      "Ins Archiv „In die Tabelle übertragen“ verschoben.": { uk: "Перенесено в архів «Перенесено в таблицю».", ru: "Перенесено в архив «Перенесено в таблицу»." },
       "Wieder unter „Neu“.": { uk: "Знову в «Нових».", ru: "Снова в «Новых»." },
       "Willkommen bei RAZOM": { uk: "Ласкаво просимо до RAZOM", ru: "Добро пожаловать в RAZOM" },
       "Ein Schritt noch – dann können Sie Anfragen senden. Ihre Telefonnummer ist bereits über Telegram bestätigt.": { uk: "Ще один крок – і можна надсилати заявки. Ваш номер уже підтверджено через Telegram.", ru: "Ещё один шаг – и можно отправлять заявки. Ваш номер уже подтверждён через Telegram." },
@@ -25264,7 +25271,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
           ${fieldHTML("l71-months", "Monate", `<input id="l71-months" class="input" type="number" min="1" max="24" inputmode="numeric" value="1">`)}
         </div>
         <div class="l66-acts"><button type="button" class="btn-primary" data-l71-do="sub_on">${esc(t(c.sub_active ? "Abo ändern / Minuten auffüllen" : "Abo aktivieren"))}</button>${c.sub_active && c.sub_source !== "stripe" ? `<button type="button" class="mark-btn" data-l71-do="sub_off">${esc(t("Abo beenden"))}</button>` : ""}</div>
-        <p class="hint">${esc(c.sub_source === "stripe" && c.sub_active ? t("Stripe-Abo: Minuten füllt Stripe bei jeder Zahlung automatisch auf.") : t("Manuelles Abo: Minuten werden am 1. jedes Monats automatisch aufgefüllt, bis das Abo abläuft. Buchhaltung weiter in AppSheet."))}</p>
+        <p class="hint">${esc(c.sub_source === "stripe" && c.sub_active ? t("Stripe-Abo: Minuten füllt Stripe bei jeder Zahlung automatisch auf.") : t("Manuelles Abo: Minuten werden am 1. jedes Monats automatisch aufgefüllt, bis das Abo abläuft. Buchhaltung weiter in Ihrem bisherigen System."))}</p>
       </details>
       <details class="l71-more" id="l71-logbox"><summary>🗂 ${esc(t("Verlauf der Schnellerfassung"))}</summary><div id="l71-logs"><p class="hint">${esc(t("Wird geladen …"))}</p></div></details>
     </section>`;
@@ -25472,7 +25479,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       "Abo ändern / Minuten auffüllen": { uk: "Змінити підписку / поповнити хвилини", ru: "Изменить подписку / пополнить минуты" },
       "Abo aktivieren": { uk: "Активувати підписку", ru: "Активировать подписку" }, "Abo beenden": { uk: "Завершити підписку", ru: "Завершить подписку" },
       "Stripe-Abo: Minuten füllt Stripe bei jeder Zahlung automatisch auf.": { uk: "Підписка Stripe: хвилини поповнюються автоматично після кожної оплати.", ru: "Подписка Stripe: минуты пополняются автоматически после каждой оплаты." },
-      "Manuelles Abo: Minuten werden am 1. jedes Monats automatisch aufgefüllt, bis das Abo abläuft. Buchhaltung weiter in AppSheet.": { uk: "Ручна підписка: хвилини поповнюються 1-го числа кожного місяця, доки підписка діє. Бухгалтерія – як і раніше в AppSheet.", ru: "Ручная подписка: минуты пополняются 1-го числа каждого месяца, пока подписка действует. Бухгалтерия – по-прежнему в AppSheet." },
+      "Manuelles Abo: Minuten werden am 1. jedes Monats automatisch aufgefüllt, bis das Abo abläuft. Buchhaltung weiter in Ihrem bisherigen System.": { uk: "Ручна підписка: хвилини поповнюються 1-го числа кожного місяця, доки підписка діє. Бухгалтерія – як і раніше у вашій системі обліку.", ru: "Ручная подписка: минуты пополняются 1-го числа каждого месяца, пока подписка действует. Бухгалтерия – по-прежнему в вашей системе учёта." },
       "Verlauf der Schnellerfassung": { uk: "Історія швидкого обліку", ru: "История быстрого учёта" },
       "Nur Einträge der letzten 24 Stunden lassen sich rückgängig machen.": { uk: "Скасувати можна лише записи за останні 24 години.", ru: "Отменить можно только записи за последние 24 часа." },
       "Stripe-Abos kündigt der Kunde im Stripe-Kundenportal (oder Sie im Stripe-Dashboard).": { uk: "Підписку Stripe скасовує клієнт у кабінеті Stripe (або ви в Stripe Dashboard).", ru: "Подписку Stripe отменяет клиент в кабинете Stripe (или вы в Stripe Dashboard)." },
@@ -25519,7 +25526,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   const L73_MAIN = ["l73ord", "crm", "l73set"];
   const L73_HIDDEN = ["plattform", "nutzer", "auftraege", "telegram", "hub", "einstellungen"];
   const L73_TABSETS = {
-    l73ord: [["ord", "🗂 Alle Anfragen"], ["appsheet", "📋 AppSheet"]],
+    l73ord: [["ord", "🗂 Alle Anfragen"], ["appsheet", "📋 Für die Tabelle"]],
     crm: [["clients", "👥 Kunden"], ["pcr", "✏️ Änderungsanträge"]],
     l73set: [["prices", "💶 Preisliste"], ["abos", "⭐ Abos"], ["bonus", "🎁 Gutscheine & Boni"], ["tg", "✈️ Gruppe · Kalender · Stripe"], ["faq", "🧠 Wissen"]]
   };
@@ -25667,7 +25674,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         ${live ? `<button type="button" class="${l73Bd(o).pending ? "btn-primary" : "mark-btn"}" data-l78-price="${esc(o.id)}">💶 ${esc(t("Leistung und Preis festlegen"))}</button>` : ""}
         ${live && !o.isVolunteer ? `<button type="button" class="mark-btn" data-l103-ho="${esc(o.id)}">👥 ${esc(t("An Kollegen weitergeben"))}</button>` : ""}
         ${live ? `<button type="button" class="mark-btn" data-l73-grp="${esc(o.id)}">📤 ${esc(t(o.groupForwardedAt ? "Erneut in die Gruppe senden" : "In die Gruppe senden"))}</button>` : ""}
-        <button type="button" class="mark-btn" data-l73-tsv="${esc(o.id)}">📋 ${esc(t("Für AppSheet kopieren"))}</button>
+        <button type="button" class="mark-btn" data-l73-tsv="${esc(o.id)}">📋 ${esc(t("Für die Tabelle kopieren"))}</button>
         ${o.webRequest ? "" : chatBtn(o.id, "Chat lesen")}
         <button type="button" class="mark-btn" data-l111-o="${esc(o.id)}">🚫 ${esc(t("Absender sperren"))}</button>
       </div>
@@ -25936,7 +25943,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       "Noch nicht in der Telegram-Gruppe": { uk: "Ще не в Telegram-групі", ru: "Ещё не в Telegram-группе" },
       "Erneut in die Gruppe senden": { uk: "Надіслати в групу повторно", ru: "Отправить в группу повторно" },
       "In die Gruppe senden": { uk: "Надіслати в групу", ru: "Отправить в группу" },
-      "Für AppSheet kopieren": { uk: "Копіювати для AppSheet", ru: "Копировать для AppSheet" },
+      "Für die Tabelle kopieren": { uk: "Копіювати для таблиці", ru: "Копировать для таблицы" },
       "Felder einzeln kopieren · Vorschau der Gruppen-Nachricht": { uk: "Копіювати поля окремо · вигляд повідомлення в групі", ru: "Копировать поля по отдельности · вид сообщения в группе" },
       "Keine Anfragen in dieser Auswahl.": { uk: "У цьому фільтрі заявок немає.", ru: "В этом фильтре заявок нет." },
       "Es werden die ersten 150 angezeigt – „Alle Aufträge“ unter Weitere Werkzeuge zeigt die vollständige Tabelle.": { uk: "Показано перші 150 – повна таблиця в «Інші інструменти → Усі замовлення».", ru: "Показаны первые 150 – полная таблица в «Другие инструменты → Все заказы»." },
@@ -26074,12 +26081,12 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   const l74Chip = (ic, lbl, v) => `<button type="button" class="l74-cp" data-l74-cp="${esc(v || "")}"${v ? "" : " disabled"} aria-label="${esc(t("{0} kopieren", t(lbl)))}"><span class="l74-cpl">${ic} ${esc(t(lbl))}</span><span class="l74-cpv">${esc(v || "–")}</span></button>`;
   function l74CopyHTML(o, cl, isNew) {
     const z = String(o.zeit || "").slice(0, 5), km = l73Bd(o).km;
-    return `<div class="l74-as"><p class="l74-ash">📋 ${esc(t("Felder für AppSheet kopieren (1 Tipp)"))}</p>
+    return `<div class="l74-as"><p class="l74-ash">📋 ${esc(t("Felder für die Tabelle kopieren (1 Tipp)"))}</p>
       <details class="l74-cpbox"${isNew ? " open" : ""}><summary>👤 ${esc(t("Für neuen Kunden"))}${isNew ? ` <span class="tag l74-new">🆕</span>` : ""}</summary><div class="l74-grid">
         ${l74Chip("👤", "Name (DE)", l74Latin((cl && cl.full_name) || o.kunde))}${l74Chip("📞", "Telefon", l74Phone(o, cl))}${l74Chip("✈️", "Telegram", l74Tg(o, cl))}
         ${l74Chip("🎂", "Geburtsdatum", cl && cl.birth_date ? deDate(String(cl.birth_date).slice(0, 10)) : "")}${l74Chip("✉️", "E-Mail", l74Mail(o, cl))}
       </div></details>
-      <details class="l74-cpbox" open><summary>🧾 ${esc(t("Auftragsfelder für AppSheet"))}</summary><div class="l74-grid">
+      <details class="l74-cpbox" open><summary>🧾 ${esc(t("Auftragsfelder für die Tabelle"))}</summary><div class="l74-grid">
         ${l74Chip("📅", "Datum", /^\d{4}-\d{2}-\d{2}$/.test(o.datum || "") ? deDate(o.datum) : "")}${l74Chip("⏰", "Uhrzeit", /^\d{2}:\d{2}$/.test(z) ? z : "")}
         ${l74Chip("⏱", "Stunden / Menge", l74Qty(o))}${l74Chip("🧾", "Leistung (DE)", l74SvcDe(o))}
         ${l74Chip("📍", "Adresse", l74Addr(o))}${l74Chip("🚗", "Km", km != null && km !== "" ? String(km) : "")}
@@ -26206,9 +26213,9 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       "Der Termin ist nicht (mehr) bestätigt.": { uk: "Термін (уже) не підтверджений.", ru: "Термин (уже) не подтверждён." },
       "Termin durchgeführt – Status „Abgeschlossen“.": { uk: "Термін проведено – статус «Завершено».", ru: "Термин проведён – статус «Завершён»." },
       "Vorschau der Gruppen-Nachricht · Zeile für die Tabelle": { uk: "Перегляд повідомлення для групи · рядок для таблиці", ru: "Предпросмотр сообщения для группы · строка для таблицы" },
-      "Felder für AppSheet kopieren (1 Tipp)": { uk: "Копіювати поля для AppSheet (1 дотик)", ru: "Копировать поля для AppSheet (1 тап)" },
+      "Felder für die Tabelle kopieren (1 Tipp)": { uk: "Копіювати поля для таблиці (1 дотик)", ru: "Копировать поля для таблицы (1 тап)" },
       "Für neuen Kunden": { uk: "Для нового клієнта", ru: "Для нового клиента" },
-      "Auftragsfelder für AppSheet": { uk: "Поля замовлення для AppSheet", ru: "Поля заказа для AppSheet" },
+      "Auftragsfelder für die Tabelle": { uk: "Поля замовлення для таблиці", ru: "Поля заказа для таблицы" },
       "Name (DE)": { uk: "Ім’я (DE)", ru: "Имя (DE)" },
       "Geburtsdatum": { uk: "Дата народження", ru: "Дата рождения" },
       "Uhrzeit": { uk: "Час", ru: "Время" },
@@ -28003,7 +28010,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       const h = cp0.apply(this, arguments);
       if (!cl || !cl.needs_invoice) return h;
       const box = `<details class="l74-cpbox l86-cpbox" open><summary>🧾 ${esc(t("Rechnung nötig"))} · ${esc(t("Rechnungsanschrift"))}${l86Has(cl) || l103Amount(o) < L69_BILL_FROM ? "" : ` <span class="tag">⚠️ ${esc(t("Rechnungsanschrift fehlt noch"))}</span>`}</summary><div class="l74-grid">${l86CopyChips(cl, cl.full_name || o.kunde)}</div></details>`;
-      return h.replace(`<p class="l74-ash">📋 ${esc(t("Felder für AppSheet kopieren (1 Tipp)"))}</p>`, `<p class="l74-ash">📋 ${esc(t("Felder für AppSheet kopieren (1 Tipp)"))} ${l86Badge(cl)}</p>`).replace(/<\/div>$/, box + "</div>");
+      return h.replace(`<p class="l74-ash">📋 ${esc(t("Felder für die Tabelle kopieren (1 Tipp)"))}</p>`, `<p class="l74-ash">📋 ${esc(t("Felder für die Tabelle kopieren (1 Tipp)"))} ${l86Badge(cl)}</p>`).replace(/<\/div>$/, box + "</div>");
     };
   }
 
@@ -28213,7 +28220,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       ${r.note ? `<div>💬 ${esc(r.note)}</div>` : ""}
       ${r.admin_note && r.status !== "offen" ? `<div class="hint">📝 ${esc(r.admin_note)}</div>` : ""}
       <div class="l81-acts">
-        <button type="button" class="mark-btn" data-l87-tsv="${esc(r.id)}">📋 ${esc(t("Zeile für AppSheet"))}${r.appsheet_at ? " ✓" : ""}</button>
+        <button type="button" class="mark-btn" data-l87-tsv="${esc(r.id)}">📋 ${esc(t("Zeile für die Tabelle"))}${r.appsheet_at ? " ✓" : ""}</button>
         ${r.file_path ? `<button type="button" class="mark-btn" data-l87-file="${esc(r.file_path)}">👁 ${esc(r.file_name || "PDF")}</button>` : ""}
         ${r.status === "offen" ? `<label class="btn-primary l87-up">📎 ${esc(t("PDF hochladen und senden"))}<input type="file" accept="application/pdf,image/jpeg,image/png" hidden data-l87-up="${esc(r.id)}"></label>
           <button type="button" class="mark-btn" data-l87-set="erledigt" data-id="${esc(r.id)}">✅ ${esc(t("Erledigt (ohne Datei)"))}</button>
@@ -28228,7 +28235,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     try { L87.adm = await l87AdmLoad(f); L87.admErr = ""; } catch (e) { L87.adm = []; L87.admErr = (e && e.message) || String(e); }
     if (!document.contains(pane) || L66.tab !== "docs" || L87.admF !== f) return;
     const rows = L87.adm || [];
-    pane.innerHTML = `<p class="hint">${esc(t("Kunden fordern Rechnungen, Quittungen und Zahlungsbestätigungen in der App an. Beleg wie gewohnt in AppSheet erstellen, dann hier das PDF hochladen – oder im Telegram-Bot mit dem PDF auf die Meldung antworten. Der Kunde bekommt es sofort."))}</p>
+    pane.innerHTML = `<p class="hint">${esc(t("Kunden fordern Rechnungen, Quittungen und Zahlungsbestätigungen in der App an. Beleg wie gewohnt in Ihrem System erstellen, dann hier das PDF hochladen – oder im Telegram-Bot mit dem PDF auf die Meldung antworten. Der Kunde bekommt es sofort."))}</p>
       <div class="l66-chips" role="group">${[["offen", "Offen"], ["erledigt", "Erledigt"], ["alle", "Alle"]].map(([k, l]) => `<button type="button" class="l66-chip" data-l87-f="${k}" aria-pressed="${L87.admF === k}">${esc(t(l))}</button>`).join("")}</div>
       ${L87.admErr ? `<p class="warn-box">${esc(L87.admErr)}</p>` : ""}
       ${rows.length ? rows.map(l87AdmCard).join("") : `<p class="hint">${esc(t("Keine Anforderungen in dieser Auswahl."))}</p>`}`;
@@ -28380,7 +28387,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   })();
   (() => {
     const add = {
-      "Zeile für AppSheet": { uk: "Рядок для AppSheet", ru: "Строка для AppSheet" },
+      "Zeile für die Tabelle": { uk: "Рядок для таблиці", ru: "Строка для таблицы" },
       "PDF hochladen und senden": { uk: "Завантажити PDF і надіслати", ru: "Загрузить PDF и отправить" },
       "Erledigt (ohne Datei)": { uk: "Виконано (без файлу)", ru: "Готово (без файла)" },
       "Ablehnen": { uk: "Відхилити", ru: "Отклонить" },
@@ -28395,7 +28402,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       "Hochladen fehlgeschlagen: {0}": { uk: "Не вдалося завантажити: {0}", ru: "Не удалось загрузить: {0}" },
       "Beleg gespeichert und an den Kunden gesendet.": { uk: "Документ збережено й надіслано клієнту.", ru: "Документ сохранён и отправлен клиенту." },
       "Gespeichert – Telegram-Nachricht an den Kunden nicht gesendet: {0}": { uk: "Збережено – повідомлення клієнту в Telegram не надіслано: {0}", ru: "Сохранено – сообщение клиенту в Telegram не отправлено: {0}" },
-      "Kunden fordern Rechnungen, Quittungen und Zahlungsbestätigungen in der App an. Beleg wie gewohnt in AppSheet erstellen, dann hier das PDF hochladen – oder im Telegram-Bot mit dem PDF auf die Meldung antworten. Der Kunde bekommt es sofort.": { uk: "Клієнти запитують рахунки, квитанції та підтвердження оплати в застосунку. Створіть документ як завжди в AppSheet, потім завантажте PDF тут – або дайте відповідь PDF-файлом на повідомлення в Telegram-боті. Клієнт отримає його одразу.", ru: "Клиенты запрашивают счета, квитанции и подтверждения оплаты в приложении. Создайте документ как обычно в AppSheet, затем загрузите PDF здесь – или ответьте PDF-файлом на сообщение в Telegram-боте. Клиент получит его сразу." }
+      "Kunden fordern Rechnungen, Quittungen und Zahlungsbestätigungen in der App an. Beleg wie gewohnt in Ihrem System erstellen, dann hier das PDF hochladen – oder im Telegram-Bot mit dem PDF auf die Meldung antworten. Der Kunde bekommt es sofort.": { uk: "Клієнти запитують рахунки, квитанції та підтвердження оплати в застосунку. Створіть документ як завжди у вашій системі обліку, потім завантажте PDF тут – або дайте відповідь PDF-файлом на повідомлення в Telegram-боті. Клієнт отримає його одразу.", ru: "Клиенты запрашивают счета, квитанции и подтверждения оплаты в приложении. Создайте документ как обычно в вашей системе учёта, затем загрузите PDF здесь – или ответьте PDF-файлом на сообщение в Telegram-боте. Клиент получит его сразу." }
     };
     Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = add[k]; });
   })();
@@ -33147,7 +33154,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         <div class="l114-r2"><span>${esc([b.title, b.nr && "№ " + b.nr].filter(Boolean).join(" · "))}</span>${b.sum ? `<b>${esc(b.sum)}</b>` : ""}</div>${b.docs.map(r => l125DocHTML(r, rows)).join("")}
         ${b.order && !b.order.isVolunteer ? `<label class="l106-kind hint">💶 ${esc(t("Zahlung des Kunden"))}: <select class="select" data-l114-mark="${esc(b.order.id)}">${[["", "Automatisch"], ["offen", "Nicht bezahlt"], ["bezahlt", "Bezahlt"]].map(([k, l]) => `<option value="${k}"${(b.order.payMark || "") === k ? " selected" : ""}>${esc(t(l))}</option>`).join("")}</select></label>` : ""}</li>`), ul = a => `<ul class="l87-list">${a.join("")}</ul>`;
     return `<div class="l114-due"${due.length ? " data-due" : ""}><b>${esc(t("Offen: {0}", eurFmt(sum)))}</b><span>${esc(t("Guthaben und Gutscheine: {0}", eurFmt(l115CrmSum(c))))}</span></div>
-      <p class="hint">${esc(t("Hier steht nur, was die App kennt. Rechnungen und Zahlungen, die nur in AppSheet stehen, fehlen."))}</p>
+      <p class="hint">${esc(t("Hier steht nur, was die App kennt. Rechnungen und Zahlungen, die nur in Ihrem bisherigen System stehen, fehlen."))}</p>
       ${list.length ? ul(list.slice(0, N)) + (list.length > N ? `<details class="l103-all"><summary>${esc(t("Ältere anzeigen ({0})", list.length - N))}</summary>${ul(list.slice(N))}</details>` : "") : `<p class="hint">${esc(t("Noch keine Rechnungen und Belege."))}</p>`}
       ${rows.some(r => r.file_path) ? `<p class="hint">${esc(t("Ausgegebene Belege werden nicht überschrieben. „Korrigieren“ schickt dem Kunden eine neue Fassung, die alte bleibt gespeichert. Im neuen PDF bitte Nummer und Datum der alten Rechnung nennen."))}</p>` : ""}`;
   }
@@ -33317,7 +33324,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       "ersetzt": { uk: "замінено", ru: "заменён" }, "korrigiert": { uk: "виправлено", ru: "исправлен" }, "angefordert": { uk: "запитано", ru: "запрошен" }, "frühere Fassung": { uk: "попередня версія", ru: "прежняя версия" },
       "Öffnen": { uk: "Відкрити", ru: "Открыть" }, "PDF senden": { uk: "Надіслати PDF", ru: "Отправить PDF" }, "Korrigieren": { uk: "Виправити", ru: "Исправить" },
       "Offen: {0}": { uk: "Не сплачено: {0}", ru: "Не оплачено: {0}" }, "Guthaben und Gutscheine: {0}": { uk: "Баланс і купони: {0}", ru: "Баланс и купоны: {0}" },
-      "Hier steht nur, was die App kennt. Rechnungen und Zahlungen, die nur in AppSheet stehen, fehlen.": { uk: "Тут лише те, що знає застосунок. Рахунків та оплат, які є тільки в AppSheet, тут немає.", ru: "Здесь только то, что знает приложение. Счетов и оплат, которые есть только в AppSheet, здесь нет." },
+      "Hier steht nur, was die App kennt. Rechnungen und Zahlungen, die nur in Ihrem bisherigen System stehen, fehlen.": { uk: "Тут лише те, що знає застосунок. Рахунків та оплат, які є тільки у вашій колишній системі обліку, тут немає.", ru: "Здесь только то, что знает приложение. Счетов и оплат, которые есть только в вашей прежней системе учёта, здесь нет." },
       "Noch keine Rechnungen und Belege.": { uk: "Рахунків і документів ще немає.", ru: "Счетов и документов пока нет." },
       "Ausgegebene Belege werden nicht überschrieben. „Korrigieren“ schickt dem Kunden eine neue Fassung, die alte bleibt gespeichert. Im neuen PDF bitte Nummer und Datum der alten Rechnung nennen.": { uk: "Видані документи не перезаписуються. «Виправити» надсилає клієнту нову версію, стара зберігається. У новому PDF вкажіть номер і дату старого рахунку.", ru: "Выданные документы не перезаписываются. «Исправить» отправляет клиенту новую версию, старая сохраняется. В новом PDF укажите номер и дату старого счёта." },
       "Summe erledigt": { uk: "Сума виконаних", ru: "Сумма выполненных" }, "Ø Auftrag": { uk: "Середня заявка", ru: "Средняя заявка" }, "Letzte Anfrage": { uk: "Остання заявка", ru: "Последняя заявка" }, "Letzter Termin": { uk: "Останній запис", ru: "Последний термин" }, "Nächster Termin": { uk: "Наступний запис", ru: "Следующий термин" },
@@ -35069,7 +35076,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         <div class="fee-grid">${fieldHTML("l136-rate", "Preis pro Stunde, €", `<input id="l136-rate" class="input" inputmode="decimal" maxlength="6" value="${esc(l73Dec(l136Rate()))}">`)}<div class="field"><span class="label">${esc(t("Betrag"))}</span><b class="l71-price" id="l136-eur"></b></div></div>
         <button type="button" class="btn-primary l136-new" data-l136-t="${run ? "stop" : "start"}">${run ? "⏹ " + esc(t("Stopp")) : "▶️ " + esc(t("Start"))}</button>
         <p class="hint">${esc(t("Takt {0} Min., Mindestpreis 20 €. Fahrt und Terminvereinbarung sind nicht enthalten.", l136Step()))}</p></div></section>
-      <section class="card"><div class="card-body"><h2 class="city-h">${esc(t("Verlauf"))}</h2><p class="hint">${esc(t("Der Verlauf liegt nur auf diesem Gerät. Die Abrechnung bleibt in AppSheet."))}</p>
+      <section class="card"><div class="card-body"><h2 class="city-h">${esc(t("Verlauf"))}</h2><p class="hint">${esc(t("Der Verlauf liegt nur auf diesem Gerät. Ihre Belege ändert das nicht."))}</p>
         <ul class="l136-log">${T.log.map((x, i) => `<li><span><b>${esc(x.label || t("Ohne Auftrag"))}</b><br><span class="hint">${esc(`${deDate(isoOf(new Date(x.at)))} · ${tmClock(new Date(x.at).toISOString())}–${tmClock(new Date(x.end).toISOString())} · ${t("{0} Min. tatsächlich, {1} Min. berechnet", x.act, x.b)}`)}</span></span><b>${esc(eurFmt(x.eur))}</b><button type="button" class="mark-btn" data-l136-t="del" data-i="${i}" aria-label="${esc(t("Löschen"))}">🗑</button></li>`).join("") || `<li class="hint">${esc(t("Noch keine Einträge."))}</li>`}</ul></div></section>`;
     applyLang(box); l136Tick();
   }
@@ -35230,7 +35237,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       "Start": ["Старт", "Старт"],
       "Takt {0} Min., Mindestpreis 20 €. Fahrt und Terminvereinbarung sind nicht enthalten.": ["Крок {0} хв, мінімум 20 €. Дорога й запис на прийом не враховані.", "Шаг {0} мин, минимум 20 €. Дорога и запись на термин не входят."],
       "Verlauf": ["Історія", "История"],
-      "Der Verlauf liegt nur auf diesem Gerät. Die Abrechnung bleibt in AppSheet.": ["Історія зберігається лише на цьому пристрої. Розрахунки лишаються в AppSheet.", "История хранится только на этом устройстве. Расчёты остаются в AppSheet."],
+      "Der Verlauf liegt nur auf diesem Gerät. Ihre Belege ändert das nicht.": ["Історія зберігається лише на цьому пристрої. Документи від цього не змінюються.", "История хранится только на этом устройстве. Документы от этого не меняются."],
       "Noch keine Einträge.": ["Записів ще немає.", "Записей пока нет."],
       "Löschen": ["Видалити", "Удалить"],
       "Der Speicher dieses Geräts ist voll oder gesperrt.": ["Пам’ять цього пристрою заповнена або заблокована.", "Память этого устройства заполнена или заблокирована."],
@@ -36372,7 +36379,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     due: "Bitte eine passende Frist wählen.", cancelled: "Dieser Beleg ist bereits storniert.", no_invoice: "Es gibt noch keine Rechnung.", paid: "Die Rechnung ist bezahlt.", not_overdue: "Die Frist läuft noch.", level: "Diese Stufe wurde schon verschickt.",
     fee: "Die Mahngebühr muss zwischen 0 und 50 € liegen. Die Zahlungserinnerung ist kostenlos.", closed: "Hier ist nichts mehr offen.", number: "Die letzte Nummer muss eine Zahl von 0 bis 999999 sein.",
     prefix: "Kürzel: nur lateinische Buchstaben, Ziffern und Bindestrich, höchstens 10 Zeichen.", prefix_taken: "Dieses Kürzel nutzt schon eine andere Belegart. Sonst gäbe es gleiche Nummern.",
-    reset_year: "Ohne Jahr in der Nummer ist kein Neustart möglich: Die Nummern würden sich wiederholen (§ 14 UStG).", number_back: "So weit zurück geht es nicht: RAZOM hat schon höhere Nummern vergeben."
+    reset_month: "Jeden Monat neu beginnen geht nur, wenn Jahr und Monat in der Nummer stehen.", reset_year: "Ohne Jahr in der Nummer ist kein Neustart möglich: Die Nummern würden sich wiederholen (§ 14 UStG).", number_back: "So weit zurück geht es nicht: RAZOM hat schon höhere Nummern vergeben."
   };
   const l139Num = s => { const n = Number(String(s == null ? "" : s).replace(/[\s€]/g, "").replace(",", ".")); return Number.isFinite(n) ? n : 0; };
   const l139Dec = n => String(round2(Number(n) || 0)).replace(".", ",");
@@ -36467,9 +36474,9 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         ${l139Sel("l139-pm", "Zahlungsart", L139_PM.map(k => [k, t(k)]), "Barzahlung", true)}${l139In("l139-no", "Notiz (freiwillig)", "", 'maxlength="200"', true)}${foot("Zahlung speichern")}</form>`; }
     if (f.k === "data") { const b = L139.d.buyer, sv = l139Kl(); return `<form class="l139-f" data-l139-f="data" novalidate>${l139In("l139-bn", "Name des Kunden", b.name, 'maxlength="160"', true)}${l139In("l139-ba", "Anschrift des Kunden (ab 250 € Pflicht)", b.address, 'maxlength="300" placeholder="Straße 1, 71638 Ort"', true)}
         ${l139In("l139-sd", "Leistungsdatum", L139.d.service_date || "", 'type="date"', true)}<label class="check is-w"><input type="checkbox" id="l139-kl"${sv ? " checked" : ""}><span>${esc(t("§ 19 UStG: ohne Umsatzsteuer"))}</span></label>${foot("Speichern")}</form>`; }
-    if (f.k === "send") return `<form class="l139-f" data-l139-f="send" novalidate><p class="is-w">${esc(t("Die Rechnung bekommt jetzt ihre endgültige Nummer. Danach lassen sich Positionen und Summe nicht mehr ändern, nur stornieren."))}</p><p class="is-w"><b>${esc(eurFmt(l139Sums().total))}</b> · ${esc(t(l139Kl() ? "ohne Umsatzsteuer (§ 19 UStG)" : "einschließlich 19 % Umsatzsteuer"))}</p>
+    if (f.k === "send") return `<form class="l139-f" data-l139-f="send" novalidate><p class="is-w">${esc(t("Die Rechnung bekommt jetzt ihre endgültige Nummer. Danach lassen sich Positionen und Summe nicht mehr ändern, nur stornieren."))}</p><p class="is-w"><b>${esc(eurFmt(l139Sums().total))}</b> · ${esc(t(l139Kl() ? "ohne Umsatzsteuer (§ 19 UStG)" : "einschließlich 19 % Umsatzsteuer"))}</p>${l146Hint("RE")}
         ${l139In("l139-du", "Zahlbar bis", l139Plus(Number(L139.d.seller.payment_due_days) || 0), `type="date" min="${esc(L139.d.today)}"`, true)}${foot("Rechnung ausstellen")}</form>`;
-    if (f.k === "qu") return `<form class="l139-f" data-l139-f="qu" novalidate><p class="is-w">${esc(t("Die Quittung bekommt eine feste Nummer, danach sind Positionen und Zahlungen gesperrt. Sie ersetzt die Rechnung."))}</p>${foot("Quittung ausstellen")}</form>`;
+    if (f.k === "qu") return `<form class="l139-f" data-l139-f="qu" novalidate><p class="is-w">${esc(t("Die Quittung bekommt eine feste Nummer, danach sind Positionen und Zahlungen gesperrt. Sie ersetzt die Rechnung."))}</p>${l146Hint("QU")}${foot("Quittung ausstellen")}</form>`;
     if (f.k === "st") return `<form class="l139-f" data-l139-f="st" novalidate><p class="is-w">${esc(t("Das Storno hebt {0} auf und lässt sich nicht zurücknehmen. Danach können Sie die Positionen ändern und eine neue Rechnung ausstellen.", l139Doc().number))}</p>${l139In("l139-re", "Grund (steht auf dem Beleg, freiwillig)", "", 'maxlength="300"', true)}${foot("Storno ausstellen")}</form>`;
     return "";
   }
@@ -36968,32 +36975,35 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
      Server: supabase/migrations/20261229120143_teil143_belegnummern.sql
      ===================================================================================================== */
   const L143 = { rows: null, uid: "", err: "", draft: {}, open: "RE", msg: {}, busy: false };
-  const L143_RX = /^([A-Za-z0-9]([A-Za-z0-9-]{0,8}[A-Za-z0-9])?)?$/, L143_KEYS = ["prefix", "sep", "with_year", "digits", "yearly_reset", "last_no"];
-  const l143HTML = () => `<section class="card" data-l140-sec="numbers" id="l143"><div class="card-body l140-f"><p class="hint" data-i18n="Jede Belegart hat ihre eigene Nummernfolge, nur für Sie. Schon ausgestellte Belege behalten ihre Nummer.">Jede Belegart hat ihre eigene Nummernfolge, nur für Sie. Schon ausgestellte Belege behalten ihre Nummer.</p><div id="l143-b" class="flex flex-col gap-3"></div></div></section>`;
+  const L143_RX = /^([A-Za-z0-9]([A-Za-z0-9-]{0,8}[A-Za-z0-9])?)?$/, L143_KEYS = ["prefix", "sep", "with_year", "with_month", "digits", "yearly_reset", "monthly_reset", "last_no"];
+  const l143HTML = () => `<section class="card" data-l140-sec="numbers" id="l143"><div class="card-body l140-f"><p class="hint" data-i18n="Jede Belegart hat ihre eigene Nummernfolge, nur für Sie. Schon ausgestellte Belege behalten ihre Nummer.">Jede Belegart hat ihre eigene Nummernfolge, nur für Sie. Schon ausgestellte Belege behalten ihre Nummer.</p><div id="l146" data-w="set" class="flex flex-col gap-3"></div><div id="l143-b" class="flex flex-col gap-3"></div></div></section>`;
   const l143Val = ty => ({ ...L143.rows.find(x => x.type === ty), ...(L143.draft[ty] || {}) });
   const l143Same = ty => { const a = L143.rows.find(x => x.type === ty), b = l143Val(ty); return L143_KEYS.every(k => String(a[k]) === String(b[k])); };
-  const l143Nr = (x, year, n) => [x.prefix, x.with_year ? year : "", String(n).padStart(Number(x.digits), "0")].filter(v => v !== "").join(x.sep);
+  const l143Nr = (x, year, n, mon) => [x.prefix, x.with_year ? year : "", x.with_month ? String(mon || x.month || new Date().getMonth() + 1).padStart(2, "0") : "", String(n).padStart(Number(x.digits), "0")].filter(v => v !== "").join(x.sep);
   function l143Check(x) {   // gleiche Regeln wie auf dem Server
     if (!L143_RX.test(x.prefix)) return ["prefix", "prefix"];
     if (L143.rows.some(y => y.type !== x.type && y.prefix.toLowerCase() === x.prefix.toLowerCase())) return ["prefix", "prefix_taken"];
     if (!/^\d{1,6}$/.test(String(x.last_no))) return ["last_no", "number"];
     return Number(x.last_no) < x.floor_no ? ["last_no", "number_back"] : null;
   }
+  const l143Re = x => (x.monthly_reset ? "m" : x.yearly_reset ? "1" : "");
+  const l143Sw = x => !!(L146.st && L146.st.switch_year === x.year + 1 && ["RE", "QU"].includes(x.type));   // Teil 146: Umstellung vorgemerkt
   function l143Next(x) {   // [nächste Nummer, erste Nummer im neuen Jahr]
     if (l143Check(x)) return ["–", "–"];
     const n = Number(x.last_no) + 1;
-    return [l143Same(x.type) ? x.next : l143Nr(x, x.year, n), l143Nr(x, x.year + 1, x.yearly_reset ? 1 : n)];
+    return [l143Same(x.type) ? x.next : l143Nr(x, x.year, n), l143Sw(x) ? `${x.type}-${x.year + 1}-001` : l143Nr(x, x.year + 1, x.yearly_reset ? 1 : n, 1)];
   }
-  const l143PvHTML = x => { const [a, b] = l143Next(x); return `<p><span>${esc(t("Nächste Nummer"))}</span><code>${esc(a)}</code></p><p class="hint"><span>${esc(t(x.yearly_reset ? "Erste Nummer {0}" : "Käme dieselbe Nummer erst {0}", x.year + 1))}</span><code>${esc(b)}</code></p>`; };
+  const l143PvHTML = x => { const [a, b] = l143Next(x); return `<p><span>${esc(t("Nächste Nummer"))}</span><code>${esc(a)}</code></p><p class="hint"><span>${esc(t(x.yearly_reset || l143Sw(x) ? "Erste Nummer {0}" : "Käme dieselbe Nummer erst {0}", x.year + 1))}</span><code>${esc(b)}</code></p>`; };
   function l143ItemHTML(ty) {
     const x = l143Val(ty), id = k => `l143-${ty}-${k}`, m = L143.msg[ty], sel = (k, l, opts) => `<div class="field"><label class="label" for="${id(k)}">${esc(t(l))}</label><div class="select-wrap"><select id="${id(k)}" class="select" data-k="${k}">${opts.map(([v, n]) => `<option value="${v}"${String(x[k]) === String(v) ? " selected" : ""}>${esc(n)}</option>`).join("")}</select></div></div>`;
     return `<details class="l143-t" data-l143="${ty}"${L143.open === ty ? " open" : ""}><summary><b>${esc(t(L139_TYPE[ty]))}</b><code data-l143-n>${esc(l143Next(x)[0])}</code></summary><form novalidate>
       <div class="l143-pv" aria-live="polite">${l143PvHTML(x)}</div>
       <div class="l140-two"><div class="field"><label class="label" for="${id("prefix")}">${esc(t("Kürzel"))}</label><input id="${id("prefix")}" class="input" data-k="prefix" maxlength="10" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(x.prefix)}"></div>${sel("sep", "Trennzeichen", [["-", "-"], ["/", "/"]])}</div>
       <div class="toggle-row"><label class="label" for="${id("with_year")}">${esc(t("Jahr in der Nummer"))}</label><input id="${id("with_year")}" class="toggle" type="checkbox" role="switch" data-k="with_year"${x.with_year ? " checked" : ""}></div>
+      <div class="toggle-row"><label class="label" for="${id("with_month")}">${esc(t("Monat in der Nummer"))}</label><input id="${id("with_month")}" class="toggle" type="checkbox" role="switch" data-k="with_month"${x.with_month ? " checked" : ""}${x.with_year ? "" : " disabled"}></div>
       <div class="l140-two">${sel("digits", "Länge der Nummer", [3, 4, 5, 6].concat(Number(x.digits) === 2 ? [2] : []).sort().map(n => [n, `${t("{0} Ziffern", n)} · ${"1".padStart(n, "0")}`]))}
         <div class="field"><label class="label" for="${id("last_no")}">${esc(t("Letzte vergebene Nummer"))}</label><input id="${id("last_no")}" class="input" data-k="last_no" inputmode="numeric" maxlength="6" autocomplete="off" value="${esc(x.last_no)}"><span class="hint">${esc(x.floor_no > 0 ? t("RAZOM hat schon {0} vergeben. Kleiner geht nicht.", x.floor_no) : t("Auch aus einem anderen Programm. 0 = Start mit 1."))}</span></div></div>
-      <fieldset class="l143-r"><legend class="label">${esc(t("Neues Jahr im Januar"))}</legend>${[["1", "Jedes Jahr neu mit 1 beginnen"], ["", "Fortlaufend weiterzählen"]].map(([v, l]) => `<label><input type="radio" name="${id("yr")}" value="${v}" data-k="yearly_reset"${!!x.yearly_reset === !!v ? " checked" : ""}${x.with_year ? "" : " disabled"}><span>${esc(t(l))}</span></label>`).join("")}<span class="hint" data-l143-h${x.with_year ? " hidden" : ""}>${esc(t("Ohne Jahr in der Nummer wird immer weitergezählt, sonst gäbe es dieselbe Nummer zweimal (§ 14 UStG)."))}</span></fieldset>
+      <fieldset class="l143-r"><legend class="label">${esc(t("Zähler neu starten"))}</legend>${[["m", "Jeden Monat neu mit 1 beginnen"], ["1", "Jedes Jahr neu mit 1 beginnen"], ["", "Fortlaufend weiterzählen"]].map(([v, l]) => `<label${v === "m" && !x.with_month ? " hidden" : ""}><input type="radio" name="${id("yr")}" value="${v}" data-k="yearly_reset"${l143Re(x) === v ? " checked" : ""}${x.with_year ? "" : " disabled"}><span>${esc(t(l))}</span></label>`).join("")}<span class="hint" data-l143-h${x.with_year ? " hidden" : ""}>${esc(t("Ohne Jahr in der Nummer wird immer weitergezählt, sonst gäbe es dieselbe Nummer zweimal (§ 14 UStG)."))}</span></fieldset>
       <p class="status" role="status" aria-live="polite" data-l143-st data-state="${m ? m[1] : ""}">${m ? esc(t(...[].concat(m[0]))) : ""}</p><div class="l140-acts"><button type="submit" class="btn-primary">${esc(t("Speichern"))}</button></div></form></details>`;
   }
   function l143Paint() {
@@ -37005,8 +37015,8 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const uid = myUid(); if (L143.uid !== uid) Object.assign(L143, { rows: null, draft: {}, msg: {}, open: "RE", err: "" });
     L143.uid = uid;
     if (Store.mode !== "remote") { L143.err = t("Nur mit Anmeldung verfügbar."); return l143Paint(); }
-    const r = await l139Rpc("razom_ws_numbering", {}); if (uid !== myUid()) return;
-    if (r.ok && Array.isArray(r.v)) { L143.rows = r.v; L143.err = ""; } else L143.err = r.msg || t("Fehler: {0}", "–");
+    const r = await l146Load(true); if (uid !== myUid() || !r) return;   // Teil 146: Stand samt Einrichtung und Vormerkung
+    if (r.ok && r.v && Array.isArray(r.v.rows)) { L143.rows = r.v.rows; L143.err = ""; } else L143.err = r.msg || t("Fehler: {0}", "–");
     l143Paint();
   }
   function l143Init() {
@@ -37015,10 +37025,13 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     box.addEventListener("input", e => {
       const k = e.target.dataset.k, y = ty(e); if (!k || !y) return;
       const d = L143.draft[y] = L143.draft[y] || {}, root = e.target.closest("[data-l143]");
-      d[k] = k === "with_year" ? e.target.checked : k === "yearly_reset" ? !!e.target.value : k === "digits" ? Number(e.target.value) : e.target.value.trim();
-      if (k === "with_year") {
-        d.yearly_reset = d.with_year;   // ohne Jahr nur fortlaufend
-        root.querySelectorAll('[data-k="yearly_reset"]').forEach(i => { i.disabled = !d.with_year; i.checked = !!i.value === d.yearly_reset; }); root.querySelector("[data-l143-h]").hidden = d.with_year;
+      d[k] = k === "with_year" || k === "with_month" ? e.target.checked : k === "yearly_reset" ? !!e.target.value : k === "digits" ? Number(e.target.value) : e.target.value.trim();
+      if (k === "yearly_reset") d.monthly_reset = e.target.value === "m";
+      if (k === "with_year") { d.yearly_reset = d.with_year; if (!d.with_year) d.with_month = false; }   // ohne Jahr nur fortlaufend
+      if (k === "with_year" || k === "with_month") {
+        if (!l143Val(y).with_month) d.monthly_reset = false;
+        const v = l143Val(y), mo = root.querySelector('[data-k="with_month"]'); mo.disabled = !v.with_year; mo.checked = !!v.with_month;
+        root.querySelectorAll('[data-k="yearly_reset"]').forEach(i => { i.disabled = !v.with_year; i.checked = i.value === l143Re(v); if (i.value === "m") i.closest("label").hidden = !v.with_month; }); root.querySelector("[data-l143-h]").hidden = v.with_year;
       }
       const x = l143Val(y), bad = l143Check(x), st = root.querySelector("[data-l143-st]"); L143.msg[y] = bad ? [L139_ERR[bad[1]], "err"] : null;
       root.querySelectorAll("[data-k]").forEach(i => { if (bad && i.dataset.k === bad[0]) i.setAttribute("aria-invalid", "true"); else i.removeAttribute("aria-invalid"); });
@@ -37029,17 +37042,17 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       e.preventDefault(); const y = ty(e), x = l143Val(y), bad = l143Check(x); if (L143.busy) return;
       if (bad) { const i = document.getElementById(`l143-${y}-${bad[0]}`); L143.msg[y] = [L139_ERR[bad[1]], "err"]; l143Paint(); if (i && document.contains(i)) i.focus(); return; }
       L143.busy = true; e.target.querySelector('[type="submit"]').disabled = true;
-      const r = await l139Rpc("razom_ws_numbering_set", { p: { type: y, prefix: x.prefix, sep: x.sep, with_year: x.with_year, digits: x.digits, yearly_reset: x.yearly_reset, last_no: Number(x.last_no) } }); L143.busy = false;
-      if (r.ok && Array.isArray(r.v)) { L143.rows = r.v; delete L143.draft[y]; L143.msg[y] = [["Gespeichert. Nächste Nummer: {0}", r.v.find(z => z.type === y).next], "ok"]; if (y === "RE") invPeekRefresh(); } else L143.msg[y] = [r.msg, "err"];
+      const r = await l139Rpc("razom_ws_numbering_set", { p: { type: y, prefix: x.prefix, sep: x.sep, with_year: x.with_year, with_month: !!x.with_month, digits: x.digits, yearly_reset: x.yearly_reset, monthly_reset: !!x.monthly_reset, last_no: Number(x.last_no) } }); L143.busy = false;
+      if (r.ok && Array.isArray(r.v)) { L143.rows = r.v; delete L143.draft[y]; L143.msg[y] = [["Gespeichert. Nächste Nummer: {0}", r.v.find(z => z.type === y).next], "ok"]; if (y === "RE") invPeekRefresh(); l146Load(true); } else L143.msg[y] = [r.msg, "err"];
       box._h = ""; l143Paint(); const s = box.querySelector(`[data-l143="${y}"] [type="submit"]`); if (s) s.focus({ preventScroll: true });
     });
-    l143Load();
+    L146.done = null; l143Load();
   }
   function l143Old(a, b) {   // Profil: die früheren Felder weichen einem Link
     b.disabled = true; [a, b].forEach(x => { x.closest(".field").style.display = "none"; });
     a.closest(".field").insertAdjacentHTML("beforebegin", `<button type="button" class="mark-btn l140-link" data-l143-go>🔢 <span data-i18n="Nummern der Belege">${esc(t("Nummern der Belege"))}</span></button>`);
   }
-  document.addEventListener("click", e => { if (e.target.closest && e.target.closest("[data-l143-go]")) l140Open("numbers"); });
+  document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-l143-go]"); if (b) { if (b.closest("#oc-modal")) ocClose(); l140Open("numbers"); } });
   (() => {
     const add = {
       "Eigenes Muster, letzte Nummer, Jahreswechsel": ["Власний шаблон, останній номер, зміна року", "Свой шаблон, последний номер, смена года"],
@@ -37060,6 +37073,209 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = { uk: add[k][0], ru: add[k][1] }; });
   })();
   /* Teil 143 Ende */
+
+  /* =====================================================================================================
+     TEIL 146: Belegnummern über den Assistenten – Frage beim ersten Besuch im Arbeitsbereich, Umstellung zum Jahreswechsel
+     Der Text wird hier nach festen Regeln gelesen (l146Read, keine KI). Ohne Antwort bleibt der Start bei 001, nichts wird blockiert.
+     Server: supabase/migrations/20261229140146_teil146_nummern_assistent.sql
+     ===================================================================================================== */
+  const L146 = { st: null, uid: "", at: 0, step: "", txt: "", got: null, err: null, busy: false, later: false, foc: false, done: null };
+  /* l146Read: Text → { RE, QU } mit Muster und letzter Nummer, { fresh: true } oder { err }. Tests: tests/unit/nummern.test.mjs */
+  function l146Read(raw, year, month = 12) {
+    const GL = { А: "A", В: "B", Е: "E", К: "K", М: "M", Н: "H", О: "O", Р: "P", С: "C", Т: "T", Х: "X", І: "I", Ѕ: "S" };
+    const W = [["QU", /квит|quittung|receipt/i], ["RE", /сч[её]т|рахун|rechnung|invoice|инвойс|інвойс|фактур/i]];
+    const CODE = { RE: /^(re|rg|r|rnr|rech|inv|f)$/i, QU: /^(qu|q|qt|quit|кв|kv)$/i, X: /^(req|st|ma|storno|mahnung)$/i };
+    const s = String(raw || "").slice(0, 300).replace(/[–—−‑‒]/g, "-").replace(/(^|[^\d.])\d{1,2}\.\d{1,2}\.(\d{4}|\d{2})(?!\d)/g, "$1 ").replace(/\d+([.,]\d+)?\s*(€|eur|евро|євро)/gi, " ");
+    if (/(начать|начни|начинаем|почати|почни|beginn|start)[^\d]*0*1(?!\d)|(?<!\d)0*1\s+(начать|почати|beginnen|starten)/i.test(s)) return { fresh: true };
+    const RX = /(?:(\p{L}[\p{L}\d]*(?:[-\/_.]\p{L}[\p{L}\d]*)*)([-\/_. ]*(?:(?:№|#|nr\.?|no\.?)\s*)?))?(\d+(?:[-\/_.]\d+)*)/giu;
+    const out = {}, free = [], put = (ty, x) => { if (!out[ty] || (out[ty].bare && !x.bare) || (out[ty].bare === x.bare && x.last_no > out[ty].last_no)) out[ty] = x; };
+    let m, end = 0, err = "";
+    while ((m = RX.exec(s))) {
+      const ctx = s.slice(end, m.index + (m[1] || "").length); end = RX.lastIndex;
+      let word = m[1] || "", gap = m[2] || "", num = m[3];
+      const glue = word.match(/^(.*?\p{L})(\d+)$/u); if (glue) { word = glue[1]; num = glue[2] + gap + num; gap = ""; }
+      let ty = CODE.X.test(word) ? "X" : ""; if (!ty) { let best = -1; W.forEach(([k, r]) => { const i = ctx.search(r); if (i >= 0) { const last = ctx.toLowerCase().lastIndexOf(ctx.match(r)[0].toLowerCase()); if (last > best) { best = last; ty = k; } } }); }
+      if (!ty) ty = CODE.QU.test(word) ? "QU" : CODE.RE.test(word) ? "RE" : "";
+      if (ty === "X") continue;
+      /* Kürzel: direkt an der Nummer oder als kurzer Code davor („RE 015“); sonst nur ein Wort im Satz */
+      let prefix = null, foreign = false;
+      if (word && (!/[ №#]|n[ro]/i.test(gap) || /^[A-Z]{1,5}$/.test(word) || (/^[А-ЯІЇЄҐ]{1,4}$/.test(word)) || CODE.RE.test(word) || CODE.QU.test(word))) {
+        prefix = [...word].map(c => GL[c] || c).join("").replace(/[_.\/]/g, "-"); if (/^[a-z]{1,4}$/.test(prefix)) prefix = prefix.toUpperCase();
+        if (/[^A-Za-z0-9-]/.test(prefix)) { prefix = null; foreign = true; }
+      }
+      let parts = num.split(/[-\/_. ]+/), y = null; const yy = String(year).slice(2);
+      const isY = v => /^20\d\d$/.test(v);
+      if (parts.length === 1 && /^20\d\d\d{2,}$/.test(parts[0]) && parts[0].length >= 7) { const r = parts[0].slice(4); parts = r.length > 4 && /^(0[1-9]|1[0-2])/.test(r) ? [parts[0].slice(0, 4), r.slice(0, 2), r.slice(2)] : [parts[0].slice(0, 4), r]; }
+      let mon = null;
+      if (parts.length > 1) {
+        if (!isY(parts[0]) && isY(parts[parts.length - 1])) parts.reverse();   // 015/2026, 015/12/2026
+        let i = parts.findIndex(isY); if (i < 0 && [yy, String(Number(yy) - 1).padStart(2, "0")].includes(parts[0])) i = 0;
+        if (i >= 0) { y = Number(parts[i].length === 2 ? "20" + parts[i] : parts[i]); parts.splice(i, 1); }
+        if (i >= 0 && parts.length === i + 2 && /^(0?[1-9]|1[0-2])$/.test(parts[i])) mon = Number(parts.splice(i, 1)[0]);   // RE-2026-12-024
+      } else if (isY(parts[0])) continue;                                  // nur ein Jahr, keine Nummer
+      const n = parts.pop(); if (y === null && parts.length && prefix) prefix = [prefix, ...parts].join("-");
+      if (n.length > 6) { err = err || "number"; continue; }
+      if (y !== null && (y > year || (y === year && mon > month))) { err = err || "year"; continue; }
+      if (prefix && prefix.length > 10) { err = err || "prefix"; continue; }
+      const seps = (gap + num).match(/[-\/]/g) || [], bare = prefix === null && y === null;
+      const x = { prefix, sep: (num.match(/[-\/]/) || seps)[0] || "-", with_year: y !== null, with_month: mon !== null, y, mon, digits: Math.max(2, n.length), last_no: Number(n), bare, zero: /^0\d/.test(n), old: y !== null && y < year, foreign };
+      const own = [x.prefix || "", y === null ? "" : y, mon === null ? "" : String(mon).padStart(2, "0"), String(x.last_no).padStart(x.digits, "0")].filter(v => v !== "").join(x.sep);
+      x.approx = foreign || (!bare && own.toLowerCase() !== ((prefix === null ? "" : (glue ? m[1].slice(0, glue[1].length) : m[1]) + (glue ? "" : m[2] || "")) + num).trim().toLowerCase() && own !== [prefix, num].filter(Boolean).join(gap.trim()));
+      if (ty) put(ty, x); else free.push(x);
+    }
+    free.forEach(x => { const ty = !out.RE ? "RE" : !out.QU ? "QU" : ""; if (ty) out[ty] = x; });
+    if (!out.RE && !out.QU) return !err && /(с нуля|з нуля|нет|немає|ніколи|никогда|nein|keine|von vorn)/i.test(s) ? { fresh: true } : { err: err || "text" };
+    /* fehlende Angaben: Muster der anderen Art, sonst RE-JJJJ-001 / QU-JJJJ-001 */
+    const lead = [out.RE, out.QU].find(x => x && !x.bare) || { sep: "-", with_year: true, with_month: false, digits: 3 }, res = {};
+    ["RE", "QU"].forEach(ty => {
+      const x = out[ty], z = !x ? { prefix: ty, sep: lead.sep, with_year: lead.with_year, with_month: lead.with_month, digits: lead.digits, last_no: null }
+        : x.bare ? { prefix: ty, sep: lead.sep, with_year: lead.with_year, with_month: lead.with_month, digits: x.zero ? x.digits : Math.max(3, lead.digits), last_no: x.last_no }
+        : { prefix: x.prefix === null ? (x.foreign ? ty : "") : x.prefix, sep: x.sep, with_year: x.with_year, with_month: x.with_month, digits: x.digits, last_no: x.old ? 0 : x.last_no };
+      res[ty] = { type: ty, ...z, yearly_reset: z.with_year, monthly_reset: false, no: x ? x.last_no : null, y: x && !x.bare ? x.y : null, mon: x && !x.bare ? x.mon : null, given: !!x, bare: !!(x && x.bare), approx: !!(x && x.approx), old: !!(x && x.old) };
+    });
+    if (res.RE.prefix.toLowerCase() === res.QU.prefix.toLowerCase()) { const k = out.QU && !(out.RE && !out.RE.bare) ? "RE" : "QU"; res[k].prefix = res[k === "RE" ? "QU" : "RE"].prefix.toUpperCase() === k ? (k === "RE" ? "INV" : "QT") : k; res[k].same = res[k].given; }
+    return res;
+  }
+  /* l146Read Ende */
+  const l146Row = ty => L146.st.rows.find(x => x.type === ty);
+  const l146On = () => Store.mode === "remote" && l140Pays() && (getRole() !== "dolmetscher" || hasAccess());
+  const l146Views = () => (l73Adm() ? ["l136ord", "l139task", "l139cli"] : ["dashboard", "meine", "termine", "l139task"]);
+  function l146Say(html, me) { return `<div class="msg ${me ? "me" : "other"}"><div class="bubble">${html}</div></div>`; }
+  function l146Bad(x) {   // gleiche Regeln wie auf dem Server
+    const r = l146Row(x.type), o = L146.got[x.type === "RE" ? "QU" : "RE"], pf = x.prefix.toLowerCase();
+    if (!L143_RX.test(x.prefix)) return "prefix";
+    if (o.prefix.toLowerCase() === pf || L146.st.rows.some(y => !["RE", "QU"].includes(y.type) && y.prefix.toLowerCase() === pf)) return "prefix_taken";
+    return x.last_no < r.floor_no ? "number_back" : "";
+  }
+  function l146Take(res) {   // gelesene Angaben mit dem bisherigen Stand verbinden
+    ["RE", "QU"].forEach(ty => { const x = res[ty], r = l146Row(ty); if (x.last_no === null) x.last_no = Number(r.last_no) || 0; });
+    L146.got = res; const bad = l146Bad(res.RE) || l146Bad(res.QU); L146.err = bad ? L139_ERR[bad] : null; L146.step = bad ? "ask" : (res.RE.with_month && res.RE.given) || (res.QU.with_month && res.QU.given) ? "month" : "own";
+  }
+  function l146Reset(k) {   // Antwort auf „Wann beginnt der Zähler neu?“ (nur bei Nummern mit Monat): m, y oder n
+    const s = L146.st; ["RE", "QU"].forEach(ty => {
+      const x = L146.got[ty]; if (!x.with_month) return;
+      x.monthly_reset = k === "m"; x.yearly_reset = k !== "n"; x.old = !!x.y && (k === "m" ? x.y < s.year || x.mon < s.month : k === "y" && x.y < s.year);
+      if (x.given) x.last_no = x.old ? 0 : x.no;
+    });
+    const bad = l146Bad(L146.got.RE) || l146Bad(L146.got.QU); L146.err = bad ? L139_ERR[bad] : null; L146.step = bad ? "ask" : "own";
+  }
+  const l146Fresh = () => { L146.got = {}; ["RE", "QU"].forEach(ty => { const r = l146Row(ty); L146.got[ty] = r.floor_no > 0 ? { ...r } : { type: ty, prefix: ty, sep: "-", with_year: true, digits: 3, yearly_reset: true, with_month: false, monthly_reset: false, last_no: 0 }; }); L146.err = null; L146.step = "fresh"; };
+  const l146Nx = (ty, up) => { const x = L146.got[ty], y = L146.st.year; return up ? l143Nr(x, y + 1, x.yearly_reset ? 1 : x.last_no + 1, 1) : x.next || l143Nr(x, y, x.last_no + 1, L146.st.month); };
+  const l146Btn = (k, l, main) => `<button type="button" class="${main ? "btn-primary" : "mark-btn"}" data-l146="${k}"${L146.busy ? " disabled" : ""}>${esc(t(l))}</button>`;
+  const l146List = (rows) => `<dl class="l146-dl">${rows.map(([k, v]) => `<div><dt>${esc(t(k))}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>`;
+  const l146Q = () => l146Say(`<p>${esc(t("Wie führen Sie Ihre Rechnungen und Quittungen? Schreiben Sie ein Beispiel Ihrer letzten Nummer, zum Beispiel RE-{0}-0015 oder „letzte Quittung 020“.", L146.st.year))}</p><p class="l146-w">⚠️ ${esc(t("Haben Sie schon Nummern in einem anderen Programm vergeben? Dann nennen Sie bitte die letzte, sonst kann dieselbe Nummer zweimal vorkommen."))}</p>`);
+  function l146HTML(set) {
+    const s = L146.st, y = s.year; let log = "", foot = "";
+    const step = L146.step || (!s.answered && !set ? "ask" : s.offer ? "year" : "");
+    if (L146.done && !L146.step) { log = l146Say(`<p>✅ ${esc(t(...L146.done))}</p>`); foot = `<div class="l146-acts">${l146Btn("close", "Schließen")}${set ? "" : `<button type="button" class="mark-btn" data-l143-go>🔢 ${esc(t("Nummern der Belege"))}</button>`}</div>`; }
+    else if (step === "ask") {
+      log = l146Q() + (L146.err ? l146Say(esc(t(L146.err))) : "");
+      foot = `<form class="l146-f" novalidate><input id="l146-in" class="input" maxlength="200" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" placeholder="RE-${y}-0015" aria-label="${esc(t("Ihre letzte Nummer"))}"${L146.err ? ' aria-invalid="true"' : ""}><button type="submit" class="btn-primary" aria-label="${esc(t("Senden"))}">➤</button></form>
+        <div class="l146-acts">${l146Btn("fresh", "Mit 001 beginnen")}${l146Btn("later", set ? "Abbrechen" : "Später")}</div>${set ? "" : `<p class="hint">${esc(t("Ohne Antwort beginnt RAZOM mit {0} und {1}. Sie können trotzdem weiterarbeiten.", l146Row("RE").next, l146Row("QU").next))}</p>`}`;
+    } else if (step === "month") {
+      log = l146Say(esc(L146.txt), true) + l146Say(`<p>${esc(t("In Ihrer Nummer steht der Monat. Wann beginnt Ihr Zähler wieder bei 1?"))}</p>`);
+      foot = `<div class="l146-acts">${l146Btn("rm", "Jeden Monat")}${l146Btn("ry", "Jedes Jahr")}${l146Btn("rn", "Nie, immer weiter")}${l146Btn("edit", "Ändern")}</div>`;
+    } else if (step === "own" || step === "fresh") {
+      const g = L146.got, n = [];
+      if (step === "own") {
+        ["RE", "QU"].forEach(ty => { const x = g[ty], nm = t(L139_TYPE[ty]);
+          if (!x.given) n.push(x.last_no ? t("{0}: keine Angabe, es geht weiter wie bisher.", nm) : t("{0}: keine Angabe, wir beginnen mit 1.", nm));
+          else if (x.old) n.push(t(x.monthly_reset ? "{0}: Die Nummer ist aus einem früheren Monat, der neue beginnt mit 1." : "{0}: Die Nummer ist aus einem früheren Jahr, {1} beginnt neu mit 1.", nm, y));
+          if (x.same) n.push(t("Rechnungen und Quittungen brauchen verschiedene Kürzel, darum steht bei {0} „{1}“.", nm, x.prefix));
+          if (x.approx) n.push(t("{0}: Genau diese Schreibweise gibt es in RAZOM nicht, das ist die nächstliegende.", nm));
+          if (x.bare) n.push(t("{0}: Sie haben nur die Zahl genannt, den Aufbau haben wir ergänzt.", nm)); });
+      } else if (!(l146Row("RE").floor_no > 0 && l146Row("QU").floor_no > 0)) n.push(t("Das passt nur, wenn Sie {0} noch keine Belege mit solchen Nummern ausgestellt haben, auch nicht in einem anderen Programm.", y));
+      log = (step === "own" ? l146Say(esc(L146.txt), true) : "") + l146Say(`<p>${esc(t("So sehen Ihre nächsten Nummern aus:"))}</p>${l146List([[L139_TYPE.RE, l146Nx("RE")], [L139_TYPE.QU, l146Nx("QU")]])}<p class="hint">${esc(t("Im Januar {0}: {1} und {2}", y + 1, l146Nx("RE", 1), l146Nx("QU", 1)))}</p>${n.map(v => `<p class="${step === "fresh" ? "l146-w" : "hint"}">${step === "fresh" ? "⚠️ " : ""}${esc(v)}</p>`).join("")}`) + (L146.err ? l146Say(esc(t(...[].concat(L146.err)))) : "");
+      foot = `<div class="l146-acts">${l146Btn("save", "Ja, speichern", true)}${l146Btn("edit", "Ändern")}</div>`;
+    } else if (step === "year") {
+      log = l146Say(`<p>🎄 ${esc(t("Bald ist Neujahr! Möchten Sie ab 1. Januar zum einfachen Format {0} / {1} wechseln oder mit Ihrem jetzigen System weitermachen?", `RE-${y + 1}-001`, `QU-${y + 1}-001`))}</p><p class="hint">${esc(t("Bis 31. Dezember ändert sich nichts."))}</p>`) + (L146.err ? l146Say(esc(t(...[].concat(L146.err)))) : "");
+      foot = `<div class="l146-acts">${l146Btn("simple", "Ab Neujahr wechseln", true)}${l146Btn("keep", "Mein System behalten")}</div>`;
+    } else if (set) {
+      return `${s.switch_year ? `<div class="l146-sw"><p>🎄 ${esc(t("Ab 1. Januar {0}: {1} und {2}", s.switch_year, `RE-${s.switch_year}-001`, `QU-${s.switch_year}-001`))}</p>${l146Btn("keep", "Umstellung zurücknehmen")}</div>` : ""}<button type="button" class="mark-btn self-start" data-l146="open">💬 ${esc(t("Mit dem Assistenten einrichten"))}</button>`;
+    } else return "";
+    return `<section class="card l146" aria-labelledby="l146-h"><div class="card-body"><h2 id="l146-h" class="l146-h"><span aria-hidden="true">💬</span> ${esc(t("Assistent: Nummern der Belege"))}</h2><div class="l146-log" role="log" aria-live="polite">${log}</div>${foot}</div></section>`;
+  }
+  function l146Paint() {
+    const b = document.getElementById("l146"); if (!b) return;
+    const set = b.dataset.w === "set", ok = L146.st && L146.uid === myUid() && l146On(), h = ok && !(L146.later && !set && !L146.step) ? l146HTML(set) : "";
+    if (b._h !== h) { b.innerHTML = h; b._h = h; } b.hidden = !h;
+    const i = document.getElementById("l146-in"); if (i) { if (i.value !== L146.txt) i.value = L146.txt; if (L146.foc && document.activeElement !== i) i.focus({ preventScroll: true }); }
+  }
+  function l146Got(v) { L146.st = v; L146.at = Date.now(); if (Array.isArray(v.rows)) { L143.rows = v.rows; L143.uid = myUid(); L143.err = ""; l143Paint(); } }
+  async function l146Load(force) {
+    const uid = myUid(); if (L146.uid !== uid) Object.assign(L146, { st: null, uid, at: 0, step: "", txt: "", got: null, err: null, busy: false, later: false, foc: false, done: null });
+    if (!l146On() || (!force && Date.now() - L146.at < 6e5)) return l146Paint();
+    L146.at = Date.now(); const r = await l139Rpc("razom_ws_numbering_state", {}); if (uid !== myUid()) return;
+    if (r.ok && r.v && Array.isArray(r.v.rows)) L146.st = r.v; else L146.at = 0;
+    l146Paint(); return r;
+  }
+  function l146After(id) {
+    if (!l146Views().includes(id) || !l146On()) return;
+    const head = document.querySelector("#app .view > header"); if (!head || document.getElementById("l146")) return;
+    head.insertAdjacentHTML("afterend", '<div id="l146" hidden></div>'); l146Load();
+  }
+  async function l146Send(fn, args, done) {
+    if (L146.busy) return; L146.busy = true; l146Paint(); const uid = myUid(), r = await l139Rpc(fn, args); L146.busy = false; if (uid !== myUid()) return;
+    if (r.ok && r.v && Array.isArray(r.v.rows)) { L143.draft = {}; L143.msg = {}; Object.assign(L146, { err: null, step: "", txt: "", got: null, foc: false }); l146Got(r.v); L146.done = done(r.v); invPeekRefresh(); } else L146.err = ["{0}", r.msg || "–"];
+    l146Paint(); const b = document.querySelector("#l146 [data-l146]"); if (b) b.focus({ preventScroll: true });
+  }
+  const l146Foc = () => { const n = document.querySelector('#l146 .l146-acts [data-l146]'); if (n) { n.focus({ preventScroll: true }); n.scrollIntoView({ block: "center" }); } };
+  const l146Clean = x => ({ type: x.type, prefix: x.prefix, sep: x.sep, with_year: x.with_year, with_month: !!x.with_month, digits: Number(x.digits), yearly_reset: x.yearly_reset, monthly_reset: !!x.monthly_reset, last_no: Number(x.last_no) });
+  document.addEventListener("click", e => {
+    const b = e.target.closest && e.target.closest("[data-l146]"); if (!b || !L146.st || L146.busy) return;
+    const k = b.dataset.l146, foc = l146Foc, saved = v => ["Gespeichert. Nächste Nummern: {0} und {1}.", v.rows.find(x => x.type === "RE").next, v.rows.find(x => x.type === "QU").next];
+    if (k === "save") return void l146Send("razom_ws_numbering_setup", L146.step === "fresh" ? { p: { mode: "fresh" } } : { p: { mode: "own", items: ["RE", "QU"].map(ty => l146Clean(L146.got[ty])) } }, saved);
+    if (k === "simple") return void l146Send("razom_ws_numbering_year", { p_choice: "simple" }, v => ["Vorgemerkt: Ab 1. Januar heißt es {0} und {1}. Zurücknehmen können Sie das in den Einstellungen.", `RE-${v.switch_year}-001`, `QU-${v.switch_year}-001`]);
+    if (k === "keep") return void l146Send("razom_ws_numbering_year", { p_choice: "keep" }, () => ["Alles klar, Ihre Nummern laufen weiter wie bisher."]);
+    L146.done = null; L146.err = null;
+    if (k === "open") { L146.step = "ask"; L146.foc = true; } else if (/^r[myn]$/.test(k)) l146Reset(k[1]); else if (k === "fresh") l146Fresh(); else if (k === "edit") { L146.step = "ask"; L146.foc = true; } else if (k === "later") { L146.step = ""; L146.later = true; L146.foc = false; }
+    l146Paint(); if (k !== "edit" && k !== "open") foc();
+  });
+  document.addEventListener("input", e => { if (e.target.id === "l146-in") L146.txt = e.target.value; });
+  document.addEventListener("focusin", e => { L146.foc = !!(e.target && e.target.id === "l146-in"); });
+  document.addEventListener("submit", e => {
+    if (!e.target.closest || !e.target.closest("#l146")) return; e.preventDefault(); if (!L146.st) return;
+    L146.txt = L146.txt.trim(); const r = l146Read(L146.txt, L146.st.year, L146.st.month);
+    if (r.fresh) l146Fresh(); else if (r.err) { L146.err = { text: "Darin finde ich keine Nummer. Schreiben Sie zum Beispiel „Rechnung 15, Quittung 20“.", year: "Dieses Datum liegt in der Zukunft. Bitte die zuletzt vergebene Nummer schreiben." }[r.err] || L139_ERR[r.err]; L146.step = "ask"; } else l146Take(r);
+    l146Paint(); if (L146.step !== "ask") l146Foc();
+  });
+  /* Beim Ausstellen: Hinweis auf die erste Nummer, solange die Frage offen ist */
+  function l146Hint(ty) {
+    if (!L146.st || L146.uid !== myUid() || L146.st.answered || l146Row(ty).floor_no > 0) return "";
+    return `<div class="l146-sw is-w"><p>⚠️ ${esc(t("Dieser Beleg bekommt die Nummer {0}. Haben Sie schon Nummern in einem anderen Programm vergeben?", l146Row(ty).next))}</p><button type="button" class="mark-btn" data-l143-go>🔢 ${esc(t("Letzte Nummer eintragen"))}</button></div>`;
+  }
+  (() => {
+    const add = {
+      "Assistent: Nummern der Belege": ["Помічник: номери документів", "Помощник: номера документов"], "Ihre letzte Nummer": ["Ваш останній номер", "Ваш последний номер"],
+      "Wie führen Sie Ihre Rechnungen und Quittungen? Schreiben Sie ein Beispiel Ihrer letzten Nummer, zum Beispiel RE-{0}-0015 oder „letzte Quittung 020“.": ["За якою системою ви ведете рахунки та квитанції? Напишіть приклад останнього номера, наприклад RE-{0}-0015 або «остання квитанція 020».", "По какой системе вы ведёте учёт счетов и квитанций? Напишите пример последнего номера, например RE-{0}-0015 или «последняя квитанция 020»."],
+      "Haben Sie schon Nummern in einem anderen Programm vergeben? Dann nennen Sie bitte die letzte, sonst kann dieselbe Nummer zweimal vorkommen.": ["Уже видавали номери в іншій програмі? Тоді вкажіть останній, інакше той самий номер може повторитися.", "Уже выдавали номера в другой программе? Тогда укажите последний, иначе один и тот же номер может повториться."],
+      "Mit 001 beginnen": ["Почати з 001", "Начать с 001"], "Später": ["Пізніше", "Позже"], "Abbrechen": ["Скасувати", "Отмена"], "Senden": ["Надіслати", "Отправить"], "Schließen": ["Закрити", "Закрыть"], "Ändern": ["Змінити", "Изменить"], "Ja, speichern": ["Так, зберегти", "Да, сохранить"],
+      "Ohne Antwort beginnt RAZOM mit {0} und {1}. Sie können trotzdem weiterarbeiten.": ["Без відповіді RAZOM почне з {0} та {1}. Працювати можна й так.", "Без ответа RAZOM начнёт с {0} и {1}. Работать можно и так."],
+      "So sehen Ihre nächsten Nummern aus:": ["Так виглядатимуть ваші наступні номери:", "Так будут выглядеть ваши следующие номера:"], "Im Januar {0}: {1} und {2}": ["У січні {0}: {1} та {2}", "В январе {0}: {1} и {2}"],
+      "{0}: keine Angabe, es geht weiter wie bisher.": ["{0}: номер не вказано, рахуємо далі, як було.", "{0}: номер не указан, считаем дальше, как было."], "{0}: keine Angabe, wir beginnen mit 1.": ["{0}: номер не вказано, почнемо з 1.", "{0}: номер не указан, начнём с 1."],
+      "{0}: Die Nummer ist aus einem früheren Jahr, {1} beginnt neu mit 1.": ["{0}: номер із попереднього року, у {1} починаємо з 1.", "{0}: номер из прошлого года, в {1} начинаем с 1."],
+      "Rechnungen und Quittungen brauchen verschiedene Kürzel, darum steht bei {0} „{1}“.": ["Рахункам і квитанціям потрібні різні префікси, тому для «{0}» стоїть {1}.", "Счетам и квитанциям нужны разные префиксы, поэтому для «{0}» стоит {1}."],
+      "{0}: Genau diese Schreibweise gibt es in RAZOM nicht, das ist die nächstliegende.": ["{0}: точно такого вигляду в RAZOM немає, це найближчий.", "{0}: точно такого вида в RAZOM нет, это ближайший."],
+      "{0}: Sie haben nur die Zahl genannt, den Aufbau haben wir ergänzt.": ["{0}: ви назвали лише число, решту номера ми додали.", "{0}: вы назвали только число, остальную часть номера мы добавили."],
+      "Das passt nur, wenn Sie {0} noch keine Belege mit solchen Nummern ausgestellt haben, auch nicht in einem anderen Programm.": ["Це підходить, лише якщо у {0} році ви ще не видавали документів із такими номерами, зокрема в іншій програмі.", "Это подходит, только если в {0} году вы ещё не выдавали документы с такими номерами, в том числе в другой программе."],
+      "Gespeichert. Nächste Nummern: {0} und {1}.": ["Збережено. Наступні номери: {0} та {1}.", "Сохранено. Следующие номера: {0} и {1}."],
+      "Darin finde ich keine Nummer. Schreiben Sie zum Beispiel „Rechnung 15, Quittung 20“.": ["Не бачу тут номера. Напишіть, наприклад: «рахунок 15, квитанція 20».", "Не вижу здесь номера. Напишите, например: «счёт 15, квитанция 20»."],
+      "Dieses Datum liegt in der Zukunft. Bitte die zuletzt vergebene Nummer schreiben.": ["Ця дата ще не настала. Напишіть останній виданий номер.", "Эта дата ещё не наступила. Напишите последний выданный номер."],
+      "In Ihrer Nummer steht der Monat. Wann beginnt Ihr Zähler wieder bei 1?": ["У вашому номері є місяць. Коли лічильник знову починається з 1?", "В вашем номере есть месяц. Когда счётчик снова начинается с 1?"],
+      "Jeden Monat": ["Щомісяця", "Каждый месяц"], "Jedes Jahr": ["Щороку", "Каждый год"], "Nie, immer weiter": ["Ніколи, рахуємо далі", "Никогда, считаем дальше"],
+      "{0}: Die Nummer ist aus einem früheren Monat, der neue beginnt mit 1.": ["{0}: номер із попереднього місяця, новий починаємо з 1.", "{0}: номер из прошлого месяца, новый начинаем с 1."],
+      "Monat in der Nummer": ["Місяць у номері", "Месяц в номере"], "Zähler neu starten": ["Коли скидати лічильник", "Когда сбрасывать счётчик"], "Jeden Monat neu mit 1 beginnen": ["Щомісяця (з 1)", "Каждый месяц (с 1)"],
+      "Jeden Monat neu beginnen geht nur, wenn Jahr und Monat in der Nummer stehen.": ["Скидати лічильник щомісяця можна, лише якщо в номері є рік і місяць.", "Сбрасывать счётчик каждый месяц можно, только если в номере есть год и месяц."],
+      "Bald ist Neujahr! Möchten Sie ab 1. Januar zum einfachen Format {0} / {1} wechseln oder mit Ihrem jetzigen System weitermachen?": ["Скоро Новий рік! Хочете з 1 січня перейти на простий єдиний формат {0} / {1} чи продовжити за вашою теперішньою системою?", "Скоро новый год! Хотите с 1 января перейти на простой единый формат {0} / {1} или продолжить по вашей текущей системе?"],
+      "Bis 31. Dezember ändert sich nichts.": ["До 31 грудня нічого не зміниться.", "До 31 декабря ничего не изменится."], "Ab Neujahr wechseln": ["Перейти з нового року", "Перейти с нового года"], "Mein System behalten": ["Залишити мою систему", "Оставить мою систему"],
+      "Vorgemerkt: Ab 1. Januar heißt es {0} und {1}. Zurücknehmen können Sie das in den Einstellungen.": ["Готово: з 1 січня буде {0} та {1}. Скасувати можна в налаштуваннях.", "Готово: с 1 января будет {0} и {1}. Отменить можно в настройках."],
+      "Alles klar, Ihre Nummern laufen weiter wie bisher.": ["Добре, ваша нумерація залишається як є.", "Хорошо, ваша нумерация остаётся как есть."],
+      "Ab 1. Januar {0}: {1} und {2}": ["З 1 січня {0}: {1} та {2}", "С 1 января {0}: {1} и {2}"], "Umstellung zurücknehmen": ["Скасувати перехід", "Отменить переход"], "Mit dem Assistenten einrichten": ["Налаштувати з помічником", "Настроить с помощником"],
+      "Dieser Beleg bekommt die Nummer {0}. Haben Sie schon Nummern in einem anderen Programm vergeben?": ["Цей документ отримає номер {0}. Уже видавали номери в іншій програмі?", "Этот документ получит номер {0}. Уже выдавали номера в другой программе?"], "Letzte Nummer eintragen": ["Вказати останній номер", "Указать последний номер"]
+    };
+    Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = { uk: add[k][0], ru: add[k][1] }; });
+  })();
+  /* Teil 146 Ende */
 
   /* =====================================================================================================
      TEIL 144: Persönliche Anfragen und Auftragsbörse getrennt, „← Zurück“, Zeitplan und Hinweis „belegt“
