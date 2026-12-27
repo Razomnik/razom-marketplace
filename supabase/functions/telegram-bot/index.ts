@@ -776,7 +776,8 @@ async function orderClientNotify(orderId: string, event: string, note: string) {
   const lines: string[] = [];
   let needAddr = "";
   if (event === "price") {
-    lines.push("💶 RAZOM подготовил вашу заявку / Ihre Anfrage ist vorbereitet");
+    // Teil 156: die Frage „Passt dieser Preis?“ kommt über order_notices (price_ask); hier nur der Endbetrag nach dem Termin
+    lines.push("💶 Стоимость по вашему заказу / Preis zu Ihrem Auftrag");
     if (kind) lines.push(kind);
     if (when) lines.push(`📅 ${when}`);
     if (where) lines.push(`📍 ${where}`);
@@ -788,8 +789,7 @@ async function orderClientNotify(orderId: string, event: string, note: string) {
       needAddr = String(c.id);
       lines.push("", "🏠 Сумма от 250 €, поэтому для счёта обязательно нужен ваш адрес. Укажите его по кнопке ниже, это займёт минуту.", "🏠 Ab 250 € ist Ihre Anschrift für die Rechnung Pflicht. Bitte über den Knopf unten eintragen.");
     }
-    if (needAddr) lines.push("", "Вопросы – напишите в чат заявки. / Fragen? Schreiben Sie im Chat zur Anfrage.");
-    else lines.push("", "Если всё верно – ничего делать не нужно. Вопросы – напишите в чат заявки.", "Wenn alles passt, müssen Sie nichts tun. Fragen? Schreiben Sie im Chat zur Anfrage.");
+    lines.push("", "Вопросы – напишите в чат заявки. / Fragen? Schreiben Sie im Chat zur Anfrage.");
   } else if (event === "confirmed") {
     lines.push("✅ Термин подтверждён / Termin bestätigt");
     if (when) lines.push(`📅 ${when}`);
@@ -846,11 +846,96 @@ const PP: Record<Lang, { pay: string; no: string; sure: string; yes: string; kee
     prepay_no: (d) => d.late ? "⏳ Der Kunde hat nicht rechtzeitig angezahlt. Der Auftrag ist wieder in der Börse." : "ℹ️ Der Kunde hat die Anzahlung abgelehnt. Der Auftrag ist wieder in der Börse." } },
 };
 const ppLang = (o: any): Lang => /ukrain/i.test(String(o?.language ?? "")) ? "uk" : /russ/i.test(String(o?.language ?? "")) ? "ru" : "de";
-const PP_OWN = new Set(["prepay_paid", "prepay_no"]);   // an den Dolmetscher
+const PP_OWN = new Set(["prepay_paid", "prepay_no", "price_yes", "price_no"]);   // an den Dolmetscher
+
+// ---------- Teil 156: Preis bestätigen oder auf ein anderes Angebot warten ----------
+// „Ja“ öffnet die Bestellübersicht in der App: Verbindlich wird es erst dort mit „Zahlungspflichtig bestellen“ (§ 312j Abs. 3 BGB). „Nein“ geht direkt hier.
+type PaD = { when: string; where: string; svc: string; dur: string; total: string };
+// leere Angaben fallen weg, "-" ist eine Leerzeile
+const paTxt = (x: string[]) => x.filter(Boolean).map((y) => y === "-" ? "" : y).join("\n");
+const PA: Record<Lang, { yes: string; no: string; chat: string; addr: string; sure: string; sureYes: string; keep: string; gone: string; done: string; kept: (t: string) => string; paid: string; ask: (d: PaD) => string; ok: (d: PaD, web: string) => string }> = {
+  ru: { yes: "✅ Да, подтверждаю", no: "Нет, подожду другой вариант", chat: "💬 Чат / Вопрос", addr: "🏠 Для счёта от 250 € нужен ваш адрес. Укажите его, пожалуйста, по кнопке ниже.",
+    sure: "Отклонить этот расчёт? Заявка останется открытой, и другой переводчик сможет предложить свою цену.", sureYes: "Да, отклонить расчёт", keep: "← Назад", gone: "Этот расчёт уже неактуален.",
+    done: "Вы отклонили расчёт. Заявка остаётся открытой, ждём другое предложение.", kept: (t) => `Новая стоимость отклонена. Действует прежняя: ${t}. Термин остаётся в силе.`, paid: "По этому заказу уже есть оплата. Напишите нам, пожалуйста, в чат.",
+    ask: (d) => paTxt(["Переводчик подготовил расчёт по вашей заявке:", d.when && `📅 ${d.when}`, d.where && `📍 ${d.where}`, (d.svc || d.dur) && `🧾 ${[d.svc, d.dur].filter(Boolean).join(", ")}`, `💶 Предварительная стоимость: ${d.total}`, "-", "Вам подходит эта стоимость? Подтвердите, пожалуйста, ниже, чтобы закрепить заказ."]),
+    ok: (d, web) => paTxt(["✅ Спасибо! Стоимость подтверждена, термин закреплён.", d.when && `📅 ${d.when}`, d.where && `📍 ${d.where}`, d.svc && `🧾 ${d.svc}`, `💶 ${d.total}`, "-", "Мы напомним вам о термине заранее.", `Условия (AGB) и право на отзыв договора: внизу страницы ${web}`]) },
+  uk: { yes: "✅ Так, підтверджую", no: "Ні, зачекаю на інший варіант", chat: "💬 Чат / Питання", addr: "🏠 Для рахунку від 250 € потрібна ваша адреса. Вкажіть її, будь ласка, за кнопкою нижче.",
+    sure: "Відхилити цей розрахунок? Заявка залишиться відкритою, й інший перекладач зможе запропонувати свою ціну.", sureYes: "Так, відхилити розрахунок", keep: "← Назад", gone: "Цей розрахунок уже неактуальний.",
+    done: "Ви відхилили розрахунок. Заявка лишається відкритою, чекаємо на іншу пропозицію.", kept: (t) => `Нову вартість відхилено. Діє попередня: ${t}. Термін лишається чинним.`, paid: "За цим замовленням уже є оплата. Напишіть нам, будь ласка, у чат.",
+    ask: (d) => paTxt(["Перекладач підготував розрахунок за вашою заявкою:", d.when && `📅 ${d.when}`, d.where && `📍 ${d.where}`, (d.svc || d.dur) && `🧾 ${[d.svc, d.dur].filter(Boolean).join(", ")}`, `💶 Попередня вартість: ${d.total}`, "-", "Вам підходить ця вартість? Підтвердьте, будь ласка, нижче, щоб закріпити замовлення."]),
+    ok: (d, web) => paTxt(["✅ Дякуємо! Вартість підтверджено, термін закріплено.", d.when && `📅 ${d.when}`, d.where && `📍 ${d.where}`, d.svc && `🧾 ${d.svc}`, `💶 ${d.total}`, "-", "Ми нагадаємо вам про термін заздалегідь.", `Умови (AGB) і право на відкликання договору: унизу сторінки ${web}`]) },
+  de: { yes: "✅ Ja, bestätigen", no: "Nein, auf anderes Angebot warten", chat: "💬 Chat / Frage", addr: "🏠 Für die Rechnung ab 250 € brauchen wir Ihre Anschrift. Bitte über den Knopf unten eintragen.",
+    sure: "Dieses Angebot ablehnen? Ihre Anfrage bleibt offen, und ein anderer Dolmetscher kann einen Preis nennen.", sureYes: "Ja, Angebot ablehnen", keep: "← Zurück", gone: "Dieses Angebot ist nicht mehr aktuell.",
+    done: "Sie haben das Angebot abgelehnt. Ihre Anfrage bleibt offen, wir warten auf ein anderes Angebot.", kept: (t) => `Der neue Preis ist abgelehnt. Es gilt weiter: ${t}. Ihr Termin bleibt bestehen.`, paid: "Zu diesem Auftrag gibt es schon eine Zahlung. Bitte schreiben Sie uns im Chat.",
+    ask: (d) => paTxt(["Ein Dolmetscher hat ein Angebot für Ihre Anfrage vorbereitet:", d.when && `📅 ${d.when}`, d.where && `📍 ${d.where}`, (d.svc || d.dur) && `🧾 ${[d.svc, d.dur].filter(Boolean).join(", ")}`, `💶 Voraussichtlicher Preis: ${d.total}`, "-", "Passt dieser Preis für Sie? Bitte bestätigen Sie unten, um den Auftrag zu fixieren."]),
+    ok: (d, web) => paTxt(["✅ Danke! Der Preis ist bestätigt, Ihr Termin steht fest.", d.when && `📅 ${d.when}`, d.where && `📍 ${d.where}`, d.svc && `🧾 ${d.svc}`, `💶 ${d.total}`, "-", `Vertragspartner: Razom, Inh. Mykola Fedorinskyi. AGB und Widerrufsbelehrung finden Sie unten auf ${web}`, "Wir erinnern Sie rechtzeitig an den Termin."]) },
+};
+const paKeys = async (L: Lang, orderId: string, offer: string, addr: boolean) => {
+  const app = async (text: string, param: string) => (await appKb(text, param))?.inline_keyboard ?? [], id = /^[A-Za-z0-9-]{1,60}$/.test(orderId) ? orderId : "";
+  return [...(addr ? await app(ADDR_BTN, "adresse") : []), ...await app(PA[L].yes, id ? "pr_" + id : "anfragen"), [{ text: PA[L].no, callback_data: "po:no:" + offer }], ...await app(PA[L].chat, id ? "ch_" + id : "chat")];
+};
+async function priceNotice(n: any, o: any, d0: any): Promise<"ok" | "skip" | "retry"> {
+  const when = [o.order_date ? deDay(String(o.order_date)) : "", o.event_time ? String(o.event_time).slice(0, 5) : ""].filter(Boolean).join(" ");
+  const L = ppLang(o), ev = String(n.event), ask = ev === "price_ask", bd = o.estimate_breakdown && typeof o.estimate_breakdown === "object" ? o.estimate_breakdown : {};
+  const web = (await appTarget()).web.split(/[?#]/)[0];
+  let text = "", rows: any[][] = [], addrOf = "";
+  if (PP_OWN.has(ev)) {   // an den Dolmetscher
+    const sum = eur(d0.total), kept = d0.kept !== undefined && d0.kept !== null;
+    const ru = ev === "price_yes" ? `✅ Клиент подтвердил стоимость ${sum}. ${d0.prepay ? "Ждём предоплату, после неё термин закрепится сам." : "Заказ закреплён за вами."}${d0.plain ? " Предоплата онлайн сейчас невозможна, оплата как обычно." : ""}`
+      : kept ? `ℹ️ Клиент не согласен с новой стоимостью ${sum}. Действует прежняя: ${eur(d0.kept)}, заказ остаётся у вас.` : `ℹ️ Клиент отказался от стоимости ${sum} и ждёт другой вариант. Заявка снова открыта на Бирже.`;
+    text = paTxt([when && `📅 ${when}`, o.client_name ? `👤 ${String(o.client_name).slice(0, 80)}` : "", ru]);
+    rows = (await appKb(PP.ru.open, "auftraege"))?.inline_keyboard ?? [];
+  } else {
+    if (ask && (!o.price_offer_id || String(o.price_offer_id) !== String(d0.offer ?? ""))) return "skip";   // inzwischen neu berechnet, beantwortet oder vergeben
+    const { data: f } = ask ? await admin.from("order_price_offers").select("total,status").eq("id", String(d0.offer)).maybeSingle() : { data: { total: d0.total, status: "sent" } };
+    if (!f || f.status !== "sent") return "skip";
+    const it = Array.isArray(bd.items) ? bd.items[0] : null;
+    const { data: pl } = it?.key ? await admin.from("price_list").select("name_de,name_ru,name_uk").eq("key", String(it.key)).maybeSingle() : { data: null };
+    const min = Math.round(Number(bd.dur) || 0);
+    const view = (l: Lang): PaD => ({ when, where: String(o.event_address ?? "").slice(0, 160), svc: String((pl as any)?.["name_" + l] || it?.name || "").slice(0, 120), dur: min ? `~${min} ${l === "de" ? "Min." : l === "uk" ? "хв" : "мин"}` : "", total: eur(f.total) });
+    const one = (l: Lang) => ask ? PA[l].ask(view(l)) : PA[l].ok(view(l), web);
+    if (ask) {   // Teil 119: ab 250 € ist die Anschrift Pflicht
+      const { data: c } = await admin.from("clients").select("id").eq("profile_id", String(n.user_id)).maybeSingle();
+      if (c && (await admin.rpc("razom_doc_addr_missing", { p_client: c.id, p_order: String(o.id) })).data === true) addrOf = String(c.id);
+      rows = await paKeys(L, String(o.id), String(d0.offer), !!addrOf);
+    } else rows = (await appKb(PP[L].open, "anfragen"))?.inline_keyboard ?? [];
+    text = (L === "de" ? ["de"] : [L, "de"]).map((l) => one(l as Lang) + (addrOf ? "\n\n" + PA[l as Lang].addr : "")).join("\n\n———\n");
+  }
+  const { data: link } = await admin.from("telegram_links").select("telegram_id").eq("user_id", String(n.user_id)).maybeSingle();
+  let tid = Number(link?.telegram_id) || 0;
+  if (!tid && PP_OWN.has(ev)) { const { data: a } = await admin.from("admin_telegram").select("telegram_id").eq("profile_id", String(n.user_id)).maybeSingle(); tid = Number(a?.telegram_id) || 0; }
+  if (BOT && tid) {
+    const x = await tg("sendMessage", { chat_id: tid, text: text.slice(0, 3900), disable_web_page_preview: true, ...(rows.length ? { reply_markup: { inline_keyboard: rows } } : {}) });
+    if (x.ok) { if (addrOf) await admin.rpc("razom_addr_mark", { p_client: addrOf, p_order: String(o.id), p_auto: true }); return "ok"; }
+    if (![400, 403].includes(Number((x as any).error_code))) return "retry";
+  }
+  const { data: p } = await admin.from("profiles").select("email").eq("id", String(n.user_id)).maybeSingle();
+  if (!p?.email) return "skip";
+  return await sendMail(String(p.email), ask ? "RAZOM: Angebot für Ihren Termin" : ev === "price_ok" ? "RAZOM: Auftragsbestätigung" : "RAZOM: Antwort des Kunden", text + (web ? `\n\n${web}${ask ? "#preis=" + encodeURIComponent(String(o.id)) : ""}` : "")) ? "ok" : "skip";
+}
+async function handlePriceButton(cq: any) {
+  const [, act, id] = String(cq.data ?? "").split(":"), chat = cq.message?.chat?.id, mid = cq.message?.message_id;
+  const say = (text = "", show_alert = false) => tg("answerCallbackQuery", { callback_query_id: cq.id, ...(text ? { text: text.slice(0, 190), show_alert } : {}) });
+  if (!UUID_RE.test(id ?? "") || !chat) return say();
+  const { data: f } = await admin.from("order_price_offers").select("id,order_id,client_id,status").eq("id", id).maybeSingle();
+  const { data: me } = await admin.from("telegram_links").select("user_id").eq("telegram_id", cq.from.id).maybeSingle();
+  if (!f || !me?.user_id || String(me.user_id) !== String(f.client_id)) return say(PA[langOf(cq.from?.language_code)].gone, true);
+  const { data: o } = await admin.from("orders").select("*").eq("id", f.order_id).maybeSingle();
+  const L = ppLang(o), S = PA[L], kb = async (rows: any[][]) => { await tg("editMessageReplyMarkup", { chat_id: chat, message_id: mid, reply_markup: { inline_keyboard: rows } }); };
+  if (f.status !== "sent") { await kb([]); return say(S.gone, true); }
+  if (act === "no") { await kb([[{ text: S.sureYes, callback_data: "po:sure:" + id }], [{ text: S.keep, callback_data: "po:keep:" + id }]]); return say(S.sure, true); }
+  if (act === "keep") { await kb(await paKeys(L, String(f.order_id), id, false)); return say(); }
+  const { data: r } = await admin.rpc("razom_price_answer", { p_offer: id, p_yes: false, p_consent: null, p_client: f.client_id });
+  if (!r?.ok) { if (r?.reason !== "paid") await kb([]); return say(r?.reason === "paid" ? S.paid : S.gone, true); }
+  await kb([]); await say();
+  await tg("sendMessage", { chat_id: chat, text: r.state === "kept" ? S.kept(eur(r.total)) : S.done });
+  await noticeSweep();
+}
 async function noticeSend(n: any): Promise<"ok" | "skip" | "retry"> {
   const { data: o } = await admin.from("orders").select("*").eq("id", String(n.order_id)).maybeSingle();
   if (!o) return "skip";
   const d0 = n.data && typeof n.data === "object" ? n.data : {}, ask = n.event === "prepay_ask", own = PP_OWN.has(n.event);
+  if (String(n.event).startsWith("price_")) return await priceNotice(n, o, d0);   // Teil 156
   if (ask) {
     const { data: q } = await admin.from("order_prepayments").select("status").eq("id", String(d0.prepay ?? "")).maybeSingle();
     if (q?.status !== "requested") return "skip";
@@ -886,7 +971,7 @@ async function noticeSweep(limit = 30) {
     if (r === "retry") await admin.from("order_notices").update({ sent_at: null, tries: (Number(n.tries) || 0) + 1 }).eq("id", n.id);
     else if (r === "ok") sent++;
     // wieder offen: in die Auftragsgruppe, wenn die Automatik an ist (Teil 73)
-    if (r !== "retry" && BOT && (n.event === "returned" || n.event === "prepay_no")) {
+    if (r !== "retry" && BOT && (n.event === "returned" || n.event === "prepay_no" || n.event === "price_no")) {
       const { data: o } = await admin.from("orders").select("*").eq("id", String(n.order_id)).maybeSingle();
       if (o && o.status === "offen" && !o.is_volunteer && !o.web_request && !o.group_forwarded_at) { try { await autoGroupPost(String(o.id)); } catch (e) { console.error("autoGroupPost", e); } }
     }
@@ -1530,6 +1615,7 @@ async function handleUpdate(u: any) {
   if (u?.callback_query && /^sb:(?:no$|(?:ask|on|off):)/.test(String(u.callback_query.data ?? ""))) { await handleSpamButton(u.callback_query); return; }   // Teil 111
   if (u?.callback_query && /^ho:(new|take|ok|no):/.test(String(u.callback_query.data ?? ""))) { await handleHoButton(u.callback_query); return; }   // Teil 103
   if (u?.callback_query && /^wr:(ok|team):/.test(String(u.callback_query.data ?? ""))) { await handleWebButton(u.callback_query); return; }   // Teil 133
+  if (u?.callback_query && /^po:(?:no|sure|keep):/.test(String(u.callback_query.data ?? ""))) { await handlePriceButton(u.callback_query); return; }   // Teil 156
   if (u?.callback_query && /^pp:(?:no|yes|keep):/.test(String(u.callback_query.data ?? ""))) { await handlePrepayButton(u.callback_query); return; }   // Teil 149
   if (await handleGroupUpdate(u)) return;
   const m = u?.message;
