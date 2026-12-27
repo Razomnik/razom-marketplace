@@ -52,7 +52,7 @@ const sub = async (k) => { await p.click(`[data-l139-f="${k}"] [type="submit"]`)
 const step = async (name, f) => { try { const r = await f(); ok(name, r === true, r); } catch (e) { ok(name, false, e.message.split("\n").slice(0, 3).join(" ")); } };
 
 await setup();
-await step("drei Reiter", async () => (await ev(() => [...document.querySelectorAll("#main-nav .tab")].map((x) => x.dataset.view).join())) === "l136ord,l139task,l139cli");
+await step("drei Reiter", async () => (await ev(() => [...document.querySelectorAll("#main-nav .tab")].map((x) => x.dataset.view).join())) === "l136ord,l144mkt,l139task,l139cli");
 await step("Liste / Monate", async () => { await shot("1-zakazy"); await p.click('[data-l139-mode="month"]'); const m = await n(".l136-cal"); await p.click('[data-l139-mode="list"]'); return m === 1 && (await n(".l136-cal")) === 0; });
 await step("Fenster mit Vorschlag, noch nichts gespeichert", async () => { await p.click('[data-l139-open="w2"]'); await wait(); const x = await txt("#l139-b"); return /Fahrt/.test(x) && /−5,00/.test(x) && /60,00/.test(await txt("#l139-rest")) && !(await calls("razom_ws_save")) || x; });
 await step("Position aus der Preisliste", async () => { await p.click('[data-l139="item"][data-i="2"]'); await p.selectOption("#l139-sv", { index: 1 }); const f = await ev(() => !!document.getElementById("l139-ti").value && !!document.getElementById("l139-p").value); await p.fill("#l139-ti", "Wartezeit"); await p.fill("#l139-q", "1,5"); await p.fill("#l139-p", "20"); await sub("item"); const s = await last("razom_ws_save"); return f && s.p.items.length === 3 && s.p.items[2].qty === 1.5 && /90,00/.test(await txt("#l139-rest")); });

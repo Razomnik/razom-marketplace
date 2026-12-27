@@ -363,3 +363,10 @@ Alles Frontend liegt weiter in `dolmetscherhub_standalone.html`, Datenbank-Ände
 - [x] Eine Vergabestelle auf dem Server (auch für Teil 44 und 49), keine doppelten Nummern: kein Neustart ohne Jahr, eigenes Kürzel je Belegart, Zähler nie zurück.
 - [x] Storno, Zahlungsbestätigung und Mahnung haben eigene Zähler (vorher von der Rechnungsnummer abgeleitet).
 - [ ] Letzte Nummern aus AppSheet eintragen (Nik), Nummernkreise mit dem Steuerberater abstimmen.
+
+## Teil 144: Börse, persönliche Anfragen, Zeitplan (27.12.2026)
+- [x] Menü im Arbeitsbereich: Meine Aufträge, Börse, Aufgaben, Kunden; „← Zurück“ auf allen Unterseiten und in Fenstern.
+- [x] Börse zeigt allgemeine offene Anfragen, „Meine Aufträge“ bestätigte Termine und persönliche Anfragen (`orders.direct_request`).
+- [x] Annehmen oder höflich ablehnen (DE/UA/RU), auf Wunsch weiter an die Börse; der Kunde wird informiert und kann selbst freigeben.
+- [x] Zeitplan in den Einstellungen; ruhiger Hinweis „belegt“ im Kundenformular, Senden bleibt möglich.
+- [ ] Börse für andere Dolmetscher öffnen (`marketplace_public`), erst auf Wunsch von Nik.
