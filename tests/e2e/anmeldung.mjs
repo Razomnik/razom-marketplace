@@ -25,7 +25,7 @@ async function open(width, tg = false, ctx = null) {
     Store.mode = "remote"; Store.me = null; window.__role = "client";
     Store.sb = { rpc: async () => ({ data: null, error: null }), from: () => q, channel: () => q, removeChannel() {},
       functions: { invoke: async (fn, o) => { __c.push([fn, o && o.body]); return { data: o && o.body && o.body.mode === "web_start" ? { ok: true, id: "00000001-0000-4000-8000-000000000000", secret: "ab", code: 42, bot: "RazomApp" } : fn.includes("web=request") ? { ok: true } : {} }; } },
-      auth: { signOut: async () => ({}), getSession: async () => ({ data: { session: window.__sess || null } }), signInWithOtp: call("otp", { data: {}, error: null }), verifyOtp: call("verify", { data: {}, error: null }), signInWithOAuth: call("oauth", { data: {}, error: null }), resend: call("resend", { error: null }) } };
+      auth: { signOut: async () => ({}), getSession: async () => ({ data: { session: window.__sess || null } }), signUp: call("signUp", { data: { user: { identities: [{}] }, session: null }, error: null }), signInWithPassword: call("signIn", { data: {}, error: null }), updateUser: call("update", { data: {}, error: null }), signInWithOtp: call("otp", { data: {}, error: null }), verifyOtp: call("verify", { data: {}, error: null }), signInWithOAuth: call("oauth", { data: {}, error: null }), resend: call("resend", { error: null }) } };
     window.hydrate = async () => { Store.authEmailOk = true; Store.me = { id: "00000000-0000-4000-8000-0000000000a1", role: __role, full_name: "Марія Приклад", email: "m@example.org", phone: "+4915100000001", email_verified: true, onboarded: true, onboarding_completed: true, has_tax_number: true, tax_number: "12345/67890", is_verified: true, tax_verified: true, languages: ["Ukrainisch"], city: "Ludwigsburg" }; return true; };
     changeLanguage("ru"); history.replaceState(null, "", location.pathname + "#start"); render();
   }, tg);
@@ -122,6 +122,41 @@ async function formular() {
   all.karte = await p.ev(() => { const me = Store.me; Store.me = { id: "adm", role: "admin" }; const c = (x) => l73OrdCard(orderFromRow({ id: "w1", status: "offen", client_name: "O", language: "Deutsch", order_date: null, web_request: true, estimate_breakdown: { src: "l67", pending: true, items: [], no_termin: true }, ...x })); const a = c({ contact_phone: "+4915123456789" }), b = c({ client_email: "o@example.org" }); Store.me = me; return a.includes("Noch kein Termin") && a.includes("tel:+49") && !a.includes("Deutsch ↔ Deutsch") && b.includes("mailto:o@example.org") && b.includes("E-Mail-Adresse nicht geprüft"); });
   flush("Formular", p, all); await p.close();
 }
+// Teil 154: Leerzeichen, Passwortregeln, Wiederholung, Anmeldung für ältere Konten, Passwort zurücksetzen per Code
+async function passwort(width) {
+  const p = await open(width), all = {}, txt = (s) => p.locator(s).innerText(), rules = () => p.ev(() => [...document.querySelectorAll("#l128-pass-rules li")].map((x) => x.dataset.ok).join("")), n = (k) => p.ev((x) => __c.filter((c) => c[0] === x).length, k);
+  const border = (s) => p.ev((q) => { const x = document.querySelector(q); return [x.getAttribute("aria-invalid") || "", x.dataset.ok || ""].join("|"); }, s);
+  await p.ev(() => { location.hash = "#register"; }); await p.waitForSelector("#l128-form");
+  all.leer = (await rules()) === "" && (await border("#l128-pass")) === "|"; if (SHOT) await p.shot(`154-1-pusto-${width}`);
+  await p.locator("#l128-email").pressSequentially(" ole na@example.org "); await p.ev(() => document.activeElement.blur()); all.mailTippen = (await p.inputValue("#l128-email")) === "olena@example.org";
+  await p.ev(() => { const x = document.getElementById("l128-email"); x.type = "text"; x.value = " Olena @exam\u00a0ple.org\u200b "; x.dispatchEvent(new Event("input", { bubbles: true })); x.type = "email"; }); all.mailEinfuegen = (await p.inputValue("#l128-email")) === "Olena@example.org";
+  await p.fill("#l128-pass", "    1234"); all.leerzeichen = (await rules()) === "0001" && /не должен содержать пробелы/.test(await txt("#l128-pass-msg")) && (await border("#l128-pass")) === "true|"; await p.shot(`154-2-probel-${width}`);
+  await p.fill("#l128-pass2", "    1234"); await p.click("#l128-form button[type=submit]"); all.gesperrt = (await n("signUp")) === 0 && /пробелы/.test(await txt("#l128-st"));
+  const bad = []; for (const [v, r] of [["geheim12", "1011"], ["GEHEIM12", "1101"], ["Geheimnis", "1110"], ["Geh1", "0111"], ["Пароль123", "1001"], ["Geheim 123", "0111"], ["Geheim\u00a0123", "0111"]]) { await p.fill("#l128-pass", v); await p.fill("#l128-pass2", v); await p.press("#l128-pass2", "Enter"); if ((await rules()) !== r || (await n("signUp")) || (await border("#l128-pass")) !== "true|") bad.push(v + (await rules())); }
+  all.regeln = !bad.length; if (bad.length) console.log(bad);
+  await p.fill("#l128-pass", "aA1" + "ü".repeat(40)); await p.press("#l128-pass", "Enter"); all.zuLang = /слишком длинный/.test(await txt("#l128-pass-msg"));
+  const pw = "Aa1!@#$%^&*{}[]()<>'\"\\";
+  await p.fill("#l128-pass", pw); await p.fill("#l128-pass2", "Aa1"); all.nochOffen = (await border("#l128-pass2")) === "|"; await p.press("#l128-pass2", "Enter"); all.wiederholen = (await n("signUp")) === 0 && /не совпадают/.test(await txt("#l128-st"));
+  await p.fill("#l128-pass2", "xyz"); all.anders = (await border("#l128-pass2")) === "true|" && /не совпадают/.test(await txt("#l128-pass2-msg"));
+  await p.fill("#l128-pass2", pw); all.gruen = (await rules()) === "1111" && (await border("#l128-pass")) === "|1" && (await border("#l128-pass2")) === "|1" && await p.ev(() => getComputedStyle(document.getElementById("l128-pass")).borderColor !== getComputedStyle(document.getElementById("l128-email")).borderColor);
+  await p.click("#l128-pass2 + [data-l154-eye]"); all.auge = await p.ev(() => document.getElementById("l128-pass2").type === "text" && document.getElementById("l128-pass").type === "password" && document.querySelector("#l128-pass2 + button").getAttribute("aria-label") === "Скрыть пароль"); await p.shot(`154-3-ok-${width}`);
+  const lang = []; for (const l of ["de", "uk", "en", "ru"]) { await p.click(`.lang-btn[data-lang="${l}"]`); const x = await txt("#app"); if (!(await p.fits()) || (l !== "de" && /[ÄÖÜäöüß]|Passw|Mindest/.test(x.replace("Password", ""))) || (await p.inputValue("#l128-pass")) !== pw) lang.push(l); } all.sprachen = !lang.length; if (lang.length) console.log(lang);
+  await p.click("#l128-form button[type=submit]"); await p.waitForSelector("#l131-code"); all.unveraendert = await p.ev((v) => { const c = __c.filter((x) => x[0] === "signUp"); return c.length === 1 && c[0][1].password === v && c[0][1].email === "olena@example.org"; }, pw); await p.shot(`154-4-kod-${width}`);
+  await p.fill("#l131-code", "123456"); await p.ev(() => { __r.verify = { error: { message: "Token has expired or is invalid" } }; }); await p.press("#l131-code", "Enter"); await p.wait(150); all.codeFalsch = /неверный или устарел/.test(await txt("#l131-st")); await p.ev(() => { __r.verify = null; });
+  // Anmeldung: alte, schwache Passwörter gehen unverändert durch, nur leer oder reine Leerzeichen nicht
+  await p.click("#l131-pass"); await p.waitForSelector("#login-form"); await p.fill("#l-email", "alt@example.org");
+  await p.fill("#l-pass", "     "); await p.press("#l-pass", "Enter"); await p.wait(50); all.nurLeer = (await n("signIn")) === 0 && /Введите пароль/.test(await txt("#l-status"));
+  await p.ev(() => { __r.signIn = { error: { message: "Invalid login credentials" } }; }); await p.fill("#l-pass", " alt 1"); await p.press("#l-pass", "Enter"); await p.wait(200); all.altesKonto = await p.ev(() => __c.filter((x) => x[0] === "signIn")[0][1].password === " alt 1") && !(await p.locator("#login-form .l154-rules").count()); await p.shot(`154-5-vhod-${width}`);
+  // Passwort vergessen: Adresse übernommen, unbekanntes Konto wird nicht verraten, Sendefehler schon gezeigt
+  await p.click("#l154-forgot"); await p.waitForSelector("#l131-email"); all.vergessen = (await p.inputValue("#l131-email")) === "alt@example.org" && /Восстановление пароля/.test(await txt("#view-title")); await p.shot(`154-6-sbros-${width}`);
+  await p.ev(() => { __r.otp = { error: { message: "Error sending magic link email" } }; }); await p.press("#l131-email", "Enter"); await p.wait(150); all.sendefehler = await p.locator("#l131-email").isVisible() && /Не удалось отправить/.test(await txt("#l131-st"));
+  await p.ev(() => { __r.otp = { error: { code: "otp_disabled", message: "Signups not allowed for otp" } }; }); await p.press("#l131-email", "Enter"); await p.waitForSelector("#l131-code"); all.neutral = /Если аккаунт с адресом alt@example\.org существует/.test(await txt("#l131-sub")) && await p.ev(() => __c.filter((x) => x[0] === "otp").every((x) => x[1].options.shouldCreateUser === false && !x[1].options.data));
+  await p.fill("#l131-code", "12345678"); await p.press("#l131-code", "Enter"); await p.waitForSelector("#l154-pass"); all.nochNichtDrin = await p.ev(() => !Store.me); await p.shot(`154-7-noviy-${width}`);
+  await p.fill("#l154-pass", "schwach"); await p.fill("#l154-pass2", "schwach"); await p.press("#l154-pass2", "Enter"); all.neuGeprueft = (await n("update")) === 0;
+  await p.ev(() => { __r.update = { error: { message: "New password should be different from the old password." } }; }); await p.fill("#l154-pass", "Neu-Pass1"); await p.fill("#l154-pass2", "Neu-Pass1"); await p.press("#l154-pass2", "Enter"); await p.wait(150); all.gleich = /прежний пароль/.test(await txt("#l131-st"));
+  await p.ev(() => { __r.update = null; }); await p.press("#l154-pass2", "Enter"); await p.waitForFunction(() => !!Store.me); await p.wait(150); all.gespeichert = await p.ev(() => __c.filter((x) => x[0] === "update").at(-1)[1].password === "Neu-Pass1" && location.hash === "#anfragen" && !document.getElementById("l131-page") && !lsGet("razom.l131.mail") && !L131.pw);
+  flush(`Passwort ${width}px`, p, all); await p.close();
+}
 // Teil 134: iPhone mit Aussparung oben (installierte App) – die Kopfzeile darf ganz oben nichts verdecken
 async function aussparung() {
   const p = await open(390), all = {}, cdp = await p.context().newCDPSession(p);
@@ -129,13 +164,13 @@ async function aussparung() {
   const free = (sel) => p.ev((q) => { window.scrollTo(0, 0); const b = document.querySelector(q), h = document.querySelector(".app-header").getBoundingClientRect(); if (!b) return "fehlt"; const r = b.getBoundingClientRect(), hit = document.elementFromPoint(r.x + r.width / 2, r.y + 2);
     return h.top === 59 && r.top >= h.bottom && b.contains(hit) ? true : JSON.stringify([h.top, h.bottom, r.top]); }, sel);
   all.start = await free("#l79-login > *");
-  for (const h of ["anfrage", "login", "register", "email"]) { await p.ev((x) => { location.hash = "#" + x; }, h); await p.wait(200); all[h] = await free("[data-l131-back]"); if (h === "anfrage") { if (SHOT) await p.screenshot({ path: `${SHOT}/teil134-nazad.png` }); await p.ev(() => window.scrollTo(0, 400)); all.kopfBleibt = await p.ev(() => document.querySelector(".app-header").getBoundingClientRect().top === 59); await p.ev(() => window.scrollTo(0, 0)); } }
+  for (const h of ["anfrage", "login", "register", "email", "passwort"]) { await p.ev((x) => { location.hash = "#" + x; }, h); await p.wait(200); all[h] = await free("[data-l131-back]"); if (h === "anfrage") { if (SHOT) await p.screenshot({ path: `${SHOT}/teil134-nazad.png` }); await p.ev(() => window.scrollTo(0, 400)); all.kopfBleibt = await p.ev(() => document.querySelector(".app-header").getBoundingClientRect().top === 59); await p.ev(() => window.scrollTo(0, 0)); } }
   await p.ev(() => { location.hash = "#start"; }); await p.wait(150); await p.click("#l79-go"); await p.waitForSelector("#l90-num"); all.telegram = await free("[data-l131-back]");
   await p.ev(() => { document.documentElement.dataset.role = "admin"; }); all.admin = await p.ev(() => { const h = document.querySelector(".app-header").getBoundingClientRect(); return h.top === 59 && document.querySelector("main").getBoundingClientRect().top >= h.bottom - 1; });
   for (const [k, v] of Object.entries(all)) if (v !== true) console.log("  ", k, v);
   flush("Aussparung", p, all); await p.close();
 }
-await Promise.all([wege(390), aussparung(), wege(320), email("client", false), email("translator", false), email("client", true), iphone(), formular()].map((x) => x.catch((e) => ok("Teil 131: Ablauf", false, String(e.message || e).slice(0, 400)))));
+await Promise.all([passwort(390), passwort(320), wege(390), aussparung(), wege(320), email("client", false), email("translator", false), email("client", true), iphone(), formular()].map((x) => x.catch((e) => ok("Teil 131: Ablauf", false, String(e.message || e).slice(0, 400)))));
 await browser.close();
 console.log(failed ? `\nFAIL ${failed} Test(s)` : "\nok  ANMELDE-TESTS BESTANDEN");
 process.exit(failed ? 1 : 0);
