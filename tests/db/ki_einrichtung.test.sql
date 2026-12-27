@@ -41,6 +41,11 @@ select pg_temp.t('andere Belegarten unverändert', (select v ->> 'prefix' = 'QU'
 select pg_temp.t('IBAN gespeichert, § 19 und Steuernummer aus dem Profil', (select iban = 'DE89370400440532013000' and is_small_business_19_ustg and tax_number = '71/123/45678' and business_name = 'Anna Eins' from public.translator_billing_profiles where user_id = auth.uid()));
 select pg_temp.t('Grundtarif und Zeitplan', (select hourly_rate = 35 and billing_takt = 15 and billing_min_amount = 30 and schedule_prefs ->> 'from' = '10:00' and schedule_prefs -> 'days' = '[1, 3]' and schedule_prefs ->> 'buffer' = '60' from public.profiles where id = auth.uid()));
 
+-- direkt aus der App: Mindestbetrag und „Später“
+update public.profiles set billing_min_amount = 25, ai_setup_seen_at = now() where id = auth.uid();
+select pg_temp.t('Mindestbetrag im eigenen Profil änderbar', (select billing_min_amount = 25 from public.profiles where id = auth.uid()));
+update public.profiles set billing_min_amount = 30 where id = auth.uid();
+
 -- Monat in der Nummer (Teil 146)
 select public.razom_setup_apply('{"numbering":[{"type":"QU","prefix":"QT","sep":"/","with_year":true,"with_month":true,"digits":3,"yearly_reset":true,"monthly_reset":true,"last_no":7}]}');
 select pg_temp.t('Nummer mit Monat', (select v ->> 'next' ~ '^QT/20\d\d/\d\d/008$' from jsonb_array_elements(public.razom_ws_numbering()) v where v ->> 'type' = 'QU'));
