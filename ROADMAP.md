@@ -351,3 +351,8 @@ Alles Frontend liegt weiter in `dolmetscherhub_standalone.html`, Datenbank-Ände
 - [x] Statt zwei Knöpfen einer: links der aktuelle Bereich, rechts das Ziel. Schild „ADMIN“ entfernt, es lag über dem Knopf „Logout“.
 - [x] Admin-Bereich bleibt Bernstein; Arbeitsbereich und Dolmetscher sind hellblau (hell und dunkel, Kontrast ab 4,5:1). Kundenfarben unverändert.
 - [ ] Hintergrund, Schrift, Symbolfarbe und Hervorhebung in den Einstellungen (Teil 142).
+
+## Teil 142: Eigenes Aussehen (27.12.2026)
+
+- [x] Einstellungen → Aussehen: 5 Hintergründe, 3 Schriften (lokal eingebettet), größere Schrift, Farbe der Symbole, Hervorhebung mit Farbe oder aus, „Standard wiederherstellen“.
+- [x] Am Konto gespeichert (`profiles.appearance`), alle Kombinationen in Dunkel und Hell auf Kontrast geprüft.

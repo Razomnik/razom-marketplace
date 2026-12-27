@@ -1355,4 +1355,12 @@ select pg_temp.t('Löschen', (public.razom_account_delete('LÖSCHEN') ->> 'ok'):
 reset role; reset request.jwt.claim.sub;
 select pg_temp.t('Profil anonym und nicht im Katalog, Zahlungsdaten weg, Auftrag bleibt', (select full_name = 'Gelöscht' and not is_verified and not is_visible_in_catalog and tax_number is null from public.profiles where id = :S1)
   and not exists (select 1 from public.translator_billing_profiles where user_id = :S1) and exists (select 1 from public.orders where id = 'ord-140') and not exists (select 1 from public.razom_public_translators(:S1)));
+-- ===== Teil 142: eigenes Aussehen =====
+set role authenticated; set request.jwt.claim.sub = :S2;
+update public.profiles set appearance = '{"bg":"blue"}' where id = :S2;
+update public.profiles set appearance = '{"bg":"warm"}' where id = :A;
+select pg_temp.t('Aussehen: eigenes speichern', (select appearance ->> 'bg' = 'blue' from public.profiles where id = :S2));
+select pg_temp.denied('Aussehen: nur Objekte', $q$update public.profiles set appearance = '[1]' where id = auth.uid()$q$);
+reset role; reset request.jwt.claim.sub;
+select pg_temp.t('Aussehen: fremdes bleibt', (select appearance is null from public.profiles where id = :A));
 \echo ok   ALLE TESTS BESTANDEN

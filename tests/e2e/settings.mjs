@@ -79,7 +79,7 @@ await ev(() => l140IbanSync("DE02120300000000202051")); await wait(); all.altFor
 await open("look"); const contrast = () => ev(() => {
   const rgb = (c) => { const m = c.match(/[\d.]+/g).map(Number); return m.length > 3 && m[3] === 0 ? null : m; }, lum = (c) => { const a = c.slice(0, 3).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * a[0] + 0.7152 * a[1] + 0.0722 * a[2]; };
   const bg = (n) => { for (; n; n = n.parentElement) { const c = rgb(getComputedStyle(n).backgroundColor); if (c && (c.length < 4 || c[3] === 1)) return c; } return [255, 255, 255]; }, bad = [];
-  document.querySelectorAll("#settings-box *").forEach((n) => { if (!n.offsetHeight || !n.textContent.trim() || n.children.length || n.closest("[aria-hidden]")) return; const a = lum(rgb(getComputedStyle(n).color)), b = lum(bg(n)), r = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); if (r < 4.5) bad.push(n.textContent.trim().slice(0, 20) + " " + r.toFixed(2)); });
+  document.querySelectorAll("#settings-box *, .app-header *, #main-nav *").forEach((n) => { if (!n.offsetHeight || !n.textContent.trim() || n.children.length || n.closest("[aria-hidden]")) return; const a = lum(rgb(getComputedStyle(n).color)), b = lum(bg(n)), r = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); if (r < 4.5) bad.push(n.textContent.trim().slice(0, 20) + " " + r.toFixed(2)); });
   return bad; });
 for (const [k, scheme] of [["dark", "dark"], ["light", "light"]]) {
   await open("look"); await p.click(`[data-l140-theme="${k}"]`); await wait(250); if ((await last("profiles")).theme !== k || (await ev(() => document.documentElement.dataset.theme)) !== scheme) all["Design " + k] = false;
@@ -98,6 +98,35 @@ all.export = await ev(() => __f.length === 2 && /\.json$/.test(__f[0][0]) && /or
 await ev(() => { __chk = { ok: true, active_orders: 2, open_documents: 1, can_delete: false }; }); await p.click("[data-l140-del]"); await wait(); all.offen = /заказы: 2[\s\S]*счета: 1/.test(await txt("#l140-active")) && !(await p.locator("#l81-er-go").count()); await shot("11-udalenie", false);
 await p.click("#oc-modal [data-oc-close] >> nth=0"); await ev(() => { __chk = { ok: true, active_orders: 0, open_documents: 0, can_delete: true }; logout = async () => { window.__out = 1; }; });
 await p.click("[data-l140-del]"); await wait(); all.erstHaken = await p.locator("#l81-er-go").isDisabled(); await p.check("#l81-er-ok"); await p.click("#l81-er-go"); await wait(400); all.loeschen = await ev(() => __out === 1 && __c.some((x) => x[0] === "razom_account_delete"));
+
+// Teil 142: eigenes Aussehen – jede Farbe mit jedem Hintergrund lesbar, abschaltbar, zurücksetzbar
+const root = (k) => ev((x) => document.documentElement.getAttribute("data-ui-" + x), k), pick = async (k, v) => { await p.click(`[data-l142="${k}"][data-v="${v}"]`); await wait(60); };
+for (const role of ["translator", "work", "admin"]) {
+  await setup(role === "work" ? "admin" : role, "ru", { appearance: {} }); if (role !== "translator") await ev((m) => { l136Set(m); location.hash = "#einstellungen"; render(); }, role);
+  if ((await ev(() => document.documentElement.dataset.role)) !== role) all["Bereich " + role] = false;
+  for (const th of ["dark", "light"]) {
+    await open("look"); await p.click(`[data-l140-theme="${th}"]`); await wait();
+    for (const bg of ["std", "graphite", "blue", "warm", "contrast"]) {
+      await ev(([b]) => l142Set({ bg: b }), [bg]);
+      for (const hl of ["std", "blue", "green", "violet", "pink", "orange", "grey", "off"]) {
+        await ev(([c]) => l142Set({ hl: c, icon: c === "off" ? "std" : c }), [hl]); await ev(() => document.querySelectorAll("#settings-box *, .app-header *, #main-nav *").forEach((n) => { n.style.transition = "none"; }));
+        const b = await contrast(); if (b.length) all[`Farben ${role} ${th} ${bg} ${hl}`] = (console.log(role, th, bg, hl, b.join(" | ")), false);
+      }
+    }
+  }
+}
+await setup("translator", "ru", { appearance: {} }); await open("look"); await p.click('[data-l140-theme="dark"]'); await wait();
+const navBg = () => ev(() => getComputedStyle(document.querySelector('#main-nav .tab[aria-current="page"]')).backgroundColor), icoCol = () => ev(() => getComputedStyle(document.querySelector("#main-nav .tab:not([aria-current]) svg")).color);
+const nav0 = await navBg(), ico0 = await icoCol(); await shot("a-standart"); all.farbfelder = /#6DB9FF/.test(await p.getAttribute('[data-l142="icon"][data-v="blue"] .l142-dot', "style")) && !/Größe|Hervorheb/.test(await txt("#l142"));
+await pick("bg", "blue"); await pick("font", "round"); await pick("icon", "green"); await pick("hl", "violet");
+all.aussehen = JSON.stringify((await last("profiles")).appearance) === JSON.stringify({ bg: "blue", font: "round", icon: "green", hl: "violet" }) && (await root("bg")) === "blue" && (await navBg()) !== nav0 && (await icoCol()) !== ico0;
+await ev(() => document.fonts.ready); all.schrift = (await ev(() => [...document.fonts].filter((f) => /RAZOM/.test(f.family) && f.status === "loaded").length)) === 4 && /Nunito/.test(await ev(() => getComputedStyle(document.body).fontFamily)); await shot("b-svoi-cveta");
+await p.click('[data-l140-theme="light"]'); await wait(); await shot("c-svoi-cveta-svetlaya"); await p.click('[data-l140-theme="dark"]'); await wait();
+await p.uncheck("#l142-hl"); await wait(); all.ohneHervorhebung = /, 0\)$/.test(await navBg()) && !(await p.isVisible("#l142-hls")); await shot("d-bez-podsvetki"); await p.check("#l142-hl"); await wait(); all.hervorhebungZurueck = (await root("hl")) === "violet";
+await p.check("#l142-size"); await wait(); all.grossBreite = !(await wide()); for (const s of ["", "card", "billing", "look"]) { await open(s); if (await wide()) all["Groß " + s] = false; }
+await p.click("[data-l142-reset]"); await wait(); all.standard = JSON.stringify((await last("profiles")).appearance) === "{}" && !(await root("bg")) && !(await root("size")) && (await navBg()) === nav0;
+await setup("translator", "ru"); await open("look"); await pick("bg", "warm"); all.ohneSpalte = (await root("bg")) === "warm" && !((await last("profiles")) || {}).appearance && /warm/.test(await ev(() => localStorage.getItem("razom.ui")));
+await ev(() => { Store.me = null; render(); }); await wait(); all.abgemeldet = !(await root("bg"));
 
 // Übersetzungen vollständig, keine deutsche Umschrift, keine Überbreite
 for (const l of ["de", "uk", "ru"]) { await setup("translator", l); for (const s of ["", "card", "vac", "billing", "look", "data"]) { await open(s); if (await wide()) all[`Breite ${l} ${s}`] = false; if (l !== "de") { const x = (await txt("#settings-box")).replace(/Gemäß § 19[^.]*\./g, "").match(/[A-Za-z]*[ÄÖÜäöüß][A-Za-zäöüß]*/g); if (x && x.some((w) => !/^Behörden$/.test(w))) all[`Text ${l} ${s}`] = (console.log(l, s, x.join()), false); } } }
