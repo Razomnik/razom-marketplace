@@ -2649,6 +2649,11 @@
   .l138-prio .card-body { display: flex; flex-direction: column; gap: 8px; } .l138-lvl { margin: 0; font-weight: 700; font-size: 1.05rem; } .l138-bar { height: 8px; border-radius: 99px; background: var(--line); overflow: hidden; } .l138-bar > span { display: block; height: 100%; background: var(--accent); }
   .l138-offm { display: block; color: var(--muted); font-size: .85rem; font-weight: 400; } .l138-pmax { max-width: 280px; }
   #qc-print .l138-paper { max-width: 180mm; margin: 0 auto; padding: 14mm; color: #111; background: #fff; font: 12pt/1.45 Arial, Helvetica, sans-serif; } .l138-paper h1 { font-size: 18pt; margin: 0 0 4mm; } .l138-paper table { width: 100%; border-collapse: collapse; } .l138-paper td { padding: 2mm 0; border-bottom: 1px solid #ccc; vertical-align: top; } .l138-paper td + td { text-align: right; font-weight: 700; padding-left: 6mm; } .l138-paper .is-sum td { font-size: 14pt; border-bottom: 0; } .l138-paper p { font-size: 10pt; color: #444; }
+  /* Teil 143: Nummern der Belege */
+  .l143-t { border: 1px solid var(--line); border-radius: 14px; } .l143-t > summary { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; min-height: 56px; padding: 10px 14px; cursor: pointer; list-style: none; } .l143-t > summary::-webkit-details-marker { display: none; }
+  .l143-t > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 14px; } .l143-t > summary code, .l143-pv code { font-family: inherit; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; } .l143-t > form { display: flex; flex-direction: column; gap: 14px; padding: 4px 14px 14px; }
+  .l143-pv { display: grid; gap: 4px; padding: 12px 14px; border-radius: 12px; background: var(--bg); } .l143-pv p { margin: 0; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; } .l143-pv p:first-child code { font-size: 1.25rem; color: var(--accent-ink); }
+  .l143-r { display: grid; gap: 4px; } .l143-r label { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; } .l143-r input { flex: none; width: 20px; height: 20px; accent-color: var(--accent); } .l143-r label:has(:disabled) { opacity: .55; cursor: default; }
   /* Teil 142: eigenes Aussehen – Hintergrund, Schrift, Symbole, Hervorhebung. Kontraste geprüft: Text mindestens 4,5 : 1.
      Eigene Attribute und Variablen; --accent* der Rolle bleiben unberührt und gelten nur innerhalb hervorgehobener Elemente anders. */
   :root[data-ui-bg="graphite"] { --bg: #F1F3F5; --surface: #FAFAFA; --line: #D2D6DA; --muted: #54606A; }
@@ -7270,6 +7275,7 @@
     const invPreview = () => { const nxt = invLocked() || !el("f-invnext").value ? Math.max(getSeq(invY), usedMax(invY)) + 1 : parseInt(el("f-invnext").value, 10) || 1; el("invnext-prev").textContent = t("Beispiel: {0}", `${el("f-invprefix").value.trim()}${invY}-${invPad(nxt)}`); };
     el("f-invnext").value = Math.max(getSeq(invY), usedMax(invY)) + 1; el("f-invnext").disabled = invLocked(); el("invnext-hint").hidden = !invLocked();
     ["f-invprefix", "f-invnext"].forEach(id => el(id).addEventListener("input", invPreview)); invPreview();
+    if (invRemote()) l143Old(el("f-invprefix"), el("f-invnext"));   // Teil 143: Muster und Zähler stehen in den Einstellungen
     el("f-kleinu").checked = !!data.kleinu;
     if (!Store.me.has_tax_number) { el("f-tax").disabled = true; el("tax-hint").hidden = false; }
 
@@ -7719,7 +7725,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
     }
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
-    a.href = url; a.download = filename;
+    a.href = url; a.download = String(filename).replace(/[\\/]+/g, "-");   // Belegnummern dürfen „/“ enthalten (Teil 143)
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 4000);
     return "saved";
@@ -28444,7 +28450,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       "Ohne Passwort: Telegram übermittelt Ihre Nummer. Neu bei RAZOM? Danach nur noch Ihren Namen eingeben.": { uk: "Без пароля: Telegram передасть ваш номер. Вперше в RAZOM? Потім лише введіть своє ім'я.", ru: "Без пароля: Telegram передаст ваш номер. Впервые в RAZOM? Потом только введите своё имя." },
       "Mit dem Tippen akzeptieren Sie AGB und Datenschutzerklärung.": { uk: "Натискаючи кнопку, ви приймаєте AGB та політику конфіденційності.", ru: "Нажимая кнопку, вы принимаете AGB и политику конфиденциальности." },
       "Datenschutz": { uk: "Конфіденційність", ru: "Конфиденциальность" },
-      "Ohne Telefonnummer können wir Ihre Kundenkarte nicht finden.": { uk: "Без номера телефону ми не знайдемо вашу картку клієнта.", ru: "Без номера телефона мы не найдём вашу карточку клиента." },
+      "Ohne Telefonnummer können wir Ihre Kundenkarte nicht finden.": { uk: "Без номера телефону ми не знайдемо вашу картку клієнта.", ru: "Без номера телефона мы не найдём вашу карточку клиента." }
     };
     Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = add[k]; });
   })();
@@ -29052,7 +29058,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       "Senden": { uk: "Надіслати", ru: "Отправить" },
       "Gesendet. Danke!": { uk: "Надіслано. Дякуємо!", ru: "Отправлено. Спасибо!" },
       "{0} von 5 Sternen": { uk: "{0} з 5 зірок", ru: "{0} из 5 звёзд" },
-      "Bewertung": { uk: "Оцінка", ru: "Оценка" },
+      "Bewertung": { uk: "Оцінка", ru: "Оценка" }
     };
     Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = add[k]; });
   })();
@@ -35783,7 +35789,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const role = getRole();
     return [
       ...(role === "dolmetscher" ? [["card", "🪪", "Meine Karte", "Foto, Beschreibung, Sprachen, Städte"], ["vac", "🏖", "Urlaub und Verfügbarkeit", "Neue Aufträge pausieren"]] : []),
-      ...(l140Pays() ? [["billing", "💶", "Zahlungsdaten", "IBAN, PayPal, Steuernummer, § 19 UStG"]] : []),
+      ...(l140Pays() ? [["billing", "💶", "Zahlungsdaten", "IBAN, PayPal, Steuernummer, § 19 UStG"], ["numbers", "🔢", "Nummern der Belege", "Eigenes Muster, letzte Nummer, Jahreswechsel"]] : []),
       ["look", "🎨", "Aussehen und Sprache", "Design, Sprache, Benachrichtigungen"],
       ...(role === "kunde" ? [["org", "🏢", "Organisation (B2B)", "Rechnungen für Firmen und Einrichtungen"]] : []),
       ...(role === "admin" ? [] : [["partner", "🤝", "Partnerprogramm", "Kollegen und Freunde einladen"]]),
@@ -35908,7 +35914,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       <p class="warn-box" id="l140-taxwarn" hidden data-i18n="Eine geänderte Steuernummer prüft RAZOM erneut. Bis dahin sind neue Aufträge pausiert.">Eine geänderte Steuernummer prüft RAZOM erneut. Bis dahin sind neue Aufträge pausiert.</p>
       ${l140Tog("l140-kl", "Kleinunternehmer nach § 19 UStG", "Auf der Rechnung steht: Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.")}
       ${l140H("Rechnungen")}
-      <div class="l140-two">${l140Inp("l140-payment_due_days", "Zahlungsfrist in Tagen", 'type="number" inputmode="numeric" min="0" max="90" step="1"')}${l140Inp("l140-invoice_prefix", "Kürzel vor der Rechnungsnummer", 'type="text" autocomplete="off" spellcheck="false" maxlength="8"')}</div>
+      <div class="l140-two">${l140Inp("l140-payment_due_days", "Zahlungsfrist in Tagen", 'type="number" inputmode="numeric" min="0" max="90" step="1"')}</div><button type="button" class="mark-btn l140-link" data-l143-go>🔢 <span data-i18n="Nummern der Belege">Nummern der Belege</span></button>
       ${l140Foot.replace("%X", "")}
     </div></form>`;
   }
@@ -35936,7 +35942,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     einstellungenHTML = function () {
       const add = `<div class="l140-top" id="l140-top" hidden><button type="button" class="l131-back" data-l140-back><span aria-hidden="true">←</span> <span data-i18n="Zurück">Zurück</span></button><h2 id="l140-h" tabindex="-1"></h2></div>
         <nav data-l140-sec="" class="card l140-menu" id="l140-menu" aria-label="${esc(t("Einstellungen"))}"></nav>
-        ${l140Tr() ? l140CardHTML() + l140VacHTML() : ""}${l140Pays() ? l140BillHTML() : ""}${l140LookHTML()}${l140DataHTML()}`;
+        ${l140Tr() ? l140CardHTML() + l140VacHTML() : ""}${l140Pays() ? l140BillHTML() + l143HTML() : ""}${l140LookHTML()}${l140DataHTML()}`;
       return html0.apply(this, arguments).replace(/(<div [^>]*id="settings-box")>/, (m, a) => `${a} data-l140="">${add}`);
     };
     initEinstellungen = function () {
@@ -35946,7 +35952,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       const old = refreshCurrent;
       refreshCurrent = () => { settingsTab = ""; if (old) old(); l140Paint(); };
       if (l140Tr()) { l140CardInit(); l140VacInit(); }
-      if (l140Pays()) { l140BillInit(); l140Load(); }
+      if (l140Pays()) { l140BillInit(); l140Load(); l143Init(); }
       l140LookInit(); l140Paint();
     };
   }
@@ -35962,7 +35968,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     document.getElementById("l140-menu").innerHTML = secs.map(([k, i, h, s]) => `<button type="button" class="l131-row" data-l140-open="${k}"><span class="l131-ic" aria-hidden="true">${i}</span><span class="l131-tx"><b>${esc(t(h))}</b><span class="hint">${esc(t(s))}</span></span>${val[k] ? `<span class="l131-val is-wait">${esc(val[k])}</span>` : ""}<span class="l140-go" aria-hidden="true">›</span></button>`).join("");
     if (document.getElementById("l140-card")) l140TypePaint();
     if (document.getElementById("l140-vac")) l140VacPaint();
-    l140LookPaint();
+    l140LookPaint(); l143Paint();
     box.querySelectorAll("[data-l140-st]").forEach(s => { if (s._k) s.textContent = s._k(); });
   }
   const l140Say = (form, fn, st) => { const s = form.querySelector("[data-l140-st]"); s._k = fn; s.textContent = fn ? fn() : ""; s.dataset.state = st || ""; };
@@ -36074,13 +36080,13 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   /* ---------- Zahlungsdaten ---------- */
   function l140BillFill() {
     const b = l140Billing(), el = id => document.getElementById("l140-" + id);
-    ["business_name", "address", "phone", "email", "bic", "bank_name", "paypal_email", "tax_number", "vat_id", "invoice_prefix", "payment_due_days"].forEach(k => { el(k).value = b[k]; });
+    ["business_name", "address", "phone", "email", "bic", "bank_name", "paypal_email", "tax_number", "vat_id", "payment_due_days"].forEach(k => { el(k).value = b[k]; });
     el("iban").value = fmtIban(b.iban); el("kl").checked = !!b.is_small_business_19_ustg;
   }
   function l140BillRead() {
     const v = k => document.getElementById("l140-" + k).value.trim(), z = k => v(k).replace(/\s+/g, "").toUpperCase();
     return { business_name: v("business_name"), address: v("address"), phone: v("phone"), email: v("email"), iban: z("iban"), bic: z("bic"), bank_name: v("bank_name"), paypal_email: v("paypal_email"),
-      is_small_business_19_ustg: document.getElementById("l140-kl").checked, tax_number: v("tax_number").replace(/\s+/g, ""), vat_id: z("vat_id"), invoice_prefix: v("invoice_prefix"), payment_due_days: /^\d{1,2}$/.test(v("payment_due_days")) ? Number(v("payment_due_days")) : -1 };
+      is_small_business_19_ustg: document.getElementById("l140-kl").checked, tax_number: v("tax_number").replace(/\s+/g, ""), vat_id: z("vat_id"), payment_due_days: /^\d{1,2}$/.test(v("payment_due_days")) ? Number(v("payment_due_days")) : -1 };
   }
   function l140BillInit() {
     const form = document.getElementById("l140-bill"); l140BillFill();
@@ -36098,7 +36104,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       if (x.vat_id && !l140VatRe.test(x.vat_id)) return ["l140-vat_id", "Bitte eine gültige USt-IdNr. eingeben (z. B. DE123456789)."];
       if (!x.tax_number && !x.vat_id) return ["l140-tax_number", "Auf jeder Rechnung muss eine Steuernummer oder USt-IdNr. stehen."];
       if (x.payment_due_days < 0 || x.payment_due_days > 90) return ["l140-payment_due_days", "Bitte eine Zahl von 0 bis 90 eingeben."];
-      return /^[A-Za-z0-9-]{0,8}$/.test(x.invoice_prefix) ? null : ["l140-invoice_prefix", "Nur Buchstaben, Ziffern und Bindestrich, höchstens 8 Zeichen."];
+      return null;
     }, async () => { const r = await l140BillSave(l140BillRead()); if (!r || !r.error) { document.getElementById("l140-taxwarn").hidden = true; l140BillFill(); } return r; });
   }
 
@@ -36345,7 +36351,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
      Die Belege selbst sind immer deutsch, die Bedienung DE / UA / RU.
      Server: supabase/migrations/20261229100139_teil139_belege_zahlungen.sql
      ===================================================================================================== */
-  const L139 = { id: "", d: null, items: [], disc: 0, dirty: false, form: null, ov: null, ovErr: "", tab: "plan", busy: false, series: null };
+  const L139 = { id: "", d: null, items: [], disc: 0, dirty: false, form: null, ov: null, ovErr: "", tab: "plan", busy: false };
   const L139_PM = ["Barzahlung", "Kartenzahlung", "Banküberweisung", "PayPal"];
   const L139_UNIT = { hour: "Std.", minute: "Min.", page: "Seite", piece: "Stück", km: "km", fixed: "pauschal" };
   const L139_LVL = { reminder: "Zahlungserinnerung", mahnung_1: "1. Mahnung", mahnung_2: "2. Mahnung" };
@@ -36357,8 +36363,9 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     receipt_issued: "Diese Zahlung ist schon quittiert. Bitte zuerst die Quittung stornieren.", not_paid: "Dafür fehlt noch die Zahlung.", invoice_exists: "Zu diesem Auftrag gibt es schon eine Rechnung unter „Termine“.",
     seller: "Ihre Angaben fehlen: Name, Anschrift und Steuernummer oder USt-IdNr.", buyer: "Bitte den Namen des Kunden eintragen.", buyer_address: "Ab 250 € ist die Anschrift des Kunden Pflicht.", service_date: "Bitte das Leistungsdatum eintragen.",
     due: "Bitte eine passende Frist wählen.", cancelled: "Dieser Beleg ist bereits storniert.", no_invoice: "Es gibt noch keine Rechnung.", paid: "Die Rechnung ist bezahlt.", not_overdue: "Die Frist läuft noch.", level: "Diese Stufe wurde schon verschickt.",
-    fee: "Die Mahngebühr muss zwischen 0 und 50 € liegen. Die Zahlungserinnerung ist kostenlos.", closed: "Hier ist nichts mehr offen.", number: "Bitte eine Zahl von 1 bis 9999 eintragen.", number_taken: "Diese Nummer gibt es schon. Bitte die Startnummer prüfen.",
-    series_locked: "In diesem Jahr gibt es schon Belege. Die Nummern laufen jetzt automatisch weiter."
+    fee: "Die Mahngebühr muss zwischen 0 und 50 € liegen. Die Zahlungserinnerung ist kostenlos.", closed: "Hier ist nichts mehr offen.", number: "Die letzte Nummer muss eine Zahl von 0 bis 999999 sein.",
+    prefix: "Kürzel: nur lateinische Buchstaben, Ziffern und Bindestrich, höchstens 10 Zeichen.", prefix_taken: "Dieses Kürzel nutzt schon eine andere Belegart. Sonst gäbe es gleiche Nummern.",
+    reset_year: "Ohne Jahr in der Nummer ist kein Neustart möglich: Die Nummern würden sich wiederholen (§ 14 UStG).", number_back: "So weit zurück geht es nicht: RAZOM hat schon höhere Nummern vergeben."
   };
   const l139Num = s => { const n = Number(String(s == null ? "" : s).replace(/[\s€]/g, "").replace(",", ".")); return Number.isFinite(n) ? n : 0; };
   const l139Dec = n => String(round2(Number(n) || 0)).replace(".", ",");
@@ -36571,7 +36578,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     ["qc-print", "qc-pagestyle"].forEach(id => { const x = document.getElementById(id); if (x) x.remove(); });   // gleicher Druckbereich wie die QR-Karte
     const root = document.createElement("div"); root.id = "qc-print"; root.innerHTML = l139DocHTML(snap, draft);
     const st = document.createElement("style"); st.id = "qc-pagestyle"; st.textContent = "@media print { @page { size: A4; margin: 16mm 18mm; } }";
-    const title = document.title; document.title = snap.number || "Entwurf";   // Dateiname der PDF
+    const title = document.title; document.title = String(snap.number || "Entwurf").replace(/\//g, "-");   // Dateiname der PDF
     document.head.appendChild(st); document.body.appendChild(root);
     const clean = () => { root.remove(); st.remove(); document.title = title; window.removeEventListener("afterprint", clean); };
     window.addEventListener("afterprint", clean);
@@ -36615,7 +36622,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       <p class="hint">${esc(x.status === "done" ? t("Erledigt am {0}", x.completed_at ? deDate(isoOf(new Date(x.completed_at))) : "–") : t("Zahlbar bis {0}", deDate(x.due_date)))}${x.level ? " · " + esc(t(L139_LVL[x.level])) : ""}${Number(x.fees) > 0 ? " · " + esc(t("Mahngebühr {0}", eurFmt(Number(x.fees)))) : ""}</p>
       <div class="l139-row"><button type="button" class="mark-btn" data-l139-open="${esc(x.order_id)}">🧾 ${esc(t("Öffnen"))}</button>${od && x.level !== "mahnung_2" ? `<button type="button" class="btn-primary" data-l139-ma="${esc(x.id)}">✉️ ${esc(t("Mahnung hinzufügen"))}</button>` : ""}${x.cancelled ? "" : x.status === "plan" ? `<button type="button" class="mark-btn" data-l139-td="${esc(x.id)}" data-s="done">✓ ${esc(t("Fertig"))}</button>` : Number(x.remaining) > 0 ? `<button type="button" class="mark-btn" data-l139-td="${esc(x.id)}" data-s="plan">${esc(t("Wieder öffnen"))}</button>` : ""}</div></li>`;
   }
-  const l139TasksHTML = () => `<div class="flex flex-col gap-4">${l73Adm() ? "" : `<a class="mark-btn self-start" href="#meine">← ${esc(t("Zurück"))}</a>`}<div id="l139-tasks" class="flex flex-col gap-4"></div><details class="l139-sec" id="l139-ser"><summary>🔢 ${esc(t("Nummern der Belege"))}</summary><div id="l139-serb"></div></details></div>`;
+  const l139TasksHTML = () => `<div class="flex flex-col gap-4">${l73Adm() ? "" : `<a class="mark-btn self-start" href="#meine">← ${esc(t("Zurück"))}</a>`}<div id="l139-tasks" class="flex flex-col gap-4"></div><button type="button" class="mark-btn self-start" style="min-height:44px" data-l143-go>🔢 ${esc(t("Nummern der Belege"))}</button></div>`;
   function l139TasksPaint() {
     const box = document.getElementById("l139-tasks"); if (!box) return;
     const all = (L139.ov && L139.ov.tasks) || [], rows = all.filter(x => x.status === L139.tab);
@@ -36624,16 +36631,6 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   }
   function l139TasksInit() {
     l139TasksPaint(); l139Load(true); refreshCurrent = () => {};
-    document.getElementById("l139-ser").addEventListener("toggle", e => { if (e.target.open && !L139.series) l139Series(); else l139SeriesPaint(); });
-  }
-  async function l139Series(args) {
-    const r = await l139Rpc("razom_ws_series", args || {}); if (r.ok) L139.series = r.v; l139SeriesPaint();
-    const s = document.getElementById("l139-sst"); if (s) { s.textContent = r.ok ? (args ? t("Gespeichert.") : "") : r.msg; s.dataset.state = r.ok ? "ok" : "err"; }
-  }
-  function l139SeriesPaint() {
-    const box = document.getElementById("l139-serb"); if (!box) return;
-    box.innerHTML = `<p class="hint">${esc(t("Haben Sie schon Belege in AppSheet? Dann tragen Sie hier die nächste freie Nummer ein, bevor Sie die erste Rechnung ausstellen. Danach zählt RAZOM selbst weiter."))}</p>
-      ${(L139.series || []).map((x, i) => `<form class="l139-row" data-l139-ser="${i}" novalidate><label class="label" for="l139-s${i}" style="flex:1 1 150px">${esc(t(L139_TYPE[x.type]))} ${esc(x.year)}<br><span class="hint">${esc(`${x.prefix}${x.year}-${String(x.next).padStart(3, "0")}`)}</span></label>${x.locked ? `<span class="l139-pill">🔒 ${esc(t("läuft automatisch"))}</span>` : `<input id="l139-s${i}" class="input" inputmode="numeric" maxlength="4" value="${esc(x.next)}" style="width:90px"><button type="submit" class="mark-btn">${esc(t("Speichern"))}</button>`}</form>`).join("")}<p class="status" id="l139-sst" role="status" aria-live="polite"></p>`;
   }
   /* Mahnung zu einer überfälligen Aufgabe */
   function l139Remind(id, opener) {
@@ -36660,7 +36657,6 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     if (mo) { L73.mode = mo.dataset.l139Mode; l66Paint(); return; }
     if (td && l136Arm(td)) { td.disabled = true; const r = await l139Rpc("razom_ws_task", { p_task: td.dataset.l139Td, p_status: td.dataset.s }); if (!r.ok) { td.disabled = false; toast(r.msg, "err"); } l139Load(true); }
   });
-  document.addEventListener("submit", e => { const f = e.target.closest && e.target.closest("[data-l139-ser]"); if (!f) return; e.preventDefault(); const x = L139.series[Number(f.dataset.l139Ser)]; l139Series({ p_type: x.type, p_year: x.year, p_next: Math.round(l139Num(f.querySelector("input").value)) }); });
 
   /* ---------- Einbau: Reiter „Aufträge · Aufgaben · Kunden“, Liste / Monat, Karten ---------- */
   Object.assign(L73_TABSETS, { l139cli: [["clients", "👥 Kunden"], ["chats", "💬 Chats"]] });
@@ -36805,8 +36801,6 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       "Offene Rechnungen mit Frist. Nach voller Zahlung schließt sich die Aufgabe selbst.": ["Відкриті рахунки з терміном. Після повної оплати завдання закривається саме.", "Открытые счета со сроком. После полной оплаты задача закрывается сама."],
       "Kundenkarten und Chats.": ["Картки клієнтів і чати.", "Карточки клиентов и чаты."],
       "Nummern der Belege": ["Нумерація документів", "Нумерация документов"],
-      "läuft automatisch": ["рахується автоматично", "считается автоматически"],
-      "Haben Sie schon Belege in AppSheet? Dann tragen Sie hier die nächste freie Nummer ein, bevor Sie die erste Rechnung ausstellen. Danach zählt RAZOM selbst weiter.": ["Уже є документи в AppSheet? Впишіть тут наступний вільний номер до першого рахунка. Далі RAZOM рахує сам.", "Уже есть документы в AppSheet? Впишите здесь следующий свободный номер до первого счёта. Дальше RAZOM считает сам."],
       "Stufe": ["Рівень", "Уровень"],
       "Mahngebühr, €": ["Mahngebühr, €", "Mahngebühr, €"],
       "Neue Frist": ["Новий термін", "Новый срок"],
@@ -36846,10 +36840,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       "Die Frist läuft noch.": ["Термін ще не минув.", "Срок ещё не истёк."],
       "Diese Stufe wurde schon verschickt.": ["Цей рівень уже надіслано.", "Этот уровень уже отправлен."],
       "Die Mahngebühr muss zwischen 0 und 50 € liegen. Die Zahlungserinnerung ist kostenlos.": ["Mahngebühr має бути від 0 до 50 €. Zahlungserinnerung безкоштовна.", "Mahngebühr должна быть от 0 до 50 €. Zahlungserinnerung бесплатная."],
-      "Hier ist nichts mehr offen.": ["Тут більше нічого не відкрито.", "Здесь больше ничего не открыто."],
-      "Bitte eine Zahl von 1 bis 9999 eintragen.": ["Введіть число від 1 до 9999.", "Введите число от 1 до 9999."],
-      "Diese Nummer gibt es schon. Bitte die Startnummer prüfen.": ["Такий номер уже є. Перевірте початковий номер.", "Такой номер уже есть. Проверьте начальный номер."],
-      "In diesem Jahr gibt es schon Belege. Die Nummern laufen jetzt automatisch weiter.": ["Цього року вже є документи. Номери рахуються автоматично.", "В этом году уже есть документы. Номера считаются автоматически."]
+      "Hier ist nichts mehr offen.": ["Тут більше нічого не відкрито.", "Здесь больше ничего не открыто."]
     };
     Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = { uk: add[k][0], ru: add[k][1] }; });
   })();
@@ -36962,6 +36953,106 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = { uk: add[k][0], ru: add[k][1] }; });
   })();
   /* Teil 142 Ende */
+
+  /* =====================================================================================================
+     TEIL 143: Nummern der Belege – eigenes Muster je Dolmetscher und Belegart (Einstellungen → Nummern der Belege)
+     Vergeben wird jede Nummer nur auf dem Server (razom_ws_number); hier stehen Muster, letzte Nummer und Vorschau.
+     Ohne Jahr in der Nummer gibt es keinen Neustart im Januar, sonst käme dieselbe Nummer zweimal (§ 14 Abs. 4 Nr. 4 UStG).
+     Server: supabase/migrations/20261229120143_teil143_belegnummern.sql
+     ===================================================================================================== */
+  const L143 = { rows: null, uid: "", err: "", draft: {}, open: "RE", msg: {}, busy: false };
+  const L143_RX = /^([A-Za-z0-9]([A-Za-z0-9-]{0,8}[A-Za-z0-9])?)?$/, L143_KEYS = ["prefix", "sep", "with_year", "digits", "yearly_reset", "last_no"];
+  const l143HTML = () => `<section class="card" data-l140-sec="numbers" id="l143"><div class="card-body l140-f"><p class="hint" data-i18n="Jede Belegart hat ihre eigene Nummernfolge, nur für Sie. Schon ausgestellte Belege behalten ihre Nummer.">Jede Belegart hat ihre eigene Nummernfolge, nur für Sie. Schon ausgestellte Belege behalten ihre Nummer.</p><div id="l143-b" class="flex flex-col gap-3"></div></div></section>`;
+  const l143Val = ty => ({ ...L143.rows.find(x => x.type === ty), ...(L143.draft[ty] || {}) });
+  const l143Same = ty => { const a = L143.rows.find(x => x.type === ty), b = l143Val(ty); return L143_KEYS.every(k => String(a[k]) === String(b[k])); };
+  const l143Nr = (x, year, n) => [x.prefix, x.with_year ? year : "", String(n).padStart(Number(x.digits), "0")].filter(v => v !== "").join(x.sep);
+  function l143Check(x) {   // gleiche Regeln wie auf dem Server
+    if (!L143_RX.test(x.prefix)) return ["prefix", "prefix"];
+    if (L143.rows.some(y => y.type !== x.type && y.prefix.toLowerCase() === x.prefix.toLowerCase())) return ["prefix", "prefix_taken"];
+    if (!/^\d{1,6}$/.test(String(x.last_no))) return ["last_no", "number"];
+    return Number(x.last_no) < x.floor_no ? ["last_no", "number_back"] : null;
+  }
+  function l143Next(x) {   // [nächste Nummer, erste Nummer im neuen Jahr]
+    if (l143Check(x)) return ["–", "–"];
+    const n = Number(x.last_no) + 1;
+    return [l143Same(x.type) ? x.next : l143Nr(x, x.year, n), l143Nr(x, x.year + 1, x.yearly_reset ? 1 : n)];
+  }
+  const l143PvHTML = x => { const [a, b] = l143Next(x); return `<p><span>${esc(t("Nächste Nummer"))}</span><code>${esc(a)}</code></p><p class="hint"><span>${esc(t(x.yearly_reset ? "Erste Nummer {0}" : "Käme dieselbe Nummer erst {0}", x.year + 1))}</span><code>${esc(b)}</code></p>`; };
+  function l143ItemHTML(ty) {
+    const x = l143Val(ty), id = k => `l143-${ty}-${k}`, m = L143.msg[ty], sel = (k, l, opts) => `<div class="field"><label class="label" for="${id(k)}">${esc(t(l))}</label><div class="select-wrap"><select id="${id(k)}" class="select" data-k="${k}">${opts.map(([v, n]) => `<option value="${v}"${String(x[k]) === String(v) ? " selected" : ""}>${esc(n)}</option>`).join("")}</select></div></div>`;
+    return `<details class="l143-t" data-l143="${ty}"${L143.open === ty ? " open" : ""}><summary><b>${esc(t(L139_TYPE[ty]))}</b><code data-l143-n>${esc(l143Next(x)[0])}</code></summary><form novalidate>
+      <div class="l143-pv" aria-live="polite">${l143PvHTML(x)}</div>
+      <div class="l140-two"><div class="field"><label class="label" for="${id("prefix")}">${esc(t("Kürzel"))}</label><input id="${id("prefix")}" class="input" data-k="prefix" maxlength="10" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(x.prefix)}"></div>${sel("sep", "Trennzeichen", [["-", "-"], ["/", "/"]])}</div>
+      <div class="toggle-row"><label class="label" for="${id("with_year")}">${esc(t("Jahr in der Nummer"))}</label><input id="${id("with_year")}" class="toggle" type="checkbox" role="switch" data-k="with_year"${x.with_year ? " checked" : ""}></div>
+      <div class="l140-two">${sel("digits", "Länge der Nummer", [3, 4, 5, 6].concat(Number(x.digits) === 2 ? [2] : []).sort().map(n => [n, `${t("{0} Ziffern", n)} · ${"1".padStart(n, "0")}`]))}
+        <div class="field"><label class="label" for="${id("last_no")}">${esc(t("Letzte vergebene Nummer"))}</label><input id="${id("last_no")}" class="input" data-k="last_no" inputmode="numeric" maxlength="6" autocomplete="off" value="${esc(x.last_no)}"><span class="hint">${esc(x.floor_no > 0 ? t("RAZOM hat schon {0} vergeben. Kleiner geht nicht.", x.floor_no) : t("Auch aus einem anderen Programm. 0 = Start mit 1."))}</span></div></div>
+      <fieldset class="l143-r"><legend class="label">${esc(t("Neues Jahr im Januar"))}</legend>${[["1", "Jedes Jahr neu mit 1 beginnen"], ["", "Fortlaufend weiterzählen"]].map(([v, l]) => `<label><input type="radio" name="${id("yr")}" value="${v}" data-k="yearly_reset"${!!x.yearly_reset === !!v ? " checked" : ""}${x.with_year ? "" : " disabled"}><span>${esc(t(l))}</span></label>`).join("")}<span class="hint" data-l143-h${x.with_year ? " hidden" : ""}>${esc(t("Ohne Jahr in der Nummer wird immer weitergezählt, sonst gäbe es dieselbe Nummer zweimal (§ 14 UStG)."))}</span></fieldset>
+      <p class="status" role="status" aria-live="polite" data-l143-st data-state="${m ? m[1] : ""}">${m ? esc(t(...[].concat(m[0]))) : ""}</p><div class="l140-acts"><button type="submit" class="btn-primary">${esc(t("Speichern"))}</button></div></form></details>`;
+  }
+  function l143Paint() {
+    const b = document.getElementById("l143-b"); if (!b) return;
+    const h = L143.rows && L143.uid === myUid() ? L143.rows.map(x => l143ItemHTML(x.type)).join("") : `<p class="${L143.err ? "warn-box" : "hint"}">${esc(L143.err || t("Wird geladen …"))}</p>`;
+    if (b._h !== h) { b.innerHTML = h; b._h = h; }
+  }
+  async function l143Load() {
+    const uid = myUid(); if (L143.uid !== uid) Object.assign(L143, { rows: null, draft: {}, msg: {}, open: "RE", err: "" });
+    L143.uid = uid;
+    if (Store.mode !== "remote") { L143.err = t("Nur mit Anmeldung verfügbar."); return l143Paint(); }
+    const r = await l139Rpc("razom_ws_numbering", {}); if (uid !== myUid()) return;
+    if (r.ok && Array.isArray(r.v)) { L143.rows = r.v; L143.err = ""; } else L143.err = r.msg || t("Fehler: {0}", "–");
+    l143Paint();
+  }
+  function l143Init() {
+    const box = document.getElementById("l143-b"), ty = e => { const d = e.target.closest("[data-l143]"); return d ? d.dataset.l143 : ""; };
+    box.addEventListener("toggle", e => { const k = e.target.dataset && e.target.dataset.l143; if (!k) return; if (e.target.open) { L143.open = k; box.querySelectorAll("[data-l143][open]").forEach(d => { if (d !== e.target) d.open = false; }); } else if (L143.open === k) L143.open = ""; }, true);
+    box.addEventListener("input", e => {
+      const k = e.target.dataset.k, y = ty(e); if (!k || !y) return;
+      const d = L143.draft[y] = L143.draft[y] || {}, root = e.target.closest("[data-l143]");
+      d[k] = k === "with_year" ? e.target.checked : k === "yearly_reset" ? !!e.target.value : k === "digits" ? Number(e.target.value) : e.target.value.trim();
+      if (k === "with_year") {
+        d.yearly_reset = d.with_year;   // ohne Jahr nur fortlaufend
+        root.querySelectorAll('[data-k="yearly_reset"]').forEach(i => { i.disabled = !d.with_year; i.checked = !!i.value === d.yearly_reset; }); root.querySelector("[data-l143-h]").hidden = d.with_year;
+      }
+      const x = l143Val(y), bad = l143Check(x), st = root.querySelector("[data-l143-st]"); L143.msg[y] = bad ? [L139_ERR[bad[1]], "err"] : null;
+      root.querySelectorAll("[data-k]").forEach(i => { if (bad && i.dataset.k === bad[0]) i.setAttribute("aria-invalid", "true"); else i.removeAttribute("aria-invalid"); });
+      st.textContent = bad ? t(L139_ERR[bad[1]]) : ""; st.dataset.state = bad ? "err" : "";
+      root.querySelector(".l143-pv").innerHTML = l143PvHTML(x); root.querySelector("[data-l143-n]").textContent = l143Next(x)[0]; document.getElementById("l143-b")._h = "";
+    });
+    box.addEventListener("submit", async e => {
+      e.preventDefault(); const y = ty(e), x = l143Val(y), bad = l143Check(x); if (L143.busy) return;
+      if (bad) { const i = document.getElementById(`l143-${y}-${bad[0]}`); L143.msg[y] = [L139_ERR[bad[1]], "err"]; l143Paint(); if (i && document.contains(i)) i.focus(); return; }
+      L143.busy = true; e.target.querySelector('[type="submit"]').disabled = true;
+      const r = await l139Rpc("razom_ws_numbering_set", { p: { type: y, prefix: x.prefix, sep: x.sep, with_year: x.with_year, digits: x.digits, yearly_reset: x.yearly_reset, last_no: Number(x.last_no) } }); L143.busy = false;
+      if (r.ok && Array.isArray(r.v)) { L143.rows = r.v; delete L143.draft[y]; L143.msg[y] = [["Gespeichert. Nächste Nummer: {0}", r.v.find(z => z.type === y).next], "ok"]; if (y === "RE") invPeekRefresh(); } else L143.msg[y] = [r.msg, "err"];
+      box._h = ""; l143Paint(); const s = box.querySelector(`[data-l143="${y}"] [type="submit"]`); if (s) s.focus({ preventScroll: true });
+    });
+    l143Load();
+  }
+  function l143Old(a, b) {   // Profil: die früheren Felder weichen einem Link
+    b.disabled = true; [a, b].forEach(x => { x.closest(".field").style.display = "none"; });
+    a.closest(".field").insertAdjacentHTML("beforebegin", `<button type="button" class="mark-btn l140-link" data-l143-go>🔢 <span data-i18n="Nummern der Belege">${esc(t("Nummern der Belege"))}</span></button>`);
+  }
+  document.addEventListener("click", e => { if (e.target.closest && e.target.closest("[data-l143-go]")) l140Open("numbers"); });
+  (() => {
+    const add = {
+      "Eigenes Muster, letzte Nummer, Jahreswechsel": ["Власний шаблон, останній номер, зміна року", "Свой шаблон, последний номер, смена года"],
+      "Jede Belegart hat ihre eigene Nummernfolge, nur für Sie. Schon ausgestellte Belege behalten ihre Nummer.": ["Кожен тип документа має власну нумерацію, лише для вас. Уже видані документи зберігають свій номер.", "У каждого типа документа своя нумерация, только для вас. Уже выданные документы сохраняют свой номер."],
+      "Nächste Nummer": ["Наступний номер", "Следующий номер"], "Erste Nummer {0}": ["Перший номер у {0} році", "Первый номер в {0} году"], "Käme dieselbe Nummer erst {0}": ["Якщо видати вже у {0} році", "Если выдать уже в {0} году"],
+      "Kürzel": ["Префікс", "Префикс"], "Trennzeichen": ["Роздільник", "Разделитель"], "Jahr in der Nummer": ["Рік у номері", "Год в номере"], "Länge der Nummer": ["Довжина номера", "Длина номера"], "{0} Ziffern": ["Цифр: {0}", "Цифр: {0}"],
+      "Letzte vergebene Nummer": ["Останній виданий номер", "Последний выданный номер"], "RAZOM hat schon {0} vergeben. Kleiner geht nicht.": ["RAZOM уже видав номер {0}. Менший не можна.", "RAZOM уже выдал номер {0}. Меньше нельзя."],
+      "Auch aus einem anderen Programm. 0 = Start mit 1.": ["Також з іншої програми. 0 = почати з 1.", "Также из другой программы. 0 = начать с 1."],
+      "Neues Jahr im Januar": ["Зміна року в січні", "Смена года в январе"], "Jedes Jahr neu mit 1 beginnen": ["Скидати лічильник кожного нового року (з 1)", "Сбрасывать счётчик каждый новый год (с 1)"], "Fortlaufend weiterzählen": ["Продовжувати наскрізну нумерацію", "Продолжать сквозную нумерацию"],
+      "Ohne Jahr in der Nummer wird immer weitergezählt, sonst gäbe es dieselbe Nummer zweimal (§ 14 UStG).": ["Без року в номері нумерація завжди наскрізна, інакше той самий номер з’явився б двічі (§ 14 UStG).", "Без года в номере нумерация всегда сквозная, иначе один номер появился бы дважды (§ 14 UStG)."],
+      "Gespeichert. Nächste Nummer: {0}": ["Збережено. Наступний номер: {0}", "Сохранено. Следующий номер: {0}"], "Nur mit Anmeldung verfügbar.": ["Доступно лише після входу.", "Доступно только после входа."],
+      "Die letzte Nummer muss eine Zahl von 0 bis 999999 sein.": ["Останній номер має бути числом від 0 до 999999.", "Последний номер должен быть числом от 0 до 999999."],
+      "Kürzel: nur lateinische Buchstaben, Ziffern und Bindestrich, höchstens 10 Zeichen.": ["Префікс: лише латинські літери, цифри та дефіс, до 10 знаків.", "Префикс: только латинские буквы, цифры и дефис, до 10 знаков."],
+      "Dieses Kürzel nutzt schon eine andere Belegart. Sonst gäbe es gleiche Nummern.": ["Цей префікс уже має інший тип документа. Інакше номери збігалися б.", "Этот префикс уже у другого типа документа. Иначе номера совпадали бы."],
+      "Ohne Jahr in der Nummer ist kein Neustart möglich: Die Nummern würden sich wiederholen (§ 14 UStG).": ["Без року в номері скидати лічильник не можна: номери повторювалися б (§ 14 UStG).", "Без года в номере сбрасывать счётчик нельзя: номера повторялись бы (§ 14 UStG)."],
+      "So weit zurück geht es nicht: RAZOM hat schon höhere Nummern vergeben.": ["Так далеко назад не можна: RAZOM уже видав більші номери.", "Так далеко назад нельзя: RAZOM уже выдал номера больше."]
+    };
+    Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = { uk: add[k][0], ru: add[k][1] }; });
+  })();
+  /* Teil 143 Ende */
 
   /* ---------- Start ---------- */
   document.querySelector(".lang").addEventListener("click", e => {
