@@ -1111,7 +1111,7 @@ ok("keine JavaScript-Fehler nach Teil 104", errors.length === 0, errors.slice(0,
   await p.locator(".l124-b.is-bad").tap(); await wait(300); all.cancelAsks = (await stat("w1")) === "offen" && !!(await p.locator("#l93-cf").count()); await ev(() => ocClose());
   await drag(O1, 80, 110); await p.locator(".l124-b.is-ok").tap(); await wait(300); all.take = (await stat("w1")) === "angenommen";
   await ev(() => { document.getElementById("toast").hidden = true; document.querySelector('[data-l124-o="w2"]').scrollIntoView(); scrollBy(0, -120); }); await wait(200);
-  await drag(O2, 80, 110); all.doneAsks = (await open()) === "r2" && (await stat("w2")) === "angenommen"; await p.locator(".l124-b.is-ok").tap(); await wait(300); all.done = (await stat("w2")) === "abgeschlossen";
+  await drag(O2, 80, 110); all.doneAsks = (await open()) === "r2" && (await stat("w2")) === "angenommen"; await p.locator(".l124-b.is-ok").tap(); await wait(300); all.done = (await stat("w2")) === "abgeschlossen"; await p.locator("#oc-modal .modal-foot [data-oc-close]").tap(); await wait(200);   // Teil 149: „Wie lange hat der Termin gedauert?“ überspringen
   await ev(() => { document.getElementById("toast").hidden = true; L73.f = "akt"; L73.mode = "day"; l66Paint(); scrollTo(0, 0); }); await wait(200);
   await drag(O1, 80, 110); all.day = (await open()) === "r2"; await shot("8-dni");
   all.ru = await ev(() => ["+1 Anruf", "+1 Termin", "Chat", "Anrufen", "Mehr", "Selbst übernehmen", "Durchgeführt", "Kalender", "Preis", "Absagen", "Verstanden"].every((k) => /[А-Яа-я]/.test(t(k))));

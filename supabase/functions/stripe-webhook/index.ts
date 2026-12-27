@@ -10,11 +10,14 @@
 //          kind "order": Währung EUR und amount_total = metadata.gross_cents = Betrag des Auftrags in der Datenbank
 //          (gross_amount bzw. agreed_price, falls gross_amount NULL). Abweichung → NICHT als bezahlt markieren,
 //          'payment_amount_mismatch' protokollieren, 200 an Stripe (keine Endlos-Wiederholung) – Admin prüft manuell.
+// Teil 149: kind "prepay" – Anzahlung verbuchen (RPC razom_prepay_paid). Ist der Auftrag inzwischen abgelaufen, vergeben oder storniert,
+//          wird das Geld sofort erstattet. Bei kind "order" zählt der Rest nach Abzug der Anzahlung.
 import Stripe from "https://esm.sh/stripe@14.21.0?target=denonext";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { withCors } from "../_shared/cors.ts";
 import { securityLog } from "../_shared/security.ts";
-import { isOrderId, orderAmountCents } from "../_shared/validate.ts";
+import { prepaidCents, refundIntent, refundSweep, restAmountCents } from "../_shared/prepay.ts";
+import { isOrderId, isUuid } from "../_shared/validate.ts";
 
 const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY")!, { apiVersion: "2024-06-20", httpClient: Stripe.createFetchHttpClient() });
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
@@ -50,9 +53,9 @@ Deno.serve(withCors(async (req) => {
     if (m.kind === "order" && s.payment_status === "paid") {
       // Teil 82: Betrag gegen Metadaten UND Datenbank prüfen, bevor der Auftrag als bezahlt gilt
       const oid = isOrderId(m.order_id) ? m.order_id : "";
-      const { data: ord, error: oe } = oid ? await admin.from("orders").select("id, gross_amount, agreed_price, payment_status").eq("id", oid).maybeSingle() : { data: null, error: null };
+      const { data: ord, error: oe } = oid ? await admin.from("orders").select("*").eq("id", oid).maybeSingle() : { data: null, error: null };
       if (oe) return new Response("DB-Fehler", { status: 500 });   // Stripe wiederholt den Webhook
-      const dbCents = orderAmountCents(ord);
+      const dbCents = restAmountCents(ord);
       const total = Number(s.amount_total), metaCents = Number(m.gross_cents);
       const problem = !ord ? "order_missing" : String(s.currency ?? "").toLowerCase() !== "eur" ? "currency"
         : !Number.isSafeInteger(total) || total <= 0 ? "amount_total" : total !== metaCents ? "metadata" : dbCents === null || total !== dbCents ? "database" : "";
@@ -64,7 +67,7 @@ Deno.serve(withCors(async (req) => {
         });
         return new Response(JSON.stringify({ received: true, held: problem }), { headers: { "Content-Type": "application/json" } });
       }
-      const grossCents = total, feeCents = Number(m.fee_cents ?? 0);
+      const grossCents = total + prepaidCents(ord), feeCents = Number(m.fee_cents ?? 0);
       const gross = grossCents / 100, fee = feeCents / 100, pct = Number(m.fee_percent ?? 0);
       const code = String(Math.floor(1000 + Math.random() * 9000));          // 4-stelliger Abschlusscode
       const pi = typeof s.payment_intent === "string" ? s.payment_intent : s.payment_intent?.id ?? null;
@@ -83,6 +86,23 @@ Deno.serve(withCors(async (req) => {
         if (ie) console.warn("[RAZOM] Provisionsrechnung:", ie.message);
         else if (inv?.skipped && inv.skipped !== "exists") console.info("[RAZOM] Provisionsrechnung übersprungen:", inv.skipped);
       }
+    }
+    if (m.kind === "prepay" && s.payment_status === "paid") {
+      const pi = typeof s.payment_intent === "string" ? s.payment_intent : s.payment_intent?.id ?? "", total = Number(s.amount_total);
+      if (!isUuid(m.prepay_id) || !pi || String(s.currency ?? "").toLowerCase() !== "eur" || !Number.isSafeInteger(total) || total !== Number(m.cents)) {
+        await securityLog(admin, req, "payment_amount_mismatch", "high", { fn: "stripe-webhook", kind: "prepay", session: s.id, order_id: String(m.order_id ?? ""), amount_total: Number.isFinite(total) ? total : null });
+        return new Response(JSON.stringify({ received: true, held: "prepay" }), { headers: { "Content-Type": "application/json" } });
+      }
+      const { data: r, error } = await admin.rpc("razom_prepay_paid", { p_id: m.prepay_id, p_session: s.id, p_intent: pi, p_cents: total });
+      if (error) return new Response("DB-Fehler (Anzahlung): " + error.message, { status: 500 });   // Stripe wiederholt den Webhook
+      const key = Deno.env.get("STRIPE_SECRET_KEY") ?? "";
+      if (r?.state === "refund") await refundSweep(admin, key);   // schlägt das fehl, wiederholt der Bot-Cron
+      // zweite Zahlung oder kein Eintrag mehr (Konto gelöscht): direkt zurück
+      if (r?.state === "double" || r?.reason === "missing") {
+        const back = await refundIntent(key, pi, `razom_prepay_double_${pi}_${Math.floor(Date.now() / 600000)}`);
+        if (back.error) return new Response("Erstattung fehlgeschlagen", { status: 500 });
+      }
+      if (r?.reason === "amount") await securityLog(admin, req, "payment_amount_mismatch", "high", { fn: "stripe-webhook", kind: "prepay", session: s.id, order_id: String(m.order_id ?? ""), amount_total: total });
     }
     // Teil 105: Stundenpaket gutschreiben – erst nach Zahlungseingang, einmal je Sitzung (RPC razom_hour_package_paid)
     if (m.kind === "package" && s.payment_status === "paid") {

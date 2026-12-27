@@ -30,6 +30,6 @@ for f in "$ROOT"/supabase/migrations/*.sql; do
 done
 echo "✓ $(ls "$ROOT"/supabase/migrations/*.sql | wc -l) Migrationen eingespielt"
 out=$("${P[@]}" -f "$DIR/seed.sql" 2>&1) || { echo "FAIL seed.sql"; echo "$out" | grep ERROR | head; exit 1; }
-for f in security.test.sql belege.test.sql guthaben.test.sql kategorien.test.sql ki_einrichtung.test.sql; do
+for f in security.test.sql belege.test.sql guthaben.test.sql kategorien.test.sql ki_einrichtung.test.sql boerse149.test.sql; do
   "${P[@]}" -f "$DIR/$f" 2>&1 | sed -E "s/^psql:[^ ]+ (NOTICE|ERROR):  /\1 /; s/^NOTICE //" | grep -vE "^(SET|RESET|CREATE|GRANT|INSERT|UPDATE|DO|DELETE|\s*)$" || exit 1
 done

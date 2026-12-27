@@ -371,6 +371,15 @@ Alles Frontend liegt weiter in `dolmetscherhub_standalone.html`, Datenbank-Ände
 - [x] Zeitplan in den Einstellungen; ruhiger Hinweis „belegt“ im Kundenformular, Senden bleibt möglich.
 - [ ] Börse für andere Dolmetscher öffnen (`marketplace_public`), erst auf Wunsch von Nik.
 
+## Teil 149: Vorkasse, Wege, Orte und Rückgabe an die Börse (27.12.2026)
+
+- [x] Karte in der Börse aufgeräumt: nur „Auftrag übernehmen“, „Leistung und Preis festlegen“, „Chat“; Weiterleiten, Gruppe, Tabelle und Sperren nur im Admin-Bereich.
+- [x] „Nur mit Anzahlung“ (Einstellungen): Status `awaiting_prepayment`, Kunde zahlt über Stripe oder lehnt ab, Frist 24 Stunden, sonst zurück an die Börse.
+- [x] Entfernung und Fahrzeit vom vorigen Termin oder vom Startpunkt (Schätzung über Postleitzahlen, ohne bezahlte Dienste).
+- [x] Durchschnittliche Dauer je Ort, nur Summen; Dauer wird nach dem Termin mit einem Tippen erfasst.
+- [x] „Ich schaffe es nicht – zurück an die Börse“: Anzahlung geht vollständig zurück, Kunde wird informiert.
+- [ ] Erste echte Anzahlung mit Stripe prüfen; Steuerberater: Rechnung über Anzahlungen.
+
 ## Teil 148: Einrichtung per KI (27.12.2026)
 
 - Dolmetscher beschreiben Preise, Belegnummern, Zahlungsdaten und Arbeitszeiten mit Worten oder schicken ein Foto; die Vorschau zeigt alt und neu, gespeichert wird erst nach „Einstellungen übernehmen“ und nur im eigenen Konto.

@@ -80,7 +80,8 @@ await p.click('[data-l138-ci="on_the_way"]'); await wait(); all.checkin = await 
 await p.click('[data-l43-done="o1"]'); await p.fill('[data-code-in="o1"]', "4829"); await p.press('[data-code-in="o1"]', "Enter"); await wait(700);
 all.auto = await p.locator("#l138-sum").isVisible() && (await p.locator("[data-l138-paid]").count()) === 2; await shot("11-svodka-perevodchik");
 await p.click('[data-l138-paid="bar"]'); await wait(); all.paid = await ev(() => __c.some((x) => x[0] === "razom_order_paid" && x[1].p_order === "o1" && x[1].p_method === "bar")) && /✓|Оплачен/.test(await txt(".l138-dl")) && !(await p.locator('[data-l138-paid="bar"]').count()); if (await wide()) all["Breite Dolmetscher"] = false;
-await p.click("#chat-close"); await ev(() => l136Take("x")); all.wave = /высоким приоритетом/.test(await txt("#toast"));
+all.keinFensterDavor = !(await p.locator("#l149-min").count()); await p.click("#chat-close"); await p.waitForSelector("#l149-min", { timeout: 3000 }); await p.click("#oc-modal .modal-foot [data-oc-close]");   // Teil 149: Dauer erst nach der Zusammenfassung
+await ev(() => l136Take("x")); all.wave = /высоким приоритетом/.test(await txt("#toast"));
 // Admin: Wellen, Nachweise, Bewertungen ausblenden
 await setup("admin", { market: false }); await ev(() => localStorage.setItem("razom.l136.mode", "admin")); await setup("admin", { market: false, hash: "#l73set" }); await p.waitForSelector("#l138-on"); all.off = !(await p.isChecked("#l138-on")); await shot("12-nastroyki", "#l138-set");
 await p.fill("#l138-min", "3"); await p.press("#l138-min", "Enter"); await wait(); all.minErr = /от 5 до 60/.test(await txt("#l138-setst")); await p.fill("#l138-min", "10"); await p.press("#l138-min", "Enter"); await wait(); await p.check("#l138-on"); await wait();

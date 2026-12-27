@@ -2548,6 +2548,18 @@
   .l147-l dt { min-width: 0; overflow-wrap: anywhere; font-weight: 600; } .l147-l dd { margin: 0; white-space: nowrap; font-weight: 700; font-variant-numeric: tabular-nums; }
   .l147-l[data-lv="2"] { padding: 6px 0 6px 16px; border-top: 0; } .l147-l[data-lv="2"] dt, .l147-l[data-lv="2"] dd { font-weight: 400; color: var(--muted); }
   .l147-l[data-lv="0"] { border-top: 2px solid var(--line); font-size: 1.15rem; } .l147-l[data-lv="0"] dt, .l147-l[data-lv="0"] dd { font-weight: 800; }
+  /* Teil 149: Börse, Anzahlung, Entfernung, Preisfenster */
+  .l149-h { display: flex; flex-wrap: wrap; gap: 6px; } .l149-h:empty { display: none; } .l149-chip { padding: 5px 10px; border-radius: 14px; background: var(--accent-soft); color: var(--accent-ink); font-size: .85rem; font-weight: 600; }
+  .l149-acts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); } .l149-acts > button { min-height: 48px; white-space: normal; text-align: center; } .l149-acts > .btn-primary[data-l66-take] { grid-column: 1 / -1; } .l149-pic .mark-btn { min-height: 44px; }
+  .l149-wait { display: grid; gap: 8px; padding: 12px 14px; border: 1px solid var(--accent); border-radius: 14px; background: var(--accent-soft); color: var(--fg); } .l149-wait > span { font-size: .92rem; } .l149-paid { margin: 0; font-weight: 600; } .l149-ret { min-height: 44px; white-space: normal; text-align: left; } .l149-rev { display: grid; gap: 8px; } .l149-rev p { margin: 0; }
+  .l149-g { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; } .l149-g .label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .l149-g .input, .l149-g .select, #l78-pos { width: 100%; height: 48px; min-height: 48px; padding-top: 0; padding-bottom: 0; font-size: 16px; line-height: 1.25; } .l149-g .l66-inline .mark-btn { min-height: 48px; }
+  @media (min-width: 560px) { .l149-g { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .l149-sum .l46-qt { margin: 0; } .l149-sum .l46-qt tfoot th, .l149-sum .l46-qt tfoot td { padding: 6px 0; font-size: 1rem; font-weight: 400; border-bottom: 0; } .l149-sum .l46-qt tfoot td { font-weight: 600; }
+  .l149-sum .l46-qt tbody th, .l149-sum .l46-qt tbody td { border-color: color-mix(in srgb, var(--accent) 25%, transparent); } .l149-sum .l46-qt tfoot .is-b th, .l149-sum .l46-qt tfoot .is-b td { padding-top: 10px; border-top: 2px solid var(--accent); font-size: 1.2rem; font-weight: 800; }
+  .l149-ul { margin: 0; padding-left: 20px; list-style: disc; display: grid; gap: 6px; } .l149-dur { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .l149-dur .l66-chip { min-height: 48px; justify-content: center; }
+  .pay-box .mark-btn { white-space: normal; }
+  .l149-own { display: flex; align-items: flex-end; gap: 8px; } .l149-own .field { flex: 1; } .l149-own .input, .l149-own .mark-btn { height: 48px; font-size: 16px; } .l149-pay .l46-qt td { white-space: normal; overflow-wrap: anywhere; } .l149-foot { flex-wrap: wrap; } .l149-foot > * { min-height: 48px; flex: 1 1 140px; white-space: normal; }
   /* Teil 148: Einrichtung per KI */
   .l148-ban { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 12px 16px; border: 1px solid var(--accent); border-radius: 16px; background: var(--accent-soft); color: var(--accent-ink); font: inherit; text-align: left; cursor: pointer; } .l148-ban:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; } .l148-ic { font-size: 1.5rem; } .l148-tx { flex: 1; min-width: 0; display: grid; gap: 2px; } .l148-tx b { font-size: 1.05rem; } .l148-tx > span { font-size: .88rem; }
   .l148-go { align-self: flex-start; min-height: 44px; border-color: var(--accent); color: var(--accent-ink); background: var(--accent-soft); }
@@ -6741,6 +6753,7 @@
     try { l71After(id); } catch (e) { /* Teil 71 optional */ }
     try { l119After(); } catch (e) { /* Teil 119 optional */ }
     try { l122After(); } catch (e) { /* Teil 122 optional */ }
+    try { l149After(); } catch (e) { /* Teil 149 optional */ }
     try { l128After(); } catch (e) { /* Teil 128 optional */ }
     try { l129After(id); } catch (e) { /* Teil 129 optional */ }
     try { l131After(id); } catch (e) { /* Teil 131 optional */ }
@@ -9253,7 +9266,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
   const dateOrDash = iso => (/^\d{4}-\d{2}-\d{2}$/.test(iso || "") ? deDate(iso) : "–");
   const whenCell = o => `${dateOrDash(o.datum)}${o.zeit ? `<br><span class="sub-col">${esc(o.zeit)}</span>` : ""}`;
   const stateCell = (key, kind) => `<span class="state" data-s="${kind}">${esc(t(key))}</span>`;
-  const STATUS_LABEL = { offen: "Wartet auf Bestätigung", angenommen: "Bestätigt", abgeschlossen: "Abgeschlossen", bezahlt: "Bezahlt", storniert: "Storniert" };
+  const STATUS_LABEL = { offen: "Wartet auf Bestätigung", angenommen: "Bestätigt", abgeschlossen: "Abgeschlossen", bezahlt: "Bezahlt", storniert: "Storniert", awaiting_prepayment: "Wartet auf Anzahlung" };
   /* Teil 112: Termin vorbei. "exp" = niemand hat übernommen (der Server schließt stündlich, razom_orders_expire), "past" = bestätigter Termin liegt zurück */
   const L112_WHY = "Termin verstrichen, nicht übernommen";
   function l112State(o) {
@@ -9420,7 +9433,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
   }
   const ICON_CAL = '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>';
   const ICON_PIN = '<path d="M12 21s7-5.2 7-11a7 7 0 1 0-14 0c0 5.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>';
-  const isActive = o => (o.status === "offen" || o.status === "angenommen") && !l112State(o);   // Teil 112: nach dem Termin keine Absage und keine Erinnerung mehr
+  const isActive = o => (o.status === "offen" || o.status === "angenommen" || o.status === "awaiting_prepayment") && !l112State(o);   // Teil 112: nach dem Termin keine Absage und keine Erinnerung mehr
   const repeatBtn = o => `<button type="button" class="btn-primary" data-act="repeat" data-order="${esc(o.id)}">${esc(t("Bestellung wiederholen"))}</button>`;
   const hasChat = o => o.status === "angenommen" || o.status === "abgeschlossen" || o.status === "bezahlt";
 
@@ -10485,7 +10498,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       const need = pkgNeeded(o), bal = pkgBalance(Store.me);
       const pk = bal >= need ? `<button type="button" class="btn-primary pkg-pay" data-act="pay-pkg" data-order="${esc(o.id)}">${esc(t("Mit Paket-Guthaben bezahlen ({0} Min. abbuchen)", need))}</button><p class="hint">${esc(t("Ohne erneute Karteneingabe. Guthaben danach: {0}.", pkgFmt(bal - need)))}</p>`
         : bal > 0 ? `<p class="hint">${esc(t("Ihr Paket-Guthaben ({0}) reicht für diesen Auftrag nicht ({1} Min. nötig).", pkgFmt(bal), need))} <button type="button" class="mark-btn" data-pkg-open>${esc(t("Paket kaufen"))}</button></p>` : "";
-      return `<div class="pay-box" data-pay="unpaid"><p class="pay-amount">${esc(t("Zu zahlen"))}: <b>${esc(eurFmt(price))}</b></p>
+      return `<div class="pay-box" data-pay="unpaid"><p class="pay-amount">${esc(t("Zu zahlen"))}: <b>${esc(eurFmt(Math.max(0, round2(price - (Number(o.prepaidEur) || 0)))))}</b></p>
         ${pk}
         <button type="button" class="btn-primary" data-act="pay" data-order="${esc(o.id)}">${esc(t("Auftrag über Stripe bezahlen (Sichere Zahlung)"))}</button>
         <p class="hint">${esc(t("Genau der Angebotspreis – ohne Aufschläge für Sie. Das Geld wird reserviert und erst nach Ihrem Abschlusscode an den Dolmetscher ausgezahlt."))}</p></div>`;
@@ -10568,6 +10581,9 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     else o.status = "abgeschlossen";
     saveHistory(hist); saveOrders(list); lsDel(CODE_TRY_KEY(orderId));
     if (pay) l51Release(o.id, true);   // Teil 51
+    // Teil 149: erst fragen, wenn die Zusammenfassung (Teil 138) wieder zu ist, sonst liegen zwei Fenster übereinander
+    const ask = (n) => setTimeout(() => { if (document.querySelector("#l138-sum, #chat-modal, #oc-modal")) { if (n < 600) ask(n + 1); } else l149DurOpen(o.id); }, n ? 500 : 900);
+    ask(0);
     try { if (inv) notifyInvoiceOrder(o); } catch (e) {}
     referralReward();
     return { ok: true, paid: price > 0, payout, fee };
@@ -12393,8 +12409,8 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     const pl = orderPlz(o), bl = blOf(pl), k = orderKm(o, Z);
     if (!bl && k === null) return "";
     const far = k !== null && Z.max > 0 && k > Z.max;
-    const parts = [bl, k !== null ? t("ca. {0} km von Ihnen", kmTxt(k)) : ""].filter(Boolean).join(" · ");
-    return `<p class="geo-chip${far ? " far" : ""}" data-km="${k === null ? "" : k}">${esc(parts)}${far ? " · " + esc(t("außerhalb Ihres Radius")) : ""}</p>`;
+    const parts = [bl, k !== null && !l149Way(o.id) ? t("ca. {0} km von Ihnen", kmTxt(k)) : ""].filter(Boolean).join(" · ");
+    return `<p class="geo-chip${far ? " far" : ""}" data-bl="${esc(bl || "")}" data-km="${k === null ? "" : k}">${esc(parts)}${far ? " · " + esc(t("außerhalb Ihres Radius")) : ""}</p>`;
   }
   function boerseHTML() {
     return `<div class="flex flex-col gap-4">
@@ -12462,7 +12478,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
         <div class="chips">${isEvent(o) ? `<span class="tag ev-badge">${esc(t("Veranstaltung · {0} Spezialisten", o.teamCount))}</span>` : ""}${o.isB2b ? `<span class="tag b2b">${esc(t("B2B / ORGANISATION"))}</span>` : ""}${o.urgent ? urgentChip() : ""}${o.preferredTranslatorId && o.preferredTranslatorId === myUid() ? `<span class="tag">${esc(t("Persönliche Anfrage an Sie"))}</span>` : ""}${serviceChip(o)}${o.requiresSworn ? swornBadge() : ""}</div>
         <p class="job-place">${cert ? esc(umfangText(o)) : esc(placeMasked(o))}</p>
         ${isEvent(o) ? evBlockHTML(o) : ""}${certInfoHTML(o)}
-        ${geoChipHTML(o, Z)}${conflictChipHTML(o)}${promoRowHTML()}
+        ${geoChipHTML(o, Z)}${l149Slot(o)}${conflictChipHTML(o)}${promoRowHTML()}
         <p class="job-desc">${esc(o.beschreibung) || "–"}</p>
         ${isInvoice(o) ? `<p class="job-hint">${esc(t("Zahlung per Rechnung – Ihre Auszahlung ist durch RAZOM garantiert."))}</p>` : ""}
         ${cert ? `<p class="job-hint">${esc(t("Für beglaubigte Übersetzungen geben Sie ein Angebot ab; der Auftraggeber wählt aus."))}</p>` : ""}
@@ -12473,8 +12489,8 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
               ? `<span class="offer-mine">${esc(t("Ihr Angebot: {0}", eurFmt(mine.price)))}</span>
                  <button type="button" class="mark-btn" data-offer="${esc(o.id)}">${esc(t("Angebot ändern"))}</button>
                  <button type="button" class="mark-btn danger" data-withdraw="${esc(mine.id)}">${esc(t("Angebot zurückziehen"))}</button>`
-              : `<button type="button" class="${cert || isEvent(o) ? "btn-primary" : "mark-btn"}" data-offer="${esc(o.id)}">${esc(t("Angebot abgeben"))}</button>`}
-            ${cert || isEvent(o) ? "" : `<button type="button" class="btn-primary accept" data-id="${esc(o.id)}" title="${esc(t("Zu Ihrem Standardtarif"))}">${esc(t("Auftrag annehmen"))}</button>`}
+              : `<button type="button" class="${cert || isEvent(o) ? "btn-primary" : "mark-btn"}" data-offer="${esc(o.id)}">${esc(t(cert || isEvent(o) ? "Angebot abgeben" : "Leistung und Preis festlegen"))}</button>`}
+            ${cert || isEvent(o) ? "" : `<button type="button" class="btn-primary accept" data-id="${esc(o.id)}" title="${esc(t("Zu Ihrem Standardtarif"))}">${esc(t("Auftrag übernehmen"))}</button>`}
           </div>
         </div>
       </article>`; }).join("")}</div>`;
@@ -18800,7 +18816,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       <p class="req-line">${svgI(ICON_CAL, 16)}<span>${esc(whenLine(o))}${Number(o.durationMin) > 0 ? " · " + esc(t("Dauer ca. {0} Min.", o.durationMin)) : ""}</span></p>
       <p class="req-line">${svgI(ICON_PIN, 16)}<span>${esc(isOnsiteOrder(o) ? l43OrtShort(o) : placeOf(o))}</span></p>
       <div class="req-meta">${langChip(o.sprache)}${serviceChip(o)}${o.requiresSworn ? swornBadge() : ""}</div>
-      ${geoChipHTML(o, Z)}
+      ${geoChipHTML(o, Z)}${l149Slot(o)}
       ${desc ? `<p class="job-desc">${esc(desc.length > 180 ? desc.slice(0, 177) + " …" : desc)}</p>` : ""}${est}
       ${mine ? `<p class="hint ok-hint" role="status">${esc(t("Ihr Angebot: {0} – wartet auf die Auswahl des Auftraggebers.", eurFmt(mine.price)))}</p>` : ""}
       <form class="l43-qo" data-l43-qo="${id}" novalidate>
@@ -19365,7 +19381,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       <p class="req-line">${svgI(ICON_CAL, 16)}<span>${esc(whenLine(o))}${Number(o.durationMin) > 0 ? " · " + esc(t("Dauer ca. {0} Min.", o.durationMin)) : ""}</span></p>
       <p class="req-line">${svgI(ICON_PIN, 16)}<span>${esc(isOnsiteOrder(o) ? l43OrtShort(o) : placeOf(o))}</span></p>
       <div class="req-meta">${langChip(o.sprache)}${serviceChip(o)}${o.requiresSworn ? swornBadge() : ""}</div>
-      ${desc ? `<p class="job-desc">${esc(desc.length > 220 ? desc.slice(0, 217) + " …" : desc)}</p>` : ""}${est}${l62CreditLine(o)}${direct ? "" : l65FwdHTML(o)}
+      ${desc ? `<p class="job-desc">${esc(desc.length > 220 ? desc.slice(0, 217) + " …" : desc)}</p>` : ""}${est}${l62CreditLine(o)}${direct ? "" : l65FwdHTML(o)}${l149Slot(o)}
       ${mine ? `<p class="hint ok-hint" role="status">${esc(t("Ihr Angebot: {0}", eurFmt(Number(mine.price))))}</p>` : ""}
       ${l47Decl === o.id ? `<form class="l47-decl" data-l47-decl-form="${id}" novalidate>
           ${fieldHTML("l47-why-" + id, "Grund (optional, sieht der Auftraggeber)", `<div class="select-wrap"><select id="l47-why-${id}" class="select">${L47_REASONS.map(r => `<option value="${esc(r)}">${esc(t(r))}</option>`).join("")}</select></div>`)}
@@ -19944,6 +19960,8 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       else if (/^gift_[0-9a-f]{32}$/.test(L48.startParam)) lsSet("razom.l122.gift", L48.startParam.slice(5) + "|" + Date.now());   // Teil 122: Geschenk-Link, eingelöst nach der Anmeldung
       else if (/^bcard_[0-9a-f-]{36}$/.test(L48.startParam)) ssSet("razom.l122.bcard", L48.startParam.slice(6));   // Teil 122: Admin, Knopf „Открыть открытку“
       else if (/^achat_[0-9a-f-]{36}$/.test(L48.startParam)) ssSet("razom.l120.open", L48.startParam.slice(6));   // Teil 120: Admin, Knopf „Открыть чат в приложении“
+      else if (/^pp_[A-Za-z0-9-]{1,60}$/.test(L48.startParam)) { route = "#anfragen"; ssSet("razom.l149.pay", L48.startParam.slice(3)); }   // Teil 149: Knopf „Einverstanden – Anzahlung zahlen“
+      else if (L48.startParam === "auftraege") ssSet("razom.l149.go", "1");   // Teil 149: Dolmetscher, Knopf „Anfrage öffnen“
       else if (L48.startParam === "abo") { route = "#kabinett"; ssSet("razom.l71.abo", "1"); }   // Teil 71: Knopf „Abos“ aus @RazomApp   // Teil 54: Anfrage in 3 Schritten
       else if (/^tr-[a-z0-9-]{3,60}$/.test(L48.startParam)) { try { const q0 = new URLSearchParams(location.search); q0.set("translator", L48.startParam.slice(3)); q0.set("utm", "invite"); history.replaceState(null, "", location.pathname + "?" + q0.toString() + location.hash); } catch (e) { /* optional */ } }   // Teil 56
       if (/tgWebApp/.test(location.hash) || /tgWebApp|startapp=/.test(location.search)) {
@@ -23116,9 +23134,11 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     try {
       if (tk) {
         const r = await l66Rpc("crm_take_order", { p_order: id });
+        if (l149No(r, id, tk)) { b.disabled = false; return; }   // Teil 149: Anzahlung nicht möglich → ohne Anzahlung?
         if (!r || !r.ok) throw new Error(l66Reason(r));
+        if (l149Pending(r)) { await l144Reload(); return; }   // Teil 149: der Kunde zahlt zuerst an
         const o = (Store.orders || []).find(x => x.id === id); if (o) { o.status = "angenommen"; o.translatorId = r.translator_id; o.preferredTranslatorId = r.translator_id; o.dolmetscher = r.translator_name; o.acceptedAt = new Date().toISOString(); }
-        toast(t("Übernommen: {0}", r.translator_name || ""), "ok");
+        toast(t("Übernommen: {0}", r.translator_name || ""), "ok"); if (l73Adm()) l93Notify(id, "confirmed");   // Teil 93: Kunde bekommt „Termin bestätigt“
       } else {
         await tgbApi("groupForward", { orderId: id });
         const o = (Store.orders || []).find(x => x.id === id); if (o) o.groupForwardedAt = new Date().toISOString();
@@ -23431,7 +23451,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       ["alltag_basis", "sonst", "translation", "Alltagshilfe (Basispauschale)", "Помощь в быту (базовая ставка)", "Допомога в побуті (базова ставка)", "fixed", 10, 21],
       ["alltag_min", "sonst", "translation", "Alltagshilfe (ab 21. Min.)", "Помощь в быту (с 21-й мин.)", "Допомога в побуті (з 21-ї хв)", "minute", 0.5, 22],
       ["korrespondenz", "formular", "forms_docs", "Korrespondenz im Kundenauftrag (digital)", "Переписка по поручению клиента (онлайн)", "Листування за дорученням клієнта (онлайн)", "piece", 10, 126],
-      ["terminbestaetigung", "termin", "appointments", "Terminbestätigung", "Подтверждение термина", "Підтвердження терміну", "piece", 0, 62],
+      ["terminbestaetigung", "termin", "appointments", "Terminbestätigung", "Подтверждение термина", "Підтвердження терміну", "fixed", 5, 62],
       ["rabatt_standard", "sonst", "discounts", "Rabatt: Razom Standard", "Скидка: Razom Standard", "Знижка: Razom Standard", "fixed", 5, 400],
       ["rabatt_freunde", "sonst", "discounts", "Rabatt: Razom Freunde", "Скидка: Razom Freunde", "Знижка: Razom Freunde", "fixed", 10, 410],
       ["rabatt_familie", "sonst", "discounts", "Rabatt: Razom Familie", "Скидка: Razom Familie", "Знижка: Razom Familie", "fixed", 20, 420]
@@ -23628,9 +23648,9 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
 
   /* Fortschritt der Anfrage im Concierge-Modus (statt Börse/Angebote/Stripe) */
   function l67TrackHTML(o, s) {
-    const st = o.status === "offen" ? 1 : (o.status === "abgeschlossen" || o.status === "bezahlt") ? 3 : 2;
+    const st = l149Pre(o) ? 1 : (o.status === "abgeschlossen" || o.status === "bezahlt") ? 3 : 2;
     const L = ["Anfrage erhalten", "Termin bestätigt", "Erledigt"];
-    const tip = st === 1 ? t("Wir melden uns in Kürze und bestätigen Zeit und Preis.") : st === 2 ? t("Der Termin ist bestätigt. Wir erinnern Sie rechtzeitig.") : t("Erledigt – danke für Ihr Vertrauen!");
+    const tip = o.status === "awaiting_prepayment" ? t("Nach Ihrer Anzahlung ist der Termin bestätigt.") : st === 1 ? t("Wir melden uns in Kürze und bestätigen Zeit und Preis.") : st === 2 ? t("Der Termin ist bestätigt. Wir erinnern Sie rechtzeitig.") : t("Erledigt – danke für Ihr Vertrauen!");
     const bd = o.estimateBreakdown || {};
     const price = bd.src === "l67" ? `<p class="hint">💶 ${esc(t("Gesamt zu zahlen"))}: <b>${esc((bd.from ? t("ab") + " " : "") + l67Eur(bd.total))}</b>${bd.discount ? ` · ${esc(bd.discount.label)} −${esc(l67Eur(bd.discount.eur))}` : ""}${bd.credit ? ` · ${esc(t("vom Konto"))} −${esc(l67Eur(bd.credit.eur))}` : ""}</p>` : "";
     return `<div class="l41-track" role="group" aria-label="${esc(t("Auftragsfortschritt"))}"><ol>${L.map((l, i) => `<li data-st="${i + 1 < st || st === 3 ? "done" : i + 1 === st ? "cur" : "todo"}"${i + 1 === st ? ' aria-current="step"' : ""}><span class="l41-dot" aria-hidden="true">${i + 1 < st || st === 3 ? "✓" : i + 1}</span><span class="l41-tl">${esc(t(l))}</span></li>`).join("")}</ol><p class="hint">${esc(tip)}</p>${price}</div>`;
@@ -25712,7 +25732,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     if (o.teamParentId) return false;
     if (f === "mine") return o.status === "angenommen" && l74Mine(o);   // Teil 74
     if (f === "neu") return o.status === "offen";
-    if (f === "akt") return o.status === "offen" || o.status === "angenommen";
+    if (f === "akt") return l149Pre(o) || o.status === "angenommen";   // Teil 149: auch „Wartet auf Anzahlung“
     if (f === "done") return o.status === "abgeschlossen" || o.status === "bezahlt";
     if (f === "storno") return o.status === "storniert";
     return true;
@@ -26262,7 +26282,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         if (o) { o.status = "abgeschlossen"; o.completedAt = now; o.cancelReason = ""; o.cancelledAt = ""; }
         toast(t("Termin durchgeführt – Status „Abgeschlossen“."), "ok");
         try { auditAdd("crm_order_done", id, ""); } catch (x) { /* optional */ }
-        l66Paint();
+        l66Paint(); l149DurOpen(id);   // Teil 149
       } catch (x) { dn.disabled = false; dn.textContent = "🏁 " + t("Termin durchgeführt"); dn.classList.remove("l74-arm"); toast((x && x.message) || String(x), "err"); }
       return true;
     }
@@ -26386,7 +26406,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     return k.length ? "⏰ " + t("{0} vorher", (k.length > 1 ? k.slice(0, -1).map(x => (L77_SHORT[currentLang] || L77_SHORT.de)[x]).join(", ") + t(" und ") : "") + (L77_SHORT[currentLang] || L77_SHORT.de)[k[k.length - 1]]) : "⏰ " + t("Erinnern");
   }
   function l77Badge(o) {
-    const st = l112Label(o) ? [l112Label(o), l112State(o) === "exp" ? "off" : "done"] : o.status === "angenommen" ? ["Bestätigt", "ok"] : o.status === "abgeschlossen" || o.status === "bezahlt" ? ["Erledigt", "done"] : o.status === "storniert" ? ["Storniert", "off"] : ["Wartet", "wait"];
+    const st = l112Label(o) ? [l112Label(o), l112State(o) === "exp" ? "off" : "done"] : o.status === "awaiting_prepayment" ? ["Anzahlung offen", "wait"] : o.status === "angenommen" ? ["Bestätigt", "ok"] : o.status === "abgeschlossen" || o.status === "bezahlt" ? ["Erledigt", "done"] : o.status === "storniert" ? ["Storniert", "off"] : ["Wartet", "wait"];
     return `<span class="l77-badge" data-k="${st[1]}">${esc(t(st[0]))}</span>`;
   }
   function l77Sum(o) {
@@ -26512,18 +26532,18 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         ${o0.beschreibung ? `<p class="l66-desc">📝 ${esc(String(o0.beschreibung).slice(0, 400))}</p>` : ""}
         ${cl && cl.tariff_key ? `<p class="hint">${esc(t("Tarif des Kunden: {0}", cl.tariff_key))} ${l66Badge(cl.tariff_key)}</p>` : ""}
         ${fieldHTML("l78-pos", "Position laut Preisliste", `<div class="select-wrap"><select id="l78-pos" class="select">${Object.keys(L67_GRP).map(g => { const r = main.filter(p => p.grp === g); return r.length ? `<optgroup label="${esc(t(L67_GRP[g]))}">${r.map(p => `<option value="${esc(p.key)}"${p.key === cur ? " selected" : ""}>${esc(l67Name(p))} – ${esc(l67PriceTxt(p))}${p.client_visible === false ? " 🔒" : ""}</option>`).join("")}</optgroup>` : ""; }).join("")}</select></div>`)}
-        <div class="fee-grid">
+        <div class="l149-g">
           ${fieldHTML("l78-dur", "Dauer (Min.)", `<input id="l78-dur" class="input" type="number" min="5" max="600" step="5" inputmode="numeric" value="${esc(String(Number(bd0.dur) || 60))}">`)}
           ${fieldHTML("l78-pages", "Anzahl Seiten", `<input id="l78-pages" class="input" type="number" min="1" max="200" inputmode="numeric" value="1">`)}
-          ${fieldHTML("l78-km", "Entfernung ab Ludwigsburg (km, einfache Strecke – berechnet wird hin und zurück)", `<input id="l78-km" class="input" type="number" min="0" max="500" inputmode="numeric" value="${bd0.km == null ? "" : esc(String(bd0.km))}">`)}
+          ${fieldHTML("l78-km", "Entfernung (km, einfach)", `<input id="l78-km" class="input" type="number" min="0" max="500" inputmode="numeric" value="${bd0.km == null ? "" : esc(String(bd0.km))}"><span class="hint">${esc(t("Hin und zurück wird automatisch berechnet"))}</span>`)}
         </div>
-        <div id="l78-sum" class="l67-sum" role="status" aria-live="polite"></div>
-        <div class="fee-grid">
+        <div class="l149-g">
           ${fieldHTML("l78-rab", "Rabatt (€)", `<input id="l78-rab" class="input" inputmode="decimal" value="${esc(String((bd0.discount && bd0.discount.eur) || 0).replace(".", ","))}">`)}
           ${fieldHTML("l78-rabl", "Bezeichnung des Rabatts", `<input id="l78-rabl" class="input" maxlength="60" value="${esc((bd0.discount && bd0.discount.label) || "")}" placeholder="${esc(t("Geburtstagsgutschein"))}">`)}
           <div id="l115-crf" hidden>${fieldHTML("l115-cr", "Vom Kundenkonto abziehen (€)", `<div class="l66-inline"><input id="l115-cr" class="input" inputmode="decimal" value="${esc(String((bd0.credit && bd0.credit.eur) || 0).replace(".", ","))}"><button type="button" class="mark-btn" id="l115-max"></button></div><span class="hint" id="l115-crh"></span>`)}</div>
           ${fieldHTML("l78-fin", "Endbetrag (€)", `<input id="l78-fin" class="input" inputmode="decimal">`)}
         </div>
+        <div id="l78-sum" class="l67-sum l149-sum" role="status" aria-live="polite"></div>
         <p class="status" id="l78-st" role="status" aria-live="polite"></p>
       </form>
       <footer class="modal-foot"><button type="button" class="mark-btn" data-oc-close>${esc(t("Schließen"))}</button><button type="button" class="btn-primary" id="l78-save">${esc(t("Speichern"))}</button></footer></div>`, opener);
@@ -26555,7 +26575,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         + (crNum() > 0 && rab > 0 && Number(lim.gift_max) > 0 ? ". " + t("Laut AGB gilt eine Vergünstigung pro Auftrag – beides zusammen ist Ihre Entscheidung.") : "");
       if (!noLoad && (base !== b0 || !seq)) { clearTimeout(tm); tm = setTimeout(limLoad, seq ? 350 : 0); }
       el("l78-sum").innerHTML = `<table class="l46-qt"><tbody>${q.lines.map(l => `<tr><th scope="row">${esc(l.k)}<span class="hint">${esc(l.f)}</span></th><td>${esc(l67Eur(l.a))}</td></tr>`).join("")}</tbody>
-        <tfoot><tr><th scope="row">${esc(t("Kosten laut Preisliste"))}</th><td>${esc((q.from ? t("ab") + " " : "") + l67Eur(q.total))}</td></tr></tfoot></table>`;
+        <tfoot>${l149SumRows(q, rab, crNum(), round2(Math.max(0, base - crNum())))}</tfoot></table>`;
     }
     m.addEventListener("input", e => {
       const k = e.target.id;
@@ -29010,17 +29030,6 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       return r;
     };
   }
-  /* „Selbst übernehmen“ → Termin bestätigt */
-  document.addEventListener("click", e => {
-    const tk = e.target.closest && e.target.closest("[data-l66-take]"); if (!tk || !l73Adm()) return;
-    const id = tk.dataset.l66Take;
-    let n = 0;
-    const iv = setInterval(() => {
-      const o = (Store.orders || []).find(x => x.id === id);
-      if (o && o.status === "angenommen") { clearInterval(iv); l93Notify(id, "confirmed"); }
-      else if (++n > 20) clearInterval(iv);
-    }, 500);
-  }, true);
   /* Absagen */
   function l93CancelOpen(id, opener) {
     const o0 = loadOrders().find(x => x.id === id); if (!o0) return;
@@ -30580,7 +30589,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       ["Rechnungsanschrift", c.billing_street ? l86Full(c) : ""], ["Geburtstag", day(v("birth_date"))], ["Notiz", c.extra_contacts], ["Anrede", l116Lab("salutation", l116X(c).salutation)], ["Zweite Nummer / WhatsApp", l116X(c).phone2], ["Kontaktweg", l116Lab("via", l116X(c).via)], ["Gut erreichbar", l116Lab("time", l116X(c).time)], ["Ihre Sprachen", l116Langs(c)], ["Telegram", x.telegram && (x.telegram.username || x.telegram.telegram_username || x.telegram.telegram_id)],
       ["Guthaben", eur(p.balance_eur)], ["Ihr Rabatt", Number(p.discount_percent) ? String(p.discount_percent).replace(".", ",") + " %" : ""], ["Empfehlungscode", p.referral_code]]);
     sec("Termine und Anfragen", [], byDate(arr("orders"), "order_date").map(r => {
-      const o = orderFromRow(r), st = (l112Label(o) || { offen: "Wartet", angenommen: "Bestätigt", abgeschlossen: "Erledigt", bezahlt: "Erledigt", storniert: "Storniert" }[o.status]);
+      const o = orderFromRow(r), st = (l112Label(o) || { offen: "Wartet", awaiting_prepayment: "Anzahlung offen", angenommen: "Bestätigt", abgeschlossen: "Erledigt", bezahlt: "Erledigt", storniert: "Storniert" }[o.status]);
       return [join(dateOrDash(o.datum), o.zeit, st ? t(st) : o.status), [join(l77Svc(o), l77Sum(o)), join(o.sprache ? t(o.sprache) : "", placeOf(o)), o.beschreibung].filter(Boolean).join("\n")];
     }));
     sec("Gespräch und Kommentar zur Anfrage", [], byDate(arr("order_requests"), "created_at").filter(q => q.comment || (Array.isArray(q.chat) && q.chat.length)).map(q => [dt(q.created_at), [q.comment ? "✏️ " + q.comment : ""].concat((Array.isArray(q.chat) ? q.chat : []).map(c => t(L106_WHO[c.role] || "RAZOM") + ": " + c.body)).filter(Boolean).join("\n")]));
@@ -30974,7 +30983,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     return r.data || null;
   }
   function l106Model(o, rec, docs) {
-    const st = l112Label(o) || { offen: "Wartet", angenommen: "Bestätigt", abgeschlossen: "Erledigt", bezahlt: "Erledigt", storniert: "Storniert" }[o.status], c = (rec && rec.comment) || (o.estimateBreakdown || {}).comment || "";
+    const st = l112Label(o) || { offen: "Wartet", awaiting_prepayment: "Anzahlung offen", angenommen: "Bestätigt", abgeschlossen: "Erledigt", bezahlt: "Erledigt", storniert: "Storniert" }[o.status], c = (rec && rec.comment) || (o.estimateBreakdown || {}).comment || "";
     const chat = rec && Array.isArray(rec.chat) ? rec.chat : [], tail = "\n✏️ " + c, d = String(o.beschreibung || ""), desc = c && d.endsWith(tail) ? d.slice(0, -tail.length) : d;
     const rows = [["Termin", [dateOrDash(o.datum), l101Zeit(o)].filter(Boolean).join(" · ")], ["Status", st ? t(st) : o.status], ["Anfrage gesendet", o.created ? l87Dt(o.created) : ""], ["Leistung", l77Svc(o)], ["Adresse", placeOf(o)], ["Sprache", o.sprache ? t(o.sprache) : ""],
       ["Name", o.kunde], ["Telefon", o.contactPhone], ["Beschreibung", desc], ["Kommentar", c], ["Betrag", l77Sum(o)]].filter(x => x[1]).map(x => [t(x[0]), String(x[1])]);
@@ -30994,7 +31003,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     if (l87Client()) docs = (await l87LoadMine()).filter(r => r.order_id === o.id);
     const box = m.querySelector("#l106-b"); if (!document.contains(box)) return;
     const mod = l106Model(o, rec, docs), chat = mod.find(x => x.t === t("Gespräch zur Anfrage"));
-    box.innerHTML = l104SecHTML({ rows: mod[0].rows, items: [] })
+    box.innerHTML = l149ClientHTML(o) + l104SecHTML({ rows: mod[0].rows, items: [] })
       + (chat ? `<details class="l104-grp"><summary><span>💬 ${esc(chat.t)}</span><b class="l104-n">${chat.items.length}</b></summary><div class="l106-chat">${chat.items.map(i => `<p><b>${esc(i[0])}</b>\n${esc(i[1])}</p>`).join("")}</div></details>` : "")
       + (miss ? `<p class="warn-box">${esc(t("Das Gespräch konnte nicht geladen werden. Bitte später erneut versuchen."))}</p>` : "")
       + (l87Client() && !o.isVolunteer ? `<div class="l81-acts pt-2" data-l106-doc="${esc(o.id)}">${l106DocHTML(o)}</div>` : "");
@@ -31008,7 +31017,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const card0 = l73OrdCard;
     l73OrdCard = function (o) {
       const h = card0.apply(this, arguments);
-      if (!o || o.webRequest || o.isVolunteer || !l66Remote()) return h;
+      if (!o || o.webRequest || o.isVolunteer || l149Pre(o) || !l66Remote()) return h;
       return h.replace(`<details class="l67-gprev l103-more">`, `<label class="l106-kind hint">🧾 ${esc(t("Beleg für den Kunden"))}: <select class="select" data-l106-kind="${esc(o.id)}">${[["", "Automatisch"], ["quittung", "Quittung"], ["rechnung", "Rechnung"]].map(([k, l]) => `<option value="${k}"${(o.docKind || "") === k ? " selected" : ""}>${esc(t(l))}</option>`).join("")}</select></label><details class="l67-gprev l103-more">`);
     };
   }
@@ -31410,9 +31419,9 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       { de: "(2) Dauert ein Termin auf Wunsch der Kundin oder des Kunden oder wegen Wartezeit vor Ort länger als vereinbart, wird die zusätzliche Zeit zum vereinbarten Stundensatz berechnet, wenn vor Vertragsschluss auf diesen Satz hingewiesen wurde.",
         uk: "(2) Якщо термін на бажання клієнта або через очікування на місці триває довше, ніж домовлено, додатковий час оплачується за погодженою погодинною ставкою, якщо про неї повідомили до укладення договору.",
         ru: "(2) Если термин по желанию клиента или из-за ожидания на месте длится дольше, чем договорено, дополнительное время оплачивается по согласованной почасовой ставке, если о ней сообщили до заключения договора." },
-      { de: "(3) Soweit nichts anderes vereinbart ist, wird der Preis nach der Leistung fällig, bei Zahlung auf Rechnung innerhalb von 14 Tagen nach Zugang der Rechnung. Online-Zahlungen wickelt Stripe Payments Europe, Ltd. (Irland) ab.",
-        uk: "(3) Якщо не домовлено інакше, оплата здійснюється після надання послуги, а за рахунком — протягом 14 днів після його отримання. Онлайн-платежі обробляє Stripe Payments Europe, Ltd. (Ірландія).",
-        ru: "(3) Если не согласовано иное, оплата производится после оказания услуги, а по счёту — в течение 14 дней после его получения. Онлайн-платежи обрабатывает Stripe Payments Europe, Ltd. (Ирландия)." },
+      { de: "(3) Soweit nichts anderes vereinbart ist, wird der Preis nach der Leistung fällig, bei Zahlung auf Rechnung innerhalb von 14 Tagen nach Zugang der Rechnung. Eine Anzahlung ist nur zu leisten, wenn RAZOM sie vor Vertragsschluss nennt; sie wird auf den Preis angerechnet und vollständig erstattet, wenn RAZOM den Termin nicht durchführt. Online-Zahlungen wickelt Stripe Payments Europe, Ltd. (Irland) ab.",
+        uk: "(3) Якщо не домовлено інакше, оплата здійснюється після надання послуги, а за рахунком — протягом 14 днів після його отримання. Передоплата потрібна, лише якщо RAZOM назвав її до укладення договору; вона зараховується в ціну й повністю повертається, якщо RAZOM не проведе термін. Онлайн-платежі обробляє Stripe Payments Europe, Ltd. (Ірландія).",
+        ru: "(3) Если не согласовано иное, оплата производится после оказания услуги, а по счёту — в течение 14 дней после его получения. Предоплата нужна, только если RAZOM назвал её до заключения договора; она засчитывается в цену и полностью возвращается, если RAZOM не проведёт термин. Онлайн-платежи обрабатывает Stripe Payments Europe, Ltd. (Ирландия)." },
       { de: "(4) Rechnung oder Quittung stellt RAZOM aus. Für Rechnungen über 250 € wird die vollständige Anschrift benötigt (§ 14 UStG, § 33 UStDV).",
         uk: "(4) Рахунок або квитанцію виставляє RAZOM. Для рахунків понад 250 € потрібна повна адреса (§ 14 UStG, § 33 UStDV).",
         ru: "(4) Счёт или квитанцию выставляет RAZOM. Для счетов свыше 250 € нужен полный адрес (§ 14 UStG, § 33 UStDV)." }] },
@@ -31803,7 +31812,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const card0 = l73OrdCard;
     l73OrdCard = function (o) {
       const h = card0.apply(this, arguments);
-      if (!o || o.webRequest || o.isVolunteer || !l66Remote()) return h;
+      if (!o || o.webRequest || o.isVolunteer || l149Pre(o) || !l66Remote()) return h;
       return h.replace(`<details class="l67-gprev l103-more">`, `<label class="l106-kind hint">💶 ${esc(t("Zahlung des Kunden"))}: <select class="select" data-l114-mark="${esc(o.id)}">${[["", "Automatisch"], ["offen", "Nicht bezahlt"], ["bezahlt", "Bezahlt"]].map(([k, l]) => `<option value="${k}"${(o.payMark || "") === k ? " selected" : ""}>${esc(t(l))}</option>`).join("")}</select></label><details class="l67-gprev l103-more">`);
     };
   }
@@ -34806,6 +34815,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   }
   async function l136Take(id) {
     let r = null; try { r = await l66Rpc("razom_market_take", { p_order: id }); } catch (e) { r = { reason: "" }; }
+    if (l149No(r, id)) return; if (l149Pending(r)) return l144Reload();   // Teil 149
     const why = { wave: l140OnVac() ? L140_VAC_ERR : L138_WAVE_ERR, access: L54_BID_ERR, tax: L48_TAX_ERR, sworn: "Nur für beeidigte Dolmetscher." };
     toast(t(r && r.ok ? "Auftrag angenommen und unter Termine gespeichert." : why[r && r.reason] || "Dieser Auftrag wurde bereits vergeben."), r && r.ok ? "ok" : "err");
     await pullNow(true);
@@ -35832,6 +35842,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     return [
       ...(role === "dolmetscher" ? [["card", "🪪", "Meine Karte", "Foto, Beschreibung, Sprachen, Städte"], ["vac", "🏖", "Urlaub und Verfügbarkeit", "Neue Aufträge pausieren"]] : []),
       ...(l140Pays() ? [["plan", "🗓", "Zeitplan und Belegung", "Bestätigte Termine, Puffer, Arbeitszeiten"]] : []),
+      ...(l149On() ? [["prepay", "💳", "Anzahlung", "Nur mit Anzahlung arbeiten"], ["start", "🏠", "Startpunkt", "Heimatadresse für Entfernung und Fahrzeit"]] : []),
       ...(l140Pays() ? [["billing", "💶", "Zahlungsdaten", "IBAN, PayPal, Steuernummer, § 19 UStG"], ["numbers", "🔢", "Nummern der Belege", "Eigenes Muster, letzte Nummer, Jahreswechsel"]] : []),
       ["look", "🎨", "Aussehen und Sprache", "Design, Sprache, Benachrichtigungen"],
       ...(role === "kunde" ? [["org", "🏢", "Organisation (B2B)", "Rechnungen für Firmen und Einrichtungen"]] : []),
@@ -35987,7 +35998,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     einstellungenHTML = function () {
       const add = `<div class="l140-top" id="l140-top" hidden><button type="button" class="l131-back" data-l140-back><span aria-hidden="true">←</span> <span data-i18n="Zurück">Zurück</span></button><h2 id="l140-h" tabindex="-1"></h2></div>
         <nav data-l140-sec="" class="card l140-menu" id="l140-menu" aria-label="${esc(t("Einstellungen"))}"></nav>
-        ${l140Tr() ? l140CardHTML() + l140VacHTML() : ""}${l140Pays() ? l140BillHTML() + l143HTML() + l144PlanHTML() : ""}${l140LookHTML()}${l140DataHTML()}`;
+        ${l140Tr() ? l140CardHTML() + l140VacHTML() : ""}${l140Pays() ? l140BillHTML() + l143HTML() + l144PlanHTML() : ""}${l149On() ? l149PrepayHTML() + l149StartHTML() : ""}${l140LookHTML()}${l140DataHTML()}`;
       return html0.apply(this, arguments).replace(/(<div [^>]*id="settings-box")>/, (m, a) => `${a} data-l140="">${add}`);
     };
     initEinstellungen = function () {
@@ -35998,6 +36009,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       refreshCurrent = () => { settingsTab = ""; if (old) old(); l140Paint(); };
       if (l140Tr()) { l140CardInit(); l140VacInit(); }
       if (l140Pays()) { l140BillInit(); l140Load(); l143Init(); l144PlanInit(); }
+      if (l149On()) { l149PrepayInit(); l149StartInit(); }
       l140LookInit(); l140Paint();
     };
   }
@@ -36721,7 +36733,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   Object.assign(views, { l139task: { title: "Aufgaben", eyebrow: "Arbeitsbereich", lead: "Offene Rechnungen mit Frist. Nach voller Zahlung schließt sich die Aufgabe selbst." }, l139cli: { title: "Kunden", eyebrow: "Arbeitsbereich", lead: "Kundenkarten und Chats." } });
   {
     const card0 = l73OrdCard, html0 = l73OrdHTML, mode0 = l74ModeHTML, init0 = l73Init, appt0 = l43ApptHTML, mine0 = l43MeineHTML, initM0 = l43InitMeine, nav0 = l62Nav, post0 = l67NavPost;
-    l73OrdCard = function (o) { const h = card0.apply(this, arguments); return l136Work() && l73Adm() && o.status !== "storniert" ? h.replace('<div class="l66-acts">', l139RowHTML(o) + '<div class="l66-acts">') : h; };
+    l73OrdCard = function (o) { const h = card0.apply(this, arguments); return l136Work() && l73Adm() && o.status !== "storniert" && !l149Pre(o) ? h.replace('<div class="l66-acts">', l139RowHTML(o) + '<div class="l66-acts">') : h; };
     l74ModeHTML = function () {
       if (l136View() !== "l136ord") return mode0.apply(this, arguments);
       return `<div class="l66-chips l74-mode" role="group" aria-label="${esc(t("Ansicht"))}">${[["list", "📋", "Liste"], ["month", "📅", "Nach Monaten"]].map(([k, i, l]) => `<button type="button" class="l66-chip" data-l139-mode="${k}" aria-pressed="${(L73.mode === "month") === (k === "month")}">${i} ${esc(t(l))}</button>`).join("")}</div>`;
@@ -37384,6 +37396,8 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   async function l144Accept(id, b) {
     if (b.disabled) return; b.disabled = true;
     const r = await l144Rpc("razom_request_accept", { p_order: id });
+    if (l149No(r, id, b)) { b.disabled = false; return; }
+    if (l149Pending(r)) { await l144Reload(); return; }   // Teil 149
     if (!r.ok) { b.disabled = false; toast(l144Err(r), "err"); if (r.reason === "state") l144Reload(); return; }
     try { auditAdd("request_accepted", id, ""); } catch (e) { /* optional */ }
     toast(t("Auftrag angenommen. Er steht jetzt bei Ihren bestätigten Terminen."), "ok");
@@ -37432,6 +37446,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
 
   /* ---------- Kunde: Stand der persönlichen Anfrage, selbst freigeben ---------- */
   function l144ClientHTML(o, act) {
+    const pre = l149ClientHTML(o); if (pre) return pre;   // Teil 149: Anzahlung
     if (!o || o.status !== "offen" || o.clientId !== myClientId() || l112State(o)) return "";
     if (o.passedOnAt) return `<p class="hint">🔄 ${esc(t("Wir suchen einen anderen Dolmetscher für Sie. Ihre Anfrage bleibt bestehen."))}</p>`;
     if (!act || !l144Personal(o)) return "";
@@ -37504,7 +37519,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   {
     const html0 = l73OrdHTML, mtab0 = mtabPaint, paint0 = l66Paint;
     const cut = h => h.replace(/<button type="button" class="[^"]*" data-(?:l66-take|l93-cancel|l73-grp)="[^"]*">[\s\S]*?<\/button>/g, "").replace(/<p class="l73-grp[^>]*>[\s\S]*?<\/p>/, "");
-    const before = (h, x) => h.replace(/<div class="l139-row">|<div class="l66-acts">/, m => x + m);
+    const before = (h, x) => h.replace(/<div class="l139-row">|<div class="l66-acts(?: l149-acts)?">/, m => x + m);
     l73OrdHTML = function () {
       const v = l136View();
       if (v === "l144mkt") {
@@ -38440,6 +38455,432 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = { uk: add[k][0], ru: add[k][1] }; });
   })();
   /* Teil 148 Ende */
+
+  /* =====================================================================================================
+     TEIL 149: Aufgeräumte Börse, Aufträge nur mit Anzahlung, Entfernung, Dauer je Ort, Rückgabe an die Börse
+     - Börse und persönliche Anfragen: nur Übernehmen, Leistung und Preis, Chat. Belege und Zahlung erst nach der Annahme,
+       Weitergabe, Gruppe, Tabelle und Sperren nur im Admin-Bereich (l149Tidy).
+     - Anzahlung: Der Server setzt orders.status = awaiting_prepayment (razom_prepay_*). translator_id bleibt leer, bis der Kunde
+       bei Stripe gezahlt hat. Geht das nicht (prepay_*), kann der Dolmetscher ohne Anzahlung annehmen (razom_take_plain).
+     - razom_order_hints: Schätzung aus Postleitzahlen (Luftlinie × Umwegfaktor) vom Termin davor oder vom Startpunkt, und die
+       übliche Dauer am selben Ort. Angezeigt wird es immer mit „~“.
+     - Nachrichten schreibt die Datenbank (order_notices), der Bot stellt sie zu (orderNotices).
+     Server: supabase/migrations/20261230100149_teil149_vorkasse_wege_orte.sql
+     ===================================================================================================== */
+  Object.assign(ORDER_COLS, { prepayTranslatorId: "prepay_translator_id", prepayUntil: "prepay_until", prepayAmount: "prepay_amount", prepaidEur: "prepaid_eur", visitMinutes: "visit_minutes" });
+  const L149 = { h: new Map(), busy: false, tm: 0, home: null, homeUid: "", rev: [], revAt: 0, ready: null };
+  const L149_WHY = { prepay_client: "Der Kunde hat kein RAZOM-Konto und kann deshalb nicht online anzahlen.", prepay_off: "Die Online-Zahlung ist zurzeit nicht verfügbar.",
+    prepay_price: "Der Preis steht noch nicht fest. Ohne Preis lässt sich keine Anzahlung berechnen.", prepay_soon: "Bis zum Termin ist weniger als eine Stunde Zeit, das reicht für eine Anzahlung nicht." };
+  const L149_ERR = { state: "Das ist nicht mehr möglich, der Auftrag hat sich inzwischen geändert.", started: "Der Termin hat schon begonnen oder liegt zurück.", team: "Team-Aufträge lassen sich hier nicht zurückgeben.",
+    paid: "Für diesen Auftrag gibt es schon eine Zahlung. Bitte klären Sie zuerst das Geld mit dem Kunden.", document: "Für diesen Auftrag gibt es schon einen Beleg. Bitte stornieren Sie ihn zuerst.",
+    invalid: "Bitte prüfen Sie die Angaben.", plz: "Bitte mit Postleitzahl eingeben, zum Beispiel: Solitudestraße 1, 71638 Ludwigsburg." };
+  const l149Err = r => (r && L149_ERR[r.reason] ? t(L149_ERR[r.reason]) : l144Err(r));
+  function l149On() { return Store.mode === "remote" && l140Pays(); }
+  function l149Pre(o) { return !!o && (o.status === "offen" || o.status === "awaiting_prepayment"); }
+  const l149Dt = v => { const d = new Date(v); return isNaN(d) ? "–" : d.toLocaleString(LOCALES[currentLang], { timeZone: "Europe/Berlin", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }); };
+  const l149Mine = o => o.status === "awaiting_prepayment" && (o.market || o.prepayTranslatorId === myUid() || (l73Adm() && !!L62.defTid && o.prepayTranslatorId === L62.defTid));
+  const l149Waiting = () => loadOrders().filter(o => l149Mine(o) && !o.teamParentId).sort(l144Sort);
+  const l149Notices = () => { try { Promise.resolve(Store.sb.functions.invoke("telegram-bot", { body: { method: "orderNotices", payload: {} } })).catch(() => {}); } catch (e) { /* der Cron stellt sonst zu */ } };   // auch für Kunden, tgbApi ist Verwaltung
+  {
+    const row0 = orderToRow;   // diese Spalten setzt nur der Server
+    orderToRow = function () { const r = row0.apply(this, arguments); ["prepay_translator_id", "prepay_until", "prepay_amount", "prepaid_eur", "visit_minutes"].forEach(k => { delete r[k]; }); return r; };
+  }
+
+  /* ---------- Entfernung und übliche Dauer: Platzhalter in der Karte, Werte kommen nach ---------- */
+  function l149Way(id) { const x = L149.h.get(id); return (x && x.v && x.v.way) || null; }
+  function l149ChipsHTML(id) {
+    const v = (L149.h.get(id) || {}).v || {}, w = v.way, p = v.place;
+    return (w ? `<span class="l149-chip" title="${esc(t("Schätzung nach Postleitzahlen, ohne Verkehr"))}">🚗 ${esc(t(w.from === "prev" ? "Vom Termin davor: ~{0} km (~{1} Min.)" : "Von zu Hause: ~{0} km (~{1} Min.)", w.km, w.min))}</span>` : "")
+      + (p ? `<span class="l149-chip">⏱ ${esc(t("Übliche Dauer hier: ~{0} Min. ({1} Termine)", p.avg, p.n))}</span>` : "");
+  }
+  function l149Slot(o) {
+    if (!l149On() || !o || o.status === "storniert") return "";
+    clearTimeout(L149.tm); L149.tm = setTimeout(l149Load, 40);
+    return `<div class="l149-h" data-l149-h="${esc(o.id)}">${l149ChipsHTML(o.id)}</div>`;
+  }
+  async function l149Load() {
+    if (L149.busy || !l149On()) return;
+    const now = Date.now(), ids = [...new Set([...document.querySelectorAll("[data-l149-h]")].map(x => x.dataset.l149H))].filter(id => !(L149.h.has(id) && now - L149.h.get(id).at < 60e3)).slice(0, 150);
+    if (!ids.length) return;
+    L149.busy = true; let r = null;
+    try { r = await l66Rpc("razom_order_hints", { p_orders: ids }); } catch (e) { r = null; }   // optional: ohne Angabe bleibt die Karte leer
+    L149.busy = false;
+    ids.forEach(id => L149.h.set(id, { at: Date.now(), v: r ? r[id] || null : (L149.h.get(id) || {}).v || null }));
+    document.querySelectorAll("[data-l149-h]").forEach(n => { const h = l149ChipsHTML(n.dataset.l149H), g = n.previousElementSibling; if (n.innerHTML !== h) n.innerHTML = h;
+      if (g && g.matches(".geo-chip:not(.far)") && l149Way(n.dataset.l149H)) { g.textContent = g.dataset.bl; g.hidden = !g.dataset.bl; } });   // nicht zwei verschiedene Entfernungen zeigen
+  }
+
+  /* ---------- Karte: Anzahlung offen, Rückgabe, bezahlte Anzahlung ---------- */
+  function l149WaitHTML(o) {
+    if (!l149Mine(o) && !l73Adm()) return "";
+    return `<div class="l149-wait"><b>⏳ ${esc(t("Wartet auf die Anzahlung des Kunden: {0}", eurFmt(Number(o.prepayAmount) || 0)))}</b><span>${esc(t("Antwort bis {0}. Nach der Zahlung ist der Termin von selbst bestätigt.", l149Dt(o.prepayUntil)))}</span>
+      <div class="l144-acts"><button type="button" class="mark-btn" data-l149-wd="accept" data-id="${esc(o.id)}">✅ ${esc(t("Ohne Anzahlung annehmen"))}</button><button type="button" class="mark-btn danger" data-l149-wd="return" data-id="${esc(o.id)}">↩️ ${esc(t("Zurück an die Börse"))}</button></div></div>`;
+  }
+  function l149PaidHTML(o) {
+    const p = Number(o.prepaidEur) || 0, tot = l114Amt(o); if (!(p > 0)) return "";
+    return `<p class="l149-paid">💳 ${esc(t("Anzahlung erhalten: {0}", eurFmt(p)))}${tot > p ? " · " + esc(t("noch offen: {0}", eurFmt(round2(tot - p)))) : ""}</p>`;
+  }
+  function l149CanReturn(o) {
+    if (o.status !== "angenommen" || o.teamParentId || isEvent(o) || o.checkinStatus || o.timerStartedAt || o.serviceDoneAt || !l149On()) return false;
+    if (!(l73Adm() ? l74Mine(o) && !!o.translatorId : o.translatorId === myUid())) return false;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(o.datum || "")) return true;
+    const d = berlinToday(); return o.datum > d || (o.datum === d && String(o.zeit || "24:00").slice(0, 5) > new Date().toLocaleTimeString("de-DE", { timeZone: "Europe/Berlin", hour: "2-digit", minute: "2-digit" }));
+  }
+  const l149RetBtn = o => (l149CanReturn(o) ? `<button type="button" class="mark-btn l149-ret" data-l149-ret="${esc(o.id)}">↩️ ${esc(t("Schaffe ich nicht – zurück an die Börse"))}</button>` : "");
+  function l149Dom(html, fn) {
+    const tp = document.createElement("template"); tp.innerHTML = html;
+    const c = tp.content; fn(c, s => c.querySelector(s), s => c.querySelectorAll(s).forEach(x => x.remove()), (at, h) => { if (at && h) at.insertAdjacentHTML("beforebegin", h); });
+    return tp.innerHTML;
+  }
+  /* Arbeitsbereich: nur, was der Dolmetscher für den Auftrag braucht */
+  function l149Tidy(h, o) {
+    return l149Dom(h, (c, q, rm, before) => {
+      rm("[data-l103-ho], [data-l73-grp], [data-l73-tsv], [data-l111-o], .l103-more, .l73-grp");
+      const acts = q(".l139-row") || q(".l66-acts");
+      if (l149Pre(o)) {
+        rm("[data-l93-cancel], .l119-ask, .l93-miss");
+        const box = q(".l66-acts"), app = q("[data-l120-chat]"), any = q('[data-act="chat"]'), chat = app || any, pic = q("[data-l80-file]");
+        if (pic) before(acts, `<div class="l149-pic">${pic.outerHTML}</div>`);
+        if (pic) pic.remove(); if (app && any) any.remove();
+        if (chat) { const n = chatCount(o.id); chat.textContent = "💬 " + t("Chat") + (chat === any && n ? ` (${n})` : ""); if (box) box.appendChild(chat); }
+        const tk = q("[data-l66-take]"); if (tk) tk.textContent = "🙋 " + t("Auftrag übernehmen");
+        if (box) box.classList.add("l149-acts");
+      } else {
+        const a = q(".l74-acts"), ret = l149RetBtn(o); if (a && ret) a.insertAdjacentHTML("beforeend", ret);
+      }
+      before(acts, l149Slot(o));
+      c.querySelectorAll(".l66-acts").forEach(x => { if (!x.children.length) x.remove(); });
+    });
+  }
+  {
+    const card0 = l73OrdCard, html0 = l73OrdHTML, init0 = l73Init, appt0 = l43ApptHTML, mine0 = l43MeineHTML, paintM0 = l43MeinePaint;
+    l73OrdCard = function (o) {
+      let h = card0.apply(this, arguments); if (!o || !l73Adm()) return h;
+      const x = (o.status === "awaiting_prepayment" ? l149WaitHTML(o) : "") + l149PaidHTML(o);
+      if (x) h = h.replace(/<div class="l139-row">|<div class="l66-acts(?: l149-acts)?">/, m => x + m);
+      return l136Work() && l66Remote() ? l149Tidy(h, o) : h;
+    };
+    l73OrdHTML = function () {
+      const v = l136View(), h = html0.apply(this, arguments);
+      if (v === "l144mkt") return (L149.home === "" && l149On() && l144Market().some(isOnsiteOrder) ? `<p class="hint">🏠 ${esc(t("Mit Ihrem Startpunkt sehen Sie hier Entfernung und Fahrzeit."))} <button type="button" class="linklike" data-l140-open="start">${esc(t("Startpunkt eintragen"))}</button></p>` : "") + h;
+      if (v !== "l136ord" && v !== "l73ord") return h;
+      const w = v === "l136ord" ? l149Waiting() : [];
+      return l149RevHTML() + (w.length ? `<section class="l144-in" aria-labelledby="l149-wh"><h2 id="l149-wh">⏳ ${esc(t("Warten auf Anzahlung"))} <span class="tag">${w.length}</span></h2>${w.map(o => l73OrdCard(o)).join("")}</section>` : "") + h;
+    };
+    l73Init = async function (view) { if (view === "l144mkt") l149HomeLoad().then(ch => { if (ch && l136View() === "l144mkt") l66Paint(); }); if (view === "l136ord" || view === "l73ord") l149RevLoad(); return init0.apply(this, arguments); };
+    /* Dolmetscher: eigene Termine */
+    l43ApptHTML = function (o) {
+      const h = appt0.apply(this, arguments); if (!l149On()) return h;
+      return l149Dom(h, (c, q, rm, before) => { before(q(".l139-row") || q(".l43-acts"), l149PaidHTML(o) + l149Slot(o)); const a = q(".l43-acts"); if (a) a.insertAdjacentHTML("beforeend", l149RetBtn(o)); });
+    };
+    l43MeineHTML = function () { return mine0.apply(this, arguments).replace('<section class="card" aria-labelledby="l43-plan-h">', '<div id="l149-w"></div>$&'); };
+    l43MeinePaint = function () {
+      const r = paintM0.apply(this, arguments), box = document.getElementById("l149-w"); if (!box) return r;
+      const w = l149On() ? l149Waiting() : [];
+      const h = w.length ? `<section class="l144-in" aria-labelledby="l149-wh"><h2 id="l149-wh">⏳ ${esc(t("Warten auf Anzahlung"))} <span class="tag">${w.length}</span></h2>${w.map(o => `<article class="card"><div class="card-body flex flex-col gap-2"><p class="req-line">${svgI(ICON_CAL, 16)}<span>${esc(whenLine(o))}</span></p><p class="req-line">${svgI(ICON_PIN, 16)}<span>${esc(placeOf(o) || "–")}</span></p>${l149Slot(o)}${l149WaitHTML(o)}</div></article>`).join("")}</section>` : "";
+      if (box.innerHTML !== h) box.innerHTML = h;
+      return r;
+    };
+  }
+
+  /* ---------- Annahme: Antwort des Servers auswerten ---------- */
+  function l149Pending(r) {
+    if (!r || !r.ok || r.state !== "awaiting_prepayment") return false;
+    toast(t("Der Kunde bekommt jetzt die Bitte um {0} Anzahlung. Antwort bis {1}. Der Auftrag steht so lange bei Ihnen.", eurFmt(Number(r.amount) || 0), l149Dt(r.until)), "ok");
+    l149Notices(); return true;
+  }
+  function l149No(r, id, opener) { if (!r || r.ok || !L149_WHY[r.reason]) return false; l149PlainOpen(id, r.reason, opener); return true; }
+  const l149Sheet = (title, body, foot) => `<div class="modal oc-modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="oc-title">${ocHead(title, "")}<div class="oc-body flex flex-col gap-3">${body}<p class="status" id="l149-st" role="status" aria-live="polite"></p></div><footer class="modal-foot">${foot}</footer></div>`;
+  /* Fenster mit einem Hauptknopf: run() → Antwort des Servers, done(r) nach Erfolg */
+  function l149Ask(title, body, label, run, done, opener, extra) {
+    const m = ocMount(l149Sheet(title, body, (extra || "") + `<button type="button" class="mark-btn" data-oc-close>${esc(t("Abbrechen"))}</button><button type="button" class="btn-primary" id="l149-go">${esc(label)}</button>`), opener), b = m.querySelector("#l149-go"), st = m.querySelector("#l149-st");
+    b.addEventListener("click", async () => {
+      if (b.disabled) return; b.disabled = true; st.textContent = "";
+      const r = await run();
+      if (!r || !r.ok) { b.disabled = false; st.dataset.state = "err"; st.textContent = l149Err(r); return; }
+      ocClose(); L149.h.clear(); done(r); await l144Reload();
+    });
+    b.focus({ preventScroll: true }); return m;
+  }
+  function l149PlainOpen(id, why, opener) {
+    const price = why === "prepay_price" && l73Adm();
+    const m = l149Ask(t("Ohne Anzahlung annehmen?"), `<p>${esc(t(L149_WHY[why]))}</p><p class="hint">${esc(t("Sie arbeiten nur mit Anzahlung. Diesen einen Auftrag können Sie trotzdem annehmen, bezahlt wird er dann wie üblich."))}</p>`, t("Ohne Anzahlung annehmen"),
+      () => l136Rpc("razom_take_plain", { p_order: id }), () => { toast(t("Auftrag angenommen. Er steht jetzt bei Ihren bestätigten Terminen."), "ok"); if (l73Adm()) l93Notify(id, "confirmed"); }, opener,
+      price ? `<button type="button" class="mark-btn" id="l149-price">💶 ${esc(t("Leistung und Preis festlegen"))}</button>` : "");
+    const p = m.querySelector("#l149-price"); if (p) p.addEventListener("click", () => l78PriceOpen(id, opener));
+  }
+  /* Bevorstehenden Termin zurückgeben */
+  function l149RetOpen(id, opener) {
+    const o = loadOrders().find(x => x.id === id); if (!o) return; const p = Number(o.prepaidEur) || 0, ph = o.contactPhone || "";
+    l149Ask(t("Termin an die Börse zurückgeben?"), `<p><b>${esc([dateOrDash(o.datum), String(o.zeit || "").slice(0, 5), o.kunde].filter(Boolean).join(" · "))}</b></p>
+      <p>${esc(t("Der Auftrag steht wieder offen für andere Dolmetscher und verschwindet aus Ihren Terminen."))}</p>
+      <p>${esc(t(o.clientId ? "Der Kunde bekommt eine ruhige Nachricht: Der Termin geht an einen anderen Dolmetscher, die Anfrage bleibt bestehen." : "Dieser Kunde hat kein RAZOM-Konto. Bitte sagen Sie ihm selbst Bescheid."))}${!o.clientId && ph ? ` <a href="tel:${esc(ph)}">${esc(ph)}</a>` : ""}</p>
+      ${p > 0 ? `<p class="warn-box">${esc(t("Die Anzahlung von {0} erhält der Kunde automatisch vollständig zurück.", eurFmt(p)))}</p>` : ""}`, t("Ja, zurückgeben"),
+      () => l136Rpc("razom_order_return", { p_order: id }),
+      r => { try { auditAdd("order_returned", id, ""); } catch (e) { /* optional */ } toast(t(r.client === false ? "Zurück an der Börse. Bitte informieren Sie den Kunden selbst." : "Zurück an der Börse. Der Kunde wird informiert."), "ok"); l149Notices(); }, opener);
+  }
+  /* ---------- Wie lange hat der Termin gedauert? ---------- */
+  function l149DurOpen(id) {
+    const o = loadOrders().find(x => x.id === id);
+    if (!l149On() || !o || !isOnsiteOrder(o) || Number(o.visitMinutes) > 0 || Number(o.actualDurationMinutes) > 0 || document.getElementById("oc-modal")) return;
+    const m = ocMount(l149Sheet(t("Wie lange hat der Termin gedauert?"), `<div class="l66-chips l149-dur" role="group" aria-label="${esc(t("Dauer (Min.)"))}">${[30, 45, 60, 75, 90, 120].map(n => `<button type="button" class="l66-chip" data-l149-min="${n}">${esc(durText(n))}</button>`).join("")}</div>
+      <form class="l149-own" novalidate>${fieldHTML("l149-min", "Andere Dauer (Min.)", `<input id="l149-min" class="input" type="number" inputmode="numeric" min="5" max="1440" step="5">`)}<button type="submit" class="mark-btn">${esc(t("Speichern"))}</button></form>
+      <p class="hint">${esc(t("So sehen Sie beim nächsten Auftrag an diesem Ort, wie lange es dort meistens dauert."))}</p>`, `<button type="button" class="mark-btn" data-oc-close>${esc(t("Überspringen"))}</button>`));
+    const save = async n => {
+      const st = m.querySelector("#l149-st"); if (!(n >= 5 && n <= 1440)) { st.dataset.state = "err"; st.textContent = t("Bitte 5 bis 1440 Minuten eingeben."); return; }
+      m.querySelectorAll("button").forEach(b => { b.disabled = true; });
+      try { await Store.q; } catch (e) { /* Abschluss zuerst */ }
+      const r = await l136Rpc("razom_visit_minutes", { p_order: id, p_minutes: n });
+      if (!r.ok) { m.querySelectorAll("button").forEach(b => { b.disabled = false; }); st.dataset.state = "err"; st.textContent = l149Err(r); return; }
+      const x = (Store.orders || []).find(y => y.id === id); if (x) x.visitMinutes = n;
+      L149.h.clear(); ocClose(); toast(t("Dauer gespeichert."), "ok");
+    };
+    m.addEventListener("click", e => { const b = e.target.closest("[data-l149-min]"); if (b) save(Number(b.dataset.l149Min)); });
+    m.querySelector(".l149-own").addEventListener("submit", e => { e.preventDefault(); save(Math.round(Number(m.querySelector("#l149-min").value))); });
+    applyLang(m);
+  }
+  document.addEventListener("click", async e => {
+    const q = s => e.target.closest && e.target.closest(s), wd = q("[data-l149-wd]"), ret = q("[data-l149-ret]"), pay = q("[data-l149-pay]"), no = q("[data-l149-no]"), rv = q("[data-l149-rev]");
+    if (ret) return l149RetOpen(ret.dataset.l149Ret, ret);
+    if (pay) return l149PayOpen(pay.dataset.l149Pay, pay);
+    const b = wd || no || rv; if (!b || b.disabled || !l136Arm(b)) return; b.disabled = true;
+    const id = b.dataset.id, r = wd ? await l136Rpc("razom_prepay_withdraw", { p_order: id, p_mode: wd.dataset.l149Wd }) : no ? await l136Rpc("razom_prepay_decline", { p_order: id }) : await l136Rpc("razom_prepay_review", { p_order: id, p_refund: rv.dataset.l149Rev === "refund" });
+    b.disabled = false;
+    toast(r.ok ? t(wd ? (wd.dataset.l149Wd === "accept" ? "Auftrag angenommen. Er steht jetzt bei Ihren bestätigten Terminen." : "Der Auftrag steht wieder in der Börse.") : no ? "Abgelehnt. Ihre Anfrage bleibt bestehen, wir suchen einen anderen Dolmetscher." : rv.dataset.l149Rev === "refund" ? "Die Anzahlung wird erstattet." : "Die Anzahlung bleibt bei Ihnen.") : l149Err(r), r.ok ? "ok" : "err");
+    if (r.ok) { l149Notices(); if (no && b.closest("#oc-modal")) ocClose(); if (rv) await l149RevLoad(true); }
+    await l144Reload();
+  });
+
+  /* ---------- Admin: Kunde sagt weniger als 24 Stunden vorher ab, Anzahlung ist bezahlt ---------- */
+  async function l149RevLoad(force) {
+    if (!l73Adm() || !l66Remote() || (!force && Date.now() - L149.revAt < 60e3)) return;
+    L149.revAt = Date.now(); let d = [];
+    try { const r = await Store.sb.from("order_prepayments").select("id,order_id,amount,status").eq("status", "review"); d = (r && !r.error && Array.isArray(r.data) && r.data) || []; } catch (e) { d = []; }
+    const was = sig(L149.rev); L149.rev = d.filter(x => x && x.order_id && x.status === "review");
+    if (was !== sig(L149.rev) && ["l136ord", "l73ord"].includes(l136View())) l66Paint();
+  }
+  const l149RevHTML = () => L149.rev.map(x => { const o = loadOrders().find(y => y.id === x.order_id) || {};
+    return `<div class="warn-box l149-rev"><b>💳 ${esc(t("Abgesagt weniger als 24 Stunden vorher: {0}", [dateOrDash(o.datum), o.kunde].filter(Boolean).join(" · ")))}</b><p>${esc(t("Der Kunde hat {0} angezahlt. Bitte entscheiden Sie: erstatten oder als Ausfallbetrag behalten (AGB).", eurFmt(Number(x.amount) || 0)))}</p><div class="l144-acts"><button type="button" class="mark-btn" data-l149-rev="refund" data-id="${esc(x.order_id)}">↩️ ${esc(t("Erstatten"))}</button><button type="button" class="mark-btn" data-l149-rev="keep" data-id="${esc(x.order_id)}">${esc(t("Behalten"))}</button></div></div>`; }).join("");
+
+  /* ---------- Kunde: zustimmen und zahlen oder ablehnen ---------- */
+  function l149ClientHTML(o) {
+    if (!o || o.clientId !== myClientId()) return "";
+    if (o.status !== "awaiting_prepayment") return o.status === "angenommen" ? l149PaidHTML(o) : "";
+    const tot = l114Amt(o);
+    return `<div class="l149-wait"><b>✅ ${esc(t("Ein Dolmetscher kann Ihren Termin übernehmen"))}</b><span>${esc(t("Er arbeitet mit Anzahlung: {0}", eurFmt(Number(o.prepayAmount) || 0)))}${tot > 0 ? " " + esc(t("von insgesamt {0}", eurFmt(tot))) : ""}. ${esc(t("Bitte antworten Sie bis {0}.", l149Dt(o.prepayUntil)))}</span>
+      <div class="l144-acts"><button type="button" class="btn-primary" data-l149-pay="${esc(o.id)}">💳 ${esc(t("Einverstanden – Anzahlung zahlen"))}</button><button type="button" class="mark-btn" data-l149-no data-id="${esc(o.id)}">${esc(t("Nein, ablehnen"))}</button></div></div>`;
+  }
+  function l149PayOpen(id, opener) {
+    const o = loadOrders().find(x => x.id === id && x.clientId === myClientId()); if (!o) return;
+    if (o.status !== "awaiting_prepayment") { toast(t(o.status === "angenommen" ? "Ihr Termin ist schon bestätigt." : "Dieses Angebot ist nicht mehr aktuell. Ihre Anfrage bleibt bestehen."), "info"); return; }
+    const amt = Number(o.prepayAmount) || 0, tot = Math.max(l114Amt(o) || amt, amt), row = (k, v, b) => v ? `<tr${b ? ' class="is-b"' : ""}><th scope="row">${esc(t(k))}</th><td>${esc(v)}</td></tr>` : "";
+    const soon = !/^\d{4}-\d{2}-\d{2}$/.test(o.datum || "") || o.datum <= isoOf(new Date(Date.now() + WD_DAYS * 86400000));
+    const m = ocMount(`<div class="modal oc-modal modal-sm l149-pay" role="dialog" aria-modal="true" aria-labelledby="oc-title">${ocHead(t("Anzahlung für Ihren Termin"), [dateOrDash(o.datum), String(o.zeit || "").slice(0, 5)].filter(Boolean).join(" · "))}
+      <form class="oc-body flex flex-col gap-3" id="l149-pf" novalidate>
+        ${placeOf(o) ? `<p>📍 ${esc(placeOf(o))}</p>` : ""}
+        <div class="l67-sum l149-sum"><table class="l46-qt"><tfoot>${row("Leistung", l77Svc(o))}${row("Vertragspartner", l109Own() ? LEGAL.name : t("Dolmetscher"))}${row("Gesamtpreis", eurFmt(tot))}${tot > amt ? row("Später zu zahlen", eurFmt(round2(tot - amt))) : ""}${row("Jetzt als Anzahlung", eurFmt(amt), true)}</tfoot></table></div>
+        <ul class="l149-ul"><li>${esc(t("Die Anzahlung ist im Gesamtpreis enthalten."))}</li><li>${esc(t("Fällt der Dolmetscher aus, bekommen Sie sie vollständig zurück."))}</li><li>${esc(t("Absage bis 24 Stunden vor dem Termin: vollständige Erstattung."))}</li><li>${esc(t("Bitte zahlen Sie bis {0}, sonst suchen wir einen anderen Dolmetscher.", l149Dt(o.prepayUntil)))}</li></ul>
+        <div class="svc-grid" role="radiogroup" aria-label="${esc(t("Ich bestelle als"))}"><button type="button" role="radio" class="svc-opt" data-l149-who="c" aria-checked="${!o.isB2b}"><b>${esc(t("Privatperson (Verbraucher)"))}</b></button><button type="button" role="radio" class="svc-opt" data-l149-who="b" aria-checked="${!!o.isB2b}"><b>${esc(t("Unternehmen / Behörde"))}</b></button></div>
+        <div class="oc-wd" id="l149-wdr"${o.isB2b ? " hidden" : ""}><p><b>${esc(t("Widerrufsrecht"))}:</b> ${esc(t("Als Verbraucher können Sie diesen Vertrag 14 Tage lang ohne Angabe von Gründen widerrufen – jederzeit über „Vertrag widerrufen“ unten auf jeder Seite."))}</p>
+          ${soon ? `<label class="check" for="l149-early"><input id="l149-early" type="checkbox"><span>${esc(t("Ich verlange ausdrücklich, dass vor Ablauf der Widerrufsfrist mit der Leistung begonnen wird. Mir ist bekannt, dass ich bei Widerruf nach Beginn einen anteiligen Betrag zahle und mein Widerrufsrecht bei vollständiger Erbringung erlischt."))}</span></label>` : ""}</div>
+        ${ocLegalLinks()}
+        <p class="hint">${esc(t("Sie zahlen bei Stripe mit Karte, Apple Pay, Google Pay oder PayPal."))}</p>
+        <p class="status" id="l149-st" role="alert"></p></form>
+      <footer class="modal-foot l149-foot"><button type="button" class="mark-btn" data-l149-no data-id="${esc(o.id)}">${esc(t("Nein, ablehnen"))}</button><button type="submit" form="l149-pf" class="btn-primary" id="l149-buy">${esc(t("Zahlungspflichtig bestellen ({0})", eurFmt(amt)))}</button></footer></div>`, opener);
+    let consumer = !o.isB2b; const q = s => m.querySelector(s), st = q("#l149-st"), say = (x, k) => { st.textContent = x; st.dataset.state = k || ""; };
+    m.addEventListener("click", e => { const b = e.target.closest("[data-l149-who]"); if (!b) return; consumer = b.dataset.l149Who === "c"; m.querySelectorAll("[data-l149-who]").forEach(x => x.setAttribute("aria-checked", String(x === b))); q("#l149-wdr").hidden = !consumer; });
+    q("#l149-pf").addEventListener("submit", async e => {
+      e.preventDefault(); const b = q("#l149-buy"), early = q("#l149-early"); if (b.disabled) return;
+      if (consumer && early && !early.checked) { say(t("Bitte bestätigen Sie den Beginn vor Ablauf der Widerrufsfrist – sonst kann der Termin nicht stattfinden."), "err"); early.focus(); return; }
+      b.disabled = true; say(t("Weiterleitung zu Stripe …"));
+      const back = location.origin + location.pathname;
+      const r = await edgeCall("create-checkout-session", { kind: "prepay", order_id: o.id, consent: { accepted: true, consumer, early: consumer && early ? true : null, terms: LEGAL.stand, button: b.textContent.trim() }, success_url: back + "#angezahlt=" + encodeURIComponent(o.id), cancel_url: back + "#anzahlung=" + encodeURIComponent(o.id) });
+      b.disabled = false;
+      if (r.status === 409) { ocClose(); toast(t("Dieses Angebot hat sich geändert. Bitte sehen Sie den neuen Stand an."), "info"); l144Reload(); return; }
+      if (r.err || !r.data || !stripeUrlOk(r.data.url)) return say(t("Die Weiterleitung zu Stripe ist fehlgeschlagen: {0}", r.err ? t(r.err) : t("ungültige Antwort")), "err");
+      l71Open(r.data.url); say(t("Stripe ist geöffnet. Nach der Zahlung ist Ihr Termin bestätigt."), "ok");
+    });
+    applyLang(m);
+  }
+  /* Links aus Nachricht und E-Mail: #anzahlung=<Auftrag>, zurück von Stripe: #angezahlt=<Auftrag> */
+  function l149Hash() {
+    const x = /^#(anzahlung|angezahlt)=([A-Za-z0-9-]{1,60})$/.exec(location.hash || ""); if (!x) return;
+    ssSet(x[1] === "anzahlung" ? "razom.l149.pay" : "razom.l149.done", x[2]);
+    history.replaceState(null, "", location.pathname + location.search + "#anfragen");
+  }
+  l149Hash(); window.addEventListener("hashchange", l149Hash, true);
+  function l149After() {
+    if (ssGet("razom.l149.done")) {
+      ssSet("razom.l149.done", null);
+      toast(t(Store.me ? "Danke! Die Zahlung ist abgeschlossen. Die Bestätigung erscheint gleich hier." : "Danke! Die Zahlung ist abgeschlossen. Sie können dieses Fenster schließen."), "ok");
+      if (Store.me) [3000, 9000].forEach(ms => setTimeout(() => l144Reload(), ms));
+    }
+    if (!Store.me) return;
+    if (ssGet("razom.l149.go")) { ssSet("razom.l149.go", null); if (l73Adm()) { try { localStorage.setItem("razom.l136.mode", "work"); } catch (e) { /* ohne Speicher */ } l136Set("work"); go("#l136ord"); } else if (getRole() === "dolmetscher") go("#meine"); return; }
+    const id = ssGet("razom.l149.pay"); if (!id || Store.me.role !== "client") return;
+    ssSet("razom.l149.pay", null); setTimeout(() => { if (!document.getElementById("oc-modal")) l149PayOpen(id, null); }, 0);
+  }
+
+  /* ---------- Preisfenster: Summenblock ---------- */
+  function l149SumRows(q, rab, cr, fin) {
+    const adj = round2(q.total - rab - cr - fin), row = (k, v, c) => `<tr${c ? ` class="${c}"` : ""}><th scope="row">${esc(t(k))}</th><td>${esc(v)}</td></tr>`;
+    return (Math.abs(q.total - fin) >= .01 || q.lines.length > 1 || q.from ? row("Kosten laut Preisliste", (q.from ? t("ab") + " " : "") + l67Eur(q.total)) : "") + (rab > 0 ? row("Rabatt", "−" + l67Eur(rab)) : "") + (cr > 0 ? row("Vom Kundenkonto", "−" + l67Eur(cr)) : "")
+      + (Math.abs(adj) >= .01 ? row("Angepasst", (adj > 0 ? "−" : "+") + l67Eur(Math.abs(adj))) : "") + row("Der Kunde zahlt", l67Eur(fin), "is-b");
+  }
+
+  /* ---------- Einstellungen: Anzahlung, Startpunkt ---------- */
+  function l149PrepayHTML() {
+    return `<form class="card" data-l140-sec="prepay" id="l149-pre" novalidate><div class="card-body l140-f">
+      ${l140Tog("l149-on", "Nur mit Anzahlung arbeiten", "Übernehmen Sie einen Auftrag, zahlt der Kunde zuerst online an. Erst danach ist der Termin bestätigt.")}
+      <div id="l149-on-f" class="l140-f"><div class="l149-g">${fieldHTML("l149-kind", "Höhe der Anzahlung", `<div class="select-wrap"><select id="l149-kind" class="select"><option value="percent" data-i18n="Prozent vom Preis">Prozent vom Preis</option><option value="fixed" data-i18n="Fester Betrag">Fester Betrag</option></select></div>`)}
+        <div class="field"><label class="label" for="l149-val" id="l149-vl"></label><input id="l149-val" class="input" inputmode="decimal" maxlength="7" autocomplete="off"></div></div>
+        <p class="hint" id="l149-ex"></p>
+        <ul class="l149-ul hint"><li data-i18n="Der Kunde hat bis zu 24 Stunden Zeit, spätestens bis 2 Stunden vor dem Termin.">Der Kunde hat bis zu 24 Stunden Zeit, spätestens bis 2 Stunden vor dem Termin.</li><li data-i18n="Zahlt er nicht oder lehnt er ab, geht der Auftrag zurück an die Börse.">Zahlt er nicht oder lehnt er ab, geht der Auftrag zurück an die Börse.</li><li data-i18n="Geben Sie den Termin später zurück, wird die Anzahlung vollständig erstattet.">Geben Sie den Termin später zurück, wird die Anzahlung vollständig erstattet.</li><li data-i18n="Hat der Kunde kein Konto oder steht der Preis nicht fest, bieten wir die Annahme ohne Anzahlung an.">Hat der Kunde kein Konto oder steht der Preis nicht fest, bieten wir die Annahme ohne Anzahlung an.</li></ul></div>
+      <p class="warn-box" id="l149-off" hidden data-i18n="Die Online-Zahlung ist noch nicht eingeschaltet. Bis dahin nehmen Sie Aufträge ohne Anzahlung an.">Die Online-Zahlung ist noch nicht eingeschaltet. Bis dahin nehmen Sie Aufträge ohne Anzahlung an.</p>
+      ${l140Foot.replace("%X", "")}
+    </div></form>`;
+  }
+  function l149PrepayInit() {
+    const f = document.getElementById("l149-pre"); if (!f) return; const el = i => document.getElementById(i), me = Store.me || {}, num = () => round2(Number(String(el("l149-val").value).replace(/\s|€|%/g, "").replace(",", ".")));
+    const pct = () => el("l149-kind").value === "percent";
+    const paint = () => {
+      const v = num(), a = pct() ? round2(v) : Math.min(v, 100); el("l149-on-f").hidden = !el("l149-on").checked;
+      el("l149-vl").textContent = t(pct() ? "Anteil in %" : "Betrag in €"); el("l149-ex").textContent = a > 0 && a <= 100 ? t("Beispiel: Kostet der Termin 100 €, zahlt der Kunde {0} vorab.", eurFmt(a)) : "";
+      const ready = L149.ready === null ? livePay() && (!L136.cfg || !L136.cfg.pay || L136.cfg.pay.includes("stripe")) : L149.ready; el("l149-off").hidden = ready || !el("l149-on").checked;
+    };
+    el("l149-on").checked = me.requires_prepayment === true; el("l149-kind").value = me.prepay_kind === "fixed" ? "fixed" : "percent"; el("l149-val").value = String(Number(me.prepay_value) || 30).replace(".", ",");
+    el("l149-kind").addEventListener("change", () => { el("l149-val").value = pct() ? "30" : "20"; paint(); });
+    f.addEventListener("input", paint); f.addEventListener("change", paint); paint(); const rc = refreshCurrent; refreshCurrent = () => { if (rc) rc(); if (document.contains(f)) paint(); };
+    l140Form(f, () => { const v = num(); return !el("l149-on").checked ? null : pct() ? (v >= 10 && v <= 100 ? null : ["l149-val", "Bitte 10 bis 100 Prozent eingeben."]) : (v >= 5 && v <= 1000 ? null : ["l149-val", "Bitte 5 bis 1000 € eingeben."]); }, async () => {
+      const on = el("l149-on").checked, v = num(), ok = pct() ? v >= 10 && v <= 100 : v >= 5 && v <= 1000, p = { on, kind: el("l149-kind").value, value: ok ? v : pct() ? 30 : 20 };
+      const r = await l136Rpc("razom_prepay_set", { p }); if (!r.ok) return { error: l149Err(r) };
+      Object.assign(Store.me, { requires_prepayment: on, prepay_kind: p.kind, prepay_value: p.value }); L149.ready = r.ready !== false; paint(); return {};
+    });
+  }
+  async function l149HomeLoad(force) {
+    if (!l149On() || (!force && L149.homeUid === myUid())) return false;
+    L149.homeUid = myUid();
+    try { const r = await Store.sb.from("translator_start").select("home_address").eq("user_id", myUid()).maybeSingle(); if (r && !r.error) L149.home = (r.data && r.data.home_address) || ""; } catch (e) { /* optional */ }
+    return L149.home === "";
+  }
+  function l149StartHTML() {
+    return `<form class="card" data-l140-sec="start" id="l149-start" novalidate><div class="card-body l140-f">
+      ${l140Inp("l149h-street", "Heimatadresse oder Startpunkt", 'type="text" maxlength="200" autocomplete="off" placeholder="Solitudestraße 1, 71638 Ludwigsburg"', "Diese Adresse sehen nur Sie. Kunden, Kollegen und die Verwaltung sehen sie nicht.")}
+      <ul class="l149-ul hint"><li data-i18n="Haben Sie am selben Tag vorher schon einen Termin, rechnen wir von dort.">Haben Sie am selben Tag vorher schon einen Termin, rechnen wir von dort.</li><li data-i18n="Beim ersten Termin des Tages rechnen wir von Ihrem Startpunkt.">Beim ersten Termin des Tages rechnen wir von Ihrem Startpunkt.</li><li data-i18n="Es ist eine Schätzung nach Postleitzahlen, ohne Verkehr. Für den Preis zählt sie nicht.">Es ist eine Schätzung nach Postleitzahlen, ohne Verkehr. Für den Preis zählt sie nicht.</li></ul>
+      ${l140Foot.replace("%X", `<button type="button" class="mark-btn danger" id="l149h-del" hidden data-i18n="Adresse löschen">Adresse löschen</button>`)}
+    </div></form>`;
+  }
+  function l149StartInit() {
+    const f = document.getElementById("l149-start"); if (!f) return; const inp = document.getElementById("l149h-street"), del = document.getElementById("l149h-del"); let pos = null;
+    const show = () => { if (!f.dataset.dirty) inp.value = L149.home || ""; del.hidden = !L149.home; }; show(); l149HomeLoad(true).then(() => { if (document.contains(f)) show(); });
+    try { l69Photon("l149h", x => { inp.value = x.label; pos = x.lat && x.lon ? { a: x.label, lat: x.lat, lon: x.lon } : null; }); } catch (e) { /* Vorschläge optional */ }
+    const save = async a => {
+      const p = pos && pos.a === a ? pos : null, r = await l136Rpc("razom_home_set", { p_address: a, p_lat: p ? p.lat : null, p_lon: p ? p.lon : null });
+      if (!r.ok) return { error: l149Err(r) };
+      L149.home = a; L149.h.clear(); del.hidden = !a; return {};
+    };
+    l140Form(f, () => (inp.value.trim().length < 5 ? ["l149h-street", "Bitte die Adresse eingeben."] : null), () => save(inp.value.trim()));
+    del.addEventListener("click", async () => { if (del.disabled || !l136Arm(del)) return; del.disabled = true; const r = await save(""); del.disabled = false; delete del.dataset.arm; del.textContent = t("Adresse löschen"); if (r.error) return l140Say(f, () => r.error, "err"); delete f.dataset.dirty; inp.value = ""; del.hidden = true; l140Say(f, () => t("Adresse gelöscht."), "ok"); });
+  }
+
+  /* ---------- Datenschutz 10t ---------- */
+  {
+    const ds = LEGAL_DOCS.datenschutz, i = ds.findIndex(s => /^11\./.test(s.h.de));
+    if (!ds.some(s => /^10t\./.test(s.h.de))) ds.splice(i < 0 ? ds.length - 1 : i, 0, { h: { de: "10t. Anzahlung, Entfernung und Dauer je Ort", uk: "10t. Передоплата, відстань і тривалість за місцем", ru: "10t. Предоплата, расстояние и длительность по местам" },
+      p: [{ de: "Arbeitet ein Dolmetscher nur mit Anzahlung, speichern wir zu Ihrem Auftrag deren Höhe, Frist, Stand, die Kennungen der Zahlung und Ihre Zustimmung mit Zeitpunkt. Gezahlt wird bei Stripe (siehe Abschnitt 6). Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO, für Buchungsbelege lit. c. Ob ein Auftrag angenommen wird, entscheidet immer ein Mensch; läuft die Frist ab, wird die Anfrage wieder für andere Dolmetscher geöffnet.",
+        uk: "Якщо перекладач працює лише за передоплатою, ми зберігаємо до вашого замовлення її суму, строк, стан, ідентифікатори платежу та вашу згоду з часом. Оплата відбувається через Stripe (див. розділ 6). Правова підстава: ст. 6 абз. 1 літ. b DSGVO, для бухгалтерських документів літ. c. Рішення про прийняття замовлення завжди ухвалює людина; якщо строк минув, заявка знову відкривається для інших перекладачів.",
+        ru: "Если переводчик работает только по предоплате, мы сохраняем к вашему заказу её сумму, срок, состояние, идентификаторы платежа и ваше согласие со временем. Оплата проходит через Stripe (см. раздел 6). Правовое основание: ст. 6 абз. 1 лит. b DSGVO, для бухгалтерских документов лит. c. Решение о принятии заказа всегда принимает человек; если срок истёк, заявка снова открывается для других переводчиков." },
+      { de: "Dolmetscher können freiwillig einen Startpunkt (zum Beispiel die Heimatadresse) hinterlegen. Ihn sieht nur die Person selbst; er dient allein der Schätzung von Entfernung und Fahrzeit und lässt sich jederzeit löschen (Art. 6 Abs. 1 lit. b DSGVO). Gerechnet wird auf unserem Server anhand der Postleitzahlen, die Adressen gehen dafür an keinen Kartendienst. Quelle der Koordinaten: GeoNames (geonames.org), CC BY 4.0.",
+        uk: "Перекладачі можуть добровільно вказати точку старту (наприклад, домашню адресу). Її бачить лише сама людина; вона потрібна тільки для оцінки відстані та часу в дорозі, і її можна будь-коли видалити (ст. 6 абз. 1 літ. b DSGVO). Розрахунок виконує наш сервер за поштовими індексами, адреси не передаються картографічним сервісам. Джерело координат: GeoNames (geonames.org), CC BY 4.0.",
+        ru: "Переводчики могут добровольно указать точку старта (например, домашний адрес). Её видит только сам человек; она нужна лишь для оценки расстояния и времени в пути, и её можно в любой момент удалить (ст. 6 абз. 1 лит. b DSGVO). Расчёт выполняет наш сервер по почтовым индексам, адреса не передаются картографическим сервисам. Источник координат: GeoNames (geonames.org), CC BY 4.0." },
+      { de: "Nach einem Termin kann der Dolmetscher eintragen, wie lange er gedauert hat. Daraus bilden wir je Ort nur Summen: Anzahl der Termine und durchschnittliche Dauer, ohne Namen und Inhalt. Anderen Dolmetschern zeigen wir sie erst ab drei Terminen von mindestens zwei Kunden (Art. 6 Abs. 1 lit. f DSGVO, bessere Zeitplanung; Sie können widersprechen).",
+        uk: "Після терміну перекладач може вказати, скільки він тривав. З цього ми формуємо для кожного місця лише підсумки: кількість термінів і середню тривалість, без імен і змісту. Іншим перекладачам показуємо їх лише від трьох термінів щонайменше двох клієнтів (ст. 6 абз. 1 літ. f DSGVO, краще планування часу; ви можете заперечити).",
+        ru: "После термина переводчик может указать, сколько он длился. Из этого мы составляем для каждого места только итоги: число терминов и среднюю длительность, без имён и содержания. Другим переводчикам показываем их только от трёх терминов минимум двух клиентов (ст. 6 абз. 1 лит. f DSGVO, лучшее планирование времени; вы можете возразить)." }] });
+  }
+
+  (() => {
+    const add = {
+      "Auftrag übernehmen": ["Беру замовлення", "Беру заказ"],
+      "Wartet auf Anzahlung": ["Чекає на передоплату", "Ждёт предоплату"], "Anzahlung offen": ["Чекає на передоплату", "Ждёт предоплату"],
+      "Nach Ihrer Anzahlung ist der Termin bestätigt.": ["Після вашої передоплати термін буде підтверджено.", "После вашей предоплаты термин будет подтверждён."],
+      "Schätzung nach Postleitzahlen, ohne Verkehr": ["Оцінка за поштовими індексами, без заторів", "Оценка по почтовым индексам, без пробок"],
+      "Vom Termin davor: ~{0} km (~{1} Min.)": ["Від попер. терміну: ~{0} км (~{1} хв)", "От пред. термина: ~{0} км (~{1} мин)"],
+      "Von zu Hause: ~{0} km (~{1} Min.)": ["Від дому: ~{0} км (~{1} хв)", "От дома: ~{0} км (~{1} мин)"],
+      "Übliche Dauer hier: ~{0} Min. ({1} Termine)": ["Середня тривалість тут: ~{0} хв (за {1} термінами)", "Средняя длительность здесь: ~{0} мин (по {1} терминам)"],
+      "Wartet auf die Anzahlung des Kunden: {0}": ["Чекаємо передоплату клієнта: {0}", "Ждём предоплату клиента: {0}"],
+      "Antwort bis {0}. Nach der Zahlung ist der Termin von selbst bestätigt.": ["Відповідь до {0}. Після оплати термін підтвердиться сам.", "Ответ до {0}. После оплаты термин подтвердится сам."],
+      "Ohne Anzahlung annehmen": ["Взяти без передоплати", "Взять без предоплаты"], "Zurück an die Börse": ["Повернути на Біржу", "Вернуть на Биржу"],
+      "Anzahlung erhalten: {0}": ["Передоплату отримано: {0}", "Предоплата получена: {0}"], "noch offen: {0}": ["залишилось: {0}", "осталось: {0}"],
+      "Schaffe ich nicht – zurück an die Börse": ["Не встигаю — повернути на Біржу", "Не успеваю — вернуть на Биржу"],
+      "Mit Ihrem Startpunkt sehen Sie hier Entfernung und Fahrzeit.": ["Вкажіть точку старту, і тут з’являться відстань і час у дорозі.", "Укажите точку старта, и здесь появятся расстояние и время в пути."],
+      "Startpunkt eintragen": ["Вказати адресу", "Указать адрес"], "Warten auf Anzahlung": ["Чекають передоплату", "Ждут предоплату"],
+      "Der Kunde bekommt jetzt die Bitte um {0} Anzahlung. Antwort bis {1}. Der Auftrag steht so lange bei Ihnen.": ["Клієнт отримає прохання внести {0} передоплати. Відповідь до {1}. До того часу замовлення закріплене за вами.", "Клиент получит просьбу внести {0} предоплаты. Ответ до {1}. До этого времени заказ закреплён за вами."],
+      "Ohne Anzahlung annehmen?": ["Взяти без передоплати?", "Взять без предоплаты?"],
+      "Sie arbeiten nur mit Anzahlung. Diesen einen Auftrag können Sie trotzdem annehmen, bezahlt wird er dann wie üblich.": ["Ви працюєте лише за передоплатою. Це одне замовлення все одно можна взяти, тоді оплата буде як зазвичай.", "Вы работаете только по предоплате. Этот один заказ всё равно можно взять, тогда оплата будет как обычно."],
+      [L149_WHY.prepay_client]: ["У клієнта немає акаунта RAZOM, тому внести передоплату онлайн він не може.", "У клиента нет аккаунта RAZOM, поэтому внести предоплату онлайн он не может."],
+      [L149_WHY.prepay_off]: ["Онлайн-оплата зараз недоступна.", "Онлайн-оплата сейчас недоступна."],
+      [L149_WHY.prepay_price]: ["Ціну ще не визначено. Без ціни передоплату не порахувати.", "Цена ещё не определена. Без цены предоплату не посчитать."],
+      [L149_WHY.prepay_soon]: ["До терміну менше години, на передоплату часу не вистачить.", "До термина меньше часа, на предоплату времени не хватит."],
+      [L149_ERR.state]: ["Це вже неможливо: замовлення тим часом змінилося.", "Это уже невозможно: заказ тем временем изменился."],
+      [L149_ERR.started]: ["Термін уже почався або минув.", "Термин уже начался или прошёл."], [L149_ERR.team]: ["Командні замовлення тут повернути не можна.", "Командные заказы здесь вернуть нельзя."],
+      [L149_ERR.paid]: ["За це замовлення вже є оплата. Спочатку вирішіть питання грошей із клієнтом.", "По этому заказу уже есть оплата. Сначала решите вопрос денег с клиентом."],
+      [L149_ERR.document]: ["Для цього замовлення вже є документ. Спочатку скасуйте його (Storno).", "По этому заказу уже есть документ. Сначала отмените его (Storno)."],
+      [L149_ERR.invalid]: ["Перевірте, будь ласка, дані.", "Проверьте, пожалуйста, данные."],
+      [L149_ERR.plz]: ["Вкажіть адресу з поштовим індексом, наприклад: Solitudestraße 1, 71638 Ludwigsburg.", "Укажите адрес с почтовым индексом, например: Solitudestraße 1, 71638 Ludwigsburg."],
+      "Termin an die Börse zurückgeben?": ["Повернути термін на Біржу?", "Вернуть термин на Биржу?"],
+      "Der Auftrag steht wieder offen für andere Dolmetscher und verschwindet aus Ihren Terminen.": ["Замовлення знову відкриється для інших перекладачів і зникне з ваших термінів.", "Заказ снова откроется для других переводчиков и исчезнет из ваших терминов."],
+      "Der Kunde bekommt eine ruhige Nachricht: Der Termin geht an einen anderen Dolmetscher, die Anfrage bleibt bestehen.": ["Клієнт отримає спокійне повідомлення: термін передаємо іншому перекладачеві, заявка лишається чинною.", "Клиент получит спокойное сообщение: термин передаём другому переводчику, заявка остаётся в силе."],
+      "Dieser Kunde hat kein RAZOM-Konto. Bitte sagen Sie ihm selbst Bescheid.": ["У цього клієнта немає акаунта RAZOM. Повідомте його, будь ласка, самі.", "У этого клиента нет аккаунта RAZOM. Сообщите ему, пожалуйста, сами."],
+      "Die Anzahlung von {0} erhält der Kunde automatisch vollständig zurück.": ["Передоплата {0} автоматично повернеться клієнту повністю.", "Предоплата {0} автоматически вернётся клиенту полностью."],
+      "Ja, zurückgeben": ["Так, повернути", "Да, вернуть"],
+      "Zurück an der Börse. Der Kunde wird informiert.": ["Замовлення знову на Біржі. Клієнту надсилаємо повідомлення.", "Заказ снова на Бирже. Клиенту отправляем сообщение."],
+      "Zurück an der Börse. Bitte informieren Sie den Kunden selbst.": ["Замовлення знову на Біржі. Повідомте клієнта самі.", "Заказ снова на Бирже. Сообщите клиенту сами."],
+      "Wie lange hat der Termin gedauert?": ["Скільки тривав термін?", "Сколько длился термин?"], "Andere Dauer (Min.)": ["Інша тривалість (хв)", "Другая длительность (мин)"],
+      "So sehen Sie beim nächsten Auftrag an diesem Ort, wie lange es dort meistens dauert.": ["Так під час наступного замовлення в цьому місці ви побачите, скільки там зазвичай триває.", "Так при следующем заказе в этом месте вы увидите, сколько там обычно длится."],
+      "Überspringen": ["Пропустити", "Пропустить"], "Bitte 5 bis 1440 Minuten eingeben.": ["Введіть від 5 до 1440 хвилин.", "Введите от 5 до 1440 минут."], "Dauer gespeichert.": ["Тривалість збережено.", "Длительность сохранена."],
+      "Der Auftrag steht wieder in der Börse.": ["Замовлення знову на Біржі.", "Заказ снова на Бирже."],
+      "Abgelehnt. Ihre Anfrage bleibt bestehen, wir suchen einen anderen Dolmetscher.": ["Відхилено. Ваша заявка лишається чинною, шукаємо іншого перекладача.", "Вы отказались. Ваша заявка остаётся в силе, ищем другого переводчика."],
+      "Die Anzahlung wird erstattet.": ["Передоплату буде повернуто.", "Предоплата будет возвращена."], "Die Anzahlung bleibt bei Ihnen.": ["Передоплата лишається у вас.", "Предоплата остаётся у вас."],
+      "Abgesagt weniger als 24 Stunden vorher: {0}": ["Скасовано менш ніж за 24 години: {0}", "Отмена меньше чем за 24 часа: {0}"],
+      "Der Kunde hat {0} angezahlt. Bitte entscheiden Sie: erstatten oder als Ausfallbetrag behalten (AGB).": ["Клієнт вніс {0} передоплати. Вирішіть: повернути чи залишити як компенсацію за зрив (AGB).", "Клиент внёс {0} предоплаты. Решите: вернуть или оставить как компенсацию за срыв (AGB)."],
+      "Erstatten": ["Повернути", "Вернуть"], "Behalten": ["Залишити", "Оставить"],
+      "Ein Dolmetscher kann Ihren Termin übernehmen": ["Перекладач готовий узяти ваш термін", "Переводчик готов взять ваш термин"], "Er arbeitet mit Anzahlung: {0}": ["Він працює за передоплатою: {0}", "Он работает по предоплате: {0}"],
+      "von insgesamt {0}": ["із загальних {0}", "из общей суммы {0}"], "Bitte antworten Sie bis {0}.": ["Дайте, будь ласка, відповідь до {0}.", "Ответьте, пожалуйста, до {0}."],
+      "Einverstanden – Anzahlung zahlen": ["Згоден — сплатити передоплату", "Согласен — оплатить предоплату"],
+      "Nein, ablehnen": ["Відмовитися", "Отказаться"],
+      "Ich verlange ausdrücklich, dass vor Ablauf der Widerrufsfrist mit der Leistung begonnen wird. Mir ist bekannt, dass ich bei Widerruf nach Beginn einen anteiligen Betrag zahle und mein Widerrufsrecht bei vollständiger Erbringung erlischt.": ["Я прямо вимагаю, щоб надання послуги почалося до закінчення строку відкликання. Мені відомо, що при відкликанні після початку я сплачую пропорційну суму, а після повного надання послуги право на відкликання припиняється.", "Я прямо требую, чтобы оказание услуги началось до истечения срока отзыва. Мне известно, что при отзыве после начала я плачу пропорциональную сумму, а после полного оказания услуги право на отзыв прекращается."],
+      "Ihr Termin ist schon bestätigt.": ["Ваш термін уже підтверджено.", "Ваш термин уже подтверждён."], "Dieses Angebot ist nicht mehr aktuell. Ihre Anfrage bleibt bestehen.": ["Ця пропозиція вже неактуальна. Ваша заявка лишається чинною.", "Это предложение уже неактуально. Ваша заявка остаётся в силе."],
+      "Anzahlung für Ihren Termin": ["Передоплата за ваш термін", "Предоплата за ваш термин"], "Später zu zahlen": ["Сплатити пізніше", "Оплатить позже"], "Jetzt als Anzahlung": ["Передоплата зараз", "Предоплата сейчас"],
+      "Die Anzahlung ist im Gesamtpreis enthalten.": ["Передоплата входить у загальну ціну.", "Предоплата входит в общую цену."], "Fällt der Dolmetscher aus, bekommen Sie sie vollständig zurück.": ["Якщо перекладач не зможе прийти, вона повернеться повністю.", "Если переводчик не сможет прийти, она вернётся полностью."],
+      "Absage bis 24 Stunden vor dem Termin: vollständige Erstattung.": ["Скасування не пізніше ніж за 24 години до терміну: повертаємо повністю.", "Отмена не позднее чем за 24 часа до термина: возвращаем полностью."],
+      "Bitte zahlen Sie bis {0}, sonst suchen wir einen anderen Dolmetscher.": ["Сплатіть, будь ласка, до {0}, інакше ми шукатимемо іншого перекладача.", "Оплатите, пожалуйста, до {0}, иначе мы будем искать другого переводчика."],
+      "Sie zahlen bei Stripe mit Karte, Apple Pay, Google Pay oder PayPal.": ["Оплата через Stripe: картка, Apple Pay, Google Pay або PayPal.", "Оплата через Stripe: карта, Apple Pay, Google Pay или PayPal."],
+      "Dieses Angebot hat sich geändert. Bitte sehen Sie den neuen Stand an.": ["Ця пропозиція змінилася. Перегляньте новий стан.", "Это предложение изменилось. Посмотрите новое состояние."],
+      "Stripe ist geöffnet. Nach der Zahlung ist Ihr Termin bestätigt.": ["Stripe відкрито. Після оплати ваш термін буде підтверджено.", "Stripe открыт. После оплаты ваш термин будет подтверждён."],
+      "Danke! Die Zahlung ist abgeschlossen. Die Bestätigung erscheint gleich hier.": ["Дякуємо! Оплату завершено. Підтвердження зараз з’явиться тут.", "Спасибо! Оплата завершена. Подтверждение сейчас появится здесь."],
+      "Danke! Die Zahlung ist abgeschlossen. Sie können dieses Fenster schließen.": ["Дякуємо! Оплату завершено. Це вікно можна закрити.", "Спасибо! Оплата завершена. Это окно можно закрыть."],
+      "Entfernung (km, einfach)": ["Відстань (км, в 1 бік)", "Расстояние (км, в 1 сторону)"], "Hin und zurück wird automatisch berechnet": ["Туди й назад рахується автоматично", "Туда и обратно считается автоматически"],
+      "Vom Kundenkonto": ["З рахунку клієнта", "Со счёта клиента"], "Angepasst": ["Змінено вручну", "Изменено вручную"], "Der Kunde zahlt": ["Клієнт платить", "Клиент платит"], "Rabatt": ["Знижка", "Скидка"],
+      "Anzahlung": ["Передоплата", "Предоплата"], "Nur mit Anzahlung arbeiten": ["Працюю лише за передоплатою", "Работаю только по предоплате"],
+      "Startpunkt": ["Точка старту", "Точка старта"], "Heimatadresse für Entfernung und Fahrzeit": ["Домашня адреса для відстані й часу в дорозі", "Домашний адрес для расстояния и времени в пути"],
+      "Übernehmen Sie einen Auftrag, zahlt der Kunde zuerst online an. Erst danach ist der Termin bestätigt.": ["Коли ви берете замовлення, клієнт спочатку вносить передоплату онлайн. Лише після цього термін підтверджено.", "Когда вы берёте заказ, клиент сначала вносит предоплату онлайн. Только после этого термин подтверждён."],
+      "Höhe der Anzahlung": ["Розмір передоплати", "Размер предоплаты"], "Prozent vom Preis": ["Відсоток від ціни", "Процент от цены"], "Fester Betrag": ["Фіксована сума", "Фиксированная сумма"], "Anteil in %": ["Частка у %", "Доля в %"], "Betrag in €": ["Сума в €", "Сумма в €"],
+      "Beispiel: Kostet der Termin 100 €, zahlt der Kunde {0} vorab.": ["Приклад: якщо термін коштує 100 €, клієнт вносить {0} наперед.", "Пример: если термин стоит 100 €, клиент вносит {0} заранее."],
+      "Der Kunde hat bis zu 24 Stunden Zeit, spätestens bis 2 Stunden vor dem Termin.": ["Клієнт має до 24 годин, але не пізніше ніж за 2 години до терміну.", "У клиента до 24 часов, но не позднее чем за 2 часа до термина."],
+      "Zahlt er nicht oder lehnt er ab, geht der Auftrag zurück an die Börse.": ["Якщо він не заплатить або відмовиться, замовлення повернеться на Біржу.", "Если он не заплатит или откажется, заказ вернётся на Биржу."],
+      "Geben Sie den Termin später zurück, wird die Anzahlung vollständig erstattet.": ["Якщо ви потім повернете термін, передоплату буде повністю повернуто клієнту.", "Если вы потом вернёте термин, предоплата полностью вернётся клиенту."],
+      "Hat der Kunde kein Konto oder steht der Preis nicht fest, bieten wir die Annahme ohne Anzahlung an.": ["Якщо в клієнта немає акаунта або ціну не визначено, ми запропонуємо взяти замовлення без передоплати.", "Если у клиента нет аккаунта или цена не определена, мы предложим взять заказ без предоплаты."],
+      "Die Online-Zahlung ist noch nicht eingeschaltet. Bis dahin nehmen Sie Aufträge ohne Anzahlung an.": ["Онлайн-оплату ще не ввімкнено. Доти замовлення беруться без передоплати.", "Онлайн-оплата ещё не включена. До этого заказы берутся без предоплаты."],
+      "Bitte 10 bis 100 Prozent eingeben.": ["Введіть від 10 до 100 відсотків.", "Введите от 10 до 100 процентов."], "Bitte 5 bis 1000 € eingeben.": ["Введіть від 5 до 1000 €.", "Введите от 5 до 1000 €."],
+      "Heimatadresse oder Startpunkt": ["Домашня адреса / точка старту", "Домашний адрес / точка старта"], "Diese Adresse sehen nur Sie. Kunden, Kollegen und die Verwaltung sehen sie nicht.": ["Цю адресу бачите лише ви. Клієнти, колеги й адміністрація її не бачать.", "Этот адрес видите только вы. Клиенты, коллеги и администрация его не видят."],
+      "Haben Sie am selben Tag vorher schon einen Termin, rechnen wir von dort.": ["Якщо того дня у вас є раніший термін, рахуємо від нього.", "Если в этот день у вас есть более ранний термин, считаем от него."],
+      "Beim ersten Termin des Tages rechnen wir von Ihrem Startpunkt.": ["Для першого терміну дня рахуємо від точки старту.", "Для первого термина дня считаем от точки старта."],
+      "Es ist eine Schätzung nach Postleitzahlen, ohne Verkehr. Für den Preis zählt sie nicht.": ["Це оцінка за поштовими індексами, без заторів. На ціну вона не впливає.", "Это оценка по почтовым индексам, без пробок. На цену она не влияет."],
+      "Adresse löschen": ["Видалити адресу", "Удалить адрес"], "Adresse gelöscht.": ["Адресу видалено.", "Адрес удалён."], "Bitte die Adresse eingeben.": ["Введіть адресу.", "Введите адрес."]
+    };
+    Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = { uk: add[k][0], ru: add[k][1] }; });
+  })();
+  /* Teil 149 Ende */
 
   /* ---------- Start ---------- */
   document.querySelector(".lang").addEventListener("click", e => {
