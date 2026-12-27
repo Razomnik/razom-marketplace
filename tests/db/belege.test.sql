@@ -17,7 +17,7 @@ insert into public.profiles (id, email, full_name, role, address, is_verified) v
   ('00000000-0000-0000-0000-000000139001', 't1@x.de', 'Tamara Test', 'translator', 'Musterweg 1, 71638 Ludwigsburg', true),
   ('00000000-0000-0000-0000-000000139002', 't2@x.de', 'Tilo Test', 'translator', 'Musterweg 2, 71638 Ludwigsburg', true),
   ('00000000-0000-0000-0000-000000139003', 'k@x.de', 'Kira Kundin', 'client', '', false);
-update public.profiles set role = 'translator', is_verified = true, has_tax_number = true, tax_verified = true, tax_number = '71/123/45678' where id::text like '%13900_' and full_name like 'T%';
+update public.profiles set role = 'translator', is_verified = true, has_tax_number = true, tax_verified = true, tax_number = '71/123/45678', is_kleinunternehmer = true where id::text like '%13900_' and full_name like 'T%';
 select set_config('razom.trusted', '1', false);
 insert into public.orders (id, client_id, translator_id, status, client_name, order_date) values
   ('b1', '00000000-0000-0000-0000-000000139003', '00000000-0000-0000-0000-000000139001', 'angenommen', 'Kira Kundin', '2026-12-20'),

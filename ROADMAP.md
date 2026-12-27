@@ -330,6 +330,15 @@ Alles Frontend liegt weiter in `dolmetscherhub_standalone.html`, Datenbank-Ände
 - [ ] Bot-Teil läuft erst nach dem Merge in `main`. Die Gruppe folgt nach dem Zeitfenster mit dem Nachhol-Lauf (alle 10 Minuten).
 - [ ] Rechtlich prüfen: Priorität nach Rückgaben und Selbständigkeit der Dolmetscher.
 
+## Teil 139: Belege, Zahlungen, Aufgaben (27.12.2026, Branch `feat/translators`, noch nicht in `main`)
+
+- [x] Positionen, Teil- und Mischzahlungen, Restbetrag, Status und Zahlungsart je Auftrag (nur über `razom_ws_*`).
+- [x] Belege RE, QU, REQ, ST, MA mit festem Snapshot, Sperre nach dem Ausstellen, Druckvorlagen A4.
+- [x] Aufgaben „Plan / Fertig“ mit Ampel, Zahlungserinnerung (kostenlos) und Mahnung mit Gebühr.
+- [x] Arbeitsbereich: Aufträge (Liste / Monate), Aufgaben, Kunden.
+- [ ] Migration von Hand ausführen (nach Teil 138, vor Teil 140), dann Startnummer eintragen.
+- [ ] Steuerberater: § 19 ja / nein, Übergang der Nummern aus AppSheet, eigene Nummernkreise QU und ST, Mahngebühr.
+
 ## Teil 140: Einstellungen (27.12.2026, Branch `feat/translators`, noch nicht in `main`)
 
 - [x] Übersicht mit Bereichen: Meine Karte, Urlaub, Zahlungsdaten, Aussehen und Sprache, Daten und Konto.
