@@ -31,7 +31,13 @@ begin
       raise exception 'Teil 139: Es gibt schon eine andere Tabelle „%“. Bitte nichts ändern und Claude Bescheid geben.', r.t;
     end if;
   end loop;
+  if not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'orders' and column_name = 'paid_method') then
+    raise exception 'Teil 139: Bitte zuerst die Dateien zu Teil 136, 137 und 138 ausführen.';
+  end if;
 end $$;
+-- „Geld erhalten“ (Teil 138) kennt jetzt auch PayPal und mehrere Zahlungsarten
+alter table public.orders drop constraint if exists orders_paid_method_ok;
+alter table public.orders add constraint orders_paid_method_ok check (paid_method is null or paid_method in ('bar', 'ueberweisung', 'karte', 'paypal', 'gemischt'));
 
 -- ---------- 1. Leistungen ----------
 create or replace view public.services_catalog with (security_invoker = true) as
@@ -405,8 +411,11 @@ begin
   end if;
   if p_mark then   -- „Bezahlt“ / „Nicht bezahlt“ in der Kunden-App (Teil 114)
     perform set_config('razom.ws', '1', true); perform set_config('razom.trusted', '1', true);
-    update public.orders set pay_mark = case when st = 'paid' then 'bezahlt' else 'offen' end
-     where id::text = p_order and pay_mark is distinct from case when st = 'paid' then 'bezahlt' else 'offen' end;
+    -- dazu „Geld erhalten“ aus Teil 138, damit beide Anzeigen dasselbe sagen
+    update public.orders set pay_mark = case when st = 'paid' then 'bezahlt' else 'offen' end,
+           paid_confirmed_at = case when st = 'paid' then coalesce(paid_confirmed_at, now()) end,
+           paid_method = case when st <> 'paid' then null when n > 1 then 'gemischt' when m = 'Barzahlung' then 'bar' when m = 'Kartenzahlung' then 'karte' when m = 'PayPal' then 'paypal' else 'ueberweisung' end
+     where id::text = p_order;
     perform set_config('razom.ws', '', true); perform set_config('razom.trusted', '', true);
   end if;
 end $$;

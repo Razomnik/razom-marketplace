@@ -68,7 +68,7 @@ select pg_temp.t('alte Vorschau zählt weiter', public.invoice_peek_next('') lik
 select pg_temp.err('noch nichts bezahlt: keine Bestätigung', 'RAZOM_WS:not_paid', $q$select public.razom_ws_confirm('b1')$q$);
 select public.razom_ws_pay_add('b1', 40, 'Barzahlung', public.invoice_berlin_today());
 select pg_temp.t('teilweise, Barzahlung', (select payment_status = 'partial' and payment_method = 'Barzahlung' and remaining_sum = 36 from public.order_accounts where order_id = 'b1'));
-select pg_temp.t('Kunde sieht „nicht bezahlt“', (select pay_mark = 'offen' from public.orders where id = 'b1'));
+select pg_temp.t('Kunde sieht „nicht bezahlt“', (select pay_mark = 'offen' and paid_confirmed_at is null and paid_method is null from public.orders where id = 'b1'));
 select set_config('t.req', public.razom_ws_confirm('b1') ->> 'number', false);
 select pg_temp.t('unveränderte Zahlungen: derselbe Beleg', public.razom_ws_confirm('b1') ->> 'number' = current_setting('t.req') and current_setting('t.req') = 'REQ-RE-' || current_setting('t.y') || '-188');
 select pg_temp.err('Überzahlung abgelehnt', 'RAZOM_WS:overpaid', $q$select public.razom_ws_pay_add('b1', 36.01, 'PayPal', current_date)$q$);
@@ -77,7 +77,7 @@ select public.razom_ws_pay_add('b1', 36, 'Kartenzahlung', public.invoice_berlin_
 select pg_temp.t('bezahlt, Gemischt, Rest 0', (select payment_status = 'paid' and payment_method = 'Gemischt' and remaining_sum = 0 from public.order_accounts where order_id = 'b1'));
 select pg_temp.t('Aufgabe automatisch fertig', (select status = 'done' and completed_at is not null from public.tasks where document_id = current_setting('t.re')::uuid));
 select pg_temp.t('Ablage: bezahlt', (select i.payment_status = 'bezahlt' and i.payment_method = 'gemischt' from public.invoices i join public.documents d on d.invoice_id = i.id where d.id = current_setting('t.re')::uuid));
-select pg_temp.t('Kunde sieht „bezahlt“', (select pay_mark = 'bezahlt' from public.orders where id = 'b1'));
+select pg_temp.t('Kunde sieht „bezahlt“', (select pay_mark = 'bezahlt' and paid_confirmed_at is not null and paid_method = 'gemischt' from public.orders where id = 'b1'));
 select pg_temp.t('zweite Bestätigung zeigt beide Zahlungen', (select x ->> 'number' = current_setting('t.req') || '-2' and jsonb_array_length(x -> 'snapshot_json' -> 'payments') = 2 from public.razom_ws_confirm('b1') x));
 select pg_temp.err('bezahlt: keine Mahnung', 'RAZOM_WS:paid', format('select public.razom_ws_remind(%L, ''reminder'', 0, current_date + 7)', current_setting('t.re')));
 select public.razom_ws_pay_del((select id from public.order_payments where order_id = 'b1' and method = 'Kartenzahlung'));
