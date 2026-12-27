@@ -2575,6 +2575,21 @@
   .l139-doc .r { text-align: right !important; white-space: nowrap; font-variant-numeric: tabular-nums; } .l139-doc .d-t { width: 52%; margin: 8px 0 0 auto; } .l139-doc .d-t td { padding: 4px 6px; } .l139-doc .d-t .g td { font-weight: 700; font-size: 15px; border-top: 1.5px solid #16202A; padding-top: 8px; }
   .l139-doc .d-p { margin-top: 22px; padding: 12px 14px; background: #F4F6F8; border-radius: 8px; break-inside: avoid; } .l139-doc .d-p table { width: auto; } .l139-doc .d-p td { padding: 1px 14px 1px 0; } .l139-doc .d-f { margin-top: 26px; padding-top: 10px; border-top: 1px solid #E2E7EB; color: #5B6875; font-size: 11px; }
   .l139-doc .d-sig { margin-top: 54px; width: 55%; border-top: 1px solid #16202A; padding-top: 4px; font-size: 11px; color: #5B6875; } .l139-doc .d-w { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: 800 110px Arial, sans-serif; color: rgba(180, 35, 24, .10); transform: rotate(-28deg); pointer-events: none; }
+  /* Teil 145: Vorauszahlung, Gutscheine, Trinkgeld */
+  .l145-two { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 1.05rem; } .l145-two > span { white-space: nowrap; }
+  .l145 { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .l145 > * { flex: none; }
+  .l145-card { border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 12px; min-width: 0; } .l145-card h3 { margin: 0; font-size: 1rem; }
+  .l145-top { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .l145-top > div { padding: 14px 12px; border-radius: 14px; background: var(--accent-soft); color: var(--accent-ink); display: flex; flex-direction: column; justify-content: space-between; gap: 4px; min-width: 0; }
+  .l145-top span { font-size: .82rem; } .l145-top b { font-size: 1.6rem; line-height: 1.15; font-variant-numeric: tabular-nums; white-space: nowrap; } .l145-top b[data-neg] { color: var(--err-fg); }
+  .l145-tx { list-style: none; margin: 0; padding: 0; } .l145-tx li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); } .l145-tx li:last-child { border-bottom: 0; }
+  .l145-tx li > span { min-width: 0; display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; } .l145-tx li > span:last-child { flex: none; text-align: right; font-variant-numeric: tabular-nums; }
+  .l145-tx .linklike { min-height: 32px; padding-left: 0; padding-right: 0; text-align: left; align-self: flex-start; }
+  .l145-a { font-weight: 700; color: var(--warn-fg); } .l145-a[data-in] { color: var(--ok-fg); }
+  .l145-pick { display: flex; flex-direction: column; gap: 6px; } .l145-pick label { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); cursor: pointer; } .l145-pick label > span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .l145-pick small { display: block; color: var(--muted); } .l145-pick label:has(:disabled) { opacity: .6; cursor: default; }
+  .l145-over button[data-v] { text-align: left; padding: 12px 14px; min-height: 60px; } .l145-over small { display: block; font-weight: 400; }
+  .l145-yr { display: flex; align-items: center; justify-content: center; gap: 14px; } .l145-yr button { min-width: 44px; min-height: 44px; } .l145-yr button:disabled { opacity: .35; } #l145-inc .l139-sec > :first-child { border-top: 0; padding-top: 0; }
   @media print { .l139-doc { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
   @media (max-width: 420px) { .l139-sum > div { padding: 10px 8px; } .l139-sum b { font-size: .95rem; } .l139-sum .is-open b { font-size: 1.1rem; } }
   /* Teil 73: Administration in 3 Reitern (Aufträge · Kunden · Einstellungen) */
@@ -2839,7 +2854,7 @@
       reg: "kein Handelsregistereintrag (Einzelunternehmen)", // Registergericht und Registernummer – oder „kein Registereintrag“
       supervisor: "Regierungspräsidium Stuttgart",         // zuständige Aufsichtsbehörde (Impressum, § 5 Abs. 1 Nr. 3 DDG)
       auth: "Der Landesbeauftragte für den Datenschutz und die Informationsfreiheit Baden-Württemberg (LfDI BW), Lautenschlagerstraße 20, 70173 Stuttgart",   // Datenschutz-Aufsichtsbehörde (Art. 77 DSGVO)
-      stand: "24.12.2026"                                  // Stand von AGB, Widerrufsbelehrung und Datenschutzerklärung
+      stand: "27.12.2026"                                  // Stand von AGB, Widerrufsbelehrung und Datenschutzerklärung
     }
   };
 
@@ -22136,7 +22151,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       <template id="l62-addr">${esc(JSON.stringify(a))}</template>
     </div>`;
   }
-  const L62_KIND = { admin: "Gutschrift / Korrektur durch RAZOM", order_credit: "Auf Anfrage angerechnet", order_refund: "Zurückgebucht (Storno)", birthday: "Geburtstagsgutschein", birthday_expired: "Gutschein abgelaufen", referral: "Empfehlungsbonus", system: "Buchung",
+  const L62_KIND = { prepay: "Vorauszahlung", prepay_undo: "Vorauszahlung zurückgenommen", prepay_out: "Vorauszahlung ausgezahlt", admin: "Gutschrift / Korrektur durch RAZOM", order_credit: "Auf Anfrage angerechnet", order_refund: "Zurückgebucht (Storno)", birthday: "Geburtstagsgutschein", birthday_expired: "Gutschein abgelaufen", referral: "Empfehlungsbonus", system: "Buchung",
     gift: "Geschenk von RAZOM", promo: "Promo-Code", coupon: "Gutschein", coupon_expired: "Gutschein abgelaufen", crm_transfer: "Übernahme aus der Kundenkartei" };   // Teil 115
   async function l62LoadLog() {
     const box = document.getElementById("l62-log"); if (!box) return;
@@ -22492,6 +22507,8 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     email: "Bitte eine gültige E-Mail-Adresse eingeben.", birth_date: "Bitte ein gültiges Geburtsdatum eingeben.", amount: "Bitte einen Betrag zwischen −10.000 € und 10.000 € eingeben (nicht 0).",
     value: "Bitte entweder einen Betrag in € oder einen Prozentsatz angeben.", expires: "Das Ablaufdatum liegt in der Vergangenheit.", code: "Bitte einen Promo-Code eingeben (3–30 Zeichen, A–Z, 0–9).",
     code_taken: "Dieser Promo-Code existiert bereits.", name: "Bitte einen Namen eingeben.", phone: "Telefonnummer ungültig – bitte mit Ländervorwahl (z. B. +49 151 …).",
+    credit_low: "So viel eigenes Guthaben hat der Kunde nicht.", method: "Bitte eine Zahlungsart wählen.", title: "Bitte eine Bezeichnung eingeben.", not_found: "Nicht gefunden. Bitte neu laden.",
+    doc_locked: "Für diese Anfrage gibt es schon einen Beleg. Den Abzug bitte im Fenster „Zahlung und Belege“ nach einem Storno ändern.",
     state: "Die Anfrage ist nicht mehr offen.", no_default: "Kein Standard-Dolmetscher eingetragen (Plattform → Kunden-App).", admin: "Keine Berechtigung."
   };
   const l66Reason = r => t(L66_REASON[r && r.reason] || "Fehler: {0}", (r && r.reason) || "–");
@@ -22639,7 +22656,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       : !k.activated_at ? `<button type="button" class="btn-primary" data-l66-act="${esc(k.id)}">${esc(t("Gutschein aktivieren"))}</button>`
       : `<button type="button" class="mark-btn" data-l66-use>${esc(t("Bei neuer Anfrage einlösen"))}</button>`;
     return `<li class="l66-coupon${k.valid ? "" : " is-off"}"><span class="l66-cico" aria-hidden="true">${icon}</span>
-      <span class="l66-cmain"><b>${esc(k.kind === "birthday" ? t("Geschenk zum Geburtstag") : k.kind === "gift" ? t("Geschenk von RAZOM") : k.title)}</b><span class="hint">${esc(until)}${k.valid && eur && rest < Number(k.amount_eur) ? " · " + esc(t("Rest von {0}", eurFmt(Number(k.amount_eur)))) : k.valid && !eur && k.activated_at ? " · " + esc(t("aktiv")) : ""}</span>${l122Btn(k)}</span>
+      <span class="l66-cmain"><b>${esc(k.kind === "birthday" ? t("Geschenk zum Geburtstag") : t(k.title))}</b><span class="hint">${esc(until)}${k.valid && eur && rest < Number(k.amount_eur) ? " · " + esc(t("Rest von {0}", eurFmt(Number(k.amount_eur)))) : k.valid && !eur && k.activated_at ? " · " + esc(t("aktiv")) : ""}</span>${l122Btn(k)}</span>
       <span class="l66-cval">${eur ? "+" + esc(eurFmt(k.valid ? rest : Number(k.amount_eur))) : "−" + esc(l66Val(k))}</span><span class="l66-cact">${act}</span></li>`;
   }
   function l66BonusHTML(c) {
@@ -22895,10 +22912,13 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       ${ocHead(isNew ? t("Neuer Kunde") : c.full_name, isNew ? "" : [c.legacy_crm_id ? "ID " + c.legacy_crm_id : "", c.profile_id ? t("📱 nutzt die App") : t("ohne App-Konto"), c.gdpr_consent ? "✅ DSGVO " + (c.gdpr_consent_at ? deDate(String(c.gdpr_consent_at).slice(0, 10)) : "") : "⏳ " + t("keine DSGVO-Einwilligung")].filter(Boolean).join(" · "))}
       <div class="oc-body flex flex-col gap-4 l66-sbody">
         ${isNew ? "" : `<div class="l66-head"><div class="l66-badges">${l66Badge(c.tariff_key) || `<span class="l66-badge">${esc(t("ohne Tarif"))}</span>`}${c.is_blocked ? `<span class="l66-badge l66-bl">⛔️ ${esc(t("gesperrt"))}</span>` : ""}</div>
-          <div class="l66-kpis"><span><b>${esc(eurFmt(l115CrmSum(c)))}</b>${esc(t("Guthaben"))}</span><span><b>${Number(c.orders_count) || 0}</b>${esc(t("Anfragen"))}</span><span><b>${Math.max(Number(c.referrals_count) || 0, Number(c.referrals_actual) || 0)}</b>${esc(t("empfohlen"))}</span><span><b>${Number(c.coupons_active) || 0}</b>${esc(t("Gutscheine"))}</span></div></div>
+          <div class="l66-kpis"><span><b>${esc(eurFmt(round2(Number(c.balance) || 0)))}</b>${esc(t("Guthaben"))}</span><span><b>${Number(c.orders_count) || 0}</b>${esc(t("Anfragen"))}</span><span><b>${Math.max(Number(c.referrals_count) || 0, Number(c.referrals_actual) || 0)}</b>${esc(t("empfohlen"))}</span><span><b>${Number(c.coupons_active) || 0}</b>${esc(t("Gutscheine"))}</span></div></div>
         ${l71QuickHTML(c)}
+        <section class="l145-card" aria-labelledby="l145-h"><h3 id="l145-h">💶 ${esc(t("Guthaben und Gutscheine"))}</h3>
+          <div class="l145" id="l145-acc"><p class="hint">${esc(t("Wird geladen …"))}</p></div>
+          <div class="l66-qas">${qa("prep", "💶", "+ Vorauszahlung", "is-ok")}${qa("cg", "🎁", "+ Gutschein schenken", "is-ok")}${qa("bal", "✏️", "Guthaben korrigieren")}${qa("cpn", "🎟", "Gutschein in %")}</div></section>
         <div class="l66-qas">
-          ${qa("bal", "💶", "Guthaben / Überzahlung")}${qa("tar", "🏷", "Tarif / Rabatt")}${qa("gift", "🎁", "Gutschein ausgeben", "is-ok")}${qa("cpn", "🎟", "Gutschein mit Bedingungen")}${qa("gdpr", c.gdpr_consent ? "✅" : "📝", c.gdpr_consent ? "DSGVO erteilt" : "DSGVO bestätigen", c.gdpr_consent ? "is-ok" : "is-warn")}
+          ${qa("tar", "🏷", "Tarif / Rabatt")}${qa("gdpr", c.gdpr_consent ? "✅" : "📝", c.gdpr_consent ? "DSGVO erteilt" : "DSGVO bestätigen", c.gdpr_consent ? "is-ok" : "is-warn")}
           ${tel ? `<a class="l66-qa" href="tel:${esc(tel)}"><span aria-hidden="true">📞</span>${esc(t("Anrufen"))}</a><a class="l66-qa" href="https://wa.me/${esc(l66Digits(tel))}" target="_blank" rel="noopener"><span aria-hidden="true">🟢</span>WhatsApp</a>` : ""}
           ${tgu ? `<a class="l66-qa" href="https://t.me/${esc(tgu)}" target="_blank" rel="noopener"><span aria-hidden="true">✈️</span>Telegram</a>` : ""}
           ${c.profile_id ? `<button type="button" class="l66-qa" data-l120-chat="${esc(c.profile_id)}"><span aria-hidden="true">💬</span>${esc(t("Chat in der App"))}</button>` : ""}
@@ -22925,7 +22945,6 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
           <p class="status" id="l66c-st" role="status" aria-live="polite"></p>
         </form>`}
         ${isNew ? "" : l73DangerHTML(c)}
-        ${isNew ? "" : `<details class="l66-hist" id="l66-hist"><summary>${esc(t("Verlauf: Guthaben und Gutscheine"))}</summary><div id="l66-hist-b"><p class="hint">${esc(t("Wird geladen …"))}</p></div></details>`}
       </div>
       <footer class="modal-foot"><button type="button" class="mark-btn" data-oc-close>${esc(t("Schließen"))}</button>${isNew ? `<button type="button" class="btn-primary" id="l66c-save">${esc(t("Speichern"))}</button>` : ""}</footer></div>`;
   }
@@ -22956,18 +22975,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     }
     try { l71QuickInit(m, c); } catch (e) { /* Teil 71 */ }
     m.addEventListener("click", e => { const b = e.target.closest("[data-l66-qa]"); if (b) l66Action(m, c, b.dataset.l66Qa); });
-    const hist = el("l66-hist"); if (hist) hist.addEventListener("toggle", () => { if (hist.open) l66HistLoad(m, c); }, { once: true });
-  }
-  async function l66HistLoad(m, c) {
-    const box = m.querySelector("#l66-hist-b"); if (!box) return;
-    try {
-      const [lg, cp] = await Promise.all([Store.sb.from("client_balance_log").select("created_at,delta_balance,delta_coupon,kind,note").eq("client_id", c.id).order("created_at", { ascending: false }).limit(20),
-        Store.sb.from("client_coupons").select("title,amount_eur,discount_percent,is_used,expires_at,created_at,kind").eq("client_id", c.id).order("created_at", { ascending: false }).limit(20)]);
-      const L = (lg.data || []).map(x => `<li><span>${esc(deDate(String(x.created_at).slice(0, 10)))} · ${esc([t(L62_KIND[x.kind] || "Buchung"), x.note].filter(Boolean).join(" · "))}</span><b>${esc(eurFmt(round2(Number(x.delta_balance || 0) + Number(x.delta_coupon || 0))))}</b></li>`);
-      const C = (cp.data || []).filter(x => !(Number(x.amount_eur) > 0)).map(   // Teil 115: Euro-Gutscheine stehen im Journal
-        x => `<li><span>${x.kind === "birthday" ? "🎂" : "🎁"} ${esc(x.title)} · ${esc(deDate(String(x.created_at).slice(0, 10)))}${x.expires_at ? " → " + esc(deDate(String(x.expires_at).slice(0, 10))) : ""}</span><b>${esc(l66Val(x))} ${x.is_used ? "✓" : ""}</b></li>`);
-      box.innerHTML = (L.length || C.length) ? `<ul class="bd-list">${L.join("")}${C.join("")}</ul>` : `<p class="hint">${esc(t("Noch keine Buchungen."))}</p>`;
-    } catch (e) { box.innerHTML = `<p class="hint">${esc((e && e.message) || String(e))}</p>`; }
+    l145CrmLoad(m, c);
   }
   function l66Action(m, c, k) {
     const box = m.querySelector("#l66-act"); if (!box) return;
@@ -22981,14 +22989,20 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     else if (k === "tar") box.innerHTML = `<h3>🏷 ${esc(t("Tarif / Rabatt zuweisen"))}</h3><div class="l66-tarlist">
       ${[{ key: "", name: t("– ohne Tarif –"), discount_percent: 0, includes: "" }, ...L66.tariffs.filter(x => x.active !== false)].map(x => `<label class="l66-tarpick"><input type="radio" name="l66a-tar" value="${esc(x.key)}"${(c.tariff_key || "") === x.key ? " checked" : ""}><span><b>${esc(x.name)}</b>${Number(x.discount_percent) > 0 ? ` −${esc(String(x.discount_percent).replace(".", ","))} %` : ""}${x.includes ? `<br><span class="hint">${esc(x.includes)}</span>` : ""}</span></label>`).join("")}</div>
       <button type="button" class="btn-primary" data-l66-go="tar">${esc(t("Zuweisen"))}</button>`;
-    else if (k === "gift") box.innerHTML = `<h3>🎁 ${esc(t("Gutschein ausgeben – beliebiger Betrag"))}</h3>
+    else if (k === "prep") box.innerHTML = `<h3>💶 ${esc(t("Vorauszahlung des Kunden"))}</h3>
+      <div class="l66-acts">${[10, 20, 50, 100].map(v => `<button type="button" class="l66-chip" data-l66-cv="${v}">${v} €</button>`).join("")}</div>
+      <div class="fee-grid">${fieldHTML("l66a-val", "Betrag in €", `<input id="l66a-val" class="input" inputmode="decimal" placeholder="20,00">`)}${fieldHTML("l145-pm", "Zahlungsart", `<div class="select-wrap"><select id="l145-pm" class="select">${L139_PM.map(x => `<option value="${esc(x)}">${esc(t(x))}</option>`).join("")}</select></div>`)}${fieldHTML("l66a-note", "Kommentar", `<input id="l66a-note" class="input" maxlength="200">`)}</div>
+      <p class="hint">${esc(t("Echtes Geld im Voraus. Zurückzahlen: Betrag mit Minus eingeben."))}</p>
+      <button type="button" class="btn-primary" data-l66-go="prep">${esc(t("Buchen"))}</button>`;
+    else if (k === "cg") box.innerHTML = `<h3>🎁 ${esc(t("Gutschein schenken"))}</h3>
       <div class="l66-acts">${[10, 20, 30, 50].map(v => `<button type="button" class="l66-chip" data-l66-cv="${v}">${v} €</button>`).join("")}</div>
-      ${fieldHTML("l66a-val", "Betrag in €", `<input id="l66a-val" class="input" inputmode="decimal" value="10">`)}
-      <p class="hint">${esc(c.profile_id ? t("@RazomApp gratuliert sofort; beim Öffnen der App sieht der Kunde Konfetti. Gültig 12 Monate, deckt auch einen ganzen Termin (bis 0 €).") : t("Der Kunde nutzt die App noch nicht – der Gutschein wartet auf seiner Karte."))}</p>
-      <button type="button" class="btn-primary" data-l66-go="gift">🎉 ${esc(t("Jetzt schenken"))}</button>`;
-    else if (k === "cpn") box.innerHTML = `<h3>🎁 ${esc(t("Einmal-Gutschein schenken"))}</h3>
-      <div class="l66-acts" role="radiogroup"><label class="l66-chip"><input type="radio" name="l66a-kind" value="eur" checked> €</label><label class="l66-chip"><input type="radio" name="l66a-kind" value="pct"> %</label>${[10, 15, 20].map(v => `<button type="button" class="l66-chip" data-l66-cv="${v}">${v}</button>`).join("")}</div>
-      <div class="fee-grid">${fieldHTML("l66a-val", "Wert", `<input id="l66a-val" class="input" inputmode="decimal" value="20">`)}${fieldHTML("l66a-title", "Bezeichnung (sieht der Kunde)", `<input id="l66a-title" class="input" maxlength="80" value="${esc(t("Geschenk von RAZOM"))}">`)}${fieldHTML("l66a-exp", "Gültig bis", `<input id="l66a-exp" class="input" type="date" min="${esc(berlinToday())}" value="${plus}">`)}</div>
+      <div class="fee-grid">${fieldHTML("l66a-title", "Bezeichnung (sieht der Kunde)", `<input id="l66a-title" class="input" maxlength="80" value="${esc(t("Geschenk von RAZOM"))}">`)}${fieldHTML("l66a-val", "Betrag in €", `<input id="l66a-val" class="input" inputmode="decimal" value="10">`)}
+        ${fieldHTML("l145-min", "Mindestauftrag, €", `<input id="l145-min" class="input" inputmode="decimal" value="0">`)}${fieldHTML("l66a-exp", "Gültig bis (leer = unbefristet)", `<input id="l66a-exp" class="input" type="date" min="${esc(berlinToday())}">`)}</div>
+      <p class="hint">${esc(c.profile_id ? t("@RazomApp schickt dem Kunden sofort eine Nachricht.") : t("Der Kunde nutzt die App noch nicht – der Gutschein wartet auf seiner Karte."))}</p>
+      <button type="button" class="btn-primary" data-l66-go="cg">🎉 ${esc(t("Jetzt schenken"))}</button>`;
+    else if (k === "cpn") box.innerHTML = `<h3>🎟 ${esc(t("Gutschein in % für eine Anfrage"))}</h3>
+      <div class="l66-acts">${[10, 15, 20].map(v => `<button type="button" class="l66-chip" data-l66-cv="${v}">${v} %</button>`).join("")}</div>
+      <div class="fee-grid">${fieldHTML("l66a-val", "Wert in %", `<input id="l66a-val" class="input" inputmode="decimal" value="10">`)}${fieldHTML("l66a-title", "Bezeichnung (sieht der Kunde)", `<input id="l66a-title" class="input" maxlength="80" value="${esc(t("Geschenk von RAZOM"))}">`)}${fieldHTML("l66a-exp", "Gültig bis", `<input id="l66a-exp" class="input" type="date" min="${esc(berlinToday())}" value="${plus}">`)}</div>
       <p class="hint">${esc(c.profile_id ? t("@RazomApp schickt dem Kunden sofort eine Nachricht.") : t("Der Kunde nutzt die App noch nicht – der Gutschein wartet auf seiner Karte."))}</p>
       <button type="button" class="btn-primary" data-l66-go="cpn">${esc(t("Gutschein ausgeben"))}</button>`;
     else if (k === "gdpr") box.innerHTML = c.gdpr_consent
@@ -23016,19 +23030,25 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
           const s = box.querySelector('input[name="l66a-tar"]:checked');
           r = await l66Rpc("crm_set_tariff", { p_client: c.id, p_tariff: s ? s.value : "" });
           msg = t("Tarif gespeichert.");
-        } else if (go0.dataset.l66Go === "gift") {                                      // Teil 69
+        } else if (go0.dataset.l66Go === "prep") {                                      // Teil 145
           const v = num("l66a-val");
-          if (!Number.isFinite(v) || v <= 0 || v > 1000) { go0.disabled = false; return say(t("Bitte einen gültigen Wert eingeben."), "err"); }
-          r = await l66Rpc("crm_gift_coupon", { p_client: c.id, p_amount: round2(v) });
+          if (!Number.isFinite(v) || !v) { go0.disabled = false; return say(t(L66_REASON.amount), "err"); }
+          r = await l66Rpc("crm_prepay_add", { p_client: c.id, p_amount: round2(v), p_method: box.querySelector("#l145-pm").value, p_note: box.querySelector("#l66a-note").value.trim() });
+          msg = r && r.ok ? t("Gebucht. Neues Guthaben: {0}", eurFmt(Number(r.balance) || 0)) : "";
+        } else if (go0.dataset.l66Go === "cg") {
+          const v = num("l66a-val"), mn = num("l145-min") || 0, title = box.querySelector("#l66a-title").value.trim();
+          if (!Number.isFinite(v) || v <= 0 || v > 1000 || mn < 0) { go0.disabled = false; return say(t("Bitte einen gültigen Wert eingeben."), "err"); }
+          if (title.length < 2) { go0.disabled = false; return say(t("Bitte eine Bezeichnung eingeben."), "err"); }
+          r = await l66Rpc("crm_coupon_grant", { p_client: c.id, p_title: title, p_amount: round2(v), p_min: round2(mn), p_expires: box.querySelector("#l66a-exp").value || null });
           if (r && r.ok) {
             let sent = null; try { sent = await tgbApi("couponNotify", { id: r.id }); } catch (x) { sent = null; }
             msg = sent && sent.sent ? t("{0} geschenkt – @RazomApp hat gratuliert.", eurFmt(round2(v))) : t("{0} geschenkt. Keine Telegram-Nachricht (Kunde ohne verknüpftes Telegram).", eurFmt(round2(v)));
           }
         } else if (go0.dataset.l66Go === "cpn") {
-          const pct = box.querySelector('input[name="l66a-kind"]:checked').value === "pct", v = num("l66a-val"), title = box.querySelector("#l66a-title").value.trim(), exp = box.querySelector("#l66a-exp").value;
-          if (!Number.isFinite(v) || v <= 0 || (pct ? v > 100 : v > 1000)) { go0.disabled = false; return say(t("Bitte einen gültigen Wert eingeben."), "err"); }
+          const v = num("l66a-val"), title = box.querySelector("#l66a-title").value.trim(), exp = box.querySelector("#l66a-exp").value;
+          if (!Number.isFinite(v) || v <= 0 || v > 100) { go0.disabled = false; return say(t("Bitte einen gültigen Wert eingeben."), "err"); }
           if (title.length < 2) { go0.disabled = false; return say(t("Bitte eine Bezeichnung eingeben."), "err"); }
-          r = await l66Rpc("crm_issue_coupon", { p_client: c.id, p_title: title, p_amount: pct ? 0 : round2(v), p_percent: pct ? round2(v) : 0, p_expires: exp || null, p_code: null, p_max_uses: null });
+          r = await l66Rpc("crm_issue_coupon", { p_client: c.id, p_title: title, p_amount: 0, p_percent: round2(v), p_expires: exp || null, p_code: null, p_max_uses: null });
           if (r && r.ok) {
             let sent = null; try { sent = await tgbApi("couponNotify", { id: r.id }); } catch (x) { sent = null; }
             msg = sent && sent.sent ? t("Gutschein ausgegeben – @RazomApp hat den Kunden benachrichtigt.") : t("Gutschein ausgegeben. Keine Telegram-Nachricht (Kunde ohne verknüpftes Telegram).");
@@ -27054,6 +27074,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const m = ocMount(`<div class="modal oc-modal modal-sm" role="alertdialog" aria-modal="true" aria-labelledby="oc-title">
       ${ocHead("🗑 " + t("Daten wirklich löschen?"), "")}
       <div class="oc-body flex flex-col gap-3"><p class="warn-box" role="alert">${esc(t("Ihr Konto, Ihre Anfragen und Gutscheine werden gelöscht bzw. anonymisiert. Das kann nicht rückgängig gemacht werden."))}</p>
+        ${l145Own() > 0 ? `<p class="warn-box">${esc(t("Auf Ihrem Konto sind noch {0} Vorauszahlung. Bitte schreiben Sie uns vorher im Chat, wohin wir das Geld zurückzahlen sollen.", eurFmt(l145Own())))}</p>` : ""}
         <label class="check" for="l81-er-ok"><input id="l81-er-ok" type="checkbox"><span>${esc(t("Ja, ich verstehe das"))}</span></label>
         <span class="status" id="l81-er-st" role="status" aria-live="polite"></span></div>
       <footer class="modal-foot"><button type="button" class="btn-primary" data-oc-close>${esc(t("Abbrechen"))}</button><button type="button" class="mark-btn danger" id="l81-er-go" disabled>${esc(t("Ja, endgültig löschen"))}</button></footer></div>`, opener);
@@ -27740,6 +27761,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         ${l83Kpi("🙋", "Aktive Kunden", l83Nf(d.active_clients), l83Delta(d.clients_ordering, d.clients_ordering_prev), t("davon mit Anfrage: {0}", l83Nf(d.clients_ordering)))}
         ${l83Kpi("📝", "Neue Anfragen", l83Nf(d.orders), l83Delta(d.orders, d.orders_prev), t("Konversion {0}", String(conv).replace(".", ",") + " %"))}
         ${l83Kpi("💶", "Umsatz", l83Eur(d.revenue), l83Delta(d.revenue, d.revenue_prev))}
+        ${l83Kpi("💝", "Trinkgeld", l83Eur(d.tips || 0), l83Delta(d.tips || 0, d.tips_prev || 0))}
         ${l83Kpi("🧾", "Ø Auftragswert", l83Eur(avg), l83Delta(avg, avgP))}
         ${l83Kpi("⏳", "Offene Rechnungen", l83Eur(d.invoices_open_eur), "", t("{0} Rechnungen", l83Nf(d.invoices_open_n)))}
         ${l83Kpi("⭐", "Aktive Abos", l83Nf(d.subs_active), "")}
@@ -28776,9 +28798,8 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   })();
   const l92Def = k => L92_KINDS.find(x => x.k === k) || L92_KINDS[0];
   function l92MoneyHTML() {
-    const me = Store.me || {}, cr = l115Sum();
-    return `<button type="button" class="l92-money" id="l92-money" data-l92-kab aria-label="${esc(t("Mehr in „Meine Karte“"))}">
-      <span class="l92-m"><span class="l92-k">💶 ${esc(t("Guthaben"))}</span><b class="l92-v">${esc(eurFmt(cr))}</b></span>
+        return `<button type="button" class="l92-money" id="l92-money" data-l92-kab aria-label="${esc(t("Mehr in „Meine Karte“"))}">
+      <span class="l92-m"><span class="l92-k">${esc(t("Mein Guthaben / Gutscheine"))}</span><b class="l92-v">${l145Two()}</b></span>
       <span class="l92-m"><span class="l92-k">🏷 ${esc(t("Ihre Kategorie"))}</span><b class="l92-v">${esc(l115Cat().name)}</b></span>
       <span class="l92-go" aria-hidden="true">›</span></button>`;
   }
@@ -31379,9 +31400,9 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         uk: "(2) За легкої необережності при порушенні суттєвих обов’язків (на виконання яких ви можете покладатися і без яких договір неможливий) відповідальність обмежена передбачуваною, типовою для договору шкодою. В іншому відповідальність за легку необережність виключена.",
         ru: "(2) При лёгкой неосторожности и нарушении существенных обязанностей (на исполнение которых вы вправе полагаться и без которых договор невозможен) ответственность ограничена предвидимым, типичным для договора ущербом. В остальном ответственность за лёгкую неосторожность исключена." }] },
     { h: { de: "§ 10 Guthaben, Rabatte und Gutscheine", uk: "§ 10 Баланс, знижки та ваучери", ru: "§ 10 Баланс, скидки и ваучеры" }, p: [
-      { de: "Rabatte, Empfehlungsguthaben und Geburtstagsgutscheine sind freiwillige Vorteile von RAZOM. Es gelten die in der App angezeigten Bedingungen (Wert, Gültigkeit, eine Vergünstigung pro Auftrag). Eine Barauszahlung ist ausgeschlossen. Gekaufte Gutscheine und Pakete regelt § 11.",
-        uk: "Знижки, баланс за рекомендації та ваучери до дня народження — добровільні переваги від RAZOM. Діють умови, показані в застосунку (сума, строк, одна знижка на замовлення). Виплата готівкою неможлива. Куплені ваучери й пакети регулює § 11.",
-        ru: "Скидки, баланс за рекомендации и ваучеры ко дню рождения — добровольные преимущества от RAZOM. Действуют условия, показанные в приложении (сумма, срок, одна скидка на заказ). Выплата наличными невозможна. Купленные ваучеры и пакеты регулирует § 11." }] },
+      { de: "Rabatte, Empfehlungsguthaben und Geburtstagsgutscheine sind freiwillige Vorteile von RAZOM. Es gelten die in der App angezeigten Bedingungen (Wert, Gültigkeit, eine Vergünstigung pro Auftrag). Eine Barauszahlung ist ausgeschlossen. Geld, das Sie im Voraus gezahlt haben (Vorauszahlung), ist davon ausgenommen: Es verfällt nicht, und wir zahlen den nicht verbrauchten Teil auf Wunsch zurück. Gekaufte Gutscheine und Pakete regelt § 11.",
+        uk: "Знижки, баланс за рекомендації та ваучери до дня народження — добровільні переваги від RAZOM. Діють умови, показані в застосунку (сума, строк, одна знижка на замовлення). Виплата готівкою неможлива. Це не стосується грошей, які ви сплатили наперед (передоплата): вони не згорають, а невикористану частину ми повертаємо на ваше прохання. Куплені ваучери й пакети регулює § 11.",
+        ru: "Скидки, баланс за рекомендации и ваучеры ко дню рождения — добровольные преимущества от RAZOM. Действуют условия, показанные в приложении (сумма, срок, одна скидка на заказ). Выплата наличными невозможна. Это не касается денег, которые вы внесли заранее (предоплата): они не сгорают, а неиспользованную часть мы возвращаем по вашей просьбе. Купленные ваучеры и пакеты регулирует § 11." }] },
     { h: { de: "§ 11 Stundenpakete und Abo", uk: "§ 11 Пакети годин і підписка", ru: "§ 11 Пакеты часов и подписка" }, p: [
       { de: "(1) Ein Stundenpaket enthält die angezeigte Zahl an Stunden; abgezogen wird die tatsächlich in Anspruch genommene Zeit. Es gilt bis zum angezeigten Ablaufdatum; nicht genutztes Guthaben wird nach Ablauf auf Anfrage anteilig erstattet, soweit gesetzlich vorgesehen.",
         uk: "(1) Пакет містить указану кількість годин; списується фактично використаний час. Він діє до вказаної дати; невикористаний залишок після цього на запит повертається пропорційно, наскільки це передбачено законом.",
@@ -31821,17 +31842,17 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   const l121Min = () => t("Der Mindestauftrag beträgt immer {0}, auch mit persönlichem Rabatt.", l67Eur(L67.cfg.min));
   function l115Rest(k) { return round2(k.rest_eur != null ? Number(k.rest_eur) : Number(k.amount_eur) || 0); }
   const l115Cps = () => ((L66.card && L66.card.coupons) || []).filter(k => k.valid && Number(k.amount_eur) > 0 && l115Rest(k) > 0);
-  function l115Sum() {   // negatives Guthaben (offener Betrag) bleibt sichtbar
-    const me = Store.me || {};
-    return round2((Number(me.balance_eur) || 0) + (l62CouponOk(me) ? Number(me.birthday_coupon_eur) : 0) + l115Cps().reduce((s, k) => s + l115Rest(k), 0));
-  }
+  /* Teil 145: eigenes Geld und Gutscheine immer getrennt; negatives Guthaben (offener Betrag) bleibt sichtbar */
+  const l145Own = () => round2(Number((Store.me || {}).balance_eur) || 0);
+  const l145Cpn = () => round2((l62CouponOk(Store.me) ? Number(Store.me.birthday_coupon_eur) : 0) + l115Cps().reduce((s, k) => s + l115Rest(k), 0));
+  const l145Two = () => `<span class="l145-two"><span title="${esc(t("Vorauszahlung"))}">💶 ${esc(eurFmt(l145Own()))}</span><span title="${esc(t("Gutscheine"))}">🎁 ${esc(eurFmt(l145Cpn()))}</span></span>`;
   function l115CrmSum(c) { return round2((Number(c.balance) || 0) + (Number(c.coupon_eur) || 0)); }
   function l115CpTxt(ks) {
     const eur = round2(ks.reduce((s, k) => s + (Number(k.amount_eur) > 0 ? l115Rest(k) : 0), 0)), pct = ks.filter(k => !(Number(k.amount_eur) > 0));
     return "🎁 " + ([eur > 0 ? eurFmt(eur) : "", ...pct.slice(0, 1).map(k => "−" + l66Val(k))].filter(Boolean).join(" · ") || "0");
   }
   const l115Tile = (attr, k, v) => `<button type="button" class="l62-tile" ${attr} aria-haspopup="dialog"><span class="l62-k">${esc(t(k))}</span><b class="l62-v">${esc(v)}</b></button>`;
-  function l115AccTile() { return l115Tile("data-l115-acc", "Guthaben", eurFmt(l115Sum())); }
+  function l115AccTile() { return l115Tile("data-l115-acc", "Mein Guthaben", eurFmt(l145Own())); }
   function l115CatTile() { return l115Tile("data-l115-cat", "Ihre Kategorie", l115Cat().name); }
   function l115Paint() {
     const a = document.querySelector("[data-l115-acc]"), c = document.querySelector("[data-l115-cat]"), g = document.querySelector("#l81-tiles [data-l81-cp] .l62-v");
@@ -31839,11 +31860,13 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     if (c) c.outerHTML = l115CatTile();
     if (g) g.textContent = l115CpTxt(((L66.card && L66.card.coupons) || []).filter(k => k.valid));
   }
-  function l115Tx(x, own) {   // Buchung → [Symbol, Titel]
-    const d = x.d, k = x.kind;
+  function l115Tx(k, d, note) {   // Buchung → [Symbol, Titel]
+    if (k === "prepay") return ["💶", t("Vorauszahlung")];
+    if (k === "prepay_undo") return ["↩️", t("Vorauszahlung zurückgenommen")];
+    if (k === "prepay_out") return ["💶", t("Vorauszahlung ausgezahlt")];
     if (k === "birthday") return ["🎂", t("Geschenk zum Geburtstag")];
-    if (k === "gift") return ["🎁", t("Geschenk von RAZOM")];
-    if (k === "promo" || k === "coupon") return ["🏷", t(k === "promo" ? "Promo-Code" : "Gutschein") + (x.note ? ` „${x.note}“` : "")];
+    if (k === "gift") return ["🎁", t(note || "Geschenk von RAZOM")];
+    if (k === "promo" || k === "coupon") return ["🏷", t(k === "promo" ? "Promo-Code" : "Gutschein") + (note ? ` „${note}“` : "")];
     if (k === "order_credit") return ["🧾", t("Anfrage bezahlt")];
     if (k === "order_refund") return ["↩️", t("Zurück auf das Konto")];
     if (k === "coupon_expired" || k === "birthday_expired") return ["⌛", t("Gültigkeit abgelaufen")];
@@ -31852,55 +31875,18 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     if (k === "admin") return ["💶", t(d < 0 ? "Abbuchung durch RAZOM" : "Gutschrift von RAZOM")];
     return ["💶", t("Buchung")];
   }
-  /* Eine Abbuchung kann mehrere Zeilen haben (Gutschein + Guthaben) → eine Bewegung.
-     Übernahme aus der Kundenkartei: frühere Buchungen der Kartei stehen schon im Verlauf, gezeigt wird nur der Rest. */
-  function l115Rows(rows, bal) {
-    const out = [], by = {};
-    const tr = rows.filter(x => x.kind === "crm_transfer"), sum = round2(rows.reduce((s, x) => s + (x.kind === "crm_transfer" ? 0 : Number(x.delta_balance) || 0), 0)), open = round2(bal - sum);
-    rows.forEach(x => {
-      if (x.kind === "crm_transfer") { if (x === tr[tr.length - 1] && open) out.push({ ...x, d: open }); return; }
-      const d = round2((Number(x.delta_balance) || 0) + (Number(x.delta_coupon) || 0)), k = [x.created_at, x.kind, x.order_id || ""].join("|");
-      if (x.order_id && by[k]) by[k].d = round2(by[k].d + d); else { by[k] = { ...x, d }; out.push(by[k]); }
-    });
-    return out.filter(x => x.d);
-  }
-  function l115AccHTML(rows, err) {
-    const own = Number((Store.me || {}).balance_eur) || 0, cps = l115Cps(), leg = l62CouponOk(Store.me) ? Number(Store.me.birthday_coupon_eur) : 0;
-    const src = cps.map(k => `<li><span>${k.kind === "birthday" ? "🎂" : "🎁"} ${esc(k.kind === "birthday" ? t("Geschenk zum Geburtstag") : k.kind === "gift" ? t("Geschenk von RAZOM") : k.title)}<br><span class="hint">${esc([k.expires_at ? t("gültig bis {0}", deDate(String(k.expires_at).slice(0, 10))) : t("unbefristet"), k.kind === "birthday" || k.kind === "gift" ? "" : t("ab {0} Auftragswert", l67Eur(L67.cfg.from))].filter(Boolean).join(" · "))}</span>${k.kind === "birthday" ? "<br>" + l122Btn(k) : ""}</span><b>${esc(eurFmt(l115Rest(k)))}</b></li>`)
-      .concat(leg > 0 ? [`<li><span>🎂 ${esc(t("Geschenk zum Geburtstag"))}</span><b>${esc(eurFmt(leg))}</b></li>`] : [], own ? [`<li><span>💶 ${esc(t("Eigenes Guthaben"))}</span><b>${esc(eurFmt(own))}</b></li>`] : []);
-    let mon = "", h = "";
-    l115Rows(rows || [], own).forEach(x => {
-      const at = new Date(x.created_at), day = at.toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" }), m = day.slice(0, 7);
-      if (m !== mon) { h += (mon ? "</ul>" : "") + `<h3 class="l115-mon">${esc(l114Month(m))}</h3><ul class="l115-tx">`; mon = m; }
-      const [ic, title] = l115Tx(x), o = x.order_id ? loadOrders().find(y => y.id === x.order_id) : null;
-      const sub = [deDate(day), at.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Berlin" }), o ? t("Anfrage {0}", dateOrDash(o.datum)) + " · " + l77Svc(o) : ""].filter(Boolean).join(" · ");
-      h += `<li><span class="l115-ic" aria-hidden="true">${ic}</span><span class="l115-m"><b>${esc(title)}</b><span class="hint">${esc(sub)}</span></span><span class="l115-a"${x.d > 0 ? " data-in" : ""}>${x.d > 0 ? "+" : "−"}${esc(eurFmt(Math.abs(x.d)))}</span></li>`;
-    });
-    if (mon) h += "</ul>";
-    return `<div class="l115-top"><span>${esc(t("Kontostand"))}</span><b>${esc(eurFmt(l115Sum()))}</b></div>
-      ${src.length ? `<ul class="l115-src">${src.join("")}</ul>` : ""}
-      <p class="hint">${esc(t("RAZOM zieht das Guthaben ab, wenn der Preis Ihrer Anfrage festgelegt wird. Geschenke und Gutscheine werden nicht bar ausgezahlt."))}</p>
-      <p class="hint">${esc(l121Min())}</p>
-      <h2 class="city-h">${esc(t("Bewegungen"))}</h2>
-      ${err ? `<p class="warn-box">${esc(t("Der Verlauf konnte nicht geladen werden. Bitte später erneut versuchen."))}</p>` : rows === null ? `<p class="hint">${esc(t("Wird geladen …"))}</p>` : h || `<p class="hint">${esc(t("Noch keine Buchungen. Geschenke, Gutscheine und Zahlungen vom Konto erscheinen hier."))}</p>`}`;
-  }
-  async function l115AccOpen(opener) {
-    const m = ocMount(`<div class="modal oc-modal modal-sm l115-win" role="dialog" aria-modal="true" aria-labelledby="oc-title">${ocHead("💶 " + t("Guthaben"), "")}
-      <div class="oc-body flex flex-col gap-3" id="l115-b">${l115AccHTML(null)}</div>
-      <footer class="modal-foot"><button type="button" class="mark-btn l81-big" data-oc-close>${esc(t("Schließen"))}</button></footer></div>`, opener);
-    let rows = [], err = false;
+  async function l115AccOpen(opener) {   // Teil 145: „Guthaben und Gutscheine“ mit Verlauf
+    const m = ocMount(`<div class="modal oc-modal modal-sm l115-win" role="dialog" aria-modal="true" aria-labelledby="oc-title">${ocHead("💶 " + t("Verlauf des Guthabens"), "")}
+      <div class="oc-body l145" id="l115-b"></div>
+      <footer class="modal-foot"><button type="button" class="mark-btn l81-big" data-oc-close>${esc(t("Schließen"))}</button></footer></div>`, opener), b = m.querySelector("#l115-b");
+    const local = tx => ({ credit_balance: l145Own(), coupon_balance: l145Cpn(), coupons: l115Cps().map(k => ({ ...k, rest: l115Rest(k), initial: Number(k.amount_eur) })), tx });
+    L145.flt = "all"; l145Paint(b, local(null));
+    let acc = null, err = false;
     if (l66Remote()) {
-      try {
-        const [r, p] = await Promise.all([Store.sb.from("client_balance_log").select("created_at,delta_balance,delta_coupon,kind,note,order_id").eq("profile_id", myUid()).order("created_at", { ascending: false }).order("id", { ascending: false }).limit(1000),
-          Store.sb.from("profiles").select("balance_eur").eq("id", myUid()).maybeSingle(), l66LoadCard(true)]);
-        if (r.error) throw new Error(r.error.message);
-        rows = r.data || [];
-        if (p && p.data && Store.me) Store.me.balance_eur = p.data.balance_eur;
-      } catch (e) { err = true; }
+      try { [acc] = await Promise.all([l66Rpc("razom_client_account", {}), l66LoadCard(true)]); if (acc && Store.me) Store.me.balance_eur = Number(acc.credit_balance) || 0; } catch (e) { err = true; }
     }
-    const b = m.querySelector("#l115-b"); if (!document.contains(b)) return;
-    b.innerHTML = l115AccHTML(rows, err);
-    l115Paint();
+    if (!document.contains(b)) return;
+    l145Paint(b, acc || local([]), { err }); l115Paint();
   }
   /* ---------- 2. Kategorie ---------- */
   function l115Cat() {   // { name, lines, first }
@@ -33186,12 +33172,11 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const nav = document.createElement("div"); nav.className = "l125-tabs"; nav.setAttribute("role", "tablist");
     nav.innerHTML = L125_TABS.map(([k, i, l]) => `<button type="button" role="tab" id="l125-t-${k}" data-l125-tab="${k}" aria-controls="l125-p-${k}"><span aria-hidden="true">${i}</span>${esc(t(l))}</button>`).join("");
     const P = {}; L125_TABS.forEach(([k]) => { const p = P[k] = document.createElement("div"); p.id = "l125-p-" + k; p.className = "l125-p"; p.setAttribute("role", "tabpanel"); p.setAttribute("aria-labelledby", "l125-t-" + k); p.hidden = true; });
-    const head = q(".l66-head"), send = q(".l103-send"), hist = q("#l66-hist"), dang = q("#l73-danger"), gdpr = q('[data-l66-qa="gdpr"]');
+    const head = q(".l66-head"), send = q(".l103-send"), dang = q("#l73-danger"), gdpr = q('[data-l66-qa="gdpr"]');
     P.data.innerHTML = l125DataHTML(c); P.acc.innerHTML = l125AccHTML(c); P.bill.innerHTML = `<div id="l125-bills"></div>`; P.stat.innerHTML = `<div id="l125-stats"></div>`;
     if (gdpr) { const g = document.createElement("div"); g.className = "l66-qas"; g.appendChild(gdpr); P.acc.appendChild(g); }
     if (dang) P.acc.appendChild(dang);
     if (send) P.bill.appendChild(send);
-    if (hist) P.bill.appendChild(hist);
     [...b.children].forEach(x => { if (x !== head) P.quick.appendChild(x); });
     b.append(nav, ...Object.values(P)); applyLang(b);
     m.addEventListener("click", e => {
@@ -35518,7 +35503,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     if (bill) add("Aufgerundet", Number(o.timerTakt) > 1 && !calc ? t("{0} (Schritt {1} Min.)", durText(bill), o.timerTakt) : durText(bill));
     if (s && !calc) { const x = document.createElement("div"); x.innerHTML = l137TermsHTML(s); x.querySelectorAll("li").forEach(li => { const k = li.children[0].textContent; if (k !== t("Zahlung")) R.push([k, li.children[1].textContent, ""]); }); }
     else if (Number(o.price) > 0 && !calc) add("Tarif", t("Festpreis"));
-    const pm = { bar: "in bar", ueberweisung: "per Überweisung", karte: "mit Karte", paypal: "PayPal", gemischt: "Gemischt" }, ps = o.paymentStatus || "";
+    const pm = { bar: "in bar", ueberweisung: "per Überweisung", karte: "mit Karte", paypal: "PayPal", guthaben: "Vom Guthaben", gemischt: "Gemischt" }, ps = o.paymentStatus || "";
     add("Zahlungsart", o.paidMethod ? t(pm[o.paidMethod] || o.paidMethod) : ["escrow_held", "paid_out", "refunded"].includes(ps) || (s && s.payment === "stripe") ? t("Online über Stripe") : isInvoice(o) || (s && s.payment === "invoice") ? t("Rechnung") : s && Array.isArray(s.payment_methods) && s.payment_methods.length ? s.payment_methods.map(k => t(pm[k] || k)).join(", ") : "");
     if (l138PayOf(o)) add("Zahlung", t(L138_PAY[l138PayOf(o)]));
     const total = calc ? Number(calc.eur) : Number(o.price) || Number(s && s.total) || 0; if (total > 0) add("Gesamt", eurFmt(total), "is-sum");
@@ -36379,7 +36364,10 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     due: "Bitte eine passende Frist wählen.", cancelled: "Dieser Beleg ist bereits storniert.", no_invoice: "Es gibt noch keine Rechnung.", paid: "Die Rechnung ist bezahlt.", not_overdue: "Die Frist läuft noch.", level: "Diese Stufe wurde schon verschickt.",
     fee: "Die Mahngebühr muss zwischen 0 und 50 € liegen. Die Zahlungserinnerung ist kostenlos.", closed: "Hier ist nichts mehr offen.", number: "Die letzte Nummer muss eine Zahl von 0 bis 999999 sein.",
     prefix: "Kürzel: nur lateinische Buchstaben, Ziffern und Bindestrich, höchstens 10 Zeichen.", prefix_taken: "Dieses Kürzel nutzt schon eine andere Belegart. Sonst gäbe es gleiche Nummern.",
-    reset_month: "Jeden Monat neu beginnen geht nur, wenn Jahr und Monat in der Nummer stehen.", reset_year: "Ohne Jahr in der Nummer ist kein Neustart möglich: Die Nummern würden sich wiederholen (§ 14 UStG).", number_back: "So weit zurück geht es nicht: RAZOM hat schon höhere Nummern vergeben."
+    reset_month: "Jeden Monat neu beginnen geht nur, wenn Jahr und Monat in der Nummer stehen.", reset_year: "Ohne Jahr in der Nummer ist kein Neustart möglich: Die Nummern würden sich wiederholen (§ 14 UStG).", number_back: "So weit zurück geht es nicht: RAZOM hat schon höhere Nummern vergeben.",
+    credit_admin: "Guthaben und Gutscheine bucht nur RAZOM.", no_client: "Dieser Kunde hat noch keine Kundenkarte.", coupon: "Dieser Gutschein ist nicht mehr gültig.", coupon_expired: "Dieser Gutschein ist abgelaufen.", coupon_limit: "So viel ist auf dem Gutschein nicht mehr übrig.",
+    coupon_big: "Der Gutschein ist höher als der offene Rest.", coupon_min: "Die Summe liegt unter dem Mindestauftrag dieses Gutscheins.", coupon_rest: "Mit diesem Gutschein darf die Summe nicht unter den Mindestauftrag fallen.", coupon_percent: "Gutscheine dürfen nur einen Teil des Auftrags decken (Einstellungen, Boni).",
+    credit_low: "So viel eigenes Guthaben hat der Kunde nicht.", credit_spent: "Das Guthaben aus dieser Zahlung ist schon verbraucht. Bitte zuerst dort zurücknehmen.", order_cancelled: "Der Auftrag ist storniert.", zero: "Die Summe ist 0 €, dafür gibt es keinen Beleg."
   };
   const l139Num = s => { const n = Number(String(s == null ? "" : s).replace(/[\s€]/g, "").replace(",", ".")); return Number.isFinite(n) ? n : 0; };
   const l139Dec = n => String(round2(Number(n) || 0)).replace(".", ",");
@@ -36405,7 +36393,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     else if (bd.src === "l67" && !bd.pending) {
       const p = l74Price(bd.sub), h = Number(l74Qty(o)) || 1;
       (Array.isArray(bd.items) ? bd.items : []).forEach((x, i) => { if (i) return add(x && x.name, x && x.eur); const q = p && p.unit === "minute" ? Math.round(h * 60) : h; add(l74SvcDe(o), x && x.eur, q, p ? p.unit : "fixed", round2((Number(x && x.eur) || 0) / q), p ? p.key : ""); });
-      disc = money((bd.discount && bd.discount.eur) || 0) + money((bd.credit && bd.credit.gift) || 0);
+      disc = money((bd.discount && bd.discount.eur) || 0);   // Teil 145: der Gutschein steht extra
     }
     if (!out.length) add(l74SvcDe(o), Number(o.price) || l139Num(l74Sum(o)));
     const sum = round2(out.reduce((a, x) => a + round2(x.qty * x.unit_price), 0));
@@ -36415,9 +36403,10 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     : normTariffs(loadProfile().tariffs).map(p => ({ id: "", de: p.name, n: p.name, unit: L139_UNIT[p.unit] ? p.unit : "fixed", price: round2(p.price) }));
   const l139Acc = () => (L139.d && L139.d.account) || {};
   const l139Doc = () => { const id = l139Acc().document_id; return id ? L139.d.documents.find(x => x.id === id) : null; };
-  function l139Sums() {
-    const a = l139Acc(), sub = round2(L139.items.reduce((s, x) => s + round2(x.qty * x.unit_price), 0)), total = Math.max(round2(sub - L139.disc), 0), paid = Number(a.paid_sum) || 0;
-    return { sub, total, paid, rest: Math.max(round2(total - paid), 0), fee: Math.max(round2((Number(a.fees_sum) || 0) - Math.max(paid - total, 0)), 0), st: paid <= 0 ? "unpaid" : total > 0 && paid >= total ? "paid" : "partial" };
+  function l139Sums() {   // Teil 145: Gutschein mindert die Summe, eigenes Guthaben ist eine Zahlung; ohne Auftragskonto gilt der Stand der Anfrage
+    const a = l139Acc(), cr = L139.d.credit || {}, sub = round2(L139.items.reduce((s, x) => s + round2(x.qty * x.unit_price), 0)), base = Math.max(round2(sub - L139.disc), 0), coupon = Math.min(Number(a.order_id ? a.coupon_sum : cr.gift) || 0, base);
+    const total = round2(base - coupon), paid = Number(a.order_id ? a.paid_sum : cr.own) || 0;
+    return { sub, base, coupon, total, paid, tip: round2(L139.d.payments.reduce((n, y) => n + (Number(y.tip) || 0), 0)), rest: Math.max(round2(total - paid), 0), fee: Math.max(round2((Number(a.fees_sum) || 0) - Math.max(paid - total, 0)), 0), st: coupon > 0 && !total ? "paid" : paid <= 0 ? "unpaid" : total > 0 && paid >= total ? "paid" : "partial" };
   }
   const l139Pill = (st, rest) => `<span class="l139-pill" data-c="${st === "paid" ? "ok" : st === "partial" ? "warn" : ""}">${esc(st === "paid" ? t("Bezahlt") : st === "partial" ? t("Teilweise, offen {0}", eurFmt(rest)) : t("Nicht bezahlt"))}</span>`;
 
@@ -36472,6 +36461,8 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     if (f.k === "disc") return `<form class="l139-f" data-l139-f="disc" novalidate>${l139In("l139-d", "Rabatt, €", l139Dec(L139.disc), 'inputmode="decimal" maxlength="10"', true)}${foot("Übernehmen")}</form>`;
     if (f.k === "pay") { const s = l139Sums(); return `<form class="l139-f" data-l139-f="pay" novalidate>${l139In("l139-am", "Betrag, €", s.rest + s.fee > 0 ? l139Dec(s.rest + s.fee) : "", 'inputmode="decimal" maxlength="10"')}${l139In("l139-pd", "Datum", L139.d.today, `type="date" max="${esc(L139.d.today)}"`)}
         ${l139Sel("l139-pm", "Zahlungsart", L139_PM.map(k => [k, t(k)]), "Barzahlung", true)}${l139In("l139-no", "Notiz (freiwillig)", "", 'maxlength="200"', true)}${foot("Zahlung speichern")}</form>`; }
+    if (f.k === "over") return l145OverHTML(f);
+    if (f.k === "credit") return l145UseHTML(foot);
     if (f.k === "data") { const b = L139.d.buyer, sv = l139Kl(); return `<form class="l139-f" data-l139-f="data" novalidate>${l139In("l139-bn", "Name des Kunden", b.name, 'maxlength="160"', true)}${l139In("l139-ba", "Anschrift des Kunden (ab 250 € Pflicht)", b.address, 'maxlength="300" placeholder="Straße 1, 71638 Ort"', true)}
         ${l139In("l139-sd", "Leistungsdatum", L139.d.service_date || "", 'type="date"', true)}<label class="check is-w"><input type="checkbox" id="l139-kl"${sv ? " checked" : ""}><span>${esc(t("§ 19 UStG: ohne Umsatzsteuer"))}</span></label>${foot("Speichern")}</form>`; }
     if (f.k === "send") return `<form class="l139-f" data-l139-f="send" novalidate><p class="is-w">${esc(t("Die Rechnung bekommt jetzt ihre endgültige Nummer. Danach lassen sich Positionen und Summe nicht mehr ändern, nur stornieren."))}</p><p class="is-w"><b>${esc(eurFmt(l139Sums().total))}</b> · ${esc(t(l139Kl() ? "ohne Umsatzsteuer (§ 19 UStG)" : "einschließlich 19 % Umsatzsteuer"))}</p>${l146Hint("RE")}
@@ -36486,19 +36477,22 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const w = D.write, cur = l139Doc(), s = l139Sums(), f = (k, i) => (L139.form && L139.form.k === k && (i === undefined || L139.form.i === i) ? l139FormHTML() : ""), edit = w && !cur, sc = box.parentElement.scrollTop, b = D.buyer, miss = !D.seller.business_name || !D.seller.address || (!D.seller.tax_number && !D.seller.vat_id);
     const row = (x, i) => { const h = `<span>${esc(x.title)}<small>${esc(l139Qty(x.qty))} ${esc(t(L139_UNIT[x.unit] || ""))} × ${esc(eurFmt(x.unit_price))}</small></span><b>${esc(eurFmt(round2(x.qty * x.unit_price)))}</b>`; return `<li>${edit ? `<button type="button" class="l139-li" data-l139="item" data-i="${i}" aria-label="${esc(t("Position ändern: {0}", x.title))}">${h}<span aria-hidden="true" style="flex:none">✏️</span></button>` : `<div class="l139-li">${h}</div>`}${f("item", i)}</li>`; };
     box.innerHTML = `${w ? "" : `<p class="warn-box">${esc(t("Nur Ansicht: Diesen Auftrag rechnet ein anderer Dolmetscher ab."))}</p>`}
-      <div class="l139-row">${l139Pill(s.st, s.rest)}${l139Acc().payment_method ? `<span class="hint">${esc(t(l139Acc().payment_method))}</span>` : ""}${cur ? `<span class="l139-pill">🔒 ${esc(cur.number)}</span>` : ""}</div>
+      <div class="l139-row">${l139Pill(s.st, s.rest)}${l145Early(loadOrders().find(x => x.id === L139.id), s.st)}${l139Acc().payment_method ? `<span class="hint">${esc(t(l139Acc().payment_method))}</span>` : ""}${cur ? `<span class="l139-pill">🔒 ${esc(cur.number)}</span>` : ""}</div>
       <div class="l139-sum"><div><span>${esc(t("Summe"))}</span><b>${esc(eurFmt(s.total))}</b></div><div><span>${esc(t("Bezahlt"))}</span><b>${esc(eurFmt(s.paid))}</b></div><div class="is-open"><span>${esc(t("Restbetrag"))}</span><b id="l139-rest">${esc(eurFmt(s.rest))}</b></div></div>
       ${s.fee > 0 ? `<p class="hint">${esc(t("Dazu Mahngebühr: {0}", eurFmt(s.fee)))}</p>` : ""}
       <section class="l139-sec"><h3>${esc(t("Positionen"))}${cur ? `<span class="hint">🔒 ${esc(t("festgeschrieben"))}</span>` : ""}</h3>
         ${edit && L139.dirty ? `<p class="hint">${esc(t("Vorschlag aus dem Auftrag. Zum Ändern antippen."))}</p>` : ""}
         ${L139.items.length ? `<ul class="l139-ul">${L139.items.map(row).join("")}</ul>` : `<p class="hint">${esc(t("Noch keine Positionen."))}</p>`}
         ${s.sub > 0 && (edit || L139.disc > 0) ? `<div class="l139-tot"><span>${esc(t("Rabatt"))}</span>${edit ? l139Btn("disc", `${L139.disc > 0 ? "−" + esc(eurFmt(L139.disc)) : esc(t("hinzufügen"))} ✏️`, "linklike") : `<b>−${esc(eurFmt(L139.disc))}</b>`}</div>${f("disc")}` : ""}
+        ${l145CpnRows(s, edit)}
         <div class="l139-tot is-big"><span>${esc(t("Gesamt"))}</span><span>${esc(eurFmt(s.total))}</span></div>
         ${edit ? (L139.form && L139.form.k === "item" && L139.form.i >= L139.items.length ? l139FormHTML() : l139Btn("item", "+ " + esc(t("Position hinzufügen")), "mark-btn", `data-i="${L139.items.length}" style="min-height:44px"`)) : ""}</section>
       <section class="l139-sec"><h3>${esc(t("Zahlungen"))}</h3>
-        ${D.payments.length ? `<ul class="l139-ul">${D.payments.map(y => `<li class="l139-li"><span>${esc(t(y.method))}<small>${esc(deDate(y.date))}${y.note ? " · " + esc(y.note) : ""}</small></span><b>${esc(eurFmt(Number(y.amount)))}</b>${w && !(cur && cur.type === "QU") ? l139Btn("pay-del", "🗑", "mark-btn l139-x", `data-id="${esc(y.id)}" aria-label="${esc(t("Zahlung löschen: {0}", eurFmt(Number(y.amount))))}"`) : ""}</li>`).join("")}</ul>` : `<p class="hint">${esc(t("Noch keine Zahlung."))}</p>`}
+        ${D.payments.length ? `<ul class="l139-ul">${D.payments.map(y => `<li class="l139-li"><span>${esc(t(y.method === "Guthaben" ? "Vom Guthaben" : y.method))}<small>${esc(deDate(y.date))}${Number(y.tip) > 0 ? " · " + esc(t("davon Trinkgeld {0}", eurFmt(Number(y.tip)))) : ""}${Number(y.credit) > 0 ? " · " + esc(t("davon Vorauszahlung {0}", eurFmt(Number(y.credit)))) : ""}${y.note ? " · " + esc(y.note) : ""}</small></span><b>${esc(eurFmt(l145Got(y)))}</b>${w && !(cur && cur.type === "QU") ? l139Btn("pay-del", "🗑", "mark-btn l139-x", `data-id="${esc(y.id)}" aria-label="${esc(t("Zahlung löschen: {0}", eurFmt(l145Got(y))))}"`) : ""}</li>`).join("")}</ul>` : `<p class="hint">${esc(t("Noch keine Zahlung."))}</p>`}
         <div class="l139-tot is-big"><span>${esc(t("Restbetrag"))}</span><span>${esc(eurFmt(s.rest))}</span></div>
-        ${f("pay") || (w && (s.rest + s.fee > 0 || !s.total) ? l139Btn("pay", "+ " + esc(t("Zahlung hinzufügen")), s.total > 0 ? "btn-primary" : "mark-btn", 'style="min-height:48px"') : "")}</section>
+        ${s.tip > 0 ? `<div class="l139-tot" id="l145-tip"><span>💝 ${esc(t("Trinkgeld"))}</span><b>${esc(eurFmt(s.tip))}</b></div>` : ""}
+        ${f("credit") || (w && D.client && s.rest > 0 && !(L139.form && L139.form.k === "over") && !(cur && cur.type === "QU") ? l139Btn("credit", "🎁 " + esc(t("Gutschein / Vorauszahlung anwenden")), "mark-btn", 'style="min-height:48px"') : "")}
+        ${f("pay") || f("over") || (w && !(cur && cur.type === "QU") ? l139Btn("pay", "+ " + esc(t("Zahlung hinzufügen")), s.rest + s.fee > 0 ? "btn-primary" : "mark-btn", 'style="min-height:48px"') : "")}</section>
       <section class="l139-sec"><h3>${esc(t("Belege"))}</h3>
         ${edit ? `${f("data") || `<button type="button" class="l139-li" data-l139="data"><span>${esc(b.name || t("Name des Kunden fehlt"))}<small>${esc(b.address || t("ohne Anschrift"))}<br>${esc(t("Leistung am {0}", D.service_date ? deDate(D.service_date) : "–"))} · ${esc(t(l139Kl() ? "ohne Umsatzsteuer (§ 19 UStG)" : "einschließlich 19 % Umsatzsteuer"))}</small></span><span aria-hidden="true" style="flex:none">✏️</span></button>`}` : ""}
         ${edit && miss ? `<p class="warn-box">${esc(t(L139_ERR.seller))}</p>` : ""}${w && typeof l140Open === "function" ? l139Btn("bill", "⚙️ " + esc(t("Meine Zahlungsdaten")), "linklike") : ""}
@@ -36509,6 +36503,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     box.parentElement.scrollTop = sc;
   }
   function l139Change(e) {
+    if (e.target.name === "l145-src") { l145UseSync(e.target); return; }
     if (e.target.id !== "l139-sv" || e.target.value === "") return;
     const p = l139Svcs()[Number(e.target.value)], q = i => document.getElementById(i); if (!p) return;
     L139.form.sid = p.id; q("l139-ti").value = p.de; q("l139-u").value = L139_UNIT[p.unit] ? p.unit : "fixed"; q("l139-p").value = l139Dec(p.price); q("l139-q").focus(); q("l139-q").select();
@@ -36518,7 +36513,9 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const k = b.dataset.l139, focus = id => { const x = document.getElementById(id); if (x) { x.focus({ preventScroll: true }); x.closest("form").scrollIntoView({ block: "nearest" }); } }, form = (k, i) => { L139.form = { k, i }; l139Say(""); l139Paint(); };
     if (k === "x") { L139.form = null; l139Say(""); l139Paint(); return; }
     if (k === "item") { form("item", Number(b.dataset.i)); return focus(l139Svcs().length && !L139.items[Number(b.dataset.i)] ? "l139-sv" : "l139-ti"); }
-    if (["disc", "pay", "data", "send", "qu", "st"].includes(k)) { form(k); return focus({ disc: "l139-d", pay: "l139-am", data: "l139-bn", send: "l139-du", st: "l139-re" }[k]); }
+    if (k === "over") return l145Over(b.dataset.v);
+    if (k === "cpn-del") { if (l136Arm(b)) await l139Run("razom_ws_coupon", { p_order: L139.id, p_coupon: b.dataset.id, p_amount: 0 }, "Gutschein entfernt."); return; }
+    if (["disc", "pay", "credit", "data", "send", "qu", "st"].includes(k)) { form(k); return focus({ credit: "l145-am", disc: "l139-d", pay: "l139-am", data: "l139-bn", send: "l139-du", st: "l139-re" }[k]); }
     if (k === "item-del") { L139.items.splice(L139.form.i, 1); return l139SaveItems(); }
     if (k === "pay-del") { if (l136Arm(b)) await l139Run("razom_ws_pay_del", { p_payment: b.dataset.id }, "Zahlung gelöscht."); return; }
     if (k === "show") { const d = L139.d.documents.find(x => x.id === b.dataset.id); if (d) l139View(d.snapshot_json, false, b); return; }
@@ -36539,7 +36536,8 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       L139.items[Math.min(L139.form.i, L139.items.length)] = x; return l139SaveItems();
     }
     if (k === "disc") { const n = round2(l139Num(v("l139-d"))); if (n < 0 || n > l139Sums().sub) return bad("discount"); L139.disc = n; return l139SaveItems(); }
-    if (k === "pay") { const n = round2(l139Num(v("l139-am"))); if (!(n > 0)) return bad("amount"); if (!v("l139-pd")) return bad("date"); return l139Run("razom_ws_pay_add", { p_order: L139.id, p_amount: n, p_method: v("l139-pm"), p_date: v("l139-pd"), p_note: v("l139-no") }, "Zahlung gespeichert."); }
+    if (k === "pay") { const n = round2(l139Num(v("l139-am"))); if (!(n > 0)) return bad("amount"); if (!v("l139-pd")) return bad("date"); if (l145Ask(n, v)) return; return l139Run("razom_ws_pay_add", { p_order: L139.id, p_amount: n, p_method: v("l139-pm"), p_date: v("l139-pd"), p_note: v("l139-no") }, "Zahlung gespeichert."); }
+    if (k === "credit") return l145Use(round2(l139Num(v("l145-am"))));
     if (k === "data") { if (!v("l139-bn")) return bad("buyer"); if (!v("l139-sd")) return bad("service_date"); return l139Run("razom_ws_save", { p_order: L139.id, p: { ...(L139.dirty ? { items: L139.items, discount: L139.disc } : {}), buyer: { name: v("l139-bn"), address: v("l139-ba"), email: L139.d.buyer.email || "" }, service_date: v("l139-sd"), small_business: document.getElementById("l139-kl").checked } }, "Gespeichert."); }
     let d = null;
     if (k === "send") { if (!v("l139-du")) return bad("due"); d = await l139Run("razom_ws_issue", { p_order: L139.id, p_type: "RE", p_seller: l139Seller(), p_due: v("l139-du") }, "Rechnung ausgestellt."); }
@@ -36549,7 +36547,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   }
   function l139Draft() {
     const s = l139Sums(), D = L139.d, kl = l139Kl(), net = kl ? s.total : round2(s.total / 1.19);
-    return { type: "RE", number: "", date: D.today, due_date: l139Plus(Number(D.seller.payment_due_days) || 0), service_date: D.service_date, seller: D.seller, buyer: D.buyer, small_business: kl, subtotal: s.sub, discount: L139.disc, total: s.total, net, vat: round2(s.total - net), paid: s.paid, payments: D.payments,
+    return { type: "RE", number: "", date: D.today, due_date: l139Plus(Number(D.seller.payment_due_days) || 0), service_date: D.service_date, seller: D.seller, buyer: D.buyer, small_business: kl, subtotal: s.sub, discount: round2(L139.disc + s.coupon), coupon: s.coupon, coupon_title: l145CpnTitle(), total: s.total, net, vat: round2(s.total - net), paid: s.paid, payments: D.payments.filter(y => Number(y.amount) > 0),
       items: L139.items.map(x => ({ ...x, total: round2(x.qty * x.unit_price) })) };
   }
 
@@ -36562,13 +36560,14 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       REQ: `Zu Ihrer Rechnung <b>${esc(r.number || "")}</b> vom ${D(r.date)} habe ich folgende Zahlungen erhalten:`, ST: `Hiermit storniere ich die ${esc(L139_TYPE[r.type] || "Rechnung")} <b>${esc(r.number || "")}</b> vom ${D(r.date)} vollständig.${x.reason ? ` Grund: ${esc(x.reason)}.` : ""}`,
       MA: x.level === "reminder" ? `sicher haben Sie es nur übersehen: Die Rechnung <b>${esc(r.number || "")}</b> vom ${D(r.date)} war am ${D(r.due_date)} fällig, und ich konnte noch keinen vollständigen Zahlungseingang feststellen.` : `trotz Fälligkeit am ${D(r.due_date)} ist die Rechnung <b>${esc(r.number || "")}</b> vom ${D(r.date)} noch nicht vollständig bezahlt.` }[x.type];
     const items = `<table class="d-i"><thead><tr><th>Leistung</th><th class="r">Menge</th><th class="r">Einzelpreis</th><th class="r">Betrag</th></tr></thead><tbody>${(x.items || []).map(i => `<tr><td>${esc(i.title)}</td><td class="r">${esc(l139Qty(sg * i.qty))} ${i.unit === "fixed" ? "" : esc(L139_UNIT[i.unit] || "")}</td><td class="r">${E(i.unit_price)}</td><td class="r">${E(sg * i.total)}</td></tr>`).join("")}</tbody></table>`;
-    const totals = `<table class="d-t">${Number(x.discount) > 0 ? tr("Zwischensumme", E(sg * x.subtotal)) + tr("Rabatt", E(-sg * x.discount)) : ""}${x.small_business ? "" : tr("Nettobetrag", E(sg * x.net)) + tr("Umsatzsteuer 19 %", E(sg * x.vat))}${tr("Gesamtbetrag", E(sg * x.total), "g")}${x.type === "RE" && Number(x.paid) > 0 ? tr("Bereits bezahlt", E(-x.paid)) + tr("Noch zu zahlen", E(Math.max(round2(x.total - x.paid), 0)), "g") : ""}</table>`;
+    const cp = Number(x.coupon) || 0, less = Number(x.discount) > 0 ? tr("Zwischensumme", E(sg * x.subtotal)) + (round2(x.discount - cp) > 0 ? tr("Rabatt", E(-sg * round2(x.discount - cp))) : "") + (cp > 0 ? tr(`Rabatt / Gutschein${x.coupon_title ? ` „${x.coupon_title}“` : ""}`, E(-sg * cp)) : "") : "";
+    const totals = `<table class="d-t">${less}${x.small_business ? "" : tr("Nettobetrag", E(sg * x.net)) + tr("Umsatzsteuer 19 %", E(sg * x.vat))}${tr("Gesamtbetrag", E(sg * x.total), "g")}${x.type === "RE" && Number(x.paid) > 0 ? tr("Bereits bezahlt", E(-x.paid)) + tr("Noch zu zahlen", E(Math.max(round2(x.total - x.paid), 0)), "g") : ""}</table>`;
     const payTab = `<table class="d-i"><thead><tr><th>Datum</th><th>Zahlungsart</th><th></th><th class="r">Betrag</th></tr></thead><tbody>${pays.map(y => `<tr><td>${D(y.date)}</td><td>${esc(y.method)}</td><td>${esc(y.note || "")}</td><td class="r">${E(y.amount)}</td></tr>`).join("")}</tbody></table>`;
     const bank = (sum, to) => sum > 0 ? `<div class="d-p"><b>Bitte zahlen Sie ${E(sum)} bis zum ${D(to)}.</b><table>${iban ? `<tr><td>Kontoinhaber</td><td>${esc(s.business_name || "")}</td></tr><tr><td>IBAN</td><td><b>${esc(iban)}</b></td></tr>${s.bic ? `<tr><td>BIC</td><td>${esc(s.bic)}</td></tr>` : ""}${s.bank_name ? `<tr><td>Bank</td><td>${esc(s.bank_name)}</td></tr>` : ""}` : ""}${s.paypal_email ? `<tr><td>PayPal</td><td>${esc(s.paypal_email)}</td></tr>` : ""}<tr><td>Verwendungszweck</td><td><b>${esc(ma ? r.number : x.number || "Rechnungsnummer")}</b></td></tr></table></div>` : "";
     const body = {
       RE: () => items + totals + bank(round2(x.total - (Number(x.paid) || 0)), x.due_date) + `<p class="d-s">Hinweis für Verbraucher (§ 286 Abs. 3 BGB): Sie kommen spätestens in Verzug, wenn Sie nicht innerhalb von 30 Tagen nach Fälligkeit und Zugang dieser Rechnung zahlen.</p>`,
       QU: () => items + totals + payTab + `<div class="d-sig">Ort, Datum, Unterschrift (${esc(s.business_name || "")})</div>`,
-      REQ: () => payTab + `<table class="d-t">${tr("Rechnungsbetrag", E(x.total))}${Number(x.fees) > 0 ? tr("Mahngebühr", E(x.fees)) : ""}${tr("Bezahlt" + (x.method ? ` (${x.method})` : ""), E(x.paid))}${tr("Noch offen", E(x.remaining), "g")}</table><p>${Number(x.remaining) > 0 ? "Der offene Rest ist weiterhin zu zahlen." : "Die Rechnung ist damit vollständig bezahlt. Vielen Dank."}</p><p class="d-s">Diese Bestätigung ist keine Rechnung. Sie gehört zur Rechnung ${esc(r.number || "")}.</p>`,
+      REQ: () => payTab + `<table class="d-t">${less}${tr("Rechnungsbetrag", E(x.total))}${Number(x.fees) > 0 ? tr("Mahngebühr", E(x.fees)) : ""}${tr("Bezahlt" + (x.method ? ` (${x.method})` : ""), E(x.paid))}${tr("Noch offen", E(x.remaining), "g")}</table><p>${Number(x.remaining) > 0 ? "Der offene Rest ist weiterhin zu zahlen." : "Die Rechnung ist damit vollständig bezahlt. Vielen Dank."}</p><p class="d-s">Diese Bestätigung ist keine Rechnung. Sie gehört zur Rechnung ${esc(r.number || "")}.</p>`,
       ST: () => items + totals + `<p>Bereits gezahlte Beträge erstatte ich oder verrechne sie mit einer neuen Rechnung.</p>`,
       MA: () => `<table class="d-t" style="width:100%">${tr(`Rechnungsbetrag ${r.number || ""}`, E(r.total))}${Number(x.paid) > 0 ? tr("Bereits bezahlt", E(-x.paid)) : ""}${tr("Offener Betrag", E(x.open))}${Number(x.fees_before) > 0 ? tr("Mahngebühr aus früherer Mahnung", E(x.fees_before)) : ""}${x.level !== "reminder" ? tr("Mahngebühr", E(x.fee)) : ""}${tr("Zu zahlen", E(x.total), "g")}</table>${bank(Number(x.total), x.due_date)}<p>${x.level === "mahnung_2" ? "Zahlen Sie bis dahin nicht, kann ich ohne weitere Ankündigung ein gerichtliches Mahnverfahren einleiten." : ""} Haben Sie inzwischen gezahlt, betrachten Sie dieses Schreiben bitte als gegenstandslos.</p>`
     }[x.type]();
@@ -36603,7 +36602,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   async function l139Mark(id, method) {
     const pm = { bar: "Barzahlung", ueberweisung: "Banküberweisung", karte: "Kartenzahlung" }[method], o = loadOrders().find(x => x.id === id), r = pm && o ? await l139Rpc("razom_ws_order", { p_order: id, p_seller: l139Seller() }) : null;
     if (r && r.ok && r.v && r.v.write) {
-      const a = r.v.account, has = r.v.items.length > 0, s = has ? null : l139Suggest(o), total = has ? Number(a.total) : round2(s.items.reduce((n, x) => n + round2(x.qty * x.unit_price), 0) - s.disc), rest = round2(total - (a ? Number(a.paid_sum) : 0));
+      const a = r.v.account, has = r.v.items.length > 0, s = has ? null : l139Suggest(o), cr = r.v.credit || {}, total = has ? Number(a.total) : round2(s.items.reduce((n, x) => n + round2(x.qty * x.unit_price), 0) - s.disc - (Number(cr.gift) || 0)), rest = round2(total - (Number(a ? a.paid_sum : cr.own) || 0));   // Teil 145: Gutschein und Guthaben zählen mit
       if (rest > 0) {
         const w = has ? { ok: true } : await l139Rpc("razom_ws_save", { p_order: id, p: { items: s.items, discount: s.disc } }), y = w.ok ? await l139Rpc("razom_ws_pay_add", { p_order: id, p_amount: rest, p_method: pm, p_date: r.v.today, p_note: "" }) : w;
         if (y.ok) l139Load(true);
@@ -36626,7 +36625,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   const l139Due = () => ((L139.ov && L139.ov.tasks) || []).filter(x => x.status === "plan" && l139Days(x.due_date) < 0).length;
   function l139RowHTML(o) {
     const a = L139.ov && L139.ov.accounts && L139.ov.accounts[o.id];
-    return `<div class="l139-row"><button type="button" class="mark-btn" data-l139-open="${esc(o.id)}">🧾 ${esc(t("Zahlung und Belege"))}</button>${a ? l139Pill(a.st, Math.max(Number(a.rest) || 0, 0)) : ""}</div>`;
+    return `<div class="l139-row"><button type="button" class="mark-btn" data-l139-open="${esc(o.id)}">🧾 ${esc(t("Zahlung und Belege"))}</button>${a ? l139Pill(a.st, Math.max(Number(a.rest) || 0, 0)) + l145Early(o, a.st) + (Number(a.tip) > 0 ? `<span class="l139-pill" data-c="ok">💝 ${esc(t("Trinkgeld {0}", eurFmt(Number(a.tip))))}</span>` : "") : ""}</div>`;
   }
   const L139_COL = x => { const n = l139Days(x.due_date); return x.cancelled ? ["", t("storniert")] : x.status === "done" ? ["ok", t("Fertig")] : n < 0 ? ["err", t("Überfällig: {0} Tg.", -n)] : n === 0 ? ["warn", t("Heute fällig")] : [n <= 3 ? "warn" : "ok", t("Noch {0} Tg.", n)]; };
   function l139TaskHTML(x) {
@@ -36636,7 +36635,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       <p class="hint">${esc(x.status === "done" ? t("Erledigt am {0}", x.completed_at ? deDate(isoOf(new Date(x.completed_at))) : "–") : t("Zahlbar bis {0}", deDate(x.due_date)))}${x.level ? " · " + esc(t(L139_LVL[x.level])) : ""}${Number(x.fees) > 0 ? " · " + esc(t("Mahngebühr {0}", eurFmt(Number(x.fees)))) : ""}</p>
       <div class="l139-row"><button type="button" class="mark-btn" data-l139-open="${esc(x.order_id)}">🧾 ${esc(t("Öffnen"))}</button>${od && x.level !== "mahnung_2" ? `<button type="button" class="btn-primary" data-l139-ma="${esc(x.id)}">✉️ ${esc(t("Mahnung hinzufügen"))}</button>` : ""}${x.cancelled ? "" : x.status === "plan" ? `<button type="button" class="mark-btn" data-l139-td="${esc(x.id)}" data-s="done">✓ ${esc(t("Fertig"))}</button>` : Number(x.remaining) > 0 ? `<button type="button" class="mark-btn" data-l139-td="${esc(x.id)}" data-s="plan">${esc(t("Wieder öffnen"))}</button>` : ""}</div></li>`;
   }
-  const l139TasksHTML = () => `<div class="flex flex-col gap-4"><div id="l139-tasks" class="flex flex-col gap-4"></div><button type="button" class="mark-btn self-start" style="min-height:44px" data-l143-go>🔢 ${esc(t("Nummern der Belege"))}</button></div>`;
+  const l139TasksHTML = () => `<div class="flex flex-col gap-4"><div id="l139-tasks" class="flex flex-col gap-4"></div><button type="button" class="mark-btn self-start" style="min-height:44px" data-l143-go>🔢 ${esc(t("Nummern der Belege"))}</button><button type="button" class="mark-btn self-start" style="min-height:44px" data-l145-inc>💶 ${esc(t("Einnahmen und Trinkgeld"))}</button></div>`;
   function l139TasksPaint() {
     const box = document.getElementById("l139-tasks"); if (!box) return;
     const all = (L139.ov && L139.ov.tasks) || [], rows = all.filter(x => x.status === L139.tab);
@@ -36686,7 +36685,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     };
     l73OrdHTML = function () {
       if (l136View() !== "l136ord") return html0.apply(this, arguments);
-      const more = `<nav class="l139-links" aria-label="${esc(t("Weitere Werkzeuge"))}"><a class="mark-btn" href="#l136time">⏱ ${esc(t("Zeiterfassung"))}</a><a class="mark-btn" href="#l136svc">💶 ${esc(t("Leistungen und Tarife"))}</a><button type="button" class="mark-btn" data-l140-open="plan">🗓 ${esc(t("Zeitplan und Belegung"))}</button></nav>`;
+      const more = `<nav class="l139-links" aria-label="${esc(t("Weitere Werkzeuge"))}"><a class="mark-btn" href="#l136time">⏱ ${esc(t("Zeiterfassung"))}</a><a class="mark-btn" href="#l136svc">🏷 ${esc(t("Leistungen und Tarife"))}</a><button type="button" class="mark-btn" data-l145-inc>💶 ${esc(t("Einnahmen und Trinkgeld"))}</button><button type="button" class="mark-btn" data-l140-open="plan">🗓 ${esc(t("Zeitplan und Belegung"))}</button></nav>`;
       if (L73.mode === "month") return l74ModeHTML() + l136CalHTML() + more;
       if (L73.mode === "day") L73.mode = "list";
       return html0.apply(this, arguments) + more;
@@ -37591,6 +37590,159 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = { uk: add[k][0], ru: add[k][1] }; });
   })();
   /* Teil 144 Ende */
+
+  /* =====================================================================================================
+     TEIL 145: Vorauszahlung (Guthaben), Gutscheine und Trinkgeld – drei getrennte Dinge
+     1) Konto des Kunden: ein Aufbau für „Meine Karte“ und die Kundenkarte (l145Paint, RPC razom_client_account).
+        Vorauszahlung = eigenes Geld (profiles.balance_eur), Gutscheine = Geschenke mit Restwert. Jede Buchung zeigt den Stand danach.
+     2) Auftrag (Fenster aus Teil 139): Gutschein auch in Teilen = Rabatt auf dem Beleg; Guthaben = Zahlung „Guthaben“.
+        Mehr bezahlt als offen: Trinkgeld oder Vorauszahlung. Trinkgeld steht nie auf Belegen und nie im Guthaben.
+     3) Einnahmen nach dem Tag des Geldeingangs (RPC razom_income).
+     Buchen dürfen Guthaben und Gutscheine nur Admins, geprüft auf dem Server.
+     Server: supabase/migrations/20261229150145_teil145_guthaben_gutscheine_trinkgeld.sql
+     ===================================================================================================== */
+  const L145 = { flt: "all", year: 0 };
+  const l145Day = at => deDate(new Date(at).toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" }));
+  const l145Name = k => k.kind === "birthday" ? t("Geschenk zum Geburtstag") : t(k.title || "Gutschein");
+  const l145Cond = k => [k.expires_at ? t("gültig bis {0}", deDate(String(k.expires_at).slice(0, 10))) : t("unbefristet"), Number(k.min) > 0 ? t("ab {0} Auftragswert", eurFmt(Number(k.min))) : ""].filter(Boolean).join(" · ");
+
+  /* ---------- 1. Konto und Verlauf ---------- */
+  function l145TxHTML(x, adm) {
+    const n = Number(x.amount) || 0, [ic, title] = l115Tx(x.kind, n, x.note), o = x.order_id ? loadOrders().find(y => y.id === x.order_id) : null, d = x.order_date || (o && o.datum) || "";
+    const own = x.account === "prepayment", sub = [own ? t("Vorauszahlung") : t("Gutscheine"), x.method ? t(x.method) : "", x.note && !["gift", "promo", "coupon", "birthday"].includes(x.kind) ? t(x.note) : ""].filter(Boolean).join(" · "), lab = d ? t("Anfrage {0}", deDate(d)) : t("Zur Anfrage");
+    return `<li><span><b>${ic} ${esc(title)}</b><span class="hint">${esc(l145Day(x.at))} · ${esc(sub)}</span>${!x.order_id ? "" : o ? `<button type="button" class="linklike" data-l145-ord="${esc(o.id)}"${adm ? ' data-adm="1"' : ""}>${esc(lab)} ›</button>` : `<span class="hint">${esc(lab)}</span>`}</span>
+      <span><span class="l145-a"${n > 0 ? " data-in" : ""}>${n > 0 ? "+" : "−"}${esc(eurFmt(Math.abs(n)))}</span><span class="hint">${esc(t("Rest {0}", eurFmt(Number(x.after) || 0)))}</span></span></li>`;
+  }
+  /* acc = Antwort von razom_client_account; tx = null, solange geladen wird */
+  function l145Paint(box, acc, o) {
+    o = o || {}; box._l145 = [acc, o];
+    const own = Number(acc.credit_balance) || 0, flt = L145.flt, rows = (acc.tx || []).filter(x => flt === "all" || (x.account === "prepayment") === (flt === "own")).map(x => l145TxHTML(x, o.adm)), N = o.adm ? 8 : 30, ul = a => `<ul class="l145-tx">${a.join("")}</ul>`;
+    box.innerHTML = `<div class="l145-top"><div><span>💶 ${esc(t("Vorauszahlung (Guthaben)"))}</span><b${own < 0 ? " data-neg" : ""}>${esc(eurFmt(own))}</b></div><div><span>🎁 ${esc(t("Rest auf Gutscheinen"))}</span><b>${esc(eurFmt(Number(acc.coupon_balance) || 0))}</b></div></div>
+      ${acc.coupons.length ? `<ul class="l145-tx" data-l145-cps>${acc.coupons.map(k => `<li><span><b>${k.kind === "birthday" ? "🎂" : "🎁"} ${esc(l145Name(k))}</b><span class="hint">${esc(l145Cond(k))}</span>${k.kind === "birthday" && !o.adm ? l122Btn({ ...k, valid: true }) : ""}</span><span><b>${Number(k.initial) > 0 ? esc(eurFmt(Number(k.rest))) : "−" + esc(String(Number(k.percent)).replace(".", ",")) + " %"}</b>${Number(k.initial) > Number(k.rest) ? `<span class="hint">${esc(t("Rest von {0}", eurFmt(Number(k.initial))))}</span>` : ""}</span></li>`).join("")}</ul>` : o.adm ? `<p class="hint">${esc(t("Keine aktiven Gutscheine."))}</p>` : ""}
+      <h3 class="l116-h">${esc(t("Verlauf des Guthabens"))}</h3>
+      <div class="l66-chips" role="group" aria-label="${esc(t("Verlauf des Guthabens"))}">${[["all", "Alle"], ["own", "Vorauszahlung"], ["cpn", "Gutscheine"]].map(([k, l]) => `<button type="button" class="l66-chip" style="min-height:44px" data-l145-flt="${k}" aria-pressed="${flt === k}">${esc(t(l))}</button>`).join("")}</div>
+      ${o.err ? `<p class="warn-box">${esc(t("Der Verlauf konnte nicht geladen werden. Bitte später erneut versuchen."))}</p>` : !acc.tx ? `<p class="hint">${esc(t("Wird geladen …"))}</p>` : rows.length ? ul(rows.slice(0, N)) + (rows.length > N ? `<details class="l103-all"><summary>${esc(t("Ältere anzeigen ({0})", rows.length - N))}</summary>${ul(rows.slice(N))}</details>` : "") : `<p class="hint">${esc(t("Noch keine Buchungen."))}</p>`}
+      ${o.adm ? "" : `<p class="hint">${esc(t("RAZOM zieht beides ab, wenn der Preis Ihrer Anfrage feststeht. Vorauszahlungen verfallen nicht und werden auf Wunsch zurückgezahlt, Gutscheine werden nicht ausgezahlt."))}</p><p class="hint">${esc(l121Min())}</p>`}`;
+  }
+  async function l145CrmLoad(m, c) {   // Block „Guthaben und Gutscheine“ in der Kundenkarte
+    const box = m.querySelector("#l145-acc"); if (!box) return;
+    let acc = null, msg = ""; L145.flt = "all";
+    try { acc = await l66Rpc("razom_client_account", { p_client: c.id }); } catch (e) { msg = (e && e.message) || String(e); }
+    if (!document.contains(box)) return;
+    if (acc) l145Paint(box, acc, { adm: true }); else l145Paint(box, { credit_balance: c.balance, coupon_balance: c.coupon_eur, coupons: [], tx: [] }, { adm: true, err: true });
+    if (msg) box.insertAdjacentHTML("beforeend", `<p class="hint">${esc(msg)}</p>`);
+  }
+  document.addEventListener("click", e => {
+    const q = s => e.target.closest && e.target.closest(s), f = q("[data-l145-flt]"), o = q("[data-l145-ord]"), i = q("[data-l145-inc]"), y = q("[data-l145-yr]");
+    if (f) { const box = f.closest(".l145"); L145.flt = f.dataset.l145Flt; l145Paint(box, ...box._l145); box.querySelector(`[data-l145-flt="${L145.flt}"]`).focus({ preventScroll: true }); }
+    else if (o) { if (o.dataset.adm) l139Open(o.dataset.l145Ord); else l106Open(o.dataset.l145Ord); }
+    else if (i) { L145.year = Number(berlinToday().slice(0, 4)); l145IncOpen(i); }
+    else if (y) { L145.year += Number(y.dataset.l145Yr); l145IncLoad(); }
+  });
+
+  /* ---------- 2. Auftrag: Gutschein, Guthaben, Trinkgeld ---------- */
+  const l145Got = y => round2((Number(y.amount) || 0) + (Number(y.tip) || 0) + (Number(y.credit) || 0));   // alles, was der Kunde gegeben hat
+  const l145Early = (o, st) => o && st === "paid" && o.status === "angenommen" && String(o.datum || "") > todayISO() ? `<span class="l139-pill" data-c="ok" data-l145-early>💚 ${esc(t("Im Voraus bezahlt"))}</span>` : "";
+  const l145CpnTitle = () => (l139Acc().order_id ? l139Acc().coupon_title : (L139.d.credit || {}).title) || "";
+  function l145CpnRows(s, edit) {
+    if (!(s.coupon > 0)) return "";
+    const row = (n, eur, id) => `<div class="l139-tot" data-l145-cpn><span>🎁 ${esc(t("Gutschein"))}${n ? ` „${esc(t(n))}“` : ""}</span><span>−${esc(eurFmt(eur))}${id ? " " + l139Btn("cpn-del", "🗑", "mark-btn l139-x", `data-id="${esc(id)}" aria-label="${esc(t("Gutschein entfernen: {0}", eurFmt(eur)))}"`) : ""}</span></div>`;
+    const D = L139.d, parts = edit && D.client ? ((D.credit || {}).parts || []).filter(p => p.c && Number(p.eur) > 0) : [];
+    if (!parts.length || round2(parts.reduce((n, p) => n + Number(p.eur), 0)) !== s.coupon) return row(l145CpnTitle(), s.coupon);
+    return parts.map(p => row((D.client.coupons.find(k => k.id === p.c) || {}).title || (parts.length === 1 ? l145CpnTitle() : ""), Number(p.eur), p.c)).join("");
+  }
+  /* mehr gegeben als offen → erst fragen, was der Überschuss ist */
+  function l145Ask(n, v) {
+    const s = l139Sums(), due = round2(s.rest + s.fee); if (!(s.sub > 0) || n <= due) return false;
+    L139.form = { k: "over", n, due, over: round2(n - due), m: v("l139-pm"), d: v("l139-pd"), note: v("l139-no") }; l139Say(""); l139Paint();
+    const b = document.getElementById("l145-q"); if (b) { b.focus({ preventScroll: true }); b.closest("form").scrollIntoView({ block: "nearest" }); }
+    return true;
+  }
+  function l145OverHTML(f) {
+    const btn = (v, i, l, h) => l139Btn("over", `${i} ${esc(t(l, eurFmt(f.over)))}<small>${esc(t(h))}</small>`, "mark-btn", `data-v="${v}"`);
+    return `<form class="l139-f" data-l139-f="over" novalidate><p class="is-w" id="l145-q" tabindex="-1">${esc(t("Offen: {0}, erhalten: {1}. Wohin mit {2}?", eurFmt(f.due), eurFmt(f.n), eurFmt(f.over)))}</p>
+      <div class="l139-acts l145-over">${btn("tip", "💝", "{0} als Trinkgeld verbuchen", "Bleibt bei Ihnen und kommt nicht auf das Guthaben des Kunden.")}${L139.d.client ? btn("credit", "💶", "{0} als Vorauszahlung gutschreiben", "Kommt auf das Guthaben des Kunden für den nächsten Auftrag.") : ""}
+      ${!L139.d.client && l73Adm() ? `<p class="hint">${esc(t("Für eine Vorauszahlung braucht der Kunde eine Kundenkarte."))}</p>` : ""}${l139Btn("x", esc(t("Abbrechen")))}</div></form>`;
+  }
+  function l145Over(v) {
+    const f = L139.form; if (!f || f.k !== "over") return;
+    return l139Run("razom_ws_pay_add", { p_order: L139.id, p_amount: f.n, p_method: f.m, p_date: f.d, p_note: f.note, p_over: v }, v === "tip" ? "Zahlung und Trinkgeld gespeichert." : "Zahlung gespeichert, der Rest steht auf dem Guthaben.");
+  }
+  /* Quellen für den Abzug: eigenes Guthaben zuerst, dann Gutscheine; max = Vorschlag */
+  function l145Srcs() {
+    const s = l139Sums(), c = L139.d.client, locked = !!l139Doc(), full = k => k.kind === "birthday" || k.kind === "gift";
+    return [{ id: "own", ic: "💶", n: t("Vorauszahlung (Guthaben)"), sub: "", rest: Number(c.credit_balance) || 0, max: Math.min(Number(c.credit_balance) || 0, s.rest) }]
+      .concat(c.coupons.map(k => { const low = s.base < Number(k.min); return { id: k.id, ic: k.kind === "birthday" ? "🎂" : "🎁", n: l145Name(k), sub: l145Cond(k) + (locked ? " · " + t("erst nach einem Storno") : low ? " · " + t("Auftrag zu klein") : ""), rest: Number(k.rest) || 0, off: locked || low, max: Math.min(Number(k.rest) || 0, s.rest, full(k) ? 1e9 : Math.max(round2(s.total - L67.cfg.min), 0)) }; }))
+      .map(x => ({ ...x, max: round2(x.max), off: x.off || !(x.max > 0) })).filter(x => x.id !== "own" || x.rest > 0);
+  }
+  function l145UseHTML(foot) {
+    const src = l145Srcs(), on = src.find(x => !x.off);
+    if (!src.length) return `<div class="l139-f"><p class="is-w">${esc(t("Der Kunde hat keine Vorauszahlung und keine aktiven Gutscheine."))}</p><div class="l139-acts">${l139Btn("x", esc(t("Schließen")))}</div></div>`;
+    return `<form class="l139-f" data-l139-f="credit" novalidate><div class="l145-pick is-w" role="radiogroup" aria-label="${esc(t("Gutschein / Vorauszahlung anwenden"))}">${src.map(x => `<label><input type="radio" name="l145-src" value="${esc(x.id)}" data-max="${x.max}"${x.off ? " disabled" : ""}${x === on ? " checked" : ""}><span>${x.ic} ${esc(x.n)}${x.sub ? `<small>${esc(x.sub)}</small>` : ""}</span><b>${esc(eurFmt(x.rest))}</b></label>`).join("")}</div>
+      ${on ? l139In("l145-am", "Wie viel abziehen, €", l139Dec(on.max), 'inputmode="decimal" maxlength="10"', true) + `<p class="hint is-w">${esc(t("Der Rest bleibt für später erhalten."))}</p>` + foot("Anwenden") : `<div class="l139-acts">${l139Btn("x", esc(t("Schließen")))}</div>`}</form>`;
+  }
+  const l145UseSync = r => { const a = document.getElementById("l145-am"); if (a) a.value = l139Dec(r.dataset.max); };
+  function l145Use(n) {
+    const r = document.querySelector('[name="l145-src"]:checked'); if (!r) return; if (!(n > 0)) return l139Say(t(L139_ERR.amount), true);
+    if (r.value === "own") return l139Run("razom_ws_credit_use", { p_order: L139.id, p_amount: n }, "Mit der Vorauszahlung bezahlt.");
+    const was = ((L139.d.credit || {}).parts || []).filter(p => p.c === r.value).reduce((s, p) => s + Number(p.eur), 0);
+    return l139Run("razom_ws_coupon", { p_order: L139.id, p_coupon: r.value, p_amount: round2(was + n) }, "Gutschein angewendet.");
+  }
+
+  /* ---------- 3. Einnahmen ---------- */
+  function l145IncOpen(opener) {
+    ocMount(`<div class="modal oc-modal l66-sheet l139-m" role="dialog" aria-modal="true" aria-labelledby="oc-title"><header class="l139-top"><button type="button" class="mark-btn l139-back" data-oc-close>← ${esc(t("Zurück"))}</button><div><h2 id="oc-title">${esc(t("Einnahmen und Trinkgeld"))}</h2></div></header><div class="oc-body l66-sbody"><div class="l145" id="l145-inc"></div></div></div>`, opener).querySelector(".l139-back").focus({ preventScroll: true });
+    l145IncLoad();
+  }
+  async function l145IncLoad() {
+    const y = L145.year, box = document.getElementById("l145-inc"); if (!box) return;
+    const nav = `<div class="l145-yr"><button type="button" class="mark-btn" data-l145-yr="-1" aria-label="${esc(t("Voriges Jahr"))}">‹</button><b>${y}</b><button type="button" class="mark-btn" data-l145-yr="1" aria-label="${esc(t("Nächstes Jahr"))}"${y >= Number(berlinToday().slice(0, 4)) ? " disabled" : ""}>›</button></div>`;
+    box.innerHTML = nav + `<p class="hint">${esc(t("Wird geladen …"))}</p>`;
+    const r = await l139Rpc("razom_income", { p_from: `${y}-01-01`, p_to: `${y}-12-31` }); if (y !== L145.year || !document.contains(box)) return;
+    if (!r.ok || !r.v) { box.innerHTML = nav + `<p class="warn-box">${esc(r.msg || t("Bitte später erneut versuchen."))}</p>`; return; }
+    const v = r.v, E = n => esc(eurFmt(Number(n) || 0)), row = (l, n) => `<div class="l139-tot"><span>${esc(t(l))}</span><b>${E(n)}</b></div>`, adm = l73Adm();
+    box.innerHTML = nav + `<section class="l139-sec">${row("Zahlungen für Aufträge", v.received)}${row("Trinkgeld", v.tips)}${adm ? row("Vorauszahlungen", v.prepay) : ""}<div class="l139-tot is-big"><span>${esc(t("Erhalten"))}</span><span>${E(v.total)}</span></div>${Number(v.used) > 0 ? `<p class="hint">${esc(t("Dazu mit früheren Vorauszahlungen bezahlt: {0}. Dieses Geld ist schon mitgezählt.", eurFmt(Number(v.used))))}</p>` : ""}</section>
+      ${v.months.length ? `<ul class="l145-tx">${v.months.slice().reverse().map(m => `<li><span><b>${esc(l114Month(m.m))}</b><span class="hint">${esc([t("Aufträge") + " " + eurFmt(Number(m.received)), Number(m.tips) ? t("Trinkgeld {0}", eurFmt(Number(m.tips))) : "", Number(m.prepay) ? t("Vorauszahlungen") + " " + eurFmt(Number(m.prepay)) : ""].filter(Boolean).join(" · "))}</span></span><span><b>${E(m.total)}</b></span></li>`).join("")}</ul>` : `<p class="hint">${esc(t("Noch keine Zahlung."))}</p>`}
+      <p class="hint">${esc(t("Gezählt wird der Tag, an dem das Geld kam, und nur, was im Fenster „Zahlung und Belege“ oder als Vorauszahlung eingetragen ist."))}</p>`;
+  }
+
+  (() => {
+    const add = {
+      "Mein Guthaben / Gutscheine": ["Мій баланс / Купони", "Мой баланс / Купоны"], "Mein Guthaben": ["Мій баланс", "Мой баланс"], "Guthaben und Gutscheine": ["Баланс і купони", "Баланс и купоны"], "Verlauf des Guthabens": ["Історія балансу", "История баланса"],
+      "Vorauszahlung": ["Передоплата", "Предоплата"], "Vorauszahlungen": ["Передоплати", "Предоплаты"], "Vorauszahlung (Guthaben)": ["Передоплата (Guthaben)", "Предоплата (Guthaben)"], "Rest auf Gutscheinen": ["Залишок на купонах", "Остаток по купонам"],
+      "Vorauszahlung zurückgenommen": ["Передоплату скасовано", "Предоплата отменена"], "Vorauszahlung ausgezahlt": ["Передоплату повернено", "Предоплата возвращена"],
+      "Rest {0}": ["залишок {0}", "остаток {0}"], "Alle": ["Усі", "Все"], "Zur Anfrage": ["До заявки", "К заявке"], "Keine aktiven Gutscheine.": ["Активних купонів немає.", "Активных купонов нет."],
+      "RAZOM zieht beides ab, wenn der Preis Ihrer Anfrage feststeht. Vorauszahlungen verfallen nicht und werden auf Wunsch zurückgezahlt, Gutscheine werden nicht ausgezahlt.": ["RAZOM спише передоплату й купони, коли буде відома ціна вашої заявки. Передоплата не згорає, і ми повернемо її на ваше прохання. Купони грошима не виплачуються.", "RAZOM спишет предоплату и купоны, когда будет известна цена вашей заявки. Предоплата не сгорает, и мы вернём её по вашей просьбе. Купоны деньгами не выплачиваются."],
+      "Auf Ihrem Konto sind noch {0} Vorauszahlung. Bitte schreiben Sie uns vorher im Chat, wohin wir das Geld zurückzahlen sollen.": ["На вашому рахунку ще {0} передоплати. Спершу напишіть нам у чат, куди повернути гроші.", "На вашем счёте ещё {0} предоплаты. Сначала напишите нам в чат, куда вернуть деньги."],
+      "+ Vorauszahlung": ["+ Поповнити передоплату", "+ Пополнить предоплату"], "+ Gutschein schenken": ["+ Подарувати купон", "+ Подарить купон"], "Guthaben korrigieren": ["Виправити баланс", "Исправить баланс"], "Gutschein in %": ["Купон у %", "Купон в %"],
+      "Vorauszahlung des Kunden": ["Передоплата клієнта", "Предоплата клиента"], "Echtes Geld im Voraus. Zurückzahlen: Betrag mit Minus eingeben.": ["Справжні гроші наперед. Щоб повернути, введіть суму з мінусом.", "Реальные деньги наперёд. Чтобы вернуть, введите сумму с минусом."],
+      "Gutschein schenken": ["Подарувати купон", "Подарить купон"], "Mindestauftrag, €": ["Мін. замовлення, €", "Мин. заказ, €"], "Gültig bis (leer = unbefristet)": ["Діє до (порожньо = безстроково)", "Действует до (пусто = бессрочно)"],
+      "Gutschein in % für eine Anfrage": ["Купон у % на одну заявку", "Купон в % на одну заявку"], "Wert in %": ["Розмір, %", "Размер, %"],
+      "So viel eigenes Guthaben hat der Kunde nicht.": ["У клієнта немає стільки передоплати.", "У клиента нет столько предоплаты."],
+      "Für diese Anfrage gibt es schon einen Beleg. Den Abzug bitte im Fenster „Zahlung und Belege“ nach einem Storno ändern.": ["Для цієї заявки вже є документ. Змініть списання у вікні «Оплата і документи» після Storno.", "Для этой заявки уже есть документ. Измените списание в окне «Оплата и документы» после Storno."],
+      "Trinkgeld": ["Чайові", "Чаевые"], "Trinkgeld {0}": ["Чайові {0}", "Чаевые {0}"], "davon Trinkgeld {0}": ["з них чайові {0}", "из них чаевые {0}"], "davon Vorauszahlung {0}": ["з них передоплата {0}", "из них предоплата {0}"],
+      "Vom Guthaben": ["З балансу", "С баланса"], "Guthaben": ["Баланс", "Баланс"], "Im Voraus bezahlt": ["Сплачено заздалегідь", "Оплачено заранее"],
+      "Gutschein / Vorauszahlung anwenden": ["Застосувати купон / передоплату", "Применить купон / предоплату"], "Gutschein entfernen: {0}": ["Прибрати купон: {0}", "Убрать купон: {0}"], "Gutschein entfernt.": ["Купон прибрано, сума повернулася.", "Купон убран, сумма вернулась."], "Gutschein angewendet.": ["Купон застосовано.", "Купон применён."],
+      "Mit der Vorauszahlung bezahlt.": ["Оплачено з передоплати.", "Оплачено из предоплаты."], "Der Kunde hat keine Vorauszahlung und keine aktiven Gutscheine.": ["У клієнта немає передоплати й активних купонів.", "У клиента нет предоплаты и активных купонов."],
+      "Wie viel abziehen, €": ["Скільки списати, €", "Сколько списать, €"], "Der Rest bleibt für später erhalten.": ["Залишок збережеться на потім.", "Остаток сохранится на потом."], "Anwenden": ["Застосувати", "Применить"],
+      "erst nach einem Storno": ["лише після Storno", "только после Storno"], "Auftrag zu klein": ["замовлення замале", "сумма заказа мала"],
+      "Offen: {0}, erhalten: {1}. Wohin mit {2}?": ["До сплати {0}, отримано {1}. Куди записати {2}?", "К оплате {0}, получено {1}. Куда записать {2}?"],
+      "{0} als Trinkgeld verbuchen": ["Зарахувати {0} як чайові (Trinkgeld)", "Засчитать {0} как чаевые (Trinkgeld)"], "{0} als Vorauszahlung gutschreiben": ["Зарахувати {0} як передоплату (Guthaben)", "Засчитать {0} как предоплату (Guthaben)"],
+      "Bleibt bei Ihnen und kommt nicht auf das Guthaben des Kunden.": ["Залишаються вам, на баланс клієнта не потрапляють.", "Остаются вам, на баланс клиента не попадают."], "Kommt auf das Guthaben des Kunden für den nächsten Auftrag.": ["Потраплять на баланс клієнта для наступного замовлення.", "Попадут на баланс клиента для следующего заказа."],
+      "Für eine Vorauszahlung braucht der Kunde eine Kundenkarte.": ["Для передоплати потрібна картка клієнта.", "Для предоплаты нужна карточка клиента."],
+      "Zahlung und Trinkgeld gespeichert.": ["Оплату й чайові збережено.", "Оплата и чаевые сохранены."], "Zahlung gespeichert, der Rest steht auf dem Guthaben.": ["Оплату збережено, решта на балансі клієнта.", "Оплата сохранена, остальное на балансе клиента."],
+      "Einnahmen und Trinkgeld": ["Дохід і чайові", "Доход и чаевые"], "Zahlungen für Aufträge": ["Оплати замовлень", "Оплаты заказов"], "Erhalten": ["Отримано", "Получено"], "Voriges Jahr": ["Попередній рік", "Предыдущий год"], "Nächstes Jahr": ["Наступний рік", "Следующий год"],
+      "Dazu mit früheren Vorauszahlungen bezahlt: {0}. Dieses Geld ist schon mitgezählt.": ["Ще {0} сплачено з попередніх передоплат. Ці гроші вже враховано.", "Ещё {0} оплачено из прежних предоплат. Эти деньги уже учтены."],
+      "Gezählt wird der Tag, an dem das Geld kam, und nur, was im Fenster „Zahlung und Belege“ oder als Vorauszahlung eingetragen ist.": ["Рахується день, коли надійшли гроші, і лише те, що внесено у вікні «Оплата і документи» або як передоплата.", "Считается день, когда пришли деньги, и только то, что внесено в окне «Оплата и документы» или как предоплата."],
+      "Guthaben und Gutscheine bucht nur RAZOM.": ["Баланс і купони веде лише RAZOM.", "Баланс и купоны ведёт только RAZOM."], "Dieser Kunde hat noch keine Kundenkarte.": ["У цього клієнта ще немає картки.", "У этого клиента ещё нет карточки."],
+      "Dieser Gutschein ist nicht mehr gültig.": ["Цей купон уже не діє.", "Этот купон уже не действует."], "Dieser Gutschein ist abgelaufen.": ["Термін дії купона минув.", "Срок действия купона истёк."], "So viel ist auf dem Gutschein nicht mehr übrig.": ["На купоні немає стільки залишку.", "На купоне нет столько остатка."],
+      "Der Gutschein ist höher als der offene Rest.": ["Сума купона більша за залишок до сплати.", "Сумма купона больше остатка к оплате."], "Die Summe liegt unter dem Mindestauftrag dieses Gutscheins.": ["Сума замовлення менша за мінімальну для цього купона.", "Сумма заказа меньше минимальной для этого купона."],
+      "Mit diesem Gutschein darf die Summe nicht unter den Mindestauftrag fallen.": ["З цим купоном сума не може бути меншою за мінімальне замовлення.", "С этим купоном сумма не может быть меньше минимального заказа."], "Gutscheine dürfen nur einen Teil des Auftrags decken (Einstellungen, Boni).": ["Купони покривають лише частину замовлення (Налаштування, бонуси).", "Купоны покрывают только часть заказа (Настройки, бонусы)."],
+      "Das Guthaben aus dieser Zahlung ist schon verbraucht. Bitte zuerst dort zurücknehmen.": ["Передоплату з цієї оплати вже витрачено. Спершу скасуйте її там.", "Предоплата из этой оплаты уже потрачена. Сначала отмените её там."], "Der Auftrag ist storniert.": ["Замовлення скасовано.", "Заказ отменён."], "Die Summe ist 0 €, dafür gibt es keinen Beleg.": ["Сума 0 €, документ не потрібен.", "Сумма 0 €, документ не нужен."],
+      "Bitte eine Bezeichnung eingeben.": ["Введіть назву.", "Введите название."]
+    };
+    Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = { uk: add[k][0], ru: add[k][1] }; });
+  })();
 
   /* ---------- Start ---------- */
   document.querySelector(".lang").addEventListener("click", e => {
