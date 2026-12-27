@@ -48,8 +48,8 @@ const last = (t) => ev((x) => (__up.filter((u) => u[0] === x).pop() || [])[1] ||
 await setup("client"); await ev(() => localStorage.clear()); await setup("client");
 all.kunde = !/card|vac|billing/.test(await menu()) && /look.*data/.test(await menu()); all.kundeLeer = !(await p.locator("#l140-bill, #l140-card").count());
 await shot("6-klient");
-await setup("admin"); all.admin = (await menu()) === "plan,svc,billing,numbers,look,data";
-await setup("translator"); all.dolm = (await menu()) === "card,vac,plan,svc,billing,numbers,look,partner,data"; await shot("1-menu");
+await setup("admin"); all.admin = (await menu()) === "plan,prepay,start,svc,billing,numbers,look,data";
+await setup("translator"); all.dolm = (await menu()) === "card,vac,plan,prepay,start,svc,billing,numbers,look,partner,data"; await shot("1-menu");
 all.eins = true; for (const k of ["card", "vac", "plan", "svc", "billing", "numbers", "look", "partner", "data"]) { await open(k); const v = await vis(); if (!v.includes("l140-top") || !v.includes(k) || v.split(",").length > 3) { all.eins = false; console.log("Bereich", k, v); } if (await wide()) all["Breite " + k] = false; }
 await p.click("#l140-top [data-l140-back]"); all.zurueck = (await ev(() => L140.sec)) === "" && await p.locator("#l140-menu").isVisible();
 

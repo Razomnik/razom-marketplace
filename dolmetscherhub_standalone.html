@@ -2549,7 +2549,7 @@
   .l147-l[data-lv="2"] { padding: 6px 0 6px 16px; border-top: 0; } .l147-l[data-lv="2"] dt, .l147-l[data-lv="2"] dd { font-weight: 400; color: var(--muted); }
   .l147-l[data-lv="0"] { border-top: 2px solid var(--line); font-size: 1.15rem; } .l147-l[data-lv="0"] dt, .l147-l[data-lv="0"] dd { font-weight: 800; }
   /* Teil 149: Börse, Anzahlung, Entfernung, Preisfenster */
-  .l149-h { display: flex; flex-wrap: wrap; gap: 6px; } .l149-h:empty { display: none; } .l149-chip { padding: 5px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-ink); font-size: .85rem; font-weight: 600; }
+  .l149-h { display: flex; flex-wrap: wrap; gap: 6px; } .l149-h:empty { display: none; } .l149-chip { padding: 5px 10px; border-radius: 14px; background: var(--accent-soft); color: var(--accent-ink); font-size: .85rem; font-weight: 600; }
   .l149-acts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); } .l149-acts > button { min-height: 48px; white-space: normal; text-align: center; } .l149-acts > .btn-primary[data-l66-take] { grid-column: 1 / -1; } .l149-pic .mark-btn { min-height: 44px; }
   .l149-wait { display: grid; gap: 8px; padding: 12px 14px; border: 1px solid var(--accent); border-radius: 14px; background: var(--accent-soft); color: var(--fg); } .l149-wait > span { font-size: .92rem; } .l149-paid { margin: 0; font-weight: 600; } .l149-ret { min-height: 44px; white-space: normal; text-align: left; } .l149-rev { display: grid; gap: 8px; } .l149-rev p { margin: 0; }
   .l149-g { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; } .l149-g .label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -2558,7 +2558,8 @@
   .l149-sum .l46-qt { margin: 0; } .l149-sum .l46-qt tfoot th, .l149-sum .l46-qt tfoot td { padding: 6px 0; font-size: 1rem; font-weight: 400; border-bottom: 0; } .l149-sum .l46-qt tfoot td { font-weight: 600; }
   .l149-sum .l46-qt tbody th, .l149-sum .l46-qt tbody td { border-color: color-mix(in srgb, var(--accent) 25%, transparent); } .l149-sum .l46-qt tfoot .is-b th, .l149-sum .l46-qt tfoot .is-b td { padding-top: 10px; border-top: 2px solid var(--accent); font-size: 1.2rem; font-weight: 800; }
   .l149-ul { margin: 0; padding-left: 20px; list-style: disc; display: grid; gap: 6px; } .l149-dur { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .l149-dur .l66-chip { min-height: 48px; justify-content: center; }
-  .l149-own { display: flex; align-items: flex-end; gap: 8px; } .l149-own .field { flex: 1; } .l149-own .input, .l149-own .mark-btn { height: 48px; font-size: 16px; } .l149-foot { flex-wrap: wrap; } .l149-foot > * { min-height: 48px; flex: 1 1 140px; white-space: normal; }
+  .pay-box .mark-btn { white-space: normal; }
+  .l149-own { display: flex; align-items: flex-end; gap: 8px; } .l149-own .field { flex: 1; } .l149-own .input, .l149-own .mark-btn { height: 48px; font-size: 16px; } .l149-pay .l46-qt td { white-space: normal; overflow-wrap: anywhere; } .l149-foot { flex-wrap: wrap; } .l149-foot > * { min-height: 48px; flex: 1 1 140px; white-space: normal; }
   /* Teil 148: Einrichtung per KI */
   .l148-ban { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 12px 16px; border: 1px solid var(--accent); border-radius: 16px; background: var(--accent-soft); color: var(--accent-ink); font: inherit; text-align: left; cursor: pointer; } .l148-ban:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; } .l148-ic { font-size: 1.5rem; } .l148-tx { flex: 1; min-width: 0; display: grid; gap: 2px; } .l148-tx b { font-size: 1.05rem; } .l148-tx > span { font-size: .88rem; }
   .l148-go { align-self: flex-start; min-height: 44px; border-color: var(--accent); color: var(--accent-ink); background: var(--accent-soft); }
@@ -10497,7 +10498,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       const need = pkgNeeded(o), bal = pkgBalance(Store.me);
       const pk = bal >= need ? `<button type="button" class="btn-primary pkg-pay" data-act="pay-pkg" data-order="${esc(o.id)}">${esc(t("Mit Paket-Guthaben bezahlen ({0} Min. abbuchen)", need))}</button><p class="hint">${esc(t("Ohne erneute Karteneingabe. Guthaben danach: {0}.", pkgFmt(bal - need)))}</p>`
         : bal > 0 ? `<p class="hint">${esc(t("Ihr Paket-Guthaben ({0}) reicht für diesen Auftrag nicht ({1} Min. nötig).", pkgFmt(bal), need))} <button type="button" class="mark-btn" data-pkg-open>${esc(t("Paket kaufen"))}</button></p>` : "";
-      return `<div class="pay-box" data-pay="unpaid"><p class="pay-amount">${esc(t("Zu zahlen"))}: <b>${esc(eurFmt(price))}</b></p>
+      return `<div class="pay-box" data-pay="unpaid"><p class="pay-amount">${esc(t("Zu zahlen"))}: <b>${esc(eurFmt(Math.max(0, round2(price - (Number(o.prepaidEur) || 0)))))}</b></p>
         ${pk}
         <button type="button" class="btn-primary" data-act="pay" data-order="${esc(o.id)}">${esc(t("Auftrag über Stripe bezahlen (Sichere Zahlung)"))}</button>
         <p class="hint">${esc(t("Genau der Angebotspreis – ohne Aufschläge für Sie. Das Geld wird reserviert und erst nach Ihrem Abschlusscode an den Dolmetscher ausgezahlt."))}</p></div>`;
@@ -10580,7 +10581,9 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     else o.status = "abgeschlossen";
     saveHistory(hist); saveOrders(list); lsDel(CODE_TRY_KEY(orderId));
     if (pay) l51Release(o.id, true);   // Teil 51
-    setTimeout(() => l149DurOpen(o.id), 700);   // Teil 149
+    // Teil 149: erst fragen, wenn die Zusammenfassung (Teil 138) wieder zu ist, sonst liegen zwei Fenster übereinander
+    const ask = (n) => setTimeout(() => { if (document.querySelector("#l138-sum, #chat-modal, #oc-modal")) { if (n < 600) ask(n + 1); } else l149DurOpen(o.id); }, n ? 500 : 900);
+    ask(0);
     try { if (inv) notifyInvoiceOrder(o); } catch (e) {}
     referralReward();
     return { ok: true, paid: price > 0, payout, fee };
@@ -12407,7 +12410,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     if (!bl && k === null) return "";
     const far = k !== null && Z.max > 0 && k > Z.max;
     const parts = [bl, k !== null && !l149Way(o.id) ? t("ca. {0} km von Ihnen", kmTxt(k)) : ""].filter(Boolean).join(" · ");
-    return `<p class="geo-chip${far ? " far" : ""}" data-km="${k === null ? "" : k}">${esc(parts)}${far ? " · " + esc(t("außerhalb Ihres Radius")) : ""}</p>`;
+    return `<p class="geo-chip${far ? " far" : ""}" data-bl="${esc(bl || "")}" data-km="${k === null ? "" : k}">${esc(parts)}${far ? " · " + esc(t("außerhalb Ihres Radius")) : ""}</p>`;
   }
   function boerseHTML() {
     return `<div class="flex flex-col gap-4">
@@ -37516,7 +37519,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   {
     const html0 = l73OrdHTML, mtab0 = mtabPaint, paint0 = l66Paint;
     const cut = h => h.replace(/<button type="button" class="[^"]*" data-(?:l66-take|l93-cancel|l73-grp)="[^"]*">[\s\S]*?<\/button>/g, "").replace(/<p class="l73-grp[^>]*>[\s\S]*?<\/p>/, "");
-    const before = (h, x) => h.replace(/<div class="l139-row">|<div class="l66-acts">/, m => x + m);
+    const before = (h, x) => h.replace(/<div class="l139-row">|<div class="l66-acts(?: l149-acts)?">/, m => x + m);
     l73OrdHTML = function () {
       const v = l136View();
       if (v === "l144mkt") {
@@ -38477,7 +38480,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   const l149Dt = v => { const d = new Date(v); return isNaN(d) ? "–" : d.toLocaleString(LOCALES[currentLang], { timeZone: "Europe/Berlin", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }); };
   const l149Mine = o => o.status === "awaiting_prepayment" && (o.market || o.prepayTranslatorId === myUid() || (l73Adm() && !!L62.defTid && o.prepayTranslatorId === L62.defTid));
   const l149Waiting = () => loadOrders().filter(o => l149Mine(o) && !o.teamParentId).sort(l144Sort);
-  const l149Notices = () => { try { tgbApi("orderNotices", {}).catch(() => {}); } catch (e) { /* der Cron stellt sonst zu */ } };
+  const l149Notices = () => { try { Promise.resolve(Store.sb.functions.invoke("telegram-bot", { body: { method: "orderNotices", payload: {} } })).catch(() => {}); } catch (e) { /* der Cron stellt sonst zu */ } };   // auch für Kunden, tgbApi ist Verwaltung
   {
     const row0 = orderToRow;   // diese Spalten setzt nur der Server
     orderToRow = function () { const r = row0.apply(this, arguments); ["prepay_translator_id", "prepay_until", "prepay_amount", "prepaid_eur", "visit_minutes"].forEach(k => { delete r[k]; }); return r; };
@@ -38503,7 +38506,8 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     try { r = await l66Rpc("razom_order_hints", { p_orders: ids }); } catch (e) { r = null; }   // optional: ohne Angabe bleibt die Karte leer
     L149.busy = false;
     ids.forEach(id => L149.h.set(id, { at: Date.now(), v: r ? r[id] || null : (L149.h.get(id) || {}).v || null }));
-    document.querySelectorAll("[data-l149-h]").forEach(n => { const h = l149ChipsHTML(n.dataset.l149H); if (n.innerHTML !== h) n.innerHTML = h; });
+    document.querySelectorAll("[data-l149-h]").forEach(n => { const h = l149ChipsHTML(n.dataset.l149H), g = n.previousElementSibling; if (n.innerHTML !== h) n.innerHTML = h;
+      if (g && g.matches(".geo-chip:not(.far)") && l149Way(n.dataset.l149H)) { g.textContent = g.dataset.bl; g.hidden = !g.dataset.bl; } });   // nicht zwei verschiedene Entfernungen zeigen
   }
 
   /* ---------- Karte: Anzahlung offen, Rückgabe, bezahlte Anzahlung ---------- */
@@ -38553,7 +38557,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     l73OrdCard = function (o) {
       let h = card0.apply(this, arguments); if (!o || !l73Adm()) return h;
       const x = (o.status === "awaiting_prepayment" ? l149WaitHTML(o) : "") + l149PaidHTML(o);
-      if (x) h = h.replace(/<div class="l139-row">|<div class="l66-acts">/, m => x + m);
+      if (x) h = h.replace(/<div class="l139-row">|<div class="l66-acts(?: l149-acts)?">/, m => x + m);
       return l136Work() && l66Remote() ? l149Tidy(h, o) : h;
     };
     l73OrdHTML = function () {
@@ -38664,7 +38668,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     if (o.status !== "awaiting_prepayment") return o.status === "angenommen" ? l149PaidHTML(o) : "";
     const tot = l114Amt(o);
     return `<div class="l149-wait"><b>✅ ${esc(t("Ein Dolmetscher kann Ihren Termin übernehmen"))}</b><span>${esc(t("Er arbeitet mit Anzahlung: {0}", eurFmt(Number(o.prepayAmount) || 0)))}${tot > 0 ? " " + esc(t("von insgesamt {0}", eurFmt(tot))) : ""}. ${esc(t("Bitte antworten Sie bis {0}.", l149Dt(o.prepayUntil)))}</span>
-      <div class="l144-acts"><button type="button" class="btn-primary" data-l149-pay="${esc(o.id)}">💳 ${esc(t("Einverstanden – Anzahlung zahlen"))}</button><button type="button" class="mark-btn" data-l149-no data-id="${esc(o.id)}">${esc(t("Ablehnen"))}</button></div></div>`;
+      <div class="l144-acts"><button type="button" class="btn-primary" data-l149-pay="${esc(o.id)}">💳 ${esc(t("Einverstanden – Anzahlung zahlen"))}</button><button type="button" class="mark-btn" data-l149-no data-id="${esc(o.id)}">${esc(t("Nein, ablehnen"))}</button></div></div>`;
   }
   function l149PayOpen(id, opener) {
     const o = loadOrders().find(x => x.id === id && x.clientId === myClientId()); if (!o) return;
@@ -38682,7 +38686,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         ${ocLegalLinks()}
         <p class="hint">${esc(t("Sie zahlen bei Stripe mit Karte, Apple Pay, Google Pay oder PayPal."))}</p>
         <p class="status" id="l149-st" role="alert"></p></form>
-      <footer class="modal-foot l149-foot"><button type="button" class="mark-btn" data-l149-no data-id="${esc(o.id)}">${esc(t("Ablehnen"))}</button><button type="submit" form="l149-pf" class="btn-primary" id="l149-buy">${esc(t("Zahlungspflichtig bestellen ({0})", eurFmt(amt)))}</button></footer></div>`, opener);
+      <footer class="modal-foot l149-foot"><button type="button" class="mark-btn" data-l149-no data-id="${esc(o.id)}">${esc(t("Nein, ablehnen"))}</button><button type="submit" form="l149-pf" class="btn-primary" id="l149-buy">${esc(t("Zahlungspflichtig bestellen ({0})", eurFmt(amt)))}</button></footer></div>`, opener);
     let consumer = !o.isB2b; const q = s => m.querySelector(s), st = q("#l149-st"), say = (x, k) => { st.textContent = x; st.dataset.state = k || ""; };
     m.addEventListener("click", e => { const b = e.target.closest("[data-l149-who]"); if (!b) return; consumer = b.dataset.l149Who === "c"; m.querySelectorAll("[data-l149-who]").forEach(x => x.setAttribute("aria-checked", String(x === b))); q("#l149-wdr").hidden = !consumer; });
     q("#l149-pf").addEventListener("submit", async e => {
@@ -38720,7 +38724,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   /* ---------- Preisfenster: Summenblock ---------- */
   function l149SumRows(q, rab, cr, fin) {
     const adj = round2(q.total - rab - cr - fin), row = (k, v, c) => `<tr${c ? ` class="${c}"` : ""}><th scope="row">${esc(t(k))}</th><td>${esc(v)}</td></tr>`;
-    return row("Kosten laut Preisliste", (q.from ? t("ab") + " " : "") + l67Eur(q.total)) + (rab > 0 ? row("Rabatt", "−" + l67Eur(rab)) : "") + (cr > 0 ? row("Vom Kundenkonto", "−" + l67Eur(cr)) : "")
+    return (Math.abs(q.total - fin) >= .01 || q.lines.length > 1 || q.from ? row("Kosten laut Preisliste", (q.from ? t("ab") + " " : "") + l67Eur(q.total)) : "") + (rab > 0 ? row("Rabatt", "−" + l67Eur(rab)) : "") + (cr > 0 ? row("Vom Kundenkonto", "−" + l67Eur(cr)) : "")
       + (Math.abs(adj) >= .01 ? row("Angepasst", (adj > 0 ? "−" : "+") + l67Eur(Math.abs(adj))) : "") + row("Der Kunde zahlt", l67Eur(fin), "is-b");
   }
 
@@ -38802,7 +38806,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       "Schätzung nach Postleitzahlen, ohne Verkehr": ["Оцінка за поштовими індексами, без заторів", "Оценка по почтовым индексам, без пробок"],
       "Vom Termin davor: ~{0} km (~{1} Min.)": ["Від попер. терміну: ~{0} км (~{1} хв)", "От пред. термина: ~{0} км (~{1} мин)"],
       "Von zu Hause: ~{0} km (~{1} Min.)": ["Від дому: ~{0} км (~{1} хв)", "От дома: ~{0} км (~{1} мин)"],
-      "Übliche Dauer hier: ~{0} Min. ({1} Termine)": ["Середня тривалість тут: ~{0} хв (термінів: {1})", "Средняя длительность здесь: ~{0} мин (терминов: {1})"],
+      "Übliche Dauer hier: ~{0} Min. ({1} Termine)": ["Середня тривалість тут: ~{0} хв (за {1} термінами)", "Средняя длительность здесь: ~{0} мин (по {1} терминам)"],
       "Wartet auf die Anzahlung des Kunden: {0}": ["Чекаємо передоплату клієнта: {0}", "Ждём предоплату клиента: {0}"],
       "Antwort bis {0}. Nach der Zahlung ist der Termin von selbst bestätigt.": ["Відповідь до {0}. Після оплати термін підтвердиться сам.", "Ответ до {0}. После оплаты термин подтвердится сам."],
       "Ohne Anzahlung annehmen": ["Взяти без передоплати", "Взять без предоплаты"], "Zurück an die Börse": ["Повернути на Біржу", "Вернуть на Биржу"],
@@ -38843,6 +38847,8 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       "Ein Dolmetscher kann Ihren Termin übernehmen": ["Перекладач готовий узяти ваш термін", "Переводчик готов взять ваш термин"], "Er arbeitet mit Anzahlung: {0}": ["Він працює за передоплатою: {0}", "Он работает по предоплате: {0}"],
       "von insgesamt {0}": ["із загальних {0}", "из общей суммы {0}"], "Bitte antworten Sie bis {0}.": ["Дайте, будь ласка, відповідь до {0}.", "Ответьте, пожалуйста, до {0}."],
       "Einverstanden – Anzahlung zahlen": ["Згоден — сплатити передоплату", "Согласен — оплатить предоплату"],
+      "Nein, ablehnen": ["Відмовитися", "Отказаться"],
+      "Ich verlange ausdrücklich, dass vor Ablauf der Widerrufsfrist mit der Leistung begonnen wird. Mir ist bekannt, dass ich bei Widerruf nach Beginn einen anteiligen Betrag zahle und mein Widerrufsrecht bei vollständiger Erbringung erlischt.": ["Я прямо вимагаю, щоб надання послуги почалося до закінчення строку відкликання. Мені відомо, що при відкликанні після початку я сплачую пропорційну суму, а після повного надання послуги право на відкликання припиняється.", "Я прямо требую, чтобы оказание услуги началось до истечения срока отзыва. Мне известно, что при отзыве после начала я плачу пропорциональную сумму, а после полного оказания услуги право на отзыв прекращается."],
       "Ihr Termin ist schon bestätigt.": ["Ваш термін уже підтверджено.", "Ваш термин уже подтверждён."], "Dieses Angebot ist nicht mehr aktuell. Ihre Anfrage bleibt bestehen.": ["Ця пропозиція вже неактуальна. Ваша заявка лишається чинною.", "Это предложение уже неактуально. Ваша заявка остаётся в силе."],
       "Anzahlung für Ihren Termin": ["Передоплата за ваш термін", "Предоплата за ваш термин"], "Später zu zahlen": ["Сплатити пізніше", "Оплатить позже"], "Jetzt als Anzahlung": ["Передоплата зараз", "Предоплата сейчас"],
       "Die Anzahlung ist im Gesamtpreis enthalten.": ["Передоплата входить у загальну ціну.", "Предоплата входит в общую цену."], "Fällt der Dolmetscher aus, bekommen Sie sie vollständig zurück.": ["Якщо перекладач не зможе прийти, вона повернеться повністю.", "Если переводчик не сможет прийти, она вернётся полностью."],
