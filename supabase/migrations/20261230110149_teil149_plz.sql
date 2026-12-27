@@ -1596,7 +1596,7 @@ select split_part(z, '|', 1), split_part(z, '|', 2), split_part(z, '|', 3)::doub
 20092|Commerzbank AG GS-BO Credit|53.559|10.022
 20095|Hamburg|53.549|10.007
 20097|Hamburg Hammerbrook|53.547|10.017
-20099|Hamburg Sankt Georg|53.556|10.011
+20099|Hamburg|53.556|10.011
 20139|KNSK, BBDO Werbeagentur GmbH, GWA|53.571|9.992
 20140|GEZ|53.576|9.991
 20144|Hamburg Harvestehude|53.574|9.981
@@ -1633,7 +1633,7 @@ select split_part(z, '|', 1), split_part(z, '|', 2), split_part(z, '|', 3)::doub
 20452|R+V Allgemeine Versicherung AG|53.548|9.985
 20453|Statistisches Amt für Hamburg und Schleswig-Holstein|53.546|9.993
 20454|Spiegel-Verlag Rudolf Augstein GmbH & Co. KG|53.546|10.004
-20457|Hamburg Kleiner Grasbrook|53.542|9.985
+20457|Hamburg|53.542|9.985
 20459|Hamburg|53.550|9.982
 20531|Finanzamt Hamburg-Mitte-Altstadt|53.549|10.051
 20533|REAL Solution Inkasso GmbH & Co. KG|53.551|10.034
@@ -3049,7 +3049,7 @@ select split_part(z, '|', 1), split_part(z, '|', 2), split_part(z, '|', 3)::doub
 31683|Obernkirchen Röhrkasten|52.266|9.120
 31688|Nienstädt Liekwegen|52.292|9.167
 31691|Helpsen Helpsen|52.302|9.107
-31693|Hespe Hespe-Hiddensen|52.326|9.107
+31693|Hespe|52.326|9.107
 31698|Lindhorst Lindhorst|52.358|9.284
 31699|Beckedorf|52.350|9.317
 31700|Heuerßen Kobbensen|52.330|9.279
@@ -6796,27 +6796,27 @@ select split_part(z, '|', 1), split_part(z, '|', 2), split_part(z, '|', 3)::doub
 70167|EnBW Service GmbH|48.782|9.178
 70168|Deutsche Post AG SNL Rechnungswesen Querschnitt Stuttgart|48.780|9.178
 70171|Hauptzollamt Stuttgart Zentralstellen|48.789|9.209
-70173|Stuttgart Stuttgart-Mitte|48.773|9.180
-70174|Stuttgart Stuttgart-Nord|48.783|9.183
+70173|Stuttgart|48.773|9.180
+70174|Stuttgart|48.783|9.183
 70176|Stuttgart|48.774|9.164
-70178|Stuttgart Stuttgart-Süd|48.770|9.170
-70180|Stuttgart Stuttgart-Süd|48.765|9.176
+70178|Stuttgart|48.770|9.170
+70180|Stuttgart|48.765|9.176
 70182|Stuttgart|48.771|9.183
-70184|Stuttgart Stuttgart-Ost|48.767|9.183
-70186|Stuttgart Stuttgart-Ost|48.769|9.194
-70188|Stuttgart Stuttgart-Ost|48.782|9.208
+70184|Stuttgart|48.767|9.183
+70186|Stuttgart|48.769|9.194
+70188|Stuttgart|48.782|9.208
 70190|Stuttgart|48.782|9.202
-70191|Stuttgart Stuttgart-Nord|48.797|9.183
+70191|Stuttgart|48.797|9.183
 70192|Stuttgart|48.798|9.183
-70193|Stuttgart Stuttgart-West|48.774|9.164
+70193|Stuttgart|48.774|9.164
 70195|Stuttgart Botnang|48.771|9.157
 70197|Stuttgart|48.767|9.166
-70199|Stuttgart Stuttgart-Süd|48.764|9.168
+70199|Stuttgart|48.764|9.168
 70320|Mercedes-Benz Bank AG|48.810|9.181
 70322|Daimler AG|48.785|9.241
 70323|Kodak AG|48.767|9.248
 70324|Unfallkasse Baden-Württemberg|48.764|9.259
-70327|Stuttgart Rotenberg|48.773|9.251
+70327|Stuttgart|48.773|9.251
 70329|Stuttgart|48.766|9.265
 70345|Alliance Healthcare Deutschland GmbH|48.823|9.224
 70363|Staatliche Lotterie-Einnahme Werner Peters OHG|48.800|9.220
