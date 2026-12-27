@@ -13,10 +13,13 @@
 // Teil 82 (Geldsicherheit): Paketzahlung (ohne PaymentIntent) wird NICHT automatisch überwiesen → payout_status 'manual'.
 //          PaymentIntent: metadata.order_id muss passen und amount_received ≥ Auftragsbetrag aus der Datenbank, sonst 'manual'.
 //          Rate Limiting je IP und Nutzer, Cron-Geheimnis im Konstantzeit-Vergleich, Sicherheitsprotokoll bei Verstößen.
+// Teil 149: Mit Anzahlung liegen zwei Zahlungen zum Auftrag vor (order_prepayments und Restzahlung) → bis zu zwei Überweisungen.
+//          Zahlt der Kunde den Rest direkt an den Dolmetscher, überweist releasePrepay die Anzahlung abzüglich Provision.
 import Stripe from "https://esm.sh/stripe@14.21.0?target=denonext";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { withCors } from "../_shared/cors.ts";
 import { ipRateOk, rateOk, safeEqual, securityLog, tooMany } from "../_shared/security.ts";
+import { prepaidCents, restAmountCents, splitPayout } from "../_shared/prepay.ts";
 import { cleanJsonBody, isOrderId, orderAmountCents } from "../_shared/validate.ts";
 
 const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY")!, { apiVersion: "2024-06-20", httpClient: Stripe.createFetchHttpClient() });
@@ -39,6 +42,37 @@ async function autoConfirm(o: Row): Promise<Row | null> {
   return data ?? null;
 }
 
+// Teil 149: Zahlung hinter der Anzahlung prüfen – gehört zum Auftrag, ist eingegangen und nicht erstattet
+async function prepayCharge(o: Row, cents: number): Promise<string> {
+  const { data: q } = await admin.from("order_prepayments").select("stripe_payment_intent_id").eq("order_id", String(o.id)).eq("status", "paid").maybeSingle();
+  if (!q?.stripe_payment_intent_id) return "";
+  const pi = await stripe.paymentIntents.retrieve(q.stripe_payment_intent_id, { expand: ["latest_charge"] });
+  const ch = pi.latest_charge as Stripe.Charge | null;
+  return pi.status === "succeeded" && ch && !ch.refunded && !(ch.amount_refunded > 0) && String(pi.metadata?.order_id ?? "") === String(o.id) && Number(pi.amount_received) >= cents ? ch.id : "";
+}
+
+// Teil 149: Termin erledigt, Rest nicht online bezahlt → nur die Anzahlung überweisen (24 Std. nach Abschluss)
+async function releasePrepay(o: Row): Promise<Row> {
+  if (o.dispute_status === "open" || o.payout_status || PAID.includes(o.payment_status)) return { id: o.id, skipped: "state" };
+  const { data: tr } = await admin.from("profiles").select("stripe_account_id, role").eq("id", o.translator_id).maybeSingle();
+  if (!tr?.stripe_account_id || tr.role === "admin") return { id: o.id, skipped: "own" };   // eigener Auftrag von RAZOM: Geld bleibt auf dem Konto
+  const pre = prepaidCents(o), amount = pre - Math.max(0, Math.round(Number(o.platform_fee ?? 0) * 100) || 0);
+  if (!(amount > 0)) return { id: o.id, skipped: "fee" };
+  try {
+    const source = await prepayCharge(o, pre);
+    if (!source) { await mark(o.id, { payout_status: "manual", payout_error: "Anzahlung nicht gefunden oder erstattet – bitte prüfen" }); return { id: o.id, skipped: "payment_mismatch" }; }
+    const t = await stripe.transfers.create({
+      amount, currency: "eur", destination: tr.stripe_account_id, transfer_group: `order_${o.id}`, source_transaction: source,
+      description: `RAZOM Auszahlung Anzahlung ${String(o.id).slice(0, 8)}`, metadata: { order_id: String(o.id), translator_id: String(o.translator_id), kind: "payout_prepay" },
+    }, { idempotencyKey: `razom_payout_${o.id}_a` });
+    await mark(o.id, { payout_status: "released", payout_released_at: new Date().toISOString(), stripe_transfer_id: t.id, payout_error: null });
+    return { id: o.id, ok: true, transfer: t.id, net_cents: amount };
+  } catch (e) {
+    console.error("[RAZOM] Auszahlung der Anzahlung:", o.id, String((e as Error)?.message ?? e).slice(0, 300));
+    return { id: o.id, error: "prepay_transfer" };
+  }
+}
+
 async function release(o: Row): Promise<Row> {
   if (!o.completion_confirmed_at) { const c = await autoConfirm(o); if (!c) return { id: o.id, skipped: "not_confirmed" }; o = c; }
   if (o.dispute_status === "open") return { id: o.id, skipped: "dispute" };
@@ -51,7 +85,7 @@ async function release(o: Row): Promise<Row> {
   const { data: tr } = await admin.from("profiles").select("stripe_account_id").eq("id", o.translator_id).maybeSingle();
   if (!tr?.stripe_account_id) { await mark(o.id, { payout_status: "failed", payout_error: "Kein Stripe-Konto des Dolmetschers" }); return { id: o.id, error: "no_account" }; }
   try {
-    let source: string | undefined;
+    let source: string | undefined, preSource = "", parts = { prepay: 0, main: net };
     if (o.stripe_payment_intent_id) {
       const pi = await stripe.paymentIntents.retrieve(o.stripe_payment_intent_id, { expand: ["latest_charge"] });
       const ch = pi.latest_charge as Stripe.Charge | null;
@@ -62,8 +96,11 @@ async function release(o: Row): Promise<Row> {
       }
       if (pi.status !== "succeeded" || !ch) return { id: o.id, skipped: "payment_not_succeeded" };
       // Teil 82: PaymentIntent gehört zu diesem Auftrag und deckt den Auftragsbetrag aus der Datenbank
-      const need = orderAmountCents(o);
-      if (String(pi.metadata?.order_id ?? "") !== String(o.id) || need === null || !(Number(pi.amount_received) >= need) || net > Number(pi.amount_received)) {
+      // Teil 149: mit Teil-Anzahlung deckt diese Zahlung nur den Rest; war die Anzahlung der volle Preis, ist sie selbst diese Zahlung
+      const pre = pi.metadata?.kind === "prepay" ? 0 : prepaidCents(o);
+      if (pre > 0) { preSource = await prepayCharge(o, pre); parts = splitPayout(net, pre, Number(pi.amount_received)) ?? parts; }
+      const need = pre > 0 ? restAmountCents(o) : orderAmountCents(o);
+      if (String(pi.metadata?.order_id ?? "") !== String(o.id) || need === null || !(Number(pi.amount_received) >= need) || (pre > 0 && !preSource) || parts.main > Number(pi.amount_received)) {
         await mark(o.id, { payout_status: "manual", payout_error: "Zahlung passt nicht zum Auftrag – bitte manuell prüfen" });
         await securityLog(admin, null, "payout_mismatch", "high", { fn: "release-payout", order_id: String(o.id), received: Number(pi.amount_received) || 0, need, net });
         return { id: o.id, skipped: "payment_mismatch" };
@@ -84,12 +121,16 @@ async function release(o: Row): Promise<Row> {
     // Idempotenz: erster Versuch fester Schlüssel; nach einem Fehler neuer Schlüssel je 10-Minuten-Fenster (Stripe speichert Fehlerantworten)
     const key = o.payout_status === "failed" ? `razom_payout_${o.id}_r${Math.floor(Date.now() / 600000)}` : `razom_payout_${o.id}`;
     if (!source) return { id: o.id, skipped: "no_source" };   // Teil 82: nur mit nachgewiesener Zahlung überweisen
-    const t = await stripe.transfers.create({
-      amount: net, currency: "eur", destination: tr.stripe_account_id, transfer_group: `order_${o.id}`,
-      source_transaction: source,
+    const send = (amount: number, src: string, kind: string, idem: string) => stripe.transfers.create({
+      amount, currency: "eur", destination: tr.stripe_account_id, transfer_group: `order_${o.id}`,
+      source_transaction: src,
       description: `RAZOM Auszahlung Auftrag ${String(o.id).slice(0, 8)}`,
-      metadata: { order_id: String(o.id), translator_id: String(o.translator_id), kind: "payout" },
-    }, { idempotencyKey: key });
+      metadata: { order_id: String(o.id), translator_id: String(o.translator_id), kind },
+    }, { idempotencyKey: idem });
+    // zuerst die Anzahlung (Teil 149), „payout“ als letzte Überweisung schließt den Vorgang ab
+    let t: { id: string } | undefined;
+    if (parts.prepay > 0) t = prev.data.find((x) => x.metadata?.kind === "payout_prepay" && !x.reversed) ?? await send(parts.prepay, preSource, "payout_prepay", key + "_a");
+    if (parts.main > 0 || !t) t = await send(parts.main, source, "payout", key);
     await mark(o.id, { payout_status: "released", payout_released_at: new Date().toISOString(), stripe_transfer_id: t.id, payout_error: null });
     return { id: o.id, ok: true, transfer: t.id, net_cents: net };
   } catch (e) {
@@ -111,6 +152,10 @@ async function sweep(limit = 25): Promise<Row[]> {
   // 2) alle bestätigten, noch nicht ausgezahlten Aufträge
   const { data: due } = await admin.from("orders").select("*").in("payout_status", ["pending", "failed"]).not("completion_confirmed_at", "is", null).order("payout_due_at", { ascending: true }).limit(limit);
   for (const o of due ?? []) out.push(await release(o));
+  // 3) Teil 149: Anzahlungen erledigter Aufträge, deren Rest nicht online bezahlt wurde
+  const { data: pre } = await admin.from("orders").select("*").gt("prepaid_eur", 0).in("status", ["abgeschlossen", "bezahlt"]).is("payout_status", null)
+    .lt("completed_at", new Date(Date.now() - 24 * 3600e3).toISOString()).limit(limit);
+  for (const o of pre ?? []) out.push(await releasePrepay(o));
   return out;
 }
 

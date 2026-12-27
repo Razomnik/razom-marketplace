@@ -8,6 +8,8 @@
 //          SEPA-Lastschrift …) kommen aus den im Stripe-Dashboard aktivierten Methoden (keine payment_method_types).
 // Teil 71: kind "client_sub" (monatliches Kunden-Abo, Stripe Billing) und "client_portal" (Stripe-Kundenportal).
 // Teil 105: kind "package" – Stundenpaket; Preis, Minuten und Gültigkeit ausschließlich aus public.hour_plans (aktiv).
+// Teil 149: kind "prepay" – Anzahlung zu einem wartenden Auftrag (order_prepayments). Spätere Zahlungen zum selben Auftrag
+//          (order, paylink) verlangen nur noch den Rest.
 // Teil 49/51: Split Payment über Stripe Connect. Der Auftraggeber zahlt den Bruttobetrag; seit Teil 51 als
 //          „Separate Charges and Transfers“: Das Geld bleibt bis zur Bestätigung der Leistung im Stripe-Guthaben der
 //          Plattform, danach überweist release-payout den Nettobetrag (net_payout) an den Dolmetscher, die Provision
@@ -19,6 +21,7 @@ import Stripe from "https://esm.sh/stripe@14.21.0?target=denonext";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { withCors } from "../_shared/cors.ts";
 import { ipRateOk, rateOk, securityLog, tooMany } from "../_shared/security.ts";
+import { prepaidCents, restAmountCents } from "../_shared/prepay.ts";
 import { cleanJsonBody, isOrderId, oneOf, orderAmountCents, str } from "../_shared/validate.ts";
 
 const KEY = Deno.env.get("STRIPE_SECRET_KEY")!;
@@ -34,7 +37,7 @@ const TOKEN_RE = /^[A-Za-z0-9_-]{20,64}$/;
 const isoDay = (d: Date) => d.toISOString().slice(0, 10);
 const linkMode = (o: any) => (o?.b2b_payment_method === "invoice" ? "invoice" : "prepay");
 const PAID_STATES = ["escrow_held", "paid_out", "refunded", "invoice_paid"];
-const KINDS = ["paylink_info", "paylink", "stripe_status", "paylink_create", "client_portal", "order", "package", "client_sub"] as const;
+const KINDS = ["paylink_info", "paylink", "stripe_status", "paylink_create", "client_portal", "order", "prepay", "package", "client_sub"] as const;
 const PLAN_RE = /^[A-Za-z0-9_-]{1,40}$/;
 const GENERIC_500 = "Interner Fehler. Bitte später erneut versuchen. / Внутренняя ошибка, попробуйте позже.";
 
@@ -62,7 +65,9 @@ async function orderSession(o: any, ps: any, payer: { email?: string; clientId: 
   }
   // Teil 82: Betrag nur aus der Datenbank – gross_amount (Provisions-Trigger), agreed_price nur falls gross_amount NULL
   const amount = orderAmountCents(o) ?? 0;
-  if (!(amount >= 50)) return { error: "Betrag ungültig", status: 400 };
+  const pre = prepaidCents(o), charge = restAmountCents(o) ?? 0;   // Teil 149: Anzahlung ist schon da
+  if (pre > 0 && charge < 50) return { error: "Der Auftrag ist bereits bezahlt", status: 400 };
+  if (!(charge >= 50)) return { error: "Betrag ungültig", status: 400 };
   // Provision: vom Server berechnet (orders.platform_fee, Teil 49/50). Teil 50: Satz vor der Zahlung neu berechnen,
   // weil sich das Freikontingent im Tarif Start (erste Aufträge im Monat 0 %) seit der Annahme geändert haben kann.
   try { const { data: fr } = await admin.rpc("order_fee_refresh", { p_order_id: String(o.id) }); if (fr && fr.pct !== null && fr.pct !== undefined) { o.fee_percent = fr.pct; o.platform_fee = fr.fee; } } catch (_e) { /* ältere Datenbank */ }
@@ -75,10 +80,10 @@ async function orderSession(o: any, ps: any, payer: { email?: string; clientId: 
   }
   if (fee < 0 || fee > amount) return { error: "Provision ungültig", status: 400 };
   const net = amount - fee;
-  const meta = { kind: "order", order_id: String(o.id), client_id: payer.clientId, translator_id: String(o.translator_id), destination: String(tr.stripe_account_id), gross_cents: String(amount), fee_cents: String(fee), net_cents: String(net), fee_percent: String(pct), ...extraMeta };
+  const meta = { kind: "order", order_id: String(o.id), client_id: payer.clientId, translator_id: String(o.translator_id), destination: String(tr.stripe_account_id), gross_cents: String(charge), prepaid_cents: String(pre), fee_cents: String(fee), net_cents: String(net), fee_percent: String(pct), ...extraMeta };
   const s = await stripe.checkout.sessions.create({
     mode: "payment", customer_email: payer.email || undefined, locale: extraMeta.via === "paylink" ? "auto" : "de",
-    line_items: [{ quantity: 1, price_data: { currency: "eur", unit_amount: amount, product_data: { name: `Dolmetschen ${o.language ?? ""}`.trim(), description: `Auftrag ${String(o.id).slice(0, 8)} · Leistung von ${tr.full_name ?? "Dolmetscher"} (Vermittlung: RAZOM)` } } }],
+    line_items: [{ quantity: 1, price_data: { currency: "eur", unit_amount: charge, product_data: { name: `Dolmetschen ${o.language ?? ""}${pre ? " – Restbetrag" : ""}`.trim(), description: `Auftrag ${String(o.id).slice(0, 8)} · Leistung von ${tr.full_name ?? "Dolmetscher"} (Vermittlung: RAZOM)` } } }],
     // Teil 51: Separate Charges and Transfers – kein transfer_data/application_fee_amount mehr. Der Nettobetrag
     // wird erst nach Bestätigung der Leistung von release-payout überwiesen (Auszahlung innerhalb von 24 Std.).
     payment_intent_data: {
@@ -90,7 +95,7 @@ async function orderSession(o: any, ps: any, payer: { email?: string; clientId: 
     success_url: urls.success, cancel_url: urls.cancel,
   });
   await admin.from("orders").update({ stripe_session_id: s.id }).eq("id", o.id);   // ohne Migration Teil 49: wird ignoriert
-  return { url: s.url, id: s.id, gross_cents: amount, fee_cents: fee, net_cents: net, fee_percent: pct };
+  return { url: s.url, id: s.id, gross_cents: charge, fee_cents: fee, net_cents: net, fee_percent: pct };
 }
 
 // Teil 75: Rücksprung nur auf die eigene Seite (gleiche Herkunft und Pfad unterhalb von SITE_URL) – kein offener Redirect
@@ -140,7 +145,7 @@ Deno.serve(withCors(async (req) => {
       const base = o.completed_at || o.paid_at || o.order_date;
       const due = base ? isoDay(new Date(new Date(base).getTime() + 14 * 864e5)) : "";
       return json({
-        ok: true, mode, state, amount: (orderAmountCents(o) ?? 0) / 100, currency: "EUR",
+        ok: true, mode, state, amount: (restAmountCents(o) ?? 0) / 100, prepaid: prepaidCents(o) / 100, currency: "EUR",
         order_ref: String(o.id).slice(0, 8).toUpperCase(), language: o.language ?? "", service_type: o.service_type ?? "", date: o.order_date ?? "", time: o.event_time ?? "",
         place: /remote|telefon|video/i.test(String(o.event_address ?? "")) ? String(o.event_address) : cityOnly(o.event_address),
         translator: { name: tr?.company_name || tr?.full_name || "", city: tr?.city ?? "", sworn: !!tr?.is_sworn, kleinunternehmer: !!tr?.is_kleinunternehmer },
@@ -248,6 +253,52 @@ Deno.serve(withCors(async (req) => {
       const r = await orderSession(o, ps, { email: user.email ?? undefined, clientId: user.id }, { success, cancel });
       if ("error" in r) return json({ error: r.error }, r.status);
       return json(r);
+    }
+
+    // Teil 149: Anzahlung. Betrag, Frist und Dolmetscher stehen in order_prepayments; gebucht wird erst im Webhook (razom_prepay_paid).
+    if (kind === "prepay") {
+      if (!orderId) return json({ error: "Auftrag nicht zahlbar" }, 400);
+      const { data: q } = await admin.from("order_prepayments").select("*").eq("order_id", orderId).eq("status", "requested").maybeSingle();
+      const { data: o } = await admin.from("orders").select("*").eq("id", orderId).maybeSingle();
+      if (o && o.client_id !== user.id) {
+        await securityLog(admin, req, "forbidden", "warn", { fn: "create-checkout-session", kind, order_id: String(o.id) }, user.id);
+        return json({ error: "Auftrag nicht zahlbar" }, 400);
+      }
+      if (!q || !o || q.client_id !== user.id || o.status !== "awaiting_prepayment" || Date.parse(q.expires_at) <= Date.now()) return json({ error: "Die Anzahlung ist nicht mehr offen", reason: "state" }, 409);
+      if (Array.isArray(ps?.payment_methods) && !ps.payment_methods.includes("stripe")) return json({ error: "Online-Zahlung ist derzeit nicht aktiv" }, 403);
+      const c = b.consent && typeof b.consent === "object" ? b.consent : {};
+      if (c.accepted !== true) return json({ error: "Bitte bestätigen Sie die Bestellung." }, 400);
+      const consumer = c.consumer !== false;
+      const soon = !/^\d{4}-\d{2}-\d{2}$/.test(String(o.order_date ?? "")) || String(o.order_date) <= isoDay(new Date(Date.now() + WD_DAYS * 864e5));
+      if (consumer && soon && c.early !== true) return json({ error: "Bitte bestätigen Sie den Beginn vor Ablauf der Widerrufsfrist." }, 400);
+      const consent = { at: new Date().toISOString(), via: "prepay", button: str(c.button, 80), consumer, earlyStart: consumer && soon ? true : null, terms: str(c.terms, 40) };
+      const cents = Math.round(Number(q.amount) * 100);
+      if (!(cents >= 100)) return json({ error: "Betrag ungültig" }, 400);
+      // schon geöffnete Zahlungsseite weiterverwenden, damit niemand zweimal zahlt
+      if (q.stripe_session_id) {
+        try {
+          const old = await stripe.checkout.sessions.retrieve(q.stripe_session_id);
+          if (old.status === "open" && old.url) {
+            if (!(await admin.rpc("razom_prepay_checkout", { p_id: q.id, p_session: old.id, p_consent: consent })).data) return json({ error: "Die Anzahlung ist nicht mehr offen", reason: "state" }, 409);
+            return json({ url: old.url, id: old.id });
+          }
+          if (old.payment_status === "paid") return json({ error: "Die Zahlung wird gerade verbucht", reason: "paid" }, 409);
+        } catch (_e) { /* neue Sitzung */ }
+      }
+      const meta = { kind: "prepay", prepay_id: String(q.id), order_id: String(o.id), cents: String(cents) };
+      const make = (methods: string[]) => stripe.checkout.sessions.create({
+        mode: "payment", customer_email: user.email && !/\.invalid$/i.test(user.email) ? user.email : undefined, locale: "auto",
+        payment_method_types: methods as any,   // nur Zahlarten mit sofortiger Bestätigung: die Frist des Auftrags läuft
+        line_items: [{ quantity: 1, price_data: { currency: "eur", unit_amount: cents, product_data: { name: `Anzahlung – Dolmetschen ${o.language ?? ""}`.trim(), description: `Auftrag ${String(o.id).slice(0, 8)} · Gesamtpreis ${Number(q.total).toFixed(2).replace(".", ",")} €` } } }],
+        payment_intent_data: { transfer_group: `order_${o.id}`, metadata: meta },
+        metadata: meta, expires_at: Math.floor(Date.now() / 1000) + 31 * 60,
+        success_url: success, cancel_url: cancel,
+      });
+      let s: Stripe.Checkout.Session;
+      try { s = await make(["card", "paypal"]); } catch (_e) { s = await make(["card"]); }   // PayPal im Stripe-Konto nicht aktiv
+      const { data: until } = await admin.rpc("razom_prepay_checkout", { p_id: q.id, p_session: s.id, p_consent: consent });
+      if (!until) { try { await stripe.checkout.sessions.expire(s.id); } catch (_e) { /* läuft von selbst ab */ } return json({ error: "Die Anzahlung ist nicht mehr offen", reason: "state" }, 409); }
+      return json({ url: s.url, id: s.id });
     }
 
     // Teil 105: Stundenpaket. Alle Angaben stehen in den Metadaten der Sitzung – eine spätere Preisänderung ändert den Kauf nicht.

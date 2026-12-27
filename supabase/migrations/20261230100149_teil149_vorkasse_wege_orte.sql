@@ -474,6 +474,8 @@ begin
       perform set_config('razom.trusted', '1', true);
       update public.order_payments set deleted_at = now() where id = q.payment_id and deleted_at is null;
       update public.orders set prepaid_eur = 0 where id = new.id and prepaid_eur <> 0;
+      update public.orders set payment_status = case when new.status = 'storniert' then 'refunded' end, payout_status = null, stripe_session_id = null, stripe_payment_intent_id = null
+       where id = new.id and payment_status = 'escrow_held' and stripe_payment_intent_id = q.stripe_payment_intent_id;
       perform public.razom_ws_recalc(new.id::text, true);
       perform set_config('razom.trusted', was, true);
     end if;
@@ -639,8 +641,9 @@ begin
   if st <= now() or coalesce(o ->> 'checkin_status', '') <> '' or coalesce(o ->> 'timer_started_at', '') <> '' or coalesce(o ->> 'service_done_at', '') <> '' then
     return jsonb_build_object('ok', false, 'reason', 'started');
   end if;
-  -- voll online bezahlt oder schon abgerechnet: erst klärt RAZOM das Geld
-  if coalesce(o ->> 'payment_status', '') in ('escrow_held', 'paid_out', 'invoice_open', 'invoice_paid') then return jsonb_build_object('ok', false, 'reason', 'paid'); end if;
+  -- voll online bezahlt oder schon abgerechnet: erst klärt RAZOM das Geld (nur eine Anzahlung erstattet das System selbst)
+  if coalesce(o ->> 'payment_status', '') in ('escrow_held', 'paid_out', 'invoice_open', 'invoice_paid')
+     and not (o ->> 'payment_status' = 'escrow_held' and exists (select 1 from public.order_prepayments q where q.order_id = p_order and q.status = 'paid' and q.stripe_payment_intent_id = o ->> 'stripe_payment_intent_id')) then return jsonb_build_object('ok', false, 'reason', 'paid'); end if;
   if exists (select 1 from public.order_accounts a where a.order_id = p_order and a.document_id is not null) then return jsonb_build_object('ok', false, 'reason', 'document'); end if;
   if exists (select 1 from public.order_payments y where y.order_id = p_order and y.deleted_at is null and y.method <> 'Guthaben'
               and not exists (select 1 from public.order_prepayments q where q.payment_id = y.id)) then return jsonb_build_object('ok', false, 'reason', 'paid'); end if;
@@ -654,7 +657,7 @@ begin
   update public.offers set status = 'zurueckgezogen' where order_id::text = p_order and translator_id::text = tid;
   perform set_config('razom.trusted', '', true);
   perform public.razom_notice(p_order, nullif(o ->> 'client_id', '')::uuid, 'returned', jsonb_build_object('refund', pre));
-  return jsonb_build_object('ok', true, 'refund', pre);
+  return jsonb_build_object('ok', true, 'refund', pre, 'client', coalesce(o ->> 'client_id', '') <> '');   -- client = false: ohne Konto, Dolmetscher informiert selbst
 end $$;
 revoke all on function public.razom_order_return(text) from public, anon;
 grant execute on function public.razom_order_return(text) to authenticated;
