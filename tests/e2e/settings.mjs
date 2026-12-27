@@ -45,9 +45,9 @@ const last = (t) => ev((x) => (__up.filter((u) => u[0] === x).pop() || [])[1] ||
 await setup("client"); await ev(() => localStorage.clear()); await setup("client");
 all.kunde = !/card|vac|billing/.test(await menu()) && /look.*data/.test(await menu()); all.kundeLeer = !(await p.locator("#l140-bill, #l140-card").count());
 await shot("6-klient");
-await setup("admin"); all.admin = (await menu()) === "billing,numbers,look,data";
-await setup("translator"); all.dolm = (await menu()) === "card,vac,billing,numbers,look,partner,data"; await shot("1-menu");
-all.eins = true; for (const k of ["card", "vac", "billing", "numbers", "look", "partner", "data"]) { await open(k); const v = await vis(); if (!v.includes("l140-top") || !v.includes(k) || v.split(",").length > 3) { all.eins = false; console.log("Bereich", k, v); } if (await wide()) all["Breite " + k] = false; }
+await setup("admin"); all.admin = (await menu()) === "plan,billing,numbers,look,data";
+await setup("translator"); all.dolm = (await menu()) === "card,vac,plan,billing,numbers,look,partner,data"; await shot("1-menu");
+all.eins = true; for (const k of ["card", "vac", "plan", "billing", "numbers", "look", "partner", "data"]) { await open(k); const v = await vis(); if (!v.includes("l140-top") || !v.includes(k) || v.split(",").length > 3) { all.eins = false; console.log("Bereich", k, v); } if (await wide()) all["Breite " + k] = false; }
 await p.click("#l140-top [data-l140-back]"); all.zurueck = (await ev(() => L140.sec)) === "" && await p.locator("#l140-menu").isVisible();
 
 // Meine Karte
@@ -85,7 +85,7 @@ await open("look"); const contrast = () => ev(() => {
   return bad; });
 for (const [k, scheme] of [["dark", "dark"], ["light", "light"]]) {
   await open("look"); await p.click(`[data-l140-theme="${k}"]`); await wait(250); if ((await last("profiles")).theme !== k || (await ev(() => document.documentElement.dataset.theme)) !== scheme) all["Design " + k] = false;
-  for (const s of ["", "card", "vac", "billing", "numbers", "look", "data"]) { await open(s); const b = await contrast(); if (b.length) all[`Kontrast ${k} ${s || "menu"}`] = (console.log(k, s, b.join(" | ")), false); }
+  for (const s of ["", "card", "vac", "plan", "billing", "numbers", "look", "data"]) { await open(s); const b = await contrast(); if (b.length) all[`Kontrast ${k} ${s || "menu"}`] = (console.log(k, s, b.join(" | ")), false); }
 }
 await open("look"); await shot("7-svetlaya-tema"); await open("billing"); await shot("8-rekvizity-svetlaya"); await open(""); await shot("9-menu-svetlaya"); await open("look");
 await p.click('[data-l140-theme="system"]'); await wait(); all.system = (await last("profiles")).theme === "system" && !(await ev(() => document.documentElement.dataset.theme)) && (await p.getAttribute('[data-l140-theme="system"]', "aria-checked")) === "true";
@@ -148,7 +148,7 @@ await setup("translator"); await open("numbers");
   await ev(() => { location.hash = "#profil"; }); await wait(400); all.nrProfil = (await p.locator("#f-invprefix").count()) === 1 && (await ev(() => ["f-invprefix", "f-invnext"].every((i) => !document.getElementById(i).offsetHeight))) && (await p.locator("#app [data-l143-go]").count()) === 1;
 }
 // Übersetzungen vollständig, keine deutsche Umschrift, keine Überbreite
-for (const l of ["de", "uk", "ru"]) { await setup("translator", l); for (const s of ["", "card", "vac", "billing", "numbers", "look", "data"]) { await open(s); if (await wide()) all[`Breite ${l} ${s}`] = false; if (l !== "de") { const x = (await txt("#settings-box")).replace(/Gemäß § 19[^.]*\./g, "").match(/[A-Za-z]*[ÄÖÜäöüß][A-Za-zäöüß]*/g); if (x && x.some((w) => !/^Behörden$/.test(w))) all[`Text ${l} ${s}`] = (console.log(l, s, x.join()), false); } } }
+for (const l of ["de", "uk", "ru"]) { await setup("translator", l); for (const s of ["", "card", "vac", "plan", "billing", "numbers", "look", "data"]) { await open(s); if (await wide()) all[`Breite ${l} ${s}`] = false; if (l !== "de") { const x = (await txt("#settings-box")).replace(/Gemäß § 19[^.]*\./g, "").match(/[A-Za-z]*[ÄÖÜäöüß][A-Za-zäöüß]*/g); if (x && x.some((w) => !/^Behörden$/.test(w))) all[`Text ${l} ${s}`] = (console.log(l, s, x.join()), false); } } }
 await browser.close();
 let failed = 0; for (const k in all) { console.log(`${all[k] ? "ok  " : "FAIL"} ${k}`); if (!all[k]) failed++; }
 if (errs.length) { console.log("FAIL Seitenfehler", errs.slice(0, 5)); failed++; }

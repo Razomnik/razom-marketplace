@@ -80,9 +80,9 @@ all.saved = await ev(() => { const u = __up[0]; return __up.length === 1 && u.co
 all.applied = await ev(() => planPct("start") === 2.5 && !l136PayOn("stripe") && l136CityOk("Stuttgart-West") && !l136CityOk("Berlin") && l136Step() === 30);
 // Arbeitsbereich
 await p.click('[data-l136-mode="work"]'); await wait(400);
-all.work = (await ev(() => location.hash)) === "#l136ord" && (await ev(() => [...document.querySelectorAll("#main-nav .tab")].map((x) => x.dataset.view).join())) === "l136ord,l139task,l139cli" && (await ev(() => document.documentElement.dataset.role)) === "work" && /Рабочее пространство[\s\S]*В админку/.test(await txt("#l136-bar")) && (await ev(() => document.activeElement.dataset.l136Mode)) === "admin";
+all.work = (await ev(() => location.hash)) === "#l136ord" && (await ev(() => [...document.querySelectorAll("#main-nav .tab")].map((x) => x.dataset.view).join())) === "l136ord,l144mkt,l139task,l139cli" && (await ev(() => document.documentElement.dataset.role)) === "work" && /Рабочее пространство[\s\S]*В админку/.test(await txt("#l136-bar")) && (await ev(() => document.activeElement.dataset.l136Mode)) === "admin";
 all.mine = (await p.locator(".l73-ord").count()) === 1 && !(await p.locator("[data-l136-ord]").count()); await shot("6-moi-zakazy");
-await p.click("[data-l136-new]"); all.neu = (await p.locator("[data-l66-take]").count()) === 1;
+await p.click(".l136-new"); await wait(); all.neu = (await ev(() => location.hash)) === "#l144mkt" && (await p.locator("[data-l66-take]").count()) === 1; await ev(() => go("#l136ord")); await wait();   // Teil 144: neue Anfragen in der Börse
 await p.click('[data-l139-mode="month"]'); await p.waitForSelector(".l136-cal"); await p.click(".cal-day.today"); all.cal = (await p.locator(".l74-row").count()) === 1; await shot("7-kalendar");
 await p.click('.l139-links [href="#l136time"]'); await p.selectOption("#l136-o", "w2"); await p.click('[data-l136-t="start"]'); await wait(2300); all.run = /00:00:0[1-3]/.test(await txt("#l136-clock")); await shot("8-vremya");
 await setup("admin"); all.reload = (await ev(() => L136.mode)) === "work"; await ev(() => { location.hash = "#l136time"; }); await wait();
@@ -91,7 +91,7 @@ await p.click('[data-l136-t="stop"]'); await wait(); all.log = (await p.locator(
 await wait(300); all.summary = await p.locator("#l138-sum").isVisible() && /20,00/.test(await txt("#l138-sum")); await p.click("#chat-close");   // Teil 138
 await ev(() => { location.hash = "#l136ord"; }); await wait(); await p.click('.l139-links [href="#l136svc"]'); await wait(); all.svc = (await p.locator('[data-l66-tab="prices"]').count()) === 1;
 await ev(() => { location.hash = "#crm"; }); await wait(400); all.link = await p.locator('[data-l136-mode="work"]').isVisible();
-for (const l of ["de", "uk", "ru"]) for (const v of ["l73ord", "crm", "l73set", "l136ord", "l136cal", "l136time"]) {
+for (const l of ["de", "uk", "ru"]) for (const v of ["l73ord", "crm", "l73set", "l136ord", "l144mkt", "l136cal", "l136time"]) {
   await ev(([l, v]) => { changeLanguage(l); location.hash = "#" + v; render(); }, [l, v]); await wait(200); if (await wide()) all[`Breite ${l} ${v}`] = false;
   if (l !== "de") { const x = (await ev(() => (document.querySelector("#l136-form, #l136-time, .l136-cal, #l136-bar")).innerText + document.querySelector("#main-nav").innerText + document.querySelector("#app .view > header").innerText)).match(/[A-Za-z]*[ÄÖÜäöüß][a-zäöüß]*|\bAufträge\b|\bZeit\b/); if (x) all[`Übersetzung ${l} ${v}: ${x[0]}`] = false; } }
 if (SHOT) { await p.setViewportSize({ width: 1200, height: 800 }); await ev(() => { changeLanguage("ru"); location.hash = "#l73ord"; render(); }); await shot("9-kompyuter"); await p.setViewportSize({ width: 390, height: 844 }); }
