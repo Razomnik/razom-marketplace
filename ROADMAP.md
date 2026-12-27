@@ -371,6 +371,14 @@ Alles Frontend liegt weiter in `dolmetscherhub_standalone.html`, Datenbank-Ände
 - [x] Zeitplan in den Einstellungen; ruhiger Hinweis „belegt“ im Kundenformular, Senden bleibt möglich.
 - [ ] Börse für andere Dolmetscher öffnen (`marketplace_public`), erst auf Wunsch von Nik.
 
+## Teil 148: Einrichtung per KI (27.12.2026)
+
+- Dolmetscher beschreiben Preise, Belegnummern, Zahlungsdaten und Arbeitszeiten mit Worten oder schicken ein Foto; die Vorschau zeigt alt und neu, gespeichert wird erst nach „Einstellungen übernehmen“ und nur im eigenen Konto.
+- Knöpfe: oben in den Einstellungen, in vier Bereichen, bei der Preisliste des Admins und als Schritt für neue Dolmetscher („Später“ möglich).
+- Eigene Leistungen (`translator_services`) mit allen Einheiten, Mindestbetrag je Auftrag als Hinweis im Auftrag.
+- Mistral API (EU), Secret `MISTRAL_API_KEY`; Grenzen 10 je Tag und Dolmetscher, 300 je Monat für alle, änderbar unter Plattform.
+- Offen: Schlüssel eintragen, erster echter Versuch mit Mistral, Test auf einem echten Telefon.
+
 ## Teil 146: Nummern über den Assistenten (27.12.2026)
 
 - [x] Frage beim ersten Besuch im Arbeitsbereich, Text wird nach festen Regeln gelesen (ohne KI), Vorschau vor dem Speichern; ohne Antwort Start mit 001.
