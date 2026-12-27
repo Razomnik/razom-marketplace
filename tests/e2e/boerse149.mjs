@@ -57,13 +57,14 @@ const shot = async (x) => { if (SHOT) { await ev(() => { const y = document.getE
 const calls = (k) => ev((k) => __c.filter((x) => x[0] === k).map((x) => x[1]), k), bot = () => ev(() => __b.map((x) => x.method + ":" + ((x.payload || {}).event || "")));
 const wide = () => ev(() => { const m = document.querySelector("#oc-modal .modal"); return document.documentElement.scrollWidth > innerWidth || !!(m && [m, ...m.querySelectorAll(".oc-body, .l67-sum")].some((x) => x.scrollWidth > x.clientWidth + 1)); });
 const card = (id) => `[data-l73-oid="${id}"]`;
+const voll = async (id) => { await p.click(`[data-l156-t="${id}"]`); await wait(80); };   // Teil 156: kompakte Zeile antippen öffnet die Karte
 
 // ---------- Börse im Arbeitsbereich ----------
 await setup("admin", { hash: "#l144mkt" });
-await step("Börse: genau drei Knöpfe, keine Belege, keine Auswahllisten, keine Verwaltung", async () => {
+await step("Börse: genau drei Knöpfe, keine Belege, keine Auswahllisten, keine Verwaltung", async () => { await voll("g1");
   const b = await ev((s) => [...document.querySelectorAll(s + " .l66-acts button")].map((x) => x.innerText.replace(/^[^А-Яа-я]+/, "")), card("g1")), bad = await n(".l73-ord [data-l139-open], .l73-ord select, .l73-ord details, [data-l103-ho], [data-l73-grp], [data-l73-tsv], [data-l111-o], .l73-grp, [data-l93-cancel]");
-  await shot("1-birzha"); return (b.join("|") === "Беру заказ|Определить услугу и цену|Чат" && !bad) || { b, bad }; });
-await step("Entfernung und übliche Dauer", async () => { const a = await txt(card("g1") + " .l149-h"), b = await txt(card("g2") + " .l149-h"); return (/От пред\. термина: ~12 км \(~20 мин\)/.test(a) && /Средняя длительность здесь: ~75 мин \(по 4 терминам\)/.test(a) && /От дома: ~8 км \(~15 мин\)/.test(b)) || a + b; });
+  await shot("1-birzha"); return (b.join("|") === "Беру заказ|Рассчитать стоимость|Чат" && !bad) || { b, bad }; });
+await step("Entfernung und übliche Dauer", async () => { await voll("g2"); const a = await ev(() => document.querySelector('[data-l73-oid="g1"] .l149-h').textContent), b = await txt(card("g2") + " .l149-h"); await voll("g1"); return (/От пред\. термина: ~12 км \(~20 мин\)/.test(a) && /Средняя длительность здесь: ~75 мин \(по 4 терминам\)/.test(a) && /От дома: ~8 км \(~15 мин\)/.test(b)) || a + b; });
 await step("Ohne Startpunkt: Hinweis mit Link", async () => /Укажите точку старта/.test(await txt("#app .view")));
 await step("Übernehmen mit Anzahlung: wartet, Bot stellt zu, keine Bestätigung an den Kunden", async () => {
   await ev(() => { __take = { ok: true, state: "awaiting_prepayment", amount: 30, total: 100, until: new Date(Date.now() + 86400e3).toISOString() }; }); await p.click(card("g1") + " [data-l66-take]"); await wait(500);
@@ -85,13 +86,13 @@ await step("Admin-Bereich: Verwaltung ist da, Belegauswahl erst nach der Annahme
 // ---------- Preisfenster ----------
 await setup("admin", { hash: "#l144mkt" });
 await step("Preisfenster: gleiche Höhe, einzeilige Beschriftung, keine Sprünge, 320–430 und Rechner", async () => {
-  await p.click(card("g1") + " [data-l78-price]"); await p.waitForSelector("#l78-sum tfoot"); await p.selectOption("#l78-pos", "begleitung"); await p.fill("#l78-km", "18"); await wait(100); const bad = [];
+  await voll("g1"); await p.click(card("g1") + " [data-l78-price]"); await p.waitForSelector("#l78-sum tfoot"); await p.selectOption("#l78-pos", "begleitung"); await p.fill("#l78-km", "18"); await wait(100); const bad = [];
   for (const w of [320, 375, 390, 430, 1200]) { await p.setViewportSize({ width: w, height: 844 }); await wait(60);
     const m = await ev(() => { const v = (e) => e.offsetParent !== null, f = [...document.querySelectorAll("#l78-f .field")].filter(v); return { h: [...new Set([...document.querySelectorAll("#l78-f .input, #l78-f .select")].filter(v).map((e) => Math.round(e.getBoundingClientRect().height)))], l: f.map((x) => x.querySelector(".label")).filter((x) => x.getBoundingClientRect().height > 30 || x.scrollWidth > x.clientWidth).map((x) => x.innerText), fs: [...document.querySelectorAll("#l78-f .input, #l78-f .select")].filter(v).some((e) => parseFloat(getComputedStyle(e).fontSize) < 16) }; });
     if (m.h.length !== 1 || m.h[0] !== 48 || m.l.length || m.fs || await wide()) bad.push([w, m]); }
   await p.setViewportSize({ width: 390, height: 844 }); const h = await txt("#l78-f"); await shot("7-okno-ceny"); await ev(() => document.querySelector("#l78-sum").scrollIntoView({ block: "end" })); await shot("8-okno-itog");
   return (!bad.length && /Длительность \(мин\)/.test(h) && /Расстояние \(км, в 1 сторону\)/.test(h) && /Туда и обратно считается автоматически/.test(h)) || { bad, h }; });
-await step("Preisfenster: Summenblock folgt Rabatt und Endbetrag", async () => { await p.fill("#l78-rab", "5"); await wait(100); const a = await txt("#l78-sum"), f = await p.inputValue("#l78-fin"); await p.fill("#l78-fin", "50"); await wait(100); const b = await txt("#l78-sum"); return (/Скидка\s+−5,00/.test(a) && new RegExp("Клиент платит\\s+" + f.replace(/^(\d+)$/, "$1,00")).test(a) && /Изменено вручную/.test(b) && /Клиент платит\s+50,00/.test(b)) || { a, b, f }; });
+await step("Preisfenster: Summenblock folgt Rabatt und Endbetrag", async () => { await p.click("#l156-rabs"); await p.fill("#l78-rab", "5"); await wait(100); const a = await txt("#l78-sum"), f = await p.inputValue("#l78-fin"); await p.fill("#l78-fin", "50"); await wait(100); const b = await txt("#l78-sum"); return (/Скидка\s+−5,00/.test(a) && new RegExp("Клиент платит\\s+" + f.replace(/^(\d+)$/, "$1,00")).test(a) && /Изменено вручную/.test(b) && /Клиент платит\s+50,00/.test(b)) || { a, b, f }; });
 await ev(() => ocClose());
 
 // ---------- Einstellungen ----------
@@ -102,7 +103,7 @@ await step("Einstellungen: Startpunkt speichern und löschen", async () => { awa
 
 // ---------- Dolmetscher ----------
 await setup("translator", { hash: "#boerse", market: true });
-await step("Dolmetscher: Börse mit klaren Knöpfen, Entfernung", async () => { const c = '.job[data-oid="g1"]', b = await ev((s) => [...document.querySelectorAll(s + " .job-btns button")].map((x) => x.innerText.trim()), c); return (b.includes("Беру заказ") && b.includes("Определить услугу и цену") && b.length === 2 && /От пред\. термина/.test(await txt(c)) && !/км от вас/.test(await txt(c))) || { b, h: await txt(c) }; });
+await step("Dolmetscher: Börse mit klaren Knöpfen, Entfernung", async () => { await voll("g1"); const c = '.job[data-oid="g1"]', b = await ev((s) => [...document.querySelectorAll(s + " .job-btns button")].map((x) => x.innerText.trim()), c); return (b.includes("Беру заказ") && b.includes("Рассчитать стоимость") && b.length === 2 && /От пред\. термина/.test(await txt(c)) && !/км от вас/.test(await txt(c))) || { b, h: await txt(c) }; });
 await step("Dolmetscher: Übernahme mit Anzahlung steht unter „Meine Aufträge“", async () => { await ev(() => { __take = { ok: true, state: "awaiting_prepayment", amount: 30, total: 100, until: new Date(Date.now() + 86400e3).toISOString() }; }); await p.click('.job[data-oid="g1"] .accept'); await wait(500); await ev(() => { location.hash = "#meine"; }); await wait(500); const h = await txt("#l149-w"); return (/Ждём предоплату клиента: 30,00/.test(h) && (await n('[data-l43-appt="a1"] [data-l149-ret]')) === 1 && !(await wide())) || h; });
 
 // ---------- Kunde ----------

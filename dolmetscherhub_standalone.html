@@ -2633,6 +2633,14 @@
   .l145-yr { display: flex; align-items: center; justify-content: center; gap: 14px; } .l145-yr button { min-width: 44px; min-height: 44px; } .l145-yr button:disabled { opacity: .35; } #l145-inc .l139-sec > :first-child { border-top: 0; padding-top: 0; }
   @media print { .l139-doc { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
   @media (max-width: 420px) { .l139-sum > div { padding: 10px 8px; } .l139-sum b { font-size: .95rem; } .l139-sum .is-open b { font-size: 1.1rem; } }
+  /* Teil 156: kompakte Börse, Preisbestätigung */
+  .l156-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; width: 100%; min-height: 48px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--fg); font: inherit; font-size: .95rem; line-height: 1.35; text-align: left; cursor: pointer; } .l156-row:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .l156-row > span { grid-column: 1 / -1; min-width: 0; overflow-wrap: anywhere; } .l156-row > .l156-d { grid-column: 1; font-weight: 700; } .l156-row > .l156-x { grid-column: 2; color: var(--accent-ink); font-weight: 700; } .l156-row > .l156-s { color: var(--muted); font-size: .92rem; } .l156-row > .l156-tags { display: flex; flex-wrap: wrap; gap: 6px; } .l156-row > .l156-tags:not(:has(> :not(:empty))) { display: none; }
+  .l156-tags .l149-chip { padding: 3px 9px; font-size: .82rem; } .l156-tags > :empty { display: none; } .l156-t { padding: 3px 9px; border-radius: 14px; border: 1px solid var(--line); font-size: .82rem; font-weight: 600; } .l156-t[data-c="warn"] { background: var(--warn-bg); color: var(--warn-fg); border-color: transparent; }
+  .l156-row[aria-expanded="true"] { grid-template-columns: minmax(0, 1fr); min-height: 44px; padding: 8px 14px; background: var(--accent-soft); } .l156-row[aria-expanded="true"] > :not(.l156-x) { display: none; } .l156-row[aria-expanded="true"] > .l156-x { grid-column: 1; }
+  .l156-b { margin-top: 8px; } .job > .l156-b { margin-top: 0; padding: 0 16px 16px; display: flex; flex-direction: column; gap: 10px; } .l156-b[hidden] { display: none !important; } .job:has(> .l156-row) { padding: 0; } .job > .l156-row { border: 0; }
+  .l156-rab { grid-column: 1 / -1; border: 1px dashed var(--line); border-radius: 12px; padding: 0 12px; } .l156-rab > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--accent-ink); font-weight: 600; list-style: none; } .l156-rab > summary::-webkit-details-marker { display: none; } .l156-rab[open] { padding-bottom: 12px; }
+  .l156-ask .l144-acts > button { min-height: 48px; white-space: normal; } .l156-st { margin: 0; font-weight: 600; }
   /* Teil 150: Zahlungskontrolle */
   .l150-inv { display: flex; flex-direction: column; gap: 6px; width: 100%; min-height: 48px; padding: 0; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; } .l150-inv:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 8px; }
   .l150-due { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: .9rem; } .l150-due[data-u="r"] { color: var(--err-fg); } .l150-tri { flex: none; }
@@ -6819,6 +6827,7 @@
     try { l119After(); } catch (e) { /* Teil 119 optional */ }
     try { l122After(); } catch (e) { /* Teil 122 optional */ }
     try { l149After(); } catch (e) { /* Teil 149 optional */ }
+    try { l156After(); } catch (e) { /* Teil 156 optional */ }
     try { l128After(); } catch (e) { /* Teil 128 optional */ }
     try { l129After(id); } catch (e) { /* Teil 129 optional */ }
     try { l131After(id); } catch (e) { /* Teil 131 optional */ }
@@ -12329,11 +12338,11 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     } else if (avail && !mine) mode = "list";
     if (avail && !rows.length) rows = [defRow(cat[0].ref)];
     if (mode === "list") rows = rows.slice(0, 1);
-    const Z = myZone(), est = !cert && !isRemote(o) ? orderKm(o, Z) : null, chargeable = est === null ? null : Math.round(2 * Math.max(0, est - Z.free));
+    const Z = myZone(), way = !cert && !isRemote(o) ? l149Way(o.id) : null, est = way ? way.km : !cert && !isRemote(o) ? orderKm(o, Z) : null, chargeable = est === null ? null : Math.round(2 * Math.max(0, est - Z.free));
     const hadKm = avail && Array.isArray(pb.lines) && pb.lines.some(l => l.ref === "km");
     if (showKm && chargeable !== null && !hadKm && !(avail && pb.mode === "list" && pb.km)) km = chargeable;
     const geoBox = est === null ? "" : `<div class="calc-box" id="o-geo"><ul class="bd-list">
-        <li>${esc(t("Entfernung PLZ {0} → {1}: ca. {2} km (einfach)", Z.plz, orderPlz(o), kmTxt(est)))}</li>
+        <li>${esc(way ? l156WayTxt(way) : t("Entfernung PLZ {0} → {1}: ca. {2} km (einfach)", Z.plz, orderPlz(o), kmTxt(est)))}</li>
         <li>${esc(t("Kostenloser Anfahrtsweg: {0} km", kmTxt(Z.free)))}</li>
         <li><b>${esc(t("Berechenbare Anfahrt: {0} km (Hin- und Rückfahrt)", kmTxt(chargeable)))}</b></li></ul>
         ${est > Z.max && Z.max > 0 ? `<p class="hint geo-warn" role="status">${esc(t("Achtung: Der Einsatzort liegt außerhalb Ihres maximalen Einsatzradius ({0} km).", kmTxt(Z.max)))}</p>` : ""}
@@ -12460,6 +12469,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     const bx = { bl: "", radius: false, online: false, city: "", rad: "all", types: new Set(), lang: "", sworn: false, sort: "rec" };
     { const me = Store.me || {}, ci = document.getElementById("bx-city"); if (ci) { ci.value = me.city || me.postal_code || ""; bx.city = ci.value; } }
     const say = key => { flashKey = key; refresh(); };
+    try { L156.open = new URLSearchParams(location.search).get("order") || L156.open; } catch (e) { /* ohne Fokus weiter */ }   // Teil 156: Link öffnet die volle Karte
     function refresh() {
       const sworn = !!(l52Sworn(Store.me));
       document.getElementById("boerse-note").hidden = sworn;
@@ -12492,7 +12502,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       if (!open.length) box.innerHTML = `<div class="card empty"><p>${esc(t(allOpen.length ? "Keine Aufträge für diese Filter." : "Aktuell keine offenen Aufträge."))}</p></div>`;
       else box.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-2 gap-4">${open.map(o => {
         const mine = myOffer(o.id), cert = isCert(o);
-        return `<article class="card job" data-oid="${esc(o.id)}">
+        return `<article class="card job" data-oid="${esc(o.id)}">${l156Row(o, { price: mine ? t("Ihr Angebot: {0}", eurFmt(mine.price)) : "", clash: !!slotConflict(o), own: o.preferredTranslatorId && o.preferredTranslatorId === myUid() })}<div class="l156-b" id="l156-b-${esc(o.id)}"${L156.open === o.id ? "" : " hidden"}>
         <div class="job-top">
           <div class="job-when"><span class="job-date">${dateOrDash(o.datum)}</span><span class="job-time">${cert ? esc(t("Abgabefrist")) : esc(o.zeit)}</span></div>
           <span class="tag">${esc(t(o.sprache))}</span>
@@ -12511,10 +12521,10 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
               ? `<span class="offer-mine">${esc(t("Ihr Angebot: {0}", eurFmt(mine.price)))}</span>
                  <button type="button" class="mark-btn" data-offer="${esc(o.id)}">${esc(t("Angebot ändern"))}</button>
                  <button type="button" class="mark-btn danger" data-withdraw="${esc(mine.id)}">${esc(t("Angebot zurückziehen"))}</button>`
-              : `<button type="button" class="${cert || isEvent(o) ? "btn-primary" : "mark-btn"}" data-offer="${esc(o.id)}">${esc(t(cert || isEvent(o) ? "Angebot abgeben" : "Leistung und Preis festlegen"))}</button>`}
+              : `<button type="button" class="${cert || isEvent(o) ? "btn-primary" : "mark-btn"}" data-offer="${esc(o.id)}">${esc(t(cert || isEvent(o) ? "Angebot abgeben" : "Preis berechnen"))}</button>`}
             ${cert || isEvent(o) ? "" : `<button type="button" class="btn-primary accept" data-id="${esc(o.id)}" title="${esc(t("Zu Ihrem Standardtarif"))}">${esc(t("Auftrag übernehmen"))}</button>`}
           </div>
-        </div>
+        </div></div>
       </article>`; }).join("")}</div>`;
       try {
         const want = new URLSearchParams(location.search).get("order");
@@ -19984,6 +19994,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       else if (/^bcard_[0-9a-f-]{36}$/.test(L48.startParam)) ssSet("razom.l122.bcard", L48.startParam.slice(6));   // Teil 122: Admin, Knopf „Открыть открытку“
       else if (/^achat_[0-9a-f-]{36}$/.test(L48.startParam)) ssSet("razom.l120.open", L48.startParam.slice(6));   // Teil 120: Admin, Knopf „Открыть чат в приложении“
       else if (/^pp_[A-Za-z0-9-]{1,60}$/.test(L48.startParam)) { route = "#anfragen"; ssSet("razom.l149.pay", L48.startParam.slice(3)); }   // Teil 149: Knopf „Einverstanden – Anzahlung zahlen“
+      else if (/^(?:pr|ch)_[A-Za-z0-9-]{1,60}$/.test(L48.startParam)) { route = "#anfragen"; ssSet(L48.startParam.startsWith("pr_") ? "razom.l156.ask" : "razom.l156.chat", L48.startParam.slice(3)); }   // Teil 156: „Ja, bestätigen“ und „Chat / Frage“
       else if (L48.startParam === "auftraege") ssSet("razom.l149.go", "1");   // Teil 149: Dolmetscher, Knopf „Anfrage öffnen“
       else if (L48.startParam === "abo") { route = "#kabinett"; ssSet("razom.l71.abo", "1"); }   // Teil 71: Knopf „Abos“ aus @RazomApp   // Teil 54: Anfrage in 3 Schritten
       else if (/^tr-[a-z0-9-]{3,60}$/.test(L48.startParam)) { try { const q0 = new URLSearchParams(location.search); q0.set("translator", L48.startParam.slice(3)); q0.set("utm", "invite"); history.replaceState(null, "", location.pathname + "?" + q0.toString() + location.hash); } catch (e) { /* optional */ } }   // Teil 56
@@ -25780,7 +25791,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       ${live ? `<p class="l73-grp${o.groupForwardedAt ? " ok" : ""}">${o.groupForwardedAt ? "📤 " + esc(t("In der Telegram-Gruppe seit {0}", deDate(String(o.groupForwardedAt).slice(0, 10)))) : "⏳ " + esc(t("Noch nicht in der Telegram-Gruppe"))}</p>` : ""}
       <div class="l66-acts">
         ${o.status === "offen" ? `<button type="button" class="btn-primary" data-l66-take="${esc(o.id)}">🙋 ${esc(t("Selbst übernehmen"))}</button>` : ""}
-        ${live ? `<button type="button" class="${l73Bd(o).pending ? "btn-primary" : "mark-btn"}" data-l78-price="${esc(o.id)}">💶 ${esc(t("Leistung und Preis festlegen"))}</button>` : ""}
+        ${live ? `<button type="button" class="${l73Bd(o).pending ? "btn-primary" : "mark-btn"}" data-l78-price="${esc(o.id)}">💶 ${esc(t("Preis berechnen"))}</button>` : ""}
         ${live && !o.isVolunteer ? `<button type="button" class="mark-btn" data-l103-ho="${esc(o.id)}">👥 ${esc(t("An Kollegen weitergeben"))}</button>` : ""}
         ${live ? `<button type="button" class="mark-btn" data-l73-grp="${esc(o.id)}">📤 ${esc(t(o.groupForwardedAt ? "Erneut in die Gruppe senden" : "In die Gruppe senden"))}</button>` : ""}
         <button type="button" class="mark-btn" data-l73-tsv="${esc(o.id)}">📋 ${esc(t("Für die Tabelle kopieren"))}</button>
@@ -26506,7 +26517,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
 
 
   /* ===================== Teil 78: Einfaches Anfrageformular – Preisliste nur zum Ansehen, Leistung und Endbetrag
-     setzt der Admin in der Auftragskarte („💶 Leistung und Preis festlegen“) ===================== */
+     setzt der Admin in der Auftragskarte („💶 Preis berechnen“) ===================== */
   (o => Object.keys(o).forEach(k => { if (!translations[k]) translations[k] = o[k]; }))({
     "Leistungen und Preise": { uk: "Спектр послуг і ціни", ru: "Спектр услуг и цены" },
     "Nur zur Information – die passende Leistung wählt RAZOM für Sie aus.": { uk: "Лише для ознайомлення – відповідну послугу RAZOM обере для вас.", ru: "Только для ознакомления – подходящую услугу RAZOM подберёт для вас." },
@@ -26518,7 +26529,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     "Anfrage absenden": { uk: "Надіслати заявку", ru: "Отправить заявку" },
     "Kurz beschreiben – RAZOM bestätigt Leistung, Termin und Preis.": { uk: "Опишіть коротко – RAZOM підтвердить послугу, термін і ціну.", ru: "Опишите коротко – RAZOM подтвердит услугу, термин и цену." },
     "Leistung und Preis noch offen": { uk: "Послуга й ціна ще не визначені", ru: "Услуга и цена ещё не определены" },
-    "Leistung und Preis festlegen": { uk: "Визначити послугу й ціну", ru: "Определить услугу и цену" },
+    "Preis berechnen": { uk: "Розрахувати вартість", ru: "Рассчитать стоимость" },
     "Position laut Preisliste": { uk: "Позиція з прайсу", ru: "Позиция из прайса" },
     "Rabatt (€)": { uk: "Знижка (€)", ru: "Скидка (€)" },
     "Endbetrag (€)": { uk: "Підсумкова сума (€)", ru: "Итоговая сумма (€)" },
@@ -26550,7 +26561,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const cur = (Array.isArray(bd0.items) && bd0.items[0] && bd0.items[0].key) || bd0.sub || (main[0] || {}).key || "";
     const cl = l74Client(o0);
     const m = ocMount(`<div class="modal oc-modal l78-modal" role="dialog" aria-modal="true" aria-labelledby="oc-title">
-      ${ocHead(t("Leistung und Preis festlegen"), `${dateOrDash(o0.datum)}${o0.zeit ? " · " + String(o0.zeit).slice(0, 5) : ""} · ${o0.kunde || ""}`)}
+      ${ocHead(t("Preis berechnen"), `${dateOrDash(o0.datum)}${o0.zeit ? " · " + String(o0.zeit).slice(0, 5) : ""} · ${o0.kunde || ""}`)}
       <form class="oc-body flex flex-col gap-3" id="l78-f" novalidate style="overflow:auto">
         ${o0.beschreibung ? `<p class="l66-desc">📝 ${esc(String(o0.beschreibung).slice(0, 400))}</p>` : ""}
         ${cl && cl.tariff_key ? `<p class="hint">${esc(t("Tarif des Kunden: {0}", cl.tariff_key))} ${l66Badge(cl.tariff_key)}</p>` : ""}
@@ -26558,11 +26569,12 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         <div class="l149-g">
           ${fieldHTML("l78-dur", "Dauer (Min.)", `<input id="l78-dur" class="input" type="number" min="5" max="600" step="5" inputmode="numeric" value="${esc(String(Number(bd0.dur) || 60))}">`)}
           ${fieldHTML("l78-pages", "Anzahl Seiten", `<input id="l78-pages" class="input" type="number" min="1" max="200" inputmode="numeric" value="1">`)}
-          ${fieldHTML("l78-km", "Entfernung (km, einfach)", `<input id="l78-km" class="input" type="number" min="0" max="500" inputmode="numeric" value="${bd0.km == null ? "" : esc(String(bd0.km))}"><span class="hint">${esc(t("Hin und zurück wird automatisch berechnet"))}</span>`)}
+          ${fieldHTML("l78-km", "Entfernung (km, einfach)", `<input id="l78-km" class="input" type="number" min="0" max="500" inputmode="numeric" value="${bd0.km == null ? "" : esc(String(bd0.km))}"><span class="hint" id="l156-kmh" hidden></span><span class="hint">${esc(t("Hin und zurück wird automatisch berechnet"))}</span>`)}
         </div>
         <div class="l149-g">
+          <details class="l156-rab" id="l156-rab"><summary id="l156-rabs">${esc(t("+ Rabatt hinzufügen"))}</summary><div class="l149-g">
           ${fieldHTML("l78-rab", "Rabatt (€)", `<input id="l78-rab" class="input" inputmode="decimal" value="${esc(String((bd0.discount && bd0.discount.eur) || 0).replace(".", ","))}">`)}
-          ${fieldHTML("l78-rabl", "Bezeichnung des Rabatts", `<input id="l78-rabl" class="input" maxlength="60" value="${esc((bd0.discount && bd0.discount.label) || "")}" placeholder="${esc(t("Geburtstagsgutschein"))}">`)}
+          ${fieldHTML("l78-rabl", "Bezeichnung des Rabatts", `<input id="l78-rabl" class="input" maxlength="60" value="${esc((bd0.discount && bd0.discount.label) || "")}" placeholder="${esc(t("Geburtstagsgutschein"))}">`)}</div></details>
           <div id="l115-crf" hidden>${fieldHTML("l115-cr", "Vom Kundenkonto abziehen (€)", `<div class="l66-inline"><input id="l115-cr" class="input" inputmode="decimal" value="${esc(String((bd0.credit && bd0.credit.eur) || 0).replace(".", ","))}"><button type="button" class="mark-btn" id="l115-max"></button></div><span class="hint" id="l115-crh"></span>`)}</div>
           ${fieldHTML("l78-fin", "Endbetrag (€)", `<input id="l78-fin" class="input" inputmode="decimal">`)}
         </div>
@@ -26592,6 +26604,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       el("l78-km").closest(".field").hidden = S.svc !== "vorort";
       if (!rabTouched) { const d = l115TarOff(cl, q, S); el("l78-rab").value = String(d ? d.eur : 0).replace(".", ","); el("l78-rabl").value = d ? d.label : ""; }
       const rab = Math.max(0, num("l78-rab") || 0), b0 = base;
+      el("l156-rabs").textContent = rab > 0 ? t("Rabatt: {0}", "−" + l67Eur(rab)) + (el("l78-rabl").value.trim() ? " · " + el("l78-rabl").value.trim() : "") : t("+ Rabatt hinzufügen");   // Teil 156
       base = fixBase !== null ? fixBase : round2(rab >= q.total ? 0 : Math.max(Math.min(L67.cfg.min, q.total), q.total - rab));
       if (document.activeElement !== el("l78-fin")) el("l78-fin").value = String(round2(Math.max(0, base - crNum()))).replace(".", ",");
       if (lim) el("l115-crh").textContent = [Number(lim.gift_max) > 0 ? t("Geschenke und Gutscheine: {0}", l67Eur(lim.gift_max)) : "", Number(lim.own_max) > 0 ? t("eigenes Geld: {0}", l67Eur(lim.own_max)) : "", Number(lim.percent) < 100 ? t("Grenze {0} %", lim.percent) : ""].filter(Boolean).join(" · ")
@@ -26600,8 +26613,9 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       el("l78-sum").innerHTML = `<table class="l46-qt"><tbody>${q.lines.map(l => `<tr><th scope="row">${esc(l.k)}<span class="hint">${esc(l.f)}</span></th><td>${esc(l67Eur(l.a))}</td></tr>`).join("")}</tbody>
         <tfoot>${l149SumRows(q, rab, crNum(), round2(Math.max(0, base - crNum())))}</tfoot></table>`;
     }
+    let kmOwn = false;   // Teil 156: von Hand geändert
     m.addEventListener("input", e => {
-      const k = e.target.id;
+      const k = e.target.id; if (k === "l78-km") { kmOwn = true; el("l156-kmh").hidden = true; }
       if (k === "l78-fin") { const f = num("l78-fin"); fixBase = Number.isFinite(f) && el("l78-fin").value.trim() ? round2(f + crNum()) : null; }
       else if (k === "l78-rab") { rabTouched = true; fixBase = null; }
       else if (k === "l78-rabl") rabTouched = true;
@@ -26635,12 +26649,19 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       if (!saveOrders(list)) return say(t("Speichern nicht möglich."), "err");
       try { auditAdd("order_price_set", id, `${S.sub} · ${fin} €`); } catch (e) { /* optional */ }
       toast(t("Leistung und Preis gespeichert. Der Kunde sieht den Endbetrag in seiner Anfrage."), "ok");
-      const ntf = el("l93-ntf"); if (ntf && ntf.checked) setTimeout(() => l93Notify(id, "price"), 0);   // Teil 93: erst nach dem Speichern
+      const ntf = el("l93-ntf"); if (ntf && ntf.checked) setTimeout(() => l156Ask(id, round2(fin)), 0);   // Teil 156: Kunde bestätigt den Preis, erst nach dem Speichern fragen
       ocClose();
       if (cr > 0 || cr0 > 0) l66LoadCrm(true).then(() => l66Paint()).catch(() => {});   // neuer Kontostand
       try { l66Paint(); } catch (e) { if (refreshCurrent) refreshCurrent(); }
     });
     paint(); applyLang(m);
+    /* Teil 156: geschätzte Entfernung von der Karte eintragen. Was der Admin schon gespeichert oder getippt hat, bleibt. */
+    if (!(bd0.set_by_admin_at && bd0.km != null) && !(Number(bd0.km) > 0)) l156Way(id).then(w => {
+      if (!w || kmOwn || !document.contains(m)) return;
+      const h = el("l156-kmh"); el("l78-km").value = String(Math.round(Number(w.km) || 0)); h.textContent = "≈ " + t(w.from === "prev" ? "geschätzt vom Termin davor, bitte bei Bedarf ändern" : "geschätzt von zu Hause, bitte bei Bedarf ändern"); h.hidden = false;
+      if (st().svc === "vorort") fixBase = null;
+      paint();
+    });
   }
   document.addEventListener("click", e => {
     const b = e.target.closest && e.target.closest("[data-l78-price]"); if (!b || !Store.me || Store.me.role !== "admin") return;
@@ -29047,7 +29068,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       try {
         const st = document.getElementById("l78-st");
         if (st && !document.getElementById("l93-ntf")) {
-          st.insertAdjacentHTML("beforebegin", `<label class="check" for="l93-ntf"><input id="l93-ntf" type="checkbox" checked><span>📨 ${esc(t("Kunde per Telegram informieren"))}</span></label>`);
+          st.insertAdjacentHTML("beforebegin", `<label class="check" for="l93-ntf"><input id="l93-ntf" type="checkbox" checked><span>📨 ${esc(t(l156CanAsk(loadOrders().find(x => x.id === id)) ? "Kunden um Bestätigung des Preises bitten" : "Kunde per Telegram informieren"))}</span></label>`);
         }
       } catch (e) { /* Teil 93 optional */ }
       return r;
@@ -31429,9 +31450,9 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       { de: "(1) Eine Anfrage in der App, im Chat, auf der Website oder am Telefon ist unverbindlich und kostenlos. RAZOM prüft sie und nennt Termin und Preis (Angebot).",
         uk: "(1) Заявка в застосунку, чаті, на сайті чи телефоном ні до чого не зобов’язує і безкоштовна. RAZOM перевіряє її та називає термін і ціну (пропозиція).",
         ru: "(1) Заявка в приложении, чате, на сайте или по телефону ни к чему не обязывает и бесплатна. RAZOM проверяет её и называет термин и цену (предложение)." },
-      { de: "(2) Der Vertrag kommt zustande, wenn die Kundin oder der Kunde dieses Angebot annimmt: per Nachricht, telefonisch, persönlich oder über einen Zahlungslink mit der Schaltfläche „Zahlungspflichtig bestellen“. Schweigen gilt nicht als Annahme. RAZOM kann Anfragen ablehnen.",
-        uk: "(2) Договір укладено, коли клієнт приймає цю пропозицію: повідомленням, телефоном, особисто або через посилання на оплату кнопкою «Zahlungspflichtig bestellen» (замовити з обов’язком оплати). Мовчання не є згодою. RAZOM може відхилити заявку.",
-        ru: "(2) Договор заключён, когда клиент принимает это предложение: сообщением, по телефону, лично или через ссылку на оплату кнопкой «Zahlungspflichtig bestellen» (заказать с обязанностью оплаты). Молчание не считается согласием. RAZOM может отклонить заявку." },
+      { de: "(2) Der Vertrag kommt zustande, wenn die Kundin oder der Kunde dieses Angebot annimmt: per Nachricht, telefonisch, persönlich oder mit der Schaltfläche „Zahlungspflichtig bestellen“ in der App oder über einen Zahlungslink. Schweigen gilt nicht als Annahme. RAZOM kann Anfragen ablehnen.",
+        uk: "(2) Договір укладено, коли клієнт приймає цю пропозицію: повідомленням, телефоном, особисто або кнопкою «Zahlungspflichtig bestellen» (замовити з обов’язком оплати) у застосунку чи за посиланням на оплату. Мовчання не є згодою. RAZOM може відхилити заявку.",
+        ru: "(2) Договор заключён, когда клиент принимает это предложение: сообщением, по телефону, лично или кнопкой «Zahlungspflichtig bestellen» (заказать с обязанностью оплаты) в приложении либо по ссылке на оплату. Молчание не считается согласием. RAZOM может отклонить заявку." },
       { de: "(3) Es gelten die AGB in der Fassung, die bei der Anfrage in der App abrufbar war.",
         uk: "(3) Діє редакція цих умов, доступна в застосунку на момент заявки.",
         ru: "(3) Действует редакция этих условий, доступная в приложении на момент заявки." }] },
@@ -31856,7 +31877,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
      Teil 115: Kundenkonto mit Verlauf, Rabatt-Kategorie statt „−5 €“, Stornierte hinter einem Knopf
      1) Konto = eigenes Guthaben (profiles.balance_eur) + gültige Euro-Gutscheine (client_coupons, Restwert). Verlauf: client_balance_log.
      2) Kategorie = Tarif des Kunden; ohne Zuweisung „Razom Standart“ mit den Bedingungen des Willkommensrabatts aus den Einstellungen.
-     3) Abzug: Admin im Fenster „Leistung und Preis festlegen“ (RPC crm_order_credit) → estimate_breakdown.credit, Endbetrag schon abgezogen.
+     3) Abzug: Admin im Fenster „Preis berechnen“ (RPC crm_order_credit) → estimate_breakdown.credit, Endbetrag schon abgezogen.
      4) Vom Kunden stornierte Anfragen sofort, abgelaufene 7 Tage nach dem Termin hinter dem Knopf „Stornierte“.
      Server: supabase/migrations/20261224080115_teil115_kundenkonto.sql
      ================================================================================================================================ */
@@ -34532,6 +34553,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   function l137AgreedHTML(o) {
     let s = o && o.billingSnapshot; if (typeof s === "string" && s) { try { s = JSON.parse(s); } catch (e) { s = null; } }
     if (!s || typeof s !== "object" || !o.priceConfirmedAt) return "";
+    if (s.src === "price") return `<details class="l137-agreed"><summary>${esc(t("Vereinbarte Bedingungen"))}: ${esc(eurFmt(Number(s.total) || 0))}</summary>${l156SumHTML(s.bd || {}, Number(s.total) || 0)}<p class="hint">✓ ${esc(t("Vom Auftraggeber bestätigt am {0}", l51When(o.priceConfirmedAt)))}</p></details>`;   // Teil 156
     return `<details class="l137-agreed"><summary>${esc(t("Vereinbarte Bedingungen"))}: ${esc(eurFmt(Number(s.total) || 0))}</summary>${l137TermsHTML(s)}<p class="hint">✓ ${esc(t("Vom Auftraggeber bestätigt am {0}", l51When(o.priceConfirmedAt)))}</p></details>`;
   }
 
@@ -37652,7 +37674,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       if (v === "l144mkt") {
         const all = loadOrders().filter(o => !o.teamParentId), rows = l144Market(); l74Prep(all);
         return `${L62.market ? "" : `<p class="hint">🔒 ${esc(t("Diese Liste sehen zurzeit nur Sie. Für andere Dolmetscher ist die Börse noch geschlossen."))}</p>`}
-          ${rows.length ? l124HintHTML("o") + rows.slice(0, 150).map(o => `<div class="l124-w" data-l124-o="${esc(o.id)}">${before(l73OrdCard(o), l144ClashHTML(o))}</div>`).join("") : `<p class="hint">${esc(t("Zurzeit keine offenen Anfragen."))}</p>`}`;
+          ${rows.length ? l124HintHTML("o") + rows.slice(0, 150).map(o => { const clash = l144ClashHTML(o); return `<div class="l124-w l156-w" data-l124-o="${esc(o.id)}">${l156Row(o, { price: l156PriceTxt(o), clash: !!clash })}<div class="l156-b" id="l156-b-${esc(o.id)}"${L156.open === o.id ? "" : " hidden"}>${before(l73OrdCard(o), clash)}</div></div>`; }).join("") : `<p class="hint">${esc(t("Zurzeit keine offenen Anfragen."))}</p>`}`;
       }
       const h = html0.apply(this, arguments); if (v !== "l136ord") return h;
       const rows = l144In();
@@ -38617,7 +38639,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   function l149Way(id) { const x = L149.h.get(id); return (x && x.v && x.v.way) || null; }
   function l149ChipsHTML(id) {
     const v = (L149.h.get(id) || {}).v || {}, w = v.way, p = v.place;
-    return (w ? `<span class="l149-chip" title="${esc(t("Schätzung nach Postleitzahlen, ohne Verkehr"))}">🚗 ${esc(t(w.from === "prev" ? "Vom Termin davor: ~{0} km (~{1} Min.)" : "Von zu Hause: ~{0} km (~{1} Min.)", w.km, w.min))}</span>` : "")
+    return (w ? `<span class="l149-chip" title="${esc(t("Schätzung nach Postleitzahlen, ohne Verkehr"))}">🚗 ${esc(l156WayTxt(w))}</span>` : "")
       + (p ? `<span class="l149-chip">⏱ ${esc(t("Übliche Dauer hier: ~{0} Min. ({1} Termine)", p.avg, p.n))}</span>` : "");
   }
   function l149Slot(o) {
@@ -38633,6 +38655,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     try { r = await l66Rpc("razom_order_hints", { p_orders: ids }); } catch (e) { r = null; }   // optional: ohne Angabe bleibt die Karte leer
     L149.busy = false;
     ids.forEach(id => L149.h.set(id, { at: Date.now(), v: r ? r[id] || null : (L149.h.get(id) || {}).v || null }));
+    document.querySelectorAll("[data-l156-w]").forEach(n => { n.textContent = l156WayChip(n.dataset.l156W); });   // Teil 156
     document.querySelectorAll("[data-l149-h]").forEach(n => { const h = l149ChipsHTML(n.dataset.l149H), g = n.previousElementSibling; if (n.innerHTML !== h) n.innerHTML = h;
       if (g && g.matches(".geo-chip:not(.far)") && l149Way(n.dataset.l149H)) { g.textContent = g.dataset.bl; g.hidden = !g.dataset.bl; } });   // nicht zwei verschiedene Entfernungen zeigen
   }
@@ -38683,7 +38706,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const card0 = l73OrdCard, html0 = l73OrdHTML, init0 = l73Init, appt0 = l43ApptHTML, mine0 = l43MeineHTML, paintM0 = l43MeinePaint;
     l73OrdCard = function (o) {
       let h = card0.apply(this, arguments); if (!o || !l73Adm()) return h;
-      const x = (o.status === "awaiting_prepayment" ? l149WaitHTML(o) : "") + l149PaidHTML(o);
+      const x = l156StateHTML(o) + (o.status === "awaiting_prepayment" ? l149WaitHTML(o) : "") + l149PaidHTML(o);
       if (x) h = h.replace(/<div class="l139-row">|<div class="l66-acts(?: l149-acts)?">/, m => x + m);
       return l136Work() && l66Remote() ? l149Tidy(h, o) : h;
     };
@@ -38733,7 +38756,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const price = why === "prepay_price" && l73Adm();
     const m = l149Ask(t("Ohne Anzahlung annehmen?"), `<p>${esc(t(L149_WHY[why]))}</p><p class="hint">${esc(t("Sie arbeiten nur mit Anzahlung. Diesen einen Auftrag können Sie trotzdem annehmen, bezahlt wird er dann wie üblich."))}</p>`, t("Ohne Anzahlung annehmen"),
       () => l136Rpc("razom_take_plain", { p_order: id }), () => { toast(t("Auftrag angenommen. Er steht jetzt bei Ihren bestätigten Terminen."), "ok"); if (l73Adm()) l93Notify(id, "confirmed"); }, opener,
-      price ? `<button type="button" class="mark-btn" id="l149-price">💶 ${esc(t("Leistung und Preis festlegen"))}</button>` : "");
+      price ? `<button type="button" class="mark-btn" id="l149-price">💶 ${esc(t("Preis berechnen"))}</button>` : "");
     const p = m.querySelector("#l149-price"); if (p) p.addEventListener("click", () => l78PriceOpen(id, opener));
   }
   /* Bevorstehenden Termin zurückgeben */
@@ -38792,36 +38815,49 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   /* ---------- Kunde: zustimmen und zahlen oder ablehnen ---------- */
   function l149ClientHTML(o) {
     if (!o || o.clientId !== myClientId()) return "";
+    if (l156Open(o)) return l156ClientHTML(o) + (o.status === "angenommen" ? l149PaidHTML(o) : "");   // Teil 156: zuerst der Preis
     if (o.status !== "awaiting_prepayment") return o.status === "angenommen" ? l149PaidHTML(o) : "";
     const tot = l114Amt(o);
     return `<div class="l149-wait"><b>✅ ${esc(t("Ein Dolmetscher kann Ihren Termin übernehmen"))}</b><span>${esc(t("Er arbeitet mit Anzahlung: {0}", eurFmt(Number(o.prepayAmount) || 0)))}${tot > 0 ? " " + esc(t("von insgesamt {0}", eurFmt(tot))) : ""}. ${esc(t("Bitte antworten Sie bis {0}.", l149Dt(o.prepayUntil)))}</span>
       <div class="l144-acts"><button type="button" class="btn-primary" data-l149-pay="${esc(o.id)}">💳 ${esc(t("Einverstanden – Anzahlung zahlen"))}</button><button type="button" class="mark-btn" data-l149-no data-id="${esc(o.id)}">${esc(t("Nein, ablehnen"))}</button></div></div>`;
   }
+  /* Verbraucher oder Unternehmen, Widerruf und vorzeitiger Beginn: gleich für Anzahlung und Preisbestätigung (Teil 156) */
+  function l149WhoHTML(o) {
+    const soon = !/^\d{4}-\d{2}-\d{2}$/.test(o.datum || "") || o.datum <= isoOf(new Date(Date.now() + WD_DAYS * 86400000));
+    return `<div class="svc-grid" role="radiogroup" aria-label="${esc(t("Ich bestelle als"))}"><button type="button" role="radio" class="svc-opt" data-l149-who="c" aria-checked="${!o.isB2b}"><b>${esc(t("Privatperson (Verbraucher)"))}</b></button><button type="button" role="radio" class="svc-opt" data-l149-who="b" aria-checked="${!!o.isB2b}"><b>${esc(t("Unternehmen / Behörde"))}</b></button></div>
+        <div class="oc-wd" id="l149-wdr"${o.isB2b ? " hidden" : ""}><p><b>${esc(t("Widerrufsrecht"))}:</b> ${esc(t("Als Verbraucher können Sie diesen Vertrag 14 Tage lang ohne Angabe von Gründen widerrufen – jederzeit über „Vertrag widerrufen“ unten auf jeder Seite."))}</p>
+          ${soon ? `<label class="check" for="l149-early"><input id="l149-early" type="checkbox"><span>${esc(t("Ich verlange ausdrücklich, dass vor Ablauf der Widerrufsfrist mit der Leistung begonnen wird. Mir ist bekannt, dass ich bei Widerruf nach Beginn einen anteiligen Betrag zahle und mein Widerrufsrecht bei vollständiger Erbringung erlischt."))}</span></label>` : ""}</div>`;
+  }
+  function l149WhoBind(m, o) {   // → prüft den Haken und liefert { consumer, early } oder null
+    let consumer = !o.isB2b;
+    m.addEventListener("click", e => { const b = e.target.closest("[data-l149-who]"); if (!b) return; consumer = b.dataset.l149Who === "c"; m.querySelectorAll("[data-l149-who]").forEach(x => x.setAttribute("aria-checked", String(x === b))); m.querySelector("#l149-wdr").hidden = !consumer; });
+    return say => {
+      const early = m.querySelector("#l149-early");
+      if (consumer && early && !early.checked) { say(t("Bitte bestätigen Sie den Beginn vor Ablauf der Widerrufsfrist – sonst kann der Termin nicht stattfinden."), "err"); early.focus(); return null; }
+      return { consumer, early: consumer && early ? true : null };
+    };
+  }
   function l149PayOpen(id, opener) {
     const o = loadOrders().find(x => x.id === id && x.clientId === myClientId()); if (!o) return;
     if (o.status !== "awaiting_prepayment") { toast(t(o.status === "angenommen" ? "Ihr Termin ist schon bestätigt." : "Dieses Angebot ist nicht mehr aktuell. Ihre Anfrage bleibt bestehen."), "info"); return; }
     const amt = Number(o.prepayAmount) || 0, tot = Math.max(l114Amt(o) || amt, amt), row = (k, v, b) => v ? `<tr${b ? ' class="is-b"' : ""}><th scope="row">${esc(t(k))}</th><td>${esc(v)}</td></tr>` : "";
-    const soon = !/^\d{4}-\d{2}-\d{2}$/.test(o.datum || "") || o.datum <= isoOf(new Date(Date.now() + WD_DAYS * 86400000));
     const m = ocMount(`<div class="modal oc-modal modal-sm l149-pay" role="dialog" aria-modal="true" aria-labelledby="oc-title">${ocHead(t("Anzahlung für Ihren Termin"), [dateOrDash(o.datum), String(o.zeit || "").slice(0, 5)].filter(Boolean).join(" · "))}
       <form class="oc-body flex flex-col gap-3" id="l149-pf" novalidate>
         ${placeOf(o) ? `<p>📍 ${esc(placeOf(o))}</p>` : ""}
         <div class="l67-sum l149-sum"><table class="l46-qt"><tfoot>${row("Leistung", l77Svc(o))}${row("Vertragspartner", l109Own() ? LEGAL.name : t("Dolmetscher"))}${row("Gesamtpreis", eurFmt(tot))}${tot > amt ? row("Später zu zahlen", eurFmt(round2(tot - amt))) : ""}${row("Jetzt als Anzahlung", eurFmt(amt), true)}</tfoot></table></div>
         <ul class="l149-ul"><li>${esc(t("Die Anzahlung ist im Gesamtpreis enthalten."))}</li><li>${esc(t("Fällt der Dolmetscher aus, bekommen Sie sie vollständig zurück."))}</li><li>${esc(t("Absage bis 24 Stunden vor dem Termin: vollständige Erstattung."))}</li><li>${esc(t("Bitte zahlen Sie bis {0}, sonst suchen wir einen anderen Dolmetscher.", l149Dt(o.prepayUntil)))}</li></ul>
-        <div class="svc-grid" role="radiogroup" aria-label="${esc(t("Ich bestelle als"))}"><button type="button" role="radio" class="svc-opt" data-l149-who="c" aria-checked="${!o.isB2b}"><b>${esc(t("Privatperson (Verbraucher)"))}</b></button><button type="button" role="radio" class="svc-opt" data-l149-who="b" aria-checked="${!!o.isB2b}"><b>${esc(t("Unternehmen / Behörde"))}</b></button></div>
-        <div class="oc-wd" id="l149-wdr"${o.isB2b ? " hidden" : ""}><p><b>${esc(t("Widerrufsrecht"))}:</b> ${esc(t("Als Verbraucher können Sie diesen Vertrag 14 Tage lang ohne Angabe von Gründen widerrufen – jederzeit über „Vertrag widerrufen“ unten auf jeder Seite."))}</p>
-          ${soon ? `<label class="check" for="l149-early"><input id="l149-early" type="checkbox"><span>${esc(t("Ich verlange ausdrücklich, dass vor Ablauf der Widerrufsfrist mit der Leistung begonnen wird. Mir ist bekannt, dass ich bei Widerruf nach Beginn einen anteiligen Betrag zahle und mein Widerrufsrecht bei vollständiger Erbringung erlischt."))}</span></label>` : ""}</div>
+        ${l149WhoHTML(o)}
         ${ocLegalLinks()}
         <p class="hint">${esc(t("Sie zahlen bei Stripe mit Karte, Apple Pay, Google Pay oder PayPal."))}</p>
         <p class="status" id="l149-st" role="alert"></p></form>
       <footer class="modal-foot l149-foot"><button type="button" class="mark-btn" data-l149-no data-id="${esc(o.id)}">${esc(t("Nein, ablehnen"))}</button><button type="submit" form="l149-pf" class="btn-primary" id="l149-buy">${esc(t("Zahlungspflichtig bestellen ({0})", eurFmt(amt)))}</button></footer></div>`, opener);
-    let consumer = !o.isB2b; const q = s => m.querySelector(s), st = q("#l149-st"), say = (x, k) => { st.textContent = x; st.dataset.state = k || ""; };
-    m.addEventListener("click", e => { const b = e.target.closest("[data-l149-who]"); if (!b) return; consumer = b.dataset.l149Who === "c"; m.querySelectorAll("[data-l149-who]").forEach(x => x.setAttribute("aria-checked", String(x === b))); q("#l149-wdr").hidden = !consumer; });
+    const q = s => m.querySelector(s), st = q("#l149-st"), say = (x, k) => { st.textContent = x; st.dataset.state = k || ""; }, who = l149WhoBind(m, o);
     q("#l149-pf").addEventListener("submit", async e => {
-      e.preventDefault(); const b = q("#l149-buy"), early = q("#l149-early"); if (b.disabled) return;
-      if (consumer && early && !early.checked) { say(t("Bitte bestätigen Sie den Beginn vor Ablauf der Widerrufsfrist – sonst kann der Termin nicht stattfinden."), "err"); early.focus(); return; }
+      e.preventDefault(); const b = q("#l149-buy"); if (b.disabled) return;
+      const w = who(say); if (!w) return;
       b.disabled = true; say(t("Weiterleitung zu Stripe …"));
       const back = location.origin + location.pathname;
-      const r = await edgeCall("create-checkout-session", { kind: "prepay", order_id: o.id, consent: { accepted: true, consumer, early: consumer && early ? true : null, terms: LEGAL.stand, button: b.textContent.trim() }, success_url: back + "#angezahlt=" + encodeURIComponent(o.id), cancel_url: back + "#anzahlung=" + encodeURIComponent(o.id) });
+      const r = await edgeCall("create-checkout-session", { kind: "prepay", order_id: o.id, consent: { accepted: true, ...w, terms: LEGAL.stand, button: b.textContent.trim() }, success_url: back + "#angezahlt=" + encodeURIComponent(o.id), cancel_url: back + "#anzahlung=" + encodeURIComponent(o.id) });
       b.disabled = false;
       if (r.status === 409) { ocClose(); toast(t("Dieses Angebot hat sich geändert. Bitte sehen Sie den neuen Stand an."), "info"); l144Reload(); return; }
       if (r.err || !r.data || !stripeUrlOk(r.data.url)) return say(t("Die Weiterleitung zu Stripe ist fehlgeschlagen: {0}", r.err ? t(r.err) : t("ungültige Antwort")), "err");
@@ -38895,7 +38931,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       <div class="l155-sum" id="l155-sum" hidden><p>✅ <span id="l155-a"></span></p><button type="button" class="mark-btn" id="l155-edit" data-i18n="Ändern">Ändern</button></div>
       <div class="l140-f l155-f" id="l155-f">
       ${l140Inp("l149h-street", "Heimatadresse oder Startpunkt", 'type="text" maxlength="200" autocomplete="off" placeholder="Solitudestraße 1, 71638 Ludwigsburg"', "Diese Adresse sehen nur Sie. Kunden, Kollegen und die Verwaltung sehen sie nicht.")}
-      <ul class="l149-ul hint"><li data-i18n="Haben Sie am selben Tag vorher schon einen Termin, rechnen wir von dort.">Haben Sie am selben Tag vorher schon einen Termin, rechnen wir von dort.</li><li data-i18n="Beim ersten Termin des Tages rechnen wir von Ihrem Startpunkt.">Beim ersten Termin des Tages rechnen wir von Ihrem Startpunkt.</li><li data-i18n="Es ist eine Schätzung nach Postleitzahlen, ohne Verkehr. Für den Preis zählt sie nicht.">Es ist eine Schätzung nach Postleitzahlen, ohne Verkehr. Für den Preis zählt sie nicht.</li></ul>
+      <ul class="l149-ul hint"><li data-i18n="Haben Sie am selben Tag vorher schon einen Termin, rechnen wir von dort.">Haben Sie am selben Tag vorher schon einen Termin, rechnen wir von dort.</li><li data-i18n="Beim ersten Termin des Tages rechnen wir von Ihrem Startpunkt.">Beim ersten Termin des Tages rechnen wir von Ihrem Startpunkt.</li><li data-i18n="Es ist eine Schätzung nach Postleitzahlen, ohne Verkehr. Bei „Preis berechnen“ wird sie eingetragen, Sie können sie dort ändern.">Es ist eine Schätzung nach Postleitzahlen, ohne Verkehr. Bei „Preis berechnen“ wird sie eingetragen, Sie können sie dort ändern.</li></ul>
       ${l140Foot.replace("%X", `<button type="button" class="mark-btn danger" id="l149h-del" hidden data-i18n="Adresse löschen">Adresse löschen</button><button type="button" class="mark-btn" id="l155-x" hidden data-i18n="Abbrechen">Abbrechen</button>`)}
       </div>
     </div></form>`;
@@ -38928,9 +38964,9 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       p: [{ de: "Arbeitet ein Dolmetscher nur mit Anzahlung, speichern wir zu Ihrem Auftrag deren Höhe, Frist, Stand, die Kennungen der Zahlung und Ihre Zustimmung mit Zeitpunkt. Gezahlt wird bei Stripe (siehe Abschnitt 6). Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO, für Buchungsbelege lit. c. Ob ein Auftrag angenommen wird, entscheidet immer ein Mensch; läuft die Frist ab, wird die Anfrage wieder für andere Dolmetscher geöffnet.",
         uk: "Якщо перекладач працює лише за передоплатою, ми зберігаємо до вашого замовлення її суму, строк, стан, ідентифікатори платежу та вашу згоду з часом. Оплата відбувається через Stripe (див. розділ 6). Правова підстава: ст. 6 абз. 1 літ. b DSGVO, для бухгалтерських документів літ. c. Рішення про прийняття замовлення завжди ухвалює людина; якщо строк минув, заявка знову відкривається для інших перекладачів.",
         ru: "Если переводчик работает только по предоплате, мы сохраняем к вашему заказу её сумму, срок, состояние, идентификаторы платежа и ваше согласие со временем. Оплата проходит через Stripe (см. раздел 6). Правовое основание: ст. 6 абз. 1 лит. b DSGVO, для бухгалтерских документов лит. c. Решение о принятии заказа всегда принимает человек; если срок истёк, заявка снова открывается для других переводчиков." },
-      { de: "Dolmetscher können freiwillig einen Startpunkt (zum Beispiel die Heimatadresse) hinterlegen. Ihn sieht nur die Person selbst; er dient allein der Schätzung von Entfernung und Fahrzeit und lässt sich jederzeit löschen (Art. 6 Abs. 1 lit. b DSGVO). Gerechnet wird auf unserem Server anhand der Postleitzahlen, die Adressen gehen dafür an keinen Kartendienst. Quelle der Koordinaten: GeoNames (geonames.org), CC BY 4.0.",
-        uk: "Перекладачі можуть добровільно вказати точку старту (наприклад, домашню адресу). Її бачить лише сама людина; вона потрібна тільки для оцінки відстані та часу в дорозі, і її можна будь-коли видалити (ст. 6 абз. 1 літ. b DSGVO). Розрахунок виконує наш сервер за поштовими індексами, адреси не передаються картографічним сервісам. Джерело координат: GeoNames (geonames.org), CC BY 4.0.",
-        ru: "Переводчики могут добровольно указать точку старта (например, домашний адрес). Её видит только сам человек; она нужна лишь для оценки расстояния и времени в пути, и её можно в любой момент удалить (ст. 6 абз. 1 лит. b DSGVO). Расчёт выполняет наш сервер по почтовым индексам, адреса не передаются картографическим сервисам. Источник координат: GeoNames (geonames.org), CC BY 4.0." },
+      { de: "Dolmetscher können freiwillig einen Startpunkt (zum Beispiel die Heimatadresse) hinterlegen. Ihn sieht nur die Person selbst; er dient allein der Schätzung von Entfernung und Fahrzeit und lässt sich jederzeit löschen (Art. 6 Abs. 1 lit. b DSGVO). Bei der Preisberechnung wird die geschätzte Kilometerzahl als Vorschlag eingetragen; sie steht dann, ohne die Adresse, in der Berechnung zum Auftrag. Gerechnet wird auf unserem Server anhand der Postleitzahlen, die Adressen gehen dafür an keinen Kartendienst. Quelle der Koordinaten: GeoNames (geonames.org), CC BY 4.0.",
+        uk: "Перекладачі можуть добровільно вказати точку старту (наприклад, домашню адресу). Її бачить лише сама людина; вона потрібна тільки для оцінки відстані та часу в дорозі, і її можна будь-коли видалити (ст. 6 абз. 1 літ. b DSGVO). Під час розрахунку вартості оцінена кількість кілометрів підставляється як пропозиція; тоді вона, без адреси, вказана в розрахунку до замовлення. Розрахунок виконує наш сервер за поштовими індексами, адреси не передаються картографічним сервісам. Джерело координат: GeoNames (geonames.org), CC BY 4.0.",
+        ru: "Переводчики могут добровольно указать точку старта (например, домашний адрес). Её видит только сам человек; она нужна лишь для оценки расстояния и времени в пути, и её можно в любой момент удалить (ст. 6 абз. 1 лит. b DSGVO). При расчёте стоимости оценка километров подставляется как предложение; тогда она, без адреса, указана в расчёте к заказу. Расчёт выполняет наш сервер по почтовым индексам, адреса не передаются картографическим сервисам. Источник координат: GeoNames (geonames.org), CC BY 4.0." },
       { de: "Nach einem Termin kann der Dolmetscher eintragen, wie lange er gedauert hat. Daraus bilden wir je Ort nur Summen: Anzahl der Termine und durchschnittliche Dauer, ohne Namen und Inhalt. Anderen Dolmetschern zeigen wir sie erst ab drei Terminen von mindestens zwei Kunden (Art. 6 Abs. 1 lit. f DSGVO, bessere Zeitplanung; Sie können widersprechen).",
         uk: "Після терміну перекладач може вказати, скільки він тривав. З цього ми формуємо для кожного місця лише підсумки: кількість термінів і середню тривалість, без імен і змісту. Іншим перекладачам показуємо їх лише від трьох термінів щонайменше двох клієнтів (ст. 6 абз. 1 літ. f DSGVO, краще планування часу; ви можете заперечити).",
         ru: "После термина переводчик может указать, сколько он длился. Из этого мы составляем для каждого места только итоги: число терминов и среднюю длительность, без имён и содержания. Другим переводчикам показываем их только от трёх терминов минимум двух клиентов (ст. 6 абз. 1 лит. f DSGVO, лучшее планирование времени; вы можете возразить)." }] });
@@ -39013,7 +39049,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       "Heimatadresse oder Startpunkt": ["Домашня адреса / точка старту", "Домашний адрес / точка старта"], "Diese Adresse sehen nur Sie. Kunden, Kollegen und die Verwaltung sehen sie nicht.": ["Цю адресу бачите лише ви. Клієнти, колеги й адміністрація її не бачать.", "Этот адрес видите только вы. Клиенты, коллеги и администрация его не видят."],
       "Haben Sie am selben Tag vorher schon einen Termin, rechnen wir von dort.": ["Якщо того дня у вас є раніший термін, рахуємо від нього.", "Если в этот день у вас есть более ранний термин, считаем от него."],
       "Beim ersten Termin des Tages rechnen wir von Ihrem Startpunkt.": ["Для першого терміну дня рахуємо від точки старту.", "Для первого термина дня считаем от точки старта."],
-      "Es ist eine Schätzung nach Postleitzahlen, ohne Verkehr. Für den Preis zählt sie nicht.": ["Це оцінка за поштовими індексами, без заторів. На ціну вона не впливає.", "Это оценка по почтовым индексам, без пробок. На цену она не влияет."],
+      "Es ist eine Schätzung nach Postleitzahlen, ohne Verkehr. Bei „Preis berechnen“ wird sie eingetragen, Sie können sie dort ändern.": ["Це оцінка за поштовими індексами, без заторів. У вікні «Розрахувати вартість» вона підставляється сама, там її можна змінити.", "Это оценка по почтовым индексам, без пробок. В окне «Рассчитать стоимость» она подставляется сама, там её можно изменить."],
       "Adresse löschen": ["Видалити адресу", "Удалить адрес"], "Adresse gelöscht.": ["Адресу видалено.", "Адрес удалён."], "Bitte die Adresse eingeben.": ["Введіть адресу.", "Введите адрес."]
     };
     Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = { uk: add[k][0], ru: add[k][1] }; });
@@ -39378,6 +39414,161 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = { uk: add[k][0], ru: add[k][1] }; });
   })();
   /* Teil 150 Ende */
+
+  /* =====================================================================================================
+     TEIL 156: Kompakte Börse, „Preis berechnen“, Kunde bestätigt den Preis
+     - Börse (l156Row): eine Zeile je Anfrage, Antippen öffnet die volle Karte darunter. Die Karte bleibt im DOM,
+       deshalb funktionieren Wischen (Teil 124) und alle Knöpfe wie bisher. Offen ist immer nur eine (L156.open).
+     - Preisfenster: Entfernung aus razom_order_hints vorbelegt (l156Way), Rabatt eingeklappt.
+     - Nach dem Speichern fragt razom_price_ask den Kunden (order_price_offers). „Ja“ öffnet die Übersicht mit
+       „Zahlungspflichtig bestellen“: Ein bloßes „Ja“ bindet Verbraucher nicht (§ 312j Abs. 3 und 4 BGB). „Nein“ gibt die Anfrage frei.
+     Server: supabase/migrations/20261231100156_teil156_preisbestaetigung.sql
+     ===================================================================================================== */
+  ORDER_COLS.priceOfferId = "price_offer_id";
+  const L156 = { open: "" };
+  { const row0 = orderToRow; orderToRow = function () { const r = row0.apply(this, arguments); delete r.price_offer_id; return r; }; }   // setzt nur der Server
+
+  /* ---------- Entfernung ---------- */
+  function l156WayTxt(w) { return t(w.from === "prev" ? "Vom Termin davor: ~{0} km (~{1} Min.)" : "Von zu Hause: ~{0} km (~{1} Min.)", w.km, w.min); }
+  function l156WayChip(id) { const w = l149Way(id); return w ? "🚗 " + l156WayTxt(w) : ""; }
+  async function l156Way(id) {
+    if (l149Way(id) || !l149On()) return l149Way(id);
+    try { const r = await l66Rpc("razom_order_hints", { p_orders: [id] }); if (r) L149.h.set(id, { at: Date.now(), v: r[id] || null }); } catch (e) { /* optional */ }
+    return l149Way(id);
+  }
+
+  /* ---------- Kompakte Zeile ---------- */
+  function l156Type(o) {   // „Arzttermin – Kardiologie“, „Jobcenter“ … sonst die Leistung
+    if (isCert(o)) return t(SVC_CHIP[svcOf(o)] || "Anfrage"); if (isEvent(o)) return o.eventTitle || t("Anfrage");
+    const tx = [l73Bd(o).place, o.beschreibung, String(o.ort || "").split(",")[0]].filter(Boolean).join(" \n "), p = L107_PLACES.find(([re]) => re.test(tx));
+    return p ? t(p[1]) : l73Svc(o) || t(SVC_CHIP[svcOf(o)] || "Anfrage");
+  }
+  function l156PriceTxt(o) { const bd = l73Bd(o); return o.priceOfferId ? "⏳ " + t("Preis: Antwort offen") : bd.pending || bd.total == null ? "" : l67Eur(bd.total); }
+  function l156Row(o, x) {
+    const id = esc(o.id), on = L156.open === o.id, tag = (tx, c) => (tx ? `<span class="l156-t"${c ? ` data-c="${c}"` : ""}>${esc(tx)}</span>` : "");
+    return `<button type="button" class="l156-row" data-l156-t="${id}" aria-expanded="${on}" aria-controls="l156-b-${id}">
+      <span class="l156-d">📅 ${esc(dateOrDash(o.datum))}${!isCert(o) && o.zeit ? " · " + esc(String(o.zeit).slice(0, 5)) : ""}</span><span class="l156-x"><span data-l156-xt>${esc(on ? t("Einklappen") : "")}</span> <span aria-hidden="true">${on ? "▴" : "▾"}</span></span>
+      <span>📍 ${esc((isCert(o) ? umfangText(o) : l73Adm() ? placeOf(o) : placeMasked(o)) || "–")}</span>
+      <span class="l156-s"><b>${esc(l156Type(o))}</b> · 🗣 ${o.sprache === "Deutsch" ? "" : esc(t("Deutsch")) + " ↔ "}${esc(t(o.sprache || "–"))}</span>
+      <span class="l156-tags"><span class="l149-chip" data-l156-w="${id}">${esc(l156WayChip(o.id))}</span>${tag(o.urgent ? t("DRINGEND") : "", "warn")}${tag(x.own ? t("Persönliche Anfrage an Sie") : "")}${tag(x.clash ? "⚠️ " + t("Überschneidung") : "", "warn")}${tag(x.price)}</span></button>`;
+  }
+  document.addEventListener("click", e => {
+    const b = e.target.closest && e.target.closest("[data-l156-t]"); if (!b) return;
+    L156.open = L156.open === b.dataset.l156T ? "" : b.dataset.l156T;
+    document.querySelectorAll("[data-l156-t]").forEach(x => {
+      const on = x.dataset.l156T === L156.open, box = document.getElementById("l156-b-" + x.dataset.l156T); if (box) box.hidden = !on;
+      x.setAttribute("aria-expanded", String(on)); x.querySelector(".l156-x").innerHTML = `<span data-l156-xt>${esc(on ? t("Einklappen") : "")}</span> <span aria-hidden="true">${on ? "▴" : "▾"}</span>`;
+    });
+    if (b.getBoundingClientRect().top < 70) { b.scrollIntoView({ block: "start" }); window.scrollBy(0, -80); }   // darüber lag eine offene Karte
+  });
+
+  /* ---------- Admin: fragen und Stand zeigen ---------- */
+  const l156Start = o => (/^\d{4}-\d{2}-\d{2}$/.test((o && o.datum) || "") ? o.datum + " " + String(o.zeit || "24:00").slice(0, 5) : "9999");
+  const l156Past = o => l156Start(o) <= berlinToday() + " " + new Date().toLocaleTimeString("de-DE", { timeZone: "Europe/Berlin", hour: "2-digit", minute: "2-digit" });
+  function l156CanAsk(o) { return !!o && !!o.clientId && l66Remote() && (o.status === "offen" || o.status === "angenommen") && !o.serviceDoneAt && !l156Past(o); }
+  async function l156Ask(id, total) {
+    if (!l156CanAsk(loadOrders().find(x => x.id === id))) return l93Notify(id, "price");   // kein Konto oder Termin vorbei: nur informieren
+    try { await Store.q; } catch (e) { /* Meldung kam schon beim Speichern */ }
+    const r = await l136Rpc("razom_price_ask", { p_order: id, p_total: total });
+    if (r.ok && r.state === "sent") { const o = (Store.orders || []).find(x => x.id === id); if (o) o.priceOfferId = r.offer; l149Notices(); toast(t("Der Kunde bekommt die Berechnung und bestätigt sie in Telegram oder in der App."), "ok"); try { l66Paint(); } catch (e) { /* optional */ } return; }
+    if (r.ok) return toast(t("Diesen Preis hat der Kunde schon bestätigt."), "ok");
+    if (["no_client", "past", "paid"].includes(r.reason)) return l93Notify(id, "price");
+    toast(l149Err(r), "err");
+  }
+  function l156StateHTML(o) {
+    if (o.priceOfferId && (o.status === "offen" || o.status === "angenommen")) return `<p class="l156-st">⏳ ${esc(t("Der Kunde hat den Preis noch nicht bestätigt."))}</p>`;
+    return o.priceConfirmedAt && o.status === "angenommen" ? `<p class="l156-st">✅ ${esc(t("Der Kunde hat den Preis bestätigt."))}</p>` : "";
+  }
+
+  /* ---------- Kunde: Ja oder auf ein anderes Angebot warten ---------- */
+  function l156Open(o) { return !!o && !!o.priceOfferId && (o.status === "offen" || o.status === "angenommen") && l114Amt(o) !== null && !l156Past(o); }
+  const l156Dur = o => { const n = Math.round(Number(l73Bd(o).dur) || 0); return n ? "~" + durText(n) : ""; };
+  function l156ClientHTML(o) {
+    return `<div class="l149-wait l156-ask"><b>💶 ${esc(t("Voraussichtlicher Preis: {0}", eurFmt(l114Amt(o))))}</b><span>${esc([l77Svc(o), l156Dur(o)].filter(Boolean).join(", "))}</span><span>${esc(t("Passt dieser Preis für Sie? Bitte bestätigen Sie, um den Auftrag zu fixieren."))}</span>
+      <div class="l144-acts"><button type="button" class="btn-primary" data-l156-yes="${esc(o.id)}">✅ ${esc(t("Ja, bestätigen"))}</button><button type="button" class="mark-btn" data-l156-no="${esc(o.id)}">${esc(t("Nein, auf anderes Angebot warten"))}</button></div></div>`;
+  }
+  function l156SumHTML(bd, total, more) {
+    const row = (k, v, b) => (v ? `<tr${b ? ' class="is-b"' : ""}><th scope="row">${esc(k)}</th><td>${esc(v)}</td></tr>` : ""), L = (Array.isArray(bd.items) ? bd.items : []).filter(x => x && Number(x.eur)), cr = Number((bd.credit || {}).eur) || 0, d = bd.discount && Number(bd.discount.eur);
+    const nm = x => { const p = x.key && l67P(x.key); return p ? l67Name(p) : String(x.name || ""); }, one = L.length === 1 && !d && !cr;
+    return `<div class="l67-sum l149-sum"><table class="l46-qt"><tfoot>${L.map(x => row(nm(x), one ? " " : l67Eur(x.eur))).join("")}${d ? row(t("Rabatt"), (d > 0 ? "−" : "+") + l67Eur(Math.abs(d))) : ""}${cr ? row(t("Vom Kundenkonto"), "−" + l67Eur(cr)) : ""}${more ? more(row) : ""}${row(t("Voraussichtlicher Preis"), eurFmt(total), true)}</tfoot></table></div>`;
+  }
+  function l156AskOpen(id, opener) {
+    const o = loadOrders().find(x => x.id === id && x.clientId === myClientId()); if (!o) return;
+    if (o.status === "awaiting_prepayment") return l149PayOpen(id, opener);
+    if (!l156Open(o)) return toast(t(o.status === "angenommen" ? "Ihr Termin ist schon bestätigt." : "Dieses Angebot ist nicht mehr aktuell. Ihre Anfrage bleibt bestehen."), "info");
+    const tot = l114Amt(o), bd = l73Bd(o), offer = o.priceOfferId, pay = tot > 0, tar = l67P(bd.sub);
+    const m = ocMount(`<div class="modal oc-modal modal-sm l149-pay" role="dialog" aria-modal="true" aria-labelledby="oc-title">${ocHead(t("Preis bestätigen"), [dateOrDash(o.datum), String(o.zeit || "").slice(0, 5)].filter(Boolean).join(" · "))}
+      <form class="oc-body flex flex-col gap-3" id="l156-f" novalidate>
+        ${placeOf(o) ? `<p>📍 ${esc(placeOf(o))}</p>` : ""}
+        ${l156SumHTML(bd, tot, row => row(t("Dauer"), l156Dur(o)) + row(t("Tarif"), tar ? l67PriceTxt(tar) : "") + row(t("Vertragspartner"), l109Own() ? LEGAL.name : t("Dolmetscher")))}
+        ${Number(bd.dur) > 0 && pay && tar ? `<p class="hint">${esc(t("Dauert der Termin länger, rechnen wir die zusätzliche Zeit nach dem genannten Tarif ab."))}</p>` : ""}
+        ${pay ? l149WhoHTML(o) : ""}
+        ${ocLegalLinks()}
+        <p class="status" id="l156-s" role="alert"></p></form>
+      <footer class="modal-foot l149-foot"><button type="button" class="mark-btn" data-l156-no="${esc(o.id)}">${esc(t("Nein, auf anderes Angebot warten"))}</button><button type="submit" form="l156-f" class="btn-primary" id="l156-buy">${esc(pay ? t("Zahlungspflichtig bestellen ({0})", eurFmt(tot)) : t("Ja, bestätigen"))}</button></footer></div>`, opener);
+    const st = m.querySelector("#l156-s"), say = (x, k) => { st.textContent = x; st.dataset.state = k || ""; }, who = pay ? l149WhoBind(m, o) : () => ({ consumer: !o.isB2b, early: null });
+    m.querySelector("#l156-f").addEventListener("submit", async e => {
+      e.preventDefault(); const b = m.querySelector("#l156-buy"); if (b.disabled) return;
+      const w = who(say); if (!w) return;
+      b.disabled = true; say(t("Wird gespeichert …"));
+      const r = await l136Rpc("razom_price_answer", { p_offer: offer, p_yes: true, p_consent: { accepted: true, ...w, terms: LEGAL.stand, button: b.textContent.trim() }, p_client: null });
+      if (!r.ok && r.reason !== "state" && r.reason !== "past") { b.disabled = false; return say(l149Err(r), "err"); }
+      ocClose(); if (r.ok) l149Notices();
+      if (!r.ok) toast(t("Dieses Angebot hat sich geändert. Bitte sehen Sie den neuen Stand an."), "info");
+      else if (r.state !== "awaiting_prepayment") toast(t("Danke! Der Preis ist bestätigt, Ihr Termin steht fest."), "ok");
+      await l144Reload();
+      if (r.ok && r.state === "awaiting_prepayment") l149PayOpen(id, null);   // dieser Dolmetscher arbeitet mit Anzahlung
+    });
+    applyLang(m);
+  }
+  document.addEventListener("click", async e => {
+    const q = s => e.target.closest && e.target.closest(s), yes = q("[data-l156-yes]"), no = q("[data-l156-no]");
+    if (yes) return l156AskOpen(yes.dataset.l156Yes, yes);
+    if (!no || no.disabled || !l136Arm(no)) return;
+    const o = loadOrders().find(x => x.id === no.dataset.l156No); if (!o || !o.priceOfferId) return; no.disabled = true;
+    const r = await l136Rpc("razom_price_answer", { p_offer: o.priceOfferId, p_yes: false, p_consent: null, p_client: null });
+    no.disabled = false;
+    toast(r.ok ? (r.state === "kept" ? t("Der neue Preis ist abgelehnt. Es gilt weiter: {0}.", eurFmt(Number(r.total) || 0)) : t("Abgelehnt. Ihre Anfrage bleibt offen, wir warten auf ein anderes Angebot.")) : r.reason === "paid" ? t("Zu diesem Auftrag gibt es schon eine Zahlung. Bitte schreiben Sie uns im Chat.") : l149Err(r), r.ok ? "ok" : "err");
+    if (r.ok) { l149Notices(); if (no.closest("#oc-modal")) ocClose(); }
+    await l144Reload();
+  });
+
+  /* Knöpfe des Bots (pr_…, ch_…) und Link aus der E-Mail: #preis=<Auftrag> */
+  function l156Hash() {
+    const x = /^#preis=([A-Za-z0-9-]{1,60})$/.exec(location.hash || ""); if (!x) return;
+    ssSet("razom.l156.ask", x[1]); history.replaceState(null, "", location.pathname + location.search + "#anfragen");
+  }
+  l156Hash(); window.addEventListener("hashchange", l156Hash, true);
+  function l156After() {
+    if (!Store.me || Store.me.role !== "client") return;
+    const id = ssGet("razom.l156.ask"), ch = ssGet("razom.l156.chat");
+    if (ch) { ssSet("razom.l156.chat", null); setTimeout(() => l101Open(null, loadOrders().some(x => x.id === ch) ? { orderId: ch } : undefined), 0); return; }
+    if (id) { ssSet("razom.l156.ask", null); setTimeout(() => { if (!document.getElementById("oc-modal")) l156AskOpen(id, null); }, 0); }
+  }
+
+  (() => {
+    const add = {
+      "Einklappen": ["Згорнути", "Свернуть"], "Überschneidung": ["Накладка в часі", "Пересечение по времени"], "Preis: Antwort offen": ["Ціна: чекаємо відповідь", "Цена: ждём ответа"],
+      "+ Rabatt hinzufügen": ["+ Додати знижку", "+ Добавить скидку"], "Rabatt: {0}": ["Знижка: {0}", "Скидка: {0}"],
+      "geschätzt vom Termin davor, bitte bei Bedarf ändern": ["оцінка від попереднього терміну, можна змінити", "оценка от предыдущего термина, можно изменить"],
+      "geschätzt von zu Hause, bitte bei Bedarf ändern": ["оцінка від дому, можна змінити", "оценка от дома, можно изменить"],
+      "Kunden um Bestätigung des Preises bitten": ["Попросити клієнта підтвердити вартість", "Попросить клиента подтвердить стоимость"],
+      "Der Kunde bekommt die Berechnung und bestätigt sie in Telegram oder in der App.": ["Клієнт отримає розрахунок і підтвердить його в Telegram або в застосунку.", "Клиент получит расчёт и подтвердит его в Telegram или в приложении."],
+      "Diesen Preis hat der Kunde schon bestätigt.": ["Цю вартість клієнт уже підтвердив.", "Эту стоимость клиент уже подтвердил."],
+      "Der Kunde hat den Preis noch nicht bestätigt.": ["Клієнт ще не підтвердив вартість.", "Клиент ещё не подтвердил стоимость."], "Der Kunde hat den Preis bestätigt.": ["Клієнт підтвердив вартість.", "Клиент подтвердил стоимость."],
+      "Voraussichtlicher Preis": ["Попередня вартість", "Предварительная стоимость"], "Voraussichtlicher Preis: {0}": ["Попередня вартість: {0}", "Предварительная стоимость: {0}"],
+      "Passt dieser Preis für Sie? Bitte bestätigen Sie, um den Auftrag zu fixieren.": ["Вам підходить ця вартість? Підтвердьте, щоб закріпити замовлення.", "Вам подходит эта стоимость? Подтвердите, чтобы закрепить заказ."],
+      "Ja, bestätigen": ["Так, підтверджую", "Да, подтверждаю"], "Nein, auf anderes Angebot warten": ["Ні, зачекаю на інший варіант", "Нет, подожду другой вариант"],
+      "Preis bestätigen": ["Підтвердження вартості", "Подтверждение стоимости"], "Dauer": ["Тривалість", "Длительность"],
+      "Dauert der Termin länger, rechnen wir die zusätzliche Zeit nach dem genannten Tarif ab.": ["Якщо термін триватиме довше, додатковий час рахуємо за вказаним тарифом.", "Если термин продлится дольше, дополнительное время считаем по указанному тарифу."],
+      "Danke! Der Preis ist bestätigt, Ihr Termin steht fest.": ["Дякуємо! Вартість підтверджено, термін закріплено.", "Спасибо! Стоимость подтверждена, термин закреплён."],
+      "Der neue Preis ist abgelehnt. Es gilt weiter: {0}.": ["Нову вартість відхилено. Діє попередня: {0}.", "Новая стоимость отклонена. Действует прежняя: {0}."],
+      "Abgelehnt. Ihre Anfrage bleibt offen, wir warten auf ein anderes Angebot.": ["Відхилено. Заявка лишається відкритою, чекаємо на іншу пропозицію.", "Отклонено. Заявка остаётся открытой, ждём другое предложение."],
+      "Zu diesem Auftrag gibt es schon eine Zahlung. Bitte schreiben Sie uns im Chat.": ["За цим замовленням уже є оплата. Напишіть нам у чат.", "По этому заказу уже есть оплата. Напишите нам в чат."]
+    };
+    Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = { uk: add[k][0], ru: add[k][1] }; });
+  })();
+  /* Teil 156 Ende */
 
   /* ---------- Start ---------- */
   document.querySelector(".lang").addEventListener("click", e => {

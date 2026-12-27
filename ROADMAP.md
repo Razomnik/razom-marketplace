@@ -371,6 +371,12 @@ Alles Frontend liegt weiter in `dolmetscherhub_standalone.html`, Datenbank-Ände
 - [x] Zeitplan in den Einstellungen; ruhiger Hinweis „belegt“ im Kundenformular, Senden bleibt möglich.
 - [ ] Börse für andere Dolmetscher öffnen (`marketplace_public`), erst auf Wunsch von Nik.
 
+## Teil 156: Kompakte Börse und Preisbestätigung (27.12.2026)
+- [x] Börse: eine kompakte Zeile je Anfrage (Datum, Adresse, Art, Sprachen, Entfernung), Antippen öffnet die volle Karte.
+- [x] „Preis berechnen“ statt „Leistung und Preis festlegen“; geschätzte Entfernung vorbelegt, Rabatt eingeklappt.
+- [x] Kunde bestätigt den Preis oder wartet auf ein anderes Angebot, in Telegram und in der App; „Ja“ mit Übersicht und „Zahlungspflichtig bestellen“ (§ 312j BGB).
+- [ ] Mit echten Kunden auf dem Telefon prüfen; dasselbe für Angebote anderer Dolmetscher, sobald die Börse öffnet.
+
 ## Teil 155: Fünf Reiter und sichtbares Speichern (27.12.2026)
 
 - [x] Arbeitsbereich: Börse, Aufträge, Zahlungen, Kunden, Einstellungen; Beschriftungen einzeilig ab 320 px, ⚙ in der Kopfzeile nur ohne diesen Reiter.
