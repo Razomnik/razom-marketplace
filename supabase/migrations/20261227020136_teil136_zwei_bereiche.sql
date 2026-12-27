@@ -177,7 +177,7 @@ begin
   if o is null or not public.razom_market_listed(o) or o ->> 'client_id' = auth.uid()::text then return jsonb_build_object('ok', false, 'reason', 'state'); end if;
   if o ->> 'service_type' = 'written_doc' or coalesce((o ->> 'required_translators_count')::int, 1) > 1 then return jsonb_build_object('ok', false, 'reason', 'offer_only'); end if;
   select * into p from public.profiles where id = auth.uid();
-  if coalesce((o ->> 'requires_sworn')::boolean, false) and not coalesce(p.is_sworn, false) then return jsonb_build_object('ok', false, 'reason', 'sworn'); end if;
+  if coalesce((o ->> 'requires_sworn')::boolean, false) and not (coalesce(p.is_sworn, false) and coalesce(p.is_verified, false) and coalesce(nullif(to_jsonb(p) ->> 'sworn_status', ''), 'approved') = 'approved') then return jsonb_build_object('ok', false, 'reason', 'sworn'); end if;
   if public.razom_num(o ->> 'agreed_price') > 0 and not public.razom_tax_ok(p.id) then return jsonb_build_object('ok', false, 'reason', 'tax'); end if;
   perform set_config('razom.trusted', '1', true);
   update public.orders set translator_id = p.id, translator_name = coalesce(p.full_name, ''), status = 'angenommen', accepted_at = now(),

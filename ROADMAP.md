@@ -303,7 +303,7 @@ Alles Frontend liegt weiter in `dolmetscherhub_standalone.html`, Datenbank-Ände
 - [ ] Ausweis und Deutsch-Nachweis (B2) fragt das Formular aus Teil 129 noch nicht ab.
 - [x] Beeidigte Dolmetscher sind willkommen (Entscheidung von Nik, 26.12.2026): Beeidigung nicht nötig, aber mit Dokument nachzuweisen (Teil 52).
 
-## Teil 136: Arbeitsbereich und Admin-Bereich (27.12.2026, Branch `feat/translators`, noch nicht in `main`)
+## Teil 136: Arbeitsbereich und Admin-Bereich (27.12.2026)
 
 - [x] Umschalter in der Kopfzeile, nur bei `role = admin`, Auswahl bleibt nach dem Neuladen. DE / UA / RU.
 - [x] Arbeitsbereich: eigene Aufträge, Kalender, Zeiterfassung mit Betrag, Preisliste und Abos, Sprung zu neuen Anfragen.
