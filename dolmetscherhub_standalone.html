@@ -2505,7 +2505,7 @@
   /* Teil 140: Einstellungen */
   #settings-box { gap: 20px; } #settings-box > #set-tabs { display: none; }
   #settings-box > [data-spanel] { display: none !important; }
-  #settings-box[data-l140="look"] > [data-spanel="hours"], #settings-box[data-l140="org"] > [data-spanel="org"], #settings-box[data-l140="partner"] > [data-spanel="partner"], #settings-box[data-l140="data"] > [data-spanel="privacy"] { display: block !important; }
+  #settings-box[data-l140="plan"] > [data-spanel="hours"], #settings-box[data-l140="org"] > [data-spanel="org"], #settings-box[data-l140="partner"] > [data-spanel="partner"], #settings-box[data-l140="data"] > [data-spanel="privacy"] { display: block !important; }
   #settings-box > [data-spanel="privacy"] .dp-block { display: none; }
   #settings-box:not([data-l140=""]) > :not([data-l140-sec], [data-spanel], .l140-top, #set-status) { display: none; }
   body:has(#settings-box:not([data-l140=""])) #l48-tg, body:has(#settings-box:not([data-l140=""])) #app .view > header, body:has(#settings-box:not([data-l140=""])) #l140-home { display: none; }
@@ -2787,6 +2787,19 @@
   .l142-dot.is-bg { border-radius: 9px; background: linear-gradient(135deg, var(--d) 50%, var(--d2) 50%); } .l142-font { font-size: 1.5rem; line-height: 30px; height: 30px; }
   :where(:root[data-ui-font]) :where(button, input, select, textarea) { font-family: inherit; }
   /* Teil 142 Ende */
+  /* Teil 152: ⚙ Einstellungen in der Kopfzeile */
+  .logout.l152-gear { color: var(--accent-ink); background: var(--accent-soft); border-color: var(--accent); }
+  .logout.l152-gear[aria-current="page"] { background: var(--accent); color: var(--surface); }
+  .l152-gear[hidden] { display: none; } .l152-tax { margin: 0; font-weight: 600; }
+  @media (max-width: 768px) { .l152-gear svg { width: 20px; height: 20px; } }
+  @media (max-width: 480px) {   /* mit ⚙ wird es eng: Knöpfe behalten ihre Größe, „Mein Konto“ (Telegram) zeigt nur das Symbol */
+    .l152-gear, .l152-gear ~ .logout { flex: none; } .logout.l152-gear { width: 44px; }
+    .l152-gear:not([hidden]) ~ .l66-adm-btn { flex: none; width: 40px; height: 40px; padding: 0 10px; overflow: hidden; text-align: left; letter-spacing: 14px; }
+  }
+  @media (max-width: 379px) { .app-header .wrap:has(#l152-gear:not([hidden])):has(#mode-switch:not([hidden])) .brand { display: none; } }
+  @media (max-width: 379px) { .app-header:has(#l152-gear:not([hidden])) .lang-btn { padding: 0 6px; } }
+  @media (max-width: 339px) { .app-header .wrap:has(#l152-gear:not([hidden])):has(#mode-switch:not([hidden])) :is(.lang-btn, #mode-switch) { padding-inline: 3px; } }
+  /* Teil 152 Ende */
 </style>
 </head>
 <body>
@@ -2829,6 +2842,10 @@
       <button type="button" class="logout gloss-top" id="gloss-btn" data-gloss-open aria-label="Glossar" data-i18n-aria-label="Glossar" hidden>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M9 8h6M9 12h4"/></svg>
         <span class="lbl" data-i18n="Glossar">Glossar</span>
+      </button>
+      <button type="button" class="logout l152-gear" id="l152-gear" aria-label="Einstellungen" data-i18n-aria-label="Einstellungen" hidden>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1h.1a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+        <span class="lbl" data-i18n="Einstellungen">Einstellungen</span>
       </button>
       <button type="button" class="logout" id="logout-btn" aria-label="Logout" data-i18n-aria-label="Logout" hidden>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
@@ -12075,7 +12092,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     const st = { data: initial || "" };
     const show = () => {
       img.style.backgroundImage = st.data ? `url("${st.data}")` : "";
-      img.textContent = st.data ? "" : ((Store.me && Store.me.full_name) || "?").trim().charAt(0).toUpperCase();
+      img.textContent = st.data ? "" : ((document.getElementById("l140-card") ? l140Acc() : Store.me || {}).full_name || "?").trim().charAt(0).toUpperCase();
       btn.textContent = t(st.data ? "Foto ändern" : "Foto hochladen");
       del.hidden = !st.data;
     };
@@ -35832,6 +35849,14 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   const L140_TYPES = [["standard", "Dolmetscher"], ["sworn", "Beeidigt"], ["volunteer", "Ehrenamtlich"]];
   const l140Tr = () => getRole() === "dolmetscher";
   const l140Pays = () => l140Tr() || l73Adm();
+  /* Teil 152: Karte und Urlaub gelten im Arbeitsbereich für das Standard-Dolmetscher-Konto, sonst für das eigene */
+  const l140Acc = () => { const me = Store.me; if (!me || !l73Adm() || !L62.defTid || L62.defTid === me.id) return me; return (Store.profiles || []).find(x => x.id === L62.defTid) || me; };
+  async function l140AccSave(id, patch) {
+    if (id === myUid()) return saveMe(patch);
+    if (!l73Adm()) return { error: t("Nicht angemeldet.") };
+    const r = await dbUpdateProfile(id, patch); if (r && r.error) return { error: r.error.message || String(r.error) };
+    [Store.profiles, Store.catalog].forEach(l => (l || []).forEach(x => { if (x.id === id) Object.assign(x, patch); })); L144_C.clear(); return {};
+  }
   const L140_VAC_ERR = "Sie sind im Urlaub: Neue Anfragen sehen und übernehmen Sie erst wieder danach. Angenommene Aufträge bleiben unter „Termine“.";
   const l140OnVac = () => l140Tr() && !!Store.me && l47Av(Store.me) === "away";
   settingsTab = "";
@@ -35840,7 +35865,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   function l140Secs() {
     const role = getRole();
     return [
-      ...(role === "dolmetscher" ? [["card", "🪪", "Meine Karte", "Foto, Beschreibung, Sprachen, Städte"], ["vac", "🏖", "Urlaub und Verfügbarkeit", "Neue Aufträge pausieren"]] : []),
+      ...(l140Pays() ? [["card", "🪪", "Meine Karte", "Foto, Beschreibung, Sprachen, Städte"], ["vac", "🏖", "Urlaub und Verfügbarkeit", "Neue Aufträge pausieren"]] : []),
       ...(l140Pays() ? [["plan", "🗓", "Zeitplan und Belegung", "Bestätigte Termine, Puffer, Arbeitszeiten"]] : []),
       ...(l149On() ? [["prepay", "💳", "Anzahlung", "Nur mit Anzahlung arbeiten"], ["start", "🏠", "Startpunkt", "Heimatadresse für Entfernung und Fahrzeit"]] : []),
       ...(l140Pays() ? [["billing", "💶", "Zahlungsdaten", "IBAN, PayPal, Steuernummer, § 19 UStG"], ["numbers", "🔢", "Nummern der Belege", "Eigenes Muster, letzte Nummer, Jahreswechsel"]] : []),
@@ -35931,24 +35956,24 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   const l140Foot = `<p class="status" data-l140-st role="alert"></p><div class="l140-acts">%X<button type="submit" class="btn-primary" data-i18n="Speichern">Speichern</button></div>`;
   const l140H = k => `<h3 data-i18n="${esc(k)}">${esc(k)}</h3>`;
   function l140CardHTML() {
-    const own = csvList(Store.me.languages), langs = [...new Set(l136Langs().concat(own))];
+    const own = csvList(l140Acc().languages), langs = [...new Set(l136Langs().concat(own))];
     const area = (l, k) => `<textarea id="l140-bio-${k}" class="textarea" rows="5" maxlength="600" lang="${k === "ua" ? "uk" : k}" aria-labelledby="l140-bio-l" data-l140-bio="${k}"${k === "de" ? "" : " hidden"}></textarea>`;
     return `<form class="card" data-l140-sec="card" id="l140-card" novalidate><div class="card-body l140-f">
-      ${avatarPickerHTML()}
+      ${l140Acc() === Store.me ? "" : `<p class="hint">${esc(t("So sehen Kunden Sie: {0}", l140Acc().full_name || "–"))}</p>`}${avatarPickerHTML()}
       ${l140Inp("l140-name", "Vor- und Nachname", 'type="text" autocomplete="name" maxlength="120"')}
       <div class="field"><span class="label" id="l140-bio-l" data-i18n="Über mich">Über mich</span><div class="seg l140-seg" role="tablist" aria-label="Sprache der Beschreibung" data-i18n-aria-label="Sprache der Beschreibung">${[["de", "DE"], ["ua", "UA"], ["ru", "RU"]].map(([k, l], i) => `<button type="button" role="tab" data-l140-biotab="${k}" aria-selected="${!i}">${l}</button>`).join("")}</div>${area("DE", "de")}${area("UA", "ua")}${area("RU", "ru")}<span class="hint" data-i18n="Telefonnummern, E-Mail-Adressen und Links werden ausgeblendet.">Telefonnummern, E-Mail-Adressen und Links werden ausgeblendet.</span></div>
       <fieldset class="field"><legend class="label" data-i18n="Sprachen">Sprachen</legend><div class="l140-chips">${langs.map(l => `<label class="chip-check"><input type="checkbox" name="l140-lang" value="${esc(l)}"><span data-i18n="${esc(l)}">${esc(l)}</span></label>`).join("")}</div></fieldset>
       <div class="l140-two">${l140Inp("l140-city", "Stadt", 'type="text" autocomplete="address-level2" maxlength="80"')}${l140Inp("l140-cities", "Weitere Städte, durch Komma getrennt", 'type="text" maxlength="300"')}</div>
       <fieldset class="field"><legend class="label" data-i18n="Formate">Formate</legend><div class="l140-chips">${L43_FMTS.map(([k, l]) => `<label class="chip-check"><input type="checkbox" name="l140-fmt" value="${k}"><span data-i18n="${l}">${l}</span></label>`).join("")}</div></fieldset>
-      <div class="field"><span class="label" id="l140-type-l" data-i18n="Art der Tätigkeit">Art der Tätigkeit</span><div class="seg l140-seg" role="radiogroup" aria-labelledby="l140-type-l">${L140_TYPES.map(([k, l]) => `<button type="button" role="radio" data-l140-type="${k}" aria-checked="false" data-i18n="${l}">${l}</button>`).join("")}</div><span class="hint" id="l140-type-h" role="status"></span>
+      <div class="field"${l140Acc().role === "translator" ? "" : " hidden"}><span class="label" id="l140-type-l" data-i18n="Art der Tätigkeit">Art der Tätigkeit</span><div class="seg l140-seg" role="radiogroup" aria-labelledby="l140-type-l">${L140_TYPES.map(([k, l]) => `<button type="button" role="radio" data-l140-type="${k}" aria-checked="false" data-i18n="${l}">${l}</button>`).join("")}</div><span class="hint" id="l140-type-h" role="status"></span>
         <button type="button" class="mark-btn l140-link" data-l140-proof data-i18n="Nachweis hochladen">Nachweis hochladen</button></div>
-      ${l140Tog("l140-vis", "Im Katalog zeigen", "Aus: Neue Kunden finden Sie nicht im Katalog. Ihr persönlicher Link und laufende Aufträge funktionieren weiter.")}
+      <div${l140Acc().role === "translator" ? "" : " hidden"}>${l140Tog("l140-vis", "Im Katalog zeigen", "Aus: Neue Kunden finden Sie nicht im Katalog. Ihr persönlicher Link und laufende Aufträge funktionieren weiter.")}</div>
       ${l140Foot.replace("%X", `<button type="button" class="mark-btn" data-l140-pv data-i18n="So sehen mich Kunden">So sehen mich Kunden</button>`)}
     </div></form>`;
   }
   function l140VacHTML() {
     return `<form class="card" data-l140-sec="vac" id="l140-vac" novalidate><div class="card-body l140-f">
-      ${l140Tog("l140-away", "Im Urlaub / Pause", "Neue Aufträge werden Ihnen nicht zugestellt. Im Katalog steht, bis wann Sie weg sind.")}
+      ${l140Tog("l140-away", "Im Urlaub / Pause", l140Tr() ? "Neue Aufträge werden Ihnen nicht zugestellt. Im Katalog steht, bis wann Sie weg sind." : "Kunden sehen bei der Anfrage, dass Sie in dieser Zeit nicht arbeiten. Anfragen kommen weiterhin bei Ihnen an.")}
       <div id="l140-away-f" class="l140-two">${l140Inp("l140-until", "Im Urlaub bis einschließlich", 'type="date"', "Ohne Datum gilt die Pause, bis Sie sie beenden.")}${l140Inp("l140-note", "Kurze Notiz für Kunden (freiwillig)", 'type="text" maxlength="140"')}</div>
       <p class="hint" id="l140-jobs"></p>
       ${l140Foot.replace("%X", "")}
@@ -35969,6 +35994,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       <div class="l140-two">${l140Inp("l140-tax_number", "Steuernummer", 'type="text" autocomplete="off" spellcheck="false" maxlength="20" placeholder="12345/67890"')}${l140Inp("l140-vat_id", "USt-IdNr.", 'type="text" autocomplete="off" spellcheck="false" maxlength="14" placeholder="DE123456789"')}</div>
       <p class="warn-box" id="l140-taxwarn" hidden data-i18n="Eine geänderte Steuernummer prüft RAZOM erneut. Bis dahin sind neue Aufträge pausiert.">Eine geänderte Steuernummer prüft RAZOM erneut. Bis dahin sind neue Aufträge pausiert.</p>
       ${l140Tog("l140-kl", "Kleinunternehmer nach § 19 UStG", "Auf der Rechnung steht: Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.")}
+      <p class="l152-tax" id="l152-tax" role="status"></p>
       ${l140H("Rechnungen")}
       <div class="l140-two">${l140Inp("l140-payment_due_days", "Zahlungsfrist in Tagen", 'type="number" inputmode="numeric" min="0" max="90" step="1"')}</div><button type="button" class="mark-btn l140-link" data-l143-go>🔢 <span data-i18n="Nummern der Belege">Nummern der Belege</span></button>
       ${l140Foot.replace("%X", "")}
@@ -35998,7 +36024,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     einstellungenHTML = function () {
       const add = `<div class="l140-top" id="l140-top" hidden><button type="button" class="l131-back" data-l140-back><span aria-hidden="true">←</span> <span data-i18n="Zurück">Zurück</span></button><h2 id="l140-h" tabindex="-1"></h2></div>
         <nav data-l140-sec="" class="card l140-menu" id="l140-menu" aria-label="${esc(t("Einstellungen"))}"></nav>
-        ${l140Tr() ? l140CardHTML() + l140VacHTML() : ""}${l140Pays() ? l140BillHTML() + l143HTML() + l144PlanHTML() : ""}${l149On() ? l149PrepayHTML() + l149StartHTML() : ""}${l140LookHTML()}${l140DataHTML()}`;
+        ${l140Pays() ? l140CardHTML() + l140VacHTML() : ""}${l140Pays() ? l140BillHTML() + l143HTML() + l144PlanHTML() : ""}${l149On() ? l149PrepayHTML() + l149StartHTML() : ""}${l140LookHTML()}${l140DataHTML()}`;
       return html0.apply(this, arguments).replace(/(<div [^>]*id="settings-box")>/, (m, a) => `${a} data-l140="">${add}`);
     };
     initEinstellungen = function () {
@@ -36006,8 +36032,10 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       settingsTab = "";
       init0.apply(this, arguments); settingsTab = "";
       const old = refreshCurrent;
-      refreshCurrent = () => { settingsTab = ""; if (old) old(); l140Paint(); };
-      if (l140Tr()) { l140CardInit(); l140VacInit(); }
+      refreshCurrent = () => { settingsTab = ""; if (old) old(); const c = document.getElementById("l140-card"), v = document.getElementById("l140-vac");
+        if (c && c.dataset.acc !== l140Acc().id && !c.dataset.dirty && !v.dataset.dirty) return void render();   // Standard-Konto erst nach dem Laden bekannt
+        l140Paint(); };
+      if (l140Pays()) { l140CardInit(); l140VacInit(); }
       if (l140Pays()) { l140BillInit(); l140Load(); l143Init(); l144PlanInit(); }
       if (l149On()) { l149PrepayInit(); l149StartInit(); }
       l140LookInit(); l140Paint();
@@ -36021,7 +36049,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     box.querySelectorAll(":scope > [data-spanel]").forEach(x => { x.hidden = false; });   // sichtbar macht sie die CSS-Regel
     document.getElementById("l140-top").hidden = !cur;
     document.getElementById("l140-h").textContent = cur ? t(cur[2]) : "";
-    const me = Store.me || {}, away = l140Tr() && l47Av(me) === "away", val = { vac: away ? (me.away_until ? t("bis {0}", dateOrDash(String(me.away_until).slice(0, 10))) : t("Pause")) : "", card: me.is_visible_in_catalog === false ? t("Verborgen") : "" };
+    const me = l140Acc() || {}, away = l140Pays() && l47Av(me) === "away", val = { plan: away ? (me.away_until ? t("bis {0}", dateOrDash(String(me.away_until).slice(0, 10))) : t("Pause")) : "", card: me.is_visible_in_catalog === false ? t("Verborgen") : "" };
     document.getElementById("l140-menu").innerHTML = secs.map(([k, i, h, s]) => `<button type="button" class="l131-row" data-l140-open="${k}"><span class="l131-ic" aria-hidden="true">${i}</span><span class="l131-tx"><b>${esc(t(h))}</b><span class="hint">${esc(t(s))}</span></span>${val[k] ? `<span class="l131-val is-wait">${esc(val[k])}</span>` : ""}<span class="l140-go" aria-hidden="true">›</span></button>`).join("");
     if (document.getElementById("l140-card")) l140TypePaint();
     if (document.getElementById("l140-vac")) l140VacPaint();
@@ -36046,26 +36074,27 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
 
   /* ---------- Meine Karte ---------- */
   let l140Av = null, l140Type = "standard";
-  const l140Proved = () => { const m = Store.me || {}; return !!m.is_sworn && m.sworn_status === "approved"; };
+  const l140Proved = () => { const m = l140Acc() || {}; return !!m.is_sworn && m.sworn_status === "approved"; };
   function l140TypePaint() {
-    const f = document.getElementById("l140-card"), st = String((Store.me || {}).sworn_status || "none"), ok = l140Proved();
+    const f = document.getElementById("l140-card"), st = String((l140Acc() || {}).sworn_status || "none"), ok = l140Proved();
     if (!ok && l140Type === "sworn") l140Type = "standard";
     f.querySelectorAll("[data-l140-type]").forEach(b => {
       const k = b.dataset.l140Type; b.setAttribute("aria-checked", String(k === l140Type));
       b.hidden = k === "volunteer" && L98.paused && l140Type !== "volunteer";   // Ehrenamt ruht (Teil 111)
     });
     document.getElementById("l140-type-h").textContent = ok ? t("Ihr Nachweis ist bestätigt.") : st === "pending" ? t("RAZOM prüft Ihren Nachweis. Danach wird „Beeidigt“ freigeschaltet.") : st === "rejected" ? t("Der Nachweis wurde nicht bestätigt. Bitte laden Sie einen neuen hoch.") : t("„Beeidigt“ gibt es nur mit geprüftem Nachweis.");
-    f.querySelector("[data-l140-proof]").hidden = ok || st === "pending";
+    f.querySelector("[data-l140-proof]").hidden = !l140Tr() || ok || st === "pending";
     if (l140Av) l140Av.show();
   }
   function l140CardRead() {
-    const v = id => document.getElementById(id).value.trim(), on = n => [...document.querySelectorAll(`input[name="${n}"]:checked`)].map(x => x.value), me = Store.me, fmts = on("l140-fmt");
+    const v = id => document.getElementById(id).value.trim(), on = n => [...document.querySelectorAll(`input[name="${n}"]:checked`)].map(x => x.value), me = l140Acc(), fmts = on("l140-fmt");
     return { avatar_base64: l140Av.get(), full_name: v("l140-name"), bio_de: v("l140-bio-de"), bio_ua: v("l140-bio-ua"), bio_ru: v("l140-bio-ru"), languages: on("l140-lang").join(","), city: v("l140-city"),
       service_cities: [...new Set(csvList(v("l140-cities")))].join(", "), services: fmts.concat(csvList(me.services).filter(s => !L43_FMTS.some(x => x[0] === s))).join(","), online_only: !fmts.includes("oral_onsite"),
       translator_type: l140Type, is_visible_in_catalog: document.getElementById("l140-vis").checked };
   }
   function l140CardInit() {
-    const form = document.getElementById("l140-card"), me = Store.me, p = loadProfile(), set = (id, v) => { document.getElementById(id).value = v || ""; };
+    const form = document.getElementById("l140-card"), me = l140Acc(), p = me === Store.me ? loadProfile() : { bio: me.bio_de, bioUa: me.bio_ua, bioRu: me.bio_ru }, set = (id, v) => { document.getElementById(id).value = v || ""; };
+    form.dataset.acc = me.id;
     l140Type = L140_TYPES.some(x => x[0] === me.translator_type) ? me.translator_type : l140Proved() ? "sworn" : "standard";
     l140Av = bindAvatar(me.avatar_base64 || "", (key, ch) => { if (key) l140Say(form, () => t(key), "err"); else if (ch) l140Say(form, () => t("Ungespeicherte Änderungen"), ""); });
     set("l140-name", me.full_name); set("l140-bio-de", p.bio); set("l140-bio-ua", p.bioUa); set("l140-bio-ru", p.bioRu); set("l140-city", me.city); set("l140-cities", l43Get(me).cities.join(", "));
@@ -36088,14 +36117,14 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       return x.full_name.length < 2 ? ["l140-name", "Bitte Ihren Namen eintragen."] : !x.languages ? ["", "Bitte mindestens eine Sprache wählen."] : x.city.length < 2 ? ["l140-city", "Bitte die Stadt eintragen."]
         : !document.querySelector('input[name="l140-fmt"]:checked') ? ["", "Bitte mindestens ein Format wählen."] : null;
     }, async () => {
-      const x = l140CardRead(), cur = Store.me, patch = {};
+      const x = l140CardRead(), cur = l140Acc(), patch = {}; if (cur.id !== form.dataset.acc) return { error: t("Bitte laden Sie die Seite neu.") };
       Object.keys(x).forEach(k => { if (cur[k] !== x[k] && !(x[k] === "" && !cur[k])) patch[k] = x[k]; });
       if (patch.service_cities !== undefined) { try { const o = l43Local(cur.id); o.service_cities = csvList(x.service_cities); lsSet(L43_KEY(cur.id), JSON.stringify(o)); } catch (e) { /* optional */ } }
-      return Object.keys(patch).length ? saveMe(patch) : {};
+      return Object.keys(patch).length ? l140AccSave(cur.id, patch) : {};
     });
   }
   function l140Preview(opener) {
-    const x = { ...Store.me, ...l140CardRead() }, bio = bioPick({ bio: x.bio_de, bioUa: x.bio_ua, bioRu: x.bio_ru });
+    const x = { ...l140Acc(), ...l140CardRead() }, bio = bioPick({ bio: x.bio_de, bioUa: x.bio_ua, bioRu: x.bio_ru });
     const m = ocMount(`<div class="modal oc-modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="oc-title">${ocHead(t("So sehen mich Kunden"), t(x.is_visible_in_catalog ? "Vorschau mit Ihren aktuellen Eingaben." : "Zurzeit im Katalog verborgen."))}
       <div class="oc-body flex flex-col gap-3"><div class="l140-pv" inert>${l41CardHTML(x, "preview")}</div>${bio ? `<p>${escBr(bio)}</p>` : ""}</div>
       <footer class="modal-foot"><button type="button" class="btn-primary" data-oc-close>${esc(t("Schließen"))}</button></footer></div>`, opener);
@@ -36109,11 +36138,12 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     document.getElementById("l140-jobs").textContent = n ? t("Angenommene Termine bleiben bestehen: {0}", n) : t("Bereits angenommene Termine bleiben bestehen.");
   }
   function l140VacInit() {
-    const form = document.getElementById("l140-vac"), me = Store.me, el = id => document.getElementById(id), away = l47Av(me) === "away";
+    const form = document.getElementById("l140-vac"), me = l140Acc(), el = id => document.getElementById(id), away = l47Av(me) === "away";
     el("l140-away").checked = away; el("l140-until").min = todayISO(); el("l140-until").value = away ? String(me.away_until || "").slice(0, 10) : ""; el("l140-note").value = away ? me.availability_note || "" : "";
     el("l140-away").addEventListener("change", l140VacPaint);
     l140Form(form, () => el("l140-away").checked && el("l140-until").value && el("l140-until").value < todayISO() ? ["l140-until", "Bitte ein Datum ab heute wählen."] : null,
-      () => el("l140-away").checked ? l47SetAv("away", el("l140-until").value, el("l140-note").value) : l47Av(Store.me) === "busy" ? {} : l47SetAv("available"));
+      () => me.id !== myUid() ? l140AccSave(me.id, el("l140-away").checked ? { availability: "away", away_until: el("l140-until").value || null, availability_note: el("l140-note").value.trim().slice(0, 140) } : { availability: "available", away_until: null, availability_note: "" })
+        : el("l140-away").checked ? l47SetAv("away", el("l140-until").value, el("l140-note").value) : l47Av(Store.me) === "busy" ? {} : l47SetAv("available"));
   }
   l47AvBadge = function (p) {   // „Im Urlaub bis …“ statt „Abwesend bis …“
     const a = l47Av(p); if (a === "available") return "";
@@ -38881,6 +38911,88 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = { uk: add[k][0], ru: add[k][1] }; });
   })();
   /* Teil 149 Ende */
+
+  /* =====================================================================================================
+     TEIL 152: „Einstellungen“ immer erreichbar – ⚙ in der Kopfzeile und acht klare Punkte
+     - #l152-gear: Dolmetscher und Admin im Arbeitsbereich. Kunden und Admin-Bereich bleiben wie bisher.
+     - Reihenfolge und Titel der Punkte: L152_SECS (nur Dolmetscher und Admin). „plan“ und „vac“ sind eine Seite.
+     - „Meine Karte“ und Urlaub gibt es auch im Arbeitsbereich: l140Acc() ist dort das Standard-Dolmetscher-Konto,
+       also das, was Kunden sehen und razom_busy_check liest. Speichern über l140AccSave().
+     ===================================================================================================== */
+  const L152_SECS = [
+    ["card", "🪪", "Meine Karte und Daten", "Name, Foto, Beschreibung, Sprachen, Städte, Startadresse"],
+    ["billing", "💶", "Zahlungsdaten und Steuer", "Anschrift, IBAN, PayPal, § 19 UStG, Steuernummer, Zahlungsfrist"],
+    ["plan", "🗓", "Zeitplan und Urlaub", "Arbeitstage, Urlaub, Vorauszahlung"],
+    ["svc", "🏷", "Leistungen und Tarife", "Eigene Preise nach Kategorien"],
+    ["numbers", "🔢", "Nummern der Belege", "RE, QU, REQ, ST, MA: Muster und letzte Nummer"],
+    ["look", "🎨", "Aussehen und Design", "Hell oder dunkel, Farben, Schrift, Sprache DE / UA / RU"],
+    ["ai", "✨", "Einrichtung mit KI", "Mit Worten beschreiben oder ein Foto schicken"],
+    ["org"], ["partner"],
+    ["data", "🔒", "Daten und Konto (DSGVO)", "Daten herunterladen, Konto löschen"]
+  ];
+  const L152_ALIAS = { vac: ["plan", "l140-vac"], prepay: ["plan", "l149-pre"], start: ["card", "l149-start"] };   // Teil 140/149: frühere Bereiche, Links darauf bleiben gültig
+  const l152On = () => getRole() === "dolmetscher" || (l73Adm() && l136Work());
+  function l152Gear() {
+    const b = document.getElementById("l152-gear"); if (!b) return;
+    let on = false; try { on = !!Store.me && !needsVerify() && l152On(); } catch (e) { on = false; }
+    b.hidden = !on; if ((location.hash || "") === "#einstellungen") b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+  }
+  document.getElementById("l152-gear").addEventListener("click", () => { L140.from = false; l140Open(""); });
+  {
+    const secs0 = l140Secs, open0 = l140Open, html0 = einstellungenHTML, paint0 = l140Paint, nav0 = renderNav;
+    renderNav = function () { nav0.apply(this, arguments); l152Gear(); };
+    l140Secs = function () {
+      const s = secs0.apply(this, arguments); if (!l140Pays()) return s;
+      return L152_SECS.map(x => (x[0] === "ai" ? l148On() && x : s.some(y => y[0] === x[0]) && (x[1] ? x : s.find(y => y[0] === x[0])))).filter(Boolean);
+    };
+    l140Open = function (sec) {
+      if (sec === "ai") return l148Open("all", document.querySelector('[data-l140-open="ai"]'));
+      const a = L152_ALIAS[sec], r = open0.call(this, a ? a[0] : sec);
+      if (a) setTimeout(() => { const f = document.getElementById(a[1]); if (f && f.offsetHeight) f.scrollIntoView({ block: "start" }); }, 60);
+      return r;
+    };
+    einstellungenHTML = function () {
+      const h = html0.apply(this, arguments); if (!l140Pays()) return h;
+      const d = document.createElement("template"); d.innerHTML = h; const q = s => d.content.querySelector(s), plan = q("#l144-plan"), vac = q("#l140-vac"), ban = q('[data-l140-sec=""] > .l148-ban');
+      if (ban) ban.parentElement.remove();   // steht jetzt als eigener Punkt in der Liste
+      const head = (f, k) => f.querySelector(".card-body").insertAdjacentHTML("afterbegin", l140H(k));
+      if (plan) head(plan, "Zeitplan und Belegung");
+      if (plan && vac) { vac.dataset.l140Sec = "plan"; head(vac, "Urlaub und Verfügbarkeit"); plan.after(vac); }
+      const pre = q("#l149-pre"), start = q("#l149-start"), card = q("#l140-card");   // Teil 149: Vorauszahlung und Startadresse
+      if (pre && plan) { pre.dataset.l140Sec = "plan"; head(pre, "Anzahlung"); (vac || plan).after(pre); }
+      if (start && card) { start.dataset.l140Sec = "card"; head(start, "Startpunkt"); card.after(start); }
+      return d.innerHTML;
+    };
+    l140Paint = function () {
+      paint0.apply(this, arguments);
+      const k = document.getElementById("l140-kl"), s = document.getElementById("l152-tax"); if (k && s) s.textContent = t(k.checked ? "Ihre Rechnungen: ohne Umsatzsteuer" : "Ihre Rechnungen: mit Umsatzsteuer");
+    };
+  }
+  document.addEventListener("change", e => { if (e.target && e.target.id === "l140-kl") l140Paint(); });
+
+  (() => {
+    const add = {
+      "Meine Karte und Daten": ["Моя картка та дані", "Моя карточка и данные"],
+      "Name, Foto, Beschreibung, Sprachen, Städte, Startadresse": ["Ім’я, фото, опис, мови, міста, домашня адреса", "Имя, фото, описание, языки, города, домашний адрес"],
+      "Zahlungsdaten und Steuer": ["Реквізити та податки", "Реквизиты и налоги"],
+      "Anschrift, IBAN, PayPal, § 19 UStG, Steuernummer, Zahlungsfrist": ["Адреса, IBAN, PayPal, § 19 UStG, податковий номер, термін оплати", "Адрес, IBAN, PayPal, § 19 UStG, налоговый номер, срок оплаты"],
+      "Zeitplan und Urlaub": ["Графік і відпустка", "График и отпуск"],
+      "Arbeitstage, Urlaub, Vorauszahlung": ["Робочі дні, відпустка, передоплата", "Рабочие дни, отпуск, предоплата"],
+      "RE, QU, REQ, ST, MA: Muster und letzte Nummer": ["RE, QU, REQ, ST, MA: формат і останній номер", "RE, QU, REQ, ST, MA: формат и последний номер"],
+      "Aussehen und Design": ["Вигляд і тема", "Внешний вид и тема"],
+      "Hell oder dunkel, Farben, Schrift, Sprache DE / UA / RU": ["Світла чи темна, кольори, шрифт, мова DE / UA / RU", "Светлая или тёмная, цвета, шрифт, язык DE / UA / RU"],
+      "Einrichtung mit KI": ["Налаштування через ШІ", "Настройка через ИИ"],
+      "Mit Worten beschreiben oder ein Foto schicken": ["Опишіть словами або надішліть фото", "Опишите словами или отправьте фото"],
+      "Daten und Konto (DSGVO)": ["Дані та акаунт (DSGVO)", "Данные и аккаунт (DSGVO)"],
+      "Ihre Rechnungen: ohne Umsatzsteuer": ["Ваші рахунки: без ПДВ", "Ваши счета: без НДС"],
+      "Ihre Rechnungen: mit Umsatzsteuer": ["Ваші рахунки: з ПДВ", "Ваши счета: с НДС"],
+      "Kunden sehen bei der Anfrage, dass Sie in dieser Zeit nicht arbeiten. Anfragen kommen weiterhin bei Ihnen an.": ["Клієнти бачать у заявці, що в ці дні ви не працюєте. Заявки й далі надходять вам.", "Клиенты видят в заявке, что в эти дни вы не работаете. Заявки по-прежнему приходят вам."],
+      "Bitte laden Sie die Seite neu.": ["Оновіть, будь ласка, сторінку.", "Обновите, пожалуйста, страницу."],
+      "So sehen Kunden Sie: {0}": ["Так вас бачать клієнти: {0}", "Так вас видят клиенты: {0}"]
+    };
+    Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = { uk: add[k][0], ru: add[k][1] }; });
+  })();
+  /* Teil 152 Ende */
 
   /* ---------- Start ---------- */
   document.querySelector(".lang").addEventListener("click", e => {
