@@ -1126,7 +1126,7 @@ set request.jwt.claim.sub = :A;
 select pg_temp.t('Kunde: keine Börse, keine fremden Teilnehmer', not exists (select 1 from public.razom_market_orders()) and (select count(*) from public.profiles) = 1);
 set request.jwt.claim.sub = :T;
 reset role; reset request.jwt.claim.sub;
-update public.orders set requires_sworn = true where id = 'ord-136'; update public.profiles set is_sworn = true, sworn_status = 'pending' where id = :T;
+alter table public.orders add column if not exists requires_sworn boolean default false; update public.orders set requires_sworn = true where id = 'ord-136'; update public.profiles set is_sworn = true, sworn_status = 'pending' where id = :T;
 set role authenticated; set request.jwt.claim.sub = :T;
 select pg_temp.t('Beeidigung noch nicht bestätigt: keine Übernahme', public.razom_market_take('ord-136') ->> 'reason' = 'sworn');
 reset role; reset request.jwt.claim.sub; update public.orders set requires_sworn = false where id = 'ord-136';
