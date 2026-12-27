@@ -370,3 +370,10 @@ Alles Frontend liegt weiter in `dolmetscherhub_standalone.html`, Datenbank-Ände
 - [x] Annehmen oder höflich ablehnen (DE/UA/RU), auf Wunsch weiter an die Börse; der Kunde wird informiert und kann selbst freigeben.
 - [x] Zeitplan in den Einstellungen; ruhiger Hinweis „belegt“ im Kundenformular, Senden bleibt möglich.
 - [ ] Börse für andere Dolmetscher öffnen (`marketplace_public`), erst auf Wunsch von Nik.
+
+## Teil 146: Nummern über den Assistenten (27.12.2026)
+
+- [x] Frage beim ersten Besuch im Arbeitsbereich, Text wird nach festen Regeln gelesen (ohne KI), Vorschau vor dem Speichern; ohne Antwort Start mit 001.
+- [x] Monat in der Nummer (RE-2026-12-024), Neustart jeden Monat, jedes Jahr oder nie.
+- [x] 15.–31. Dezember: Angebot, ab 1. Januar zu RE-JJJJ-001 / QU-JJJJ-001 zu wechseln; bis dahin rücknehmbar.
+- [x] „AppSheet“ steht in keinem sichtbaren Text mehr.
