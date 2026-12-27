@@ -54,7 +54,7 @@ const calls = (n) => ev((n) => __c.filter((x) => x[0] === n).map((x) => x[1]), n
 
 // ---------- Arbeitsbereich ----------
 await setup("admin", { hash: "#l136ord" });
-await step("Menü: vier Reiter in der richtigen Reihenfolge, Zähler", async () => { const x = await ev(() => [...document.querySelectorAll("#main-nav .tab")].sort((a, b) => a.getBoundingClientRect().x - b.getBoundingClientRect().x).map((t) => t.querySelector(".tl-short").innerText + (t.querySelector(".l144-nb") ? "+" + t.querySelector(".l144-nb").innerText : ""))); return x.join("|") === "Мои заказы+1|Биржа+3|Задачи|Клиенты" || x; });
+await step("Menü: vier Reiter in der richtigen Reihenfolge, Zähler", async () => { const x = await ev(() => [...document.querySelectorAll("#main-nav .tab")].sort((a, b) => a.getBoundingClientRect().x - b.getBoundingClientRect().x).map((t) => t.querySelector(".tl-short").innerText + (t.querySelector(".l144-nb") ? "+" + t.querySelector(".l144-nb").innerText : ""))); return x.join("|") === "Мои заказы+1|Биржа+3|Оплаты|Клиенты" || x; });
 await step("Meine Aufträge: persönliche Anfrage mit zwei Knöpfen, Überschneidung, bestätigte Termine", async () => { const h = await txt(".l144-in"); return (/Личные заявки/.test(h) && /Принять заказ/.test(h) && /Не могу \/ Отклонить/.test(h) && /Пересечение с вашим термином/.test(h) && (await p.locator(".l144-in .l73-ord").count()) === 1 && (await p.locator(".l144-in [data-l66-take], .l144-in [data-l93-cancel], .l144-in [data-l73-grp]").count()) === 0 && (await p.locator('.l124-w [data-l73-oid="a1"]').count()) === 1 && (await p.locator('[data-l73-oid="g1"], [data-l73-oid="p2"]').count()) === 0) || h; });
 await shot("1-moi-zakazy");
 await step("Ablehnen: Fenster mit Entschuldigung, Vorgabe Börse", async () => {

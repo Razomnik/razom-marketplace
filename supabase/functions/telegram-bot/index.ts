@@ -46,6 +46,7 @@ import { cleanJsonBody, str } from "../_shared/validate.ts";   // Teil 99
 import { addrToken, addrTokenClient } from "../_shared/address_link.ts";   // Teil 119
 import { refundSweep } from "../_shared/prepay.ts";   // Teil 149
 import { type Busy, sheetBusy } from "../_shared/availability.ts";   // Teil 133
+import { REMINDER_TITLE, reminderMail } from "../_shared/reminder_mail.ts";   // Teil 150
 
 const BOT = Deno.env.get("TELEGRAM_BOT_TOKEN") ?? "";
 const SB_URL = (Deno.env.get("SUPABASE_URL") ?? "").replace(/\/+$/, "");
@@ -2188,11 +2189,49 @@ function berlinToUtc(day: string, time: string) {
 const deDay = (iso: string) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso); return m ? `${m[3]}.${m[2]}.${m[1]}` : iso; };
 const placeShort = (a: unknown) => { const s = String(a ?? "").trim(); if (/remote|telefon|video/i.test(s)) return s; const parts = s.split(",").map((x) => x.trim()).filter(Boolean); return parts[parts.length - 1] ?? ""; };
 
-async function sendMail(to: string, subject: string, text: string) {
+async function sendMail(to: string, subject: string, text: string, replyTo = "") {
   const key = Deno.env.get("RESEND_API_KEY") ?? "", from = Deno.env.get("RESEND_FROM") ?? "";
   if (!key || !from || !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(to) || /\.invalid$/i.test(to)) return false;
-  const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" }, body: JSON.stringify({ from, to: [to], subject, text }) }).catch(() => null);
+  const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" }, body: JSON.stringify({ from, to: [to], subject, text, ...(replyTo ? { reply_to: replyTo } : {}) }) }).catch(() => null);
   return !!r && r.ok;
+}
+
+// ---------- Teil 150: Zahlungserinnerung und Mahnung zustellen ----------
+// Die App legt die Zustellung mit razom_ws_remind_send / razom_ws_deliver an; hier wird verschickt und das echte Ergebnis eingetragen.
+async function reminderSend(uid: string, id: string) {
+  const { data: d } = await admin.from("reminder_deliveries").select("id,owner_id,order_id,document_id,channel,status,recipient,price_eur,created_at").eq("id", id).maybeSingle();
+  if (!d || String(d.owner_id) !== uid) return { ok: false, description: "Nicht gefunden" };
+  const { data: m } = await admin.from("documents").select("number,snapshot_json").eq("id", d.document_id).maybeSingle();
+  const snap = (m?.snapshot_json ?? {}) as Record<string, any>, now = () => new Date().toISOString();
+  if (d.channel === "email") {
+    // nur einmal: wer den Stand „pending“ wegnimmt, verschickt
+    const { data: mine } = await admin.from("reminder_deliveries").update({ status: "sending", updated_at: now() }).eq("id", id).eq("status", "pending").select("id");
+    if (!mine?.length) return { ok: true, result: { status: d.status } };
+    const x = reminderMail(snap), on = mailOn(), sent = on && await sendMail(String(d.recipient?.email ?? ""), x.subject, x.text, x.replyTo);
+    const error = sent ? "" : on ? "send" : "mail_off";
+    const { error: e } = await admin.from("reminder_deliveries").update({ status: sent ? "sent" : "failed", error, sent_at: sent ? now() : null, updated_at: now() }).eq("id", id);
+    if (e) console.error("reminderSend", e.message);
+    return { ok: true, result: { status: sent ? "sent" : "failed", error } };
+  }
+  // App und Brief: Der Eintrag steht schon in der Datenbank, hier nur die Nachricht dazu. Nur frische Einträge, damit niemand mehrfach anstößt.
+  if (!BOT || Date.now() - Date.parse(String(d.created_at)) > 120_000 || !(await rateOk(admin, `remind:${id}`, 1, 3600))) return { ok: true, result: { status: d.status, telegram: false } };
+  if (d.channel === "app") {
+    const { data: o } = await admin.from("orders").select("client_id").eq("id", d.order_id).maybeSingle();
+    const { data: l } = o?.client_id ? await admin.from("telegram_links").select("telegram_id").eq("user_id", o.client_id).maybeSingle() : { data: null };
+    if (!l?.telegram_id) return { ok: true, result: { status: d.status, telegram: false } };
+    const no = str(snap.related?.number, 40), sum = eur(snap.total), day = deDay(String(snap.due_date ?? "")), kb = await appKb("🧾 Открыть / Öffnen", "kabinett");
+    const text = [`🧾 ${REMINDER_TITLE[String(snap.level)] ?? REMINDER_TITLE.reminder}`, "",
+      `Счёт ${no}: к оплате ${sum} до ${day}. Реквизиты есть в приложении. Если вы уже оплатили, ничего делать не нужно.`, "",
+      `Рахунок ${no}: до сплати ${sum} до ${day}. Реквізити є в застосунку. Якщо ви вже сплатили, нічого робити не потрібно.`, "",
+      `Rechnung ${no}: zu zahlen ${sum} bis ${day}. Die Bankdaten finden Sie in der App. Haben Sie schon gezahlt, müssen Sie nichts tun.`].join("\n");
+    const r = await tg("sendMessage", { chat_id: l.telegram_id, text, ...(kb ? { reply_markup: kb } : {}) });
+    return { ok: true, result: { status: d.status, telegram: !!r.ok } };
+  }
+  if (d.status === "open") {   // ohne Name und Anschrift des Empfängers: die stehen nur in der App
+    const kb = await appKb("🛠 Открыть заявки", "appsheet");
+    for (const c of await adminChats()) await tg("sendMessage", { chat_id: c, text: `📮 Новое письмо для отправки почтой: ${str(m?.number, 40)}. Адрес и документ для печати: «Админ-пространство» → «Заявки» → «Письма».`, ...(kb ? { reply_markup: kb } : {}) });
+  }
+  return { ok: true, result: { status: d.status } };
 }
 
 // Teil 63: Auftraggeber wählen selbst (orders.reminder_offsets: 1w, 24h, 2h, 1h); Dolmetscher: 24h + 2h.
@@ -2508,6 +2547,11 @@ Deno.serve(withCors(async (req) => {
   if (method === "aiIntake") {   // Teil 80: KI-Assistent im Formular „Neue Anfrage“ (Chat wird nicht gespeichert)
     if (!(await rateOk(admin, `ai:user:${user.id}`, 40, 3600))) return json({ ok: false, description: "Zu viele Anfragen. Bitte später erneut versuchen." }, 429);
     return json(await aiIntake(b?.payload));
+  }
+  if (method === "reminderWays") return json({ ok: true, result: { mail: mailOn(), telegram: !!BOT } });   // Teil 150: ist der E-Mail-Versand eingerichtet?
+  if (method === "reminderSend") {   // Teil 150: eigene Zustellung verschicken (Prüfung in reminderSend)
+    if (!(await rateOk(admin, `remind:user:${user.id}`, 40, 86400))) return json({ ok: false, description: "Zu viele Anfragen. Bitte später erneut versuchen." }, 429);
+    return json(await reminderSend(user.id, String(b?.payload?.id ?? "").slice(0, 40)));
   }
   if (method === "calBusy") return json(await calBusy(String(b?.payload?.date ?? "")));   // Teil 69: nur belegt ja/nein, keine Titel
   if (method === "pcrNotify") {   // Teil 66: Kunde meldet seinen eigenen Änderungsantrag an die Admins

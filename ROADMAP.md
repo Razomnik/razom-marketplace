@@ -371,6 +371,14 @@ Alles Frontend liegt weiter in `dolmetscherhub_standalone.html`, Datenbank-Ände
 - [x] Zeitplan in den Einstellungen; ruhiger Hinweis „belegt“ im Kundenformular, Senden bleibt möglich.
 - [ ] Börse für andere Dolmetscher öffnen (`marketplace_public`), erst auf Wunsch von Nik.
 
+## Teil 150: Zahlungskontrolle (27.12.2026)
+
+- [x] „Aufgaben“ heißt „Zahlungen“: Warten auf Zahlung / Archiv (bezahlt), Dreiecke nach Dringlichkeit, roter Kreis ab 3 Tagen.
+- [x] Erinnerung (kostenlos) und Mahnung per E-Mail, in der App, per Post über RAZOM oder selbst; jedes Schreiben ist ein eigener Beleg MA-…
+- [x] Admin: Briefe zum Drucken und Aufgeben, Preis je Brief in den Einstellungen der Plattform.
+- [x] Bedingungen für Dolmetscher und Datenschutz: Auftragsverarbeitung und Briefdienst; Hinweis zum Trinkgeld.
+- [ ] Resend einrichten (sonst ist der Weg E-Mail gesperrt); Preis je Brief eintragen; Texte anwaltlich prüfen lassen.
+
 ## Teil 152: ⚙ Einstellungen in der Kopfzeile (27.12.2026)
 
 - [x] Zahnrad neben der Sprachwahl für Dolmetscher und den Arbeitsbereich, von jedem Bildschirm aus erreichbar.
