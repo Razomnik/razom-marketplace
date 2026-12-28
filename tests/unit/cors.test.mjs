@@ -10,6 +10,7 @@ test("allowedOrigins: Basis + SITE_URL + CORS_ORIGINS, nur https", () => {
   const a = allowedOrigins();
   assert.ok(a.has("https://razomhilfe.de"));
   assert.ok(a.has("https://web.telegram.org"));
+  assert.ok(a.has("https://app.razomhilfe.de"));
   assert.ok(a.has("https://extra.example"));
   assert.ok(!a.has("http://unsicher.example"));
   assert.ok(!a.has("https://evil.example"));
