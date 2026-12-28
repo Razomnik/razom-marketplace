@@ -926,7 +926,7 @@ ok("keine JavaScript-Fehler nach Teil 104", errors.length === 0, errors.slice(0,
   });
   const wait = (ms) => p.waitForTimeout(ms), ev = (f) => p.evaluate(f), all = {};
   all.hours = await ev(() => /^пн–пт 09:00–17:00$/i.test(l120Hours(L120.st)) && l120Hours({ days: "1,3,6", hours: "10:00-12:00" }).split(",").length === 3);
-  all.home = await ev(() => { const d = document.createElement("div"); d.id = "s120"; d.style.padding = "12px"; d.innerHTML = l92ActsHTML(); document.getElementById("app").replaceChildren(d); const x = d.querySelector("[data-l120-home]"); return !x.hidden && /только в экстренных случаях/.test(x.textContent); });
+  all.home = await ev(() => { const d = document.createElement("div"); d.id = "s120"; d.style.padding = "12px"; d.innerHTML = l162TopHTML(); document.getElementById("app").replaceChildren(d); const x = d.querySelector("[data-l120-home]"); return !x.hidden && /только в экстренных случаях/.test(x.textContent); });
   await shot("1-start");
   await ev(() => l101Open(null)); await wait(300);
   all.strip = await ev(() => { const s = document.getElementById("l120-off"); return !s.hidden && /только здесь, в приложении, и только в экстренных случаях/.test(s.innerText) && /09:00–17:00/.test(s.innerText); });
