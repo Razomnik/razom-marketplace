@@ -5534,6 +5534,7 @@
     const add = {
       "[Kontakt ausgeblendet]": { uk: "[контакт приховано]", ru: "[контакт скрыт]" },
       "[Link ausgeblendet]": { uk: "[посилання приховано]", ru: "[ссылка скрыта]" },
+      "[Text ausgeblendet]": { uk: "[текст приховано]", ru: "[текст скрыт]" },
       "[Nummer ausgeblendet]": { uk: "[номер приховано]", ru: "[номер скрыт]" },
       "Kontaktdaten wurden ausgeblendet – bis zur Zahlung läuft die Kommunikation nur über den RAZOM-Chat.": { uk: "Контактні дані приховано — до оплати спілкування відбувається лише в чаті RAZOM.", ru: "Контактные данные скрыты — до оплаты общение идёт только в чате RAZOM." },
       "Bis zur Zahlung blendet RAZOM Telefonnummern, E-Mail-Adressen, Links und Nachnamen automatisch aus (§ 8 AGB). Nach der Zahlung sind die Kontaktdaten freigeschaltet.": { uk: "До оплати RAZOM автоматично приховує номери телефонів, e-mail, посилання та прізвища (§ 8 AGB). Після оплати контактні дані відкриваються.", ru: "До оплаты RAZOM автоматически скрывает номера телефонов, e-mail, ссылки и фамилии (§ 8 AGB). После оплаты контактные данные открываются." },
@@ -20052,9 +20053,25 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     [/\b(?:t\.me|wa\.me|telegram\.me|viber\.click|signal\.me|m\.me|instagram\.com|facebook\.com)\/\S*/gi, "[Link ausgeblendet]"],
     [/\b[A-Za-z0-9-]{2,}\.(?:de|com|net|org|eu|ua|ru|info|io|me|app|biz|online|site|ly|to)\b(?:\/\S*)?/gi, "[Link ausgeblendet]"],
     [/(?:\+|\b0)\d?(?:[\s()\/-]*\d){6,}/g, "[Nummer ausgeblendet]"],
-    [/(^|\s)@[A-Za-z0-9_]{4,}/g, "$1[Kontakt ausgeblendet]"]
+    [/(^|\s)@[A-Za-z0-9_]{4,}/g, "$1[Kontakt ausgeblendet]"],
+    ...l160Rules()
   ];
-  const L51_TOK = ["[Kontakt ausgeblendet]", "[Link ausgeblendet]", "[Nummer ausgeblendet]"];
+  /* Teil 160: gleiche „eindeutige“ Regeln wie razom_text_rules() in der Datenbank. Ohne Lookbehind (ältere Safari-Versionen) */
+  function l160Rules() {
+    const m = "(?:whats\\s?app|telegram|viber|instagram|insta|signal|facebook|ватс?апп?\\p{L}*|вотс?апп?\\p{L}*|вайбер\\p{L}*|телеграмм?\\p{L}*|телег[уеиі]|инстаграмм?\\p{L}*|інстаграм\\p{L}*|инст[уе])", E = "(?![\\p{L}\\p{N}_])",
+      d = "(?:null|eins|zwei|zwo|drei|vier|fünf|sechs|sieben|acht|neun|ноль|нуль|один|два|три|четыре|чотири|пять|п[’'ʼ]ять|шесть|шість|семь|сім|восемь|вісім|девять|дев[’'ʼ]ять|zero|one|two|three|four|five|six|seven|eight|nine)";
+    const c = "$1[Kontakt ausgeblendet]", x = "$1[Text ausgeblendet]", R = (re, to) => [new RegExp("(^|[^\\p{L}\\p{N}_])(?:" + re + ")", "giu"), to];
+    return [
+      R(d + "(?:[\\s,.-]+" + d + "){6,}" + E, c),
+      R("(?:пиши(?:те)?|напиши(?:те)?|пишіть|напишіть)\\s+(?:мне\\s+|мені\\s+)?(?:в\\s+личк\\p{L}*|в\\s+лс|[ву]\\s+приват\\p{L}*|в\\s+особист\\p{L}*)" + E, c),
+      R("(?:позвони|звони|зателефонуй|телефонуй)(?:те)?\\s+(?:мне\\s+|мені\\s+)?напряму\\p{L}*", c),
+      R("(?:schreib(?:en\\s+sie)?\\s+mir\\s+(?:doch\\s+|bitte\\s+)?privat|ruf(?:en\\s+sie)?\\s+mich\\s+(?:bitte\\s+)?direkt\\s+an)" + E, c),
+      R("(?:пиши(?:те)?|напиши(?:те)?|пишіть|напишіть|schreib(?:en\\s+sie)?|write)\\s+(?:мне\\s+|мені\\s+|mir\\s+|me\\s+)?(?:bitte\\s+)?(?:в|у|на|per|auf|über|on|in)\\s+" + m + E, c),
+      R("(?:оплат\\p{L}*|заплат\\p{L}*|плат\\p{L}*|рассчита\\p{L}*|сплат\\p{L}*|розрахує\\p{L}*)\\s+(?:\\p{L}+\\s+){0,2}(?:мимо|в\\s+обход|поза|повз)\\s+(?:платформ\\p{L}*|razom|сервис\\p{L}*|сервіс\\p{L}*|приложени\\p{L}*|застосун\\p{L}*)", x),
+      R("(?:an\\s+(?:der\\s+plattform|razom)\\s+vorbei|schwarz)\\s+(?:be)?zahl\\p{L}*", x)
+    ];
+  }
+  const L51_TOK = ["[Kontakt ausgeblendet]", "[Link ausgeblendet]", "[Nummer ausgeblendet]", "[Text ausgeblendet]"];
   function l51Mask(str) {
     let x = String(str || ""), hit = false;
     L51_RX.forEach(([re, rp]) => { const y = x.replace(re, rp); if (y !== x) { hit = true; x = y; } });
@@ -39608,6 +39625,72 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = { uk: add[k][0], ru: add[k][1] }; });
   })();
   /* Teil 156 Ende */
+
+  /* =====================================================================================================
+     TEIL 160: Nutzertexte nach festen Regeln prüfen (ohne KI)
+     Eindeutiges blendet der Server aus (L51_RX zeigt es dem Absender sofort). Zweifelhaftes bleibt stehen und erscheint hier:
+     Admin-Bereich → Aufträge → „Texte prüfen“. Gespeichert ist nur der Verweis, der Text kommt live vom Server.
+     Server: supabase/migrations/20261231130160_teil160_textpruefung.sql
+     ===================================================================================================== */
+  const L160 = { f: "open", n: undefined, list: [] }, L160_SRC = { message: "💬 Chat zum Auftrag", offer: "💶 Angebot", profile: "👤 Profil" },
+    L160_TYPE = { contact_leakage: "Kontakt", off_platform_payment: "Zahlung", unsafe_or_spam: "Werbung oder Betrug" };
+  L73_TABSETS.l73ord.push(["texts", "🛡 Texte prüfen"]);
+  const l160Load = done => l66Rpc("razom_text_reviews", { p_done: done }).then(r => (Array.isArray(r) ? r : []));
+  function l160Card(r) {
+    const open = r.status === "open";
+    return `<article class="card" data-l160-id="${esc(r.id)}"><div class="card-body flex flex-col gap-2"><div class="l139-th"><b>${esc(t(L160_SRC[r.source] || ""))}</b><span class="hint">${esc(l87Dt(r.created_at))}</span></div>
+      <p class="hint">${esc(r.author || "–")} · ${esc(t(r.role === "translator" ? "Dolmetscher" : "Kunde"))}</p>
+      <p style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(l51Tok(r.text)) || "–"}</p>
+      ${open ? `<div class="l139-row">${r.hits.map(h => `<span class="l139-pill" data-c="warn">${esc(t(L160_TYPE[h.type] || ""))}: ${esc(h.fragment)}</span>`).join("")}</div>
+      <div class="l139-row"><button type="button" class="btn-primary" data-l160-set="ok">${esc(t("In Ordnung"))}</button><button type="button" class="mark-btn danger" data-l160-set="hide">${esc(t("Stelle ausblenden"))}</button></div>`
+        : `<span class="l139-pill" data-c="${r.status === "ok" ? "ok" : "warn"}">${esc(t(r.status === "ok" ? "In Ordnung" : "Ausgeblendet"))}</span>`}</div></article>`;
+  }
+  async function l160Paint(pane) {
+    pane.innerHTML = `<p class="hint">${esc(t("Wird geladen …"))}</p>`; const f = L160.f; let err = "";
+    try { L160.list = await l160Load(f === "done"); if (f === "open") L160.n = L160.list.length; } catch (e) { L160.list = []; err = /schema cache|does not exist|could not find/i.test(String(e && e.message)) ? t(L139_ERR.sql) : (e && e.message) || String(e); }
+    if (!document.contains(pane) || L66.tab !== "texts" || L160.f !== f) return;
+    pane.innerHTML = `<p class="hint">${esc(t("Texte, bei denen die Regeln unsicher sind. Telefonnummern, Links und klare Aufforderungen blendet RAZOM selbst aus."))}</p>
+      <div class="l66-chips" role="group">${[["open", "Zu prüfen"], ["done", "Erledigt"]].map(([k, l]) => `<button type="button" class="l66-chip" style="min-height:44px" data-l160-f="${k}" aria-pressed="${f === k}">${esc(t(l))}</button>`).join("")}</div>
+      ${err ? `<p class="warn-box">${esc(err)}</p>` : L160.list.length ? L160.list.map(l160Card).join("") : `<p class="hint">${esc(t("Hier ist nichts."))}</p>`}`;
+    l66Counts();
+  }
+  {
+    const paint0 = l66Paint, counts0 = l66Counts;
+    l66Paint = function () { const pane = document.getElementById("l66-pane"); if (pane && !L66.err && L66.tab === "texts" && l73Adm()) { l160Paint(pane); return; } return paint0.apply(this, arguments); };
+    l66Counts = function () {
+      counts0.apply(this, arguments); const x = document.querySelector('[data-l66-cnt="texts"]'); if (!x) return;
+      if (L160.n === undefined && l73Adm() && l66Remote()) { L160.n = 0; l160Load(false).then(r => { L160.n = r.length; l66Counts(); }, () => {}); }
+      x.textContent = L160.n ? " " + L160.n : "";
+    };
+  }
+  document.addEventListener("click", async e => {
+    const pane = e.target.closest && l73Adm() && L66.tab === "texts" ? e.target.closest("#l66-pane") : null; if (!pane) return;
+    const f = e.target.closest("[data-l160-f]"), s = e.target.closest("[data-l160-set]");
+    if (f) { L160.f = f.dataset.l160F; l160Paint(pane); return; }
+    if (!s || (s.dataset.l160Set === "hide" && !l136Arm(s))) return;
+    s.disabled = true; let r = null; try { r = await l66Rpc("razom_text_review_set", { p_id: s.closest("[data-l160-id]").dataset.l160Id, p_action: s.dataset.l160Set }); } catch (x) { r = null; }
+    if (!r || (!r.ok && r.reason !== "state")) { toast(t("Speichern nicht möglich. Bitte später noch einmal."), "err"); s.disabled = false; return; }
+    L160.n = undefined; if (document.contains(pane)) l160Paint(pane);
+  });
+  /* ---------- Datenschutz ---------- */
+  {
+    const ds = LEGAL_DOCS.datenschutz, i = ds.findIndex(s => /^11\./.test(s.h.de));
+    if (!ds.some(s => /^10u\./.test(s.h.de))) ds.splice(i < 0 ? ds.length - 1 : i, 0, { h: { de: "10u. Prüfung von Texten nach festen Regeln", uk: "10u. Перевірка текстів за сталими правилами", ru: "10u. Проверка текстов по фиксированным правилам" },
+      p: [{ de: "Profiltexte von Dolmetschern, Kommentare zu Angeboten und Nachrichten im Auftrags-Chat bis zur Freigabe der Kontaktdaten prüft unsere Datenbank nach festen Regeln, ohne KI und ohne Weitergabe an Dritte. Eindeutige Kontaktdaten, Aufforderungen zum Kontakt und Zahlungen an RAZOM vorbei werden ausgeblendet. Unklare Texte bleiben sichtbar; ein Mensch bei RAZOM sieht sie sich an und kann die Stelle ausblenden. Konten werden dabei nicht automatisch gesperrt. Zu unklaren Texten speichern wir nur einen Verweis, längstens 90 Tage. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (Schutz der Nutzer und der Plattform vor Missbrauch). Sind Sie mit einer Ausblendung nicht einverstanden, schreiben Sie uns.",
+        uk: "Тексти профілів перекладачів, коментарі до пропозицій і повідомлення в чаті замовлення до відкриття контактів перевіряє наша база даних за сталими правилами, без ШІ та без передачі третім особам. Явні контакти, заклики до прямого контакту й оплати повз RAZOM приховуються. Неоднозначні тексти лишаються видимими; їх переглядає людина з RAZOM і може приховати фрагмент. Акаунти при цьому автоматично не блокуються. Про неоднозначні тексти ми зберігаємо лише посилання, не довше 90 днів. Правова підстава: ст. 6 абз. 1 літ. f DSGVO (захист користувачів і платформи від зловживань). Якщо ви не згодні з приховуванням, напишіть нам.",
+        ru: "Тексты профилей переводчиков, комментарии к предложениям и сообщения в чате заказа до открытия контактов проверяет наша база данных по фиксированным правилам, без ИИ и без передачи третьим лицам. Явные контакты, призывы к прямому контакту и оплате мимо RAZOM скрываются. Неоднозначные тексты остаются видимыми; их смотрит человек из RAZOM и может скрыть фрагмент. Аккаунты при этом автоматически не блокируются. О неоднозначных текстах мы храним только ссылку, не дольше 90 дней. Правовое основание: ст. 6 абз. 1 лит. f DSGVO (защита пользователей и платформы от злоупотреблений). Если вы не согласны со скрытием, напишите нам." }] });
+  }
+  (() => {
+    const add = {
+      "🛡 Texte prüfen": ["🛡 Перевірка текстів", "🛡 Проверка текстов"], "💬 Chat zum Auftrag": ["💬 Чат замовлення", "💬 Чат заказа"], "💶 Angebot": ["💶 Пропозиція", "💶 Предложение"], "👤 Profil": ["👤 Профіль", "👤 Профиль"],
+      "Kontakt": ["Контакт", "Контакт"], "Zahlung": ["Оплата", "Оплата"], "Werbung oder Betrug": ["Реклама або шахрайство", "Реклама или мошенничество"], "In Ordnung": ["Усе гаразд", "Всё в порядке"],
+      "Stelle ausblenden": ["Приховати фрагмент", "Скрыть фрагмент"], "Ausgeblendet": ["Приховано", "Скрыто"], "Zu prüfen": ["На перевірку", "На проверку"], "Erledigt": ["Виконано", "Готово"], "Kunde": ["Клієнт", "Клиент"], "Dolmetscher": ["Перекладач", "Переводчик"],
+      "Texte, bei denen die Regeln unsicher sind. Telefonnummern, Links und klare Aufforderungen blendet RAZOM selbst aus.": ["Тексти, щодо яких правила не впевнені. Телефони, посилання та явні заклики RAZOM приховує сам.", "Тексты, в которых правила не уверены. Телефоны, ссылки и явные призывы RAZOM скрывает сам."],
+      "Speichern nicht möglich. Bitte später noch einmal.": ["Не вдалося зберегти. Спробуйте пізніше.", "Не удалось сохранить. Попробуйте позже."]
+    };
+    Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = { uk: add[k][0], ru: add[k][1] }; });
+  })();
+  /* Teil 160 Ende */
 
   /* ---------- Start ---------- */
   document.querySelector(".lang").addEventListener("click", e => {
