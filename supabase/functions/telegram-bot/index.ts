@@ -40,6 +40,8 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { withCors } from "../_shared/cors.ts";
 import { aiBizDraft, aiChat, aiIntake } from "../_shared/ai_intake.ts";   // Teil 80/81/96
+import { parseClientRequest } from "../_shared/ai_request.ts";   // Teil 159
+import { aiConfig } from "../_shared/ai_client.ts";
 import { clientIp, hashKey, ipRateOk, rateOk, securityLog } from "../_shared/security.ts";   // Teil 82: securityLog
 import { nameVerdict } from "../_shared/pcr_rules.ts";   // Teil 118
 import { cleanJsonBody, str } from "../_shared/validate.ts";   // Teil 99
@@ -2633,6 +2635,10 @@ Deno.serve(withCors(async (req) => {
   if (method === "aiIntake") {   // Teil 80: KI-Assistent im Formular „Neue Anfrage“ (Chat wird nicht gespeichert)
     if (!(await rateOk(admin, `ai:user:${user.id}`, 40, 3600))) return json({ ok: false, description: "Zu viele Anfragen. Bitte später erneut versuchen." }, 429);
     return json(await aiIntake(b?.payload));
+  }
+  if (method === "requestParse") {   // Teil 159: Anfrage aus Freitext erkennen (aus, solange ai_tasks „intake“ nicht eingeschaltet ist; legt nichts an)
+    if (!(await rateOk(admin, `ai:user:${user.id}`, 40, 3600))) return json({ ok: false, reason: "limit" }, 429);
+    return json(await parseClientRequest(admin, aiConfig((k) => Deno.env.get(k)), user.id, b?.payload?.text));
   }
   if (method === "reminderWays") return json({ ok: true, result: { mail: mailOn(), telegram: !!BOT } });   // Teil 150: ist der E-Mail-Versand eingerichtet?
   if (method === "reminderSend") {   // Teil 150: eigene Zustellung verschicken (Prüfung in reminderSend)

@@ -7,6 +7,7 @@
 //   in der App über razom_setup_apply, das alles noch einmal prüft.
 // - Belegnummern zerlegt nicht das Modell, sondern splitNumber(): das Modell nennt nur die letzte Nummer.
 // - Text und Bild werden weder gespeichert noch protokolliert.
+import { type AiAnswer, type AiConfig, askJson } from "./ai_client.ts";
 import { oneOf, str } from "./validate.ts";
 
 export const SETUP_MODES = ["all", "services", "numbering", "billing", "schedule"] as const;
@@ -224,40 +225,11 @@ export function cleanSetup(raw: unknown, mode: SetupMode, lang: SetupLang, year:
   return { mode, services, billing_defaults, numbering, billing, schedule, question, missing, empty };
 }
 
-// ---------- Anbieter: Mistral (Frankreich) ----------
-// EU-Endpunkt: die Verarbeitung bleibt in der EU/EFTA (10 % Aufpreis auf den Listenpreis). Der AVV ist Teil des Vertrags;
-// das Training mit Eingaben schaltet Nik im Mistral-Konto unter Admin → Privacy ab.
-//   MISTRAL_API_KEY   Schlüssel aus einem bezahlten Konto. Fehlt er, meldet „status“ ready = false und die App zeigt „Bald verfügbar“.
-//   AI_SETUP_MODEL    optional; das Modell muss Bilder und JSON-Schema können. Standard: Mistral Small 4, feste Fassung
-const AI_URL = "https://api.eu.mistral.ai/v1/chat/completions";
-export type AiConfig = { key: string; model: string };
-export function aiConfig(env: (k: string) => string | undefined): AiConfig | null {
-  const key = (env("MISTRAL_API_KEY") ?? "").trim();
-  return key ? { key, model: (env("AI_SETUP_MODEL") ?? "").trim() || "mistral-small-2603" } : null;
-}
-
-export type AiWhy = "auth" | "billing" | "model" | "busy" | "error";
-export type AiAnswer = { ok: true; raw: unknown; why?: undefined } | { ok: false; raw?: undefined; why: AiWhy };
-export const whyOf = (st: number): AiWhy => (st === 401 || st === 403 ? "auth" : st === 402 ? "billing" : st === 404 ? "model" : st === 429 || st >= 500 ? "busy" : "error");
-
-export async function askAi(cfg: AiConfig, i: SetupInput): Promise<AiAnswer> {
-  try {
-    const res = await fetch(AI_URL, {
-      method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + cfg.key }, signal: AbortSignal.timeout(60_000),
-      body: JSON.stringify({
-        model: cfg.model, max_tokens: 6000, temperature: 0.1,
-        response_format: { type: "json_schema", json_schema: { name: "setup", strict: true, schema: setupSchema(i.mode) } },
-        messages: [{ role: "system", content: setupPrompt(i.mode, i.lang) },
-          { role: "user", content: [{ type: "text", text: userText(i) }, ...(i.image ? [{ type: "image_url", image_url: `data:${i.image.type};base64,${i.image.data}` }] : [])] }],
-      }),
-    });
-    if (!res.ok) { console.error("ai-onboarding-parse: Mistral antwortet", res.status); return { ok: false, why: whyOf(res.status) }; }   // ohne Antworttext: könnte Eingaben enthalten
-    const c = (await res.json())?.choices?.[0];
-    if (c?.finish_reason !== "stop" || typeof c?.message?.content !== "string") return { ok: false, why: "error" };
-    return { ok: true, raw: JSON.parse(c.message.content) };
-  } catch (e) {
-    const name = String((e as Error)?.name ?? "");
-    console.error("ai-onboarding-parse:", name);
-    return { ok: false, why: /Timeout|Abort|TypeError/.test(name) ? "busy" : "error" };   // TypeError = keine Verbindung
-  }
-}
+// ---------- Anbieter ----------
+// Aufruf, Schlüssel und Fehlergründe stehen seit Teil 159 in ai_client.ts (gemeinsam für alle KI-Aufgaben)
+export { aiConfig, whyOf } from "./ai_client.ts";
+export type { AiAnswer, AiConfig, AiWhy } from "./ai_client.ts";
+export const askAi = (cfg: AiConfig, i: SetupInput): Promise<AiAnswer> => askJson(cfg, {
+  tag: "ai-onboarding-parse", name: "setup", schema: setupSchema(i.mode), maxTokens: 6000, timeoutMs: 60_000, system: setupPrompt(i.mode, i.lang),
+  user: [{ type: "text", text: userText(i) }, ...(i.image ? [{ type: "image_url", image_url: `data:${i.image.type};base64,${i.image.data}` }] : [])],
+});
