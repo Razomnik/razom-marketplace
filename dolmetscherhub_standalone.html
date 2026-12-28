@@ -2680,6 +2680,7 @@
   .l139-task[data-u="y"] { border-left-color: #FFC93C; } .l139-task[data-u="o"] { border-left-color: #F97316; } .l139-task[data-u="r"] { border-left-color: #C62828; }
   #l139-lnk .l150-nb { margin-left: 8px; } .l150-ch { border: 0; margin: 0; padding: 0; } .l150-ch label span { min-width: 0; } .l150-ch small { display: block; color: var(--muted); font-weight: 400; } .l150-ch label[data-off] { opacity: .7; }
   .l150-x { display: flex; flex-direction: column; gap: 10px; } .l139-tot.l150-x { flex-direction: row; } .l150-x[hidden] { display: none !important; } .l150-let { padding: 6px 0 10px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+  .l166-l { margin: 0; padding: 0 0 10px; list-style: none; } .l166-l li { display: flex; flex-direction: column; gap: 2px; padding: 8px 0; border-top: 1px solid var(--line); } .l166-risk { font-size: .85em; font-weight: 600; }   /* Teil 166 */
   /* Teil 165: Plan für heute (Admin-Bereich) */
   .l165 { border: 1px solid var(--line); border-radius: 16px; background: var(--surface); } .l165[data-s="urgent"] { border-color: #C62828; }
   .l165 summary { cursor: pointer; list-style: none; } .l165 summary::-webkit-details-marker { display: none; } .l165 summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 12px; }
@@ -22418,7 +22419,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     if (code && me && me.role === "client" && Store.mode === "remote" && Store.sb && !l62Claiming) {
       if (me.referred_by || me.referral_code === code) { ssSet(L62_REF_SS, null); return; }
       l62Claiming = true;
-      Promise.resolve(Store.sb.rpc("claim_referral", { p_code: code })).then(r => { ssSet(L62_REF_SS, null); if (r && r.data && r.data.ok) { me.referred_by = "1"; toast(t("Willkommen! Ihre Einladung wurde gespeichert."), "ok"); } }, () => {}).finally(() => { l62Claiming = false; });
+      Promise.resolve(Store.sb.rpc("claim_referral", { p_code: code })).then(r => { ssSet(L62_REF_SS, null); if (r && r.data && r.data.ok) { me.referred_by = "1"; toast(t("Willkommen! Ihre Einladung wurde gespeichert."), "ok"); } else l166RefNo(r && r.data); }, () => {}).finally(() => { l62Claiming = false; });
     }
   }
 
@@ -22934,7 +22935,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     if (!cid || !l66Remote()) return;
     queue(async () => {
       const r = await Store.sb.rpc("apply_client_coupon", { p_order: String(orderId), p_coupon: cid });
-      if (r.error || !r.data || !r.data.ok) { toast(t("Der Gutschein konnte nicht angewendet werden."), "err"); return; }
+      if (r.error || !r.data || !r.data.ok) { toast(t("Der Gutschein konnte nicht angewendet werden.") + l166Why(r.data), "err"); return; }   // Teil 166
       L66.cardLoaded = false;
       const o = (Store.orders || []).find(x => x.id === orderId); if (o) { o.couponTitle = r.data.title; o.couponEur = Number(r.data.eur) || 0; o.couponPercent = Number(r.data.percent) || 0; }
       toast(t("Gutschein „{0}“ auf diese Anfrage angewendet.", r.data.title || ""), "ok");
@@ -26645,6 +26646,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
           <div id="l115-crf" hidden>${fieldHTML("l115-cr", "Vom Kundenkonto abziehen (€)", `<div class="l66-inline"><input id="l115-cr" class="input" inputmode="decimal" value="${esc(String((bd0.credit && bd0.credit.eur) || 0).replace(".", ","))}"><button type="button" class="mark-btn" id="l115-max"></button></div><span class="hint" id="l115-crh"></span>`)}</div>
           ${fieldHTML("l78-fin", "Endbetrag (€)", `<input id="l78-fin" class="input" inputmode="decimal">`)}
         </div>
+        <details class="l156-rab" id="l166" hidden></details>
         <div id="l78-sum" class="l67-sum l149-sum" role="status" aria-live="polite"></div>
         <p class="status" id="l78-st" role="status" aria-live="polite"></p>
       </form>
@@ -26677,6 +26679,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       if (lim) el("l115-crh").textContent = [Number(lim.gift_max) > 0 ? t("Geschenke und Gutscheine: {0}", l67Eur(lim.gift_max)) : "", Number(lim.own_max) > 0 ? t("eigenes Geld: {0}", l67Eur(lim.own_max)) : "", Number(lim.percent) < 100 ? t("Grenze {0} %", lim.percent) : ""].filter(Boolean).join(" · ")
         + (crNum() > 0 && rab > 0 && Number(lim.gift_max) > 0 ? ". " + t("Laut AGB gilt eine Vergünstigung pro Auftrag – beides zusammen ist Ihre Entscheidung.") : "");
       if (!noLoad && (base !== b0 || !seq)) { clearTimeout(tm); tm = setTimeout(limLoad, seq ? 350 : 0); }
+      l166Paint(m, base);   // Teil 166
       el("l78-sum").innerHTML = `<table class="l46-qt"><tbody>${q.lines.map(l => `<tr><th scope="row">${esc(l.k)}<span class="hint">${esc(l.f)}</span></th><td>${esc(l67Eur(l.a))}</td></tr>`).join("")}</tbody>
         <tfoot>${l149SumRows(q, rab, crNum(), round2(Math.max(0, base - crNum())))}</tfoot></table>`;
     }
@@ -26721,7 +26724,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       if (cr > 0 || cr0 > 0) l66LoadCrm(true).then(() => l66Paint()).catch(() => {});   // neuer Kontostand
       try { l66Paint(); } catch (e) { if (refreshCurrent) refreshCurrent(); }
     });
-    paint(); applyLang(m);
+    paint(); applyLang(m); l166Load(m, id, () => base);
     /* Teil 156: geschätzte Entfernung von der Karte eintragen. Was der Admin schon gespeichert oder getippt hat, bleibt. */
     if (!(bd0.set_by_admin_at && bd0.km != null) && !(Number(bd0.km) > 0)) l156Way(id).then(w => {
       if (!w || kmOwn || !document.contains(m)) return;
@@ -40345,6 +40348,74 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = { uk: add[k][0], ru: add[k][1] }; });
   })();
   /* Teil 165 Ende */
+
+  /* ==========================================================================================
+     Teil 166: Prüfung von Gutscheinen und Einladungen. Alle Regeln stehen auf dem Server (razom_coupon_eval,
+     razom_referral_reason); hier nur Anzeige: Grund für den Kunden, Übersicht im Admin-Fenster „Preis berechnen“.
+     ========================================================================================== */
+  const L166_WHY = {
+    paid: "Der Auftrag ist schon bezahlt oder angezahlt.", doc_locked: "Für diesen Auftrag gibt es schon einen Beleg.", stack: "Es gilt schon ein anderer Rabatt, beides zusammen geht nicht.",
+    threshold: "Der Auftrag ist für diesen Gutschein zu klein.", expired: "Der Gutschein ist abgelaufen.", coupon: "Der Gutschein ist schon eingelöst.", state: "Für diese Anfrage gilt schon ein Gutschein oder sie ist nicht mehr offen.", blocked: "Bitte wenden Sie sich direkt an RAZOM."
+  };
+  const L166_REF = {
+    self: "Die Einladung zählt nicht: Telefonnummer oder E-Mail stimmen mit denen der einladenden Person überein.", circle: "Die Einladung zählt nicht: Diese Person wurde schon von Ihnen eingeladen.",
+    too_late: "Die Einladung zählt nur für neue Kunden."
+  };
+  const l166Why = r => r && L166_WHY[r.reason] ? " " + t(L166_WHY[r.reason]) : "";
+  function l166RefNo(r) { if (r && L166_REF[r.reason]) toast(t(L166_REF[r.reason])); }
+  const l166List = new WeakMap();
+  async function l166Load(m, id, base) {
+    if (!l66Remote()) return;
+    let r = null; try { r = await l66Rpc("razom_coupon_checks", { p_order: id }); } catch (e) { return; }   // Übersicht ist nur eine Hilfe
+    if (!Array.isArray(r) || !r.length || !document.contains(m)) return;
+    l166List.set(m, r); l166Paint(m, base());
+  }
+  function l166Paint(m, base) {
+    const box = m.querySelector("#l166"), list = l166List.get(m); if (!box || !list) return;
+    const rows = list.map(x => {
+      const c = x.card_copy || {}, from = Number(c.from_eur) || 0;
+      /* Mindestbetrag gegen den Preis im Fenster prüfen, der gespeicherte Preis kann älter sein */
+      const why = x.rejection_reason && x.rejection_reason !== "threshold" ? x.rejection_reason : from > base ? "threshold" : "";
+      const val = Number(x.percent) > 0 ? String(Number(x.percent)).replace(".", ",") + " %" : l67Eur(x.rest_eur);
+      return { why, risk: x.fraud_risk, html: `<li data-l166="${why || "ok"}"><b>${why ? "✕" : "✓"} ${esc(c.title || "")} · −${esc(val)}</b>
+        <span class="hint">${esc([from > 0 ? t("ab {0}", l67Eur(from)) : "", c.valid_until ? t("gültig bis {0}", deDate(String(c.valid_until).slice(0, 10))) : t("unbefristet")].filter(Boolean).join(", "))}</span>
+        ${why ? `<span class="hint">${esc(t(L166_WHY[why] || "Fehler: {0}", why))}</span>` : ""}
+        ${x.fraud_risk === "high" || x.fraud_risk === "medium" ? `<span class="l166-risk">⚠️ ${esc(t(x.fraud_risk === "high" ? "Derselbe Code wurde schon von einem anderen Konto mit gleicher Nummer oder E-Mail eingelöst." : "Möglicherweise dieselbe Person: Ein anderes Konto mit gleicher, nicht bestätigter Nummer oder E-Mail hat diesen Code schon eingelöst."))}</span>` : ""}</li>` };
+    });
+    const good = rows.filter(x => !x.why).length, warn = rows.some(x => x.risk === "high" || x.risk === "medium");
+    box.hidden = false;
+    const html = `<summary>${warn ? "⚠️ " : "🎟 "}${esc(t("Gutscheine: {0} von {1} gültig", good, rows.length))}</summary><ul class="l166-l">${rows.map(x => x.html).join("")}</ul>`;
+    if (box.__h !== html) { box.__h = html; box.innerHTML = html; }   // sonst ginge ein Tipp direkt nach einer Eingabe verloren
+  }
+  (() => {
+    const add = {
+      "Der Auftrag ist schon bezahlt oder angezahlt.": ["Замовлення вже оплачене або за нього внесено передоплату.", "Заказ уже оплачен или по нему внесена предоплата."],
+      "Für diesen Auftrag gibt es schon einen Beleg.": ["Для цього замовлення вже є документ.", "Для этого заказа уже есть документ."],
+      "Es gilt schon ein anderer Rabatt, beides zusammen geht nicht.": ["Вже діє інша знижка, разом вони не сумуються.", "Уже действует другая скидка, вместе они не складываются."],
+      "Der Auftrag ist für diesen Gutschein zu klein.": ["Сума замовлення замала для цього купона.", "Сумма заказа слишком мала для этого купона."],
+      "Der Gutschein ist abgelaufen.": ["Термін дії купона минув.", "Срок действия купона истёк."],
+      "Der Gutschein ist schon eingelöst.": ["Купон уже використано.", "Купон уже использован."],
+      "Für diese Anfrage gilt schon ein Gutschein oder sie ist nicht mehr offen.": ["До цієї заявки вже застосовано купон або вона вже не відкрита.", "К этой заявке уже применён купон или она больше не открыта."],
+      "Die Einladung zählt nicht: Telefonnummer oder E-Mail stimmen mit denen der einladenden Person überein.": ["Запрошення не зараховано: телефон або e-mail збігаються з даними того, хто запросив.", "Приглашение не засчитано: телефон или e-mail совпадают с данными пригласившего."],
+      "Die Einladung zählt nicht: Diese Person wurde schon von Ihnen eingeladen.": ["Запрошення не зараховано: цю людину вже запросили ви.", "Приглашение не засчитано: этого человека уже пригласили вы."],
+      "Die Einladung zählt nur für neue Kunden.": ["Запрошення діє лише для нових клієнтів.", "Приглашение действует только для новых клиентов."],
+      "Gutscheine: {0} von {1} gültig": ["Купони: діють {0} з {1}", "Купоны: действуют {0} из {1}"],
+      "ab {0}": ["від {0}", "от {0}"], "gültig bis {0}": ["діє до {0}", "действует до {0}"], "unbefristet": ["безстроково", "бессрочно"],
+      "Derselbe Code wurde schon von einem anderen Konto mit gleicher Nummer oder E-Mail eingelöst.": ["Цей код уже використав інший акаунт із тим самим номером або e-mail.", "Этот код уже использовал другой аккаунт с тем же номером или e-mail."],
+      "Möglicherweise dieselbe Person: Ein anderes Konto mit gleicher, nicht bestätigter Nummer oder E-Mail hat diesen Code schon eingelöst.": ["Можливо, це та сама людина: код уже використав інший акаунт із таким самим непідтвердженим номером або e-mail.", "Возможно, это тот же человек: код уже использовал другой аккаунт с таким же неподтверждённым номером или e-mail."]
+    };
+    Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = { uk: add[k][0], ru: add[k][1] }; });
+  })();
+
+  /* ---------- Datenschutz 10x ---------- */
+  {
+    const ds = LEGAL_DOCS.datenschutz, i = ds.findIndex(s => /^11\./.test(s.h.de));
+    if (!ds.some(s => /^10x\./.test(s.h.de))) ds.splice(i < 0 ? ds.length - 1 : i, 0, { h: { de: "10x. Schutz vor Missbrauch bei Gutscheinen und Einladungen", uk: "10x. Захист від зловживань купонами та запрошеннями", ru: "10x. Защита от злоупотреблений купонами и приглашениями" },
+      p: [{ de: "Wenn Sie einen Gutscheincode einlösen oder eine Einladung annehmen, vergleichen wir Telefonnummer und E-Mail-Adresse nach festen Regeln mit denen der einladenden Person bzw. anderer Konten, die denselben Code genutzt haben. So verhindern wir, dass Vergünstigungen mehrfach genutzt werden (Art. 6 Abs. 1 lit. f DSGVO). Geräte vergleichen wir nicht. Auffällige Fälle stehen ohne Telefonnummer und E-Mail-Adresse im Sicherheitsprotokoll. Halten Sie eine Ablehnung für falsch, schreiben Sie uns: Ein Mensch prüft den Fall. Sie können der Verarbeitung widersprechen (Art. 21 DSGVO).",
+        uk: "Коли ви вводите код купона або приймаєте запрошення, ми за сталими правилами порівнюємо телефон і e-mail з даними того, хто запросив, або інших акаунтів, які використали цей самий код. Так ми не допускаємо повторного використання знижок (ст. 6 абз. 1 літ. f DSGVO). Пристрої ми не порівнюємо. Підозрілі випадки записуються в журнал безпеки без телефону та e-mail. Якщо вважаєте відмову помилковою, напишіть нам: випадок перевірить людина. Ви можете заперечити проти такої обробки (ст. 21 DSGVO).",
+        ru: "Когда вы вводите код купона или принимаете приглашение, мы по фиксированным правилам сравниваем телефон и e-mail с данными пригласившего или других аккаунтов, использовавших этот же код. Так мы не допускаем повторного использования скидок (ст. 6 абз. 1 лит. f DSGVO). Устройства мы не сравниваем. Подозрительные случаи записываются в журнал безопасности без телефона и e-mail. Если считаете отказ ошибочным, напишите нам: случай проверит человек. Вы можете возразить против такой обработки (ст. 21 DSGVO)." }] });
+  }
+  /* Teil 166 Ende */
 
   /* ---------- Start ---------- */
   document.querySelector(".lang").addEventListener("click", e => {
