@@ -725,6 +725,7 @@
   #l126-login { margin-top: 0; }
   .l128-seg { box-sizing: border-box; width: 100%; flex-wrap: nowrap; } .l128-seg button { flex: 1 1 0; }
   .l128-oauth { width: 100%; display: flex; flex-direction: column; gap: 10px; }
+  .l163 ul { margin: 0; padding-left: 1.2em; } .l163 li { margin: 2px 0; } .l163 .l66-badges { flex-wrap: wrap; } .l163 .btn-primary, .l163 select { width: 100%; min-height: 44px; }   /* Teil 163 */
   .l158-seg { box-sizing: border-box; width: 100%; flex-wrap: nowrap; } .l158-seg button { flex: 1 1 0; min-height: 44px; }   /* Teil 158 */
   .l128-prov { box-sizing: border-box; width: 100%; min-height: 46px; display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 10px 14px; border: 1px solid #747775; border-radius: 10px; background: #fff; color: #1F1F1F; font: inherit; font-weight: 600; cursor: pointer; }
   .l128-prov:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -39780,6 +39781,113 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = { uk: add[k][0], ru: add[k][1] }; });
   })();
   /* Teil 162 Ende */
+
+  /* =====================================================================================================
+     TEIL 163: Stufe des Dolmetschers (Einstieg / Geprüft / Profi / Beeidigt)
+     Der Server schlägt nach festen Regeln vor (razom_tier_check, keine KI), der Admin vergibt (razom_tier_set).
+     Die Stufe schaltet niemanden frei und ändert weder Börse noch Reihenfolge. Kunden sehen sie nicht.
+     Server: supabase/migrations/20270101100163_teil163_stufen.sql
+     ===================================================================================================== */
+  const L163_T = { starter: "Einstieg", verified: "Geprüft", pro: "Profi", sworn: "Beeidigt" };
+  const L163_B = { fast_responder: ["⚡", "Antwortet schnell"], jobcenter_specialist: ["🏛", "Erfahren im Jobcenter"] };
+  L136_REASON.no_sworn_doc = "„Beeidigt“ geht nur mit bestätigter Urkunde.";
+  const l163L = o => esc((o && (o[currentLang] || o.de)) || "");
+  const l163Badges = a => (a || []).filter(k => L163_B[k]).map(k => `<span class="l66-badge">${L163_B[k][0]} ${esc(t(L163_B[k][1]))}</span>`).join("");
+  const l163Miss = r => (r.missing || []).length ? `<ul>${r.missing.map(m => `<li>${l163L(m)}</li>`).join("")}</ul>` : "";
+  async function l163Check(id) { return l136Rpc("razom_tier_check", id ? { p_profile: id } : {}); }
+
+  /* ---------- Admin: Vorschlag im Fenster des Teilnehmers ---------- */
+  function l163AdmHTML(r) {
+    if (!r.ok) return `<h3>${esc(t("Stufe"))}</h3><p class="hint">${esc(l136Err(r))}</p>`;
+    const f = r.facts || {}, had = !!r.decided_at, sel = r.recommended_tier, give = r.badges_to_grant || [];
+    return `<h3>${esc(t("Stufe"))}</h3><p>${esc(t("Jetzt: {0}", t(L163_T[r.tier])))} ${l163Badges(r.badges)}</p>
+      <p><b>${esc(t("Vorschlag: {0}", t(L163_T[sel])))}</b></p><p class="hint">${l163L(r.admin_note)}</p>
+      ${(r.missing || []).length ? `<p class="label">${esc(t("Das fehlt noch:"))}</p>${l163Miss(r)}` : ""}
+      <p class="hint">${esc(t("Aufträge: {0} · Bewertungen: {1}", f.orders || 0, f.reviews ? `${f.reviews} (${String(f.rating).replace(".", ",")})` : 0))}${f.claimed ? " · " + esc(t("Angaben geprüft: {0} von {1}", f.checked, f.claimed)) : ""}</p>
+      ${r.active ? `<div class="field"><label class="label" for="l163-tier">${esc(t("Stufe vergeben"))}</label><select id="l163-tier" class="input">${Object.keys(L163_T).map(k => `<option value="${k}"${k === sel ? " selected" : ""}${k === "sworn" && !r.sworn_proved ? " disabled" : ""}>${esc(t(L163_T[k]))}</option>`).join("")}</select></div>
+      ${Object.keys(L163_B).map(k => `<label class="check"><input type="checkbox" data-l163-b="${k}"${give.includes(k) || (r.badges || []).includes(k) ? " checked" : ""}><span>${L163_B[k][0]} ${esc(t(L163_B[k][1]))}${give.includes(k) ? " · " + esc(t("Bedingung erfüllt")) : ""}</span></label>`).join("")}
+      <button type="button" class="btn-primary" data-l163-save>${esc(t(had ? "Stufe ändern" : "Stufe speichern"))}</button>`
+      : `<p class="hint">${esc(t(r.ready_for_activation ? "Alle Pflichtangaben sind da: Sie können das Konto freischalten." : "Die Stufe vergeben Sie nach der Freischaltung."))}</p>`}
+      <p class="hint">${esc(t("Die Stufe sehen nur Sie und der Dolmetscher. Auf Aufträge und Reihenfolge hat sie keinen Einfluss."))}</p>`;
+  }
+  {
+    const mem0 = l136MemOpen;
+    l136MemOpen = function (id) {
+      mem0.apply(this, arguments);
+      const p = (Store.profiles || []).find(x => x.id === id), body = document.querySelector("#oc-modal .oc-body"); if (!p || p.role !== "translator" || !body || Store.mode !== "remote") return;
+      const box = document.createElement("section"); box.className = "who l163"; box.id = "l163-mem"; box.innerHTML = `<h3>${esc(t("Stufe"))}</h3><p class="hint">${esc(t("Wird geladen …"))}</p>`;
+      const next = body.querySelector("#l138-mem"); if (next) next.before(box); else body.append(box);
+      const load = async () => { const r = await l163Check(id); if (box.isConnected) box.innerHTML = l163AdmHTML(r); };
+      box.addEventListener("click", async e => {
+        const b = e.target.closest("[data-l163-save]"); if (!b || b.disabled) return; b.disabled = true;
+        const tier = box.querySelector("#l163-tier").value, badges = [...box.querySelectorAll("[data-l163-b]")].filter(x => x.checked).map(x => x.dataset.l163B);
+        const r = await l136Rpc("razom_tier_set", { p_profile: id, p_tier: tier, p_badges: badges });
+        if (!r.ok) { b.disabled = false; toast(l136Err(r), "err"); return; }
+        try { auditAdd("member_admin", id, "tier:" + tier); } catch (x) { /* optional */ }
+        if (box.isConnected) box.innerHTML = l163AdmHTML(r); toast(t("Gespeichert."), "ok");
+      });
+      // Ausweis oder B2 geändert (Teil 138): nach dem Speichern neu berechnen
+      if (next) next.addEventListener("change", e => { const c = e.target.closest("[data-l138-ck]"); if (!c) return; let n = 0; const iv = setInterval(() => { if (c.disabled && ++n < 50) return; clearInterval(iv); load(); }, 200); });
+      load();
+    };
+  }
+
+  /* ---------- Dolmetscher: eigene Stufe in „Meine Karte und Daten“ ---------- */
+  const L163 = { uid: "", r: null, at: 0, busy: false };
+  function l163MyHTML() {
+    const r = L163.uid === myUid() && L163.r; if (!r) return `<p class="hint">${esc(t("Wird geladen …"))}</p>`;
+    const up = Object.keys(L163_T).indexOf(r.recommended_tier) > Object.keys(L163_T).indexOf(r.tier), docs = (r.missing_requirements || []).some(k => k === "sworn_certificate" || k === "b2_certificate");
+    return `<p><b>${esc(t(L163_T[r.tier]))}</b> ${l163Badges(r.badges)}</p>
+      ${up ? `<p>${esc(t("Ihre Angaben reichen für „{0}“. RAZOM prüft und bestätigt die Stufe.", t(L163_T[r.recommended_tier])))}</p>` : ""}
+      ${(r.missing || []).length ? `<p class="label">${esc(t("Für die nächste Stufe fehlt:"))}</p>${l163Miss(r)}${docs ? `<p><a class="linklike" href="#profil">${esc(t("Nachweise hochladen"))}</a></p>` : ""}` : up ? "" : `<p class="hint">${esc(t("Alles ist da."))}</p>`}
+      <p class="hint">${esc(t("Die Stufe hat keinen Einfluss auf Aufträge und Reihenfolge."))}</p>`;
+  }
+  async function l163MyLoad() {
+    if (L163.busy || Store.mode !== "remote" || (L163.uid === myUid() && Date.now() - L163.at < 30000)) return;
+    const uid = myUid(); L163.busy = true; const r = await l163Check(""); L163.busy = false;
+    L163.uid = uid; L163.at = Date.now(); L163.r = r.ok ? r : null;
+    const b = document.getElementById("l163-my"); if (!b) return;
+    if (!r.ok) { b.remove(); return; }
+    b.querySelector("[data-l163-my]").innerHTML = l163MyHTML();
+  }
+  {
+    const html0 = einstellungenHTML, paint0 = l140Paint;
+    einstellungenHTML = function () {
+      const h = html0.apply(this, arguments); if (getRole() !== "dolmetscher" || Store.mode !== "remote") return h;
+      const d = document.createElement("template"); d.innerHTML = h; const c = d.content.querySelector("#l140-card"); if (!c) return h;
+      c.insertAdjacentHTML("afterend", `<section class="card l163" data-l140-sec="card" id="l163-my" aria-labelledby="l163-h"><div class="card-body l140-f"><h2 class="city-h" id="l163-h">${esc(t("Ihre Stufe"))}</h2><div class="l163 flex flex-col gap-2" data-l163-my>${l163MyHTML()}</div></div></section>`);
+      return d.innerHTML;
+    };
+    l140Paint = function () { paint0.apply(this, arguments); if (L140.sec === "card" && document.getElementById("l163-my")) l163MyLoad(); };
+  }
+
+  /* ---------- Datenschutz 10v ---------- */
+  {
+    const ds = LEGAL_DOCS.datenschutz, i = ds.findIndex(s => /^11\./.test(s.h.de));
+    if (!ds.some(s => /^10v\./.test(s.h.de))) ds.splice(i < 0 ? ds.length - 1 : i, 0, { h: { de: "10v. Stufe für Dolmetscher", uk: "10v. Рівень перекладача", ru: "10v. Уровень переводчика" },
+      p: [{ de: "Für Dolmetscher schlägt RAZOM nach festen Regeln eine Stufe vor (Einstieg, Geprüft, Profi, Beeidigt). Grundlage sind Profilangaben, geprüfte Nachweise, erledigte Aufträge, Antwortzeiten, Bewertungen und kurzfristige Rückgaben. Über die Stufe entscheidet immer ein Mensch; sie beeinflusst weder Aufträge noch Reihenfolge und ist nicht öffentlich (Art. 6 Abs. 1 lit. f DSGVO).",
+        uk: "Для перекладачів RAZOM за сталими правилами пропонує рівень (Початковий, Перевірений, Профі, Присяжний). Основа: дані профілю, перевірені документи, виконані замовлення, час відповіді, відгуки та пізні відмови. Рішення про рівень завжди ухвалює людина; він не впливає на замовлення чи порядок показу й не є публічним (ст. 6 абз. 1 літ. f DSGVO).",
+        ru: "Для переводчиков RAZOM по твёрдым правилам предлагает уровень (Начальный, Проверенный, Профи, Присяжный). Основа: данные профиля, проверенные документы, выполненные заказы, время ответа, отзывы и поздние отказы. Решение об уровне всегда принимает человек; он не влияет на заказы и порядок показа и не публикуется (ст. 6 абз. 1 лит. f DSGVO)." }] });
+  }
+
+  (() => {
+    const add = {
+      "Stufe": ["Рівень", "Уровень"], "Einstieg": ["Початковий", "Начальный"], "Geprüft": ["Перевірений", "Проверенный"], "Profi": ["Профі", "Профи"], "Beeidigt": ["Присяжний", "Присяжный"],
+      "Antwortet schnell": ["Швидко відповідає", "Быстро отвечает"], "Erfahren im Jobcenter": ["Досвід у Jobcenter", "Опыт в Jobcenter"],
+      "„Beeidigt“ geht nur mit bestätigter Urkunde.": ["«Присяжний» можливий лише з підтвердженим документом.", "«Присяжный» возможен только с подтверждённым документом."],
+      "Jetzt: {0}": ["Зараз: {0}", "Сейчас: {0}"], "Vorschlag: {0}": ["Пропозиція: {0}", "Предложение: {0}"], "Das fehlt noch:": ["Ще бракує:", "Не хватает:"],
+      "Aufträge: {0} · Bewertungen: {1}": ["Замовлення: {0} · Відгуки: {1}", "Заказы: {0} · Отзывы: {1}"], "Angaben geprüft: {0} von {1}": ["Перевірено даних: {0} з {1}", "Проверено данных: {0} из {1}"],
+      "Stufe vergeben": ["Надати рівень", "Присвоить уровень"], "Bedingung erfüllt": ["умову виконано", "условие выполнено"], "Stufe speichern": ["Зберегти рівень", "Сохранить уровень"], "Stufe ändern": ["Змінити рівень", "Изменить уровень"],
+      "Alle Pflichtangaben sind da: Sie können das Konto freischalten.": ["Усі обов’язкові дані є: акаунт можна активувати.", "Все обязательные данные есть: аккаунт можно активировать."],
+      "Die Stufe vergeben Sie nach der Freischaltung.": ["Рівень можна надати після активації.", "Уровень можно присвоить после активации."],
+      "Die Stufe sehen nur Sie und der Dolmetscher. Auf Aufträge und Reihenfolge hat sie keinen Einfluss.": ["Рівень бачите лише ви та перекладач. На замовлення й порядок показу він не впливає.", "Уровень видите только вы и переводчик. На заказы и порядок показа он не влияет."],
+      "Ihre Stufe": ["Ваш рівень", "Ваш уровень"], "Ihre Angaben reichen für „{0}“. RAZOM prüft und bestätigt die Stufe.": ["Ваших даних достатньо для рівня «{0}». RAZOM перевірить і підтвердить його.", "Ваших данных достаточно для уровня «{0}». RAZOM проверит и подтвердит его."],
+      "Für die nächste Stufe fehlt:": ["Для наступного рівня бракує:", "Для следующего уровня не хватает:"], "Nachweise hochladen": ["Завантажити документи", "Загрузить документы"], "Alles ist da.": ["Усе є.", "Всё есть."],
+      "Die Stufe hat keinen Einfluss auf Aufträge und Reihenfolge.": ["Рівень не впливає на замовлення й порядок показу.", "Уровень не влияет на заказы и порядок показа."]
+    };
+    Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = { uk: add[k][0], ru: add[k][1] }; });
+  })();
+  /* Teil 163 Ende */
 
   /* ---------- Start ---------- */
   document.querySelector(".lang").addEventListener("click", e => {

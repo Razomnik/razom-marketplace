@@ -2,7 +2,7 @@
 # RAZOM · Teil 82: Datenbank-Sicherheitstests (Pentest-Simulation) auf einer lokalen PostgreSQL-16-Instanz.
 #   npm run test:db
 # Legt einen Wegwerf-Cluster an (oder nutzt PG_URL), spielt stub.sql + ALLE Migrationen + seed.sql ein
-# und führt security.test.sql, belege.test.sql (Teil 139), guthaben.test.sql (Teil 145), kategorien.test.sql (Teil 147), ki_einrichtung.test.sql (Teil 148), boerse149.test.sql , zahlungen.test.sql (Teil 150), preis156.test.sql und textpruefung.test.sql (Teil 160) aus. Jeder fehlgeschlagene Test bricht mit „FAIL …“ ab (Exit-Code 1).
+# und führt security.test.sql, belege.test.sql (Teil 139), guthaben.test.sql (Teil 145), kategorien.test.sql (Teil 147), ki_einrichtung.test.sql (Teil 148), boerse149.test.sql , zahlungen.test.sql (Teil 150), preis156.test.sql, textpruefung.test.sql (Teil 160) und stufen.test.sql (Teil 163) aus. Jeder fehlgeschlagene Test bricht mit „FAIL …“ ab (Exit-Code 1).
 set -euo pipefail
 DIR="$(cd "$(dirname "$0")" && pwd)"; ROOT="$DIR/../.."
 PGBIN="${PGBIN:-$(ls -d /usr/lib/postgresql/*/bin 2>/dev/null | sort -V | tail -1)}"
@@ -30,6 +30,6 @@ for f in "$ROOT"/supabase/migrations/*.sql; do
 done
 echo "✓ $(ls "$ROOT"/supabase/migrations/*.sql | wc -l) Migrationen eingespielt"
 out=$("${P[@]}" -f "$DIR/seed.sql" 2>&1) || { echo "FAIL seed.sql"; echo "$out" | grep ERROR | head; exit 1; }
-for f in security.test.sql belege.test.sql guthaben.test.sql kategorien.test.sql ki_einrichtung.test.sql boerse149.test.sql zahlungen.test.sql preis156.test.sql textpruefung.test.sql; do
+for f in security.test.sql belege.test.sql guthaben.test.sql kategorien.test.sql ki_einrichtung.test.sql boerse149.test.sql zahlungen.test.sql preis156.test.sql textpruefung.test.sql stufen.test.sql; do
   "${P[@]}" -f "$DIR/$f" 2>&1 | sed -E "s/^psql:[^ ]+ (NOTICE|ERROR):  /\1 /; s/^NOTICE //" | grep -vE "^(SET|RESET|CREATE|GRANT|INSERT|UPDATE|DO|DELETE|\s*)$" || exit 1
 done
