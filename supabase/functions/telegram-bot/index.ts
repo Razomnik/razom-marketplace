@@ -1536,7 +1536,7 @@ const WL: Record<Lang, Record<string, string>> = {
 const WL_RE = /^wl_([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
 const berlinTime = (iso: string) => new Date(iso).toLocaleTimeString("de-DE", { timeZone: "Europe/Berlin", hour: "2-digit", minute: "2-digit" });
 async function wlLoad(id: string) {
-  const { data: r } = await admin.from("tg_web_logins").select("id,status,expires_at,created_at,device,code").eq("id", id).maybeSingle();
+  const { data: r } = await admin.from("tg_web_logins").select("*").eq("id", id).maybeSingle();
   return r && r.status === "pending" && new Date(r.expires_at).getTime() > Date.now() ? r : null;
 }
 async function wlStart(m: any, id: string) {
@@ -1544,7 +1544,7 @@ async function wlStart(m: any, id: string) {
   const r = await wlLoad(id);
   if (!r) { await tg("sendMessage", { chat_id: m.chat.id, text: W.gone }); return; }
   const { data: link } = await admin.from("telegram_links").select("user_id").eq("telegram_id", m.from.id).maybeSingle();
-  if (!link?.user_id) { const kb = await appKb("📱 RAZOM", "kabinett"); await tg("sendMessage", { chat_id: m.chat.id, text: W.none, ...(kb ? { reply_markup: kb } : {}) }); return; }
+  if (!link?.user_id) { const kb = await appKb("📱 RAZOM", (r as any).role === "translator" ? "r_translator" : "kabinett"); await tg("sendMessage", { chat_id: m.chat.id, text: W.none, ...(kb ? { reply_markup: kb } : {}) }); return; }
   const code = Number(r.code ?? 0);
   if (code >= 10 && code <= 99) {
     // Teil 90: Zahlenabgleich – richtige Zahl + zwei andere, gemischt; nur wer die App vor sich hat, kennt die richtige

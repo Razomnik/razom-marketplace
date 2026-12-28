@@ -1432,4 +1432,23 @@ select pg_temp.t('Zeitplan des Admins gilt auch für das Standard-Konto', (selec
 update public.orders set status = 'offen', translator_id = null where id = 'ord-144-q';
 select pg_temp.t('Zurückgegeben: wieder allgemein', (select not direct_request from public.orders where id = 'ord-144-q'));
 update public.platform_settings set (marketplace_public, default_translator_id) = (select * from s144 limit 1);
+
+-- ========== Teil 158: Rolle bei der ersten Anmeldung ==========
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000000158', 'rolle@x.de');
+create temp table s158 as select marketplace_public from public.platform_settings limit 1; update public.platform_settings set marketplace_public = false;
+set role authenticated; set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000158';
+insert into public.profiles (id, email, full_name, role, is_verified) values (auth.uid(), 'rolle@x.de', 'Rolle Test', 'translator', true);
+select pg_temp.t('Neuer Dolmetscher: Rolle gespeichert, nie selbst geprüft', (select role = 'translator' and not is_verified from public.profiles where id = auth.uid()));
+select pg_temp.t('Neuer Dolmetscher: keine Börse, keine Aufträge, keine Kundenkarten', not public.razom_market_access() and pg_temp.cnt('select * from public.razom_market_orders()') = 0 and pg_temp.cnt('select * from public.orders') = 0 and pg_temp.cnt('select * from public.profiles') = 1);
+update public.profiles set role = 'client', full_name = 'Rolle Neu' where id = auth.uid();
+select pg_temp.t('Rolle später nicht änderbar (client)', (select role = 'translator' and full_name = 'Rolle Neu' from public.profiles where id = auth.uid()));
+update public.profiles set role = 'admin' where id = auth.uid();
+select pg_temp.t('Rolle später nicht änderbar (admin)', (select role = 'translator' from public.profiles where id = auth.uid()));
+reset role; reset request.jwt.claim.sub;
+select pg_temp.t('Neuer Dolmetscher bekommt keine Kundenkarte', not exists (select 1 from public.clients where profile_id = '00000000-0000-0000-0000-000000000158'));
+insert into public.tg_web_logins (secret_hash) values ('t158');
+select pg_temp.t('Web-Anmeldung: Vorgabe Kunde', (select role = 'client' from public.tg_web_logins where secret_hash = 't158'));
+select pg_temp.denied('Web-Anmeldung: admin nicht möglich', $q$update public.tg_web_logins set role = 'admin' where secret_hash = 't158'$q$);
+delete from public.tg_web_logins where secret_hash = 't158';
+update public.platform_settings set marketplace_public = (select marketplace_public from s158);
 \echo ok   ALLE TESTS BESTANDEN
