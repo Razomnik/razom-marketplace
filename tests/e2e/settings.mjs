@@ -49,7 +49,7 @@ await setup("client"); await ev(() => localStorage.clear()); await setup("client
 all.kunde = !/card|vac|billing/.test(await menu()) && /look.*data/.test(await menu()); all.kundeLeer = !(await p.locator("#l140-bill, #l140-card").count());
 await shot("6-klient");
 await setup("admin"); all.admin = (await menu()) === "card,billing,plan,svc,numbers,look,ai,data";
-await setup("translator"); all.dolm = (await menu()) === "card,billing,plan,svc,numbers,look,ai,partner,data"; await shot("1-menu");
+await setup("translator"); all.dolm = (await menu()) === "card,page,billing,plan,svc,numbers,look,ai,partner,data"; await shot("1-menu");
 all.eins = true; for (const k of ["card", "plan", "svc", "billing", "numbers", "look", "partner", "data"]) { await open(k); const v = await vis(); if (!v.includes("l140-top") || !v.includes(k) || v.split(",").some((x) => ![k, "l140-top", "hours", "privacy"].includes(x))) { all.eins = false; console.log("Bereich", k, v); } if (await wide()) all["Breite " + k] = false; }
 await p.click("#l140-top [data-l140-back]"); all.zurueck = (await ev(() => L140.sec)) === "" && await p.locator("#l140-menu").isVisible();
 
@@ -190,7 +190,7 @@ await setup("admin"); await ev(() => { l136Set("admin"); location.hash = "#l73or
 await ev(() => go("#einstellungen")); await wait(); all.adminBleibt = (await ev(() => L136.mode)) === "admin" && await p.locator("#l140-home").isVisible();
 await work(); all.start = (await ev(() => ROLES.admin.home)) === "l136ord";
 for (const h of ["l136ord", "l144mkt", "l139task", "l139cli", "l136cal", "l136time", "l136svc", "l147fin"]) { await ev((x) => go("#" + x), h); await wait(); if (!(await p.locator(tab).isVisible()) || await gear()) all["Reiter " + h] = false; }
-await p.click(tab); await wait(); all.reiterZiel = (await ev(() => location.hash)) === "#einstellungen" && await p.locator("#l140-menu").isVisible() && (await menu()).split(",").length === 8 && !(await p.locator("#l140-home").count());
+await p.click(tab); await wait(); all.reiterZiel = (await ev(() => location.hash)) === "#einstellungen" && await p.locator("#l140-menu").isVisible() && (await menu()).split(",").length === 9 && !(await p.locator("#l140-home").count());
 await open("billing"); await p.click(tab); await wait(); all.reiterInnen = await p.locator("#l140-menu").isVisible();
 await shot("9-arbeit-menu");
 for (const k of ["card", "billing", "plan", "numbers", "look", "data"]) { await p.click(`[data-l140-open="${k}"]`); await wait(); if (!(await p.locator("#l140-top [data-l140-back]").isVisible())) all["Zurück " + k] = false; await p.click("#l140-top [data-l140-back]"); await wait(); if (!(await p.locator("#l140-menu").isVisible())) all["Zurück führt zur Liste " + k] = false; }
