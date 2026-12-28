@@ -199,13 +199,13 @@ if (process.env.SHOT116) {
   await page.evaluate(() => { document.getElementById("s116css").remove(); delete document.documentElement.dataset.theme; });
 }
 await page.evaluate(() => window.__t116end());
-// Teil 92: Startseite – Guthaben/Rabatt oben, drei Wege; Formular passt Felder je Weg an
+// Teil 92/162: Startseite – drei Knöpfe, Guthaben und Kategorie unter „Mehr“; Formular passt Felder je Weg an
 const t92 = await page.evaluate(() => {
-  if (typeof l92MoneyHTML !== "function") return null;
+  if (typeof l162TopHTML !== "function") return null;
   const me0 = Store.me;
   Store.me = { id: "x", role: "client", balance_eur: 15, discount_percent: 10, discount_name: "Familie" };
   const host = document.createElement("div"); host.id = "t92"; host.className = "flex flex-col gap-3"; host.style.padding = "8px"; document.body.prepend(host);
-  host.innerHTML = l92MoneyHTML() + l92ActsHTML();
+  host.innerHTML = l162TopHTML(); l162More(null); const more = document.querySelector(".l162-more").textContent.replace(/\s+/g, " "); ocClose();
   Store.me = me0;
   const f = document.createElement("form"); f.innerHTML = `<div class="l92-kinds">${L92_KINDS.map((x) => `<button type="button" data-l92-kind="${x.k}"></button>`).join("")}</div>
     <div id="l67-addr"></div><div class="field"><input id="l67-place"></div><label id="l67-datum-label"></label><input id="l67-datum" type="date"><label id="l67-desc-label"></label>`;
@@ -214,10 +214,10 @@ const t92 = await page.evaluate(() => {
   l92Apply(f, "termin");
   const ter = { addr: f.querySelector("#l67-addr").hidden };
   L92.kind = "";
-  return { money: host.querySelector("#l92-money").textContent.replace(/\s+/g, " "), acts: host.querySelectorAll("[data-l92-go], .l92-acts [data-l81-chat]").length, write: !!host.querySelector(".l92-acts > [data-l81-chat]:first-child"), ber, ter };
+  return { money: more, acts: host.querySelectorAll(".l162-acts > button").length, write: !!host.querySelector(".l162-acts > [data-l92-go]:first-child + [data-l81-chat]"), ber, ter };
 });
-ok("Startseite: Guthaben und Kategorie oben", !!t92 && /15,00/.test(t92.money) && /Familie/.test(t92.money), t92 && t92.money);
-ok("Startseite: zuerst „Schreiben“, dann „Anfrage selbst ausfüllen“ (Teil 94)", !!t92 && t92.acts === 2 && t92.write);
+ok("Startseite: Guthaben und Kategorie unter „Mehr“ (Teil 162)", !!t92 && /15,00/.test(t92.money) && /Familie/.test(t92.money), t92 && t92.money);
+ok("Startseite: Neue Anfrage, Schreiben, Mehr (Teil 162)", !!t92 && t92.acts === 3 && t92.write);
 ok("Formular: Beratung ohne Adresse, Termin mit Adresse", !!t92 && t92.ber.addr && t92.ber.place && t92.ber.date && !t92.ter.addr, JSON.stringify(t92 && { b: t92.ber, t: t92.ter }));
 if (process.env.SHOT92) { await page.evaluate(() => { document.documentElement.dataset.theme = "dark"; }); await page.locator("#t92").screenshot({ path: process.env.SHOT92 }); await page.evaluate(() => { delete document.documentElement.dataset.theme; }); }
 await page.evaluate(() => { const h = document.getElementById("t92"); if (h) h.remove(); });
@@ -626,7 +626,7 @@ const t115 = await page.evaluate(async () => {
   r.code = calls.filter((x) => x[0] === "redeem_promo_code").map((x) => x[1].p_code).join(); r.promo = $("#toast").textContent + "|" + tx("#l66-promo-st") + "|" + $("#l81-cp").open; r.after = tx("#l81-tiles"); window.__t115.promo = $("#l81-money").outerHTML;
   // Stornierte
   host.innerHTML = l87ListHTML([]); r.vis = $$("#s115 .l114-mon [data-l103-ord]").map((x) => x.dataset.l103Ord).sort().join(); r.offBtn = $("[data-l115-off]").textContent; r.shut = $(".l115-offl").hidden; $("[data-l115-off]").click(); r.offL = !$(".l115-offl").hidden && $$(".l115-offl [data-l103-ord]").map((x) => x.dataset.l103Ord).sort().join(); $("[data-l115-off]").click(); r.shut2 = $(".l115-offl").hidden;
-  host.innerHTML = '<div id="req-flash"></div><div id="req-body"></div>'; initAnfragen(); r.home = $$("#req-body > .req-grid > .l77-card").length + "/" + $$("#req-body .l115-offl .l77-card").length; window.__t115.liste = $("#req-body").innerHTML;
+  host.innerHTML = '<div id="req-flash"></div><div id="req-body"></div>'; initAnfragen(); r.home = $$("#req-body > .req-grid > .l77-card").length + "/" + (($("#req-body .l162-hist") || {}).textContent || "").replace(/\D/g, ""); window.__t115.liste = $("#req-body").innerHTML;
   // Admin: Preisfenster
   Store.me = { id: "adm", role: "admin" }; L66.crm = [cl]; L66.tariffs = tiers;
   await l78PriceOpen("a"); $("#l78-pos").value = "begleitung"; $("#l78-dur").value = "80"; $("#l78-dur").dispatchEvent(new Event("input", { bubbles: true })); await wait(500);
