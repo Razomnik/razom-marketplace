@@ -3,8 +3,9 @@
 //
 // Browser-Aufrufe (mit Header „Origin“) werden nur von diesen Adressen angenommen:
 //   https://razomhilfe.de, https://www.razomhilfe.de      – eigene Domain
+//   https://app.razomhilfe.de                               – App unter eigener Domain (Teil 158: GitHub Pages leitet dorthin um)
 //   https://web.telegram.org                                – Telegram Web
-//   https://razomnik.github.io                              – hier liegt die Mini App derzeit (GitHub Pages);
+//   https://razomnik.github.io                              – bisherige Adresse der Mini App (GitHub Pages);
 //                                                             Telegram Desktop/Mobile senden die Herkunft der Seite selbst
 //   + Herkunft aus SITE_URL und optional CORS_ORIGINS (Komma-Liste) aus den Edge-Function-Secrets.
 // Server-zu-Server-Aufrufe ohne „Origin“ (Stripe-Webhook, Telegram-Webhook, pg_cron/pg_net, GitHub Action ?setup=1)
@@ -14,7 +15,7 @@
 
 import { SECURITY_HEADERS } from "./security.ts";
 
-const BASE = ["https://razomhilfe.de", "https://www.razomhilfe.de", "https://web.telegram.org", "https://razomnik.github.io"];
+const BASE = ["https://razomhilfe.de", "https://www.razomhilfe.de", "https://app.razomhilfe.de", "https://web.telegram.org", "https://razomnik.github.io"];
 
 function originOf(u: string | undefined | null): string {
   try { return u ? new URL(u.trim()).origin : ""; } catch { return ""; }
