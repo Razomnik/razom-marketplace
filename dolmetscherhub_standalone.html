@@ -2680,6 +2680,18 @@
   .l139-task[data-u="y"] { border-left-color: #FFC93C; } .l139-task[data-u="o"] { border-left-color: #F97316; } .l139-task[data-u="r"] { border-left-color: #C62828; }
   #l139-lnk .l150-nb { margin-left: 8px; } .l150-ch { border: 0; margin: 0; padding: 0; } .l150-ch label span { min-width: 0; } .l150-ch small { display: block; color: var(--muted); font-weight: 400; } .l150-ch label[data-off] { opacity: .7; }
   .l150-x { display: flex; flex-direction: column; gap: 10px; } .l139-tot.l150-x { flex-direction: row; } .l150-x[hidden] { display: none !important; } .l150-let { padding: 6px 0 10px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+  /* Teil 165: Plan für heute (Admin-Bereich) */
+  .l165 { border: 1px solid var(--line); border-radius: 16px; background: var(--surface); } .l165[data-s="urgent"] { border-color: #C62828; }
+  .l165 summary { cursor: pointer; list-style: none; } .l165 summary::-webkit-details-marker { display: none; } .l165 summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 12px; }
+  .l165-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; min-height: 56px; padding: 12px 14px; align-content: center; } .l165-top > b { font-size: 1.05rem; } .l165-top > span:last-child { grid-column: 1 / -1; font-size: .95rem; overflow-wrap: anywhere; }
+  .l165-x::before { content: "▾"; color: var(--accent-ink); } details[open] > summary > .l165-x::before { content: "▴"; }
+  .l165-b { display: grid; gap: 12px; padding: 0 14px 14px; } .l165-b > p { margin: 0; }
+  .l165-st { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; } @media (min-width: 640px) { .l165-st { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  .l165-st > div { padding: 8px 10px; border-radius: 12px; background: var(--bg); } .l165-st dt { font-size: .8rem; color: var(--muted); } .l165-st dd { margin: 0; font-size: 1.2rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .l165-l { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; } .l165-l > li { border: 1px solid var(--line); border-left: 4px solid #FFC93C; border-radius: 12px; } .l165-l > li[data-u="2"] { border-left-color: #F97316; } .l165-l > li[data-u="3"] { border-left-color: #C62828; }
+  .l165-i { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; min-height: 48px; padding: 10px 12px; align-content: center; } .l165-i > b { font-weight: 700; overflow-wrap: anywhere; } .l165-i > small { grid-column: 1 / -1; color: var(--muted); font-size: .88rem; } .l165-u { color: var(--err-fg); font-weight: 700; }
+  .l165-d { display: grid; gap: 10px; padding: 0 12px 12px; } .l165-d p { margin: 0; } .l165-acts { display: flex; flex-wrap: wrap; gap: 8px; } .l165-acts > * { min-height: 44px; display: inline-flex; align-items: center; white-space: normal; text-decoration: none; }
+  .l165-m { display: grid; gap: 8px; padding: 10px 12px; border-radius: 12px; background: var(--bg); } .l165-m > p { white-space: pre-line; overflow-wrap: anywhere; } .l165-mh { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; } .l165-mh .l66-chip { min-height: 44px; min-width: 44px; justify-content: center; }
   /* Teil 73: Administration in 3 Reitern (Aufträge · Kunden · Einstellungen) */
   #main-nav .tab[data-view="l73ord"] { order: -2; }
   #main-nav .tab[data-view="l73set"] { order: 1; }
@@ -40149,6 +40161,190 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = { uk: add[k][0], ru: add[k][1] }; });
   })();
   /* Teil 164 Ende */
+
+  /* =====================================================================================================
+     Teil 165: „Plan für heute“ – oben in „Aufträge“ des Admin-Bereichs.
+     Die Tatsachen liefert razom_day_plan() (feste Regeln, keine KI); l165Plan() macht daraus status, headline, urgent_items und quick_stats.
+     Entwürfe werden nie von selbst gesendet: Kopieren, WhatsApp / E-Mail oder als Text im Kundenchat öffnen.
+     ===================================================================================================== */
+  const L165 = { raw: null, at: 0, sig: "", busy: false, err: false, open: null, item: "", all: false, lang: "" }, L165_MAX = 5, L165_STALE = 3 * 60e3;
+  const L165_CAT = { unmatched_order: "Auftrag ohne Dolmetscher", unpaid_invoice: "Rechnung überfällig", dispute: "Beschwerde", auth_error: "Anmeldung gestört", verification: "Prüfung offen" };
+  const L165_DRAFT = {
+    de: { hi: "Guten Tag{0}!", end: "Freundliche Grüße\nRAZOM",
+      open: "Ihre Anfrage{0} ist bei uns. Wir suchen noch einen Dolmetscher und schreiben Ihnen, sobald der Termin bestätigt ist. Hat sich am Termin etwas geändert? Dann geben Sie uns bitte kurz Bescheid.",
+      written: "Ihre Anfrage zur Übersetzung ist bei uns. Wir melden uns, sobald feststeht, wer sie übernimmt.", for: " für den {0}",
+      overdue: "Zur Rechnung {0} ist noch ein Betrag von {1} offen. Falls Sie schon bezahlt haben, betrachten Sie diese Nachricht bitte als erledigt. Bei Fragen antworten Sie uns einfach hier.",
+      dispute: "Es tut uns leid, dass etwas nicht so gelaufen ist, wie Sie es erwartet haben. Bitte schreiben Sie uns kurz, was passiert ist. Wir klären das und antworten Ihnen persönlich.",
+      withdrawal: "Ihr Widerruf ist bei uns eingegangen ({0}). Wir prüfen ihn und melden uns bei Ihnen. Steht Ihnen eine Erstattung zu, erhalten Sie sie spätestens am {1}.",
+      account: "Vielen Dank für Ihre Registrierung bei RAZOM. Wir prüfen gerade Ihre Angaben und schreiben Ihnen, sobald Ihr Konto freigeschaltet ist.",
+      no_tax: "Vielen Dank für Ihre Registrierung bei RAZOM. Für die Freischaltung fehlt noch Ihre Steuernummer. Bitte tragen Sie sie in Ihrem Kabinett ein.",
+      documents: "Ihre Nachweise sind bei uns eingegangen. Wir prüfen sie und melden uns bei Ihnen." },
+    uk: { hi: "Добрий день{0}!", end: "З повагою\nRAZOM",
+      open: "Ваша заявка{0} у нас. Ми ще підбираємо перекладача й напишемо вам, щойно термін буде підтверджено. Якщо щось змінилося, дайте нам, будь ласка, знати.",
+      written: "Ваша заявка на переклад у нас. Ми напишемо, щойно буде відомо, хто її виконає.", for: " на {0}",
+      overdue: "За рахунком {0} ще відкрита сума {1}. Якщо ви вже оплатили, не зважайте на це повідомлення. Якщо є запитання, просто дайте відповідь тут.",
+      dispute: "Нам прикро, що щось пішло не так, як ви очікували. Напишіть, будь ласка, коротко, що сталося. Ми розберемося й відповімо вам особисто.",
+      withdrawal: "Ми отримали вашу відмову від договору ({0}). Ми перевіримо її та напишемо вам. Якщо вам належить повернення коштів, ви отримаєте їх не пізніше {1}.",
+      account: "Дякуємо за реєстрацію в RAZOM. Ми перевіряємо ваші дані й напишемо, щойно акаунт буде відкрито.",
+      no_tax: "Дякуємо за реєстрацію в RAZOM. Щоб відкрити доступ, нам потрібен ваш податковий номер (Steuernummer). Додайте його, будь ласка, у своєму кабінеті.",
+      documents: "Ми отримали ваші документи. Перевіримо їх і напишемо вам." },
+    ru: { hi: "Здравствуйте{0}!", end: "С уважением\nRAZOM",
+      open: "Ваша заявка{0} у нас. Мы ещё подбираем переводчика и напишем вам, как только термин будет подтверждён. Если что-то изменилось, дайте нам, пожалуйста, знать.",
+      written: "Ваша заявка на перевод у нас. Мы напишем, как только будет известно, кто её выполнит.", for: " на {0}",
+      overdue: "По счёту {0} ещё открыта сумма {1}. Если вы уже оплатили, не обращайте внимания на это сообщение. Если есть вопросы, просто ответьте здесь.",
+      dispute: "Нам жаль, что что-то пошло не так, как вы ожидали. Напишите, пожалуйста, коротко, что произошло. Мы разберёмся и ответим вам лично.",
+      withdrawal: "Мы получили ваш отказ от договора ({0}). Мы проверим его и напишем вам. Если вам положен возврат, вы получите его не позднее {1}.",
+      account: "Спасибо за регистрацию в RAZOM. Мы проверяем ваши данные и напишем, как только аккаунт будет открыт.",
+      no_tax: "Спасибо за регистрацию в RAZOM. Чтобы открыть доступ, нам нужен ваш налоговый номер (Steuernummer). Добавьте его, пожалуйста, в своём кабинете.",
+      documents: "Мы получили ваши документы. Проверим их и напишем вам." }
+  };
+  const l165Lang = () => L165.lang || (L165_DRAFT[currentLang] ? currentLang : "de");
+  const l165When = x => (x.date ? deDate(String(x.date).slice(0, 10)) + (x.time ? ", " + x.time : "") : "");
+  function l165Draft(x, lang) {   // Entwurf in der Sprache des Empfängers, unabhängig von der Sprache der App
+    const D = L165_DRAFT[lang] || L165_DRAFT.de, code = x.code === "rating" ? "dispute" : x.code, fill = (s, ...a) => s.replace(/\{(\d)\}/g, (_, i) => String(a[i] == null ? "" : a[i]));
+    if (x.category === "auth_error" || !D[code]) return null;
+    const a = code === "open" ? [x.date ? fill(D.for, l165When(x)) : ""] : code === "overdue" ? [x.number, new Intl.NumberFormat(LOCALES[lang] || "de-DE", { style: "currency", currency: "EUR" }).format(Number(x.amount) || 0)]
+      : code === "withdrawal" ? [x.note, l165When(x)] : [];
+    return `${fill(D.hi, x.name ? ", " + x.name : "")}\n${fill(D[code], ...a)}\n\n${D.end}`;
+  }
+  function l165Text(x) {   // [was ist los, was tun]
+    const n = x.name || t("ohne Namen"), days = d => (Number(d) > 0 ? t("Tage: {0}", d) : t("heute"));
+    switch (x.category + ":" + x.code) {
+      case "unmatched_order:open": return [t("{0}, {1}: noch kein Dolmetscher", n, l165When(x) || t("ohne Datum")), t("Selbst übernehmen oder an Kollegen weitergeben.")];
+      case "unmatched_order:written": return [t("{0}: Übersetzung noch nicht übernommen", n), t("Selbst übernehmen oder an Kollegen weitergeben.")];
+      case "unpaid_invoice:overdue": return [t("{0}, Rechnung {1}: offen {2}", n, x.number, eurFmt(Number(x.amount) || 0)), t("Überfällig, {0}. Zahlungseingang prüfen, dann freundlich erinnern.", days(x.days))];
+      case "dispute:dispute": return [t("{0}: Streitfall offen", n), t("Beide Seiten anhören und den Streitfall entscheiden.")];
+      case "dispute:rating": return [t("{0}: Bewertung {1} von 5", n, x.rating), t("Kunden anschreiben und nachfragen, was nicht gut war.")];
+      case "dispute:withdrawal": return [t("{0}: Widerruf eingegangen", n), t("Widerruf prüfen, Erstattung spätestens am {0}.", l165When(x))];
+      case "verification:account": return [t("{0}: Dolmetscher wartet auf Freischaltung", n), t("Angaben prüfen und freischalten. Wartezeit: {0}.", days(x.days))];
+      case "verification:no_tax": return [t("{0}: Steuernummer fehlt", n), t("Um die Steuernummer bitten. Ohne sie ist keine Freischaltung möglich.")];
+      case "verification:documents": return [t("{0}: Nachweise warten auf Prüfung", n), t("Dokumente ansehen und bestätigen oder ablehnen.")];
+      case "auth_error:rejected": return [t("Abgewiesene Telegram-Anmeldungen in 24 Stunden: {0}", x.count), t("Sicherheitsprotokoll ansehen und die Anmeldung selbst testen.")];
+      case "auth_error:app": return [t("Fehler auf den Anmeldeseiten in 24 Stunden: {0}", x.count), t("Anmeldung selbst testen und die Fehlerliste ansehen.")];
+      default: return [t(L165_CAT[x.category] || "Offener Punkt"), ""];
+    }
+  }
+  function l165Plan(raw, lang) {
+    const items = (raw && raw.items) || [], q = (raw && raw.quick_stats) || {}, urg = Number(raw && raw.urgent) || 0, tot = Number(raw && raw.total) || 0, num = k => Number(q[k]) || 0;
+    const list = items.map(x => { const [s, a] = l165Text(x); return { category: x.category, entity_id: x.entity_id, summary: s, recommended_action: a, draft_message: l165Draft(x, lang || l165Lang()) }; });
+    return { status: urg ? "urgent" : tot ? "attention_needed" : "all_good",
+      headline: !tot ? t("Alles ruhig: nichts Dringendes.") : (urg ? t("Dringend: {0} von {1}.", urg, tot) : t("Zu erledigen: {0}, nichts Dringendes.", tot)) + (list[0] ? " " + t("Zuerst: {0}.", list[0].summary) : ""),
+      urgent_items: list, quick_stats: { new_orders: num("new_orders"), pending_verifications: num("pending_verifications"), open_invoices_count: num("open_invoices_count"), referral_signups: num("referral_signups") } };
+  }
+
+  /* ---------- Anzeige ---------- */
+  const l165Key = x => x.category + ":" + x.code + ":" + x.entity_id;
+  function l165Acts(x) {
+    const b = (at, l, cls) => `<button type="button" class="${cls || "mark-btn"}" ${at}>${esc(t(l))}</button>`, has = x.order_id && loadOrders().some(o => o.id === x.order_id);
+    if (x.category === "unmatched_order") return has ? b(`data-l165-ord="${esc(x.order_id)}"`, "Anfrage zeigen", "btn-primary") + b(`data-l136-ord="${esc(x.order_id)}"`, "Dolmetscher zuweisen") : "";
+    if (x.category === "unpaid_invoice") return b(`data-l139-open="${esc(x.order_id)}"`, "Zahlung und Belege", "btn-primary");
+    if (x.category === "dispute") return (has ? b(`data-l136-ord="${esc(x.order_id)}"`, "Eingreifen", "btn-primary") : "");
+    if (x.category === "verification") return b(`data-l136-mem="${esc(x.entity_id)}"`, "Konto öffnen", "btn-primary");
+    return b("data-l165-sec", "Sicherheit öffnen", "btn-primary");
+  }
+  function l165ItemHTML(x, i, plan) {
+    const p = plan.urgent_items[i], k = l165Key(x), on = L165.item === k, tel = l66Digits(x.phone || ""), mail = isEmail(x.email || "") && !/\.invalid$/.test(x.email) ? x.email : "";
+    const chat = x.category !== "verification" && x.client_id && (Store.profiles || []).some(y => y.id === x.client_id && y.role === "client");
+    return `<li data-u="${Number(x.level)}"><details data-l165-i="${esc(k)}"${on ? " open" : ""}><summary class="l165-i"><b>${esc(p.summary)}</b><span class="l165-x" aria-hidden="true"></span><small>${Number(x.level) === 3 ? `<span class="l165-u">${esc(t("Dringend"))}</span> · ` : ""}${esc(t(L165_CAT[x.category] || ""))}</small></summary>
+      <div class="l165-d"><p>👉 ${esc(p.recommended_action)}</p>${x.note && x.category === "dispute" ? `<p class="hint">„${esc(x.note)}“</p>` : ""}<div class="l165-acts">${l165Acts(x)}</div>
+      ${p.draft_message ? `<div class="l165-m"><div class="l165-mh"><b>✍️ ${esc(t("Entwurf"))}</b><span class="l66-chips" role="group" aria-label="${esc(t("Sprache des Entwurfs"))}">${[["de", "DE"], ["uk", "UA"], ["ru", "RU"]].map(([l, n]) => `<button type="button" class="l66-chip" data-l165-lang="${l}" aria-pressed="${l165Lang() === l}">${n}</button>`).join("")}</span></div>
+        <p lang="${l165Lang()}">${esc(p.draft_message)}</p><div class="l165-acts"><button type="button" class="mark-btn" data-l165-do="copy">📋 ${esc(t("Kopieren"))}</button>${chat ? `<button type="button" class="mark-btn" data-l165-do="chat">💬 ${esc(t("Im Chat öffnen"))}</button>` : ""}${tel ? `<button type="button" class="mark-btn" data-l165-do="wa">🟢 WhatsApp</button>` : ""}${mail ? `<button type="button" class="mark-btn" data-l165-do="mail">✉️ E-Mail</button>` : ""}</div>
+        <p class="hint">${esc(t("Nichts wird von selbst gesendet. Sie sehen den Text vor dem Senden."))}</p></div>` : ""}</div></details></li>`;
+  }
+  function l165HTML() {
+    const R = L165.raw;
+    if (!R) return L165.err ? `<div class="l165"><div class="l165-top"><b>☀️ ${esc(t("Plan für heute"))}</b><span>${esc(t("Nicht geladen."))} <button type="button" class="linklike" data-l165-re>${esc(t("Nochmals versuchen"))}</button></span></div></div>` : "";
+    const plan = l165Plan(R), q = plan.quick_stats, open = L165.open === null ? plan.status === "urgent" : L165.open, rows = R.items.slice(0, L165.all ? 99 : L165_MAX), rest = R.items.length - rows.length;
+    const st = (n, l) => `<div><dt>${esc(t(l))}</dt><dd>${n}</dd></div>`;
+    return `<details class="l165" id="l165" data-s="${plan.status}"${open ? " open" : ""}><summary class="l165-top"><b>☀️ ${esc(t("Plan für heute"))}</b><span class="l165-x" aria-hidden="true"></span><span>${esc(plan.headline)}</span></summary><div class="l165-b">
+      ${rows.length ? `<ul class="l165-l">${rows.map((x, i) => l165ItemHTML(x, i, plan)).join("")}</ul>` : ""}${rest > 0 ? `<button type="button" class="mark-btn" data-l165-all>${esc(t("Weitere zeigen: {0}", rest))}</button>` : ""}
+      <dl class="l165-st">${st(q.new_orders, "Neue Anfragen, 24 Std.")}${st(q.referral_signups, "Neu durch Einladung, 24 Std.")}${st(q.open_invoices_count, "Offene Rechnungen")}${st(q.pending_verifications, "Offene Prüfungen")}</dl>
+      <p class="hint">${esc(t("Stand: {0}", tmClock(new Date(L165.at).toISOString())))} · <button type="button" class="linklike" data-l165-re>${esc(t("Aktualisieren"))}</button></p></div></details>`;
+  }
+  function l165Paint() {
+    const box = document.getElementById("l165-box"); if (!box) return;
+    const h = l165HTML(); if (box._h === h) return;
+    const f = document.activeElement, key = box.contains(f) ? ["l165Lang", "l165Do", "l165Re", "l165All"].filter(k => k in f.dataset).map(k => `[data-${k.replace(/[A-Z]/g, c => "-" + c.toLowerCase())}="${f.dataset[k]}"]`)[0] : "";
+    box._h = h; box.innerHTML = h;
+    if (key) { const n = (box.querySelector("details[data-l165-i][open]") || box).querySelector(key) || box.querySelector("summary"); if (n) n.focus({ preventScroll: true }); }
+  }
+  const l165Sig = () => sig(loadOrders().map(o => [o.id, o.status, o.translatorId, o.disputeStatus]));
+  async function l165Load(force) {
+    if (L165.busy || !l73Adm() || l136Work() || !l66Remote()) return;
+    const s = l165Sig(); if (!force && s === L165.sig && Date.now() - L165.at < L165_STALE) return;
+    L165.busy = true; let r = null;
+    try { r = await l66Rpc("razom_day_plan", {}); } catch (e) { r = null; }
+    // auch nach einem Fehler erst später erneut fragen; ein alter Stand bleibt mit seiner Uhrzeit sichtbar
+    L165.busy = false; L165.sig = s; L165.err = !(r && r.ok && Array.isArray(r.items));
+    if (!L165.err) L165.raw = r;
+    L165.at = Date.now(); l165Paint();
+  }
+  {
+    const html0 = l73OrdHTML;
+    l73OrdHTML = function () {
+      const h = html0.apply(this, arguments); if (l136View() !== "l73ord" || l136Work() || !l73Adm() || !l66Remote()) return h;
+      setTimeout(l165Load, 0);
+      return `<div id="l165-box">${l165HTML()}</div>` + h;
+    };
+  }
+  document.addEventListener("toggle", e => {   // Zustand merken, damit ein Neuzeichnen nichts zuklappt
+    const d = e.target; if (!d.matches || !document.contains(d)) return;
+    if (d.id === "l165") L165.open = d.open;
+    else if (d.matches("[data-l165-i]")) {
+      if (d.open) { L165.item = d.dataset.l165I; document.querySelectorAll("[data-l165-i][open]").forEach(x => { if (x !== d) x.open = false; }); }
+      else if (L165.item === d.dataset.l165I) L165.item = "";
+    }
+  }, true);
+  function l165Act(kind, btn) {
+    const li = btn.closest("[data-l165-i]"), x = li && ((L165.raw && L165.raw.items) || []).find(y => l165Key(y) === li.dataset.l165I), txt = x && l165Draft(x, l165Lang()); if (!txt) return;
+    if (kind === "copy") return l69Copy(txt, btn);
+    if (kind === "wa") return l95Open(`https://wa.me/${l66Digits(x.phone)}?text=${encodeURIComponent(txt)}`);
+    if (kind === "mail") { location.href = `mailto:${encodeURIComponent(x.email).replace("%40", "@")}?subject=${encodeURIComponent("RAZOM")}&body=${encodeURIComponent(txt)}`; return; }
+    if (String(L120.drafts[x.client_id] || "").trim() && L120.drafts[x.client_id] !== txt) toast(t("Im Chat steht noch ein eigener Entwurf. Er bleibt unverändert."), "info");
+    else L120.drafts[x.client_id] = txt;
+    l120Open(x.client_id, btn, x.order_id || "");
+  }
+  document.addEventListener("click", e => {
+    if (!e.target.closest || !e.target.closest("#l165-box") || !l73Adm()) return;
+    const q = s => e.target.closest(s), la = q("[data-l165-lang]"), d = q("[data-l165-do]"), o = q("[data-l165-ord]");
+    if (la) { L165.lang = la.dataset.l165Lang; l165Paint(); }
+    else if (d) l165Act(d.dataset.l165Do, d);
+    else if (q("[data-l165-all]")) { L165.all = true; l165Paint(); }
+    else if (q("[data-l165-re]")) l165Load(true);
+    else if (q("[data-l165-sec]")) { L66.tab = "sec"; go("#l73set"); window.scrollTo({ top: 0 }); }
+    else if (o) {
+      const id = o.dataset.l165Ord; L73.f = "neu"; L73.mode = "list"; L136.flt = { from: "", to: "", tr: "" }; l66Paint();
+      const c = [...document.querySelectorAll("#l66-pane [data-l73-oid]")].find(y => y.dataset.l73Oid === id); if (c) { c.tabIndex = -1; c.scrollIntoView({ block: "start" }); c.focus({ preventScroll: true }); }
+    }
+  });
+
+  (() => {
+    const add = {
+      "Plan für heute": ["План на сьогодні", "План на сегодня"], "Auftrag ohne Dolmetscher": ["Замовлення без перекладача", "Заказ без переводчика"], "Rechnung überfällig": ["Рахунок прострочено", "Счёт просрочен"],
+      "Beschwerde": ["Скарга", "Жалоба"], "Anmeldung gestört": ["Збій входу", "Сбой входа"], "Prüfung offen": ["Чекає на перевірку", "Ждёт проверки"], "Offener Punkt": ["Відкрите питання", "Открытый вопрос"],
+      "ohne Namen": ["без імені", "без имени"], "ohne Datum": ["без дати", "без даты"], "Tage: {0}": ["днів: {0}", "дней: {0}"], "heute": ["сьогодні", "сегодня"],
+      "{0}, {1}: noch kein Dolmetscher": ["{0}, {1}: ще немає перекладача", "{0}, {1}: ещё нет переводчика"], "{0}: Übersetzung noch nicht übernommen": ["{0}: письмовий переклад ще ніхто не взяв", "{0}: письменный перевод ещё никто не взял"],
+      "Selbst übernehmen oder an Kollegen weitergeben.": ["Візьміть самі або передайте колегам.", "Возьмите сами или передайте коллегам."],
+      "{0}, Rechnung {1}: offen {2}": ["{0}, рахунок {1}: відкрито {2}", "{0}, счёт {1}: открыто {2}"], "Überfällig, {0}. Zahlungseingang prüfen, dann freundlich erinnern.": ["Прострочено, {0}. Перевірте надходження, потім ввічливо нагадайте.", "Просрочено, {0}. Проверьте поступление, затем вежливо напомните."],
+      "{0}: Streitfall offen": ["{0}: відкритий спір", "{0}: открытый спор"], "Beide Seiten anhören und den Streitfall entscheiden.": ["Вислухайте обидві сторони й вирішіть спір.", "Выслушайте обе стороны и решите спор."],
+      "{0}: Bewertung {1} von 5": ["{0}: оцінка {1} з 5", "{0}: оценка {1} из 5"], "Kunden anschreiben und nachfragen, was nicht gut war.": ["Напишіть клієнту й запитайте, що було не так.", "Напишите клиенту и спросите, что было не так."],
+      "{0}: Widerruf eingegangen": ["{0}: надійшла відмова від договору", "{0}: пришёл отказ от договора"], "Widerruf prüfen, Erstattung spätestens am {0}.": ["Перевірте відмову, повернення коштів не пізніше {0}.", "Проверьте отказ, возврат денег не позднее {0}."],
+      "{0}: Dolmetscher wartet auf Freischaltung": ["{0}: перекладач чекає на доступ", "{0}: переводчик ждёт доступа"], "Angaben prüfen und freischalten. Wartezeit: {0}.": ["Перевірте дані й відкрийте доступ. Очікування: {0}.", "Проверьте данные и откройте доступ. Ожидание: {0}."],
+      "{0}: Steuernummer fehlt": ["{0}: немає податкового номера", "{0}: нет налогового номера"], "Um die Steuernummer bitten. Ohne sie ist keine Freischaltung möglich.": ["Попросіть податковий номер. Без нього доступ відкрити не можна.", "Попросите налоговый номер. Без него доступ открыть нельзя."],
+      "{0}: Nachweise warten auf Prüfung": ["{0}: документи чекають на перевірку", "{0}: документы ждут проверки"], "Dokumente ansehen und bestätigen oder ablehnen.": ["Перегляньте документи та підтвердьте або відхиліть.", "Посмотрите документы и подтвердите или отклоните."],
+      "Abgewiesene Telegram-Anmeldungen in 24 Stunden: {0}": ["Відхилені входи через Telegram за 24 години: {0}", "Отклонённые входы через Telegram за 24 часа: {0}"], "Sicherheitsprotokoll ansehen und die Anmeldung selbst testen.": ["Перегляньте журнал безпеки й перевірте вхід самі.", "Посмотрите журнал безопасности и проверьте вход сами."],
+      "Fehler auf den Anmeldeseiten in 24 Stunden: {0}": ["Помилки на сторінках входу за 24 години: {0}", "Ошибки на страницах входа за 24 часа: {0}"], "Anmeldung selbst testen und die Fehlerliste ansehen.": ["Перевірте вхід самі й перегляньте список помилок.", "Проверьте вход сами и посмотрите список ошибок."],
+      "Alles ruhig: nichts Dringendes.": ["Усе спокійно: термінових справ немає.", "Всё спокойно: срочных дел нет."], "Dringend: {0} von {1}.": ["Терміново: {0} з {1}.", "Срочно: {0} из {1}."], "Zu erledigen: {0}, nichts Dringendes.": ["Справ: {0}, термінових немає.", "Дел: {0}, срочных нет."], "Zuerst: {0}.": ["Спочатку: {0}.", "Сначала: {0}."],
+      "Dringend": ["Терміново", "Срочно"], "Anfrage zeigen": ["Показати заявку", "Показать заявку"], "Konto öffnen": ["Відкрити акаунт", "Открыть аккаунт"], "Sicherheit öffnen": ["Відкрити безпеку", "Открыть безопасность"],
+      "Entwurf": ["Чернетка", "Черновик"], "Sprache des Entwurfs": ["Мова чернетки", "Язык черновика"], "Im Chat öffnen": ["Відкрити в чаті", "Открыть в чате"], "Nichts wird von selbst gesendet. Sie sehen den Text vor dem Senden.": ["Нічого не надсилається саме. Ви бачите текст перед надсиланням.", "Ничего не отправляется само. Вы видите текст перед отправкой."],
+      "Nicht geladen.": ["Не завантажено.", "Не загрузилось."], "Nochmals versuchen": ["Спробувати ще раз", "Попробовать ещё раз"], "Weitere zeigen: {0}": ["Показати ще: {0}", "Показать ещё: {0}"],
+      "Neue Anfragen, 24 Std.": ["Нові заявки, 24 год.", "Новые заявки, 24 ч."], "Neu durch Einladung, 24 Std.": ["Нові за запрошенням, 24 год.", "Новые по приглашению, 24 ч."], "Offene Rechnungen": ["Відкриті рахунки", "Открытые счета"], "Offene Prüfungen": ["Чекають на перевірку", "Ждут проверки"],
+      "Stand: {0}": ["Станом на {0}", "Данные на {0}"], "Aktualisieren": ["Оновити", "Обновить"], "Dolmetscher zuweisen": ["Призначити перекладача", "Назначить переводчика"], "Kopieren": ["Копіювати", "Копировать"],
+      "Im Chat steht noch ein eigener Entwurf. Er bleibt unverändert.": ["У чаті вже є ваша чернетка. Вона залишилася без змін.", "В чате уже есть ваш черновик. Он остался без изменений."]
+    };
+    Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = { uk: add[k][0], ru: add[k][1] }; });
+  })();
+  /* Teil 165 Ende */
 
   /* ---------- Start ---------- */
   document.querySelector(".lang").addEventListener("click", e => {

@@ -427,3 +427,6 @@ Alles Frontend liegt weiter in `dolmetscherhub_standalone.html`, Datenbank-Ände
 - [x] Auftrag: Gutschein auch in Teilen (Zeile „Rabatt / Gutschein“ auf RE, QU, REQ), Bezahlen mit Guthaben, Schild „Im Voraus bezahlt“.
 - [x] Mehr bezahlt als offen: Trinkgeld oder Vorauszahlung. Einnahmen je Monat und Super-Analytik zeigen Trinkgeld extra.
 - [ ] Steuerberater: § 19 UStG, Umsatzsteuer auf nicht zugeordnete Vorauszahlungen, Buchung von Trinkgeld.
+
+## Teil 165 – Plan für heute (Admin-Bereich)
+- [x] Karte oben in „Aufträge“: Dringendes zuerst (Auftrag ohne Dolmetscher, überfällige Rechnung, Beschwerde, Anmeldung, Prüfung), Entwürfe DE/UA/RU, Zahlen der letzten 24 Stunden. Feste Regeln, keine KI.
