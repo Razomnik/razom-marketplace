@@ -725,6 +725,7 @@
   #l126-login { margin-top: 0; }
   .l128-seg { box-sizing: border-box; width: 100%; flex-wrap: nowrap; } .l128-seg button { flex: 1 1 0; }
   .l128-oauth { width: 100%; display: flex; flex-direction: column; gap: 10px; }
+  .l158-seg { box-sizing: border-box; width: 100%; flex-wrap: nowrap; } .l158-seg button { flex: 1 1 0; min-height: 44px; }   /* Teil 158 */
   .l128-prov { box-sizing: border-box; width: 100%; min-height: 46px; display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 10px 14px; border: 1px solid #747775; border-radius: 10px; background: #fff; color: #1F1F1F; font: inherit; font-weight: 600; cursor: pointer; }
   .l128-prov:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .l128-prov[disabled] { opacity: .6; cursor: progress; }
@@ -6190,13 +6191,16 @@
         if (row0.is_sworn && !row0.sworn_doc_base64) { row0.sworn_doc_base64 = pend; await dbUpdateProfile(user.id, { sworn_doc_base64: pend }); }
         lsDel(pendKey);
       }
+      l158Clear();   // Teil 158: bestehendes Konto behält seine Rolle
       return row0;
     }
     // Noch keine Zeile (z. B. nach E-Mail-Bestätigung): aus den bei der Registrierung gespeicherten Angaben anlegen
-    const row = rowFromForm(user.id, { ...(user.user_metadata || {}), email: user.email, sworn_doc_base64: pend || "" });
+    const md = user.user_metadata || {};
+    const row = rowFromForm(user.id, { ...md, role: md.role || l158Pending(), email: user.email, sworn_doc_base64: pend || "" });   // Teil 158: Google liefert keine Rolle mit
     if (pend) lsDel(pendKey);
     const ins = await dbInsertProfile(row);
     if (ins.error) throw new Error(ins.error.message);
+    l158Clear();
     r = await sb.from("profiles").select("*").eq("id", user.id);
     return (r.data && r.data[0]) || row;
   }
@@ -22627,7 +22631,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     if (btn) btn.disabled = true; say("Einen Moment …", "");
     let r = null;
     for (let i = 0; i < 5; i++) {   // Bot vermerkt die Nummer evtl. erst nach 1–2 Sekunden
-      r = await l48TgInvoke("phone", { contact: raw, consent: true, consent_version: L54_CONSENT_VERSION, ...(o.choose ? { choose: o.choose } : {}) });
+      r = await l48TgInvoke("phone", { contact: raw, consent: true, consent_version: L54_CONSENT_VERSION, role: l88 ? l158Role() : "client", ...(o.choose ? { choose: o.choose } : {}) });
       if (!r.ok || !r.data || !r.data.need_phone) break;
       await new Promise(x => setTimeout(x, 1500));
     }
@@ -22652,6 +22656,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     try { auditAdd("tg_phone_login", myUid(), d.known ? "card" : "new"); } catch (e) { /* optional */ }
     l48Haptic("ok");
     toast(t(d.known ? "Willkommen zurück! Ihre Kundenkarte ist verbunden." : "Willkommen bei RAZOM!"), "ok");
+    if (getRole() !== "kunde") { L158.role = ""; go("#" + homeFor(getRole())); return; }   // Teil 158: Dolmetscher und Verwaltung ins eigene Kabinett
     if (L48.wantReq) { try { lsSet(L41_FORM_KEY, "wizard"); } catch (e) { /* optional */ } go("#gesuch"); } else go(d.known ? "#anfragen" : "#gesuch");   // Teil 88: neu → Name eingeben, dann gleich „Neue Anfrage“
 
   }
@@ -26734,6 +26739,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       <div class="l79-logo" aria-hidden="true"><img src="${esc(PWA_PNG[192])}" alt="" width="72" height="72"></div>
       <h1 class="l79-h">RAZOM</h1>
       <p class="l79-sub">${esc(t("Dolmetscher und Übersetzer in Stuttgart und im Landkreis Ludwigsburg: Deutsch ↔ Ukrainisch / Russisch."))}</p>
+      ${l158HTML()}
       <div class="l128-oauth">
         <button type="button" class="l128-prov" data-l128-oauth="google">${L128_G}${l128Tr("Mit Google fortfahren")}</button>
         <button type="button" class="l128-prov is-alt" id="l79-go"><svg class="l131-tgi" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.9 4.3 18.7 19.4c-.2 1-.9 1.3-1.7.8l-4.8-3.5-2.3 2.2c-.3.3-.5.5-1 .5l.4-4.9 8.9-8c.4-.4-.1-.5-.6-.2L6.600 13.200 1.900 11.700c-1-.3-1-1 .2-1.500L20.500 3.100c.9-.3 1.600.2 1.400 1.200z"/></svg>${l128Tr("Mit Telegram anmelden")}</button>
@@ -26794,7 +26800,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     go.addEventListener("click", async () => {
       go.disabled = true; l79Say(t("Wird geladen …"));
       try {
-        const r = await Store.sb.functions.invoke("telegram-auth", { body: { mode: "web_start", standalone: isStandalone() } });
+        const r = await Store.sb.functions.invoke("telegram-auth", { body: { mode: "web_start", standalone: isStandalone(), role: l158Role() } });
         const d = (r && r.data) || {};
         if (!d.ok || !d.id || !d.code) throw new Error(d.error || t("Bitte später erneut versuchen."));
         lsSet(L79_KEY, JSON.stringify({ id: d.id, secret: d.secret, code: Number(d.code), bot: d.bot || L48.bot || "RazomApp", at: Date.now() }));
@@ -28575,6 +28581,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       <div class="l79-logo" aria-hidden="true"><img src="${esc(PWA_PNG[192])}" alt="" width="72" height="72"></div>
       <h1 class="l79-h">${n ? esc(t("Hallo, {0}!", n)) : "RAZOM"}</h1>
       <p class="l79-sub">${esc(t("Dolmetscher Deutsch ↔ Ukrainisch / Russisch in Stuttgart und im Landkreis Ludwigsburg."))}</p>
+      ${l158HTML()}
       <button type="button" class="btn-primary l67-big l88-go" id="l66-phone-go">📱 ${esc(t("Mit Telefonnummer anmelden"))}</button>
       <p class="status l79-step" id="l66-phone-st" role="alert"></p>
       <div class="l66-choose" id="l66-choose" hidden></div>
@@ -33587,7 +33594,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
 
   /* ===================== Teil 128: Anmelden / Konto erstellen per E-Mail (Supabase Auth) =====================
      Ersetzt die reine Anmeldeseite aus Teil 126 (gleiche Adresse #login; #register öffnet „Konto erstellen“).
-     - Neue Konten sind Kundenkonten; Dolmetscher-Konten bleiben geschlossen, solange marketplace_public aus ist.
+     - Rolle neuer Konten: Schalter „Ich bin Kunde / Ich bin Dolmetscher“ (Teil 158); die Börse bleibt zu, solange marketplace_public aus ist.
      - Nach signUp ohne Sitzung: Seite #email mit dem Feld für den Code (Teil 154). Das Passwort wird nicht zwischengespeichert.
      - Google / Apple über signInWithOAuth; ist der Anbieter in Supabase nicht eingeschaltet (/auth/v1/settings), erscheint ein
        Hinweis statt der technischen Fehlerseite. In Telegram ausgeblendet: Google sperrt die Anmeldung in eingebetteten Fenstern.
@@ -33628,8 +33635,35 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   const l128Err = m => (translations[m] && translations[m].en ? m : "Das hat nicht geklappt. Bitte versuchen Sie es später erneut.");
   const l128Tr = k => `<span data-i18n="${esc(k)}">${esc(k)}</span>`;
 
+  /* ===================== Teil 158: Rolle bei der ersten Anmeldung wählen =====================
+     Schalter „Ich bin Kunde“ (Vorgabe) / „Ich bin Dolmetscher“ auf Startseite, „Konto erstellen“, E-Mail-Code und Telegram-Start.
+     Die Wahl zählt nur, wenn das Profil neu angelegt wird; ein bestehendes Konto behält immer seine Rolle.
+     - E-Mail: user_metadata.role · Google: razom.l158 überbrückt die Weiterleitung (30 Min., nur auf diesem Gerät)
+     - Telegram: Feld role an telegram-auth; aus dem Browser über tg_web_logins.role und startapp=r_translator
+     Erlaubt sind nur client und translator; das prüfen Datenbank (profiles_teil48_guard) und telegram-auth. */
+  const L158 = { role: "" }, L158_KEY = "razom.l158";
+  const l158Role = () => L158.role || (L48.startParam === "r_translator" ? "translator" : "client");
+  const l158HTML = () => `<div class="seg l158-seg" role="radiogroup" aria-label="${esc(t("Wer sind Sie?"))}">${[["client", "Ich bin Kunde"], ["translator", "Ich bin Dolmetscher"]].map(([k, l]) => `<button type="button" role="radio" data-l158="${k}" aria-checked="${l158Role() === k}" tabindex="${l158Role() === k ? 0 : -1}" data-i18n="${l}">${esc(t(l))}</button>`).join("")}</div>`;
+  function l158Remember() { lsSet(L158_KEY, JSON.stringify({ role: l158Role(), at: Date.now() })); }
+  function l158Pending() { try { const o = JSON.parse(lsGet(L158_KEY) || "null"); return o && o.role === "translator" && Date.now() - o.at < 30 * 60e3 ? "translator" : "client"; } catch (e) { return "client"; } }
+  function l158Clear() { lsDel(L158_KEY); L158.role = ""; }
+  function l158Set(b) {
+    L158.role = b.dataset.l158;
+    b.parentElement.querySelectorAll("[data-l158]").forEach(x => { const on = x === b; x.setAttribute("aria-checked", String(on)); x.tabIndex = on ? 0 : -1; });
+  }
+  document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-l158]"); if (b) l158Set(b); });
+  document.addEventListener("keydown", e => {
+    const b = /^Arrow(Left|Right|Up|Down)$/.test(e.key) && e.target.closest && e.target.closest("[data-l158]"); if (!b) return;
+    e.preventDefault(); const o = [...b.parentElement.children].find(x => x !== b); l158Set(o); o.focus();
+  });
+  Object.assign(translations, {
+    "Ich bin Kunde": { uk: "Я клієнт", ru: "Я клиент", en: "I am a client" },
+    "Ich bin Dolmetscher": { uk: "Я перекладач", ru: "Я переводчик", en: "I am an interpreter" },
+    "Wer sind Sie?": { uk: "Хто ви?", ru: "Кто вы?", en: "Who are you?" }
+  });
+
   function l128RegHTML() {
-    return `<form id="l128-form" class="card" novalidate aria-labelledby="l128-t-reg"><div class="card-body">
+    return `${l158HTML()}<form id="l128-form" class="card" novalidate aria-labelledby="l128-t-reg"><div class="card-body">
         ${fieldHTML("l128-email", "Ihre E-Mail", `<input id="l128-email" class="input" type="email" autocomplete="email" inputmode="email" maxlength="254" aria-describedby="l128-st">`)}
         ${l154PwHTML("l128-pass", "Passwort wählen")}
         <div class="action-bar"><span class="status" id="l128-st" role="alert"></span><button type="submit" class="btn-primary" data-i18n="Konto erstellen">Konto erstellen</button></div>
@@ -33698,7 +33732,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       const pw = l154PwCheck("l128-pass"); if (pw) return bad(pw[0], pw[1]);
       btn.disabled = true; btn.setAttribute("aria-busy", "true"); say("Konto wird erstellt …");
       let r;
-      try { r = await Auth.signUp({ email, password, role: "client" }); } catch (x) { r = { error: authMsg(x && x.message) }; }
+      try { r = await Auth.signUp({ email, password, role: l158Role() }); } catch (x) { r = { error: authMsg(x && x.message) }; }
       if (r.pending) { if (document.contains(form)) l154Pending(email); return; }
       if (!r.error) { L128.email = ""; go("#" + homeFor(getRole())); return; }
       btn.disabled = false; btn.removeAttribute("aria-busy"); say(l128Err(r.error), "err");
@@ -33718,6 +33752,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     try {
       const ext = await l128Ext();
       if (ext && ext[p] !== true) { lock(false); return say("Die Anmeldung mit Google ist noch nicht verfügbar. Bitte nutzen Sie Ihre E-Mail."); }
+      l158Remember();
       const o = { redirectTo: location.origin + location.pathname }; if (p === "google") o.queryParams = { prompt: "select_account" };
       const r = await Store.sb.auth.signInWithOAuth({ provider: p, options: o });
       if (r && r.error) { lock(false); return say(l128Err(authMsg(r.error.message))); }
@@ -34673,7 +34708,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     try {
       if (kind === "signup") r = await Store.sb.auth.resend({ type: "signup", email, options: to });
       else if (kind === "reset") r = await Store.sb.auth.signInWithOtp({ email, options: { shouldCreateUser: false, ...to } });
-      else r = await Store.sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true, data: Auth.meta(rowFromForm(uuid(), { email, role: "client" })), ...to } });   // data gilt nur für neue Konten
+      else r = await Store.sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true, data: Auth.meta(rowFromForm(uuid(), { email, role: l158Role() })), ...to } });   // data gilt nur für neue Konten
     } catch (x) { r = { error: x }; }
     /* Kein Konto zu dieser Adresse: nicht verraten, der Text der nächsten Seite ist neutral */
     if (r && r.error && !(kind === "reset" && /signups? not allowed for otp|otp_disabled|user not found/i.test((r.error.code || "") + " " + r.error.message))) return l128Err(authMsg(r.error.message));
@@ -34701,6 +34736,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       ${l131BackHTML()}
       <h1 class="l79-h" id="view-title" data-i18n="${h1}">${h1}</h1>
       <p class="l79-sub" id="l131-sub"></p>
+      ${!S && !kind ? l158HTML() : ""}
       <form id="l131-form" class="card" novalidate aria-labelledby="view-title"><div class="card-body">
         ${S ? fieldHTML("l131-code", "Code aus der E-Mail", `<input id="l131-code" class="input l131-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="12" aria-describedby="l131-st">`)
           : fieldHTML("l131-email", "Ihre E-Mail", `<input id="l131-email" class="input" type="email" autocomplete="email" inputmode="email" maxlength="254" aria-describedby="l131-st">`)}

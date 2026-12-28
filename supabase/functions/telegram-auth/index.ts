@@ -95,7 +95,9 @@ async function createGuest(tg: { id: number; username: string; firstName: string
     is_tg_guest: true, guest_consent_at: now, guest_consent_version: String(b.consent_version || CONSENT_VERSION).slice(0, 20),
     ...(pilotOk ? { pilot_access: true } : {}),
   };
-  const { error: pe } = await admin.from("profiles").upsert(prof, { onConflict: "id" });
+  // Teil 158: gibt es das Profil schon, bleiben Rolle, Name und Prüfstatus unverändert
+  const { data: old } = cu?.user?.id ? { data: null } : await admin.from("profiles").select("role").eq("id", uid).maybeSingle();
+  const { error: pe } = old && old.role !== "client" ? { error: null } : await admin.from("profiles").upsert(prof, { onConflict: "id" });
   if (pe) {
     if (cu?.user?.id) await admin.auth.admin.deleteUser(uid).catch(() => {});
     return { error: "Gastkonto konnte nicht angelegt werden: " + pe.message, status: 500 };
@@ -120,27 +122,32 @@ async function verifyContact(raw: string, tgId: number) {
 const clean = (s: unknown, n: number) => String(s ?? "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, n);
 const shortName = (s: string) => { const [a, ...r] = String(s).trim().split(/\s+/); return a + (r.length ? " " + r[r.length - 1].charAt(0) + "." : ""); };
 
-// Schlankes Kundenkonto für eine Telegram-ID (ohne echte E-Mail, RFC 2606 .invalid)
-async function ensureTgAccount(tg: { id: number; username: string }, name: string, extra: Record<string, unknown>): Promise<{ uid: string } | { error: string; status: number }> {
+// Schlankes Konto für eine Telegram-ID (ohne echte E-Mail, RFC 2606 .invalid).
+// Teil 158: want = gewählte Rolle, gilt nur für ein neues Konto; ein bestehendes Profil behält seine Rolle.
+type NewRole = "client" | "translator";
+async function ensureTgAccount(tg: { id: number; username: string }, name: string, extra: Record<string, unknown>, want: NewRole): Promise<{ uid: string; role: string } | { error: string; status: number }> {
   const email = `tg-${tg.id}@telegram.razom.invalid`;
   let uid = "";
-  const { data: cu, error: ce } = await admin.auth.admin.createUser({ email, email_confirm: true, user_metadata: { role: "client", full_name: name, tg_guest: true } });
+  const { data: cu, error: ce } = await admin.auth.admin.createUser({ email, email_confirm: true, user_metadata: { role: want, full_name: name, tg_guest: want === "client" } });
   if (cu?.user?.id) uid = cu.user.id;
   else {
-    const { data: ex } = await admin.from("profiles").select("id").eq("email", email).maybeSingle();
+    const { data: ex } = await admin.from("profiles").select("id, role").eq("email", email).maybeSingle();
     if (!ex?.id) return { error: "Konto konnte nicht angelegt werden" + (ce?.message ? `: ${ce.message}` : ""), status: 500 };
     uid = ex.id;
+    if (ex.role !== "client") return { uid, role: String(ex.role) };   // Dolmetscher oder Admin: nichts überschreiben
+    want = "client";
   }
   const { data: ps } = await admin.from("platform_settings").select("*").limit(5);
   const set = (ps ?? [])[0] as Record<string, unknown> | undefined;
   const pilot = (ps ?? []).some((r: any) => r.pilot_mode === true);
   const pilotOk = !pilot || !set || set.tg_guest_pilot !== false;
-  const { error: pe } = await admin.from("profiles").upsert({ id: uid, email, role: "client", full_name: name, is_verified: true, is_tg_guest: true, ...(pilotOk ? { pilot_access: true } : {}), ...extra }, { onConflict: "id" });
+  const { error: pe } = await admin.from("profiles").upsert({ id: uid, email, role: want, full_name: name, is_verified: want === "client", is_tg_guest: want === "client",
+    ...(want === "translator" ? { phone_verified: true } : {}), ...(pilotOk ? { pilot_access: true } : {}), ...extra }, { onConflict: "id" });
   if (pe) {
     if (cu?.user?.id) await admin.auth.admin.deleteUser(uid).catch(() => {});
     return { error: "Konto konnte nicht angelegt werden: " + pe.message, status: 500 };
   }
-  return { uid };
+  return { uid, role: want };
 }
 async function tokenFor(uid: string, tg: { id: number; username: string }, extra: Record<string, unknown> = {}) {
   const { data: u } = await admin.auth.admin.getUserById(uid);
@@ -233,13 +240,14 @@ async function phoneLogin(tg: { id: number; username: string; firstName: string;
   if (b.consent !== true && !(chosen && chosen.gdpr)) return json({ ok: true, need_consent: true, known: !!chosen });
   // 3. Konto + Verknüpfung
   const name = chosen?.full_name || clean([first, last].filter(Boolean).join(" "), 120) || "Telegram";
-  const made = await ensureTgAccount(tg, name, { phone: norm, ...(b.consent === true ? { guest_consent_at: now, guest_consent_version: String(b.consent_version || CONSENT_VERSION).slice(0, 20) } : {}) });
+  const made = await ensureTgAccount(tg, name, { phone: norm, ...(b.consent === true ? { guest_consent_at: now, guest_consent_version: String(b.consent_version || CONSENT_VERSION).slice(0, 20) } : {}) },
+    !chosen && b.role === "translator" ? "translator" : "client");   // Teil 158: wer schon in der Kundenkartei steht, bleibt Kunde
   if ("error" in made) return json({ error: made.error }, made.status);
-  const { error: le } = await admin.rpc("razom_client_link", { p_client: chosen?.id ?? null, p_profile: made.uid, p_phone: norm, p_name: name, p_consent: b.consent === true });
+  const { error: le } = made.role === "client" ? await admin.rpc("razom_client_link", { p_client: chosen?.id ?? null, p_profile: made.uid, p_phone: norm, p_name: name, p_consent: b.consent === true }) : { error: null };
   if (le) return json({ error: "Verknüpfung fehlgeschlagen: " + le.message }, 500);
   const { error: te } = await admin.from("telegram_links").upsert({ user_id: made.uid, telegram_id: tg.id, telegram_username: tg.username, linked_at: now, last_login_at: now }, { onConflict: "user_id" });
   if (te) return json({ error: te.message }, 500);
-  return tokenFor(made.uid, tg, { start_param: tg.startParam, known: !!chosen, admin: !!(await isAdminTg(tg)) });
+  return tokenFor(made.uid, tg, { start_param: tg.startParam, known: !!chosen && made.role === "client", admin: !!(await isAdminTg(tg)) });
 }
 
 // ---------- Teil 79: Anmeldung in der installierten App über @RazomApp (ohne Telegram Mini App) ----------
@@ -267,7 +275,7 @@ async function webStart(req: Request, b: Record<string, unknown>) {
   const secret = hex(crypto.getRandomValues(new Uint8Array(32)));
   // Teil 90: Zahlenabgleich gegen Consent-Phishing – die App zeigt die Zahl, im Bot muss genau sie gewählt werden
   const code = 10 + (crypto.getRandomValues(new Uint32Array(1))[0] % 90);
-  const { data, error } = await admin.from("tg_web_logins").insert({ secret_hash: await sha(secret), device: deviceOf(req, b), code }).select("id, expires_at").single();
+  const { data, error } = await admin.from("tg_web_logins").insert({ secret_hash: await sha(secret), device: deviceOf(req, b), code, ...(b.role === "translator" ? { role: "translator" } : {}) }).select("id, expires_at").single();
   if (error || !data) return json({ error: "Anmeldung derzeit nicht möglich" + (error ? ": " + error.message : "") }, 500);
   return json({ ok: true, id: data.id, secret, code, bot: await botName(), expires_at: data.expires_at });
 }
@@ -292,7 +300,7 @@ async function webPoll(req: Request, b: Record<string, unknown>) {
 }
 
 const MODES = ["login", "link", "unlink", "guest", "phone", "admin", "admin_bind", "web_start", "web_poll"] as const;
-type Body = { mode: string; init_data: string; ping: boolean; consent: boolean; consent_version: string; contact: string; choose: string; id: string; secret: string; standalone: boolean };
+type Body = { mode: string; init_data: string; ping: boolean; consent: boolean; consent_version: string; contact: string; choose: string; id: string; secret: string; standalone: boolean; role: NewRole };
 
 // Teil 75: CORS nur für eigene Herkünfte (_shared/cors.ts), fremde Browser-Herkunft → 403
 Deno.serve(withCors(async (req) => {
@@ -310,6 +318,7 @@ Deno.serve(withCors(async (req) => {
     contact: typeof raw.contact === "string" && raw.contact.length <= 8192 ? raw.contact : "",
     choose: isOrderId(raw.choose) ? raw.choose : (raw.choose ? "-" : ""),           // ungültige Auswahl → „Auswahl ungültig“
     id: raw.id as string, secret: raw.secret as string, standalone: raw.standalone === true,
+    role: oneOf(raw.role, ["client", "translator"] as const) ?? "client",             // Teil 158: nie admin; gilt nur für neue Konten
   };
   if (b.ping) return json({ ok: true, configured: !!BOT });
   if (!BOT) return json({ error: "TELEGRAM_BOT_TOKEN ist nicht gesetzt" }, 500);

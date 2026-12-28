@@ -122,6 +122,48 @@ async function formular() {
   all.karte = await p.ev(() => { const me = Store.me; Store.me = { id: "adm", role: "admin" }; const c = (x) => l73OrdCard(orderFromRow({ id: "w1", status: "offen", client_name: "O", language: "Deutsch", order_date: null, web_request: true, estimate_breakdown: { src: "l67", pending: true, items: [], no_termin: true }, ...x })); const a = c({ contact_phone: "+4915123456789" }), b = c({ client_email: "o@example.org" }); Store.me = me; return a.includes("Noch kein Termin") && a.includes("tel:+49") && !a.includes("Deutsch ↔ Deutsch") && b.includes("mailto:o@example.org") && b.includes("E-Mail-Adresse nicht geprüft"); });
   flush("Formular", p, all); await p.close();
 }
+// Teil 158: Schalter Kunde / Dolmetscher; die Wahl zählt nur beim ersten Anlegen des Profils
+async function rolle(width) {
+  const p = await open(width), all = {}, on = () => p.ev(() => [...document.querySelectorAll("[data-l158]")].filter((b) => b.getAttribute("aria-checked") === "true").map((b) => b.dataset.l158).join());
+  const go = async (h) => { await p.ev((x) => { location.hash = x; }, h); await p.wait(120); }, T = '[data-l158="translator"]', shot = (x) => p.shot(`158-${x}-${width}`);
+  all.vorgabe = (await on()) === "client" && /Я клиент\s+Я переводчик/.test(await p.locator(".l158-seg").innerText()); await shot("1-klient");
+  const h = await p.ev(() => [...document.querySelectorAll("[data-l158]")].map((b) => { const r = b.getBoundingClientRect(); return [r.height, r.top]; })); all.antippbar = h[0][0] >= 43.5 && h[0][1] === h[1][1];
+  await p.click(T); all.wahl = (await on()) === "translator"; await shot("2-perevodchik");
+  await p.press(T, "ArrowLeft"); const k = await on(); await p.keyboard.press("ArrowRight"); all.tastatur = k === "client" && (await on()) === "translator";
+  await p.click("#l79-go"); await p.waitForSelector("#l90-num"); all.telegram = await p.ev(() => __c.find((x) => x[1] && x[1].mode === "web_start")[1].role === "translator"); await p.click("[data-l131-back]"); await p.wait(80);
+  // Google: Wahl überlebt die Weiterleitung und gilt nur für ein neues Profil
+  await p.ev(() => { __ext.google = true; L128.ext = null; }); await p.click("[data-l128-oauth=google]"); await p.wait(200);
+  const prof = (row, md) => p.ev(async ([row, md]) => {
+    const ins = [], sb = Store.sb; let cur = row;
+    Store.sb = { ...sb, from: () => ({ select: () => ({ eq: async () => ({ data: cur ? [cur] : [], error: null }) }), insert: async (r) => { ins.push(r); cur = r; return { error: null }; }, update: (r) => { ins.push(r); return { eq: async () => ({ error: null }) }; } }) };
+    try { const me = await remoteProfile({ id: "00000000-0000-4000-8000-0000000000f1", email: "g@example.org", user_metadata: md || {} }); return [me.role, me.is_verified, ins.length, lsGet("razom.l158") || ""].join("|"); } finally { Store.sb = sb; }
+  }, [row, md]);
+  const keep = () => p.ev(() => { L158.role = "translator"; l158Remember(); });
+  all.googleNeu = (await prof(null, { full_name: "G" })) === "translator|false|1|";
+  await keep(); all.admin = (await prof({ id: "f1", role: "admin", is_verified: true })) === "admin|true|0|";
+  await keep(); all.kunde = (await prof({ id: "f1", role: "client", is_verified: true })) === "client|true|0|";
+  await keep(); all.mailGeht = (await prof(null, { role: "client" })) === "client|true|1|";
+  await p.ev(() => localStorage.setItem("razom.l158", JSON.stringify({ role: "translator", at: Date.now() - 31 * 60e3 }))); all.abgelaufen = (await prof(null)) === "client|true|1|";
+  await p.ev(() => localStorage.setItem("razom.l158", JSON.stringify({ role: "admin", at: Date.now() }))); all.nieAdmin = (await prof(null)) === "client|true|1|";
+  // E-Mail mit Passwort und mit Code
+  await go("#login"); all.anmeldenOhne = !(await p.locator(".l158-seg").count());
+  await go("#register"); const d = await on(); await p.click(T); const lang = []; for (const l of ["de", "uk", "en", "ru"]) { await p.click(`.lang-btn[data-lang="${l}"]`); if (!(await p.fits()) || (await on()) !== "translator" || (l !== "de" && /Ich bin/.test(await p.locator(".l158-seg").innerText()))) lang.push(l); } all.sprachen = d === "client" && !lang.length; await shot("3-email");
+  await p.fill("#l128-email", "t@example.org"); await p.fill("#l128-pass", "Geheim-123"); await p.fill("#l128-pass2", "Geheim-123"); await p.click("#l128-form button[type=submit]"); await p.waitForSelector("#l131-code");
+  all.passwort = await p.ev(() => __c.filter((x) => x[0] === "signUp").at(-1)[1].options.data.role === "translator") && !(await p.locator(".l158-seg").count());
+  await p.ev(() => { lsDel("razom.l131.mail"); }); await go("#email"); if (await p.locator("#l131-other").count()) await p.click("#l131-other"); await p.waitForSelector("#l131-email, #l128-form"); await p.ev(() => { lsDel("razom.l131.mail"); location.hash = "#email"; render(); });
+  all.codeSchalter = (await on()) === "translator"; await p.fill("#l131-email", "t2@example.org"); await p.press("#l131-email", "Enter"); await p.waitForSelector("#l131-code"); all.code = await p.ev(() => __c.filter((x) => x[0] === "otp").at(-1)[1].options.data.role === "translator");
+  await go("#passwort"); all.passwortOhne = !(await p.locator(".l158-seg").count());
+  flush(`158 Rolle ${width}px`, p, all); await p.close();
+  // In Telegram: Vorauswahl aus dem Browser, Rolle geht an den Server, Ziel nach der echten Rolle
+  for (const [real, ziel] of [["translator", "#dashboard"], ["client", "#gesuch"]]) {
+    const q = await open(width, true), a = {};
+    await q.ev((x) => { __role = x; L48.startParam = "r_translator"; L48.tg.requestContact = (f) => f(true, { response: "c" }); render(); const inv = Store.sb.functions.invoke; Store.sb.functions.invoke = async (fn, o) => { await inv(fn, o); return { data: o.body.mode === "phone" ? { ok: true, token_hash: "h", known: false } : {} }; }; }, real);
+    a.vorauswahl = await q.ev(() => document.querySelector('[data-l158="translator"]').getAttribute("aria-checked") === "true") && await q.fits(); if (SHOT) await q.shot(`158-4-telegram-${width}`);
+    await q.click("#l66-phone-go"); await q.waitForFunction(() => !!Store.me); await q.wait(200);
+    a.server = await q.ev(() => __c.some((x) => x[0] === "telegram-auth" && x[1].mode === "phone" && x[1].role === "translator")); const at = await q.ev(() => location.hash); a.ziel = at === ziel; if (!a.ziel) console.log(at);
+    flush(`158 Telegram ${real} ${width}px`, q, a); await q.close();
+  }
+}
 // Teil 154: Leerzeichen, Passwortregeln, Wiederholung, Anmeldung für ältere Konten, Passwort zurücksetzen per Code
 async function passwort(width) {
   const p = await open(width), all = {}, txt = (s) => p.locator(s).innerText(), rules = () => p.ev(() => [...document.querySelectorAll("#l128-pass-rules li")].map((x) => x.dataset.ok).join("")), n = (k) => p.ev((x) => __c.filter((c) => c[0] === x).length, k);
@@ -170,7 +212,7 @@ async function aussparung() {
   for (const [k, v] of Object.entries(all)) if (v !== true) console.log("  ", k, v);
   flush("Aussparung", p, all); await p.close();
 }
-await Promise.all([passwort(390), passwort(320), wege(390), aussparung(), wege(320), email("client", false), email("translator", false), email("client", true), iphone(), formular()].map((x) => x.catch((e) => ok("Teil 131: Ablauf", false, String(e.message || e).slice(0, 400)))));
+await Promise.all([rolle(390), rolle(320), passwort(390), passwort(320), wege(390), aussparung(), wege(320), email("client", false), email("translator", false), email("client", true), iphone(), formular()].map((x) => x.catch((e) => ok("Teil 131: Ablauf", false, String(e.message || e).slice(0, 400)))));
 await browser.close();
 console.log(failed ? `\nFAIL ${failed} Test(s)` : "\nok  ANMELDE-TESTS BESTANDEN");
 process.exit(failed ? 1 : 0);
