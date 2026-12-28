@@ -28,7 +28,8 @@ export const SUPPORT_SCHEMA = { type: "object", properties: PROPS, required: Obj
 
 // ---------- Wissen ----------
 // Feste Aussagen, jede mit Quelle in der App. Preise stehen NICHT hier, sie kommen aus price_list. Neues Wissen pflegt Nik in ai_faq
-// (Einstellungen → 🧠 Wissen). Ändert sich ein Text in der App (AGB L109_AGB, Regeln l77RulesOpen), hier mitziehen.
+// (Einstellungen → 🧠 Wissen). Fragen, wie man Dolmetscher wird, stehen absichtlich nicht hier: Nik legt die Antwort später fest, bis dahin an RAZOM.
+// Ändert sich ein Text in der App (AGB L109_AGB, Regeln l77RulesOpen), hier mitziehen.
 export const SUPPORT_FACTS: readonly string[] = [
   "RAZOM dolmetscht zwischen Deutsch und Ukrainisch oder Russisch: vor Ort, per Telefon oder per Video; hilft auch bei Anrufen und Terminvereinbarungen.",            // AGB § 2 (1)
   "RAZOM gibt keine Rechts-, Steuer- oder medizinische Beratung.",                                                                                                  // AGB § 2 (3)
@@ -40,6 +41,9 @@ export const SUPPORT_FACTS: readonly string[] = [
   "Anmelden kann man sich mit Telegram oder mit E-Mail. Passwort vergessen: auf der Anmeldeseite „Passwort vergessen?“ antippen, dann kommt ein Code per E-Mail.",   // Teil 131/154
   "Absagen oder Verschieben ist bis 24 Stunden vor dem Termin kostenlos, in der App, im Chat oder am Telefon. Später oder bei Nichterscheinen kann eine Entschädigung anfallen, nicht wenn der Kunde den Grund nicht zu vertreten hat (z. B. plötzliche Krankheit oder die Behörde sagt ab).",   // AGB § 6
   "Bezahlt wird nach der Leistung, bei Zahlung auf Rechnung innerhalb von 14 Tagen nach Zugang der Rechnung. Eine Anzahlung gibt es nur, wenn RAZOM sie vorher nennt.",   // AGB § 4 (3)
+  "Bezahlen kann man bar, per Überweisung, mit Karte oder mit PayPal.",                                                                                           // Nik, 28.12.2026
+  "RAZOM antwortet auf Anfragen so schnell wie möglich, spätestens innerhalb eines Tages.",                                                                         // Nik, 28.12.2026
+  "Derzeit gibt es nur Ukrainisch und Russisch. Weitere Sprachen sind geplant, ein Datum steht noch nicht fest.",                                                    // Nik, 28.12.2026
   "Rechnung oder Quittung stellt RAZOM nach dem Termin aus; der Kunde kann sie an der jeweiligen Anfrage anfordern. Für Rechnungen über 250 € wird die vollständige Anschrift benötigt.",   // AGB § 4 (4), Teil 106
   "Fahrt: hin und zurück, die ersten 10 km sind kostenlos.",                                                                                                       // Regeln l77
   "RAZOM kann einen Termin an eine Kollegin oder einen Kollegen geben und sagt das vorher. Vertragspartner und Preis bleiben gleich.",                                // AGB § 7
