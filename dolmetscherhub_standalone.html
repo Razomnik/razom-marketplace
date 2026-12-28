@@ -478,7 +478,7 @@
   .l106-doc { display: contents; }
   .l101-n { display: inline-block; min-width: 22px; padding: 0 6px; border-radius: 11px; background: var(--danger, #c0392b); color: #fff; font-size: .8rem; line-height: 22px; text-align: center; }
   .l120-off { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 14px; background: var(--accent-soft); color: var(--accent-ink); border-bottom: 1px solid var(--line); font-size: .86rem; line-height: 1.35; }
-  .l120-off[hidden], .l92-act [data-l120-home][hidden] { display: none; }
+  .l120-off[hidden] { display: none; }
   .l120-off p { margin: 0; flex: 1 1 280px; min-width: 0; }
   .l120-off .mark-btn { flex: none; min-height: 44px; background: var(--surface); }
   .l120-off.is-urg { background: #FDE2E1; color: #8E1B13; }
@@ -725,6 +725,7 @@
   #l126-login { margin-top: 0; }
   .l128-seg { box-sizing: border-box; width: 100%; flex-wrap: nowrap; } .l128-seg button { flex: 1 1 0; }
   .l128-oauth { width: 100%; display: flex; flex-direction: column; gap: 10px; }
+  .l163 ul { margin: 0; padding-left: 1.2em; } .l163 li { margin: 2px 0; } .l163 .l66-badges { flex-wrap: wrap; } .l163 .btn-primary, .l163 select { width: 100%; min-height: 44px; }   /* Teil 163 */
   .l158-seg { box-sizing: border-box; width: 100%; flex-wrap: nowrap; } .l158-seg button { flex: 1 1 0; min-height: 44px; }   /* Teil 158 */
   .l128-prov { box-sizing: border-box; width: 100%; min-height: 46px; display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 10px 14px; border: 1px solid #747775; border-radius: 10px; background: #fff; color: #1F1F1F; font: inherit; font-weight: 600; cursor: pointer; }
   .l128-prov:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -777,22 +778,23 @@
   .l133-opts .l66-chip { flex: 1 1 auto; justify-content: center; min-height: 48px; border-radius: 12px; font-size: 1rem; } .l133-opts .l66-chip:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
   .l133-opts input { position: absolute; opacity: 0; width: 1px; height: 1px; } .l133-opts .l66-chip { position: relative; }
   .l133-when { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 12px; } #l133-addr[hidden], #l133-tg-f[hidden] { display: none; }
-  /* Teil 92: Startseite – Guthaben/Rabatt und drei Wege */
-  .l92-money { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 14px; color: var(--fg); border-radius: 16px; border: 1px solid var(--line, #e5e7eb); background: var(--surface); color: inherit; text-align: left; cursor: pointer; font: inherit; }
-  .l92-m { display: flex; flex-direction: column; flex: 1 1 0; min-width: 0; }
-  .l92-k { font-size: .85rem; color: var(--muted); }
-  .l92-v { font-size: 1.35rem; font-weight: 800; }
-  .l92-none { font-size: 1rem; font-weight: 600; color: var(--muted); }
-  .l92-go { font-size: 1.6rem; color: var(--muted); }
-  .l92-acts { display: flex; flex-direction: column; gap: 8px; }
-  .l92-act { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 12px 14px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); text-align: left; cursor: pointer; font: inherit; }
-  .l92-act.l94-main { background: var(--accent); border-color: var(--accent); color: var(--surface); min-height: 72px; }
-  .l92-act.l94-main .l92-tx span { color: inherit; opacity: .85; }
-  .l92-act:active { transform: scale(.99); }
-  .l92-ic { font-size: 1.7rem; }
-  .l92-tx { display: flex; flex-direction: column; min-width: 0; }
-  .l92-tx b { font-size: 1.05rem; }
-  .l92-tx span { font-size: .85rem; color: var(--muted); }
+  /* Teil 162: Startseite – ein Hinweis, höchstens drei Knöpfe, Rest unter „Mehr“ */
+  .l162-top { display: flex; flex-direction: column; gap: 10px; }
+  .l162-ban { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 8px 14px; border: 1px solid var(--accent); border-radius: 14px; background: var(--accent-soft); color: var(--accent-ink); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+  .l162-ban > span:nth-child(2) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* Termin: unter 2 Stunden die gelbe Erinnerung (Route, Unterlagen), davor nur der einzeilige Hinweis – nie beides */
+  body[data-l162on="1"] #rm-banner[data-kind="info"], body:has(#rm-banner[data-kind="soon"]:not([hidden])) .l162-ban[data-k="upcoming_meeting"] { display: none; }
+  .l162-pay { width: 100%; min-height: 52px; justify-content: center; }
+  .l162-acts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .l162-act { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 84px; padding: 8px 6px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); color: var(--fg); font: inherit; font-size: .92rem; font-weight: 600; line-height: 1.2; text-align: center; cursor: pointer; }
+  .l162-act[data-hl] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+  .l162-act > span:first-child { font-size: 1.5rem; line-height: 1.1; }
+  .l162-act .l101-n { position: absolute; top: 6px; right: 6px; } .l162-act .l101-n[hidden], .l162-off[hidden] { display: none; }
+  .l162-off { margin: 0; }
+  .l162-act:focus-visible, .l162-ban:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .l162-hist { align-self: center; min-height: 44px; }
+  .l162-lang { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; } .l162-lang .lang-btn { min-height: 44px; padding: 0 14px; font-size: .95rem; }
+  body[data-l162on="1"] .app-header .lang { display: none; }
   .l92-kinds { display: flex; gap: 6px; flex-wrap: wrap; }
   .l92-kind { flex: 1 1 40%; min-height: 48px; padding: 8px; border-radius: 12px; border: 1px solid var(--line, #e5e7eb); background: var(--surface); color: var(--fg); font: inherit; font-size: .9rem; cursor: pointer; }
   .l92-kind[aria-checked="true"] { border: 2px solid var(--accent, #2563eb); font-weight: 700; }
@@ -2528,6 +2530,33 @@
   .l140-f .toggle-row > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; } .l140-link { align-self: flex-start; text-decoration: none; display: inline-flex; align-items: center; min-height: 44px; }
   .l140-vacnote { display: grid; gap: 10px; justify-items: start; margin: 0 0 16px; }
   /* Teil 140 Ende */
+  /* Teil 164: persönliche Seiten der Dolmetscher. Die vier Designs gelten nur innerhalb von .l164, nie für :root (Teil 141/142 bleiben unberührt). */
+  .l164 { --r: 14px; display: flex; flex-direction: column; gap: 14px; padding: 14px; background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: calc(var(--r) + 4px); min-width: 0; overflow-wrap: anywhere; }
+  .l164[data-preset="clean_light"] { --bg: #F5F8FA; --surface: #FFFFFF; --fg: #14212B; --muted: #55646F; --line: #D9E1E7; --accent: #0B6E6E; --accent-soft: #DCEFEF; --accent-ink: #064B4B; color-scheme: light; }
+  .l164[data-preset="minimal_dark"] { --r: 6px; --bg: #0F1214; --surface: #171B1F; --fg: #F1F4F6; --muted: #A3AEB8; --line: #2C343B; --accent: #7FD1C7; --accent-soft: #1B3431; --accent-ink: #A9E6DE; color-scheme: dark; }
+  .l164[data-preset="warm_trust"] { --r: 22px; --bg: #FBF4EA; --surface: #FFFDF9; --fg: #33241A; --muted: #6E5A4B; --line: #EADBC8; --accent: #A4481F; --accent-soft: #F8E3D3; --accent-ink: #7A3313; color-scheme: light; }
+  .l164[data-preset="official_pro"] { --r: 4px; --bg: #EEF1F6; --surface: #FFFFFF; --fg: #111C33; --muted: #4F5B70; --line: #CBD3E1; --accent: #1B3A7A; --accent-soft: #DFE7F6; --accent-ink: #142C5E; color-scheme: light; }
+  .l164-hero { display: flex; flex-direction: column; gap: 12px; padding: 20px; background: var(--surface); color: var(--fg); border: 1px solid var(--line); border-radius: var(--r); min-width: 0; }
+  .l164-id { display: flex; align-items: center; gap: 14px; min-width: 0; } .l164-id > div { min-width: 0; } .l164-id h1, .l164-id h3 { margin: 0; font-size: 1.15rem; line-height: 1.25; } .l164-id p, .l164-hero p { margin: 0; }
+  .l164 .l164-av { width: 84px; height: 84px; flex: none; border-radius: var(--r); object-fit: cover; border: 1px solid var(--line); display: grid; place-items: center; font-size: 2rem; background: var(--accent-soft); color: var(--accent-ink); }
+  .l164-big { font-family: var(--font-display); font-weight: 700; font-size: clamp(1.5rem, 6.4vw, 2.1rem); line-height: 1.15; text-wrap: balance; } .l164-sub { font-size: 1.05rem; color: var(--muted); }
+  .l164-line { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .l164-how { padding: 4px 12px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-ink); font-size: .85rem; font-weight: 600; }
+  .l164[data-preset="minimal_dark"] .l164-hero { background: transparent; border-width: 0 0 1px; border-radius: 0; padding: 8px 4px 20px; } .l164[data-preset="minimal_dark"] .l164-big { font-size: clamp(1.8rem, 8vw, 2.6rem); letter-spacing: -.01em; }
+  .l164[data-preset="warm_trust"] .l164-hero { align-items: center; text-align: center; } .l164[data-preset="warm_trust"] .l164-id { flex-direction: column; } .l164[data-preset="warm_trust"] .l164-line, .l164[data-preset="warm_trust"] .trust-badges { justify-content: center; }
+  .l164[data-preset="warm_trust"] .l164-av { width: 116px; height: 116px; border-radius: 50%; border: 4px solid var(--accent-soft); } .l164[data-preset="warm_trust"] .l164-big { font-family: Georgia, "Times New Roman", serif; }
+  .l164[data-preset="official_pro"] .l164-hero { --surface: #1B3A7A; --bg: #142C5E; --fg: #FFFFFF; --muted: #D5DEF0; --line: #4A68A5; --accent-soft: #142C5E; --accent-ink: #FFFFFF; border-color: #1B3A7A; }
+  .l164 .who { padding: 18px; background: var(--surface); border-radius: var(--r); gap: 8px; } .l164 .who h3 { font-size: 1.05rem; letter-spacing: 0; text-transform: none; color: var(--fg); font-weight: 700; }
+  .l164 .l164-pr { list-style: none; margin: 0; padding: 0; } .l164-pr li { display: flex; gap: 14px; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--line); } .l164-pr li > span { min-width: 0; } .l164-pr li > b { flex: none; max-width: 50%; text-align: right; } .l164-pr small { display: block; color: var(--muted); font-size: .84rem; }
+  .l164 details > summary { cursor: pointer; min-height: 44px; padding: 10px 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; font-weight: 600; color: var(--accent-ink); } .l164 summary::-webkit-details-marker { display: none; } .l164 details > summary::after { content: "+"; flex: none; font-size: 1.3rem; } .l164 details[open] > summary::after { content: "–"; }
+  .l164-q { border-bottom: 1px solid var(--line); } .l164-q p { margin: 0 0 12px; } .l164 summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .l164-sum { margin: 0; overflow-wrap: anywhere; }
+  .l164-pick { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 10px; } .l164-pick button { display: flex; flex-direction: column; gap: 8px; padding: 8px; border: 2px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--fg); font: inherit; font-size: .9rem; font-weight: 600; text-align: left; cursor: pointer; min-width: 0; }
+  .l164-pick button[aria-checked="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); } .l164-pick button:focus-visible, .l164-ord button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .l164.l164-mini { padding: 8px; gap: 5px; border-radius: 8px; pointer-events: none; } .l164-mini i { display: block; height: 7px; border-radius: 4px; background: var(--line); } .l164-mini i:nth-child(1) { height: 26px; background: var(--surface); border: 1px solid var(--line); border-radius: min(var(--r), 9px); } .l164-mini i:nth-child(2) { width: 70%; background: var(--fg); } .l164-mini i:nth-child(4) { width: 45%; height: 12px; background: var(--accent); }
+  .l164[data-preset="official_pro"].l164-mini i:nth-child(1) { background: #1B3A7A; }
+  .l164-ord { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; } .l164-ord li { display: flex; align-items: center; gap: 8px; padding: 4px 4px 4px 12px; border: 1px solid var(--line); border-radius: 12px; min-width: 0; } .l164-ord label { flex: 1 1 auto; display: flex; align-items: center; gap: 10px; min-height: 44px; min-width: 0; cursor: pointer; } .l164-ord button { flex: none; width: 44px; min-height: 44px; padding: 0; } .l164-ord button:disabled { opacity: .35; }
+  .l164-f { display: flex; flex-direction: column; gap: 16px; } .l164-f .textarea { min-height: 72px; } .l164-fq { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; } .l164-n { float: right; font-weight: 400; }
+  /* Teil 164 Ende */
   /* Teil 136: Arbeitsbereich / Admin-Bereich */
   .app-header .l136-bar { display: block; padding: 0; margin-bottom: 8px; max-width: 520px; }
   .app-header .l136-bar[hidden] { display: none; }
@@ -2651,6 +2680,18 @@
   .l139-task[data-u="y"] { border-left-color: #FFC93C; } .l139-task[data-u="o"] { border-left-color: #F97316; } .l139-task[data-u="r"] { border-left-color: #C62828; }
   #l139-lnk .l150-nb { margin-left: 8px; } .l150-ch { border: 0; margin: 0; padding: 0; } .l150-ch label span { min-width: 0; } .l150-ch small { display: block; color: var(--muted); font-weight: 400; } .l150-ch label[data-off] { opacity: .7; }
   .l150-x { display: flex; flex-direction: column; gap: 10px; } .l139-tot.l150-x { flex-direction: row; } .l150-x[hidden] { display: none !important; } .l150-let { padding: 6px 0 10px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+  /* Teil 165: Plan für heute (Admin-Bereich) */
+  .l165 { border: 1px solid var(--line); border-radius: 16px; background: var(--surface); } .l165[data-s="urgent"] { border-color: #C62828; }
+  .l165 summary { cursor: pointer; list-style: none; } .l165 summary::-webkit-details-marker { display: none; } .l165 summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 12px; }
+  .l165-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; min-height: 56px; padding: 12px 14px; align-content: center; } .l165-top > b { font-size: 1.05rem; } .l165-top > span:last-child { grid-column: 1 / -1; font-size: .95rem; overflow-wrap: anywhere; }
+  .l165-x::before { content: "▾"; color: var(--accent-ink); } details[open] > summary > .l165-x::before { content: "▴"; }
+  .l165-b { display: grid; gap: 12px; padding: 0 14px 14px; } .l165-b > p { margin: 0; }
+  .l165-st { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; } @media (min-width: 640px) { .l165-st { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  .l165-st > div { padding: 8px 10px; border-radius: 12px; background: var(--bg); } .l165-st dt { font-size: .8rem; color: var(--muted); } .l165-st dd { margin: 0; font-size: 1.2rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .l165-l { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; } .l165-l > li { border: 1px solid var(--line); border-left: 4px solid #FFC93C; border-radius: 12px; } .l165-l > li[data-u="2"] { border-left-color: #F97316; } .l165-l > li[data-u="3"] { border-left-color: #C62828; }
+  .l165-i { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; min-height: 48px; padding: 10px 12px; align-content: center; } .l165-i > b { font-weight: 700; overflow-wrap: anywhere; } .l165-i > small { grid-column: 1 / -1; color: var(--muted); font-size: .88rem; } .l165-u { color: var(--err-fg); font-weight: 700; }
+  .l165-d { display: grid; gap: 10px; padding: 0 12px 12px; } .l165-d p { margin: 0; } .l165-acts { display: flex; flex-wrap: wrap; gap: 8px; } .l165-acts > * { min-height: 44px; display: inline-flex; align-items: center; white-space: normal; text-decoration: none; }
+  .l165-m { display: grid; gap: 8px; padding: 10px 12px; border-radius: 12px; background: var(--bg); } .l165-m > p { white-space: pre-line; overflow-wrap: anywhere; } .l165-mh { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; } .l165-mh .l66-chip { min-height: 44px; min-width: 44px; justify-content: center; }
   /* Teil 73: Administration in 3 Reitern (Aufträge · Kunden · Einstellungen) */
   #main-nav .tab[data-view="l73ord"] { order: -2; }
   #main-nav .tab[data-view="l73set"] { order: 1; }
@@ -5534,6 +5575,7 @@
     const add = {
       "[Kontakt ausgeblendet]": { uk: "[контакт приховано]", ru: "[контакт скрыт]" },
       "[Link ausgeblendet]": { uk: "[посилання приховано]", ru: "[ссылка скрыта]" },
+      "[Text ausgeblendet]": { uk: "[текст приховано]", ru: "[текст скрыт]" },
       "[Nummer ausgeblendet]": { uk: "[номер приховано]", ru: "[номер скрыт]" },
       "Kontaktdaten wurden ausgeblendet – bis zur Zahlung läuft die Kommunikation nur über den RAZOM-Chat.": { uk: "Контактні дані приховано — до оплати спілкування відбувається лише в чаті RAZOM.", ru: "Контактные данные скрыты — до оплаты общение идёт только в чате RAZOM." },
       "Bis zur Zahlung blendet RAZOM Telefonnummern, E-Mail-Adressen, Links und Nachnamen automatisch aus (§ 8 AGB). Nach der Zahlung sind die Kontaktdaten freigeschaltet.": { uk: "До оплати RAZOM автоматично приховує номери телефонів, e-mail, посилання та прізвища (§ 8 AGB). Після оплати контактні дані відкриваються.", ru: "До оплаты RAZOM автоматически скрывает номера телефонов, e-mail, ссылки и фамилии (§ 8 AGB). После оплаты контактные данные открываются." },
@@ -9523,13 +9565,13 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
       const list = loadOrders().filter(o => o.clientId === me).sort((a, b) => String(b.created).localeCompare(String(a.created)));
       if (l77On()) {   // Teil 77: wie ein Kalender – kommende Termine zuerst (nächster oben), danach erledigte/stornierte
         const key = o => String(o.datum || "9999-99-99") + " " + String(o.zeit || "99:99");
-        list.sort((a, b) => (isActive(b) - isActive(a)) || (isActive(a) ? key(a).localeCompare(key(b)) : key(b).localeCompare(key(a))));
+        list.sort((a, b) => (l162Ask(b) - l162Ask(a)) || (isActive(b) - isActive(a)) || (isActive(a) ? key(a).localeCompare(key(b)) : key(b).localeCompare(key(a))));
       }
-      const off = l77On() ? list.filter(l115Off) : [], show = off.length ? list.filter(o => !off.includes(o)) : list;   // Teil 115: Stornierte hinter einem Knopf
       if (!l77On()) { l138ListPaint(box, list); return; }   // Teil 138: Aktive / Verlauf
-      box.innerHTML = list.length
-        ? (show.length ? `<div class="req-grid">${show.map(requestCardHTML).join("")}</div>` : `<div class="card empty"><p>${esc(t("Keine aktuellen Anfragen."))}</p></div>`) + l115OffHTML(off, x => `<div class="req-grid">${x.map(requestCardHTML).join("")}</div>`)
-        : `<div class="card empty"><p>${esc(t("Noch keine Anfragen."))}</p></div>`;
+      const show = list.filter(l162Show), rest = list.length - show.length;   // Teil 162: Älteres und Storniertes steht im Verlauf
+      box.innerHTML = (show.length ? `<div class="req-grid">${show.map(requestCardHTML).join("")}</div>` : `<div class="card empty"><p>${esc(t(list.length ? "Keine aktuellen Anfragen." : "Noch keine Anfragen."))}</p></div>`)
+        + (rest ? `<p class="flex flex-col"><button type="button" class="linklike l162-hist" data-l162="history">🗂 ${esc(t("Frühere Anfragen ({0})", rest))}</button></p>` : "");
+      l162Paint();
     }
     box.addEventListener("click", e => {
       const b = e.target.closest("[data-act],[data-quick]");
@@ -20052,9 +20094,25 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     [/\b(?:t\.me|wa\.me|telegram\.me|viber\.click|signal\.me|m\.me|instagram\.com|facebook\.com)\/\S*/gi, "[Link ausgeblendet]"],
     [/\b[A-Za-z0-9-]{2,}\.(?:de|com|net|org|eu|ua|ru|info|io|me|app|biz|online|site|ly|to)\b(?:\/\S*)?/gi, "[Link ausgeblendet]"],
     [/(?:\+|\b0)\d?(?:[\s()\/-]*\d){6,}/g, "[Nummer ausgeblendet]"],
-    [/(^|\s)@[A-Za-z0-9_]{4,}/g, "$1[Kontakt ausgeblendet]"]
+    [/(^|\s)@[A-Za-z0-9_]{4,}/g, "$1[Kontakt ausgeblendet]"],
+    ...l160Rules()
   ];
-  const L51_TOK = ["[Kontakt ausgeblendet]", "[Link ausgeblendet]", "[Nummer ausgeblendet]"];
+  /* Teil 160: gleiche „eindeutige“ Regeln wie razom_text_rules() in der Datenbank. Ohne Lookbehind (ältere Safari-Versionen) */
+  function l160Rules() {
+    const m = "(?:whats\\s?app|telegram|viber|instagram|insta|signal|facebook|ватс?апп?\\p{L}*|вотс?апп?\\p{L}*|вайбер\\p{L}*|телеграмм?\\p{L}*|телег[уеиі]|инстаграмм?\\p{L}*|інстаграм\\p{L}*|инст[уе])", E = "(?![\\p{L}\\p{N}_])",
+      d = "(?:null|eins|zwei|zwo|drei|vier|fünf|sechs|sieben|acht|neun|ноль|нуль|один|два|три|четыре|чотири|пять|п[’'ʼ]ять|шесть|шість|семь|сім|восемь|вісім|девять|дев[’'ʼ]ять|zero|one|two|three|four|five|six|seven|eight|nine)";
+    const c = "$1[Kontakt ausgeblendet]", x = "$1[Text ausgeblendet]", R = (re, to) => [new RegExp("(^|[^\\p{L}\\p{N}_])(?:" + re + ")", "giu"), to];
+    return [
+      R(d + "(?:[\\s,.-]+" + d + "){6,}" + E, c),
+      R("(?:пиши(?:те)?|напиши(?:те)?|пишіть|напишіть)\\s+(?:мне\\s+|мені\\s+)?(?:в\\s+личк\\p{L}*|в\\s+лс|[ву]\\s+приват\\p{L}*|в\\s+особист\\p{L}*)" + E, c),
+      R("(?:позвони|звони|зателефонуй|телефонуй)(?:те)?\\s+(?:мне\\s+|мені\\s+)?напряму\\p{L}*", c),
+      R("(?:schreib(?:en\\s+sie)?\\s+mir\\s+(?:doch\\s+|bitte\\s+)?privat|ruf(?:en\\s+sie)?\\s+mich\\s+(?:bitte\\s+)?direkt\\s+an)" + E, c),
+      R("(?:пиши(?:те)?|напиши(?:те)?|пишіть|напишіть|schreib(?:en\\s+sie)?|write)\\s+(?:мне\\s+|мені\\s+|mir\\s+|me\\s+)?(?:bitte\\s+)?(?:в|у|на|per|auf|über|on|in)\\s+" + m + E, c),
+      R("(?:оплат\\p{L}*|заплат\\p{L}*|плат\\p{L}*|рассчита\\p{L}*|сплат\\p{L}*|розрахує\\p{L}*)\\s+(?:\\p{L}+\\s+){0,2}(?:мимо|в\\s+обход|поза|повз)\\s+(?:платформ\\p{L}*|razom|сервис\\p{L}*|сервіс\\p{L}*|приложени\\p{L}*|застосун\\p{L}*)", x),
+      R("(?:an\\s+(?:der\\s+plattform|razom)\\s+vorbei|schwarz)\\s+(?:be)?zahl\\p{L}*", x)
+    ];
+  }
+  const L51_TOK = ["[Kontakt ausgeblendet]", "[Link ausgeblendet]", "[Nummer ausgeblendet]", "[Text ausgeblendet]"];
   function l51Mask(str) {
     let x = String(str || ""), hit = false;
     L51_RX.forEach(([re, rp]) => { const y = x.replace(re, rp); if (y !== x) { hit = true; x = y; } });
@@ -23942,6 +24000,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   const l67IsAdminTg = () => !!L66.adminTg;   // Teil 69: nur serverseitig bestätigt (festgelegte Telegram-ID)
   function l67KabExtrasHTML() {
     return `<section class="card" id="l67-kab"><div class="card-body flex flex-col gap-3">
+      <div class="l162-lang"><span aria-hidden="true">🌐 Sprache · Мова · Язык</span><div class="lang" role="group" aria-label="${esc(t("Sprache"))}">${[["de", "Deutsch"], ["uk", "Українська"], ["ru", "Русский"]].map(([k, l]) => `<button type="button" class="lang-btn" data-lang="${k}" data-l162-lang aria-pressed="${currentLang === k}">${l}</button>`).join("")}</div></div>
       <div class="l67-kab-acts">
         <button type="button" class="mark-btn" id="l67-idea">💡 ${esc(t("Idee vorschlagen"))}</button>
         <a class="mark-btn" href="#einstellungen">⚙️ ${esc(t("Einstellungen und Datenschutz"))}</a>
@@ -25258,7 +25317,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   async function l71HomeTip() {
     const home = document.querySelector(".l67-home"); if (!home || ssGet("razom.l71.tipx") === berlinMonth()) return;
     const u = await l71Load(true);
-    if (!document.contains(home) || document.getElementById("l71-tip") || !l71Suggest(u)) return;
+    if (!document.contains(home) || document.getElementById("l71-tip") || !l71Suggest(u) || l162Plan().contextual_banner.show) return;   // Teil 162: nur ein Hinweis
     home.insertAdjacentHTML("afterbegin", l71TipHTML(u, false)); applyLang(home);
   }
   async function l71FormTip() {
@@ -28917,20 +28976,6 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = add[k]; });
   })();
   const l92Def = k => L92_KINDS.find(x => x.k === k) || L92_KINDS[0];
-  function l92MoneyHTML() {
-        return `<button type="button" class="l92-money" id="l92-money" data-l92-kab aria-label="${esc(t("Mehr in „Meine Karte“"))}">
-      <span class="l92-m"><span class="l92-k">${esc(t("Mein Guthaben / Gutscheine"))}</span><b class="l92-v">${l145Two()}</b></span>
-      <span class="l92-m"><span class="l92-k">🏷 ${esc(t("Ihre Kategorie"))}</span><b class="l92-v">${esc(l115Cat().name)}</b></span>
-      <span class="l92-go" aria-hidden="true">›</span></button>`;
-  }
-  /* Teil 94: zuerst „Schreiben“ (der Assistent fragt Datum, Uhrzeit und Ort nach und legt die Anfrage an),
-     darunter nur „Anfrage selbst ausfüllen“ – die Art der Leistung muss der Kunde nicht kennen */
-  function l92ActsHTML() {
-    return `<nav class="l92-acts" aria-label="${esc(t("Was brauchen Sie?"))}">
-      <button type="button" class="l92-act l94-main" data-l81-chat><span class="l92-ic" aria-hidden="true">💬</span><span class="l92-tx"><b>${esc(t("Schreiben Sie uns"))} <span class="l101-n" data-l101-n${L101.unread ? "" : " hidden"}>${L101.unread || ""}</span></b><span>${esc(t("Einfach in eigenen Worten – wir fragen nach Datum, Uhrzeit und Ort"))}</span><span data-l120-home${l120HomeTxt() ? "" : " hidden"}>${esc(l120HomeTxt())}</span></span></button>
-      <button type="button" class="l92-act" data-l92-go=""><span class="l92-ic" aria-hidden="true">📝</span><span class="l92-tx"><b>${esc(t("Anfrage selbst ausfüllen"))}</b><span>${esc(t("Termin, Beratung oder Brief – wir wählen die passende Leistung"))}</span></span></button>
-    </nav>`;
-  }
   async function l92Fresh() {
     if (!l87Client() || Date.now() - L92.fresh < 20000) return;
     L92.fresh = Date.now();
@@ -28939,7 +28984,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       await Promise.all([l66LoadCard(), l67LoadTariffs()]);   // Teil 115: Gutscheine und Kategorie
       if (r.error || !r.data || !Store.me) return;
       Object.assign(Store.me, r.data);
-      const b = document.getElementById("l92-money"); if (b) b.outerHTML = l92MoneyHTML();
+      l162Paint();
     } catch (e) { /* optional */ }
   }
   {
@@ -28949,14 +28994,12 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       if (!Store.me || Store.me.role !== "client") return h;
       setTimeout(l92Fresh, 0);
       return h.replace(/<button type="button" class="btn-primary l81-big l81-write" data-l81-chat>[\s\S]*?<\/button>/, "")
-        .replace(`<div class="flex flex-col gap-3 l67-home">`, `<div class="flex flex-col gap-3 l67-home">${l92MoneyHTML()}${l92ActsHTML()}`);
+        .replace(`<div class="flex flex-col gap-3 l67-home">`, `<div class="flex flex-col gap-3 l67-home">${l162TopHTML()}`);   // Teil 162
     };
   }
   document.addEventListener("click", e => {
     const g = e.target.closest && e.target.closest("[data-l92-go]");
     if (g) { L92.kind = g.dataset.l92Go; go("#gesuch"); return; }
-    const k = e.target.closest && e.target.closest("[data-l92-kab]");
-    if (k) go("#kabinett");
   });
   /* Formular: Auswahl oben + Felder je Weg */
   function l92Apply(form, k) {
@@ -39608,6 +39651,700 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = { uk: add[k][0], ru: add[k][1] }; });
   })();
   /* Teil 156 Ende */
+
+  /* =====================================================================================================
+     TEIL 160: Nutzertexte nach festen Regeln prüfen (ohne KI)
+     Eindeutiges blendet der Server aus (L51_RX zeigt es dem Absender sofort). Zweifelhaftes bleibt stehen und erscheint hier:
+     Admin-Bereich → Aufträge → „Texte prüfen“. Gespeichert ist nur der Verweis, der Text kommt live vom Server.
+     Server: supabase/migrations/20261231130160_teil160_textpruefung.sql
+     ===================================================================================================== */
+  const L160 = { f: "open", n: undefined, list: [] }, L160_SRC = { message: "💬 Chat zum Auftrag", offer: "💶 Angebot", profile: "👤 Profil" },
+    L160_TYPE = { contact_leakage: "Kontakt", off_platform_payment: "Zahlung", unsafe_or_spam: "Werbung oder Betrug" };
+  L73_TABSETS.l73ord.push(["texts", "🛡 Texte prüfen"]);
+  const l160Load = done => l66Rpc("razom_text_reviews", { p_done: done }).then(r => (Array.isArray(r) ? r : []));
+  function l160Card(r) {
+    const open = r.status === "open";
+    return `<article class="card" data-l160-id="${esc(r.id)}"><div class="card-body flex flex-col gap-2"><div class="l139-th"><b>${esc(t(L160_SRC[r.source] || ""))}</b><span class="hint">${esc(l87Dt(r.created_at))}</span></div>
+      <p class="hint">${esc(r.author || "–")} · ${esc(t(r.role === "translator" ? "Dolmetscher" : "Kunde"))}</p>
+      <p style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(l51Tok(r.text)) || "–"}</p>
+      ${open ? `<div class="l139-row">${r.hits.map(h => `<span class="l139-pill" data-c="warn">${esc(t(L160_TYPE[h.type] || ""))}: ${esc(h.fragment)}</span>`).join("")}</div>
+      <div class="l139-row"><button type="button" class="btn-primary" data-l160-set="ok">${esc(t("In Ordnung"))}</button><button type="button" class="mark-btn danger" data-l160-set="hide">${esc(t("Stelle ausblenden"))}</button></div>`
+        : `<span class="l139-pill" data-c="${r.status === "ok" ? "ok" : "warn"}">${esc(t(r.status === "ok" ? "In Ordnung" : "Ausgeblendet"))}</span>`}</div></article>`;
+  }
+  async function l160Paint(pane) {
+    pane.innerHTML = `<p class="hint">${esc(t("Wird geladen …"))}</p>`; const f = L160.f; let err = "";
+    try { L160.list = await l160Load(f === "done"); if (f === "open") L160.n = L160.list.length; } catch (e) { L160.list = []; err = /schema cache|does not exist|could not find/i.test(String(e && e.message)) ? t(L139_ERR.sql) : (e && e.message) || String(e); }
+    if (!document.contains(pane) || L66.tab !== "texts" || L160.f !== f) return;
+    pane.innerHTML = `<p class="hint">${esc(t("Texte, bei denen die Regeln unsicher sind. Telefonnummern, Links und klare Aufforderungen blendet RAZOM selbst aus."))}</p>
+      <div class="l66-chips" role="group">${[["open", "Zu prüfen"], ["done", "Erledigt"]].map(([k, l]) => `<button type="button" class="l66-chip" style="min-height:44px" data-l160-f="${k}" aria-pressed="${f === k}">${esc(t(l))}</button>`).join("")}</div>
+      ${err ? `<p class="warn-box">${esc(err)}</p>` : L160.list.length ? L160.list.map(l160Card).join("") : `<p class="hint">${esc(t("Hier ist nichts."))}</p>`}`;
+    l66Counts();
+  }
+  {
+    const paint0 = l66Paint, counts0 = l66Counts;
+    l66Paint = function () { const pane = document.getElementById("l66-pane"); if (pane && !L66.err && L66.tab === "texts" && l73Adm()) { l160Paint(pane); return; } return paint0.apply(this, arguments); };
+    l66Counts = function () {
+      counts0.apply(this, arguments); const x = document.querySelector('[data-l66-cnt="texts"]'); if (!x) return;
+      if (L160.n === undefined && l73Adm() && l66Remote()) { L160.n = 0; l160Load(false).then(r => { L160.n = r.length; l66Counts(); }, () => {}); }
+      x.textContent = L160.n ? " " + L160.n : "";
+    };
+  }
+  document.addEventListener("click", async e => {
+    const pane = e.target.closest && l73Adm() && L66.tab === "texts" ? e.target.closest("#l66-pane") : null; if (!pane) return;
+    const f = e.target.closest("[data-l160-f]"), s = e.target.closest("[data-l160-set]");
+    if (f) { L160.f = f.dataset.l160F; l160Paint(pane); return; }
+    if (!s || (s.dataset.l160Set === "hide" && !l136Arm(s))) return;
+    s.disabled = true; let r = null; try { r = await l66Rpc("razom_text_review_set", { p_id: s.closest("[data-l160-id]").dataset.l160Id, p_action: s.dataset.l160Set }); } catch (x) { r = null; }
+    if (!r || (!r.ok && r.reason !== "state")) { toast(t("Speichern nicht möglich. Bitte später noch einmal."), "err"); s.disabled = false; return; }
+    L160.n = undefined; if (document.contains(pane)) l160Paint(pane);
+  });
+  /* ---------- Datenschutz ---------- */
+  {
+    const ds = LEGAL_DOCS.datenschutz, i = ds.findIndex(s => /^11\./.test(s.h.de));
+    if (!ds.some(s => /^10u\./.test(s.h.de))) ds.splice(i < 0 ? ds.length - 1 : i, 0, { h: { de: "10u. Prüfung von Texten nach festen Regeln", uk: "10u. Перевірка текстів за сталими правилами", ru: "10u. Проверка текстов по фиксированным правилам" },
+      p: [{ de: "Profiltexte von Dolmetschern, Kommentare zu Angeboten und Nachrichten im Auftrags-Chat bis zur Freigabe der Kontaktdaten prüft unsere Datenbank nach festen Regeln, ohne KI und ohne Weitergabe an Dritte. Eindeutige Kontaktdaten, Aufforderungen zum Kontakt und Zahlungen an RAZOM vorbei werden ausgeblendet. Unklare Texte bleiben sichtbar; ein Mensch bei RAZOM sieht sie sich an und kann die Stelle ausblenden. Konten werden dabei nicht automatisch gesperrt. Zu unklaren Texten speichern wir nur einen Verweis, längstens 90 Tage. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (Schutz der Nutzer und der Plattform vor Missbrauch). Sind Sie mit einer Ausblendung nicht einverstanden, schreiben Sie uns.",
+        uk: "Тексти профілів перекладачів, коментарі до пропозицій і повідомлення в чаті замовлення до відкриття контактів перевіряє наша база даних за сталими правилами, без ШІ та без передачі третім особам. Явні контакти, заклики до прямого контакту й оплати повз RAZOM приховуються. Неоднозначні тексти лишаються видимими; їх переглядає людина з RAZOM і може приховати фрагмент. Акаунти при цьому автоматично не блокуються. Про неоднозначні тексти ми зберігаємо лише посилання, не довше 90 днів. Правова підстава: ст. 6 абз. 1 літ. f DSGVO (захист користувачів і платформи від зловживань). Якщо ви не згодні з приховуванням, напишіть нам.",
+        ru: "Тексты профилей переводчиков, комментарии к предложениям и сообщения в чате заказа до открытия контактов проверяет наша база данных по фиксированным правилам, без ИИ и без передачи третьим лицам. Явные контакты, призывы к прямому контакту и оплате мимо RAZOM скрываются. Неоднозначные тексты остаются видимыми; их смотрит человек из RAZOM и может скрыть фрагмент. Аккаунты при этом автоматически не блокируются. О неоднозначных текстах мы храним только ссылку, не дольше 90 дней. Правовое основание: ст. 6 абз. 1 лит. f DSGVO (защита пользователей и платформы от злоупотреблений). Если вы не согласны со скрытием, напишите нам." }] });
+  }
+  (() => {
+    const add = {
+      "🛡 Texte prüfen": ["🛡 Перевірка текстів", "🛡 Проверка текстов"], "💬 Chat zum Auftrag": ["💬 Чат замовлення", "💬 Чат заказа"], "💶 Angebot": ["💶 Пропозиція", "💶 Предложение"], "👤 Profil": ["👤 Профіль", "👤 Профиль"],
+      "Kontakt": ["Контакт", "Контакт"], "Zahlung": ["Оплата", "Оплата"], "Werbung oder Betrug": ["Реклама або шахрайство", "Реклама или мошенничество"], "In Ordnung": ["Усе гаразд", "Всё в порядке"],
+      "Stelle ausblenden": ["Приховати фрагмент", "Скрыть фрагмент"], "Ausgeblendet": ["Приховано", "Скрыто"], "Zu prüfen": ["На перевірку", "На проверку"], "Erledigt": ["Виконано", "Готово"], "Kunde": ["Клієнт", "Клиент"], "Dolmetscher": ["Перекладач", "Переводчик"],
+      "Texte, bei denen die Regeln unsicher sind. Telefonnummern, Links und klare Aufforderungen blendet RAZOM selbst aus.": ["Тексти, щодо яких правила не впевнені. Телефони, посилання та явні заклики RAZOM приховує сам.", "Тексты, в которых правила не уверены. Телефоны, ссылки и явные призывы RAZOM скрывает сам."],
+      "Speichern nicht möglich. Bitte später noch einmal.": ["Не вдалося зберегти. Спробуйте пізніше.", "Не удалось сохранить. Попробуйте позже."]
+    };
+    Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = { uk: add[k][0], ru: add[k][1] }; });
+  })();
+  /* Teil 160 Ende */
+
+  /* ================================================================================================================================
+     Teil 162: Startseite des Kunden zeigt nur, was jetzt nötig ist (feste Regeln, keine KI)
+     1) l162Plan() liefert die Aufteilung: primary_actions (höchstens 3), secondary_actions („Mehr“), hidden_in_settings, contextual_banner.
+        Ein Hinweis zur Zeit: Termin heute/morgen → offene Rechnung → Gutschein → keiner. Preisfrage und Anzahlung (Teil 149/156)
+        stehen als erste Karte in der Liste und brauchen keinen zweiten Hinweis.
+     2) „Offen“ heißt nur, was l114Bills belegt; „Zahlung nicht vermerkt“ mahnt den Kunden nicht.
+     3) In der Liste: Aktives und die letzten 7 Tage, alles andere unter „Mehr“ → Verlauf (Teil 114).
+     4) Sprache steht bei angemeldeten Kunden in „Meine Karte“ statt in der Kopfzeile. Favoriten gibt es ohne Dolmetscher-Katalog nicht.
+     ================================================================================================================================ */
+  const L162 = { days: 7, tab: "" };
+  const l162Day = n => { const d = new Date(); d.setDate(d.getDate() + n); return isoOf(d); };
+  const l162Ask = o => Number(l156Open(o) || o.status === "awaiting_prepayment");
+  const l162Show = o => isActive(o) || (!l115Off(o) && o.status !== "storniert" && String(o.datum || o.created || "").slice(0, 10) >= l162Day(-L162.days)) || (l112State(o) === "exp" && !l115Off(o));
+  function l162Meet() {   // bestätigter Termin heute oder morgen, bis 2 Stunden nach Beginn
+    return loadOrders().filter(o => o.clientId === myClientId() && o.status === "angenommen" && !isCert(o) && (o.datum === todayISO() || o.datum === l162Day(1)) && !(o.zeit && hoursToStart(o) < -2))
+      .sort((a, b) => (a.datum + (a.zeit || "")).localeCompare(b.datum + (b.zeit || "")))[0] || null;
+  }
+  function l162State() {
+    const due = l114Bills(L87.mine || []).filter(b => b.pay === "open"), mine = L150.mine || [], cps = l115Cps();
+    const sum = Math.max(due.reduce((s, b) => s + (b.amt || 0), 0), mine.reduce((s, x) => s + (Number(x.remaining) || 0), 0));   // Teil 150: gleiche Rechnung kann in beiden Listen stehen
+    const until = [...cps.map(k => k.expires_at), l62CouponOk(Store.me) ? Store.me.birthday_coupon_until : ""].filter(Boolean).map(x => String(x).slice(0, 10)).sort()[0] || "";
+    return { meet: l162Meet(), due: Math.max(due.length, mine.length), dueSum: round2(sum), letter: mine.length === 1 && due.length < 2 ? mine[0].id : "", gift: l145Cpn(), until };
+  }
+  function l162Plan(st = l162State()) {
+    const m = st.meet, bill = st.dueSum > 0 ? t("Offene Rechnung: {0}", eurFmt(st.dueSum)) : t("Offene Rechnungen: {0}", st.due);
+    const act = (id, label_key, highlight) => ({ id, label_key, highlight });
+    const ban = m ? ["upcoming_meeting", [t(m.datum === todayISO() ? "Heute" : "Morgen") + (m.zeit ? " " + String(m.zeit).slice(0, 5) : ""), placeOf(m) || l77Svc(m)].filter(Boolean).join(" · ")]
+      : st.due ? ["unpaid_invoice", bill]
+      : st.gift > 0 ? ["referral_bonus", t("Ihr Gutschein: {0}", eurFmt(st.gift)) + (st.until ? " · " + t("bis {0}", deDate(st.until)) : "")] : ["none", ""];
+    return {
+      primary_actions: [...(st.due ? [act("pay_invoice", "action.pay_invoice", true)] : []), act("create_order", "action.new_order", !st.due), act("chat", m ? "action.write_about_meeting" : "action.write", false)],
+      secondary_actions: ["order_history", "invoices", "my_coupons", "category", ...(l62RefLinks(Store.me).code ? ["invite"] : [])],
+      hidden_in_settings: ["language", "notifications", "dsgvo", "agb", "delete_account"],
+      contextual_banner: { show: ban[0] !== "none", type: ban[0], short_text: ban[1] }
+    };
+  }
+  function l162TopHTML() {
+    const st = l162State(), p = l162Plan(st), b = p.contextual_banner, pay = p.primary_actions[0].id === "pay_invoice";
+    const ic = { upcoming_meeting: "📅", unpaid_invoice: "🧾", referral_bonus: "🎁" }[b.type], off = l120HomeTxt();
+    const bill = st.letter ? `data-l150-my="${esc(st.letter)}"` : `data-l162="invoices"`;   // Schreiben mit Bankdaten, sonst die Liste
+    const to = { upcoming_meeting: st.meet && `data-l106-ord="${esc(st.meet.id)}"`, unpaid_invoice: bill, referral_bonus: "data-l115-acc" }[b.type];
+    /* Rechnung ist schon der Hinweis: ein Knopf reicht. Bei einem nahen Termin bleibt sie als eigener Knopf sichtbar. */
+    return `<div class="l162-top" id="l162-top">
+      ${b.show ? `<button type="button" class="l162-ban" data-k="${b.type}" ${to}><span aria-hidden="true">${ic}</span><span>${esc(b.short_text)}</span><span aria-hidden="true">›</span></button>` : ""}
+      ${pay && b.type !== "unpaid_invoice" ? `<button type="button" class="btn-primary l162-pay" ${bill}>🧾 ${esc(st.dueSum > 0 ? t("Offene Rechnung: {0}", eurFmt(st.dueSum)) : t("Offene Rechnungen: {0}", st.due))}</button>` : ""}
+      <nav class="l162-acts" aria-label="${esc(t("Was brauchen Sie?"))}">
+        <button type="button" class="l162-act" data-l92-go=""${pay ? "" : " data-hl"}><span aria-hidden="true">📝</span><span>${esc(t("Neue Anfrage"))}</span></button>
+        <button type="button" class="l162-act" ${st.meet ? `data-l77-msg="${esc(st.meet.id)}"` : "data-l81-chat"}><span aria-hidden="true">💬</span><span>${esc(t(st.meet ? "Zum Termin schreiben" : "Schreiben Sie uns"))}</span><span class="l101-n" data-l101-n${L101.unread ? "" : " hidden"}>${L101.unread || ""}</span></button>
+        <button type="button" class="l162-act" data-l162="more" aria-haspopup="dialog"><span aria-hidden="true">☰</span><span>${esc(t("Mehr"))}</span></button>
+      </nav>
+      <p class="hint l162-off" data-l120-home${off ? "" : " hidden"}>${esc(off)}</p></div>`;
+  }
+  function l162Paint() {
+    const x = document.getElementById("l162-top"); if (!x || !Store.me) return;
+    const h = l162TopHTML(); if (L162.html === h && x.dataset.p) return;
+    L162.html = h; x.outerHTML = h; document.getElementById("l162-top").dataset.p = "1";
+    const tip = document.getElementById("l71-tip"); if (tip && document.querySelector(".l162-ban")) tip.remove();
+  }
+  function l162More(opener) {
+    const p = l162Plan(), n = l114Orders().length, link = l62RefLinks(Store.me), bills = l162State();
+    const R = {
+      order_history: ["🗂", "Verlauf der Anfragen", n ? t("Anfragen: {0}", n) : "", `data-l162="history"`],
+      invoices: ["🧾", "Rechnungen und Quittungen", bills.due ? t("Offene Rechnungen: {0}", bills.due) : "", `data-l162="invoices"`],
+      my_coupons: ["🎁", "Guthaben und Gutscheine", `${eurFmt(l145Own())} · ${t("Gutscheine")}: ${eurFmt(l145Cpn())}`, "data-l115-acc"],
+      category: ["🏷", "Ihre Kategorie", l115Cat().name, "data-l115-cat"],
+      invite: ["👥", "Freunde einladen", "", `data-l62-share="${esc(link.tg || link.web)}"`]
+    };
+    ocMount(`<div class="modal oc-modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="oc-title">${ocHead("☰ " + t("Mehr"), "")}
+      <div class="oc-body l104-menu l162-more">${p.secondary_actions.map(k => R[k]).map(([ic, lab, sub, at]) => `<button type="button" class="l104-row" ${at}><span class="l104-ic" aria-hidden="true">${ic}</span><span class="l104-tx"><b>${esc(t(lab))}</b>${sub ? `<span class="hint">${esc(sub)}</span>` : ""}</span><span class="l104-go" aria-hidden="true">›</span></button>`).join("")}</div>
+      <footer class="modal-foot"><button type="button" class="mark-btn l81-big" data-oc-close>${esc(t("Schließen"))}</button></footer></div>`, opener);
+  }
+  function l162Docs(tab) {   // „Meine Rechnungen und Termine“ mit dem passenden Reiter öffnen
+    if (document.getElementById("oc-modal")) ocClose();
+    L114.tab = tab; L114.of = L114.bf = "all"; L162.tab = tab; go("#kabinett");
+  }
+  function l162After(view) {
+    document.body.dataset.l162on = Store.me && Store.me.role === "client" && l77On() ? "1" : "0";
+    if (view === "anfragen" && l77On() && l87Client()) Promise.all([l87LoadMine(), l71Load(), l66Rpc("razom_my_reminders").then(r => { L150.mine = Array.isArray(r) ? r : []; }, () => {})]).then(l162Paint, () => { /* Rechnungen optional */ });
+    if (view !== "kabinett" || !L162.tab) return;
+    L162.tab = ""; let n = 0;
+    (function open() { if (location.hash !== "#kabinett" || document.getElementById("oc-modal")) return; const d = document.getElementById("l87-docs"); if (d && document.getElementById("l104-menu")) { l114Paint(); l104Open("l87-docs", document.querySelector('[data-l104-open="l87-docs"]')); } else if (n++ < 40) setTimeout(open, 50); })();
+  }
+  {
+    const a0 = l67After, nav0 = l67NavPost;
+    l67After = function (view) { const r = a0.apply(this, arguments); try { l162After(view); } catch (e) { /* Teil 162 */ } return r; };
+    l67NavPost = function () { const r = nav0.apply(this, arguments); if (!Store.me) document.body.dataset.l162on = "0"; return r; };
+  }
+  document.addEventListener("click", e => {
+    const q = s => e.target.closest && e.target.closest(s); let x;
+    if ((x = q("[data-l162]"))) { const k = x.dataset.l162; if (k === "more") l162More(x); else l162Docs(k === "invoices" ? "bills" : "orders"); }
+    else if ((x = q("[data-l162-lang]"))) { changeLanguage(x.dataset.lang); render(); }
+  });
+  (() => {
+    const add = {
+      "Offene Rechnung: {0}": ["Неоплачений рахунок: {0}", "Неоплаченный счёт: {0}"], "Ihr Gutschein: {0}": ["Ваш купон: {0}", "Ваш купон: {0}"], "bis {0}": ["до {0}", "до {0}"],
+      "Zum Termin schreiben": ["Написати щодо терміну", "Написать о термине"], "Mehr": ["Ще", "Ещё"], "Frühere Anfragen ({0})": ["Попередні заявки ({0})", "Прошлые заявки ({0})"],
+      "Verlauf der Anfragen": ["Історія заявок", "История заявок"], "Rechnungen und Quittungen": ["Рахунки та квитанції", "Счета и квитанции"], "Anfragen: {0}": ["Заявок: {0}", "Заявок: {0}"],
+      "Freunde einladen": ["Запросити друзів", "Пригласить друзей"], "Sprache": ["Мова", "Язык"]
+    };
+    Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = { uk: add[k][0], ru: add[k][1] }; });
+  })();
+  /* Teil 162 Ende */
+
+  /* =====================================================================================================
+     TEIL 163: Stufe des Dolmetschers (Einstieg / Geprüft / Profi / Beeidigt)
+     Der Server schlägt nach festen Regeln vor (razom_tier_check, keine KI), der Admin vergibt (razom_tier_set).
+     Die Stufe schaltet niemanden frei und ändert weder Börse noch Reihenfolge. Kunden sehen sie nicht.
+     Server: supabase/migrations/20270101100163_teil163_stufen.sql
+     ===================================================================================================== */
+  const L163_T = { starter: "Einstieg", verified: "Geprüft", pro: "Profi", sworn: "Beeidigt" };
+  const L163_B = { fast_responder: ["⚡", "Antwortet schnell"], jobcenter_specialist: ["🏛", "Erfahren im Jobcenter"] };
+  L136_REASON.no_sworn_doc = "„Beeidigt“ geht nur mit bestätigter Urkunde.";
+  const l163L = o => esc((o && (o[currentLang] || o.de)) || "");
+  const l163Badges = a => (a || []).filter(k => L163_B[k]).map(k => `<span class="l66-badge">${L163_B[k][0]} ${esc(t(L163_B[k][1]))}</span>`).join("");
+  const l163Miss = r => (r.missing || []).length ? `<ul>${r.missing.map(m => `<li>${l163L(m)}</li>`).join("")}</ul>` : "";
+  async function l163Check(id) { return l136Rpc("razom_tier_check", id ? { p_profile: id } : {}); }
+
+  /* ---------- Admin: Vorschlag im Fenster des Teilnehmers ---------- */
+  function l163AdmHTML(r) {
+    if (!r.ok) return `<h3>${esc(t("Stufe"))}</h3><p class="hint">${esc(l136Err(r))}</p>`;
+    const f = r.facts || {}, had = !!r.decided_at, sel = r.recommended_tier, give = r.badges_to_grant || [];
+    return `<h3>${esc(t("Stufe"))}</h3><p>${esc(t("Jetzt: {0}", t(L163_T[r.tier])))} ${l163Badges(r.badges)}</p>
+      <p><b>${esc(t("Vorschlag: {0}", t(L163_T[sel])))}</b></p><p class="hint">${l163L(r.admin_note)}</p>
+      ${(r.missing || []).length ? `<p class="label">${esc(t("Das fehlt noch:"))}</p>${l163Miss(r)}` : ""}
+      <p class="hint">${esc(t("Aufträge: {0} · Bewertungen: {1}", f.orders || 0, f.reviews ? `${f.reviews} (${String(f.rating).replace(".", ",")})` : 0))}${f.claimed ? " · " + esc(t("Angaben geprüft: {0} von {1}", f.checked, f.claimed)) : ""}</p>
+      ${r.active ? `<div class="field"><label class="label" for="l163-tier">${esc(t("Stufe vergeben"))}</label><select id="l163-tier" class="input">${Object.keys(L163_T).map(k => `<option value="${k}"${k === sel ? " selected" : ""}${k === "sworn" && !r.sworn_proved ? " disabled" : ""}>${esc(t(L163_T[k]))}</option>`).join("")}</select></div>
+      ${Object.keys(L163_B).map(k => `<label class="check"><input type="checkbox" data-l163-b="${k}"${give.includes(k) || (r.badges || []).includes(k) ? " checked" : ""}><span>${L163_B[k][0]} ${esc(t(L163_B[k][1]))}${give.includes(k) ? " · " + esc(t("Bedingung erfüllt")) : ""}</span></label>`).join("")}
+      <button type="button" class="btn-primary" data-l163-save>${esc(t(had ? "Stufe ändern" : "Stufe speichern"))}</button>`
+      : `<p class="hint">${esc(t(r.ready_for_activation ? "Alle Pflichtangaben sind da: Sie können das Konto freischalten." : "Die Stufe vergeben Sie nach der Freischaltung."))}</p>`}
+      <p class="hint">${esc(t("Die Stufe sehen nur Sie und der Dolmetscher. Auf Aufträge und Reihenfolge hat sie keinen Einfluss."))}</p>`;
+  }
+  {
+    const mem0 = l136MemOpen;
+    l136MemOpen = function (id) {
+      mem0.apply(this, arguments);
+      const p = (Store.profiles || []).find(x => x.id === id), body = document.querySelector("#oc-modal .oc-body"); if (!p || p.role !== "translator" || !body || Store.mode !== "remote") return;
+      const box = document.createElement("section"); box.className = "who l163"; box.id = "l163-mem"; box.innerHTML = `<h3>${esc(t("Stufe"))}</h3><p class="hint">${esc(t("Wird geladen …"))}</p>`;
+      const next = body.querySelector("#l138-mem"); if (next) next.before(box); else body.append(box);
+      const load = async () => { const r = await l163Check(id); if (box.isConnected) box.innerHTML = l163AdmHTML(r); };
+      box.addEventListener("click", async e => {
+        const b = e.target.closest("[data-l163-save]"); if (!b || b.disabled) return; b.disabled = true;
+        const tier = box.querySelector("#l163-tier").value, badges = [...box.querySelectorAll("[data-l163-b]")].filter(x => x.checked).map(x => x.dataset.l163B);
+        const r = await l136Rpc("razom_tier_set", { p_profile: id, p_tier: tier, p_badges: badges });
+        if (!r.ok) { b.disabled = false; toast(l136Err(r), "err"); return; }
+        try { auditAdd("member_admin", id, "tier:" + tier); } catch (x) { /* optional */ }
+        if (box.isConnected) box.innerHTML = l163AdmHTML(r); toast(t("Gespeichert."), "ok");
+      });
+      // Ausweis oder B2 geändert (Teil 138): nach dem Speichern neu berechnen
+      if (next) next.addEventListener("change", e => { const c = e.target.closest("[data-l138-ck]"); if (!c) return; let n = 0; const iv = setInterval(() => { if (c.disabled && ++n < 50) return; clearInterval(iv); load(); }, 200); });
+      load();
+    };
+  }
+
+  /* ---------- Dolmetscher: eigene Stufe in „Meine Karte und Daten“ ---------- */
+  const L163 = { uid: "", r: null, at: 0, busy: false };
+  function l163MyHTML() {
+    const r = L163.uid === myUid() && L163.r; if (!r) return `<p class="hint">${esc(t("Wird geladen …"))}</p>`;
+    const up = Object.keys(L163_T).indexOf(r.recommended_tier) > Object.keys(L163_T).indexOf(r.tier), docs = (r.missing_requirements || []).some(k => k === "sworn_certificate" || k === "b2_certificate");
+    return `<p><b>${esc(t(L163_T[r.tier]))}</b> ${l163Badges(r.badges)}</p>
+      ${up ? `<p>${esc(t("Ihre Angaben reichen für „{0}“. RAZOM prüft und bestätigt die Stufe.", t(L163_T[r.recommended_tier])))}</p>` : ""}
+      ${(r.missing || []).length ? `<p class="label">${esc(t("Für die nächste Stufe fehlt:"))}</p>${l163Miss(r)}${docs ? `<p><a class="linklike" href="#profil">${esc(t("Nachweise hochladen"))}</a></p>` : ""}` : up ? "" : `<p class="hint">${esc(t("Alles ist da."))}</p>`}
+      <p class="hint">${esc(t("Die Stufe hat keinen Einfluss auf Aufträge und Reihenfolge."))}</p>`;
+  }
+  async function l163MyLoad() {
+    if (L163.busy || Store.mode !== "remote" || (L163.uid === myUid() && Date.now() - L163.at < 30000)) return;
+    const uid = myUid(); L163.busy = true; const r = await l163Check(""); L163.busy = false;
+    L163.uid = uid; L163.at = Date.now(); L163.r = r.ok ? r : null;
+    const b = document.getElementById("l163-my"); if (!b) return;
+    if (!r.ok) { b.remove(); return; }
+    b.querySelector("[data-l163-my]").innerHTML = l163MyHTML();
+  }
+  {
+    const html0 = einstellungenHTML, paint0 = l140Paint;
+    einstellungenHTML = function () {
+      const h = html0.apply(this, arguments); if (getRole() !== "dolmetscher" || Store.mode !== "remote") return h;
+      const d = document.createElement("template"); d.innerHTML = h; const c = d.content.querySelector("#l140-card"); if (!c) return h;
+      c.insertAdjacentHTML("afterend", `<section class="card l163" data-l140-sec="card" id="l163-my" aria-labelledby="l163-h"><div class="card-body l140-f"><h2 class="city-h" id="l163-h">${esc(t("Ihre Stufe"))}</h2><div class="l163 flex flex-col gap-2" data-l163-my>${l163MyHTML()}</div></div></section>`);
+      return d.innerHTML;
+    };
+    l140Paint = function () { paint0.apply(this, arguments); if (L140.sec === "card" && document.getElementById("l163-my")) l163MyLoad(); };
+  }
+
+  /* ---------- Datenschutz 10v ---------- */
+  {
+    const ds = LEGAL_DOCS.datenschutz, i = ds.findIndex(s => /^11\./.test(s.h.de));
+    if (!ds.some(s => /^10v\./.test(s.h.de))) ds.splice(i < 0 ? ds.length - 1 : i, 0, { h: { de: "10v. Stufe für Dolmetscher", uk: "10v. Рівень перекладача", ru: "10v. Уровень переводчика" },
+      p: [{ de: "Für Dolmetscher schlägt RAZOM nach festen Regeln eine Stufe vor (Einstieg, Geprüft, Profi, Beeidigt). Grundlage sind Profilangaben, geprüfte Nachweise, erledigte Aufträge, Antwortzeiten, Bewertungen und kurzfristige Rückgaben. Über die Stufe entscheidet immer ein Mensch; sie beeinflusst weder Aufträge noch Reihenfolge und ist nicht öffentlich (Art. 6 Abs. 1 lit. f DSGVO).",
+        uk: "Для перекладачів RAZOM за сталими правилами пропонує рівень (Початковий, Перевірений, Профі, Присяжний). Основа: дані профілю, перевірені документи, виконані замовлення, час відповіді, відгуки та пізні відмови. Рішення про рівень завжди ухвалює людина; він не впливає на замовлення чи порядок показу й не є публічним (ст. 6 абз. 1 літ. f DSGVO).",
+        ru: "Для переводчиков RAZOM по твёрдым правилам предлагает уровень (Начальный, Проверенный, Профи, Присяжный). Основа: данные профиля, проверенные документы, выполненные заказы, время ответа, отзывы и поздние отказы. Решение об уровне всегда принимает человек; он не влияет на заказы и порядок показа и не публикуется (ст. 6 абз. 1 лит. f DSGVO)." }] });
+  }
+
+  (() => {
+    const add = {
+      "Stufe": ["Рівень", "Уровень"], "Einstieg": ["Початковий", "Начальный"], "Geprüft": ["Перевірений", "Проверенный"], "Profi": ["Профі", "Профи"], "Beeidigt": ["Присяжний", "Присяжный"],
+      "Antwortet schnell": ["Швидко відповідає", "Быстро отвечает"], "Erfahren im Jobcenter": ["Досвід у Jobcenter", "Опыт в Jobcenter"],
+      "„Beeidigt“ geht nur mit bestätigter Urkunde.": ["«Присяжний» можливий лише з підтвердженим документом.", "«Присяжный» возможен только с подтверждённым документом."],
+      "Jetzt: {0}": ["Зараз: {0}", "Сейчас: {0}"], "Vorschlag: {0}": ["Пропозиція: {0}", "Предложение: {0}"], "Das fehlt noch:": ["Ще бракує:", "Не хватает:"],
+      "Aufträge: {0} · Bewertungen: {1}": ["Замовлення: {0} · Відгуки: {1}", "Заказы: {0} · Отзывы: {1}"], "Angaben geprüft: {0} von {1}": ["Перевірено даних: {0} з {1}", "Проверено данных: {0} из {1}"],
+      "Stufe vergeben": ["Надати рівень", "Присвоить уровень"], "Bedingung erfüllt": ["умову виконано", "условие выполнено"], "Stufe speichern": ["Зберегти рівень", "Сохранить уровень"], "Stufe ändern": ["Змінити рівень", "Изменить уровень"],
+      "Alle Pflichtangaben sind da: Sie können das Konto freischalten.": ["Усі обов’язкові дані є: акаунт можна активувати.", "Все обязательные данные есть: аккаунт можно активировать."],
+      "Die Stufe vergeben Sie nach der Freischaltung.": ["Рівень можна надати після активації.", "Уровень можно присвоить после активации."],
+      "Die Stufe sehen nur Sie und der Dolmetscher. Auf Aufträge und Reihenfolge hat sie keinen Einfluss.": ["Рівень бачите лише ви та перекладач. На замовлення й порядок показу він не впливає.", "Уровень видите только вы и переводчик. На заказы и порядок показа он не влияет."],
+      "Ihre Stufe": ["Ваш рівень", "Ваш уровень"], "Ihre Angaben reichen für „{0}“. RAZOM prüft und bestätigt die Stufe.": ["Ваших даних достатньо для рівня «{0}». RAZOM перевірить і підтвердить його.", "Ваших данных достаточно для уровня «{0}». RAZOM проверит и подтвердит его."],
+      "Für die nächste Stufe fehlt:": ["Для наступного рівня бракує:", "Для следующего уровня не хватает:"], "Nachweise hochladen": ["Завантажити документи", "Загрузить документы"], "Alles ist da.": ["Усе є.", "Всё есть."],
+      "Die Stufe hat keinen Einfluss auf Aufträge und Reihenfolge.": ["Рівень не впливає на замовлення й порядок показу.", "Уровень не влияет на заказы и порядок показа."]
+    };
+    Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = { uk: add[k][0], ru: add[k][1] }; });
+  })();
+  /* Teil 163 Ende */
+
+  /* =====================================================================================================
+     TEIL 164: Persönliche Seiten der Dolmetscher (Editor: Einstellungen → „Meine Seite“, Ansicht: ?translator=…)
+     - Gespeichert werden nur Design, Überschrift, Art, Reihenfolge, Fragen und Kurztext (translator_pages). Foto, „Über mich“,
+       Sprachen, Nachweise und Bewertungen kommen aus dem Profil, Preise aus Teil 147/148 – nichts davon doppelt.
+     - Lesen razom_page_get, Speichern razom_page_save. Ist die Seite aus, bleibt die bisherige Ansicht (pubPageHTML).
+     - Ohne KI. Vorschlag aus Notizen: _shared/ai_page.ts ist vorbereitet, aber nicht angeschlossen.
+     Server: supabase/migrations/20270101100164_teil164_dolmetscher_seiten.sql
+     ===================================================================================================== */
+  const L164_PRE = [["clean_light", "Hell und klar"], ["minimal_dark", "Dunkel und schlicht"], ["warm_trust", "Warm und persönlich"], ["official_pro", "Sachlich, für Ämter"]];
+  const L164_HOW = [["friendly", "Freundlich"], ["formal", "Förmlich"], ["fast_practical", "Schnell und praktisch"]];
+  const L164_HOW_T = { friendly: "Freundlich und geduldig", formal: "Sachlich und genau", fast_practical: "Schnell und praktisch" };
+  const L164_BL = [["services_and_prices", "Leistungen und Preise"], ["reviews", "Bewertungen"], ["credentials", "Qualifikation & Nachweise"], ["faq", "Fragen und Antworten"]];
+  const L164_LN = [["de", "DE"], ["uk", "UA"], ["ru", "RU"]], L164_MAX = { headline: 70, subheadline: 140, summary: 150 };
+  const L164_MSG = /whats\s?app|viber|telegram|instagram|facebook|ватсап|вотсап|вацап|вайб[еэ]р|телеграм|[иі]нстаграм|фейсбук/i, L164_SW = /beeidigt|vereidigt|ermächtigt|sworn|присяжн/i;
+  const L164 = { d: null, id: "", err: "", busy: false, blocks: [], preset: "clean_light", how: "friendly", sums: null, sumsAt: 0 };
+  const l164Key = id => "razom.l164:" + id, l164On = () => l140Pays() && (l140Acc() || {}).role === "translator";
+  const l164Pre = v => (L164_PRE.some(x => x[0] === v) ? v : "clean_light");
+  const l164Tx = (o, f) => { o = o || {}; const g = k => (o[k] || {})[f]; return [currentLang, "de", "uk", "ru"].map(g).find(v => v && v.length) || (f === "faq" ? [] : ""); };
+
+  async function l164Get(id) {   // null = keine oder ausgeschaltete Seite
+    if (Store.mode !== "remote") { try { const d = JSON.parse(lsGet(l164Key(id)) || "null"); return d || (id === myUid() ? { own: true, exists: false, texts: {} } : null); } catch (e) { return null; } }
+    const r = await withTimeout(Promise.resolve(Store.sb.rpc("razom_page_get", { p_id: id })), 6000);
+    if (r && r.error) throw new Error(r.error.message || String(r.error));
+    return (r && r.data) || null;
+  }
+
+  /* ---------- Ansicht ---------- */
+  function l164PricesHTML(p, pg) {
+    const L = (pg.prices || []).map(x => ({ n: x[currentLang] || x.de, de: x.de, p: `${x.from_price ? t("ab") + " " : ""}${eurFmt(Number(x.price))}${L67_UNIT[x.unit] ? " " + t(L67_UNIT[x.unit]) : ""}`, s: x["note_" + currentLang] || x.note_de || "", u: x.unit, k: x.kind }));
+    const ex = pubExtra(p), has = n => L.some(x => x.de.toLowerCase() === String(n).toLowerCase());
+    if (ex.rate && !L.some(x => x.u === "hour" && x.k === "service")) L.unshift({ n: t("Stundensatz"), de: "Stundensatz", p: `${eurFmt(ex.rate)} ${t("/ Std.")}`, s: "" });
+    ex.tariffs.slice(0, 12).forEach(r => { if (!has(r.name)) L.push({ n: r.name, de: r.name, p: `${fmtPrice(r.price)} / ${perTxt(r.unit, r.ul)}`, s: "" }); });
+    if (ex.km && !L.some(x => x.u === "km")) L.push({ n: t("Anfahrt"), de: "Anfahrt", p: `${eurFmt(ex.km)} ${t("/ km")}`, s: "" });
+    const li = x => `<li><span>${esc(x.n)}${x.s ? `<small>${esc(x.s)}</small>` : ""}</span><b>${esc(x.p)}</b></li>`, N = 8;
+    return `<section class="who" data-l164-b="services_and_prices"><h3>${esc(t("Leistungen und Preise"))}</h3>${L.length ? `<ul class="l164-pr">${L.slice(0, N).map(li).join("")}</ul>${L.length > N ? `<details><summary>${esc(t("Alle Preise anzeigen ({0})", L.length))}</summary><ul class="l164-pr">${L.slice(N).map(li).join("")}</ul></details>` : ""}
+      <p class="hint">${esc(t(p.is_kleinunternehmer ? "Endpreise. Nach § 19 UStG wird keine Umsatzsteuer berechnet." : "Endpreise einschließlich Umsatzsteuer, soweit sie anfällt."))}</p>` : `<p class="hint">${esc(t("Preis auf Anfrage"))}</p>`}</section>`;
+  }
+  function l164BodyHTML(p, pg, h) {   // h = Überschriftenebene des Namens
+    const ex = pubExtra(p), langs = csvList(p.languages), svc = csvList(p.services).filter(v => SVC.includes(v)), hl = l164Tx(pg.texts, "headline"), sub = l164Tx(pg.texts, "subheadline"), jobs = jobsDone(p.id), faq = l164Tx(pg.texts, "faq");
+    const av = /^data:image\//.test(p.avatar_base64 || "") ? `<img class="l164-av" alt="" src="${esc(p.avatar_base64)}">` : `<span class="l164-av" aria-hidden="true">${esc(l129Letter(p.full_name))}</span>`;
+    const B = {
+      services_and_prices: () => l164PricesHTML(p, pg),
+      reviews: () => reviewsBlockHTML(p.id),
+      credentials: () => l41QualHTML(p).replace(`<p class="hint"><b>${esc(l41PriceTxt(l41Price(p)))}</b></p>`, ""),   // Preise stehen im eigenen Block
+      faq: () => (faq.length ? `<section class="who" data-l164-b="faq"><h3>${esc(t("Fragen und Antworten"))}</h3>${faq.map(x => `<details class="l164-q"><summary>${esc(x.q)}</summary><p>${escBr(x.a)}</p></details>`).join("")}</section>` : "")
+    };
+    return `<div class="l164" data-preset="${l164Pre(pg.preset)}">
+      <div class="l164-hero"><div class="l164-id">${av}<div><${h} id="view-title">${esc(p.full_name || t("Dolmetscher"))}</${h}>${p.city ? `<p class="l164-sub">${esc(p.city)}</p>` : ""}</div></div>
+        <p class="l164-big">${esc(hl || promoGet(p) || t(TAG_DEF))}</p>${sub ? `<p class="l164-sub">${esc(sub)}</p>` : ""}
+        ${trustBadgesHTML(p, p.id) || ""}${langs.length ? `<p class="l164-line">${langs.map(l => langChip(l)).join(" ")}</p>` : ""}
+        <p class="l164-line"><span class="l164-how">${esc(t(L164_HOW_T[pg.style] || L164_HOW_T.friendly))}</span>${svc.length ? `<span class="hint">${esc(svc.map(v => t(SVC_CHIP[v])).join(", "))}</span>` : ""}${jobs ? `<span class="hint">${esc(t("Erfolgreiche Termine: {0}", jobs))}</span>` : ""}</p></div>
+      ${ex.bio ? `<section class="who"><h3>${esc(t("Über mich"))}</h3><p>${escBr(ex.bio)}</p></section>` : ""}
+      ${(pg.blocks || []).map(k => (B[k] ? B[k]() : "")).join("")}
+    </div>`;
+  }
+  {
+    const res0 = pubResolve, page0 = pubPageHTML, open0 = openTranslatorProfile, card0 = l41CardHTML;
+    pubResolve = async function () {
+      const p = await res0.apply(this, arguments); if (!p) return p;
+      try { const g = await l164Get(p.id); if (g && g.published) return { ...p, l164: g }; } catch (e) { /* ohne eigene Seite: bisherige Ansicht */ }
+      return p;
+    };
+    pubPageHTML = function (p) {
+      const h = page0.apply(this, arguments); if (!p || !p.l164) return h;
+      const d = document.createElement("template"); d.innerHTML = h; const a = d.content.querySelector("article.card"), n = document.createElement("template");
+      n.innerHTML = l164BodyHTML(p, p.l164, "h1"); a.replaceWith(n.content.firstElementChild); return d.innerHTML;
+    };
+    openTranslatorProfile = function (tid, opener, opt) {   // angemeldete Kunden: gleiche Seite im Fenster
+      open0.apply(this, arguments);
+      const p = (opt && opt.p) || trRow(tid), m = document.getElementById("chat-modal"), box = m && m.querySelector(".detail"); if (!p || !box) return;
+      const put = g => { if (!g || !g.published || !document.contains(box)) return; box.innerHTML = l164BodyHTML(p, g, "h3").replace(' id="view-title"', ""); };
+      if (p.l164) put(p.l164); else l164Get(tid).then(put, () => {});
+    };
+    /* Kurztext auf den Katalogkarten: ein Abruf für alle */
+    l41CardHTML = function (x, ctx) {
+      const h = card0.apply(this, arguments); if (ctx === "preview") return h;
+      if (Store.mode === "remote" && Date.now() - L164.sumsAt > 300000) l164Sums();
+      const s = L164.sums && L164.sums[x.id], v = s && (s[currentLang] || s.de || s.uk || s.ru); return v ? h.replace('<p class="l41-specs">', () => `<p class="l164-sum">${esc(v)}</p><p class="l41-specs">`) : h;
+    };
+  }
+  async function l164Sums() {
+    L164.sumsAt = Date.now();
+    try { const r = await Store.sb.rpc("razom_page_summaries"); if (!r || r.error || !r.data) return; L164.sums = r.data; if (Object.keys(r.data).length && document.getElementById("cat-body") && refreshCurrent) refreshCurrent(); } catch (e) { /* offline */ }
+  }
+
+  /* ---------- Editor ---------- */
+  const l164Fld = (l, k, label, hint, area) => { const id = `l164-${k}-${l}`, a = `id="${id}" maxlength="${L164_MAX[k]}" data-l164-t="${k}" lang="${l}"`; return `<div class="field"><label class="label" for="${id}" data-i18n="${esc(label)}">${esc(label)}</label>${area ? `<textarea class="textarea" rows="2" ${a}></textarea>` : `<input class="input" type="text" ${a}>`}<span class="hint"><span class="l164-n" data-l164-n="${id}"></span><span data-i18n="${esc(hint)}">${esc(hint)}</span></span></div>`; };
+  function l164HTML() {
+    const rad = (n, L, inner, cls) => `<div class="${cls}" role="radiogroup" aria-label="${n[1]}" data-i18n-aria-label="${n[1]}">${L.map(x => `<button type="button" role="radio" data-l164-${n[0]}="${x[0]}" aria-checked="false">${inner(x)}</button>`).join("")}</div>`, lab = x => `<span data-i18n="${esc(x[1])}">${esc(x[1])}</span>`;
+    return `<form class="card" data-l140-sec="page" id="l164-form" novalidate><div class="card-body l140-f l164-f">
+      <p class="hint" id="l164-load" role="status" data-i18n="Wird geladen …">Wird geladen …</p>
+      <div id="l164-body" class="l164-f" hidden>
+        ${l140Tog("l164-on", "Meine Seite zeigen", "An: Kunden sehen diese Seite über Ihren Link. Aus: Es bleibt die einfache Karte.")}
+        <div class="l140-acts"><button type="button" class="btn-primary" data-l164="view" data-i18n="Ansehen">Ansehen</button><button type="button" class="mark-btn" data-l164="link" data-i18n="Link kopieren">Link kopieren</button></div>
+        ${l140H("Design der Seite")}${rad(["pre", "Design der Seite"], L164_PRE, x => `<span class="l164 l164-mini" data-preset="${x[0]}" aria-hidden="true"><i></i><i></i><i></i><i></i></span>${lab(x)}`, "l164-pick")}
+        ${l140H("Texte")}<div class="seg l140-seg" role="tablist" aria-label="Sprache der Texte" data-i18n-aria-label="Sprache der Texte">${L164_LN.map(([k, l], i) => `<button type="button" role="tab" data-l164-ln="${k}" aria-selected="${!i}">${l}</button>`).join("")}</div>
+        <p class="hint" data-i18n="Eine Sprache reicht. Fehlt eine Übersetzung, sehen Kunden den vorhandenen Text.">Eine Sprache reicht. Fehlt eine Übersetzung, sehen Kunden den vorhandenen Text.</p>
+        ${L164_LN.map(([l], i) => `<div class="l164-f" data-l164-pan="${l}"${i ? " hidden" : ""}>${l164Fld(l, "headline", "Überschrift", "Kurz, womit Sie helfen. Zum Beispiel: Ruhig und sicher zum Arzt.")}${l164Fld(l, "subheadline", "Zweite Zeile", "Ein Satz: Ihr Fachgebiet und Ihre Stadt.", 1)}${l164Fld(l, "summary", "Kurztext für die Liste", "Steht in der Liste der Dolmetscher.", 1)}
+          <div class="field"><span class="label" data-i18n="Fragen und Antworten">Fragen und Antworten</span><div class="l164-f" data-l164-faq="${l}"></div><button type="button" class="mark-btn l140-link" data-l164="faq" data-l="${l}" data-i18n="+ Frage hinzufügen">+ Frage hinzufügen</button></div></div>`).join("")}
+        <p class="hint" data-i18n="Bitte keine Telefonnummern, Links oder Messenger. Kunden schreiben Ihnen über RAZOM.">Bitte keine Telefonnummern, Links oder Messenger. Kunden schreiben Ihnen über RAZOM.</p>
+        ${l140H("Wie arbeiten Sie?")}${rad(["how", "Wie arbeiten Sie?"], L164_HOW, lab, "seg l140-seg")}
+        ${l140H("Reihenfolge der Blöcke")}<ul class="l164-ord" id="l164-ord"></ul>
+        <p class="hint" data-i18n="Foto und Beschreibung stehen in „Meine Karte“, Preise in „Leistungen und Tarife“. Auf der Seite erscheinen nur Preise, die Sie eingetragen haben.">Foto und Beschreibung stehen in „Meine Karte“, Preise in „Leistungen und Tarife“. Auf der Seite erscheinen nur Preise, die Sie eingetragen haben.</p>
+        <div class="l140-acts"><button type="button" class="mark-btn" data-l164="go" data-to="card">🪪 <span data-i18n="Meine Karte">Meine Karte</span></button><button type="button" class="mark-btn" data-l164="go" data-to="svc">🏷 <span data-i18n="Leistungen und Tarife">Leistungen und Tarife</span></button></div>
+        ${l140Foot.replace("%X", "")}
+      </div></div></form>`;
+  }
+  const l164F = () => document.getElementById("l164-form");
+  const l164Dirty = () => { const f = l164F(); f.dataset.dirty = "1"; l140Say(f, () => t("Ungespeicherte Änderungen"), ""); };
+  function l164Ord() {
+    const all = [...L164.blocks, ...L164_BL.map(x => x[0]).filter(k => !L164.blocks.includes(k))], n = L164.blocks.length;
+    document.getElementById("l164-ord").innerHTML = all.map((k, i) => { const l = L164_BL.find(x => x[0] === k)[1], on = i < n, b = (d, s, lb, off) => `<button type="button" class="mark-btn" data-l164="mv" data-k="${k}" data-d="${d}" aria-label="${esc(t(lb) + ": " + t(l))}"${off ? " disabled" : ""}>${s}</button>`;
+      return `<li><label><input type="checkbox" data-l164-bl="${k}"${on ? " checked" : ""}><span>${esc(t(l))}</span></label>${b(-1, "↑", "Nach oben", !on || i === 0)}${b(1, "↓", "Nach unten", !on || i === n - 1)}</li>`; }).join("");
+  }
+  function l164FaqAdd(l, x) {
+    const box = l164F().querySelector(`[data-l164-faq="${l}"]`), d = document.createElement("div"); d.className = "l164-fq";
+    d.innerHTML = `<input class="input" type="text" maxlength="120" lang="${l}" data-l164-q placeholder="Frage" data-i18n-placeholder="Frage" aria-label="Frage" data-i18n-aria-label="Frage"><textarea class="textarea" rows="2" maxlength="500" lang="${l}" data-l164-a placeholder="Antwort" data-i18n-placeholder="Antwort" aria-label="Antwort" data-i18n-aria-label="Antwort"></textarea><button type="button" class="mark-btn l140-link" data-l164="fdel" data-i18n="Entfernen">Entfernen</button>`;
+    d.querySelector("[data-l164-q]").value = (x && x.q) || ""; d.querySelector("[data-l164-a]").value = (x && x.a) || ""; box.append(d); applyLang(d); l164FaqN(l); return d;
+  }
+  const l164FaqN = l => { const f = l164F(); f.querySelector(`[data-l164="faq"][data-l="${l}"]`).hidden = f.querySelectorAll(`[data-l164-faq="${l}"] > .l164-fq`).length >= 6; };
+  function l164Marks() {
+    const f = l164F(); if (!f) return;
+    f.querySelectorAll("[data-l164-pre]").forEach(b => b.setAttribute("aria-checked", String(b.dataset.l164Pre === L164.preset))); f.querySelectorAll("[data-l164-how]").forEach(b => b.setAttribute("aria-checked", String(b.dataset.l164How === L164.how)));
+    f.querySelectorAll("[data-l164-n]").forEach(n => { const i = document.getElementById(n.dataset.l164N); n.textContent = `${i.value.length} / ${i.maxLength}`; });
+  }
+  function l164Fill(d) {
+    const f = l164F(), tx = d.texts || {}; L164.d = d; L164.preset = l164Pre(d.preset); L164.how = L164_HOW_T[d.style] ? d.style : "friendly";
+    L164.blocks = (Array.isArray(d.blocks) ? d.blocks : L164_BL.map(x => x[0])).filter(k => L164_BL.some(x => x[0] === k));
+    document.getElementById("l164-on").checked = !!d.published;
+    L164_LN.forEach(([l]) => { const x = tx[l] || {}; Object.keys(L164_MAX).forEach(k => { document.getElementById(`l164-${k}-${l}`).value = x[k] || ""; }); f.querySelector(`[data-l164-faq="${l}"]`).innerHTML = ""; l164FaqN(l); (x.faq || []).forEach(q => l164FaqAdd(l, q)); });
+    const first = [currentLang, "de", "uk", "ru"].find(l => tx[l]) || (L164_LN.some(x => x[0] === currentLang) ? currentLang : "de"); l164Lang(first);
+    l164Ord(); l164Marks(); document.getElementById("l164-load").hidden = true; document.getElementById("l164-body").hidden = false;
+  }
+  function l164Lang(l) { const f = l164F(); f.querySelectorAll("[data-l164-ln]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.l164Ln === l))); f.querySelectorAll("[data-l164-pan]").forEach(x => { x.hidden = x.dataset.l164Pan !== l; }); }
+  function l164Read() {
+    const f = l164F(), texts = {};
+    L164_LN.forEach(([l]) => {
+      const x = {}; Object.keys(L164_MAX).forEach(k => { const v = document.getElementById(`l164-${k}-${l}`).value.replace(/\s+/g, " ").trim(); if (v) x[k] = v; });
+      const q = [...f.querySelectorAll(`[data-l164-faq="${l}"] > .l164-fq`)].map(d => ({ q: d.querySelector("[data-l164-q]").value.replace(/\s+/g, " ").trim(), a: d.querySelector("[data-l164-a]").value.trim() })).filter(v => v.q || v.a);
+      if (q.length) x.faq = q; if (Object.keys(x).length) texts[l] = x;
+    });
+    return { published: document.getElementById("l164-on").checked, preset: L164.preset, style: L164.how, blocks: L164.blocks.slice(), texts };
+  }
+  const L164_ERR = { contact: "Bitte Telefonnummern, E-Mail-Adressen, Links und Messenger aus dem Text entfernen.", sworn: "„Beeidigt“ gibt es nur mit geprüftem Nachweis.", long: "Der Text ist zu lang.", access: "Diese Seite können Sie nicht ändern." };
+  function l164Check() {   // [Feld, Text]; das Feld kann in einer anderen Sprache stehen
+    const sworn = l52Sworn(l140Acc());
+    for (const n of l164F().querySelectorAll("[data-l164-pan] input, [data-l164-pan] textarea")) {
+      const v = n.value.trim(), fq = n.closest(".l164-fq"); let e = "";
+      if (v && (l51Mask(v).hit || L164_MSG.test(v))) e = L164_ERR.contact; else if (v && !sworn && L164_SW.test(v)) e = L164_ERR.sworn;
+      else if (fq && !v && [...fq.querySelectorAll("input, textarea")].some(x => x.value.trim())) e = "Bitte Frage und Antwort ausfüllen.";
+      if (e) { l164Lang(n.closest("[data-l164-pan]").dataset.l164Pan); if (!n.id) n.id = "l164-x" + Math.random().toString(36).slice(2, 8); return [n.id, e]; }
+    }
+    return null;
+  }
+  async function l164Save() {
+    const id = l140Acc().id, p = l164Read(); if (id !== L164.id) return { error: t("Bitte laden Sie die Seite neu.") };
+    if (Store.mode !== "remote") { const d = { ...p, id, own: true, exists: true, prices: [] }; lsSet(l164Key(id), JSON.stringify(d)); L164.d = d; return {}; }
+    let r; try { r = await Store.sb.rpc("razom_page_save", { p, p_owner: id }); } catch (x) { r = { error: x }; }
+    if (r && r.error) { const m = /RAZOM_PAGE:([a-z]+)/.exec(r.error.message || ""); return { error: m && L164_ERR[m[1]] ? t(L164_ERR[m[1]]) : r.error.message || String(r.error) }; }
+    L164.d = (r && r.data) || L164.d; return {};
+  }
+  async function l164Load() {
+    const f = l164F(), id = (l140Acc() || {}).id; if (!f || !id || L164.busy || (f.dataset.l164 === id && !L164.err)) return;
+    const n = document.getElementById("l164-load"); L164.busy = true; L164.err = "";
+    let d = null; try { d = await l164Get(id); if (!d) L164.err = t("Diese Seite können Sie nicht ändern."); } catch (e) { L164.err = t("Wird bald verfügbar. Bitte später noch einmal öffnen."); }
+    L164.busy = false; if (l164F() !== f) return l164Load();
+    if (L164.err) { n.textContent = L164.err; n.removeAttribute("data-i18n"); return; }
+    L164.id = f.dataset.l164 = id; l164Fill(d);
+  }
+  function l164View(opener) {
+    const p = l140Acc(), m = ocMount(`<div class="modal oc-modal" role="dialog" aria-modal="true" aria-labelledby="oc-title">${ocHead(t("So sehen mich Kunden"), t("Vorschau mit Ihren aktuellen Eingaben."))}
+      <div class="oc-body">${l164BodyHTML(p, { ...L164.d, ...l164Read() }, "h3").replace(' id="view-title"', "")}</div><footer class="modal-foot"><button type="button" class="btn-primary" data-oc-close>${esc(t("Schließen"))}</button></footer></div>`, opener);
+    applyLang(m);
+  }
+  function l164Init() {
+    const f = l164F(); if (!f) return;
+    f.addEventListener("click", async e => {
+      const b = e.target.closest("button"); if (!b) return; const k = b.dataset.l164;
+      if (b.dataset.l164Pre) { L164.preset = b.dataset.l164Pre; l164Marks(); return l164Dirty(); }
+      if (b.dataset.l164How) { L164.how = b.dataset.l164How; l164Marks(); return l164Dirty(); }
+      if (b.dataset.l164Ln) return l164Lang(b.dataset.l164Ln);
+      if (k === "go") return l140Open(b.dataset.to);
+      if (k === "view") return l164View(b);
+      if (k === "link") {
+        const p = l140Acc(), url = p.is_visible_in_catalog === false ? siteBase() + "?translator=" + encodeURIComponent(p.id) : trLink(p);   // im Katalog verborgen: nur die lange Adresse findet die Karte
+        return toast(await copyText(url) ? t(L164.d && L164.d.published ? "Link kopiert." : "Link kopiert. Die neue Seite sehen Kunden erst, wenn Sie sie einschalten und speichern.") : t("Kopieren nicht möglich."));
+      }
+      if (k === "faq") { l164FaqAdd(b.dataset.l).querySelector("input").focus(); return; }
+      if (k === "fdel") { const l = b.closest("[data-l164-faq]").dataset.l164Faq; b.closest(".l164-fq").remove(); l164FaqN(l); f.querySelector(`[data-l164="faq"][data-l="${l}"]`).focus(); return l164Dirty(); }
+      if (k === "mv") { const B = L164.blocks, i = B.indexOf(b.dataset.k), j = i + Number(b.dataset.d); if (i < 0 || j < 0 || j >= B.length) return; [B[i], B[j]] = [B[j], B[i]]; l164Ord(); l164Dirty();
+        const L = [...document.querySelectorAll(`#l164-ord [data-k="${b.dataset.k}"]`)], n = L.find(x => x.dataset.d === b.dataset.d && !x.disabled) || L.find(x => !x.disabled); if (n) n.focus(); }
+    });
+    f.addEventListener("change", e => { const k = e.target.dataset.l164Bl; if (!k) return; L164.blocks = e.target.checked ? L164.blocks.concat(k) : L164.blocks.filter(x => x !== k); l164Ord(); const n = document.querySelector(`[data-l164-bl="${k}"]`); if (n) n.focus(); });
+    f.addEventListener("input", l164Marks);
+    l140Form(f, l164Check, l164Save);
+  }
+  /* ---------- Einbau ---------- */
+  {
+    const secs0 = l140Secs, html0 = einstellungenHTML, init0 = initEinstellungen, paint0 = l140Paint;
+    l140Secs = function () { const s = secs0.apply(this, arguments), i = s.findIndex(x => x[0] === "card"); if (i >= 0 && l164On()) s.splice(i + 1, 0, ["page", "🖼", "Meine Seite", "Design, Überschrift, Preise, Fragen und Antworten"]); return s; };
+    einstellungenHTML = function () { const h = html0.apply(this, arguments); return l140Pays() ? h.replace('<section class="card" data-l140-sec="look"', () => l164HTML() + '<section class="card" data-l140-sec="look"') : h; };
+    initEinstellungen = function () { init0.apply(this, arguments); l164Init(); if (L140.sec === "page") l164Load(); };
+    l140Paint = function () { paint0.apply(this, arguments); const f = l164F(); if (!f) return; if (L140.sec === "page") { if (f.dataset.l164) l164Ord(); l164Load(); } };
+  }
+
+  /* ---------- Datenschutz 10w ---------- */
+  {
+    const ds = LEGAL_DOCS.datenschutz, i = ds.findIndex(s => /^11\./.test(s.h.de));
+    if (!ds.some(s => /^10w\./.test(s.h.de))) ds.splice(i < 0 ? ds.length - 1 : i, 0, { h: { de: "10w. Persönliche Seite für Dolmetscher", uk: "10w. Особиста сторінка перекладача", ru: "10w. Личная страница переводчика" },
+      p: [{ de: "Dolmetscher können freiwillig eine persönliche Seite einschalten. Dann sind Design, Überschrift, Fragen und Antworten, Kurztext und die selbst eingetragenen Preise zusammen mit den öffentlichen Profilangaben für jeden mit dem Link sichtbar (Art. 6 Abs. 1 lit. b DSGVO). Wer die Seite ausschaltet, macht sie sofort wieder unsichtbar; mit dem Konto wird sie gelöscht.",
+        uk: "Перекладач може добровільно ввімкнути особисту сторінку. Тоді дизайн, заголовок, питання й відповіді, короткий опис і власні ціни разом із публічними даними профілю бачить кожен, хто має посилання (ст. 6 абз. 1 літ. b DSGVO). Якщо сторінку вимкнути, вона одразу зникає; разом з акаунтом вона видаляється.",
+        ru: "Переводчик может добровольно включить личную страницу. Тогда дизайн, заголовок, вопросы и ответы, краткое описание и собственные цены вместе с публичными данными профиля видит каждый, у кого есть ссылка (ст. 6 абз. 1 лит. b DSGVO). Если страницу выключить, она сразу исчезает; вместе с аккаунтом она удаляется." }] });
+  }
+
+  (() => {
+    const add = {
+      "Meine Seite": ["Моя сторінка", "Моя страница"], "Design, Überschrift, Preise, Fragen und Antworten": ["Дизайн, заголовок, ціни, питання й відповіді", "Дизайн, заголовок, цены, вопросы и ответы"],
+      "Hell und klar": ["Світлий і чіткий", "Светлый и чёткий"], "Dunkel und schlicht": ["Темний і простий", "Тёмный и простой"], "Warm und persönlich": ["Теплий, з довірою", "Тёплый, с доверием"], "Sachlich, für Ämter": ["Офіційний, для установ", "Официальный, для ведомств"],
+      "Freundlich": ["Привітно", "Приветливо"], "Förmlich": ["Офіційно", "Официально"], "Schnell und praktisch": ["Швидко й по суті", "Быстро и по делу"], "Freundlich und geduldig": ["Привітно й терпляче", "Приветливо и терпеливо"], "Sachlich und genau": ["Офіційно й точно", "Официально и точно"],
+      "Fragen und Antworten": ["Питання й відповіді", "Вопросы и ответы"], "Alle Preise anzeigen ({0})": ["Показати всі ціни ({0})", "Показать все цены ({0})"], "Leistungen und Preise": ["Послуги та ціни", "Услуги и цены"], "Über mich": ["Про мене", "Обо мне"], "Stundensatz": ["Ціна за годину", "Цена за час"], "Anfahrt": ["Дорога", "Дорога"], "ab": ["від", "от"],
+      "Endpreise. Nach § 19 UStG wird keine Umsatzsteuer berechnet.": ["Кінцеві ціни. За § 19 UStG ПДВ не нараховується.", "Конечные цены. По § 19 UStG НДС не начисляется."], "Endpreise einschließlich Umsatzsteuer, soweit sie anfällt.": ["Кінцеві ціни, включно з ПДВ, якщо він застосовується.", "Конечные цены, включая НДС, если он применяется."],
+      "Meine Seite zeigen": ["Показувати мою сторінку", "Показывать мою страницу"], "An: Kunden sehen diese Seite über Ihren Link. Aus: Es bleibt die einfache Karte.": ["Увімкнено: клієнти бачать цю сторінку за вашим посиланням. Вимкнено: лишається проста картка.", "Включено: клиенты видят эту страницу по вашей ссылке. Выключено: остаётся простая карточка."],
+      "Ansehen": ["Подивитися", "Посмотреть"], "Design der Seite": ["Дизайн сторінки", "Дизайн страницы"], "Texte": ["Тексти", "Тексты"], "Sprache der Texte": ["Мова текстів", "Язык текстов"], "Eine Sprache reicht. Fehlt eine Übersetzung, sehen Kunden den vorhandenen Text.": ["Достатньо однієї мови. Якщо перекладу немає, клієнти побачать наявний текст.", "Достаточно одного языка. Если перевода нет, клиенты увидят тот текст, который есть."],
+      "Überschrift": ["Заголовок", "Заголовок"], "Kurz, womit Sie helfen. Zum Beispiel: Ruhig und sicher zum Arzt.": ["Коротко, чим ви допомагаєте. Наприклад: Спокійно й упевнено до лікаря.", "Коротко, чем вы помогаете. Например: Спокойно и уверенно к врачу."], "Zweite Zeile": ["Другий рядок", "Вторая строка"], "Ein Satz: Ihr Fachgebiet und Ihre Stadt.": ["Одне речення: спеціалізація та місто.", "Одно предложение: специализация и город."],
+      "Kurztext für die Liste": ["Короткий опис для списку", "Короткое описание для списка"], "Steht in der Liste der Dolmetscher.": ["Показується у списку перекладачів.", "Показывается в списке переводчиков."], "+ Frage hinzufügen": ["+ Додати питання", "+ Добавить вопрос"], "Frage": ["Питання", "Вопрос"], "Antwort": ["Відповідь", "Ответ"],
+      "Bitte keine Telefonnummern, Links oder Messenger. Kunden schreiben Ihnen über RAZOM.": ["Без телефонів, посилань і месенджерів. Клієнти пишуть вам через RAZOM.", "Без телефонов, ссылок и мессенджеров. Клиенты пишут вам через RAZOM."], "Wie arbeiten Sie?": ["Як ви працюєте?", "Как вы работаете?"], "Reihenfolge der Blöcke": ["Порядок блоків", "Порядок блоков"], "Nach oben": ["Вище", "Выше"], "Nach unten": ["Нижче", "Ниже"],
+      "Foto und Beschreibung stehen in „Meine Karte“, Preise in „Leistungen und Tarife“. Auf der Seite erscheinen nur Preise, die Sie eingetragen haben.": ["Фото й опис беруться з «Моєї картки», ціни з «Послуг і тарифів». На сторінці з’являються лише ціни, які ви вказали.", "Фото и описание берутся из «Моей карточки», цены из «Услуг и тарифов». На странице появляются только цены, которые вы указали."],
+      "Bitte Telefonnummern, E-Mail-Adressen, Links und Messenger aus dem Text entfernen.": ["Приберіть із тексту телефони, e-mail, посилання й месенджери.", "Уберите из текста телефоны, e-mail, ссылки и мессенджеры."], "Der Text ist zu lang.": ["Текст задовгий.", "Текст слишком длинный."], "Diese Seite können Sie nicht ändern.": ["Цю сторінку ви не можете змінити.", "Эту страницу вы не можете изменить."], "Bitte Frage und Antwort ausfüllen.": ["Заповніть і питання, і відповідь.", "Заполните и вопрос, и ответ."],
+      "Wird bald verfügbar. Bitte später noch einmal öffnen.": ["Скоро буде доступно. Відкрийте трохи пізніше.", "Скоро будет доступно. Откройте чуть позже."], "Link kopiert. Die neue Seite sehen Kunden erst, wenn Sie sie einschalten und speichern.": ["Посилання скопійовано. Нову сторінку клієнти побачать, коли ви її ввімкнете та збережете.", "Ссылка скопирована. Новую страницу клиенты увидят, когда вы её включите и сохраните."]
+    };
+    Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = { uk: add[k][0], ru: add[k][1] }; });
+  })();
+  /* Teil 164 Ende */
+
+  /* =====================================================================================================
+     Teil 165: „Plan für heute“ – oben in „Aufträge“ des Admin-Bereichs.
+     Die Tatsachen liefert razom_day_plan() (feste Regeln, keine KI); l165Plan() macht daraus status, headline, urgent_items und quick_stats.
+     Entwürfe werden nie von selbst gesendet: Kopieren, WhatsApp / E-Mail oder als Text im Kundenchat öffnen.
+     ===================================================================================================== */
+  const L165 = { raw: null, at: 0, sig: "", busy: false, err: false, open: null, item: "", all: false, lang: "" }, L165_MAX = 5, L165_STALE = 3 * 60e3;
+  const L165_CAT = { unmatched_order: "Auftrag ohne Dolmetscher", unpaid_invoice: "Rechnung überfällig", dispute: "Beschwerde", auth_error: "Anmeldung gestört", verification: "Prüfung offen" };
+  const L165_DRAFT = {
+    de: { hi: "Guten Tag{0}!", end: "Freundliche Grüße\nRAZOM",
+      open: "Ihre Anfrage{0} ist bei uns. Wir suchen noch einen Dolmetscher und schreiben Ihnen, sobald der Termin bestätigt ist. Hat sich am Termin etwas geändert? Dann geben Sie uns bitte kurz Bescheid.",
+      written: "Ihre Anfrage zur Übersetzung ist bei uns. Wir melden uns, sobald feststeht, wer sie übernimmt.", for: " für den {0}",
+      overdue: "Zur Rechnung {0} ist noch ein Betrag von {1} offen. Falls Sie schon bezahlt haben, betrachten Sie diese Nachricht bitte als erledigt. Bei Fragen antworten Sie uns einfach hier.",
+      dispute: "Es tut uns leid, dass etwas nicht so gelaufen ist, wie Sie es erwartet haben. Bitte schreiben Sie uns kurz, was passiert ist. Wir klären das und antworten Ihnen persönlich.",
+      withdrawal: "Ihr Widerruf ist bei uns eingegangen ({0}). Wir prüfen ihn und melden uns bei Ihnen. Steht Ihnen eine Erstattung zu, erhalten Sie sie spätestens am {1}.",
+      account: "Vielen Dank für Ihre Registrierung bei RAZOM. Wir prüfen gerade Ihre Angaben und schreiben Ihnen, sobald Ihr Konto freigeschaltet ist.",
+      no_tax: "Vielen Dank für Ihre Registrierung bei RAZOM. Für die Freischaltung fehlt noch Ihre Steuernummer. Bitte tragen Sie sie in Ihrem Kabinett ein.",
+      documents: "Ihre Nachweise sind bei uns eingegangen. Wir prüfen sie und melden uns bei Ihnen." },
+    uk: { hi: "Добрий день{0}!", end: "З повагою\nRAZOM",
+      open: "Ваша заявка{0} у нас. Ми ще підбираємо перекладача й напишемо вам, щойно термін буде підтверджено. Якщо щось змінилося, дайте нам, будь ласка, знати.",
+      written: "Ваша заявка на переклад у нас. Ми напишемо, щойно буде відомо, хто її виконає.", for: " на {0}",
+      overdue: "За рахунком {0} ще відкрита сума {1}. Якщо ви вже оплатили, не зважайте на це повідомлення. Якщо є запитання, просто дайте відповідь тут.",
+      dispute: "Нам прикро, що щось пішло не так, як ви очікували. Напишіть, будь ласка, коротко, що сталося. Ми розберемося й відповімо вам особисто.",
+      withdrawal: "Ми отримали вашу відмову від договору ({0}). Ми перевіримо її та напишемо вам. Якщо вам належить повернення коштів, ви отримаєте їх не пізніше {1}.",
+      account: "Дякуємо за реєстрацію в RAZOM. Ми перевіряємо ваші дані й напишемо, щойно акаунт буде відкрито.",
+      no_tax: "Дякуємо за реєстрацію в RAZOM. Щоб відкрити доступ, нам потрібен ваш податковий номер (Steuernummer). Додайте його, будь ласка, у своєму кабінеті.",
+      documents: "Ми отримали ваші документи. Перевіримо їх і напишемо вам." },
+    ru: { hi: "Здравствуйте{0}!", end: "С уважением\nRAZOM",
+      open: "Ваша заявка{0} у нас. Мы ещё подбираем переводчика и напишем вам, как только термин будет подтверждён. Если что-то изменилось, дайте нам, пожалуйста, знать.",
+      written: "Ваша заявка на перевод у нас. Мы напишем, как только будет известно, кто её выполнит.", for: " на {0}",
+      overdue: "По счёту {0} ещё открыта сумма {1}. Если вы уже оплатили, не обращайте внимания на это сообщение. Если есть вопросы, просто ответьте здесь.",
+      dispute: "Нам жаль, что что-то пошло не так, как вы ожидали. Напишите, пожалуйста, коротко, что произошло. Мы разберёмся и ответим вам лично.",
+      withdrawal: "Мы получили ваш отказ от договора ({0}). Мы проверим его и напишем вам. Если вам положен возврат, вы получите его не позднее {1}.",
+      account: "Спасибо за регистрацию в RAZOM. Мы проверяем ваши данные и напишем, как только аккаунт будет открыт.",
+      no_tax: "Спасибо за регистрацию в RAZOM. Чтобы открыть доступ, нам нужен ваш налоговый номер (Steuernummer). Добавьте его, пожалуйста, в своём кабинете.",
+      documents: "Мы получили ваши документы. Проверим их и напишем вам." }
+  };
+  const l165Lang = () => L165.lang || (L165_DRAFT[currentLang] ? currentLang : "de");
+  const l165When = x => (x.date ? deDate(String(x.date).slice(0, 10)) + (x.time ? ", " + x.time : "") : "");
+  function l165Draft(x, lang) {   // Entwurf in der Sprache des Empfängers, unabhängig von der Sprache der App
+    const D = L165_DRAFT[lang] || L165_DRAFT.de, code = x.code === "rating" ? "dispute" : x.code, fill = (s, ...a) => s.replace(/\{(\d)\}/g, (_, i) => String(a[i] == null ? "" : a[i]));
+    if (x.category === "auth_error" || !D[code]) return null;
+    const a = code === "open" ? [x.date ? fill(D.for, l165When(x)) : ""] : code === "overdue" ? [x.number, new Intl.NumberFormat(LOCALES[lang] || "de-DE", { style: "currency", currency: "EUR" }).format(Number(x.amount) || 0)]
+      : code === "withdrawal" ? [x.note, l165When(x)] : [];
+    return `${fill(D.hi, x.name ? ", " + x.name : "")}\n${fill(D[code], ...a)}\n\n${D.end}`;
+  }
+  function l165Text(x) {   // [was ist los, was tun]
+    const n = x.name || t("ohne Namen"), days = d => (Number(d) > 0 ? t("Tage: {0}", d) : t("heute"));
+    switch (x.category + ":" + x.code) {
+      case "unmatched_order:open": return [t("{0}, {1}: noch kein Dolmetscher", n, l165When(x) || t("ohne Datum")), t("Selbst übernehmen oder an Kollegen weitergeben.")];
+      case "unmatched_order:written": return [t("{0}: Übersetzung noch nicht übernommen", n), t("Selbst übernehmen oder an Kollegen weitergeben.")];
+      case "unpaid_invoice:overdue": return [t("{0}, Rechnung {1}: offen {2}", n, x.number, eurFmt(Number(x.amount) || 0)), t("Überfällig, {0}. Zahlungseingang prüfen, dann freundlich erinnern.", days(x.days))];
+      case "dispute:dispute": return [t("{0}: Streitfall offen", n), t("Beide Seiten anhören und den Streitfall entscheiden.")];
+      case "dispute:rating": return [t("{0}: Bewertung {1} von 5", n, x.rating), t("Kunden anschreiben und nachfragen, was nicht gut war.")];
+      case "dispute:withdrawal": return [t("{0}: Widerruf eingegangen", n), t("Widerruf prüfen, Erstattung spätestens am {0}.", l165When(x))];
+      case "verification:account": return [t("{0}: Dolmetscher wartet auf Freischaltung", n), t("Angaben prüfen und freischalten. Wartezeit: {0}.", days(x.days))];
+      case "verification:no_tax": return [t("{0}: Steuernummer fehlt", n), t("Um die Steuernummer bitten. Ohne sie ist keine Freischaltung möglich.")];
+      case "verification:documents": return [t("{0}: Nachweise warten auf Prüfung", n), t("Dokumente ansehen und bestätigen oder ablehnen.")];
+      case "auth_error:rejected": return [t("Abgewiesene Telegram-Anmeldungen in 24 Stunden: {0}", x.count), t("Sicherheitsprotokoll ansehen und die Anmeldung selbst testen.")];
+      case "auth_error:app": return [t("Fehler auf den Anmeldeseiten in 24 Stunden: {0}", x.count), t("Anmeldung selbst testen und die Fehlerliste ansehen.")];
+      default: return [t(L165_CAT[x.category] || "Offener Punkt"), ""];
+    }
+  }
+  function l165Plan(raw, lang) {
+    const items = (raw && raw.items) || [], q = (raw && raw.quick_stats) || {}, urg = Number(raw && raw.urgent) || 0, tot = Number(raw && raw.total) || 0, num = k => Number(q[k]) || 0;
+    const list = items.map(x => { const [s, a] = l165Text(x); return { category: x.category, entity_id: x.entity_id, summary: s, recommended_action: a, draft_message: l165Draft(x, lang || l165Lang()) }; });
+    return { status: urg ? "urgent" : tot ? "attention_needed" : "all_good",
+      headline: !tot ? t("Alles ruhig: nichts Dringendes.") : (urg ? t("Dringend: {0} von {1}.", urg, tot) : t("Zu erledigen: {0}, nichts Dringendes.", tot)) + (list[0] ? " " + t("Zuerst: {0}.", list[0].summary) : ""),
+      urgent_items: list, quick_stats: { new_orders: num("new_orders"), pending_verifications: num("pending_verifications"), open_invoices_count: num("open_invoices_count"), referral_signups: num("referral_signups") } };
+  }
+
+  /* ---------- Anzeige ---------- */
+  const l165Key = x => x.category + ":" + x.code + ":" + x.entity_id;
+  function l165Acts(x) {
+    const b = (at, l, cls) => `<button type="button" class="${cls || "mark-btn"}" ${at}>${esc(t(l))}</button>`, has = x.order_id && loadOrders().some(o => o.id === x.order_id);
+    if (x.category === "unmatched_order") return has ? b(`data-l165-ord="${esc(x.order_id)}"`, "Anfrage zeigen", "btn-primary") + b(`data-l136-ord="${esc(x.order_id)}"`, "Dolmetscher zuweisen") : "";
+    if (x.category === "unpaid_invoice") return b(`data-l139-open="${esc(x.order_id)}"`, "Zahlung und Belege", "btn-primary");
+    if (x.category === "dispute") return (has ? b(`data-l136-ord="${esc(x.order_id)}"`, "Eingreifen", "btn-primary") : "");
+    if (x.category === "verification") return b(`data-l136-mem="${esc(x.entity_id)}"`, "Konto öffnen", "btn-primary");
+    return b("data-l165-sec", "Sicherheit öffnen", "btn-primary");
+  }
+  function l165ItemHTML(x, i, plan) {
+    const p = plan.urgent_items[i], k = l165Key(x), on = L165.item === k, tel = l66Digits(x.phone || ""), mail = isEmail(x.email || "") && !/\.invalid$/.test(x.email) ? x.email : "";
+    const chat = x.category !== "verification" && x.client_id && (Store.profiles || []).some(y => y.id === x.client_id && y.role === "client");
+    return `<li data-u="${Number(x.level)}"><details data-l165-i="${esc(k)}"${on ? " open" : ""}><summary class="l165-i"><b>${esc(p.summary)}</b><span class="l165-x" aria-hidden="true"></span><small>${Number(x.level) === 3 ? `<span class="l165-u">${esc(t("Dringend"))}</span> · ` : ""}${esc(t(L165_CAT[x.category] || ""))}</small></summary>
+      <div class="l165-d"><p>👉 ${esc(p.recommended_action)}</p>${x.note && x.category === "dispute" ? `<p class="hint">„${esc(x.note)}“</p>` : ""}<div class="l165-acts">${l165Acts(x)}</div>
+      ${p.draft_message ? `<div class="l165-m"><div class="l165-mh"><b>✍️ ${esc(t("Entwurf"))}</b><span class="l66-chips" role="group" aria-label="${esc(t("Sprache des Entwurfs"))}">${[["de", "DE"], ["uk", "UA"], ["ru", "RU"]].map(([l, n]) => `<button type="button" class="l66-chip" data-l165-lang="${l}" aria-pressed="${l165Lang() === l}">${n}</button>`).join("")}</span></div>
+        <p lang="${l165Lang()}">${esc(p.draft_message)}</p><div class="l165-acts"><button type="button" class="mark-btn" data-l165-do="copy">📋 ${esc(t("Kopieren"))}</button>${chat ? `<button type="button" class="mark-btn" data-l165-do="chat">💬 ${esc(t("Im Chat öffnen"))}</button>` : ""}${tel ? `<button type="button" class="mark-btn" data-l165-do="wa">🟢 WhatsApp</button>` : ""}${mail ? `<button type="button" class="mark-btn" data-l165-do="mail">✉️ E-Mail</button>` : ""}</div>
+        <p class="hint">${esc(t("Nichts wird von selbst gesendet. Sie sehen den Text vor dem Senden."))}</p></div>` : ""}</div></details></li>`;
+  }
+  function l165HTML() {
+    const R = L165.raw;
+    if (!R) return L165.err ? `<div class="l165"><div class="l165-top"><b>☀️ ${esc(t("Plan für heute"))}</b><span>${esc(t("Nicht geladen."))} <button type="button" class="linklike" data-l165-re>${esc(t("Nochmals versuchen"))}</button></span></div></div>` : "";
+    const plan = l165Plan(R), q = plan.quick_stats, open = L165.open === null ? plan.status === "urgent" : L165.open, rows = R.items.slice(0, L165.all ? 99 : L165_MAX), rest = R.items.length - rows.length;
+    const st = (n, l) => `<div><dt>${esc(t(l))}</dt><dd>${n}</dd></div>`;
+    return `<details class="l165" id="l165" data-s="${plan.status}"${open ? " open" : ""}><summary class="l165-top"><b>☀️ ${esc(t("Plan für heute"))}</b><span class="l165-x" aria-hidden="true"></span><span>${esc(plan.headline)}</span></summary><div class="l165-b">
+      ${rows.length ? `<ul class="l165-l">${rows.map((x, i) => l165ItemHTML(x, i, plan)).join("")}</ul>` : ""}${rest > 0 ? `<button type="button" class="mark-btn" data-l165-all>${esc(t("Weitere zeigen: {0}", rest))}</button>` : ""}
+      <dl class="l165-st">${st(q.new_orders, "Neue Anfragen, 24 Std.")}${st(q.referral_signups, "Neu durch Einladung, 24 Std.")}${st(q.open_invoices_count, "Offene Rechnungen")}${st(q.pending_verifications, "Offene Prüfungen")}</dl>
+      <p class="hint">${esc(t("Stand: {0}", tmClock(new Date(L165.at).toISOString())))} · <button type="button" class="linklike" data-l165-re>${esc(t("Aktualisieren"))}</button></p></div></details>`;
+  }
+  function l165Paint() {
+    const box = document.getElementById("l165-box"); if (!box) return;
+    const h = l165HTML(); if (box._h === h) return;
+    const f = document.activeElement, key = box.contains(f) ? ["l165Lang", "l165Do", "l165Re", "l165All"].filter(k => k in f.dataset).map(k => `[data-${k.replace(/[A-Z]/g, c => "-" + c.toLowerCase())}="${f.dataset[k]}"]`)[0] : "";
+    box._h = h; box.innerHTML = h;
+    if (key) { const n = (box.querySelector("details[data-l165-i][open]") || box).querySelector(key) || box.querySelector("summary"); if (n) n.focus({ preventScroll: true }); }
+  }
+  const l165Sig = () => sig(loadOrders().map(o => [o.id, o.status, o.translatorId, o.disputeStatus]));
+  async function l165Load(force) {
+    if (L165.busy || !l73Adm() || l136Work() || !l66Remote()) return;
+    const s = l165Sig(); if (!force && s === L165.sig && Date.now() - L165.at < L165_STALE) return;
+    L165.busy = true; let r = null;
+    try { r = await l66Rpc("razom_day_plan", {}); } catch (e) { r = null; }
+    // auch nach einem Fehler erst später erneut fragen; ein alter Stand bleibt mit seiner Uhrzeit sichtbar
+    L165.busy = false; L165.sig = s; L165.err = !(r && r.ok && Array.isArray(r.items));
+    if (!L165.err) L165.raw = r;
+    L165.at = Date.now(); l165Paint();
+  }
+  {
+    const html0 = l73OrdHTML;
+    l73OrdHTML = function () {
+      const h = html0.apply(this, arguments); if (l136View() !== "l73ord" || l136Work() || !l73Adm() || !l66Remote()) return h;
+      setTimeout(l165Load, 0);
+      return `<div id="l165-box">${l165HTML()}</div>` + h;
+    };
+  }
+  document.addEventListener("toggle", e => {   // Zustand merken, damit ein Neuzeichnen nichts zuklappt
+    const d = e.target; if (!d.matches || !document.contains(d)) return;
+    if (d.id === "l165") L165.open = d.open;
+    else if (d.matches("[data-l165-i]")) {
+      if (d.open) { L165.item = d.dataset.l165I; document.querySelectorAll("[data-l165-i][open]").forEach(x => { if (x !== d) x.open = false; }); }
+      else if (L165.item === d.dataset.l165I) L165.item = "";
+    }
+  }, true);
+  function l165Act(kind, btn) {
+    const li = btn.closest("[data-l165-i]"), x = li && ((L165.raw && L165.raw.items) || []).find(y => l165Key(y) === li.dataset.l165I), txt = x && l165Draft(x, l165Lang()); if (!txt) return;
+    if (kind === "copy") return l69Copy(txt, btn);
+    if (kind === "wa") return l95Open(`https://wa.me/${l66Digits(x.phone)}?text=${encodeURIComponent(txt)}`);
+    if (kind === "mail") { location.href = `mailto:${encodeURIComponent(x.email).replace("%40", "@")}?subject=${encodeURIComponent("RAZOM")}&body=${encodeURIComponent(txt)}`; return; }
+    if (String(L120.drafts[x.client_id] || "").trim() && L120.drafts[x.client_id] !== txt) toast(t("Im Chat steht noch ein eigener Entwurf. Er bleibt unverändert."), "info");
+    else L120.drafts[x.client_id] = txt;
+    l120Open(x.client_id, btn, x.order_id || "");
+  }
+  document.addEventListener("click", e => {
+    if (!e.target.closest || !e.target.closest("#l165-box") || !l73Adm()) return;
+    const q = s => e.target.closest(s), la = q("[data-l165-lang]"), d = q("[data-l165-do]"), o = q("[data-l165-ord]");
+    if (la) { L165.lang = la.dataset.l165Lang; l165Paint(); }
+    else if (d) l165Act(d.dataset.l165Do, d);
+    else if (q("[data-l165-all]")) { L165.all = true; l165Paint(); }
+    else if (q("[data-l165-re]")) l165Load(true);
+    else if (q("[data-l165-sec]")) { L66.tab = "sec"; go("#l73set"); window.scrollTo({ top: 0 }); }
+    else if (o) {
+      const id = o.dataset.l165Ord; L73.f = "neu"; L73.mode = "list"; L136.flt = { from: "", to: "", tr: "" }; l66Paint();
+      const c = [...document.querySelectorAll("#l66-pane [data-l73-oid]")].find(y => y.dataset.l73Oid === id); if (c) { c.tabIndex = -1; c.scrollIntoView({ block: "start" }); c.focus({ preventScroll: true }); }
+    }
+  });
+
+  (() => {
+    const add = {
+      "Plan für heute": ["План на сьогодні", "План на сегодня"], "Auftrag ohne Dolmetscher": ["Замовлення без перекладача", "Заказ без переводчика"], "Rechnung überfällig": ["Рахунок прострочено", "Счёт просрочен"],
+      "Beschwerde": ["Скарга", "Жалоба"], "Anmeldung gestört": ["Збій входу", "Сбой входа"], "Prüfung offen": ["Чекає на перевірку", "Ждёт проверки"], "Offener Punkt": ["Відкрите питання", "Открытый вопрос"],
+      "ohne Namen": ["без імені", "без имени"], "ohne Datum": ["без дати", "без даты"], "Tage: {0}": ["днів: {0}", "дней: {0}"], "heute": ["сьогодні", "сегодня"],
+      "{0}, {1}: noch kein Dolmetscher": ["{0}, {1}: ще немає перекладача", "{0}, {1}: ещё нет переводчика"], "{0}: Übersetzung noch nicht übernommen": ["{0}: письмовий переклад ще ніхто не взяв", "{0}: письменный перевод ещё никто не взял"],
+      "Selbst übernehmen oder an Kollegen weitergeben.": ["Візьміть самі або передайте колегам.", "Возьмите сами или передайте коллегам."],
+      "{0}, Rechnung {1}: offen {2}": ["{0}, рахунок {1}: відкрито {2}", "{0}, счёт {1}: открыто {2}"], "Überfällig, {0}. Zahlungseingang prüfen, dann freundlich erinnern.": ["Прострочено, {0}. Перевірте надходження, потім ввічливо нагадайте.", "Просрочено, {0}. Проверьте поступление, затем вежливо напомните."],
+      "{0}: Streitfall offen": ["{0}: відкритий спір", "{0}: открытый спор"], "Beide Seiten anhören und den Streitfall entscheiden.": ["Вислухайте обидві сторони й вирішіть спір.", "Выслушайте обе стороны и решите спор."],
+      "{0}: Bewertung {1} von 5": ["{0}: оцінка {1} з 5", "{0}: оценка {1} из 5"], "Kunden anschreiben und nachfragen, was nicht gut war.": ["Напишіть клієнту й запитайте, що було не так.", "Напишите клиенту и спросите, что было не так."],
+      "{0}: Widerruf eingegangen": ["{0}: надійшла відмова від договору", "{0}: пришёл отказ от договора"], "Widerruf prüfen, Erstattung spätestens am {0}.": ["Перевірте відмову, повернення коштів не пізніше {0}.", "Проверьте отказ, возврат денег не позднее {0}."],
+      "{0}: Dolmetscher wartet auf Freischaltung": ["{0}: перекладач чекає на доступ", "{0}: переводчик ждёт доступа"], "Angaben prüfen und freischalten. Wartezeit: {0}.": ["Перевірте дані й відкрийте доступ. Очікування: {0}.", "Проверьте данные и откройте доступ. Ожидание: {0}."],
+      "{0}: Steuernummer fehlt": ["{0}: немає податкового номера", "{0}: нет налогового номера"], "Um die Steuernummer bitten. Ohne sie ist keine Freischaltung möglich.": ["Попросіть податковий номер. Без нього доступ відкрити не можна.", "Попросите налоговый номер. Без него доступ открыть нельзя."],
+      "{0}: Nachweise warten auf Prüfung": ["{0}: документи чекають на перевірку", "{0}: документы ждут проверки"], "Dokumente ansehen und bestätigen oder ablehnen.": ["Перегляньте документи та підтвердьте або відхиліть.", "Посмотрите документы и подтвердите или отклоните."],
+      "Abgewiesene Telegram-Anmeldungen in 24 Stunden: {0}": ["Відхилені входи через Telegram за 24 години: {0}", "Отклонённые входы через Telegram за 24 часа: {0}"], "Sicherheitsprotokoll ansehen und die Anmeldung selbst testen.": ["Перегляньте журнал безпеки й перевірте вхід самі.", "Посмотрите журнал безопасности и проверьте вход сами."],
+      "Fehler auf den Anmeldeseiten in 24 Stunden: {0}": ["Помилки на сторінках входу за 24 години: {0}", "Ошибки на страницах входа за 24 часа: {0}"], "Anmeldung selbst testen und die Fehlerliste ansehen.": ["Перевірте вхід самі й перегляньте список помилок.", "Проверьте вход сами и посмотрите список ошибок."],
+      "Alles ruhig: nichts Dringendes.": ["Усе спокійно: термінових справ немає.", "Всё спокойно: срочных дел нет."], "Dringend: {0} von {1}.": ["Терміново: {0} з {1}.", "Срочно: {0} из {1}."], "Zu erledigen: {0}, nichts Dringendes.": ["Справ: {0}, термінових немає.", "Дел: {0}, срочных нет."], "Zuerst: {0}.": ["Спочатку: {0}.", "Сначала: {0}."],
+      "Dringend": ["Терміново", "Срочно"], "Anfrage zeigen": ["Показати заявку", "Показать заявку"], "Konto öffnen": ["Відкрити акаунт", "Открыть аккаунт"], "Sicherheit öffnen": ["Відкрити безпеку", "Открыть безопасность"],
+      "Entwurf": ["Чернетка", "Черновик"], "Sprache des Entwurfs": ["Мова чернетки", "Язык черновика"], "Im Chat öffnen": ["Відкрити в чаті", "Открыть в чате"], "Nichts wird von selbst gesendet. Sie sehen den Text vor dem Senden.": ["Нічого не надсилається саме. Ви бачите текст перед надсиланням.", "Ничего не отправляется само. Вы видите текст перед отправкой."],
+      "Nicht geladen.": ["Не завантажено.", "Не загрузилось."], "Nochmals versuchen": ["Спробувати ще раз", "Попробовать ещё раз"], "Weitere zeigen: {0}": ["Показати ще: {0}", "Показать ещё: {0}"],
+      "Neue Anfragen, 24 Std.": ["Нові заявки, 24 год.", "Новые заявки, 24 ч."], "Neu durch Einladung, 24 Std.": ["Нові за запрошенням, 24 год.", "Новые по приглашению, 24 ч."], "Offene Rechnungen": ["Відкриті рахунки", "Открытые счета"], "Offene Prüfungen": ["Чекають на перевірку", "Ждут проверки"],
+      "Stand: {0}": ["Станом на {0}", "Данные на {0}"], "Aktualisieren": ["Оновити", "Обновить"], "Dolmetscher zuweisen": ["Призначити перекладача", "Назначить переводчика"], "Kopieren": ["Копіювати", "Копировать"],
+      "Im Chat steht noch ein eigener Entwurf. Er bleibt unverändert.": ["У чаті вже є ваша чернетка. Вона залишилася без змін.", "В чате уже есть ваш черновик. Он остался без изменений."]
+    };
+    Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = { uk: add[k][0], ru: add[k][1] }; });
+  })();
+  /* Teil 165 Ende */
 
   /* ---------- Start ---------- */
   document.querySelector(".lang").addEventListener("click", e => {
