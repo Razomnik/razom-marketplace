@@ -430,3 +430,7 @@ Alles Frontend liegt weiter in `dolmetscherhub_standalone.html`, Datenbank-Ände
 
 ## Teil 165 – Plan für heute (Admin-Bereich)
 - [x] Karte oben in „Aufträge“: Dringendes zuerst (Auftrag ohne Dolmetscher, überfällige Rechnung, Beschwerde, Anmeldung, Prüfung), Entwürfe DE/UA/RU, Zahlen der letzten 24 Stunden. Feste Regeln, keine KI.
+
+## Teil 166 – Gutscheine und Einladungen prüfen
+- [x] Feste Regeln auf dem Server: Zweitkonto (Telefon, E-Mail), gegenseitige Einladung, Bestandskunde, bezahlter Auftrag, nur ein Rabatt. Übersicht im Fenster „Preis berechnen“.
+- [ ] Stufen und Prämien für Einladungen: wartet auf die Entscheidung von Nik.

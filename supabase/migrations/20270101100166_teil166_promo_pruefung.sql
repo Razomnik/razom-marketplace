@@ -204,6 +204,20 @@ end $$;
 revoke all on function public.razom_coupon_check(text, uuid) from public, anon;
 grant execute on function public.razom_coupon_check(text, uuid) to authenticated;
 
+-- Fenster „Preis berechnen“ (Admin): alle offenen Gutscheine des Kunden auf einmal
+create or replace function public.razom_coupon_checks(p_order text) returns jsonb
+  language plpgsql stable security definer set search_path = public as $$
+declare o public.orders; c uuid;
+begin
+  if not public.razom_is_admin() then return '[]'::jsonb; end if;
+  select * into o from public.orders where id::text = p_order;
+  select id into c from public.clients where profile_id = o.client_id or id = o.credit_client_id order by (profile_id = o.client_id) desc nulls last limit 1;
+  return coalesce((select jsonb_agg(public.razom_coupon_eval(p_order, k.id) || jsonb_build_object('id', k.id, 'rest_eur', greatest(k.amount_eur - k.spent_eur, 0), 'percent', k.discount_percent) order by k.expires_at nulls last, k.created_at)
+    from (select * from public.client_coupons where client_id = c and not is_used order by created_at desc limit 20) k), '[]'::jsonb);
+end $$;
+revoke all on function public.razom_coupon_checks(text) from public, anon;
+grant execute on function public.razom_coupon_checks(text) to authenticated;
+
 create or replace function public.apply_client_coupon(p_order text, p_coupon uuid) returns jsonb
   language plpgsql security definer set search_path = public as $$
 declare o record; k public.client_coupons; r jsonb; eur numeric;

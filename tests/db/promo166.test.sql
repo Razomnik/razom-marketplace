@@ -75,6 +75,8 @@ select pg_temp.act(2); select pg_temp.t('fremder Auftrag: nichts zu sehen', publ
 do $$ begin perform public.razom_coupon_eval('p166-offen', null); raise exception 'FAIL 166 interne Funktion aufrufbar'; exception when insufficient_privilege then raise notice 'ok   166 interne Funktion gesperrt'; end $$;
 set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000ad';
 select pg_temp.t('Admin sieht die Risikostufe', public.razom_coupon_check('p166-offen', :'pro') ->> 'fraud_risk' = 'low');
+select pg_temp.t('Admin: Übersicht aller offenen Gutscheine', (select jsonb_array_length(r) = 2 and r @> '[{"rejection_reason":"expired","fraud_risk":"low"},{"allowed":true,"percent":10}]' from public.razom_coupon_checks('p166-offen') r));
+select pg_temp.act(1); select pg_temp.t('Übersicht nur für den Admin', public.razom_coupon_checks('p166-offen') = '[]');
 set role anon; reset request.jwt.claim.sub;
 do $$ begin perform public.razom_coupon_check('p166-offen', null); raise exception 'FAIL 166 anon darf prüfen'; exception when insufficient_privilege then raise notice 'ok   166 anon gesperrt'; end $$;
 reset role;
