@@ -41188,6 +41188,77 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   }
   /* Teil 169 Ende */
 
+  /* =====================================================================================================
+     TEIL 170: Nächster Schritt je Dolmetscher (Fenster des Teilnehmers im Admin-Bereich)
+     Regeln und Texte nur vom Server (razom_translator_hint, keine KI). Der Entwurf geht nie von selbst raus: Kopieren, WhatsApp oder E-Mail.
+     Server: supabase/migrations/20270101100170_teil170_dolmetscher_hinweis.sql
+     ===================================================================================================== */
+  const L170_ST = { onboarding: ["🌱", "Einstieg: Angaben noch nicht vollständig"], pending_docs: ["📄", "Nachweise und Prüfung"], active_no_orders: ["🕊", "Aktiv, zurzeit ohne Aufträge"], active_regular: ["✅", "Aktiv mit Aufträgen"], inactive: ["💤", "Nicht aktiv"], restricted_psttg: ["⛔️", "Eingeschränkt wegen Steuerangaben"] };
+  const L170_FOCUS = { finish_profile: "Angaben vervollständigen", upload_documents: "Ausweis und Nachweise", update_availability: "Zeitplan prüfen", confirm_upcoming_job: "Termin bestätigen lassen", complete_psttg_data: "Steuerangaben ergänzen", improve_response_time: "Schneller antworten" };
+  const L170 = { lang: "", id: "", load: null };
+  function l170HTML(r, p) {
+    const h = `<h3>${esc(t("Nächster Schritt"))}</h3>`; if (!r.ok) return `${h}<p class="hint">${esc(l136Err(r))}</p>`;
+    const s = L170_ST[r.partner_stage] || ["", r.partner_stage], lg = L170.lang || r.detected_language, m = (r.messages || {})[lg], a = r.admin_alert, miss = r.missing || [];
+    return `${h}<p><b>${s[0]} ${esc(t(s[1]))}</b></p>${r.recommended_focus ? `<p>👉 ${esc(t(L170_FOCUS[r.recommended_focus] || r.recommended_focus))}</p>` : ""}
+      ${a ? `<p>⚠️ ${esc(l167L(a))}</p>` : ""}
+      ${miss.length ? `<details><summary>${esc(t("Das fehlt noch: {0}", miss.length))}</summary><ul>${miss.map(x => `<li>${esc(l167L(x))}</li>`).join("")}</ul></details>` : ""}
+      ${m ? `<div class="l165-m"><div class="l165-mh"><b>✍️ ${esc(t("Entwurf"))}</b><span class="l66-chips" role="group" aria-label="${esc(t("Sprache des Entwurfs"))}">${[["de", "DE"], ["uk", "UA"], ["ru", "RU"]].map(([l, n]) => `<button type="button" class="l66-chip" data-l170-lang="${l}" aria-pressed="${l === lg}">${n}</button>`).join("")}</span></div>
+        ${r.language_known ? "" : `<p class="hint">${esc(t("Sprache nicht bekannt, bitte wählen."))}</p>`}<p lang="${lg}">${esc(m)}</p><div class="l165-acts"><button type="button" class="mark-btn" data-l170-do="copy">📋 ${esc(t("Kopieren"))}</button>${l66Digits(r.phone || p.phone).length > 7 ? `<button type="button" class="mark-btn" data-l170-do="wa">WhatsApp</button>` : ""}${p.email && !/\.invalid$/.test(p.email) ? `<button type="button" class="mark-btn" data-l170-do="mail">✉️ ${esc(t("E-Mail"))}</button>` : ""}</div></div>` : `<p class="hint">${esc(t("Eine Nachricht ist gerade nicht nötig."))}</p>`}`;
+  }
+  {
+    const mem0 = l136MemOpen, rpc0 = l136Rpc;
+    l136MemOpen = function (id) {
+      mem0.apply(this, arguments); L170.load = null;
+      const p = (Store.profiles || []).find(x => x.id === id), body = document.querySelector("#oc-modal .oc-body"); if (!p || !(p.role === "translator" || l168Is(p)) || !body || Store.mode !== "remote") return;
+      if (L170.id !== id) { L170.id = id; L170.lang = ""; }
+      const box = document.createElement("section"); box.className = "who l167"; box.id = "l170-mem"; box.innerHTML = `<h3>${esc(t("Nächster Schritt"))}</h3><p class="hint">${esc(t("Wird geladen …"))}</p>`;
+      const next = body.querySelector("#l167-mem, #l163-mem"); const app = body.querySelector("#l168-adm"); if (app) app.after(box); else if (next) next.before(box); else body.append(box);
+      let r = null; const paint = () => { if (box.isConnected) box.innerHTML = l170HTML(r, p); };
+      const load = L170.load = async () => { r = await rpc0("razom_translator_hint", { p_profile: id }); if (!r.ok && (r.reason === "operator" || r.reason === "erased")) return box.remove(); paint(); };
+      box.addEventListener("click", e => {
+        const la = e.target.closest("[data-l170-lang]"), d = e.target.closest("[data-l170-do]");
+        if (la) { L170.lang = la.dataset.l170Lang; paint(); const n = box.querySelector(`[data-l170-lang="${L170.lang}"]`); if (n) n.focus({ preventScroll: true }); return; }
+        if (!d) return; const txt = r.messages[L170.lang || r.detected_language], k = d.dataset.l170Do;
+        if (k === "copy") return void l69Copy(txt, d);
+        if (k === "wa") return void l95Open(`https://wa.me/${l66Digits(r.phone || p.phone)}?text=${encodeURIComponent(txt)}`);
+        location.href = `mailto:${encodeURIComponent(p.email).replace("%40", "@")}?subject=${encodeURIComponent("RAZOM")}&body=${encodeURIComponent(txt)}`;
+      });
+      load();
+    };
+    // nach einem Schritt des Admins im selben Fenster neu berechnen
+    l136Rpc = async function (n) { const r = await rpc0.apply(this, arguments); if (r && r.ok && L170.load && /^(razom_compliance_step|admin_member_set)$/.test(n)) L170.load(); return r; };
+  }
+  (function () {
+    const add = {
+      "Nächster Schritt": ["Наступний крок", "Следующий шаг"],
+      "Einstieg: Angaben noch nicht vollständig": ["Початок: дані ще не заповнено", "Начало: данные ещё не заполнены"],
+      "Nachweise und Prüfung": ["Документи та перевірка", "Документы и проверка"],
+      "Aktiv, zurzeit ohne Aufträge": ["Активний акаунт, зараз без замовлень", "Активный аккаунт, сейчас без заказов"],
+      "Aktiv mit Aufträgen": ["Активний акаунт, є замовлення", "Активный аккаунт, есть заказы"],
+      "Nicht aktiv": ["Неактивний акаунт", "Неактивный аккаунт"],
+      "Eingeschränkt wegen Steuerangaben": ["Обмежено через податкові дані", "Ограничен из-за налоговых данных"],
+      "Angaben vervollständigen": ["Доповнити дані", "Дополнить данные"],
+      "Ausweis und Nachweise": ["Посвідчення особи та документи", "Удостоверение личности и документы"],
+      "Zeitplan prüfen": ["Перевірити графік", "Проверить график"],
+      "Termin bestätigen lassen": ["Попросити підтвердити термін", "Попросить подтвердить термин"],
+      "Steuerangaben ergänzen": ["Доповнити податкові дані", "Дополнить налоговые данные"],
+      "Schneller antworten": ["Відповідати швидше", "Отвечать быстрее"],
+      "Das fehlt noch: {0}": ["Ще бракує: {0}", "Ещё не хватает: {0}"],
+      "Sprache nicht bekannt, bitte wählen.": ["Мова невідома, оберіть її.", "Язык неизвестен, выберите его."],
+      "Eine Nachricht ist gerade nicht nötig.": ["Повідомлення зараз не потрібне.", "Сообщение сейчас не нужно."]
+    };
+    Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = { uk: add[k][0], ru: add[k][1] }; });
+  })();
+  /* ---------- Datenschutz 10ab ---------- */
+  {
+    const ds = LEGAL_DOCS.datenschutz, i = ds.findIndex(s => /^11\./.test(s.h.de));
+    if (!ds.some(s => /^10ab\./.test(s.h.de))) ds.splice(i < 0 ? ds.length - 1 : i, 0, { h: { de: "10ab. Hinweise zur Betreuung der Dolmetscher", uk: "10ab. Підказки для роботи з перекладачами", ru: "10ab. Подсказки для работы с переводчиками" },
+      p: [{ de: "Damit wir Dolmetscher und Bewerber rechtzeitig unterstützen können, zeigt eine feste Regel (keine KI) dem Admin, welche Angaben fehlen, ob ein Termin bevorsteht, wie schnell Anfragen beantwortet werden und wann das Konto zuletzt genutzt wurde, dazu einen Textentwurf. Das Ergebnis wird bei jedem Öffnen neu berechnet und nicht gespeichert. Es wird nichts automatisch gesendet, freigeschaltet oder gesperrt; das entscheidet ein Mensch. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b und f DSGVO (Betreuung der Zusammenarbeit); soweit wir uns auf lit. f stützen, können Sie nach Art. 21 DSGVO widersprechen.",
+        uk: "Щоб вчасно допомагати перекладачам і тим, хто подав заявку, стале правило (без ШІ) показує адміністратору, яких даних бракує, чи наближається термін, як швидко надходять відповіді на заявки й коли акаунтом востаннє користувалися, а також чернетку тексту. Результат щоразу обчислюється заново й не зберігається. Нічого не надсилається, не відкривається й не блокується автоматично; рішення ухвалює людина. Правова підстава: ст. 6 абз. 1 літ. b і f DSGVO (супровід співпраці); там, де ми спираємося на літ. f, ви можете заперечити за ст. 21 DSGVO.",
+        ru: "Чтобы вовремя помогать переводчикам и тем, кто подал заявку, фиксированное правило (без ИИ) показывает администратору, каких данных не хватает, приближается ли термин, как быстро приходят ответы на заявки и когда аккаунтом пользовались в последний раз, а также черновик текста. Результат каждый раз вычисляется заново и не сохраняется. Ничего не отправляется, не открывается и не блокируется автоматически; решает человек. Правовое основание: ст. 6 абз. 1 лит. b и f DSGVO (сопровождение сотрудничества); там, где мы опираемся на лит. f, вы можете возразить по ст. 21 DSGVO." }] });
+  }
+  /* Teil 170 Ende */
+
   /* ---------- Start ---------- */
   document.querySelector(".lang").addEventListener("click", e => {
     const b = e.target.closest("[data-lang]");
