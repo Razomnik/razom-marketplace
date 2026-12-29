@@ -1129,7 +1129,7 @@ insert into public.profiles (id, email, full_name, role, is_verified, has_tax_nu
 update public.profiles set suspended = false, is_verified = true where id = :T;
 insert into public.orders (id, client_id, status, client_name, contact_phone, event_address, description, language) values
  ('ord-136', :A, 'offen', 'Anna Opfer', '+491711111111', 'Geheimweg 7, 70173 Stuttgart', 'Bitte Anna anrufen 0171 1111111, a@x.de, Geheimweg 7', 'Russisch');
-select pg_temp.t('Standard: 0 % Provision, Adresse sichtbar, Börse nur für Geprüfte', (select commission_flat_pct = 0 and show_full_address and unverified_link_take and not unverified_market_access and time_step_min = 15 from public.platform_settings));
+select pg_temp.t('Standard: 0 % Provision, Adresse sichtbar, Börse nur für Geprüfte', (select commission_flat_pct = 0 and show_full_address and not unverified_link_take and not unverified_market_access and time_step_min = 15 from public.platform_settings));
 update public.platform_settings set marketplace_public = true;
 set role authenticated; set request.jwt.claim.sub = :T;
 select pg_temp.t('Dolmetscher liest offenen Auftrag nicht direkt', not exists (select 1 from public.orders where id = 'ord-136'));

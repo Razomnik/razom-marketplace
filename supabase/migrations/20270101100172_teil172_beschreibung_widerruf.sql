@@ -57,3 +57,8 @@ begin
   if auth.uid() is not null then new.user_id := auth.uid(); else new.user_id := null; end if;
   return new;
 end $$;
+
+-- ---------- 3. „Взять заказ“ in Telegram: ohne geprüftes Konto entscheidet zuerst der Admin im Bot ----------
+-- Der Schalter bleibt im Admin-Bereich änderbar (Teil 136).
+alter table public.platform_settings alter column unverified_link_take set default false;
+update public.platform_settings set unverified_link_take = false where unverified_link_take;
