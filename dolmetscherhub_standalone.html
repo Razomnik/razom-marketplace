@@ -1831,6 +1831,10 @@
   .l178-badges { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 0; } .l178-b { font-size: .8rem; font-weight: 600; border-radius: 999px; padding: 2px 9px; border: 1px solid var(--line); } .l178-b[data-k="sworn"] { background: var(--accent-soft); color: var(--accent-ink); border-color: var(--accent); }
   .l178-facts { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; } .l178-facts li { display: flex; gap: 8px; min-width: 0; } .l178-facts li > span:last-child { min-width: 0; overflow-wrap: anywhere; }
   .l178-acts { display: flex; flex-wrap: wrap; gap: 8px; } .l178-acts > * { min-height: 44px; } .l178-acts .btn-primary { flex: 1 1 200px; white-space: normal; }
+  .l179-pr { list-style: none; margin: 0; padding: 0; } .l179-pr li { display: flex; gap: 14px; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--line); } .l179-pr li > span { min-width: 0; overflow-wrap: anywhere; } .l179-pr li > b { flex: none; max-width: 55%; text-align: right; } .l179-pr small { display: block; font-weight: 400; font-size: .82rem; color: var(--muted); }
+  .l179-big { margin: 0; font-size: 1.45rem; font-weight: 800; } .l179-all > summary { min-height: 44px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-weight: 700; list-style: none; border: 1px solid var(--line); border-radius: 12px; margin-top: 10px; } .l179-all > summary::-webkit-details-marker { display: none; } .l179-all[open] .a, .l179-all:not([open]) .b { display: none; }
+  .l179-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); } .l179-seg button { min-height: 44px; padding: 4px 6px; border-radius: 10px; font-size: .88rem; font-weight: 600; line-height: 1.2; color: var(--muted); overflow-wrap: anywhere; } .l179-seg button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-ink); box-shadow: inset 0 0 0 1.5px var(--accent); }
+  #l67-form[data-l179="q"] .l179-x { display: none !important; } #l67-form .l179-got { margin: 6px 0 0; overflow-wrap: anywhere; } #l67-form .l179-got:empty { display: none; } .l179-back { align-self: flex-start; background: var(--surface); color: var(--accent-ink); min-height: 44px; font-weight: 700; }
   .l178-pick { border: 1px solid var(--accent); border-radius: 14px; background: var(--accent-soft); color: var(--accent-ink); padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; overflow-wrap: anywhere; } .l178-pick .hint, .l178-pick .linklike { color: inherit; } .l178-pick .linklike { align-self: flex-start; min-height: 32px; }
   .l178-late { margin: 0; font-weight: 600; } .l178-sec { display: flex; flex-direction: column; gap: 10px; border-top: 1px solid var(--line); padding-top: 14px; } .l178-sec:empty { display: none; } .l178-h { font-size: 1rem; font-weight: 600; margin: 0; }
   .l162-lang .lang { flex-wrap: wrap; max-width: 100%; } .l162-lang .lang-btn { padding: 0 10px; } .l178-sec .toggle-row > div { display: flex; flex-direction: column; gap: 4px; }
@@ -11442,8 +11446,8 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
         ${langs.length || svc.length ? `<dl class="dl">${langs.length ? `<div class="wide"><dt>${esc(t("Sprachen"))}</dt><dd>${langs.map(l => langChip(l)).join(" ")}</dd></div>` : ""}${svc.length ? `<div class="wide"><dt>${esc(t("Leistungen"))}</dt><dd>${esc(svc.map(v => t(SVC_CHIP[v])).join(", "))}</dd></div>` : ""}</dl>` : ""}
         ${promoGet(p) ? `<p class="lead pub-tag">${esc(promoGet(p))}</p>` : ""}
         ${bio ? `<section class="who"><h3>${esc(t("Über den Spezialisten"))}</h3><p>${escBr(bio)}</p></section>` : ""}
-        ${pubTarHTML(pubExtra(p))}
-        ${l41QualHTML(p)}
+        ${l179TarHTML(p)}
+        ${l179QualHTML(p)}
         ${reviewsBlockHTML(tid)}
         <p class="hint">${esc(t("Erfolgreiche Termine: {0}", jobsDone(tid)))}</p>
       </div>
@@ -11755,7 +11759,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
         ${langs.length || svc.length ? `<dl class="dl">${langs.length ? `<div class="wide"><dt>${esc(t("Sprachen"))}</dt><dd>${langs.map(l => langChip(l)).join(" ")}</dd></div>` : ""}${svc.length ? `<div class="wide"><dt>${esc(t("Leistungen"))}</dt><dd>${esc(svc.map(v => t(SVC_CHIP[v])).join(", "))}</dd></div>` : ""}</dl>` : ""}
         ${ex.bio ? `<section class="who"><h3>${esc(t("Über den Spezialisten"))}</h3><p>${escBr(ex.bio)}</p></section>` : ""}
         ${tar}
-        ${l41QualHTML(p)}
+        ${l179QualHTML(p)}
         ${reviewsBlockHTML(p.id)}
         <p class="hint">${esc(t("Erfolgreiche Termine: {0}", jobsDone(p.id)))}</p>
       </div></article>
@@ -16298,6 +16302,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
           <div class="wide"><dt>${esc(t(isCert(o) ? "Umfang" : "Adresse"))}</dt><dd>${esc(isCert(o) ? umfangText(o) : placeOf(o))}</dd></div>
           ${o.contactPhone ? `<div class="wide"><dt>${esc(t("Kontakttelefon"))}</dt><dd>${esc(o.contactPhone)}</dd></div>` : ""}
           <div class="wide"><dt>${esc(t("Beschreibung des Anliegens"))}</dt><dd>${escBr(o.beschreibung) || "–"}</dd></div>
+          ${o.translatorId && o.translatorId === myUid() && ((o.estimateBreakdown || {}).files || [])[0] ? `<div class="wide"><dt>${esc(t("Anhang"))}</dt><dd><button type="button" class="mark-btn" data-l80-file="${esc(o.estimateBreakdown.files[0].path)}">📎 ${esc(t("Anhang öffnen"))}</button></dd></div>` : ""}
           ${Number(o.price) > 0 ? `<div class="wide"><dt>${esc(t("Vereinbarter Preis"))}</dt><dd>${esc(eurFmt(Number(o.price)))}</dd></div>` : ""}
           ${o.status === "storniert" && o.cancelReason ? `<div class="wide"><dt>${esc(t("Stornierungsgrund"))}</dt><dd>${esc(t(o.cancelReason))}${o.cancelNote ? ` – ${esc(o.cancelNote)}` : ""}</dd></div>` : ""}
         </dl>
@@ -24047,15 +24052,16 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     form.addEventListener("submit", e => {
       e.preventDefault();
       paint();
-      const d = el("l67-datum").value, z = el("l67-zeit").value, a = readAddr(el, "l67");
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || d < todayISO()) return fail("l67-datum", "Bitte ein Datum ab heute wählen.");
-      if (z && d === todayISO() && z < new Date().toTimeString().slice(0, 5)) return fail("l67-zeit", "Bitte eine Uhrzeit in der Zukunft wählen.");
+      const k9 = l179Quick() ? l179Vals() : null;   // Teil 179: „Kurz“ – Tag, Uhrzeit und Ort aus dem Text, Tag darf fehlen
+      const d = k9 ? k9.d : el("l67-datum").value, z = k9 ? k9.z : el("l67-zeit").value, a = k9 ? k9.a : readAddr(el, "l67");
+      if (!(k9 && !d) && !/^\d{4}-\d{2}-\d{2}$/.test(d) || (d && d < todayISO())) return fail("l67-datum", "Bitte ein Datum ab heute wählen.");
+      if (z && d === todayISO() && z < new Date().toTimeString().slice(0, 5)) return fail(k9 ? "l67-desc" : "l67-zeit", "Bitte eine Uhrzeit in der Zukunft wählen.");
       if (needAddr()) {
         if (a.postal_code && (!/^\d{5}$/.test(a.postal_code) || a.postal_code === "00000")) return fail("l67-plz", "Bitte eine 5-stellige Postleitzahl eintragen.");
         /* Teil 78: Adresse freiwillig (Telefon- und Brief-Hilfe brauchen keine) */
         if (a.street || a.house_number) { const ae = addrError(a); if (ae && (ae.field === "street" || ae.field === "hno")) return fail("l67-" + ae.field, ae.key); }
       }
-      const place = el("l67-place").value.trim(), desc0 = el("l67-desc").value.trim(), note = el("l106-note").value.trim();
+      const place = k9 ? k9.place : el("l67-place").value.trim(), desc0 = el("l67-desc").value.trim(), note = el("l106-note").value.trim(), what = place || (k9 ? desc0 : "");
       if ((place + " " + desc0).trim().length < 3) return fail("l67-desc", "Bitte kurz beschreiben, welche Hilfe Sie brauchen.");   // Teil 78
       if (l48DiagHit(note)) return fail("l106-note", L48_DIAG_ERR);
       if (l48DiagHit(place + " " + desc0)) return fail("l67-desc", L48_DIAG_ERR);   // Teil 48: Art. 9 DSGVO
@@ -24065,16 +24071,16 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       if (!phone && !(me.is_tg_guest && !el("l67-phone").value.trim())) { el("l67-contact").open = true; return fail("l67-phone", "Bitte eine gültige Telefonnummer mit Ländervorwahl eingeben (z. B. +49 151 23456789)."); }
       const bill = null;                                                               // Teil 78: Betrag legt der Admin fest (Rechnungsadresse ab 250 € fragt RAZOM nach)
       const q = S.q, disc = S.d, p = l67P(S.sub) || l67Grp(svcDef().grp)[0] || null;
-      const svcType = remote() ? "oral_phone" : "oral_onsite";
-      const ort = (a.postal_code || a.city) ? l41Ort(a) : "Nach Absprache (persönlich)";   // Teil 78
-      const cat = /arzt|ärzt|praxis|klinik|krankenhaus|врач|лікар|клиник|клінік|больниц|лікарн/iu.test(place) ? "arzt" : /jobcenter|amt\b|ämt|behörde|rathaus|ausländer|bamf|familienkasse|ведомств|відомств/iu.test(place) ? "behoerde" : /schule|kita|школ|садик|садок/iu.test(place) ? "schule" : /gericht|notar|суд|нотар/iu.test(place) ? "gericht" : /bank|versicherung|банк|страхов/iu.test(place) ? "bank" : "sonst";
+      const svcType = remote() || (k9 && k9.phone) ? "oral_phone" : "oral_onsite";
+      const ort = k9 && k9.phone ? REMOTE_PLACE.oral_phone : (a.postal_code || a.city) ? l41Ort(a) : "Nach Absprache (persönlich)";   // Teil 78
+      const cat = /arzt|ärzt|praxis|klinik|krankenhaus|врач|лікар|клиник|клінік|больниц|лікарн/iu.test(what) ? "arzt" : /jobcenter|amt\b|ämt|behörde|rathaus|ausländer|bamf|familienkasse|ведомств|відомств/iu.test(what) ? "behoerde" : /schule|kita|школ|садик|садок/iu.test(what) ? "schule" : /gericht|notar|суд|нотар/iu.test(what) ? "gericht" : /bank|versicherung|банк|страхов/iu.test(what) ? "bank" : "sonst";
       const svcLbl = p ? p.name_de : svcDef().t;
       const descr = [place, desc0].filter(Boolean).join(" · ").slice(0, 1400);   // Teil 78: ohne vorgewählte Leistung (Teil 80: Platz für die KI-Zusammenfassung)
       const bd = { src: "l67", svc: S.svc, sub: S.sub, how: (S.svc === "formular" || S.svc === "beratung") ? S.how : "", place, rate: l67RateRu(p), dur: hasDur() ? S.dur : 0, km: S.svc === "vorort" && el("l67-km").value !== "" ? Number(el("l67-km").value) : null,
         items: q.lines.map(l => ({ key: l.key, name: l.k, info: l.f, eur: l.a })), list: q.total, from: q.from, discount: disc ? { kind: disc.kind, id: disc.id, label: disc.label, eur: disc.eur } : null, total: S.fin, min: L67.cfg.min, at: new Date().toISOString(),
         agb_at: new Date().toISOString(), ...(bill ? { billing: bill } : {}), ...(S.calBusy ? { cal_busy: true } : {}) };
       /* Teil 78: Leistung und Endbetrag offen – der Admin legt sie in der Auftragskarte fest */
-      Object.assign(bd, { pending: true, svc: "", sub: "", how: "", rate: "", dur: 0, items: [], list: null, from: false, discount: null, total: null });
+      Object.assign(bd, { pending: true, svc: "", sub: "", how: "", rate: "", dur: 0, items: [], list: null, from: false, discount: null, total: null, ...(k9 ? { quick: true, ...(a.city ? { city: a.city } : {}) } : {}) });
       const created = {
         id: uuid(), created: new Date().toISOString(), clientId: myClientId(), clientEmail: me.email || "", status: "offen", translatorId: "", dolmetscher: "", dolmetscherInfo: "", dolmetscherSworn: false,
         acceptedAt: "", cancelledAt: "", completedAt: "", paidAt: "", price: "", rating: "", preferredTranslatorId: l178Tid() || (L62.defTid && L62.defTid !== myClientId() ? L62.defTid : ""), directRequest: !!l178Tid() || !!form.__l144pf,   // Teil 144: „wiederholen“ oder persönlicher Link
@@ -24394,7 +24400,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const m = /(?:^|[\s,])(\d{5})\s+([^,\d]+)(?:,|$)/.exec(addr), where = remote ? "" : m ? `${m[1]} ${m[2].trim()}` : bd.city || "адрес после «Взять заказ»";
     const place = o.healthConsentAt ? "" : L67_CAT_RU[o.l41Cat] || "";   // wie razomGroupText im Bot (Teil 172)
     const fmt = o.serviceType === "oral_phone" ? "по телефону" : o.serviceType === "oral_video" ? "видео" : bd.svc === "formular" || bd.svc === "beratung" ? "лично" : "на месте";
-    const day = o.datum ? deDate(o.datum) : "";
+    const day = o.datum ? deDate(o.datum) : "дата уточняется";   // Teil 179
     const head = [day, o.zeit ? String(o.zeit).slice(0, 5) : ""].filter(Boolean).join(" ");
     const loc = [place, where].filter(Boolean).join(", ");
     return [`📅 ${head}${loc ? " — " + loc : ""}`, `🗣 Язык: ${L67_LANG_RU[o.sprache] || o.sprache || "–"} (${fmt})`, `💶 Оплата: ${bd.rate || "30€/час"}`, `📩 Контакт через меня: ${L67.cfg.contact || "@razom_hilfe"}`, "🔒 Полный адрес, имя, телефон и подробности – после «Взять заказ»"].join("\n");
@@ -24820,7 +24826,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const plz = el("l67-plz"); if (plz) plz.addEventListener("input", () => { S.kmGeo = null; });
     const st = el("l67-street"); if (st) st.addEventListener("input", () => { S.kmGeo = null; });
     const ph = el("l69-photo");
-    if (ph) ph.addEventListener("change", () => { const fl = ph.files && ph.files[0]; ph.value = ""; if (fl) l69Ocr(fl, S, api); });
+    if (ph) ph.addEventListener("change", () => { const fl = ph.files && ph.files[0]; ph.value = ""; if (fl && fl.type !== "application/pdf") l69Ocr(fl, S, api); });
     l69CalCheck(form);
   }
 
@@ -27070,15 +27076,17 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const box = document.getElementById("l80-ph"), hint = document.getElementById("l69-photo-st"); if (!box) return;
     const p = S.l80Photo;
     box.hidden = !p; if (hint) hint.hidden = !p;
-    box.innerHTML = p ? `<img src="${esc(p.url)}" alt="${esc(t("Foto angehängt"))}"><span>✅ ${esc(t("Foto angehängt"))}</span><button type="button" class="linklike" id="l80-ph-x">${esc(t("Foto entfernen"))}</button>` : "";
+    box.innerHTML = p ? `${p.pdf ? "📄" : `<img src="${esc(p.url)}" alt="${esc(t("Foto angehängt"))}">`}<span>✅ ${esc(t("Foto angehängt"))}</span><button type="button" class="linklike" id="l80-ph-x">${esc(t("Foto entfernen"))}</button>` : "";
     const x = document.getElementById("l80-ph-x");
     if (x) x.addEventListener("click", () => { try { URL.revokeObjectURL(p.url); } catch (e) { /* optional */ } S.l80Photo = null; l80PhotoPaint(S); });
   }
   async function l80PhotoPick(file, S) {
     try {
-      const blob = await l80Shrink(file);
+      const pdf = L179_PDF && file.type === "application/pdf";   // Teil 179
+      if (pdf && file.size > 4e6) { toast(t("Datei zu groß (max. 4 MB)."), "err"); return; }
+      const blob = pdf ? file : await l80Shrink(file);
       if (S.l80Photo) try { URL.revokeObjectURL(S.l80Photo.url); } catch (e) { /* optional */ }
-      S.l80Photo = { blob, url: URL.createObjectURL(blob) };
+      S.l80Photo = { blob, url: URL.createObjectURL(blob), pdf };
       l80PhotoPaint(S);
     } catch (e) { toast(t("Das Foto konnte nicht gelesen werden."), "err"); }
   }
@@ -27102,7 +27110,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   function l80BeforeSave(o, S) {
     l106Comment(o, (document.getElementById("l106-note") || {}).value);   // Teil 106: nach Teil 92/98, damit deren Kürzung den Kommentar nicht trifft
     if (!S.l80Photo || !l66Remote() || !myUid()) return;
-    const path = `${myUid()}/${o.id}/brief-${Date.now()}.jpg`;
+    const path = `${myUid()}/${o.id}/brief-${Date.now()}.${S.l80Photo.pdf ? "pdf" : "jpg"}`;
     S.l80Path = path;
     o.estimateBreakdown = Object.assign({}, o.estimateBreakdown, { files: [{ path, kind: "brief", at: new Date().toISOString() }] });
   }
@@ -27110,7 +27118,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     if (!l66Remote()) return;
     const ph = S.l80Photo, path = S.l80Path;
     if (ph && path) queue(async () => {
-      const r = await Store.sb.storage.from(L80_BUCKET).upload(path, ph.blob, { contentType: "image/jpeg", upsert: false });
+      const r = await Store.sb.storage.from(L80_BUCKET).upload(path, ph.blob, { contentType: ph.pdf ? "application/pdf" : "image/jpeg", upsert: false });
       if (r && r.error) toast(t("Das Foto des Briefs konnte nicht hochgeladen werden. Bitte schicken Sie es im Chat zur Anfrage."), "err");
     });
     if (a && (a.street || a.postal_code || a.city)) queue(async () => {
@@ -32921,7 +32929,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   const L122 = { lang: "ru", name: "", rows: null, ops: null, op: undefined, busy: false, timer: 0, view: null };
   const l122Eur = n => { const v = round2(Number(n) || 0); return Number.isInteger(v) ? v + " €" : eurFmt(v); };
   const l122First = s => String(s || "").trim().split(/\s+/)[0].slice(0, 24);
-  const l122Amt = () => Number(L62.couponAmt) > 0 ? Number(L62.couponAmt) : 10;
+  const l122Amt = () => { const n = Number(L62.couponAmt); return Number.isFinite(n) && n >= 0 ? n : 10; };   // Teil 179: 0 = ausgeschaltet
 
   /* tgbApi lässt nur Admins durch; das hier geht auch als Kunde (die Rechte prüft der Server) */
   async function l122Bot(method, payload) {
@@ -33071,6 +33079,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     try { const r = await Store.sb.from("client_coupons").select("id,amount_eur,expires_at").eq("client_id", id).eq("kind", "birthday").eq("is_used", false).gte("expires_at", berlinToday()).order("created_at", { ascending: false }).limit(1); if (r.error) throw r.error; k = (r.data || [])[0]; }
     catch (e) { toast((e && e.message) || String(e), "err"); return; }
     if (k) { l122Open({ ...base, amount: k.amount_eur, until: k.expires_at }, opener); return; }
+    if (!(l122Amt() > 0)) { toast(t("Der Geburtstagsgutschein ist ausgeschaltet. Den Betrag stellen Sie in den Einstellungen ein."), "info"); return; }
     const amt = l122Eur(l122Amt());
     const m = ocMount(`<div class="modal oc-modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="oc-title">${ocHead("🎂 " + t("Geburtstagskarte"), c.full_name)}<div class="oc-body flex flex-col gap-3">
       <p>${esc(t("Dieser Kunde hat gerade keinen Geburtstagsgutschein. Jetzt {0} schenken?", amt))}</p><p class="hint">${esc(t("Danach kommt am Geburtstag kein zweiter Gutschein automatisch."))}</p>
@@ -33114,7 +33123,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         ${fieldHTML("l122-name", "Vorname auf der Karte (freiwillig)", `<input id="l122-name" class="input" maxlength="24" autocomplete="off" value="${esc(L122.name)}"><span class="hint">${esc(t("Der Name bleibt nur auf diesem Gerät."))}</span>`)}
         ${l122Chips(L122.lang)}
         <img class="l122-img l122-pre" id="l122-pre" src="${l122Img(l122Draft())}" alt="${esc(l122Alt(l122Draft()))}">
-        <button type="button" class="btn-primary l67-big" id="l122-new">🎁 ${esc(t("Karte mit Link erstellen"))}</button>
+        ${l122Amt() > 0 ? "" : `<p class="warn-box">${esc(t("Der Geburtstagsgutschein ist ausgeschaltet. Den Betrag stellen Sie in den Einstellungen ein."))}</p>`}<button type="button" class="btn-primary l67-big" id="l122-new"${l122Amt() > 0 ? "" : " disabled"}>🎁 ${esc(t("Karte mit Link erstellen"))}</button>
         <p class="status" id="l122-nst" role="status" aria-live="polite"></p></div></section>
       <section class="card"><div class="card-body flex flex-col gap-3"><h2 class="city-h">${esc(t("Verschickte Geschenke"))}</h2><ul class="l122-list" id="l122-list"></ul></div></section>
       <section class="card"><div class="card-body flex flex-col gap-3"><h2 class="city-h">⭐ ${esc(t("Meinungen zu RAZOM"))}</h2><ul class="l122-list" id="l122-ops"></ul></div></section>`;
@@ -40078,14 +40087,9 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
 
   /* ---------- Ansicht ---------- */
   function l164PricesHTML(p, pg) {
-    const L = (pg.prices || []).map(x => ({ n: x[currentLang] || x.de, de: x.de, p: `${x.from_price ? t("ab") + " " : ""}${eurFmt(Number(x.price))}${L67_UNIT[x.unit] ? " " + t(L67_UNIT[x.unit]) : ""}`, s: x["note_" + currentLang] || x.note_de || "", u: x.unit, k: x.kind }));
-    const ex = pubExtra(p), has = n => L.some(x => x.de.toLowerCase() === String(n).toLowerCase());
-    if (ex.rate && !L.some(x => x.u === "hour" && x.k === "service")) L.unshift({ n: t("Stundensatz"), de: "Stundensatz", p: `${eurFmt(ex.rate)} ${t("/ Std.")}`, s: "" });
-    ex.tariffs.slice(0, 12).forEach(r => { if (!has(r.name)) L.push({ n: r.name, de: r.name, p: `${fmtPrice(r.price)} / ${perTxt(r.unit, r.ul)}`, s: "" }); });
-    if (ex.km && !L.some(x => x.u === "km")) L.push({ n: t("Anfahrt"), de: "Anfahrt", p: `${eurFmt(ex.km)} ${t("/ km")}`, s: "" });
-    const li = x => `<li><span>${esc(x.n)}${x.s ? `<small>${esc(x.s)}</small>` : ""}</span><b>${esc(x.p)}</b></li>`, N = 8;
-    return `<section class="who" data-l164-b="services_and_prices"><h3>${esc(t("Leistungen und Preise"))}</h3>${L.length ? `<ul class="l164-pr">${L.slice(0, N).map(li).join("")}</ul>${L.length > N ? `<details><summary>${esc(t("Alle Preise anzeigen ({0})", L.length))}</summary><ul class="l164-pr">${L.slice(N).map(li).join("")}</ul></details>` : ""}
-      <p class="hint">${esc(t(p.is_kleinunternehmer ? "Endpreise. Nach § 19 UStG wird keine Umsatzsteuer berechnet." : "Endpreise einschließlich Umsatzsteuer, soweit sie anfällt."))}</p>` : `<p class="hint">${esc(t("Preis auf Anfrage"))}</p>`}</section>`;
+    const L = l179Rows(p, pg.prices);   // Teil 179: gleiche Darstellung wie im Katalog
+    return `<section class="who" data-l164-b="services_and_prices"><h3>${esc(t("Leistungen und Preise"))}</h3>${l179ListHTML(L)}${L.length ? `
+      <p class="hint">${esc(t(p.is_kleinunternehmer ? "Endpreise. Nach § 19 UStG wird keine Umsatzsteuer berechnet." : "Endpreise einschließlich Umsatzsteuer, soweit sie anfällt."))}</p>` : ""}</section>`;
   }
   function l164BodyHTML(p, pg, h) {   // h = Überschriftenebene des Namens
     const ex = pubExtra(p), langs = csvList(p.languages), svc = csvList(p.services).filter(v => SVC.includes(v)), hl = l164Tx(pg.texts, "headline"), sub = l164Tx(pg.texts, "subheadline"), jobs = jobsDone(p.id), faq = l164Tx(pg.texts, "faq");
@@ -41823,7 +41827,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const f = document.getElementById("l67-form"); if (!f) return;
     const old = document.getElementById("l178-pick"), p = L178.pick; if (old) old.remove();
     const chat = f.querySelector("[data-l106-chat]"); if (chat) chat.hidden = !!p;   // der Assistent kennt die Auswahl nicht
-    if (p) f.insertAdjacentHTML("afterbegin", `<section class="l178-pick" id="l178-pick"><p><span aria-hidden="true">👤</span> ${esc(t("Ausgewählt:"))} <b>${esc(p.name || t("Dolmetscher"))}</b></p>
+    if (p) f.insertAdjacentHTML("afterbegin", `<section class="l178-pick" id="l178-pick"><button type="button" class="mark-btn l179-back" data-l179-back>← ${esc(t("Zum Dolmetscher-Profil"))}</button><p><span aria-hidden="true">👤</span> ${esc(t("Ausgewählt:"))} <b>${esc(p.name || t("Dolmetscher"))}</b></p>
       <p class="hint">${esc(t("Ihre Anfrage geht direkt an diese Person. Beschreibung, genaue Adresse und Telefon sieht sie erst, wenn sie zusagt."))}</p>
       <button type="button" class="linklike" data-l178-unpick>${esc(t("Auswahl entfernen"))}</button></section>`);
     else if (msg) f.insertAdjacentHTML("afterbegin", `<section class="l178-pick" id="l178-pick" role="status"><p>${esc(t(msg))}</p></section>`);
@@ -41969,6 +41973,151 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     };
   }
   /* Teil 178 Ende */
+
+  /* =====================================================================================
+     Teil 179: Alle Tarife mit Einheit im Profil, zurück zum Profil, Anfrage „Kurz (wie im Chat)“ oder „Ausführliches Formular“
+     1) Preise: razom_client_prices (Server) + Stundensatz und eigene Tarife aus dem Profil; eine Darstellung für Profil und eigene Seite.
+     2) Kurz = dasselbe Formular, nur das Textfeld ist zu sehen. Tag, Uhrzeit, Ort und Format liest l179Read (feste Regeln, Teil 107) auf dem
+        Gerät. In die Spalte „Ort“ kommt nur ein bekannter Stadtname, alles andere bleibt in der Beschreibung (vor der Übernahme unsichtbar).
+     3) L179.keep: Entwurf, wenn der Kunde sich das Profil noch einmal ansieht – nur im Arbeitsspeicher.
+     ===================================================================================== */
+  const L179 = { mode: "", touched: new Set(), keep: null, open: "", prices: {} };
+  const L179_PDF = false;   // PDF als Anhang: erst einschalten, wenn Nik den Satz in Datenschutz 10a freigegeben hat (dort steht nur „Fotos“)
+  const L179_UNIT = { hour: "pro Stunde", minute: "pro Minute", quarter: "pro 15 Minuten", interval_15: "pro 15 Minuten", interval_30: "pro 30 Minuten", period: "pro Schicht / Tag", word: "pro Wort", char: "pro Zeichen", line: "pro Normzeile",
+    paragraph: "pro Absatz", page: "pro Seite", piece: "pro Dokument / Stück", package: "zum Festpreis", fixed: "zum Festpreis", subscription: "pro Monat", km: "pro Kilometer", trip: "pro Anfahrt" };
+  const l179Unit = (u, ul, name) => (u === "other" ? String(ul || "") || t("zum Festpreis") : /^(?:fixed|piece|package)$/.test(u) && /beratung|консультац/iu.test(name || "") ? t("pro Beratung") : t(L179_UNIT[u] || "zum Festpreis"));
+
+  /* ---------- 1. Tarife ---------- */
+  function l179Rows(p, prices) {
+    const ex = pubExtra(p), key = s => String(s || "").trim().toLowerCase(), num = x => Number(x) || 0;
+    const L = (Array.isArray(prices) ? prices : []).map(x => ({ n: x[currentLang] || x.de, de: x.de, v: num(x.price), from: !!x.from_price, u: x.unit, k: x.kind, ul: "", s: x["note_" + currentLang] || x.note_de || "" }));
+    if (ex.rate && !L.some(x => x.u === "hour" && x.k === "service")) L.unshift({ n: t("Stundensatz"), de: "Stundensatz", v: ex.rate, from: true, u: "hour", k: "service", s: "" });
+    ex.tariffs.forEach(r => { if (!L.some(x => key(x.de) === key(r.name) || (x.u === "hour" && r.unit === "hour" && x.v === num(r.price)))) L.push({ n: r.name, de: r.name, v: num(r.price), u: r.unit, ul: r.ul, k: "service", s: "" }); });
+    if (ex.km && !L.some(x => x.u === "km")) L.push({ n: t("Anfahrt"), de: "Anfahrt", v: ex.km, u: "km", k: "surcharge", s: "" });
+    const rank = x => (x.k === "surcharge" ? 2 : x.u === "hour" ? 0 : 1);
+    return L.map((x, i) => [x, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(x => x[0]);
+  }
+  function l179ListHTML(L) {
+    if (!L.length) return `<p class="hint">${esc(t("Preis auf Anfrage"))}</p>`;
+    if (L.length === 1 && L[0].u === "hour") return `<p class="l179-big">${esc(t("ab {0} / Stunde", fmtPrice(L[0].v)))}</p>`;
+    const li = x => `<li><span>${esc(x.n)}${x.s ? `<small>${esc(x.s)}</small>` : ""}</span><b>${x.from ? esc(t("ab")) + " " : ""}${esc(fmtPrice(x.v))}<small>${esc(l179Unit(x.u, x.ul, x.de + " " + x.n))}</small></b></li>`;
+    return `<ul class="l179-pr">${L.slice(0, 3).map(li).join("")}</ul>${L.length > 3 ? `<details class="l179-all"><summary><span class="a">${esc(t("Alle Tarife anzeigen ({0})", L.length))}</span><span class="b">${esc(t("Einklappen"))}</span></summary><ul class="l179-pr">${L.slice(3).map(li).join("")}</ul></details>` : ""}`;
+  }
+  function l179TarHTML(p, prices) { return `<section class="who" id="l179-tar"><h3>${esc(t("Tarife"))}</h3>${l179ListHTML(l179Rows(p, prices || L179.prices[p.id]))}</section>`; }
+  function l179QualHTML(p) {   // Preis steht schon unter „Tarife“; nur „pro Anruf“ gibt es dort nicht
+    const pr = l41Price(p), h = l41QualHTML(p); return pr && pr.kind === "call" ? h : h.replace(`<p class="hint"><b>${esc(l41PriceTxt(pr))}</b></p>`, "");
+  }
+  {
+    const open0 = openTranslatorProfile;
+    openTranslatorProfile = function (tid, opener, opt) {
+      open0.apply(this, arguments);
+      const p = (opt && opt.p) || trRow(tid), m = document.getElementById("chat-modal"); if (!p || !m || Store.mode !== "remote" || !Store.me) return;
+      Promise.resolve(Store.sb.rpc("razom_client_prices", { p_id: tid })).then(r => {
+        if (!r || r.error || !Array.isArray(r.data)) return; L179.prices[tid] = r.data;
+        const s = document.contains(m) && m.querySelector("#l179-tar"); if (s) s.outerHTML = l179TarHTML(p, r.data);
+      }, () => {});
+    };
+  }
+
+  /* ---------- 2. Zurück zum Profil ---------- */
+  async function l179Profile(tid) {
+    if (trRow(tid)) { openTranslatorProfile(tid); return; }
+    try { const r = await Store.sb.rpc("razom_public_translators", { p_id: tid }), p = r && !r.error && Array.isArray(r.data) && r.data[0]; if (p) { openTranslatorProfile(tid, null, { p }); return; } } catch (e) { /* offline */ }
+    toast(t("Das Profil ist gerade nicht erreichbar."), "err");
+  }
+  function l179Back() {
+    const p = L178.pick, f = document.getElementById("l67-form"); if (!p || !f) return;
+    L179.keep = { uid: myUid(), mode: L179.mode, touched: [...L179.touched], photo: (f.__l69S || {}).l80Photo || null,
+      vals: [...f.querySelectorAll("input[id],textarea[id],select[id]")].filter(x => x.type !== "file").map(x => [x.id, x.type === "checkbox" ? x.checked : x.value]) };
+    if (l178On()) { L179.open = p.tid; go("#katalog"); } else l179Profile(p.tid);   // ohne Katalog (persönlicher Link): Profil über dem Formular
+  }
+  {
+    const init0 = l178Init;
+    l178Init = function () { init0.apply(this, arguments); const id = L179.open; L179.open = ""; if (id) setTimeout(() => { if (location.hash === "#katalog") l179Profile(id); }, 0); };
+  }
+
+  /* ---------- 3. Kurz oder ausführlich ---------- */
+  function l179Read(raw) {
+    const s = String(raw || ""), o = { d: "", z: "", city: "", phone: false }; if (s.trim().length < 3) return o;
+    try {
+      const x = l107Extract(s, []); if (/^\d{4}-\d{2}-\d{2}$/.test(x.datum || "") && x.datum >= todayISO()) o.d = x.datum;
+      if (o.d && /^\d{1,2}:\d{2}$/.test(x.zeit || "")) o.z = x.zeit.padStart(5, "0");
+      o.city = l107Norm(s).city || "";
+    } catch (e) { /* nur Vorschlag */ }
+    o.phone = /(?<!\p{L})(?:по\s+телефону|телефоном|(?:per|am)\s+telefon|telefonisch|онлайн|online)(?!\p{L})/iu.test(s);
+    return o;
+  }
+  const L179_ADDR = ["l67-street", "l67-hno", "l67-plz", "l67-city"], l179Quick = () => L179.mode === "q";
+  function l179Vals() {   // Werte zum Absenden: erkannt, sonst was der Kunde im ausführlichen Formular selbst eingetragen hat
+    const el = id => document.getElementById(id), T = L179.touched, x = l179Read(el("l67-desc").value), d = x.d || (T.has("l67-datum") ? el("l67-datum").value : "");
+    return { d, z: d ? x.z || (T.has("l67-zeit") ? el("l67-zeit").value : "") : "", place: T.has("l67-place") ? el("l67-place").value.trim() : "", phone: x.phone,
+      a: L179_ADDR.some(i => T.has(i)) ? readAddr(el, "l67") : { street: "", house_number: "", postal_code: "", city: x.city } };
+  }
+  function l179Got() {
+    const n = document.getElementById("l179-got"), f = document.getElementById("l67-form"); if (!n || !f) return;
+    n.hidden = !l179Quick(); if (n.hidden) return;
+    const v = l179Vals(), ln = document.getElementById("l67-lang"), txt = document.getElementById("l67-desc").value.trim();
+    const p = [v.d && "📅 " + deDate(v.d) + (v.z ? ", " + v.z : ""), v.a.city && "📍 " + v.a.city, v.phone && "📞 " + t("Telefon / online"), ln && ln.value && "🗣 " + t(ln.value)].filter(Boolean);
+    n.textContent = txt.length < 3 ? "" : t("Verstanden: {0}", p.join(" · ")) + (v.d ? "" : ". " + t("Kein Datum erkannt. Sie können trotzdem senden, der Tag wird dann mit Ihnen geklärt."));
+  }
+  function l179Mode(m, fill) {
+    const f = document.getElementById("l67-form"), el = id => document.getElementById(id); if (!f) return;
+    if (fill && m === "d" && L179.mode === "q") {   // Erkanntes ins ausführliche Formular übernehmen
+      const x = l179Read(el("l67-desc").value), T = L179.touched;
+      if (x.d && !T.has("l67-datum")) el("l67-datum").value = x.d; if (x.z && !T.has("l67-zeit")) el("l67-zeit").value = x.z;
+      if (x.city && !L179_ADDR.some(i => T.has(i))) { L179_ADDR.forEach(i => { el(i).value = ""; }); el("l67-city").value = x.city; }
+    }
+    L179.mode = m; f.dataset.l179 = m; const q = m === "q", d = el("l67-desc");
+    f.querySelectorAll("[data-l179-m]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.l179M === m)));
+    el("l67-desc-label").textContent = t(q ? "Ihre Nachricht" : "Beschreiben Sie Ihre Situation"); d.rows = q ? 5 : 3;
+    d.placeholder = t(q ? "Beschreiben Sie in eigenen Worten, wann und welche Übersetzung Sie brauchen …" : "z. B. Begleitung zum Jobcenter, Brief vom Amt verstehen, Termin beim Arzt vereinbaren");
+    const b = f.querySelector('.l80-foot [type="submit"]'); if (b) b.textContent = "📨 " + t(q ? "Anfrage jetzt senden" : "Anfrage absenden");
+    const st = el("l67-st"); if (st) { st.textContent = ""; st.dataset.state = ""; }
+    l179Got();
+  }
+  function l179Init() {
+    const f = document.getElementById("l67-form"), el = id => document.getElementById(id); if (!f) return;
+    const wrap = id => { const n = el(id); return n && (n.closest(".field") || n); };
+    [f.querySelector(".l80-main .grid"), wrap("l67-place"), el("l67-addr"), el("l69-cal"), wrap("l106-note"), wrap("l67-lang"), ...f.querySelectorAll(".l80-foot ~ *")].forEach(n => { if (n) n.classList.add("l179-x"); });
+    const sec = el("l67-svc-sec"); sec.classList.add("l179-x");
+    sec.insertAdjacentHTML("beforebegin", `<div class="l179-seg" role="group" aria-label="${esc(t("So schreiben Sie Ihre Anfrage"))}"><button type="button" data-l179-m="q">💬 ${esc(t("Kurz (wie im Chat)"))}</button><button type="button" data-l179-m="d">📝 ${esc(t("Ausführliches Formular"))}</button></div>`);
+    el("l67-desc").insertAdjacentHTML("afterend", `<p class="hint l179-got" id="l179-got" role="status" aria-live="polite" hidden></p>`);
+    f.addEventListener("input", e => { const id = e.target.id; if (/^l67-(?:datum|zeit|place|street|hno|plz|city)$/.test(id)) L179.touched.add(id); if (id === "l67-desc" || L179.touched.has(id)) l179Got(); });
+    f.addEventListener("change", e => { if (e.target.id === "l67-lang") l179Got(); });
+    const k = L179.keep; L179.keep = null;
+    if (k && k.uid === myUid() && L178.pick) {
+      L179.mode = k.mode; L179.touched = new Set(k.touched);
+      k.vals.forEach(([id, v]) => { const n = el(id); if (!n || n.type === "file") return; if (n.type === "checkbox") n.checked = !!v; else if (n.tagName !== "SELECT" || [...n.options].some(o => o.value === v)) n.value = v; });
+      if (k.photo && f.__l69S) { f.__l69S.l80Photo = k.photo; l80PhotoPaint(f.__l69S); }
+      f.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+    const ph = el("l69-photo"); if (ph) ph.accept = L179_PDF ? "image/*,application/pdf" : "image/*";
+    l179Mode(L179.mode || (L178.pick ? "q" : "d"));
+  }
+  {
+    const init0 = l67InitGesuch, cl0 = changeLanguage;
+    l67InitGesuch = function () { const r = init0.apply(this, arguments); try { l179Init(); } catch (e) { /* ausführliches Formular bleibt nutzbar */ } return r; };
+    changeLanguage = function () { const r = cl0.apply(this, arguments); l179Got(); return r; };
+  }
+  window.addEventListener("hashchange", () => { if (location.hash !== "#gesuch") { L179.mode = ""; L179.touched = new Set(); if (location.hash !== "#katalog") L179.keep = null; } });
+  document.addEventListener("click", e => {
+    const q = s => e.target.closest && e.target.closest(s); let b;
+    if ((b = q("[data-l179-m]"))) l179Mode(b.dataset.l179M, true); else if (q("[data-l179-back]")) l179Back();
+  });
+
+  (o => Object.keys(o).forEach(k => { if (!translations[k]) translations[k] = { uk: o[k][0], ru: o[k][1] }; }))({
+    "pro Stunde": ["за годину", "за час"], "pro Minute": ["за хвилину", "за минуту"], "pro 15 Minuten": ["за 15 хвилин", "за 15 минут"], "pro 30 Minuten": ["за 30 хвилин", "за 30 минут"], "pro Schicht / Tag": ["за зміну / день", "за смену / день"],
+    "pro Wort": ["за слово", "за слово"], "pro Zeichen": ["за символ", "за символ"], "pro Normzeile": ["за нормований рядок", "за нормированную строку"], "pro Absatz": ["за абзац", "за абзац"], "pro Seite": ["за сторінку", "за страницу"],
+    "zum Festpreis": ["фіксовано", "фиксированно"], "pro Dokument / Stück": ["за документ / шт.", "за документ / шт."], "pro Monat": ["за місяць", "за месяц"], "pro Kilometer": ["за кілометр", "за километр"], "pro Anfahrt": ["за виїзд", "за выезд"], "pro Beratung": ["за консультацію", "за консультацию"],
+    "ab {0} / Stunde": ["від {0} / година", "от {0} / час"], "Alle Tarife anzeigen ({0})": ["Показати всі тарифи ({0})", "Показать все тарифы ({0})"], "Einklappen": ["Згорнути", "Свернуть"],
+    "Zum Dolmetscher-Profil": ["До профілю перекладача", "К профилю переводчика"], "Das Profil ist gerade nicht erreichbar.": ["Профіль зараз недоступний.", "Профиль сейчас недоступен."],
+    "So schreiben Sie Ihre Anfrage": ["Як написати заявку", "Как написать заявку"], "Kurz (wie im Chat)": ["Коротко (як чат)", "Коротко (как чат)"], "Ausführliches Formular": ["Докладна форма", "Подробная форма"],
+    "Ihre Nachricht": ["Ваше повідомлення", "Ваше сообщение"], "Beschreiben Sie in eigenen Worten, wann und welche Übersetzung Sie brauchen …": ["Опишіть своїми словами, коли і який переклад потрібен…", "Опишите своими словами, когда и какой перевод нужен..."],
+    "Anfrage jetzt senden": ["Надіслати запит", "Отправить запрос"], "Verstanden: {0}": ["Ми зрозуміли: {0}", "Мы поняли: {0}"],
+    "Kein Datum erkannt. Sie können trotzdem senden, der Tag wird dann mit Ihnen geklärt.": ["Дату не знайшли. Можна надіслати й так, день уточнять у вас.", "Дату не нашли. Можно отправить и так, день уточнят у вас."],
+    "Datei zu groß (max. 4 MB).": ["Файл завеликий (до 4 МБ).", "Файл слишком большой (до 4 МБ)."], "Anhang öffnen": ["Відкрити вкладення", "Открыть вложение"], "Anhang": ["Вкладення", "Вложение"], "Der Geburtstagsgutschein ist ausgeschaltet. Den Betrag stellen Sie in den Einstellungen ein.": ["Подарунок до дня народження вимкнено. Суму можна задати в налаштуваннях.", "Подарок ко дню рождения выключен. Сумму можно задать в настройках."]
+  });
+  /* Teil 179 Ende */
 
   /* =====================================================================================
      TEIL 174: Nach DSGVO gelöschte Konten – nur noch Archiv, keine Kontakt-, Sperr- oder Freigabe-Knöpfe
