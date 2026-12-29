@@ -1836,6 +1836,12 @@
   .l179-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); } .l179-seg button { min-height: 44px; padding: 4px 6px; border-radius: 10px; font-size: .88rem; font-weight: 600; line-height: 1.2; color: var(--muted); overflow-wrap: anywhere; } .l179-seg button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-ink); box-shadow: inset 0 0 0 1.5px var(--accent); }
   #l67-form[data-l179="q"] .l179-x { display: none !important; } #l67-form .l179-got { margin: 6px 0 0; overflow-wrap: anywhere; } #l67-form .l179-got:empty { display: none; } .l179-back { align-self: flex-start; background: var(--surface); color: var(--accent-ink); min-height: 44px; font-weight: 700; }
   .l178-pick { border: 1px solid var(--accent); border-radius: 14px; background: var(--accent-soft); color: var(--accent-ink); padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; overflow-wrap: anywhere; } .l178-pick .hint, .l178-pick .linklike { color: inherit; } .l178-pick .linklike { align-self: flex-start; min-height: 32px; }
+  .l182 { display: flex; flex-direction: column; gap: 12px; } .l182 fieldset { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: 8px; } .l182 legend { font-weight: 600; padding: 0 0 6px; }
+  .l182-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .l182-3 button { min-height: 44px; border: 1px solid var(--line); border-radius: 12px; background: var(--card-2, transparent); color: var(--fg); font: inherit; font-weight: 600; font-size: .92rem; padding: 8px 4px; overflow-wrap: anywhere; } .l182-3 button[aria-checked="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink, var(--fg)); }
+  .l182-ch { display: flex; flex-wrap: wrap; gap: 8px; } .l182-ch label { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 12px; } .l182-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .l182 details > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; gap: 8px; font-weight: 600; } .l182 details > div { display: flex; flex-direction: column; gap: 14px; padding-top: 6px; } .l182-hid { margin: 0; }
+  .l182 summary { list-style: none; } .l182 summary::-webkit-details-marker { display: none; } .l182 summary::after { content: "▾"; margin-left: auto; color: var(--muted, inherit); } .l182 details[open] > summary::after { content: "▴"; } .l182 .toggle-row > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  body[data-l182off~="kpi"] [data-l182-b="kpi"], body[data-l182off~="income"] [data-l182-b="income"], body[data-l182off~="plan"] [data-l182-b="plan"], body[data-l182off~="news"] [data-l182-b="news"], body[data-l182off~="steps"] #l129-s2, body[data-l182off~="steps"] #l148-step { display: none; }
   .l178-late { margin: 0; font-weight: 600; } .l178-sec { display: flex; flex-direction: column; gap: 10px; border-top: 1px solid var(--line); padding-top: 14px; } .l178-sec:empty { display: none; } .l178-h { font-size: 1rem; font-weight: 600; margin: 0; }
   .l162-lang .lang { flex-wrap: wrap; max-width: 100%; } .l162-lang .lang-btn { padding: 0 10px; } .l178-sec .toggle-row > div { display: flex; flex-direction: column; gap: 4px; }
   .l178-tg { display: flex; flex-direction: column; gap: 8px; } .l178-tg p { margin: 0; } .l178-sec #l168-card { border: 0; box-shadow: none; background: none; } .l178-sec #l168-card .card-body { padding: 0; } .l178-url { user-select: all; overflow-wrap: anywhere; color: var(--fg); }
@@ -6079,7 +6085,7 @@
   }
   const myZone = () => { const p = loadProfile(), me = Store.me || {}; return zoneOf({ postal_code: me.postal_code || plzClean(me.address), addr: me.address, bundesland: p.bundesland, freeKm: p.freeKm, maxKm: p.maxKm, onlineOnly: p.onlineOnly }); };
   const isOnsiteOrder = o => svcOf(o) === "oral_onsite";
-  const orderPlz = o => plzClean(o && o.ort);
+  const orderPlz = o => plzClean(o && o.ort) || (o && o.shortTitle ? bxPlzOf(o.ort) : "");   // Teil 181: vor der Übernahme steht nur der Ort da
   const orderKm = (o, zone) => (isOnsiteOrder(o) && zone && zone.plz) ? geoKm(zone.plz, orderPlz(o)) : null;
   const kmTxt = n => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, ".");
   const blOptionsHTML = (first, sel) => `<option value=""${first.length > 1 ? ` data-i18n="${esc(first)}"` : ""}>${esc(first)}</option>` + BUNDESLAENDER.map(b => `<option value="${esc(b)}"${b === sel ? " selected" : ""}>${esc(b)}</option>`).join("");
@@ -6976,7 +6982,7 @@
   const prefLangs = me => csvList(me && me.languages);
   const matchesPrefs = (o, me) => {
     const sv = prefServices(me), lg = prefLangs(me);
-    return (!sv.length || sv.includes(svcOf(o))) && (!lg.length || lg.includes(o.sprache));
+    return (!sv.length || sv.includes(svcOf(o))) && (!lg.length || lg.includes(o.sprache)) && l182Pass(o, me);   // Teil 182
   };
   const bioPick = o => { o = o || {}; const m = { de: o.bio, uk: o.bioUa, ru: o.bioRu }; return String(m[currentLang] || o.bio || o.bioUa || o.bioRu || ""); };
   const DEFAULTS = { bio: "", bioUa: "", bioRu: "", public: true, rate: "", takt: "15", km: "", page: "", name: "", addr: "", tax: "", iban: "", kleinu: false, tariffs: [], invPrefix: "", finanzamt: "", bundesland: "", freeKm: "15", maxKm: "60", onlineOnly: false };
@@ -8911,14 +8917,14 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
         <p class="stat-sub" id="${id}-sub"></p>
       </div>`;
     return `<div id="onb-box"></div><div id="remind" class="remind" data-kind="soon" role="status" hidden></div>${radarSwitchHTML()}
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 kpi-row">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 kpi-row" data-l182-b="kpi">
         ${stat("st-count", "Aufträge im Monat")}
         ${stat("st-month", "Umsatz im Monat")}
         ${stat("st-rating", "Bewertung")}
       </div>
-      ${incomeChartHTML()}
-      ${planCardHTML("c")}
-      ${newsCardHTML()}`;
+      <div data-l182-b="income">${incomeChartHTML()}</div>
+      <div data-l182-b="plan">${planCardHTML("c")}</div>
+      <div data-l182-b="news">${newsCardHTML()}</div>`;
   }
 
   function updateDashboard() {
@@ -10495,6 +10501,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
   function isQuiet() {
     if (getRole() !== "dolmetscher") return false;
     const s = getSettings(), m = x => { const [h, mi] = String(x).split(":").map(Number); return h * 60 + mi; };
+    if (l182Quiet(m)) return true;   // Teil 182: eigene Ruhezeit
     const a = m(s.work_hours_start), b = m(s.work_hours_end), d = new Date(), n = d.getHours() * 60 + d.getMinutes();
     if (!(a >= 0 && b >= 0) || a === b) return false;
     return a < b ? (n < a || n >= b) : !(n >= a || n < b);
@@ -12480,7 +12487,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     const hadKm = avail && Array.isArray(pb.lines) && pb.lines.some(l => l.ref === "km");
     if (showKm && chargeable !== null && !hadKm && !(avail && pb.mode === "list" && pb.km)) km = chargeable;
     const geoBox = est === null ? "" : `<div class="calc-box" id="o-geo"><ul class="bd-list">
-        <li>${esc(way ? l156WayTxt(way) : t("Entfernung PLZ {0} → {1}: ca. {2} km (einfach)", Z.plz, orderPlz(o), kmTxt(est)))}</li>
+        <li>${esc(way ? l156WayTxt(way) : t("Entfernung PLZ {0} → {1}: ca. {2} km (einfach)", Z.plz, plzClean(o.ort) || o.ort, kmTxt(est)))}</li>
         <li>${esc(t("Kostenloser Anfahrtsweg: {0} km", kmTxt(Z.free)))}</li>
         <li><b>${esc(t("Berechenbare Anfahrt: {0} km (Hin- und Rückfahrt)", kmTxt(chargeable)))}</b></li></ul>
         ${est > Z.max && Z.max > 0 ? `<p class="hint geo-warn" role="status">${esc(t("Achtung: Der Einsatzort liegt außerhalb Ihres maximalen Einsatzradius ({0} km).", kmTxt(Z.max)))}</p>` : ""}
@@ -12612,7 +12619,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       const sworn = !!(l52Sworn(Store.me));
       document.getElementById("boerse-note").hidden = sworn;
       document.getElementById("my-rating").innerHTML = myRatingHTML();
-      document.getElementById("boerse-delay").hidden = !delayedForMe();
+      document.getElementById("boerse-delay").hidden = !delayedForMe(); l182Hid();
       let open = loadOrders().filter(o => o.status === "offen" && !l144Personal(o) && o.clientId !== myUid() && visibleToMe(o) && (!o.requiresSworn || sworn) && matchesPrefs(o, Store.me) && (!isEvent(o) || (!teamFull(o) && !teamHas(o, myUid()))))
         .sort((a, b) => (b.preferredTranslatorId === myUid() ? 1 : 0) - (a.preferredTranslatorId === myUid() ? 1 : 0) || (b.urgent ? 1 : 0) - (a.urgent ? 1 : 0) || String(a.datum).localeCompare(String(b.datum)) || String(a.zeit).localeCompare(String(b.zeit)));
       const Z = myZone();
@@ -18973,7 +18980,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
   function l43Feed() {
     const me = Store.me || {}, sworn = l52Sworn(me), Z = myZone(), x = l43Get(me);
     const ctx = { Z, cities: [me.city, ...x.cities].map(cityNorm).filter(Boolean) };
-    return loadOrders().filter(o => o.status === "offen" && !l144Personal(o) && o.clientId !== myUid() && visibleToMe(o) && (!o.requiresSworn || sworn) && (!isEvent(o) || (!teamFull(o) && !teamHas(o, myUid()))))
+    return loadOrders().filter(o => o.status === "offen" && !l144Personal(o) && o.clientId !== myUid() && visibleToMe(o) && (!o.requiresSworn || sworn) && (!isEvent(o) || (!teamFull(o) && !teamHas(o, myUid()))) && l182Pass(o, me))
       .map(o => ({ o, m: l43Match(o, me, ctx) })).filter(e => e.m)
       .filter(e => (!l43F.lang || e.o.sprache === l43F.lang) && (!l43F.fmt || (l43F.fmt === "onsite" ? svcOf(e.o) === "oral_onsite" : svcOf(e.o) !== "oral_onsite")))
       .sort((a, b) => (b.m.why === "Direktanfrage") - (a.m.why === "Direktanfrage") || (!!b.o.urgent) - (!!a.o.urgent) || String(b.o.created || "").localeCompare(String(a.o.created || "")));
@@ -22234,6 +22241,9 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   /* Navigation: Kunden ohne Katalog (dafür „Mein Konto“), Dolmetscher ohne Börse, Admin mit Hub */
   const L181 = { langs: [] };   // Teil 181: Sprachen für Kundenanfragen (Admin → Einstellungen → Plattform)
   const l181Langs = () => { const l = L181.langs.filter(x => L136_LANGS.includes(x)); return l.length ? l : L62_LANGS_CLIENT; };
+  const L182 = { uid: "", c: null, t: null, all: false, used: false, open: false };   // Teil 182: Vorlieben
+  const l182C = () => ({ detail: "standard", hints: true, bonus: true, ...(L182.c || {}) });
+  function l182Quiet(m) { const q = L182.t && L182.t.quiet; if (!q || !q.on) return false; const a = m(q.from), b = m(q.to), [h, mi] = new Date().toLocaleTimeString("de-DE", { timeZone: "Europe/Berlin", hour: "2-digit", minute: "2-digit" }).split(":").map(Number), n = h * 60 + mi; return a !== b && (a < b ? n >= a && n < b : n >= a || n < b); }
   const L178 = { on: false, list: null, at: 0, err: false, open: false, pick: null, f: { q: "", lang: "", fmt: "", place: "", cat: "", sworn: false } };   // Teil 178
   function l62Nav(role, ids) {
     let out = ids.slice();
@@ -24126,6 +24136,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       <h2 class="city-h" id="l178-h">⚙️ ${esc(t("Einstellungen"))}</h2>
       <div class="l162-lang"><span aria-hidden="true">🌐 Sprache · Мова · Язык</span><div class="lang" role="group" aria-label="${esc(t("Sprache"))}">${[["de", "Deutsch"], ["uk", "Українська"], ["ru", "Русский"]].map(([k, l]) => `<button type="button" class="lang-btn" data-lang="${k}" data-l162-lang aria-pressed="${currentLang === k}">${l}</button>`).join("")}</div></div>
       ${l178SetHTML()}
+      ${l182ClientHTML()}
       <div class="l67-kab-acts l178-sec" style="flex-direction:row">
         <button type="button" class="mark-btn" id="l67-idea">💡 ${esc(t("Idee vorschlagen"))}</button>
         <a class="mark-btn" href="#einstellungen">${esc(t("Weitere Einstellungen"))}</a>
@@ -25443,7 +25454,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   async function l71HomeTip() {
     const home = document.querySelector(".l67-home"); if (!home || ssGet("razom.l71.tipx") === berlinMonth()) return;
     const u = await l71Load(true);
-    if (!document.contains(home) || document.getElementById("l71-tip") || !l71Suggest(u) || l162Plan().contextual_banner.show) return;   // Teil 162: nur ein Hinweis
+    if (!document.contains(home) || document.getElementById("l71-tip") || !l71Suggest(u) || !l182C().bonus || l162Plan().contextual_banner.show) return;   // Teil 162: nur ein Hinweis
     home.insertAdjacentHTML("afterbegin", l71TipHTML(u, false)); applyLang(home);
   }
   async function l71FormTip() {
@@ -36210,6 +36221,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const role = getRole();
     return [
       ...(l140Pays() ? [["card", "🪪", "Meine Karte", "Foto, Beschreibung, Sprachen, Städte"], ["vac", "🏖", "Urlaub und Verfügbarkeit", "Neue Aufträge pausieren"]] : []),
+      ...(l140Tr() ? [["prefs", "🎛", "Meine Vorlieben", "Aufträge filtern, Übersicht, Karte, Ruhezeit"]] : []),   // Teil 182
       ...(l140Pays() ? [["plan", "🗓", "Zeitplan und Belegung", "Bestätigte Termine, Puffer, Arbeitszeiten"]] : []),
       ...(l149On() ? [["prepay", "💳", "Anzahlung", "Nur mit Anzahlung arbeiten"], ["start", "🏠", "Startpunkt", "Heimatadresse für Entfernung und Fahrzeit"]] : []),
       ...(l140Pays() ? [["billing", "💶", "Zahlungsdaten", "IBAN, PayPal, Steuernummer, § 19 UStG"], ["numbers", "🔢", "Nummern der Belege", "Eigenes Muster, letzte Nummer, Jahreswechsel"]] : []),
@@ -39281,6 +39293,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   const L152_SECS = [
     ["card", "🪪", "Meine Karte und Daten", "Name, Foto, Beschreibung, Sprachen, Städte, Startadresse"],
     ["billing", "💶", "Zahlungsdaten und Steuer", "Anschrift, IBAN, PayPal, § 19 UStG, Steuernummer, Zahlungsfrist"],
+    ["prefs", "🎛", "Meine Vorlieben", "Aufträge filtern, Übersicht, Karte, Ruhezeit"],
     ["plan", "🗓", "Zeitplan und Urlaub", "Arbeitstage, Urlaub, Vorauszahlung"],
     ["svc", "🏷", "Leistungen und Tarife", "Eigene Preise nach Kategorien"],
     ["numbers", "🔢", "Nummern der Belege", "RE, QU, REQ, ST, MA: Muster und letzte Nummer"],
@@ -39878,9 +39891,9 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   function l162Plan(st = l162State()) {
     const m = st.meet, bill = st.dueSum > 0 ? t("Offene Rechnung: {0}", eurFmt(st.dueSum)) : t("Offene Rechnungen: {0}", st.due);
     const act = (id, label_key, highlight) => ({ id, label_key, highlight });
-    const ban = m ? ["upcoming_meeting", [t(m.datum === todayISO() ? "Heute" : "Morgen") + (m.zeit ? " " + String(m.zeit).slice(0, 5) : ""), placeOf(m) || l77Svc(m)].filter(Boolean).join(" · ")]
+    const ban = m && l182C().hints ? ["upcoming_meeting", [t(m.datum === todayISO() ? "Heute" : "Morgen") + (m.zeit ? " " + String(m.zeit).slice(0, 5) : ""), placeOf(m) || l77Svc(m)].filter(Boolean).join(" · ")]
       : st.due ? ["unpaid_invoice", bill]
-      : st.gift > 0 ? ["referral_bonus", t("Ihr Gutschein: {0}", eurFmt(st.gift)) + (st.until ? " · " + t("bis {0}", deDate(st.until)) : "")] : ["none", ""];
+      : st.gift > 0 && l182C().bonus ? ["referral_bonus", t("Ihr Gutschein: {0}", eurFmt(st.gift)) + (st.until ? " · " + t("bis {0}", deDate(st.until)) : "")] : ["none", ""];
     return {
       primary_actions: [...(st.due ? [act("pay_invoice", "action.pay_invoice", true)] : []), act("create_order", "action.new_order", !st.due), act("chat", m ? "action.write_about_meeting" : "action.write", false)],
       secondary_actions: ["order_history", "invoices", "my_coupons", "category", ...(l62RefLinks(Store.me).code ? ["invite"] : [])],
@@ -41758,8 +41771,9 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         ${row("🤝", esc([m.onsite && t("Persönlich"), m.remote && t("Telefon / online")].filter(Boolean).join(" · ")))}
         ${row("💶", esc(l178Price(x.price)))}
         ${row("⭐", n ? `<b>${esc(String(Number(x.rating).toFixed(1)).replace(".", ","))}</b> · ${esc(t("Bewertungen: {0}", n))}` : esc(t("Noch keine Bewertungen")))}
-        ${l178Specs(x).length ? row("📁", esc(l178Specs(x).map(k => t(L178_CATS.find(c => c[0] === k)[1])).join(", "))) : ""}
-        ${docs.length ? row("📜", docs.map(d => esc(d.title || l47KindLab(d.kind))).join(", ")) : ""}
+        ${l182C().detail === "compact" ? "" : `${l178Specs(x).length ? row("📁", esc(l178Specs(x).map(k => t(L178_CATS.find(c => c[0] === k)[1])).join(", "))) : ""}
+        ${docs.length ? row("📜", docs.map(d => esc(d.title || l47KindLab(d.kind))).join(", ")) : ""}`}
+        ${l182C().detail === "max" && l178Cities(x).length > 1 ? row("🧭", `${esc(t("Auch vor Ort in"))}: ${esc(l178Cities(x).slice(1, 8).join(", "))}`) : ""}
       </ul>
       <div class="l178-acts"><button type="button" class="btn-primary" data-l178-pick="${id}">${esc(t("Auswählen / Termin anfragen"))}</button>${trRow(x.id) ? `<button type="button" class="mark-btn" data-l178-more="${id}">${esc(t("Profil ansehen"))}</button>` : ""}</div>
     </article>`;
@@ -41795,7 +41809,8 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     if (L178.err) { cnt.textContent = ""; box.innerHTML = `<div class="card empty"><p role="alert">${esc(t("Die Liste konnte nicht geladen werden."))}</p><p><button type="button" class="mark-btn" data-l178-retry>${esc(t("Erneut versuchen"))}</button></p></div>`; return; }
     if (!L178.list) { cnt.textContent = t("Wird geladen …"); box.innerHTML = ""; return; }
     if (!L178.list.length && l73Adm()) { cnt.textContent = ""; box.innerHTML = `<div class="card empty" id="l178-none"><p><b>${esc(t("Noch niemand im Katalog"))}</b></p><p>${esc(t("Hier erscheinen Dolmetscher, die freigegeben, nicht gesperrt und in ihrem Profil auf „sichtbar“ gestellt sind."))}</p><p><a class="mark-btn" href="#crm">👥 ${esc(t("Teilnehmer"))}</a></p></div>`; return; }
-    const l = l178Filter(L178.list, L178.f); cnt.textContent = l.length ? t("Gefunden: {0}", l.length) : "";
+    const l = l182Sort(l178Filter(L178.list, L178.f)), hid = L178.list.length - l.length; cnt.textContent = l.length ? t("Gefunden: {0}", l.length) : "";
+    if (hid && act && l.length) cnt.innerHTML = `${esc(cnt.textContent)} · ${esc(t("Durch Filter ausgeblendet: {0}", hid))} <button type="button" class="linklike" data-l178-reset>${esc(t("Alle zeigen"))}</button>`;
     box.innerHTML = l.length ? l.map(l178CardHTML).join("") : `<div class="card empty l178-empty" id="l178-empty"><p><b>${esc(t("Niemand passt zu dieser Auswahl"))}</b></p><p>${esc(t("Beschreiben Sie kurz, was Sie brauchen. RAZOM findet jemanden für Sie."))}</p><p><button type="button" class="btn-primary" data-l92-go="">${esc(t("Allgemeine Anfrage stellen"))}</button></p></div>`;
   }
   async function l178Load(force) {
@@ -42185,6 +42200,186 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     "Termin bei Gericht oder Notar": ["Суд або нотаріус", "Суд или нотариус"], "Termin bei Bank oder Versicherung": ["Банк або страхова", "Банк или страховая"], "Begleitung zu einem Termin": ["Супровід на зустріч", "Сопровождение на встречу"]
   });
   /* Teil 181 Ende */
+
+  /* =====================================================================================
+     Teil 182: „Meine Vorlieben“ – was ich sehen möchte (Kunde: „Meine Karte“ → Einstellungen, Dolmetscher: Einstellungen → Meine Vorlieben)
+     1) Gespeichert je Konto in user_preferences, nur über razom_prefs_set (feste Feldliste auf dem Server), sofort nach jeder Änderung.
+     2) Anfragen: l182Pass() blendet nur aus. Persönliche Anfragen bleiben immer sichtbar, fehlende Angaben (Preis, Entfernung) blenden nie aus.
+     3) Freiwilliges in der Karte setzt der Server um (razom_pref_show). Telefon, E-Mail, Adresse, Steuernummer und Ausweise hängen an keinem Schalter.
+     4) Offene Rechnungen, Preisfragen und Anzahlungen bleiben auch bei „Kompakt“ sichtbar.
+     ===================================================================================== */
+  const L182_CATS = [["behoerde", "Behörden"], ["schule", "Schule und Kita"], ["gericht", "Gericht und Notar"], ["bank", "Bank und Versicherung"], ["sonst", "Alles andere"]];
+  const L182_BLK = [["kpi", "Zahlen des Monats"], ["income", "Einnahmen im Verlauf"], ["plan", "Mein Tarif"], ["news", "Neuigkeiten"], ["steps", "Tipps und nächste Schritte"]];
+  const L182_SHOW = [["cert", "Zertifikate und Diplome"], ["thanks", "Dankschreiben und Urkunden"], ["volunteer", "Ehrenamtsausweis"], ["price", "Preise"]];
+  const L182_PRE = [["compact", "Kompakt"], ["standard", "Standard"], ["max", "Maximum"]];
+  const l182PreC = k => ({ compact: { detail: "compact", hints: false, bonus: false }, standard: { detail: "standard", hints: true, bonus: true }, max: { detail: "max", hints: true, bonus: true } }[k]);
+  const l182PreT = k => ({ kpi: true, steps: true, income: k !== "compact", plan: k !== "compact", news: k === "max" });
+  function l182T() { const x = L182.t || {}, on = (o, l) => Object.fromEntries(l.map(([k]) => [k, !o || o[k] !== false])); return { preset: x.preset || "", langs: x.langs || [], fmt: x.fmt || [], cats: x.cats || [], cities: x.cities || [], radius: Number(x.radius) || 0, min_rate: Number(x.min_rate) || 0, blocks: on(x.blocks, L182_BLK), show: on(x.show, L182_SHOW), quiet: { on: false, from: "22:00", to: "08:00", ...(x.quiet || {}) } }; }
+
+  /* ---------- Laden, speichern, anwenden ---------- */
+  async function l182Load() {
+    const uid = myUid(); if (!uid) { L182.uid = ""; L182.c = L182.t = null; L182.all = L182.used = false; delete document.body.dataset.l182off; return; }
+    if (L182.uid === uid || Store.mode !== "remote" || !Store.sb) return;
+    L182.uid = uid; L182.c = L182.t = null; L182.all = L182.used = false; l182Apply();
+    try {
+      const r = await Store.sb.from("user_preferences").select("client,translator").eq("user_id", uid).maybeSingle();
+      if (myUid() !== uid || !r || r.error || !r.data) return;
+      L182.c = r.data.client || {}; L182.t = r.data.translator || {}; l182Apply(true);
+    } catch (e) { /* ohne Vorlieben weiter */ }
+  }
+  function l182Apply(paint) {
+    const b = l182T().blocks, off = getRole() === "dolmetscher" ? L182_BLK.filter(([k]) => !b[k]).map(x => x[0]).join(" ") : "";
+    if (off) document.body.dataset.l182off = off; else delete document.body.dataset.l182off;
+    const c = L182.c;
+    if (c && !L182.used) {   // Startfilter des Katalogs, danach gilt die Auswahl dort
+      L182.used = true; const f = L178.f;
+      if (!["q", "lang", "fmt", "place", "cat", "sworn"].some(k => f[k])) L178.f = l182Start(c);
+    }
+    if (!paint) return;
+    const v = (location.hash || "").slice(1);
+    try { if (v === "katalog") { l178GridPaint(); l178Paint(); } else if (v === "anfragen") l162Paint(); else if (v === "boerse") { if (typeof refreshCurrent === "function") refreshCurrent(); l43FeedPaint(); } renderBell(true); l182Fill(); } catch (e) { /* Anzeige folgt beim nächsten Öffnen */ }
+  }
+  const l182Start = c => ({ q: "", lang: c.lang || "", fmt: c.fmt || "", place: c.city ? l178Q(c.city).join(" ") : "", cat: "", sworn: !!c.sworn });
+  let l182Timer = 0, l182No = 0;
+  function l182Save(side, v, st) {
+    const say = (k, m) => { if (!document.contains(st)) return; st.dataset.state = k; st.textContent = m ? t(m) : ""; }, no = ++l182No, uid = myUid();
+    if (side === "client") L182.c = v; else L182.t = v; if (side === "client") L182.used = false; l182Apply(); say("", "Wird gespeichert …"); clearTimeout(l182Timer);
+    l182Timer = setTimeout(async () => {
+      const r = Store.mode === "remote" ? await l136Rpc("razom_prefs_set", { p_side: side, p: v }) : { ok: true }; if (no !== l182No || uid !== myUid()) return;
+      if (r && r.ok) { say("ok", "✓ Gespeichert"); L144_C.clear(); L178.at = 0; } else say("err", "Das hat nicht geklappt. Bitte versuchen Sie es später erneut.");
+    }, 350);
+  }
+
+  /* ---------- Bausteine ---------- */
+  const l182Seg = cur => `<div class="l182-3" role="radiogroup" aria-label="${esc(t("Schnellauswahl"))}">${L182_PRE.map(([k, l]) => `<button type="button" role="radio" data-l182-pre="${k}" aria-checked="${cur === k}">${esc(t(l))}</button>`).join("")}</div>`;
+  const l182Chips = (n, l, on) => `<div class="l182-ch">${l.map(([k, lab]) => `<label><input type="checkbox" data-l182-l="${n}" value="${esc(k)}"${on.includes(k) ? " checked" : ""}><span>${esc(t(lab))}</span></label>`).join("")}</div>`;
+  const l182Tg = (id, lab, hint, on) => l140Tog(id, lab, hint).replace(`id="${id}" class="toggle"`, `id="${id}" class="toggle"${on ? " checked" : ""}`);
+  const l182Sel = (id, lab, cur, opts) => `<div class="field"><label class="label" for="${id}">${esc(t(lab))}</label><div class="select-wrap"><select id="${id}" class="select">${opts.map(([v, l]) => `<option value="${esc(v)}"${v === cur ? " selected" : ""}>${esc(t(l))}</option>`).join("")}</select></div></div>`;
+  const l182Inp = (id, lab, v, at) => `<div class="field"><label class="label" for="${id}">${esc(t(lab))}</label><input id="${id}" class="input" value="${esc(v || "")}" ${at}></div>`;
+
+  /* ---------- Kunde ---------- */
+  function l182ClientHTML() {
+    const c = l182C(), cat = l178On();
+    return `<div class="l178-sec l182" id="l182-c" role="group" aria-labelledby="l182-hc"><h3 class="l178-h" id="l182-hc">🎛 ${esc(t("Meine Vorlieben"))}</h3>
+      <p class="hint">${esc(t("Wie viel möchten Sie sehen? Offene Rechnungen und Fragen zu Ihren Terminen zeigen wir immer."))}</p>${l182Seg(c.preset || (L182.c ? "" : "standard"))}
+      <details${L182.open ? " open" : ""}><summary>${esc(t("Selbst einstellen"))}</summary><div>
+        ${cat ? `<fieldset><legend>${esc(t("Dolmetscher zuerst so anzeigen"))}</legend><div class="l182-2">${l182Sel("l182-lang", "Sprache", c.lang || "", [["", "Alle Sprachen"], ...l181Langs().map(x => [x, x])])}${l182Sel("l182-fmt", "Wie?", c.fmt || "", [["", "Persönlich oder online"], ["onsite", "Persönlich"], ["remote", "Telefon / online"]])}</div>
+          <div class="l182-2">${l182Inp("l182-city", "Stadt", c.city, `type="text" maxlength="60" autocomplete="address-level2"`)}${l182Sel("l182-sort", "Sortierung", c.sort || "rec", [["rec", "Empfohlen"], ["rating", "Beste Bewertung"], ["price", "Günstigste zuerst"]])}</div>
+          ${l182Tg("l182-sworn", "Nur beeidigte", "", c.sworn)}
+          ${l182Sel("l182-detail", "Angaben in der Karte", c.detail, [["compact", "Nur das Wichtigste"], ["standard", "Standard"], ["max", "Alles"]])}</fieldset>` : ""}
+        ${l182Tg("l182-hints", "Hinweise auf der Startseite", "Zum Beispiel der Termin von heute oder morgen.", c.hints)}${l182Tg("l182-bonus", "Gutscheine und Angebote", "Gutscheine bleiben unter „Mehr“ erreichbar.", c.bonus)}
+      </div></details><p class="status" id="l182-cst" role="status" aria-live="polite"></p></div>`;
+  }
+  function l182ReadC(pre) {
+    const g = id => document.getElementById(id), c = l182C(), v = (id, d) => (g(id) ? (g(id).type === "checkbox" ? g(id).checked : g(id).value.trim()) : d);
+    return { preset: pre || "own", lang: v("l182-lang", c.lang || ""), fmt: v("l182-fmt", c.fmt || ""), city: v("l182-city", c.city || ""), sworn: v("l182-sworn", !!c.sworn), sort: v("l182-sort", c.sort || "rec"), detail: v("l182-detail", c.detail), hints: v("l182-hints", c.hints), bonus: v("l182-bonus", c.bonus), ...(pre ? l182PreC(pre) : {}) };
+  }
+
+  /* ---------- Dolmetscher ---------- */
+  function l182TrHTML() {
+    const p = l182T(), me = Store.me || {}, langs = [...new Set([...prefLangs(me), ...l181Langs()])].filter(x => x && x !== "Deutsch");
+    return `<section class="card" data-l140-sec="prefs" id="l182-t" hidden><div class="card-body l182">
+      <p class="hint">${esc(t("Wie viel möchten Sie auf der Übersicht sehen?"))}</p>${l182Seg(p.preset || (L182.t && L182.t.preset ? "" : "max"))}
+      <details open><summary>📋 ${esc(t("Welche Aufträge möchte ich sehen"))}</summary><div>
+        <p class="hint">${esc(t("Nichts ausgewählt heißt: alles zeigen. Anfragen direkt an Sie sehen Sie immer."))}</p>
+        <fieldset><legend>${esc(t("Sprachpaare"))}</legend>${l182Chips("langs", langs.map(l => [l, l]), p.langs)}<p class="hint">${esc(t("Jeweils ↔ Deutsch."))}</p></fieldset>
+        <fieldset><legend>${esc(t("Wie?"))}</legend>${l182Chips("fmt", [["onsite", "Persönlich"], ["remote", "Telefon / online"], ["document", "Dokumente"]], p.fmt)}</fieldset>
+        <fieldset><legend>${esc(t("Themen"))}</legend>${l182Chips("cats", L182_CATS, p.cats)}</fieldset>
+        <div class="l182-2">${l182Inp("l182-cities", "Städte (mit Komma)", p.cities.join(", "), `type="text" maxlength="400" placeholder="Stuttgart, Esslingen"`)}${l182Inp("l182-radius", "Umkreis, km", p.radius || "", `type="number" inputmode="numeric" min="1" max="500"`)}</div>
+        ${l182Inp("l182-rate", "Mindestens € pro Stunde", p.min_rate || "", `type="number" inputmode="decimal" min="1" max="500" step="0.5"`)}<p class="hint">${esc(t("Aufträge ohne Preis oder ohne bekannte Entfernung blenden wir nicht aus."))}</p></div></details>
+      <details><summary>📊 ${esc(t("Blöcke in der Übersicht"))}</summary><div>${L182_BLK.map(([k, l]) => l182Tg("l182-b-" + k, l, "", p.blocks[k])).join("")}</div></details>
+      <details><summary>🪪 ${esc(t("Was Kunden in meiner Karte sehen"))}</summary><div><p class="hint">${esc(t("Diese Angaben sind freiwillig. Gezeigt wird nur, was RAZOM geprüft hat und was Sie bei den Nachweisen auf „öffentlich“ gestellt haben."))}</p>${L182_SHOW.map(([k, l]) => l182Tg("l182-s-" + k, l, k === "price" ? "Ausgeblendet steht dort „Preis auf Anfrage“." : "", p.show[k])).join("")}
+        <p class="hint">🔒 ${esc(t("Telefon, E-Mail, Adresse, Steuernummer und Ausweise zeigen wir nie, unabhängig von diesen Schaltern."))}</p></div></details>
+      <details><summary>🌙 ${esc(t("Ruhezeit"))}</summary><div>${l182Tg("l182-q", "Ruhezeit einschalten", "Nachrichten in Telegram kommen dann ohne Ton, die Glocke zeigt nur Dringendes.", p.quiet.on)}<div class="l182-2">${l182Inp("l182-qf", "Von", p.quiet.from, `type="time"`)}${l182Inp("l182-qt", "Bis", p.quiet.to, `type="time"`)}</div></div></details>
+      <p class="status" id="l182-tst" role="status" aria-live="polite"></p></div></section>`;
+  }
+  function l182ReadT(pre) {
+    const g = id => document.getElementById(id), box = g("l182-t"), ch = n => [...box.querySelectorAll(`[data-l182-l="${n}"]:checked`)].map(x => x.value), num = id => { const n = Number(g(id).value.replace(",", ".")); return n > 0 ? Math.min(n, 500) : null; };
+    return { preset: pre || (l182T().preset || "own"), langs: ch("langs"), fmt: ch("fmt"), cats: ch("cats"), cities: g("l182-cities").value.split(/[,;\n]/).map(x => x.trim()).filter(Boolean).slice(0, 20), radius: num("l182-radius"), min_rate: num("l182-rate"),
+      blocks: pre ? l182PreT(pre) : Object.fromEntries(L182_BLK.map(([k]) => [k, g("l182-b-" + k).checked])), show: Object.fromEntries(L182_SHOW.map(([k]) => [k, g("l182-s-" + k).checked])), quiet: { on: g("l182-q").checked, from: g("l182-qf").value || "22:00", to: g("l182-qt").value || "08:00" } };
+  }
+  function l182Fill() {   // Vorlieben kamen erst nach dem Öffnen an
+    const c = document.getElementById("l182-c"), x = document.getElementById("l182-t");
+    if (c && !c.contains(document.activeElement)) c.outerHTML = l182ClientHTML();
+    if (x && !x.contains(document.activeElement)) { const h = x.hidden; x.outerHTML = l182TrHTML(); document.getElementById("l182-t").hidden = h; }
+  }
+  {
+    const html0 = einstellungenHTML, nav0 = renderNav;
+    einstellungenHTML = function () {
+      const h = html0.apply(this, arguments); if (!l140Tr()) return h;
+      const d = document.createElement("template"); d.innerHTML = h; const b = d.content.querySelector("#settings-box"); if (b) b.insertAdjacentHTML("beforeend", l182TrHTML()); return d.innerHTML;
+    };
+    renderNav = function () { nav0.apply(this, arguments); l182Load(); };
+  }
+  document.addEventListener("change", e => {
+    const c = e.target.closest && e.target.closest("#l182-c"), x = e.target.closest && e.target.closest("#l182-t"); if (!c && !x) return;
+    if (c) { l182Save("client", l182ReadC(), document.getElementById("l182-cst")); l182Radio(c, ""); return; }
+    const blk = /^l182-b-/.test(e.target.id), v = l182ReadT(); if (blk) v.preset = "own"; l182Save("translator", v, document.getElementById("l182-tst")); if (blk) l182Radio(x, "");
+  });
+  const l182Radio = (box, k) => box.querySelectorAll("[data-l182-pre]").forEach(b => b.setAttribute("aria-checked", String(b.dataset.l182Pre === k)));
+  document.addEventListener("click", e => {
+    const q = s => e.target.closest && e.target.closest(s); let b;
+    if ((b = q("[data-l182-pre]"))) {
+      const k = b.dataset.l182Pre, c = b.closest("#l182-c"), set = (id, v) => { const x = document.getElementById(id); if (x) { if (x.type === "checkbox") x.checked = v; else x.value = v; } };
+      if (c) { const v = l182ReadC(k); ["detail", "hints", "bonus"].forEach(y => set("l182-" + y, v[y])); l182Save("client", v, document.getElementById("l182-cst")); }
+      else { const v = l182ReadT(k); Object.keys(v.blocks).forEach(y => set("l182-b-" + y, v.blocks[y])); l182Save("translator", v, document.getElementById("l182-tst")); }
+      l182Radio(b.closest(".l182"), k);
+    } else if (q("[data-l182-all]")) { L182.all = !L182.all; refreshCurrent(); try { l43FeedPaint(); } catch (x) { /* ohne Marktplatz */ } }
+    else if (q("[data-l182-open]")) l140Open("prefs");
+  });
+
+  /* ---------- Aufträge filtern ---------- */
+  const l182Cat = o => { const s = String(o.shortTitle || ""); if (!s) return ""; return /Behörde/.test(s) ? "behoerde" : /Schule/.test(s) ? "schule" : /Gericht/.test(s) ? "gericht" : /Bank/.test(s) ? "bank" : "sonst"; };
+  function l182Fit(o) {
+    const p = l182T(), sv = svcOf(o), on = isOnsiteOrder(o), cat = l182Cat(o);
+    if (p.langs.length && !p.langs.includes(o.sprache)) return false;
+    if (p.fmt.length && !p.fmt.includes(on ? "onsite" : /^written/.test(sv) || isCert(o) ? "document" : "remote")) return false;
+    if (p.cats.length && cat && !p.cats.includes(cat)) return false;
+    if (on && (p.cities.length || p.radius)) {   // Stadt aus der Liste oder im Umkreis; ohne Ortsangabe bleibt der Auftrag sichtbar
+      const hay = l178Q(o.ort || "").join(" "), has = /\p{L}/u.test(o.ort || "") && !/^nach absprache/i.test(o.ort), base = bxPlzOf((Store.me || {}).postal_code) || bxPlzOf((Store.me || {}).city), km = p.radius && base ? geoKm(base, orderPlz(o)) : null;
+      const city = p.cities.some(c => { const w = l178Q(c).join(" "); return w && hay.includes(w); });
+      if (has && !city && !(p.radius && (km === null || km <= p.radius))) return false;
+    }
+    const pr = Number(o.price) || 0, dm = Number(o.durationMin) || 0; if (p.min_rate && pr > 0 && dm > 0 && pr / dm * 60 < p.min_rate) return false;
+    return true;
+  }
+  function l182Pass(o, me) { return L182.all || !L182.t || !me || me.id !== myUid() || getRole() !== "dolmetscher" || o.status !== "offen" || l144Personal(o) || o.preferredTranslatorId === me.id || l182Fit(o); }
+  function l182Hid() {   // „Durch Vorlieben ausgeblendet: 3 · Alle zeigen“
+    const at = document.getElementById("boerse-delay"); if (!at || !L182.t || getRole() !== "dolmetscher") return;
+    const n = loadOrders().filter(o => o.status === "offen" && !l144Personal(o) && o.clientId !== myUid() && o.preferredTranslatorId !== myUid() && visibleToMe(o) && !l182Fit(o)).length; let x = document.getElementById("l182-hid");
+    if (!x) { at.insertAdjacentHTML("afterend", `<p class="hint l182-hid" id="l182-hid" role="status"></p>`); x = document.getElementById("l182-hid"); }
+    x.hidden = !n; x.innerHTML = n ? `🎛 ${esc(t(L182.all ? "Vorlieben pausiert, sichtbar sind auch: {0}" : "Durch Ihre Vorlieben ausgeblendet: {0}", n))} · <button type="button" class="linklike" data-l182-all>${esc(t(L182.all ? "Vorlieben anwenden" : "Alle zeigen"))}</button> · <button type="button" class="linklike" data-l182-open>${esc(t("Ändern"))}</button>` : "";
+  }
+  function l182Sort(l) {
+    const k = l182C().sort, pr = x => { const p = x.price; return p && Number(p.hour ?? p.from) > 0 ? Number(p.hour ?? p.from) : Infinity; };
+    if (k === "rating") return [...l].sort((a, b) => (Number(b.rating) || 0) - (Number(a.rating) || 0) || (Number(b.reviews) || 0) - (Number(a.reviews) || 0));
+    return k === "price" ? [...l].sort((a, b) => (pr(a) === pr(b) ? 0 : pr(a) - pr(b))) : l;
+  }
+  (o => Object.keys(o).forEach(k => { if (!translations[k]) translations[k] = { uk: o[k][0], ru: o[k][1] }; }))({
+    "Meine Vorlieben": ["Мої вподобання", "Мои предпочтения"], "Aufträge filtern, Übersicht, Karte, Ruhezeit": ["Фільтр замовлень, огляд, картка, тихі години", "Фильтр заказов, обзор, карточка, тихие часы"],
+    "Kompakt": ["Компактно", "Компактно"], "Maximum": ["Максимум", "Максимум"], "Standard": ["Стандарт", "Стандарт"], "Schnellauswahl": ["Швидкий вибір", "Быстрый выбор"],
+    "Wie viel möchten Sie sehen? Offene Rechnungen und Fragen zu Ihren Terminen zeigen wir immer.": ["Скільки ви хочете бачити? Неоплачені рахунки та питання щодо ваших зустрічей показуємо завжди.", "Сколько вы хотите видеть? Неоплаченные счета и вопросы по вашим встречам показываем всегда."],
+    "Wie viel möchten Sie auf der Übersicht sehen?": ["Скільки ви хочете бачити на «Огляді»?", "Сколько вы хотите видеть на «Обзоре»?"],
+    "Selbst einstellen": ["Налаштувати самостійно", "Настроить самостоятельно"], "Dolmetscher zuerst so anzeigen": ["Яких перекладачів показувати спочатку", "Каких переводчиков показывать сначала"],
+    "Empfohlen": ["Рекомендовані", "Рекомендуемые"], "Günstigste zuerst": ["Спочатку дешевші", "Сначала дешевле"], "Beste Bewertung": ["Найкраща оцінка", "Лучшая оценка"], "Sortierung": ["Сортування", "Сортировка"],
+    "Angaben in der Karte": ["Що показувати в картці", "Что показывать в карточке"], "Nur das Wichtigste": ["Лише головне", "Только главное"], "Alles": ["Усе", "Всё"],
+    "Hinweise auf der Startseite": ["Підказки на головному екрані", "Подсказки на главном экране"], "Zum Beispiel der Termin von heute oder morgen.": ["Наприклад, зустріч сьогодні чи завтра.", "Например, встреча сегодня или завтра."],
+    "Gutscheine und Angebote": ["Купони та пропозиції", "Купоны и предложения"], "Gutscheine bleiben unter „Mehr“ erreichbar.": ["Купони завжди є в розділі «Ще».", "Купоны всегда есть в разделе «Ещё»."],
+    "Durch Filter ausgeblendet: {0}": ["Приховано фільтрами: {0}", "Скрыто фильтрами: {0}"], "Alle zeigen": ["Показати всі", "Показать все"], "Auch vor Ort in": ["Приїжджає також у", "Приезжает также в"],
+    "Welche Aufträge möchte ich sehen": ["Які замовлення я хочу бачити", "Какие заказы я хочу видеть"], "Nichts ausgewählt heißt: alles zeigen. Anfragen direkt an Sie sehen Sie immer.": ["Нічого не вибрано – показуємо все. Заявки особисто вам ви бачите завжди.", "Ничего не выбрано – показываем всё. Заявки лично вам вы видите всегда."],
+    "Sprachpaare": ["Мовні пари", "Языковые пары"], "Jeweils ↔ Deutsch.": ["Кожна мова ↔ німецька.", "Каждый язык ↔ немецкий."], "Dokumente": ["Документи", "Документы"], "Themen": ["Теми", "Темы"],
+    "Behörden": ["Установи", "Ведомства"], "Schule und Kita": ["Школа та садок", "Школа и детский сад"], "Bank und Versicherung": ["Банк і страхування", "Банк и страховая"], "Alles andere": ["Усе інше", "Всё остальное"],
+    "Städte (mit Komma)": ["Міста (через кому)", "Города (через запятую)"], "Umkreis, km": ["Радіус, км", "Радиус, км"], "Mindestens € pro Stunde": ["Щонайменше € за годину", "Не меньше € в час"],
+    "Aufträge ohne Preis oder ohne bekannte Entfernung blenden wir nicht aus.": ["Замовлення без ціни або без відомої відстані не приховуємо.", "Заказы без цены или без известного расстояния не скрываем."],
+    "Blöcke in der Übersicht": ["Блоки на «Огляді»", "Блоки на «Обзоре»"], "Zahlen des Monats": ["Цифри місяця", "Цифры месяца"], "Einnahmen im Verlauf": ["Графік доходів", "График доходов"], "Mein Tarif": ["Мій тариф", "Мой тариф"], "Neuigkeiten": ["Новини", "Новости"], "Tipps und nächste Schritte": ["Підказки та наступні кроки", "Подсказки и следующие шаги"],
+    "Was Kunden in meiner Karte sehen": ["Що клієнти бачать у моїй картці", "Что клиенты видят в моей карточке"], "Diese Angaben sind freiwillig. Gezeigt wird nur, was RAZOM geprüft hat und was Sie bei den Nachweisen auf „öffentlich“ gestellt haben.": ["Ці дані добровільні. Показуємо лише те, що RAZOM перевірив і що ви самі зробили публічним у розділі документів.", "Эти данные добровольные. Показываем только то, что RAZOM проверил и что вы сами сделали публичным в разделе документов."],
+    "Zertifikate und Diplome": ["Сертифікати та дипломи", "Сертификаты и дипломы"], "Dankschreiben und Urkunden": ["Подяки та грамоти", "Благодарности и грамоты"], "Ehrenamtsausweis": ["Посвідчення волонтера", "Удостоверение волонтёра"], "Preise": ["Ціни", "Цены"],
+    "Ausgeblendet steht dort „Preis auf Anfrage“.": ["Якщо вимкнути, там буде «Ціна за запитом».", "Если выключить, там будет «Цена по запросу»."],
+    "Telefon, E-Mail, Adresse, Steuernummer und Ausweise zeigen wir nie, unabhängig von diesen Schaltern.": ["Телефон, e-mail, адресу, податковий номер і посвідчення особи не показуємо ніколи, незалежно від цих перемикачів.", "Телефон, e-mail, адрес, налоговый номер и удостоверения личности не показываем никогда, независимо от этих переключателей."],
+    "Ruhezeit": ["Тихі години", "Тихие часы"], "Ruhezeit einschalten": ["Увімкнути тихі години", "Включить тихие часы"], "Nachrichten in Telegram kommen dann ohne Ton, die Glocke zeigt nur Dringendes.": ["Повідомлення в Telegram тоді приходять без звуку, дзвіночок показує лише термінове.", "Сообщения в Telegram тогда приходят без звука, колокольчик показывает только срочное."],
+    "Von": ["З", "С"], "Bis": ["До", "До"], "Durch Ihre Vorlieben ausgeblendet: {0}": ["Приховано вашими вподобаннями: {0}", "Скрыто вашими предпочтениями: {0}"], "Vorlieben pausiert, sichtbar sind auch: {0}": ["Вподобання на паузі, показуємо також: {0}", "Предпочтения на паузе, показаны и эти: {0}"], "Vorlieben anwenden": ["Застосувати вподобання", "Применить предпочтения"], "✓ Gespeichert": ["✓ Збережено", "✓ Сохранено"]
+  });
+  /* Teil 182 Ende */
 
   /* =====================================================================================
      TEIL 174: Nach DSGVO gelöschte Konten – nur noch Archiv, keine Kontakt-, Sperr- oder Freigabe-Knöpfe

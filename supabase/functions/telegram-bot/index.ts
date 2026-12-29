@@ -917,7 +917,7 @@ async function priceNotice(n: any, o: any, d0: any): Promise<"ok" | "skip" | "re
   let tid = Number(link?.telegram_id) || 0;
   if (!tid && PP_OWN.has(ev)) { const { data: a } = await admin.from("admin_telegram").select("telegram_id").eq("profile_id", String(n.user_id)).maybeSingle(); tid = Number(a?.telegram_id) || 0; }
   if (BOT && tid) {
-    const x = await tg("sendMessage", { chat_id: tid, text: text.slice(0, 3900), disable_web_page_preview: true, ...(rows.length ? { reply_markup: { inline_keyboard: rows } } : {}) });
+    const x = await tg("sendMessage", { chat_id: tid, text: text.slice(0, 3900), disable_web_page_preview: true, ...(PP_OWN.has(ev) ? await quiet(String(n.user_id)) : {}), ...(rows.length ? { reply_markup: { inline_keyboard: rows } } : {}) });
     if (x.ok) { if (addrOf) await admin.rpc("razom_addr_mark", { p_client: addrOf, p_order: String(o.id), p_auto: true }); return "ok"; }
     if (![400, 403].includes(Number((x as any).error_code))) return "retry";
   }
@@ -943,6 +943,8 @@ async function handlePriceButton(cq: any) {
   await tg("sendMessage", { chat_id: chat, text: r.state === "kept" ? S.kept(eur(r.total)) : S.done });
   await noticeSweep();
 }
+// Teil 182: Ruhezeit des Dolmetschers – zugestellt wird trotzdem, nur ohne Ton
+const quiet = async (uid: string) => { try { return (await admin.rpc("razom_quiet_now", { p_uid: uid })).data === true ? { disable_notification: true } : {}; } catch { return {}; } };
 async function noticeSend(n: any): Promise<"ok" | "skip" | "retry"> {
   const { data: o } = await admin.from("orders").select("*").eq("id", String(n.order_id)).maybeSingle();
   if (!o) return "skip";
@@ -964,7 +966,7 @@ async function noticeSend(n: any): Promise<"ok" | "skip" | "retry"> {
   if (!tid && own) { const { data: a } = await admin.from("admin_telegram").select("telegram_id").eq("profile_id", String(n.user_id)).maybeSingle(); tid = Number(a?.telegram_id) || 0; }
   if (BOT && tid) {
     const kb = await appKb(ask ? PP[L].pay : PP[L].open, param), rows = [...(kb?.inline_keyboard ?? []), ...(ask ? [[{ text: PP[L].no, callback_data: "pp:no:" + d0.prepay }]] : [])];
-    const x = await tg("sendMessage", { chat_id: tid, text, disable_web_page_preview: true, ...(rows.length ? { reply_markup: { inline_keyboard: rows } } : {}) });
+    const x = await tg("sendMessage", { chat_id: tid, text, disable_web_page_preview: true, ...(PP_OWN.has(String(n.event)) ? await quiet(String(n.user_id)) : {}), ...(rows.length ? { reply_markup: { inline_keyboard: rows } } : {}) });
     if (x.ok) return "ok";
     if (![400, 403].includes(Number((x as any).error_code))) return "retry";
   }
