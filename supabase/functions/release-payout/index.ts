@@ -42,6 +42,13 @@ async function autoConfirm(o: Row): Promise<Row | null> {
   return data ?? null;
 }
 
+// Teil 167: Der Admin behält Auszahlungen ein, weil Pflichtangaben fehlen (§ 23 PStTG). Der Auftrag bleibt offen und läuft nach der Aufhebung weiter.
+async function payoutHeld(o: Row): Promise<Row | null> {
+  const { data, error } = await admin.rpc("razom_payout_held", { p_translator: o.translator_id });
+  if (error) return { id: o.id, error: "compliance_check" };   // unklar: lieber später noch einmal als trotz Einbehalt überweisen
+  return data === true ? { id: o.id, skipped: "compliance_hold" } : null;
+}
+
 // Teil 149: Zahlung hinter der Anzahlung prüfen – gehört zum Auftrag, ist eingegangen und nicht erstattet
 async function prepayCharge(o: Row, cents: number): Promise<string> {
   const { data: q } = await admin.from("order_prepayments").select("stripe_payment_intent_id").eq("order_id", String(o.id)).eq("status", "paid").maybeSingle();
@@ -53,6 +60,7 @@ async function prepayCharge(o: Row, cents: number): Promise<string> {
 
 // Teil 149: Termin erledigt, Rest nicht online bezahlt → nur die Anzahlung überweisen (24 Std. nach Abschluss)
 async function releasePrepay(o: Row): Promise<Row> {
+  const stop = await payoutHeld(o); if (stop) return stop;
   if (o.dispute_status === "open" || o.payout_status || PAID.includes(o.payment_status)) return { id: o.id, skipped: "state" };
   const { data: tr } = await admin.from("profiles").select("stripe_account_id, role").eq("id", o.translator_id).maybeSingle();
   if (!tr?.stripe_account_id || tr.role === "admin") return { id: o.id, skipped: "own" };   // eigener Auftrag von RAZOM: Geld bleibt auf dem Konto
@@ -78,6 +86,7 @@ async function release(o: Row): Promise<Row> {
   if (o.dispute_status === "open") return { id: o.id, skipped: "dispute" };
   if (o.payout_status === "released") return { id: o.id, ok: true, already: true, transfer: o.stripe_transfer_id };
   if (!PAID.includes(o.payment_status)) return { id: o.id, skipped: "not_paid" };
+  const stop = await payoutHeld(o); if (stop) return stop;
   // Bestätigung per Abschlusscode durch den Dolmetscher: 24 Std. Beanstandungsfenster für den Auftraggeber
   if (o.confirmed_by === "translator" && o.payout_due_at && Date.now() < Date.parse(o.payout_due_at)) return { id: o.id, skipped: "hold", until: o.payout_due_at };
   const net = Math.round(Number(o.net_payout ?? o.translator_payout_amount ?? 0) * 100);
