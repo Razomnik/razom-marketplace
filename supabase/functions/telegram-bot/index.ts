@@ -48,6 +48,7 @@ import { refundSweep } from "../_shared/prepay.ts";   // Teil 149
 import { type Busy, sheetBusy } from "../_shared/availability.ts";   // Teil 133
 import { REMINDER_TITLE, reminderMail } from "../_shared/reminder_mail.ts";   // Teil 150
 import { withdrawalAt, withdrawalMail } from "../_shared/withdrawal_mail.ts";   // Teil 172
+import { APP_URL, appUrl } from "../_shared/app_url.ts";   // Teil 174
 
 const BOT = Deno.env.get("TELEGRAM_BOT_TOKEN") ?? "";
 const SB_URL = (Deno.env.get("SUPABASE_URL") ?? "").replace(/\/+$/, "");
@@ -109,7 +110,7 @@ function safeEq(a: string, b: string) { if (a.length !== b.length) return false;
 // ---------- Adresse der Mini App ----------
 type AppTarget = { web: string; tme: string };
 let appCache: { at: number; v: AppTarget } | null = null;
-const httpsUrl = (u: unknown) => { const s = String(u ?? "").trim().split("#")[0]; return /^https:\/\/[^\s]+$/i.test(s) ? s : ""; };
+const httpsUrl = (u: unknown) => { const s = appUrl(u).split("#")[0]; return /^https:\/\/[^\s]+$/i.test(s) ? s : ""; };
 async function appTarget(): Promise<AppTarget> {
   if (appCache && Date.now() - appCache.at < 5 * 60_000) return appCache.v;
   let web = httpsUrl(Deno.env.get("MINI_APP_URL")), tme = "";
@@ -165,7 +166,8 @@ async function ensureWebhook(force = false): Promise<Record<string, unknown>> {
         const r = row as Record<string, unknown>, patch: Record<string, unknown> = {};
         if (String(r.telegram_bot_username ?? "").replace(/^@/, "") !== botName) patch.telegram_bot_username = botName;
         const envApp = httpsUrl(Deno.env.get("MINI_APP_URL"));
-        if (envApp && httpsUrl(r.telegram_webapp_url) !== envApp) patch.telegram_webapp_url = envApp;
+        const savedApp = String(r.telegram_webapp_url ?? "").trim(), wantApp = envApp || httpsUrl(savedApp);   // Teil 174: alte Adresse auch in den Einstellungen ersetzen
+        if (wantApp && savedApp !== wantApp) patch.telegram_webapp_url = wantApp;
         if (Object.keys(patch).length) { await admin.from("platform_settings").update({ ...patch, updated_at: new Date().toISOString() }).eq("id", r.id); appCache = null; }
       }
     }
@@ -1622,7 +1624,7 @@ async function wlDecide(cq: any) {
   // Teil 97: installierte App auf dem iPhone – ein Link aus Telegram öffnet Safari (eigener Speicher, nicht angemeldet),
   // deshalb kein Knopf, sondern der Hinweis, das Symbol auf dem Startbildschirm zu öffnen
   if (/iPhone/.test(String(r.device ?? "")) && /\bApp\b/.test(String(r.device ?? ""))) return done(W.okApp);
-  const back = httpsUrl(Deno.env.get("WEB_LOGIN_URL")) || "https://razomhilfe.de/";   // installierte App (PWA)
+  const back = httpsUrl(Deno.env.get("WEB_LOGIN_URL")) || APP_URL;   // installierte App (PWA)
   return done(W.ok, back ? { inline_keyboard: [[{ text: W.back, url: withParam(back, "tgweb", id) }]] } : undefined);
 }
 
@@ -2164,8 +2166,8 @@ async function handleCdrFile(m: any): Promise<boolean> {
 const ADDR_BTN = "🏠 Указать адрес / Anschrift eintragen";
 const ADDR_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const mailOn = () => !!Deno.env.get("RESEND_API_KEY") && !!Deno.env.get("RESEND_FROM");
-// Adresse der App wie bei den Bot-Knöpfen (razomhilfe.de zeigt derzeit nicht auf die App)
-const addrUrl = async (clientId: string) => ((await appTarget()).web || "https://razomnik.github.io/razom-marketplace/").split(/[?#]/)[0] + "#adresse=" + await addrToken(clientId, ADDR_KEY);
+// Adresse der App wie bei den Bot-Knöpfen (razomhilfe.de ohne „app.“ ist die Website, nicht die App)
+const addrUrl = async (clientId: string) => ((await appTarget()).web || APP_URL).split(/[?#]/)[0] + "#adresse=" + await addrToken(clientId, ADDR_KEY);
 async function addrAsk(clientId: string, orderId: string, auto: boolean) {
   const { data: c } = await admin.from("clients").select("id,full_name,email,profile_id").eq("id", clientId).maybeSingle();
   const { data: o } = await admin.from("orders").select("order_date").eq("id", orderId).maybeSingle();
