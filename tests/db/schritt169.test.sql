@@ -89,6 +89,10 @@ update public.clients set is_blocked = true where id = pg_temp.cid();
 select pg_temp.t('gesperrt: nichts vorschlagen', pg_temp.st() ->> 'code' = 'blocked' and pg_temp.st() ->> 'button' = 'none');
 update public.clients set is_blocked = false where id = pg_temp.cid();
 
+update public.profiles set erased_at = now() where id = '00000000-0000-0000-0000-000000169001';
+select pg_temp.t('nach DSGVO gelöscht: kein Vorschlag', pg_temp.st() = '{"ok": false, "reason": "not_found"}');
+update public.profiles set erased_at = null where id = '00000000-0000-0000-0000-000000169001';
+
 -- Wortregeln
 select pg_temp.t('heikel: ' || b, public.razom_client_flag(b) is not distinct from f) from (values
   ('Bitte löschen Sie mein Konto', 'dsgvo'), ('Удалите мои данные пожалуйста', 'dsgvo'), ('Хочу удалить аккаунт', 'dsgvo'), ('Видаліть мій профіль', 'dsgvo'),

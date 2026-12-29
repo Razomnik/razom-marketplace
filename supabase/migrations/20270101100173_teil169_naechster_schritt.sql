@@ -21,7 +21,7 @@ declare
   lang text; src text := 'chat'; wait_at timestamptz; flag text; best jsonb; v_th numeric := 25;
 begin
   if not public.razom_is_admin() then return jsonb_build_object('ok', false, 'reason', 'admin'); end if;
-  select * into c from public.clients where id = p_client and erased_at is null;
+  select * into c from public.clients where id = p_client and erased_at is null and not exists (select 1 from public.profiles p where p.id = profile_id and p.erased_at is not null);
   if not found then return jsonb_build_object('ok', false, 'reason', 'not_found'); end if;
 
   -- Sprache: zuletzt im Chat benutzt, sonst Einstellung der App, sonst Sprache des letzten Auftrags (nur vermutet), sonst Deutsch
