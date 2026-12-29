@@ -2760,7 +2760,7 @@
   .l171-gap { padding: 10px 12px; border-radius: 12px; background: var(--warn-bg); color: var(--warn-fg); } .l171-q { white-space: pre-line; overflow-wrap: anywhere; } .l171-h { font-size: 1rem; font-weight: 700; } .l171-f { display: grid; gap: 12px; } .l171-f .textarea, .l171-f .select { font-size: 16px; } .l171-f .btn-primary, #l165 [data-l171-open] { min-height: 48px; } #l165 [data-l171-open] { white-space: normal; height: auto; max-width: 100%; }
   /* Teil 73: Administration in 3 Reitern (Aufträge · Kunden · Einstellungen) */
   #main-nav .tab[data-view="l73ord"] { order: -2; }
-  #main-nav .tab[data-view="l73set"] { order: 1; }
+  #main-nav .tab[data-view="l73set"] { order: 7; }
   .l73-ord-h { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; }
   .l73-ord .tag.l73-s-offen { background: var(--accent-soft); color: var(--accent-ink); }
   .l73-ord .tag.l73-s-storniert { opacity: .7; }
@@ -6856,8 +6856,8 @@
     </div>`;
   }
 
-  const BODY = () => ({ einstieg: einstiegHTML, dashboard: dashboardHTML, boerse: boerseHTML, meine: l43MeineHTML, termine: termineHTML, profil: profilHTML, anfragen: l41AnfragenHTML, gesuch: () => (l67Mode() ? l67GesuchHTML() : l41GesuchHTML()), nutzer: nutzerHTML, auftraege: auftraegeHTML, telegram: telegramHTML, katalog: () => (l67Mode() ? l178HTML() : l41KatalogHTML()), buchhaltung: buchhaltungHTML, plattform: plattformHTML, einstellungen: einstellungenHTML, kabinett: l62KabinettHTML, hub: l62HubHTML, crm: () => l73ShellHTML("crm"), l73ord: () => l73ShellHTML("l73ord"), l73set: () => l73ShellHTML("l73set"), l136ord: () => l73ShellHTML("l136ord"), l144mkt: () => l73ShellHTML("l144mkt"), l136cal: () => l73ShellHTML("l136cal"), l136svc: () => l73ShellHTML("l136svc"), l136time: () => l136TimeHTML(), l147fin: () => l147FinHTML(), l139task: () => l139TasksHTML(), l139cli: () => l73ShellHTML("l139cli") });   // Teil 73
-  const INIT = () => ({ einstieg: () => { initEinstieg(); l43After("einstieg"); l47After("einstieg"); }, dashboard: () => { initDashboard(); l43After("dashboard"); l47After("dashboard"); }, boerse: l43InitBoerse, meine: l43InitMeine, termine: initTermine, profil: () => { initProfil(); l43After("profil"); l47After("profil"); }, anfragen: l41InitAnfragen, gesuch: () => (l67Mode() ? l67InitGesuch() : l41InitGesuch()), nutzer: initNutzer, auftraege: initAuftraege, telegram: initTelegram, katalog: () => (l67Mode() ? l178Init() : l41InitKatalog()), buchhaltung: initBuchhaltung, plattform: initPlattform, einstellungen: initEinstellungen, kabinett: l62InitKabinett, hub: l62InitHub, crm: () => l73Init("crm"), l73ord: () => l73Init("l73ord"), l73set: () => l73Init("l73set"), l136ord: () => l73Init("l136ord"), l144mkt: () => l73Init("l144mkt"), l136cal: () => l73Init("l136cal"), l136svc: () => l73Init("l136svc"), l136time: () => l136TimeInit(), l147fin: () => l147FinInit(), l139task: () => l139TasksInit(), l139cli: () => l73Init("l139cli") });   // Teil 73
+  const BODY = () => ({ einstieg: einstiegHTML, dashboard: dashboardHTML, boerse: boerseHTML, meine: l43MeineHTML, termine: termineHTML, profil: profilHTML, anfragen: l41AnfragenHTML, gesuch: () => (l67Mode() ? l67GesuchHTML() : l41GesuchHTML()), nutzer: nutzerHTML, auftraege: auftraegeHTML, telegram: telegramHTML, katalog: () => (l67Mode() || l73Adm() ? l178HTML() : l41KatalogHTML()), buchhaltung: buchhaltungHTML, plattform: plattformHTML, einstellungen: einstellungenHTML, kabinett: l62KabinettHTML, hub: l62HubHTML, crm: () => l73ShellHTML("crm"), l73ord: () => l73ShellHTML("l73ord"), l73set: () => l73ShellHTML("l73set"), l136ord: () => l73ShellHTML("l136ord"), l144mkt: () => l73ShellHTML("l144mkt"), l136cal: () => l73ShellHTML("l136cal"), l136svc: () => l73ShellHTML("l136svc"), l136time: () => l136TimeHTML(), l147fin: () => l147FinHTML(), l139task: () => l139TasksHTML(), l139cli: () => l73ShellHTML("l139cli") });   // Teil 73
+  const INIT = () => ({ einstieg: () => { initEinstieg(); l43After("einstieg"); l47After("einstieg"); }, dashboard: () => { initDashboard(); l43After("dashboard"); l47After("dashboard"); }, boerse: l43InitBoerse, meine: l43InitMeine, termine: initTermine, profil: () => { initProfil(); l43After("profil"); l47After("profil"); }, anfragen: l41InitAnfragen, gesuch: () => (l67Mode() ? l67InitGesuch() : l41InitGesuch()), nutzer: initNutzer, auftraege: initAuftraege, telegram: initTelegram, katalog: () => (l67Mode() || l73Adm() ? l178Init() : l41InitKatalog()), buchhaltung: initBuchhaltung, plattform: initPlattform, einstellungen: initEinstellungen, kabinett: l62InitKabinett, hub: l62InitHub, crm: () => l73Init("crm"), l73ord: () => l73Init("l73ord"), l73set: () => l73Init("l73set"), l136ord: () => l73Init("l136ord"), l144mkt: () => l73Init("l144mkt"), l136cal: () => l73Init("l136cal"), l136svc: () => l73Init("l136svc"), l136time: () => l136TimeInit(), l147fin: () => l147FinInit(), l139task: () => l139TasksInit(), l139cli: () => l73Init("l139cli") });   // Teil 73
 
   function render() {
     if (!Store.ready) return;
@@ -6917,7 +6917,7 @@
     reconcileHistory();
     const key = (location.hash || "").replace("#", "");
     const id = navFor(role).includes(key) ? key : homeFor(role);
-    const v = id === "gesuch" && l67Mode() ? L67_VIEW_GESUCH : id === "anfragen" && l67Mode() ? L67_VIEW_HOME : id === "katalog" && l67Mode() ? L178_VIEW : views[id];   // Teil 67
+    const v = id === "gesuch" && l67Mode() ? L67_VIEW_GESUCH : id === "anfragen" && l67Mode() ? L67_VIEW_HOME : id === "katalog" && (l67Mode() || l73Adm()) ? L178_VIEW : views[id];   // Teil 67
     const eyebrow = v.eyebrow === "date"
       ? `<p class="eyebrow" id="eyebrow"></p>`
       : `<p class="eyebrow" data-i18n="${esc(v.eyebrow)}">${esc(v.eyebrow)}</p>`;
@@ -22219,7 +22219,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     L62.couponAmt = l62Num(st.birthday_coupon_amount, 10); L62.couponDays = l62Num(st.birthday_coupon_days, 30);
     L62.newsGroup = String(st.news_group_id || ""); L62.trGroup = String(st.translators_group_id || "");
     try { l67Pull(st); } catch (e) { /* Teil 67 optional */ }
-    if (typeof st.client_catalog === "boolean") L178.on = st.client_catalog;   // Teil 178
+    if (typeof st.client_catalog === "boolean") { L178.on = st.client_catalog; try { l178Legal(); } catch (e) { /* vor dem Laden */ } }   // Teil 178
   }
   function l62LocalLoad() {   // Demo-Modus ohne Datenbank
     try { const o = JSON.parse(lsGet("razom.l62.settings") || "{}") || {}; l62FromStatus({ market: o.market === true, rate_min: o.rateMin ?? 25, rate_max: o.rateMax ?? 35, default_tid: o.defTid || "" }); } catch (e) { l62SyncMarket(); }
@@ -35122,7 +35122,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   const L136_MODE = "razom.l136.mode", L136_TIME = "razom.l136.time", L136_RATE = "razom.l136.rate", L136_ALLTAG = "razom.l136.alltag";
   const L136 = { mode: lsGet(L136_MODE) === "work" ? "work" : "admin", cfg: { flat: null, unverified: false, step: 0, langs: null, cities: [], pay: null, tg: "", wa: "", tel: "" }, asked: false,
     flt: { from: "", to: "", tr: "" }, fltOpen: false, month: null, day: "", role: "all", st: "all", q: "", int: null };
-  const L136_NAV = { work: ["l144mkt", "l136ord", "l139task", "l139cli", "einstellungen"], admin: ["l73ord", "crm", "l73set"] };
+  const L136_NAV = { work: ["l144mkt", "l136ord", "l139task", "l139cli", "einstellungen"], admin: ["l73ord", "crm", "katalog", "l73set"] };   // Teil 178: Katalog aus Sicht der Kunden
   const L136_SUB = { work: ["l136cal", "l136time", "l136svc"], admin: [] };   // Teil 139: per Link erreichbar, ohne eigenen Reiter
   const L136_LANGS = L62_LANGS_ALL.concat(["Französisch", "Spanisch", "Italienisch", "Bulgarisch", "Ungarisch", "Albanisch", "Kurdisch", "Georgisch"]);
   const L136_PAY = [["bar", "Bar"], ["ueberweisung", "Überweisung"], ["karte", "Karte vor Ort"], ["stripe", "Online (Stripe)"]];
@@ -41705,7 +41705,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         Rabatt und Gutschein laufen unverändert über den normalen Weg (Preis und Abzug nach der Anfrage).
      3) Beschreibung, Straße, Name und Telefon sieht der Gewählte erst nach der Übernahme (RLS, razom_direct_requests).
      ===================================================================================== */
-  try { if (new URLSearchParams(location.search).get("katalog") === "1") ssSet("razom.l178.prev", "1"); } catch (e) { /* optional */ }
+  try { if (new URLSearchParams(location.search).get("katalog") === "1") { ssSet("razom.l178.prev", "1"); if (!location.hash) history.replaceState(null, "", location.pathname + location.search + "#katalog"); } } catch (e) { /* optional */ }
   const L178_DOL = "Dolmetscher\u200B";   // unsichtbares Zeichen: eigener Schlüssel für die Mehrzahl (UK/RU), deutsch gleich geschrieben
   const L178_VIEW = { title: L178_DOL, eyebrow: "RAZOM", lead: "Wählen Sie selbst, wer Sie begleitet. Alle hier sind von RAZOM geprüft." };
   NAV_LABEL.katalog = NAV_SHORT.katalog = L178_DOL; NAV_SHORT.gesuch = "Neue";
@@ -41760,6 +41760,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   const l41Avatar = x => (/^data:image\//.test(x.avatar || "") ? `<img class="l41-av" alt="" src="${esc(x.avatar)}">` : `<span class="l41-av l41-ini" aria-hidden="true">${esc(l41Initials(x.display_name))}</span>`);
   function l178HTML() {
     return `<div class="l178 flex flex-col gap-3" id="l178">
+      ${l73Adm() ? `<div class="card"><div class="card-body l178-adm" id="l178-adm"><p><b>👁 ${esc(t("So sehen Kunden den Katalog"))}</b></p><p class="hint">${esc(t(L178.on ? "Der Reiter „Dolmetscher“ ist für Kunden sichtbar." : "Kunden sehen den Reiter „Dolmetscher“ noch nicht."))}</p><p><a class="mark-btn" href="#l73set" data-l178-set>⚙️ ${esc(t("Schalter für Kunden"))}</a></p></div></div>` : ""}
       <div class="l178-find"><input id="l178-q" aria-label="${esc(t("Name, Stadt oder Fachgebiet"))}" class="input" type="search" maxlength="80" autocomplete="off" enterkeyhint="search" placeholder="${esc(t("Name, Stadt oder Fachgebiet"))}" value="${esc(L178.f.q)}"></div>
       <details class="card l178-filt" id="l178-filt"${L178.open ? " open" : ""}><summary><span>⚙ ${esc(t("Filter"))}</span> <span class="l178-n" id="l178-fn" hidden></span></summary><div class="l178-grid" id="l178-grid"></div></details>
       <p class="hint" id="l178-cnt" role="status" aria-live="polite"></p>
@@ -41786,6 +41787,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const act = ["lang", "fmt", "place", "cat", "sworn"].filter(k => L178.f[k]).length; fn.hidden = !act; fn.textContent = act || "";
     if (L178.err) { cnt.textContent = ""; box.innerHTML = `<div class="card empty"><p role="alert">${esc(t("Die Liste konnte nicht geladen werden."))}</p><p><button type="button" class="mark-btn" data-l178-retry>${esc(t("Erneut versuchen"))}</button></p></div>`; return; }
     if (!L178.list) { cnt.textContent = t("Wird geladen …"); box.innerHTML = ""; return; }
+    if (!L178.list.length && l73Adm()) { cnt.textContent = ""; box.innerHTML = `<div class="card empty" id="l178-none"><p><b>${esc(t("Noch niemand im Katalog"))}</b></p><p>${esc(t("Hier erscheinen Dolmetscher, die freigegeben, nicht gesperrt und in ihrem Profil auf „sichtbar“ gestellt sind."))}</p><p><a class="mark-btn" href="#crm">👥 ${esc(t("Teilnehmer"))}</a></p></div>`; return; }
     const l = l178Filter(L178.list, L178.f); cnt.textContent = l.length ? t("Gefunden: {0}", l.length) : "";
     box.innerHTML = l.length ? l.map(l178CardHTML).join("") : `<div class="card empty l178-empty" id="l178-empty"><p><b>${esc(t("Niemand passt zu dieser Auswahl"))}</b></p><p>${esc(t("Beschreiben Sie kurz, was Sie brauchen. RAZOM findet jemanden für Sie."))}</p><p><button type="button" class="btn-primary" data-l92-go="">${esc(t("Allgemeine Anfrage stellen"))}</button></p></div>`;
   }
@@ -41808,6 +41810,8 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       if (q("[data-l178-reset]")) { L178.f = { q: L178.f.q, lang: "", fmt: "", place: "", cat: "", sworn: false }; l178GridPaint(); l178Paint(); }
       else if (q("[data-l178-retry]")) { L178.err = false; l178Paint(); l178Load(true); }
       else if ((b = q("[data-l178-more]"))) openTranslatorProfile(b.dataset.l178More, b);
+      else if (q("[data-l178-set]")) L66.tab = "plat";
+      else if (l73Adm() && (q("[data-l178-pick]") || q("[data-l92-go]"))) { e.preventDefault(); e.stopPropagation(); toast(t("Bei Kunden öffnet sich hier das Formular für eine neue Anfrage."), "info"); }
       else if ((b = q("[data-l178-pick]"))) { const x = (L178.list || []).find(y => y.id === b.dataset.l178Pick); if (x) startPreferred({ tid: x.id, name: x.display_name || "", langs: l178Langs(x) }); }
     });
     refreshCurrent = () => {};
@@ -41898,12 +41902,12 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const { box, settings: s } = e.detail || {}; if (!box || !s || s.client_catalog === undefined) return;
     box.insertAdjacentHTML("beforeend", `<section class="card"><div class="card-body l136-set"><h2 class="city-h">👥 ${esc(t("Katalog der Dolmetscher für Kunden"))}</h2>
       <label class="check" for="l178-on"><input id="l178-on" type="checkbox"${s.client_catalog ? " checked" : ""}><span>${esc(t("Kunden sehen den Reiter „Dolmetscher“"))}<br><span class="hint">${esc(t("Im Katalog stehen nur geprüfte, aktive und sichtbare Dolmetscher. Die Börse bleibt davon unberührt."))}</span></span></label>
-      <p class="hint">${esc(t("Vorschau, solange der Schalter aus ist (mit einem Kundenkonto öffnen):"))} <span class="l178-url">https://app.razomhilfe.de/?katalog=1</span></p><p class="status" id="l178-ost" role="status"></p><p class="hint">${esc(t("Dieser Abschnitt wird sofort gespeichert."))}</p></div></section>`);
+      <p class="hint"><a href="#katalog">${esc(t("Ansicht aus Sicht der Kunden: Reiter „Dolmetscher“ unten im Admin-Bereich."))}</a></p><p class="status" id="l178-ost" role="status"></p><p class="hint">${esc(t("Dieser Abschnitt wird sofort gespeichert."))}</p></div></section>`);
     const on = document.getElementById("l178-on"), st = document.getElementById("l178-ost");
     on.addEventListener("change", async e2 => {
       e2.stopPropagation(); let r = null; try { r = await psUpsert({ client_catalog: on.checked, updated_at: new Date().toISOString() }); } catch (x) { r = { error: x }; }
       if (r && r.error) { on.checked = !on.checked; st.dataset.state = "err"; st.textContent = t("Speichern nicht möglich. Bitte später noch einmal."); return; }
-      s.client_catalog = L178.on = on.checked; st.dataset.state = "ok"; st.textContent = t("Gespeichert."); try { auditAdd("platform_settings", "teil178", String(on.checked)); } catch (x) { /* optional */ }
+      s.client_catalog = L178.on = on.checked; l178Legal(); st.dataset.state = "ok"; st.textContent = t("Gespeichert."); try { auditAdd("platform_settings", "teil178", String(on.checked)); } catch (x) { /* optional */ }
     });
   });
   (o => Object.keys(o).forEach(k => { if (!translations[k]) translations[k] = { uk: o[k][0], ru: o[k][1] }; }))({
@@ -41926,10 +41930,44 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     "verbunden": ["підключено", "подключён"], "nicht verbunden": ["не підключено", "не подключён"], "Verbinden": ["Підключити", "Подключить"],
     "Ihre Bewerbung ist freigegeben. Sie arbeiten als Dolmetscher bei RAZOM.": ["Вашу заявку схвалено. Ви працюєте перекладачем у RAZOM.", "Ваша заявка одобрена. Вы работаете переводчиком в RAZOM."],
     "Weitere Einstellungen": ["Інші налаштування", "Другие настройки"],
+    "So sehen Kunden den Katalog": ["Так каталог бачать клієнти", "Так каталог видят клиенты"], "Der Reiter „Dolmetscher“ ist für Kunden sichtbar.": ["Вкладка «Перекладачі» відкрита для клієнтів.", "Вкладка «Переводчики» открыта для клиентов."],
+    "Kunden sehen den Reiter „Dolmetscher“ noch nicht.": ["Клієнти вкладку «Перекладачі» поки не бачать.", "Клиенты вкладку «Переводчики» пока не видят."], "Schalter für Kunden": ["Перемикач для клієнтів", "Переключатель для клиентов"],
+    "Noch niemand im Katalog": ["У каталозі ще нікого немає", "В каталоге пока никого нет"], "Hier erscheinen Dolmetscher, die freigegeben, nicht gesperrt und in ihrem Profil auf „sichtbar“ gestellt sind.": ["Тут з’являються перекладачі, яких схвалено, не заблоковано і які ввімкнули видимість у профілі.", "Здесь появляются переводчики, которые одобрены, не заблокированы и включили видимость в профиле."],
+    "Bei Kunden öffnet sich hier das Formular für eine neue Anfrage.": ["У клієнтів тут відкривається форма нової заявки.", "У клиентов здесь открывается форма новой заявки."],
     "Katalog der Dolmetscher für Kunden": ["Каталог перекладачів для клієнтів", "Каталог переводчиков для клиентов"], "Kunden sehen den Reiter „Dolmetscher“": ["Клієнти бачать вкладку «Перекладачі»", "Клиенты видят вкладку «Переводчики»"],
     "Im Katalog stehen nur geprüfte, aktive und sichtbare Dolmetscher. Die Börse bleibt davon unberührt.": ["У каталозі лише перевірені, активні та видимі перекладачі. Біржі це не стосується.", "В каталоге только проверенные, активные и видимые переводчики. Биржи это не касается."],
-    "Vorschau, solange der Schalter aus ist (mit einem Kundenkonto öffnen):": ["Перегляд, поки перемикач вимкнено (відкрити з акаунтом клієнта):", "Просмотр, пока переключатель выключен (открыть с аккаунтом клиента):"]
+    "Ansicht aus Sicht der Kunden: Reiter „Dolmetscher“ unten im Admin-Bereich.": ["Перегляд очима клієнта: вкладка «Перекладачі» внизу в адмін-просторі.", "Просмотр глазами клиента: вкладка «Переводчики» внизу в админ-пространстве."]
   });
+
+  /* ---------- Datenschutz 10ac (Text von Nik am 29.12.2026 freigegeben): nur, solange Kunden den Katalog sehen ---------- */
+  const L178_DS = { l178: true, h: { de: "10ac. Verzeichnis der Dolmetscher und persönliche Anfrage",
+      uk: "10ac. Каталог перекладачів і особиста заявка",
+      ru: "10ac. Каталог переводчиков и личная заявка" },
+    p: [{ de: "Angemeldete Kunden können im Bereich „Dolmetscher“ freigegebene Dolmetscher suchen und auswählen. Angezeigt werden: Name, Foto, Sprachen, Ort, Bundesland und Einsatzorte, Arbeitsweise (persönlich, Telefon oder online), Preis, Bewertung und Zahl der Bewertungen, Fachgebiete, Verfügbarkeit, Prüfstatus, eine bestätigte Beeidigung sowie die Bezeichnung der Nachweise, die der Dolmetscher selbst freigegeben hat. Telefonnummer, E-Mail-Adresse, Wohnanschrift, Steuer- und Bankdaten sowie Ausweisdokumente werden nicht angezeigt. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (Zusammenarbeit mit den Dolmetschern und Vermittlung von Terminen); für freiwillige Angaben wie Foto und freigegebene Nachweise Art. 6 Abs. 1 lit. a DSGVO. Die Einwilligung kann jederzeit für die Zukunft widerrufen werden, indem die Angabe entfernt oder die Freigabe beendet wird.",
+      uk: "Клієнти після входу можуть шукати й обирати схвалених перекладачів у розділі «Перекладачі». Показуються: ім’я, фото, мови, місто, земля та міста роботи, формат роботи (особисто, телефоном або онлайн), ціна, оцінка й кількість відгуків, спеціалізація, доступність, статус перевірки, підтверджена присяга, а також назви документів, які перекладач сам дозволив показувати. Номер телефону, e-mail, домашня адреса, податкові й банківські дані та посвідчення особи не показуються. Правова підстава: ст. 6 абз. 1 літ. b DSGVO (співпраця з перекладачами й організація зустрічей); для добровільних даних, як-от фото й дозволені документи, ст. 6 абз. 1 літ. a DSGVO. Згоду можна будь-коли відкликати на майбутнє: прибрати ці дані або скасувати дозвіл.",
+      ru: "Клиенты после входа могут искать и выбирать одобренных переводчиков в разделе «Переводчики». Показываются: имя, фото, языки, город, земля и города работы, формат работы (лично, по телефону или онлайн), цена, оценка и количество отзывов, специализация, доступность, статус проверки, подтверждённая присяга, а также названия документов, которые переводчик сам разрешил показывать. Номер телефона, e-mail, домашний адрес, налоговые и банковские данные и удостоверения личности не показываются. Правовое основание: ст. 6 абз. 1 лит. b DSGVO (сотрудничество с переводчиками и организация встреч); для добровольных данных, таких как фото и разрешённые документы, ст. 6 абз. 1 лит. a DSGVO. Согласие можно в любой момент отозвать на будущее: убрать эти данные или отменить разрешение." }, { de: "Wählt ein Kunde einen Dolmetscher aus, erhält dieser zunächst nur Termin, Sprache, Art und Umfang der Leistung sowie Postleitzahl und Ort. Beschreibung, vollständige Adresse, Name und Kontaktdaten des Kunden sieht er erst, wenn er die Anfrage übernimmt. Antwortet er nicht oder lehnt er ab, wird die Anfrage nur dann für andere Dolmetscher geöffnet, wenn der Kunde das selbst auslöst. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO.",
+      uk: "Якщо клієнт обирає перекладача, той спершу отримує лише дату й час, мову, вид і обсяг послуги, поштовий індекс і місто. Опис, повну адресу, ім’я та контакти клієнта він бачить лише після того, як прийме заявку. Якщо він не відповідає або відмовляється, заявка відкривається іншим перекладачам лише тоді, коли клієнт сам це зробить. Правова підстава: ст. 6 абз. 1 літ. b DSGVO.",
+      ru: "Если клиент выбирает переводчика, тот сначала получает только дату и время, язык, вид и объём услуги, индекс и город. Описание, полный адрес, имя и контакты клиента он видит только после того, как примет заявку. Если он не отвечает или отказывается, заявка открывается другим переводчикам только тогда, когда клиент сам это сделает. Правовое основание: ст. 6 абз. 1 лит. b DSGVO." }] };
+  function l178Legal() {
+    const ds = LEGAL_DOCS.datenschutz, i = ds.indexOf(L178_DS), j = ds.findIndex(x => /^11\./.test(x.h.de));
+    if (L178.on && i < 0) ds.splice(j < 0 ? ds.length - 1 : j, 0, L178_DS); else if (!L178.on && i >= 0) ds.splice(i, 1); else return false;
+    return true;
+  }
+  l178Legal();
+  {
+    const open0 = openLegal;   // Besucher ohne Konto haben die Einstellungen noch nicht geladen
+    openLegal = function (id) {
+      const r = open0.apply(this, arguments);
+      if (!Store.me && Store.mode === "remote" && Store.sb && !L178.asked) {
+        L178.asked = true;
+        Promise.resolve(Store.sb.from("platform_settings").select("client_catalog").limit(1)).then(x => {
+          const v = x && x.data && x.data[0]; if (!v || typeof v.client_catalog !== "boolean") return;
+          L178.on = v.client_catalog; if (l178Legal() && legalState && legalState.id === "datenschutz") renderLegal("datenschutz");
+        }).catch(() => { L178.asked = false; });
+      }
+      return r;
+    };
+  }
   /* Teil 178 Ende */
 
   /* =====================================================================================

@@ -45,7 +45,7 @@ const last = (n) => ev((x) => JSON.stringify((__c.filter((y) => y[0] === x).pop(
 // Nicht-Admins sehen keinen Umschalter
 for (const r of ["client", "translator"]) { await setup(r); all["kein Umschalter: " + r] = !(await p.locator("#l136-bar").isVisible()) && !(await p.locator("[data-l136-mode]").count()); }
 await setup("admin"); await ev(() => localStorage.removeItem("razom.l136.mode")); await setup("admin");
-all.start = (await ev(() => [...document.querySelectorAll("#main-nav .tab")].map((x) => x.dataset.view).sort().join())) === "crm,l73ord,l73set" && (await p.locator('[data-l136-mode="work"]').isVisible()) && (await p.locator("[data-l136-mode]").count()) === 1;
+all.start = (await ev(() => [...document.querySelectorAll("#main-nav .tab")].map((x) => x.dataset.view).sort().join())) === "crm,katalog,l73ord,l73set" && (await p.locator('[data-l136-mode="work"]').isVisible()) && (await p.locator("[data-l136-mode]").count()) === 1;
 all.labels = /Админ-пространство[\s\S]*К работе/.test(await txt("#l136-bar"));
 // Teil 141: ein Knopf, Farbe nach Bereich, Kontrast mindestens 4,5:1, Kopfzeile ohne Überdeckung
 const lum = (c) => { const v = c.match(/[\d.]+/g).slice(0, 3).map((x) => { x /= 255; return x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4; }); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; };
