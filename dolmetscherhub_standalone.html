@@ -1816,6 +1816,25 @@
   .ov-fee { font-weight: 700; font-variant-numeric: tabular-nums; }
   .ov-gap { padding: 6px 12px; border: 1px dashed var(--line); border-radius: 10px; color: var(--muted); font-size: 0.88rem; }
   .ov-free-day { padding: 18px; border: 1px dashed var(--line); border-radius: 12px; text-align: center; font-weight: 600; color: var(--go); }
+  /* Teil 178: Katalog für Kunden, gewählte Person im Formular, Einstellungen in „Meine Karte“, gleichmäßige Leiste */
+  body[data-mrole="kunde"] #main-nav .tab[data-view] { order: 0; }
+  body[data-mrole="kunde"] #main-nav .tab .mt-plus { display: none !important; }
+  body[data-mrole="kunde"] #main-nav .tab[data-view="gesuch"] > svg { display: block !important; }
+  body[data-mrole="kunde"] #main-nav .tab[data-view="gesuch"] .tl-short { margin-top: 0; }
+  @media (max-width: 768px) { body[data-mrole="kunde"] #main-nav .tab { overflow-wrap: normal; justify-content: flex-start; } body[data-mrole="kunde"] #main-nav .tab[data-view="gesuch"]:not([aria-current="page"]) { color: var(--muted); }
+    body[data-mrole="kunde"] #main-nav .tab[aria-current="page"] { background: var(--accent-soft) !important; color: var(--accent-ink); box-shadow: inset 0 3px 0 var(--accent); } }
+  .l178-filt > summary { cursor: pointer; padding: 12px 16px; min-height: 44px; font-weight: 600; }
+  .l178-n { display: inline-grid; place-items: center; min-width: 22px; height: 22px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-ink); font-size: .8rem; } .l178-n[hidden] { display: none; }
+  .l178-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px; padding: 4px 16px 16px; align-items: end; } .l178-sw { min-height: 48px; padding: 8px 12px; cursor: pointer; }
+  .l178-card { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+  .l178-top { display: flex; align-items: center; gap: 12px; min-width: 0; } .l178-name { font-family: var(--font-display); font-size: 1.15rem; font-weight: 600; overflow-wrap: anywhere; }
+  .l178-badges { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 0; } .l178-b { font-size: .8rem; font-weight: 600; border-radius: 999px; padding: 2px 9px; border: 1px solid var(--line); } .l178-b[data-k="sworn"] { background: var(--accent-soft); color: var(--accent-ink); border-color: var(--accent); }
+  .l178-facts { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; } .l178-facts li { display: flex; gap: 8px; min-width: 0; } .l178-facts li > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+  .l178-acts { display: flex; flex-wrap: wrap; gap: 8px; } .l178-acts > * { min-height: 44px; } .l178-acts .btn-primary { flex: 1 1 200px; white-space: normal; }
+  .l178-pick { border: 1px solid var(--accent); border-radius: 14px; background: var(--accent-soft); color: var(--accent-ink); padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; overflow-wrap: anywhere; } .l178-pick .hint, .l178-pick .linklike { color: inherit; } .l178-pick .linklike { align-self: flex-start; min-height: 32px; }
+  .l178-late { margin: 0; font-weight: 600; } .l178-sec { display: flex; flex-direction: column; gap: 10px; border-top: 1px solid var(--line); padding-top: 14px; } .l178-sec:empty { display: none; } .l178-h { font-size: 1rem; font-weight: 600; margin: 0; }
+  .l162-lang .lang { flex-wrap: wrap; max-width: 100%; } .l162-lang .lang-btn { padding: 0 10px; } .l178-sec .toggle-row > div { display: flex; flex-direction: column; gap: 4px; }
+  .l178-tg { display: flex; flex-direction: column; gap: 8px; } .l178-tg p { margin: 0; } .l178-sec #l168-card { border: 0; box-shadow: none; background: none; } .l178-sec #l168-card .card-body { padding: 0; } .l178-url { user-select: all; overflow-wrap: anywhere; color: var(--fg); }
   /* Teil 177: Punkte im Kalender, Legende, Leiste des laufenden Timers, Merkblatt */
   :root { --c-off: #D92D20; --c-plan: #2563EB; --c-wait: #F2B705; --c-done: #1F8A4C; --c-ring: #7A5B00; }
   @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --c-off: #FF6B5E; --c-plan: #6EA8FF; --c-wait: #FFD54A; --c-done: #4CC38A; --c-ring: transparent; } }
@@ -6689,13 +6708,14 @@
       sb.from("offers").select("*").then(r => r, e => ({ data: null, error: e })),
       me.role === "admin" ? Promise.resolve({ data: [] }) : catalogQuery(sb),
       Promise.resolve(sb.from("platform_settings").select("*").limit(1)).then(r => r, e => ({ data: null, error: e })),
-      me.role === "translator" ? Promise.resolve(sb.rpc("razom_market_orders")).then(r => (r && !r.error && Array.isArray(r.data) ? r.data : []), () => []) : []   // Teil 136: Börse ohne Kontaktdaten
+      me.role === "translator" ? Promise.resolve(sb.rpc("razom_market_orders")).then(r => (r && !r.error && Array.isArray(r.data) ? r.data : []), () => []) : [],   // Teil 136: Börse ohne Kontaktdaten
+      me.role === "translator" ? Promise.resolve(sb.rpc("razom_direct_requests")).then(r => (r && !r.error && Array.isArray(r.data) ? r.data : []), () => []) : []   // Teil 178: persönliche Anfragen, bis zur Übernahme nur PLZ und Ort
     ]);
     const bad = res.slice(0, 4).find(r => r.error);
     if (bad) throw new Error(bad.error.message);
     return {
       me: res[0].data[0] || null,
-      orders: res[1].data.concat((res[7] || []).filter(x => x && !res[1].data.some(y => y.id === x.id))).map(orderFromRow).filter(o => o.id),
+      orders: [...res[1].data, ...(res[8] || []), ...(res[7] || [])].filter((x, i, a) => x && a.findIndex(y => y && y.id === x.id) === i).map(orderFromRow).filter(o => o.id),
       chats: res[2].data.map(msgFromRow).sort((a, b) => a.timestamp - b.timestamp),
       profiles: res[3].data,
       catalog: (res[5] && res[5].data) || [],
@@ -6836,8 +6856,8 @@
     </div>`;
   }
 
-  const BODY = () => ({ einstieg: einstiegHTML, dashboard: dashboardHTML, boerse: boerseHTML, meine: l43MeineHTML, termine: termineHTML, profil: profilHTML, anfragen: l41AnfragenHTML, gesuch: () => (l67Mode() ? l67GesuchHTML() : l41GesuchHTML()), nutzer: nutzerHTML, auftraege: auftraegeHTML, telegram: telegramHTML, katalog: l41KatalogHTML, buchhaltung: buchhaltungHTML, plattform: plattformHTML, einstellungen: einstellungenHTML, kabinett: l62KabinettHTML, hub: l62HubHTML, crm: () => l73ShellHTML("crm"), l73ord: () => l73ShellHTML("l73ord"), l73set: () => l73ShellHTML("l73set"), l136ord: () => l73ShellHTML("l136ord"), l144mkt: () => l73ShellHTML("l144mkt"), l136cal: () => l73ShellHTML("l136cal"), l136svc: () => l73ShellHTML("l136svc"), l136time: () => l136TimeHTML(), l147fin: () => l147FinHTML(), l139task: () => l139TasksHTML(), l139cli: () => l73ShellHTML("l139cli") });   // Teil 73
-  const INIT = () => ({ einstieg: () => { initEinstieg(); l43After("einstieg"); l47After("einstieg"); }, dashboard: () => { initDashboard(); l43After("dashboard"); l47After("dashboard"); }, boerse: l43InitBoerse, meine: l43InitMeine, termine: initTermine, profil: () => { initProfil(); l43After("profil"); l47After("profil"); }, anfragen: l41InitAnfragen, gesuch: () => (l67Mode() ? l67InitGesuch() : l41InitGesuch()), nutzer: initNutzer, auftraege: initAuftraege, telegram: initTelegram, katalog: l41InitKatalog, buchhaltung: initBuchhaltung, plattform: initPlattform, einstellungen: initEinstellungen, kabinett: l62InitKabinett, hub: l62InitHub, crm: () => l73Init("crm"), l73ord: () => l73Init("l73ord"), l73set: () => l73Init("l73set"), l136ord: () => l73Init("l136ord"), l144mkt: () => l73Init("l144mkt"), l136cal: () => l73Init("l136cal"), l136svc: () => l73Init("l136svc"), l136time: () => l136TimeInit(), l147fin: () => l147FinInit(), l139task: () => l139TasksInit(), l139cli: () => l73Init("l139cli") });   // Teil 73
+  const BODY = () => ({ einstieg: einstiegHTML, dashboard: dashboardHTML, boerse: boerseHTML, meine: l43MeineHTML, termine: termineHTML, profil: profilHTML, anfragen: l41AnfragenHTML, gesuch: () => (l67Mode() ? l67GesuchHTML() : l41GesuchHTML()), nutzer: nutzerHTML, auftraege: auftraegeHTML, telegram: telegramHTML, katalog: () => (l67Mode() ? l178HTML() : l41KatalogHTML()), buchhaltung: buchhaltungHTML, plattform: plattformHTML, einstellungen: einstellungenHTML, kabinett: l62KabinettHTML, hub: l62HubHTML, crm: () => l73ShellHTML("crm"), l73ord: () => l73ShellHTML("l73ord"), l73set: () => l73ShellHTML("l73set"), l136ord: () => l73ShellHTML("l136ord"), l144mkt: () => l73ShellHTML("l144mkt"), l136cal: () => l73ShellHTML("l136cal"), l136svc: () => l73ShellHTML("l136svc"), l136time: () => l136TimeHTML(), l147fin: () => l147FinHTML(), l139task: () => l139TasksHTML(), l139cli: () => l73ShellHTML("l139cli") });   // Teil 73
+  const INIT = () => ({ einstieg: () => { initEinstieg(); l43After("einstieg"); l47After("einstieg"); }, dashboard: () => { initDashboard(); l43After("dashboard"); l47After("dashboard"); }, boerse: l43InitBoerse, meine: l43InitMeine, termine: initTermine, profil: () => { initProfil(); l43After("profil"); l47After("profil"); }, anfragen: l41InitAnfragen, gesuch: () => (l67Mode() ? l67InitGesuch() : l41InitGesuch()), nutzer: initNutzer, auftraege: initAuftraege, telegram: initTelegram, katalog: () => (l67Mode() ? l178Init() : l41InitKatalog()), buchhaltung: initBuchhaltung, plattform: initPlattform, einstellungen: initEinstellungen, kabinett: l62InitKabinett, hub: l62InitHub, crm: () => l73Init("crm"), l73ord: () => l73Init("l73ord"), l73set: () => l73Init("l73set"), l136ord: () => l73Init("l136ord"), l144mkt: () => l73Init("l144mkt"), l136cal: () => l73Init("l136cal"), l136svc: () => l73Init("l136svc"), l136time: () => l136TimeInit(), l147fin: () => l147FinInit(), l139task: () => l139TasksInit(), l139cli: () => l73Init("l139cli") });   // Teil 73
 
   function render() {
     if (!Store.ready) return;
@@ -6897,7 +6917,7 @@
     reconcileHistory();
     const key = (location.hash || "").replace("#", "");
     const id = navFor(role).includes(key) ? key : homeFor(role);
-    const v = id === "gesuch" && l67Mode() ? L67_VIEW_GESUCH : id === "anfragen" && l67Mode() ? L67_VIEW_HOME : views[id];   // Teil 67
+    const v = id === "gesuch" && l67Mode() ? L67_VIEW_GESUCH : id === "anfragen" && l67Mode() ? L67_VIEW_HOME : id === "katalog" && l67Mode() ? L178_VIEW : views[id];   // Teil 67
     const eyebrow = v.eyebrow === "date"
       ? `<p class="eyebrow" id="eyebrow"></p>`
       : `<p class="eyebrow" data-i18n="${esc(v.eyebrow)}">${esc(v.eyebrow)}</p>`;
@@ -22199,15 +22219,20 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     L62.couponAmt = l62Num(st.birthday_coupon_amount, 10); L62.couponDays = l62Num(st.birthday_coupon_days, 30);
     L62.newsGroup = String(st.news_group_id || ""); L62.trGroup = String(st.translators_group_id || "");
     try { l67Pull(st); } catch (e) { /* Teil 67 optional */ }
+    if (typeof st.client_catalog === "boolean") L178.on = st.client_catalog;   // Teil 178
   }
   function l62LocalLoad() {   // Demo-Modus ohne Datenbank
     try { const o = JSON.parse(lsGet("razom.l62.settings") || "{}") || {}; l62FromStatus({ market: o.market === true, rate_min: o.rateMin ?? 25, rate_max: o.rateMax ?? 35, default_tid: o.defTid || "" }); } catch (e) { l62SyncMarket(); }
   }
   /* Navigation: Kunden ohne Katalog (dafür „Mein Konto“), Dolmetscher ohne Börse, Admin mit Hub */
+  const L178 = { on: false, list: null, at: 0, err: false, open: false, pick: null, f: { q: "", lang: "", fmt: "", place: "", cat: "", sworn: false } };   // Teil 178
   function l62Nav(role, ids) {
     let out = ids.slice();
     if (role === "admin") return out.includes("hub") ? out : out.concat("hub");
-    if (role === "kunde") { if (!l62Market()) out = out.filter(k => k !== "katalog"); if (!out.includes("kabinett")) out.splice(Math.max(out.indexOf("gesuch") + 1, 1), 0, "kabinett"); }
+    if (role === "kunde") {   // Teil 178: Neu, Dolmetscher, Anfragen, Meine Karte
+      if (!l62Market() && !l178On()) out = out.filter(k => k !== "katalog");
+      const top = ["gesuch", "katalog", "anfragen", "kabinett"].filter(k => k === "kabinett" || out.includes(k)); out = top.concat(out.filter(k => !top.includes(k)));
+    }
     if (role === "dolmetscher" && !l62Market()) out = out.filter(k => k !== "boerse");
     return out;
   }
@@ -24052,7 +24077,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       Object.assign(bd, { pending: true, svc: "", sub: "", how: "", rate: "", dur: 0, items: [], list: null, from: false, discount: null, total: null });
       const created = {
         id: uuid(), created: new Date().toISOString(), clientId: myClientId(), clientEmail: me.email || "", status: "offen", translatorId: "", dolmetscher: "", dolmetscherInfo: "", dolmetscherSworn: false,
-        acceptedAt: "", cancelledAt: "", completedAt: "", paidAt: "", price: "", rating: "", preferredTranslatorId: L62.defTid && L62.defTid !== myClientId() ? L62.defTid : "", directRequest: !!form.__l144pf,   // Teil 144: „wiederholen“ oder persönlicher Link
+        acceptedAt: "", cancelledAt: "", completedAt: "", paidAt: "", price: "", rating: "", preferredTranslatorId: l178Tid() || (L62.defTid && L62.defTid !== myClientId() ? L62.defTid : ""), directRequest: !!l178Tid() || !!form.__l144pf,   // Teil 144: „wiederholen“ oder persönlicher Link
         privacyStrict: privStrict(Store.me), reminderOffsets: l63Read("w-rem"),
         kunde, datum: d, zeit: z, ort, sprache: el("l67-lang").value, beschreibung: descr, serviceType: svcType, requiresSworn: false, umfang: "", umfangEinheit: "", urgent: false, contactPhone: phone,
         l41Cat: cat, durationMin: null, estimateMin: null, estimateMax: null, estimateBreakdown: bd,
@@ -24071,7 +24096,8 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         const o = (Store.orders || []).find(x => x.id === created.id); if (o) { o.couponTitle = r.data.title; o.couponEur = Number(r.data.eur) || 0; o.couponPercent = Number(r.data.percent) || 0; }
       });
       try { lsSet("razom.l69.agb", "1"); } catch (er) { /* optional */ }
-      flashFn = () => t("Anfrage gesendet – wir bestätigen den Termin in Kürze.");
+      const pn = L178.pick && L178.pick.name;   // Teil 178
+      flashFn = () => (pn ? t("Anfrage gesendet an {0}. Sie sehen hier, sobald eine Antwort da ist.", pn) : t("Anfrage gesendet – wir bestätigen den Termin in Kürze."));
       go("#anfragen");
     });
     subPaint(); kmAuto(); paint();
@@ -24085,11 +24111,13 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   /* ---------- „Meine Karte“: Tarif mit Euro-Stufen, Idee, Einstellungen, CRM-Knopf für den Admin ---------- */
   const l67IsAdminTg = () => !!L66.adminTg;   // Teil 69: nur serverseitig bestätigt (festgelegte Telegram-ID)
   function l67KabExtrasHTML() {
-    return `<section class="card" id="l67-kab"><div class="card-body flex flex-col gap-3">
+    return `<section class="card" id="l67-kab" aria-labelledby="l178-h"><div class="card-body flex flex-col gap-3">
+      <h2 class="city-h" id="l178-h">⚙️ ${esc(t("Einstellungen"))}</h2>
       <div class="l162-lang"><span aria-hidden="true">🌐 Sprache · Мова · Язык</span><div class="lang" role="group" aria-label="${esc(t("Sprache"))}">${[["de", "Deutsch"], ["uk", "Українська"], ["ru", "Русский"]].map(([k, l]) => `<button type="button" class="lang-btn" data-lang="${k}" data-l162-lang aria-pressed="${currentLang === k}">${l}</button>`).join("")}</div></div>
-      <div class="l67-kab-acts">
+      ${l178SetHTML()}
+      <div class="l67-kab-acts l178-sec" style="flex-direction:row">
         <button type="button" class="mark-btn" id="l67-idea">💡 ${esc(t("Idee vorschlagen"))}</button>
-        <a class="mark-btn" href="#einstellungen">⚙️ ${esc(t("Einstellungen und Datenschutz"))}</a>
+        <a class="mark-btn" href="#einstellungen">${esc(t("Weitere Einstellungen"))}</a>
         ${l67IsAdminTg() && L48.tg && l66Remote() ? `<button type="button" class="btn-primary" id="l67-crm">🛠 ${esc(t("Admin-Bereich öffnen"))}</button>` : ""}
       </div>
     </div></section>`;
@@ -24098,6 +24126,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const kab = document.getElementById("l62-kab"); if (!kab || !l67Mode()) return;
     if (!document.getElementById("l67-kab")) {
       kab.insertAdjacentHTML("beforeend", l67KabExtrasHTML());
+      try { l178SetInit(); } catch (e) { /* Teil 178 */ }
       const idea = document.getElementById("l67-idea");
       if (idea) idea.addEventListener("click", () => { try { openSupport(idea, "new", { type: "idea" }); } catch (e) { toast(t("Bitte später erneut versuchen."), "err"); } });
       const crm = document.getElementById("l67-crm");
@@ -26622,7 +26651,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       ${l115DiscLine(o)}
       ${place ? `<div class="l77-r3"><span class="l77-addr">📍 ${esc(place)}</span>${mapOk ? `<a class="mark-btn l77-map" href="https://maps.google.com/?q=${encodeURIComponent(place)}" target="_blank" rel="noopener">🗺 ${esc(t("Karte öffnen"))}</a>` : ""}</div>` : ""}
       ${l112State(o) === "exp" ? `<p class="hint">${esc(t("Der Termin ist vorbei, leider konnte ihn niemand übernehmen. Brauchen Sie noch Hilfe? Senden Sie eine neue Anfrage."))}</p>` : o.status === "storniert" && o.cancelReason ? `<p class="hint">${esc(t("Grund: {0}", t(o.cancelReason) + (o.cancelNote ? " – " + o.cancelNote : "")))}</p>` : ""}
-      ${l144ClientHTML(o, false)}
+      ${l144ClientHTML(o, l178Rel(o))}
       <div class="l77-acts">
         ${act && o.clientId === myClientId() ? `<button type="button" class="mark-btn l77-rem" data-l77-rem="${esc(o.id)}">${esc(l77RemLabel(o))}</button>` : ""}
         <button type="button" class="mark-btn" data-l77-msg="${esc(o.id)}">💬 ${esc(t("Schreiben zur Anfrage"))}${chatCount(o.id) ? ` (${chatCount(o.id)})` : ""}</button>
@@ -37825,7 +37854,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     l69CalCheck = async function (form) {   // Kundenformular: zusätzlich zum Google-Kalender der Zeitplan in RAZOM
       await cal0.apply(this, arguments);
       const my = L69.calSeq, box = document.getElementById("l69-cal"), d = document.getElementById("l67-datum"), z = document.getElementById("l67-zeit"); if (!box || !d || !z || !box.hidden) return;
-      const s = await l144State(L62.defTid, d.value, z.value, 0);
+      const s = await l144State(l178Tid() || L62.defTid, d.value, z.value, 0);
       if (my !== L69.calSeq || !document.contains(box) || !l144Txt(s)) return;
       if (form && form.__l69S && s === "busy") form.__l69S.calBusy = true;
       box.hidden = false; box.textContent = l144Txt(s);
@@ -39818,7 +39847,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         stehen als erste Karte in der Liste und brauchen keinen zweiten Hinweis.
      2) „Offen“ heißt nur, was l114Bills belegt; „Zahlung nicht vermerkt“ mahnt den Kunden nicht.
      3) In der Liste: Aktives und die letzten 7 Tage, alles andere unter „Mehr“ → Verlauf (Teil 114).
-     4) Sprache steht bei angemeldeten Kunden in „Meine Karte“ statt in der Kopfzeile. Favoriten gibt es ohne Dolmetscher-Katalog nicht.
+     4) Sprache steht bei angemeldeten Kunden in „Meine Karte“ (Teil 178: Abschnitt „Einstellungen“) statt in der Kopfzeile.
      ================================================================================================================================ */
   const L162 = { days: 7, tab: "" };
   const l162Day = n => { const d = new Date(); d.setDate(d.getDate() + n); return isoOf(d); };
@@ -40856,9 +40885,10 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   /* ---------- Karte unten in „Meine Karte“ ---------- */
   function l168CardPaint() {
     const kab = document.getElementById("l62-kab"), old = document.getElementById("l168-card"); if (old) old.remove();
-    if (!kab || !l168App()) return;
+    if (!kab) return;
+    if (!l168App()) { l178TrPaint(); return; }
     const st = Store.me.translator_status, on = st === "pending" || st === "rejected";
-    kab.insertAdjacentHTML("beforeend", `<section class="card l168-soft" id="l168-card"><div class="card-body flex flex-col gap-2">
+    (document.getElementById("l178-tr") || kab).insertAdjacentHTML("beforeend", `<section class="card l168-soft" id="l168-card"><div class="card-body flex flex-col gap-2">
       <p class="hint">${esc(t(st === "pending" ? "Ihre Bewerbung als Dolmetscher wird von RAZOM geprüft." : st === "rejected" ? "Über Ihre Bewerbung als Dolmetscher wurde entschieden." : "Sie dolmetschen selbst und möchten Aufträge von RAZOM bekommen?"))}</p>
       <a class="mark-btn" style="align-self:flex-start" href="#bewerbung">${on ? "📋" : "🗣"} ${esc(t(on ? "Stand der Bewerbung" : "Dolmetscher werden"))}</a>
     </div></section>`);
@@ -41666,6 +41696,241 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     "Alle anzeigen ({0})": ["Показати всі ({0})", "Показать все ({0})"], "Weniger anzeigen": ["Згорнути", "Свернуть"]
   });
   /* Teil 177 Ende */
+
+  /* =====================================================================================
+     Teil 178: Katalog der Dolmetscher für Kunden, neue Reihenfolge der Leiste, Einstellungen in „Meine Karte“
+     1) Reiter „Dolmetscher“ nur mit platform_settings.client_catalog (Admin → Einstellungen → Plattform), sonst nur in diesem
+        Tab mit ?katalog=1. Daten: razom_client_catalog() – der Server gibt nur die öffentlichen Felder heraus.
+     2) Auswahl: L178.pick → Formular „Neue Anfrage“ mit Hinweis; gespeichert als preferredTranslatorId + directRequest (Teil 144).
+        Rabatt und Gutschein laufen unverändert über den normalen Weg (Preis und Abzug nach der Anfrage).
+     3) Beschreibung, Straße, Name und Telefon sieht der Gewählte erst nach der Übernahme (RLS, razom_direct_requests).
+     ===================================================================================== */
+  try { if (new URLSearchParams(location.search).get("katalog") === "1") ssSet("razom.l178.prev", "1"); } catch (e) { /* optional */ }
+  const L178_DOL = "Dolmetscher\u200B";   // unsichtbares Zeichen: eigener Schlüssel für die Mehrzahl (UK/RU), deutsch gleich geschrieben
+  const L178_VIEW = { title: L178_DOL, eyebrow: "RAZOM", lead: "Wählen Sie selbst, wer Sie begleitet. Alle hier sind von RAZOM geprüft." };
+  NAV_LABEL.katalog = NAV_SHORT.katalog = L178_DOL; NAV_SHORT.gesuch = "Neue";
+  const L178_CATS = [["jobcenter", "Jobcenter"], ["auslaender", "Ausländerbehörde"], ["med", "Medizin"], ["court", "Gericht und Notar"], ["general", "Allgemein"]];
+  function l178On() { return L178.on || ssGet("razom.l178.prev") === "1"; }
+  const l178Fmt = x => { const s = csvList(x.services).filter(v => SVC.includes(v)); return { onsite: !x.online_only && (!s.length || s.includes("oral_onsite")), remote: !!x.online_only || x.remote_available === true || !s.length || s.includes("oral_phone") || s.includes("oral_video") }; };
+  const l178Langs = x => csvList(Array.isArray(x.languages) ? x.languages.join(",") : x.languages);
+  const l178Cities = x => [...new Set([x.city, ...csvList(x.service_cities)].map(c => String(c || "").trim()).filter(Boolean))];
+  const l178Specs = x => (Array.isArray(x.specs) ? x.specs : []).filter(k => L178_CATS.some(c => c[0] === k));
+  const l178All = k => { const y = translations[k] || {}; return [k, y.uk, y.ru].join(" "); };   // Suche in allen drei Sprachen
+  function l178Q(q) {   // „Штутгарт“ findet Stuttgart
+    let s = cityNorm(q); AI_CITIES.forEach(([re, de]) => { s = s.replace(new RegExp(re, "giu"), cityNorm(de)); }); return s.split(" ").filter(Boolean);
+  }
+  function l178Filter(list, f) {
+    const w = l178Q(f.q || "");
+    return list.filter(x => {
+      const m = l178Fmt(x), c = l178Cities(x);
+      if (f.lang && !l178Langs(x).includes(f.lang)) return false;
+      if (f.fmt && !m[f.fmt]) return false;
+      if (f.place && !(f.place.startsWith("bl:") ? x.bundesland === f.place.slice(3) : c.some(y => cityNorm(y) === f.place))) return false;
+      if (f.cat && f.cat !== "general" && !l178Specs(x).includes(f.cat)) return false;
+      if (f.sworn && x.sworn !== true) return false;
+      if (!w.length) return true;
+      const hay = cityNorm([x.display_name, ...c, x.bundesland, ...l178Specs(x).map(k => l178All(L178_CATS.find(y => y[0] === k)[1])), ...l178Langs(x).map(l178All), x.sworn ? l178All("Beeidigt") : ""].join(" "));
+      return w.every(y => hay.includes(y));
+    });
+  }
+  function l178Price(p) {
+    if (!p || typeof p !== "object") return t("Preis auf Anfrage");
+    const a = Number(p.hour ?? p.from), b = Number(p.hour_to ?? p.to); if (!(a > 0)) return t("Preis auf Anfrage");
+    const v = b > a ? `${eurFmt(a)} – ${eurFmt(b)}` : eurFmt(a);
+    return p.hour != null ? t("{0} / Std.", v) : v;
+  }
+  function l178CardHTML(x) {
+    const id = esc(x.id), nm = x.display_name || t("Dolmetscher"), m = l178Fmt(x), away = l47Av({ availability: x.availability, away_until: x.away_until }) !== "available", n = Number(x.reviews) || 0;
+    const row = (ic, v) => `<li><span aria-hidden="true">${ic}</span><span>${v}</span></li>`, docs = (Array.isArray(x.docs) ? x.docs : []).slice(0, 6);
+    return `<article class="card l178-card" data-l178-id="${id}" aria-labelledby="l178-n-${id}">
+      <div class="l178-top">${l41Avatar(x)}
+        <div class="min-w-0"><h2 class="l178-name" id="l178-n-${id}">${esc(nm)}</h2><p class="l178-badges"><span class="l178-b" data-k="ok">✓ ${esc(t("Von RAZOM geprüft"))}</span>${x.sworn === true ? `<span class="l178-b" data-k="sworn">⚖️ ${esc(t(l52KindShort({ is_sworn: true, sworn_kind: x.sworn_kind })))}</span>` : ""}${away ? l47AvBadge(x) : ""}</p></div></div>
+      <ul class="l178-facts">
+        ${row("🗣", l178Langs(x).filter(l => l !== "Deutsch").map(l => `${esc(t("Deutsch"))} ↔ ${esc(t(l))}`).join(", ") || esc(t("Deutsch")))}
+        ${x.city || x.bundesland ? row("📍", esc([x.city, x.bundesland].filter(Boolean).join(", "))) : ""}
+        ${row("🤝", esc([m.onsite && t("Persönlich"), m.remote && t("Telefon / online")].filter(Boolean).join(" · ")))}
+        ${row("💶", esc(l178Price(x.price)))}
+        ${row("⭐", n ? `<b>${esc(String(Number(x.rating).toFixed(1)).replace(".", ","))}</b> · ${esc(t("Bewertungen: {0}", n))}` : esc(t("Noch keine Bewertungen")))}
+        ${l178Specs(x).length ? row("📁", esc(l178Specs(x).map(k => t(L178_CATS.find(c => c[0] === k)[1])).join(", "))) : ""}
+        ${docs.length ? row("📜", docs.map(d => esc(d.title || l47KindLab(d.kind))).join(", ")) : ""}
+      </ul>
+      <div class="l178-acts"><button type="button" class="btn-primary" data-l178-pick="${id}">${esc(t("Auswählen / Termin anfragen"))}</button>${trRow(x.id) ? `<button type="button" class="mark-btn" data-l178-more="${id}">${esc(t("Profil ansehen"))}</button>` : ""}</div>
+    </article>`;
+  }
+  const l41Avatar = x => (/^data:image\//.test(x.avatar || "") ? `<img class="l41-av" alt="" src="${esc(x.avatar)}">` : `<span class="l41-av l41-ini" aria-hidden="true">${esc(l41Initials(x.display_name))}</span>`);
+  function l178HTML() {
+    return `<div class="l178 flex flex-col gap-3" id="l178">
+      <div class="l178-find"><input id="l178-q" aria-label="${esc(t("Name, Stadt oder Fachgebiet"))}" class="input" type="search" maxlength="80" autocomplete="off" enterkeyhint="search" placeholder="${esc(t("Name, Stadt oder Fachgebiet"))}" value="${esc(L178.f.q)}"></div>
+      <details class="card l178-filt" id="l178-filt"${L178.open ? " open" : ""}><summary><span>⚙ ${esc(t("Filter"))}</span> <span class="l178-n" id="l178-fn" hidden></span></summary><div class="l178-grid" id="l178-grid"></div></details>
+      <p class="hint" id="l178-cnt" role="status" aria-live="polite"></p>
+      <div id="l178-list" class="flex flex-col gap-3"></div></div>`;
+  }
+  function l178GridPaint() {
+    const g = document.getElementById("l178-grid"); if (!g) return;
+    const f = L178.f, L = L178.list || [], uniq = a => [...new Set(a.filter(Boolean))].sort((a, b) => a.localeCompare(b, "de"));
+    const sel = (k, lab, first, opts) => `<div class="field"><label class="label" for="l178-${k}">${esc(t(lab))}</label><div class="select-wrap"><select id="l178-${k}" class="select" data-l178-f="${k}"><option value="">${esc(t(first))}</option>${opts}</select></div></div>`;
+    const op = (v, l) => `<option value="${esc(v)}"${f[k0] === v ? " selected" : ""}>${esc(l)}</option>`; let k0 = "lang";
+    const langs = uniq(L.flatMap(l178Langs)).map(l => op(l, t(l))).join("");
+    k0 = "fmt"; const fm = op("onsite", t("Persönlich")) + op("remote", t("Telefon / online"));
+    k0 = "place"; const seen = new Map(); L.flatMap(l178Cities).forEach(c => { if (!seen.has(cityNorm(c))) seen.set(cityNorm(c), c); });
+    const bl = uniq(L.map(x => x.bundesland)).map(b => op("bl:" + b, b)).join(""), ci = [...seen].sort((a, b) => a[1].localeCompare(b[1], "de")).map(([v, l]) => op(v, l)).join("");
+    k0 = "cat"; const ca = L178_CATS.map(([v, l]) => op(v, t(l))).join("");
+    g.innerHTML = sel("lang", "Sprache", "Alle Sprachen", langs) + sel("fmt", "Wie?", "Persönlich oder online", fm)
+      + sel("place", "Stadt oder Bundesland", "Ganz Deutschland", (ci ? `<optgroup label="${esc(t("Stadt"))}">${ci}</optgroup>` : "") + (bl ? `<optgroup label="${esc(t("Bundesland"))}">${bl}</optgroup>` : ""))
+      + sel("cat", "Kategorie", "Alle Themen", ca)
+      + `<label class="toggle-row l178-sw" for="l178-sworn"><span>⚖️ ${esc(t("Nur beeidigte"))}</span><input id="l178-sworn" class="toggle" type="checkbox" role="switch" data-l178-f="sworn"${f.sworn ? " checked" : ""}></label>
+        <button type="button" class="mark-btn" data-l178-reset>${esc(t("Filter zurücksetzen"))}</button>`;
+  }
+  function l178Paint() {
+    const box = document.getElementById("l178-list"), cnt = document.getElementById("l178-cnt"), fn = document.getElementById("l178-fn"); if (!box) return;
+    const act = ["lang", "fmt", "place", "cat", "sworn"].filter(k => L178.f[k]).length; fn.hidden = !act; fn.textContent = act || "";
+    if (L178.err) { cnt.textContent = ""; box.innerHTML = `<div class="card empty"><p role="alert">${esc(t("Die Liste konnte nicht geladen werden."))}</p><p><button type="button" class="mark-btn" data-l178-retry>${esc(t("Erneut versuchen"))}</button></p></div>`; return; }
+    if (!L178.list) { cnt.textContent = t("Wird geladen …"); box.innerHTML = ""; return; }
+    const l = l178Filter(L178.list, L178.f); cnt.textContent = l.length ? t("Gefunden: {0}", l.length) : "";
+    box.innerHTML = l.length ? l.map(l178CardHTML).join("") : `<div class="card empty l178-empty" id="l178-empty"><p><b>${esc(t("Niemand passt zu dieser Auswahl"))}</b></p><p>${esc(t("Beschreiben Sie kurz, was Sie brauchen. RAZOM findet jemanden für Sie."))}</p><p><button type="button" class="btn-primary" data-l92-go="">${esc(t("Allgemeine Anfrage stellen"))}</button></p></div>`;
+  }
+  async function l178Load(force) {
+    if (!force && L178.list && Date.now() - L178.at < 120000) return;
+    try {
+      const r = await Store.sb.rpc("razom_client_catalog"); if (r.error || !Array.isArray(r.data)) throw new Error("rpc");
+      L178.list = r.data.filter(x => x && x.id); L178.err = false; L178.at = Date.now();
+    } catch (e) { L178.err = !L178.list; }
+    l178GridPaint(); l178Paint();
+  }
+  function l178Init() {
+    const root = document.getElementById("l178"); if (!root) return;
+    l178GridPaint(); l178Paint(); l178Load(false);
+    root.addEventListener("input", e => { if (e.target.id === "l178-q") { L178.f.q = e.target.value; l178Paint(); } });
+    root.addEventListener("change", e => { const k = e.target.dataset.l178F; if (k) { L178.f[k] = k === "sworn" ? e.target.checked : e.target.value; l178Paint(); } });
+    document.getElementById("l178-filt").addEventListener("toggle", e => { L178.open = e.target.open; });
+    root.addEventListener("click", e => {
+      const q = s => e.target.closest(s); let b;
+      if (q("[data-l178-reset]")) { L178.f = { q: L178.f.q, lang: "", fmt: "", place: "", cat: "", sworn: false }; l178GridPaint(); l178Paint(); }
+      else if (q("[data-l178-retry]")) { L178.err = false; l178Paint(); l178Load(true); }
+      else if ((b = q("[data-l178-more]"))) openTranslatorProfile(b.dataset.l178More, b);
+      else if ((b = q("[data-l178-pick]"))) { const x = (L178.list || []).find(y => y.id === b.dataset.l178Pick); if (x) startPreferred({ tid: x.id, name: x.display_name || "", langs: l178Langs(x) }); }
+    });
+    refreshCurrent = () => {};
+  }
+
+  /* ---------- Formular: gewählte Person ---------- */
+  const l178Tid = () => (L178.pick ? L178.pick.tid : "");
+  function l178PickPaint(msg) {
+    const f = document.getElementById("l67-form"); if (!f) return;
+    const old = document.getElementById("l178-pick"), p = L178.pick; if (old) old.remove();
+    const chat = f.querySelector("[data-l106-chat]"); if (chat) chat.hidden = !!p;   // der Assistent kennt die Auswahl nicht
+    if (p) f.insertAdjacentHTML("afterbegin", `<section class="l178-pick" id="l178-pick"><p><span aria-hidden="true">👤</span> ${esc(t("Ausgewählt:"))} <b>${esc(p.name || t("Dolmetscher"))}</b></p>
+      <p class="hint">${esc(t("Ihre Anfrage geht direkt an diese Person. Beschreibung, genaue Adresse und Telefon sieht sie erst, wenn sie zusagt."))}</p>
+      <button type="button" class="linklike" data-l178-unpick>${esc(t("Auswahl entfernen"))}</button></section>`);
+    else if (msg) f.insertAdjacentHTML("afterbegin", `<section class="l178-pick" id="l178-pick" role="status"><p>${esc(t(msg))}</p></section>`);
+  }
+  function l178LangSel() {   // Sprachen der gewählten Person
+    const s = document.getElementById("l67-lang"), p = L178.pick, ls = p ? (p.langs || []).filter(l => l !== "Deutsch") : []; if (!s || !ls.length) return;
+    const cur = ls.includes(s.value) ? s.value : p.lang && ls.includes(p.lang) ? p.lang : ls[0];
+    s.innerHTML = ls.map(l => `<option value="${esc(l)}"${l === cur ? " selected" : ""}>${esc(t(l))} ↔ ${esc(t("Deutsch"))}</option>`).join("");
+  }
+  async function l178Fresh() {   // inzwischen gesperrt, gelöscht oder nicht mehr freigegeben?
+    const p = L178.pick; if (!p || Store.mode !== "remote") return;
+    let r = null; try { r = await Store.sb.rpc("razom_public_translators", { p_id: p.tid }); } catch (e) { return; }
+    if (!r || r.error || !Array.isArray(r.data) || L178.pick !== p) return;
+    if (r.data.length) { if (!p.langs) { p.langs = l178Langs(r.data[0]); l178LangSel(); } return; }
+    if (p.tid === L62.defTid) return;
+    l178Unpick("Diese Person ist gerade nicht verfügbar. Ihre Anfrage geht an RAZOM, wir finden jemanden für Sie.");
+  }
+  function l178Unpick(msg) { L178.pick = null; const f = document.getElementById("l67-form"); if (f) f.__l144pf = false; l178PickPaint(msg); }
+  {
+    const init0 = l67InitGesuch;
+    l67InitGesuch = function () {
+      const pf = pendingPref; if (pf && pf.tid && pf.tid !== myUid() && !pf.gone) L178.pick = { tid: pf.tid, name: pf.name || "", lang: pf.lang || "", langs: pf.langs || null };
+      if (L178.pick) L106.mode = "form";
+      const r = init0.apply(this, arguments);
+      l178PickPaint(); l178LangSel(); l178Fresh(); return r;
+    };
+  }
+  window.addEventListener("hashchange", () => { if (location.hash !== "#gesuch") setTimeout(() => { if (location.hash !== "#gesuch") L178.pick = null; }, 0); });
+  document.addEventListener("click", e => { if (e.target.closest && e.target.closest("[data-l178-unpick]")) l178Unpick(); });
+
+  /* ---------- Karte der Anfrage: keine Antwort ---------- */
+  const l178Late = o => { const h = hoursToStart(o), c = Date.parse(o.created || ""); return (Number.isFinite(c) && Date.now() - c > 864e5) || (h !== null && h < 24); };
+  const l178Rel = o => !!o && (o.preferredTranslatorId !== L62.defTid || l178On());
+  {
+    const c0 = l144ClientHTML;
+    l144ClientHTML = function (o) {
+      const h = c0.apply(this, arguments);
+      return /data-l144-rel/.test(h) && l178Late(o) ? `<p class="l178-late" role="status">⏳ ${esc(t("Noch keine Antwort. Am besten öffnen Sie die Anfrage jetzt für alle."))}</p>` + h : h;
+    };
+  }
+
+  /* ---------- „Meine Karte“: Abschnitt „Einstellungen“ ---------- */
+  function l178SetHTML() {
+    const s = getSettings(), h = (id, x) => `<h3 class="l178-h" id="${id}">${esc(t(x))}</h3>`;
+    return `<div class="l178-sec" role="group" aria-labelledby="l178-h-n">${h("l178-h-n", "Benachrichtigungen")}
+        ${l140Tog("l178-inapp", "In der App", "Hinweise im Glockensymbol der App.")}${l140Tog("l178-email", "Per E-Mail", "Erinnerungen an Termine an Ihre E-Mail-Adresse.")}
+        <div class="l178-tg" id="l178-tg"><p><b>Telegram</b> <span class="hint" id="l178-tgs"></span></p>${l63PickHTML("l178-rem", l66RemDefault())}</div>
+        <p class="status" id="l178-st" role="status" aria-live="polite"></p></div>
+      <div class="l178-sec" role="group" aria-labelledby="l178-h-d">${h("l178-h-d", "Datenschutz")}
+        <div class="l67-kab-acts"><button type="button" class="mark-btn" data-l104-open="l81-dsgvo">🔒 ${esc(t("Datenschutz (DSGVO)"))}</button><button type="button" class="mark-btn" data-legal="datenschutz">${esc(t("Datenschutzerklärung lesen"))}</button></div></div>
+      <div class="l178-sec" id="l178-tr"></div>`.replace('id="l178-inapp"', `id="l178-inapp"${s.notify_inapp !== false ? " checked" : ""}`).replace('id="l178-email"', `id="l178-email"${s.notify_email !== false ? " checked" : ""}`);
+  }
+  function l178SetInit() {
+    const sec = document.getElementById("l67-kab"); if (!sec || sec.dataset.l178) return; sec.dataset.l178 = "1";
+    const st = document.getElementById("l178-st"), say = (k, m) => { st.textContent = t(m); st.dataset.state = k; }; let n = 0;
+    sec.addEventListener("change", async e => {
+      const id = e.target.id, my = ++n;
+      if (id === "l178-inapp" || id === "l178-email") { await saveSettings({ [id === "l178-inapp" ? "notify_inapp" : "notify_email"]: e.target.checked }); try { renderBell(true); } catch (x) { /* optional */ } if (my === n) say("ok", "Gespeichert."); return; }
+      if (!e.target.closest("#l178-rem")) return;
+      const v = l63Read("l178-rem"); let r = null; say("", "Wird gespeichert …");
+      try { r = await l66Rpc("my_client_save", { p: { reminder_defaults: v } }); } catch (x) { /* unten */ }
+      if (r && r.ok) { Store.me.reminder_defaults = v; if (my === n) say("ok", "Gespeichert."); } else if (my === n) say("err", "Das hat nicht geklappt. Bitte versuchen Sie es später erneut.");
+    });
+    const tg = document.getElementById("l178-tgs");
+    l48LinkState().then(x => { if (!x || !document.contains(tg)) return; tg.innerHTML = x.linked ? "✓ " + esc(t("verbunden")) : `${esc(t("nicht verbunden"))} · <a href="#einstellungen">${esc(t("Verbinden"))}</a>`; }, () => {});
+  }
+  function l178TrPaint() {   // freigegebene Dolmetscher in der Kundenansicht
+    const b = document.getElementById("l178-tr"), me = Store.me; if (!b || !me || me.role !== "translator" || !l168Ok(me)) return;
+    b.innerHTML = `<section id="l168-card"><p class="hint">✓ ${esc(t("Ihre Bewerbung ist freigegeben. Sie arbeiten als Dolmetscher bei RAZOM."))}</p><button type="button" class="mark-btn" data-l178-work>🗣 ${esc(t("Dolmetscher-Modus"))}</button></section>`;
+  }
+  document.addEventListener("click", e => { if (e.target.closest && e.target.closest("[data-l178-work]")) document.getElementById("mode-switch").click(); });
+  L76_ORDER.splice(L76_ORDER.indexOf("l168-card"), 1);
+
+  /* ---------- Admin: Schalter ---------- */
+  document.addEventListener("razom:platform-form", e => {
+    const { box, settings: s } = e.detail || {}; if (!box || !s || s.client_catalog === undefined) return;
+    box.insertAdjacentHTML("beforeend", `<section class="card"><div class="card-body l136-set"><h2 class="city-h">👥 ${esc(t("Katalog der Dolmetscher für Kunden"))}</h2>
+      <label class="check" for="l178-on"><input id="l178-on" type="checkbox"${s.client_catalog ? " checked" : ""}><span>${esc(t("Kunden sehen den Reiter „Dolmetscher“"))}<br><span class="hint">${esc(t("Im Katalog stehen nur geprüfte, aktive und sichtbare Dolmetscher. Die Börse bleibt davon unberührt."))}</span></span></label>
+      <p class="hint">${esc(t("Vorschau, solange der Schalter aus ist (mit einem Kundenkonto öffnen):"))} <span class="l178-url">https://app.razomhilfe.de/?katalog=1</span></p><p class="status" id="l178-ost" role="status"></p><p class="hint">${esc(t("Dieser Abschnitt wird sofort gespeichert."))}</p></div></section>`);
+    const on = document.getElementById("l178-on"), st = document.getElementById("l178-ost");
+    on.addEventListener("change", async e2 => {
+      e2.stopPropagation(); let r = null; try { r = await psUpsert({ client_catalog: on.checked, updated_at: new Date().toISOString() }); } catch (x) { r = { error: x }; }
+      if (r && r.error) { on.checked = !on.checked; st.dataset.state = "err"; st.textContent = t("Speichern nicht möglich. Bitte später noch einmal."); return; }
+      s.client_catalog = L178.on = on.checked; st.dataset.state = "ok"; st.textContent = t("Gespeichert."); try { auditAdd("platform_settings", "teil178", String(on.checked)); } catch (x) { /* optional */ }
+    });
+  });
+  (o => Object.keys(o).forEach(k => { if (!translations[k]) translations[k] = { uk: o[k][0], ru: o[k][1] }; }))({
+    [L178_DOL]: ["Перекладачі", "Переводчики"], "Neue": ["Нова", "Новый"],
+    "Wählen Sie selbst, wer Sie begleitet. Alle hier sind von RAZOM geprüft.": ["Оберіть самі, хто вас супроводжуватиме. Усіх тут перевірив RAZOM.", "Выберите сами, кто вас сопроводит. Всех здесь проверил RAZOM."],
+    "Jobcenter": ["Jobcenter", "Jobcenter"], "Ausländerbehörde": ["Ausländerbehörde", "Ausländerbehörde"], "Medizin": ["Медицина", "Медицина"], "Gericht und Notar": ["Суд і нотаріус", "Суд и нотариус"], "Allgemein": ["Загальні питання", "Общее"],
+    "Preis auf Anfrage": ["Ціна за запитом", "Цена по запросу"], "{0} / Std.": ["{0} / год", "{0} / час"], "Bewertungen: {0}": ["Відгуків: {0}", "Отзывов: {0}"], "Noch keine Bewertungen": ["Відгуків ще немає", "Отзывов пока нет"],
+    "Von RAZOM geprüft": ["Перевірено RAZOM", "Проверено RAZOM"], "Auswählen / Termin anfragen": ["Обрати / Запросити зустріч", "Выбрать / Запросить встречу"],
+    "Name, Stadt oder Fachgebiet": ["Ім’я, місто або спеціалізація", "Имя, город или специализация"], "Filter": ["Фільтри", "Фильтры"], "Wie?": ["Формат", "Формат"], "Persönlich oder online": ["Особисто або онлайн", "Лично или онлайн"],
+    "Stadt oder Bundesland": ["Місто або земля", "Город или земля"], "Ganz Deutschland": ["Уся Німеччина", "Вся Германия"], "Kategorie": ["Категорія", "Категория"], "Alle Themen": ["Усі теми", "Все темы"], "Nur beeidigte": ["Тільки присяжні", "Только присяжные"],
+    "Filter zurücksetzen": ["Скинути фільтри", "Сбросить фильтры"], "Die Liste konnte nicht geladen werden.": ["Не вдалося завантажити список.", "Не удалось загрузить список."], "Erneut versuchen": ["Спробувати ще раз", "Попробовать снова"],
+    "Gefunden: {0}": ["Знайдено: {0}", "Найдено: {0}"], "Niemand passt zu dieser Auswahl": ["За цими фільтрами нікого немає", "По этим фильтрам никого нет"],
+    "Beschreiben Sie kurz, was Sie brauchen. RAZOM findet jemanden für Sie.": ["Коротко опишіть, що вам потрібно. RAZOM знайде для вас перекладача.", "Коротко опишите, что вам нужно. RAZOM найдёт для вас переводчика."],
+    "Allgemeine Anfrage stellen": ["Залишити загальну заявку", "Оставить общую заявку"], "Ausgewählt:": ["Обраний перекладач:", "Выбран переводчик:"],
+    "Ihre Anfrage geht direkt an diese Person. Beschreibung, genaue Adresse und Telefon sieht sie erst, wenn sie zusagt.": ["Заявка піде напряму цьому перекладачеві. Опис, точну адресу й телефон він побачить лише після того, як прийме заявку.", "Заявка уйдёт напрямую этому переводчику. Описание, точный адрес и телефон он увидит только после того, как примет заявку."],
+    "Auswahl entfernen": ["Прибрати вибір", "Убрать выбор"], "Diese Person ist gerade nicht verfügbar. Ihre Anfrage geht an RAZOM, wir finden jemanden für Sie.": ["Цей перекладач зараз недоступний. Заявка піде до RAZOM, ми знайдемо для вас іншого.", "Этот переводчик сейчас недоступен. Заявка уйдёт в RAZOM, мы найдём для вас другого."],
+    "Anfrage gesendet an {0}. Sie sehen hier, sobald eine Antwort da ist.": ["Заявку надіслано: {0}. Відповідь з’явиться тут.", "Заявка отправлена: {0}. Ответ появится здесь."],
+    "Noch keine Antwort. Am besten öffnen Sie die Anfrage jetzt für alle.": ["Відповіді ще немає. Радимо відкрити заявку для всіх.", "Ответа пока нет. Советуем открыть заявку для всех."],
+    "Datenschutz": ["Конфіденційність", "Конфиденциальность"], "Benachrichtigungen": ["Сповіщення", "Уведомления"], "Erinnerungen an Termine an Ihre E-Mail-Adresse.": ["Нагадування про зустрічі на вашу адресу.", "Напоминания о встречах на вашу почту."],
+    "verbunden": ["підключено", "подключён"], "nicht verbunden": ["не підключено", "не подключён"], "Verbinden": ["Підключити", "Подключить"],
+    "Ihre Bewerbung ist freigegeben. Sie arbeiten als Dolmetscher bei RAZOM.": ["Вашу заявку схвалено. Ви працюєте перекладачем у RAZOM.", "Ваша заявка одобрена. Вы работаете переводчиком в RAZOM."],
+    "Weitere Einstellungen": ["Інші налаштування", "Другие настройки"],
+    "Katalog der Dolmetscher für Kunden": ["Каталог перекладачів для клієнтів", "Каталог переводчиков для клиентов"], "Kunden sehen den Reiter „Dolmetscher“": ["Клієнти бачать вкладку «Перекладачі»", "Клиенты видят вкладку «Переводчики»"],
+    "Im Katalog stehen nur geprüfte, aktive und sichtbare Dolmetscher. Die Börse bleibt davon unberührt.": ["У каталозі лише перевірені, активні та видимі перекладачі. Біржі це не стосується.", "В каталоге только проверенные, активные и видимые переводчики. Биржи это не касается."],
+    "Vorschau, solange der Schalter aus ist (mit einem Kundenkonto öffnen):": ["Перегляд, поки перемикач вимкнено (відкрити з акаунтом клієнта):", "Просмотр, пока переключатель выключен (открыть с аккаунтом клиента):"]
+  });
+  /* Teil 178 Ende */
 
   /* =====================================================================================
      TEIL 174: Nach DSGVO gelöschte Konten – nur noch Archiv, keine Kontakt-, Sperr- oder Freigabe-Knöpfe
