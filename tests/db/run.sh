@@ -30,6 +30,6 @@ for f in "$ROOT"/supabase/migrations/*.sql; do
 done
 echo "✓ $(ls "$ROOT"/supabase/migrations/*.sql | wc -l) Migrationen eingespielt"
 out=$("${P[@]}" -f "$DIR/seed.sql" 2>&1) || { echo "FAIL seed.sql"; echo "$out" | grep ERROR | head; exit 1; }
-for f in security.test.sql belege.test.sql guthaben.test.sql kategorien.test.sql ki_einrichtung.test.sql boerse149.test.sql zahlungen.test.sql preis156.test.sql textpruefung.test.sql stufen.test.sql seiten164.test.sql tagesplan.test.sql promo166.test.sql pruefung167.test.sql bewerbung168.test.sql schritt169.test.sql hinweis170.test.sql katalog178.test.sql karte179.test.sql geloescht174.test.sql aufgaben171.test.sql sicherheit180.test.sql anfrage181.test.sql; do
+for f in security.test.sql belege.test.sql guthaben.test.sql kategorien.test.sql ki_einrichtung.test.sql boerse149.test.sql zahlungen.test.sql preis156.test.sql textpruefung.test.sql stufen.test.sql seiten164.test.sql tagesplan.test.sql promo166.test.sql pruefung167.test.sql bewerbung168.test.sql schritt169.test.sql hinweis170.test.sql katalog178.test.sql karte179.test.sql geloescht174.test.sql aufgaben171.test.sql sicherheit180.test.sql anfrage181.test.sql vorlieben182.test.sql; do
   "${P[@]}" -f "$DIR/$f" 2>&1 | sed -E "s/^psql:[^ ]+ (NOTICE|ERROR):  /\1 /; s/^NOTICE //" | grep -vE "^(SET|RESET|CREATE|GRANT|INSERT|UPDATE|DO|DELETE|\s*)$" || exit 1
 done
