@@ -838,6 +838,7 @@ const PP: Record<Lang, { pay: string; no: string; sure: string; yes: string; kee
     prepay_late: () => "⏳ Время для предоплаты истекло. Заявка остаётся в силе, ищем другого переводчика. Ничего делать не нужно.",
     prepay_refund: (d) => `💶 Предоплата ${d.amount} возвращена тем же способом, которым вы платили. Деньги обычно приходят за 5–10 дней.`,
     returned: (d) => "🔄 Мы передаём ваш термин другому переводчику. Заявка остаётся в силе, ничего делать не нужно. Сообщим, как только новый переводчик подтвердит термин." + (d.refund ? " Предоплату возвращаем полностью." : ""),
+    rescue_ask: () => "⏳ Выбранный переводчик пока не взял вашу заявку. Откройте приложение и выберите: спросить всех подходящих переводчиков, сменить время или попросить RAZOM подобрать. Заявка остаётся в силе.",   // Teil 184
     prepay_paid: (d) => `💳 Клиент внёс предоплату ${d.amount}. Заказ ваш, контакты – в «Моих заказах».`,
     prepay_no: (d) => d.late ? "⏳ Клиент не внёс предоплату вовремя. Заказ снова на Бирже." : "ℹ️ Клиент отказался от предоплаты. Заказ снова на Бирже." } },
   uk: { pay: "💳 Згоден – сплатити передоплату", no: "Відмовитися", sure: "Відмовитися від цього перекладача? Заявка залишиться, ми пошукаємо іншого.", yes: "Так, відмовитися", keep: "← Назад", gone: "Пропозиція вже неактуальна.", done: "Ви відмовилися від передоплати. Заявка лишається чинною, шукаємо іншого перекладача.", open: "📱 Відкрити заявку", T: {
@@ -846,6 +847,7 @@ const PP: Record<Lang, { pay: string; no: string; sure: string; yes: string; kee
     prepay_late: () => "⏳ Час для передоплати минув. Заявка лишається чинною, шукаємо іншого перекладача. Нічого робити не потрібно.",
     prepay_refund: (d) => `💶 Передоплату ${d.amount} повернуто тим самим способом, яким ви платили. Гроші зазвичай надходять за 5–10 днів.`,
     returned: (d) => "🔄 Ми передаємо ваш термін іншому перекладачеві. Заявка лишається чинною, нічого робити не потрібно. Повідомимо, щойно новий перекладач підтвердить термін." + (d.refund ? " Передоплату повертаємо повністю." : ""),
+    rescue_ask: () => "⏳ Обраний перекладач поки не взяв вашу заявку. Відкрийте застосунок і виберіть: запитати всіх відповідних перекладачів, змінити час або попросити RAZOM підібрати. Заявка залишається чинною.",   // Teil 184
     prepay_paid: (d) => `💳 Клієнт вніс передоплату ${d.amount}. Замовлення ваше, контакти – у «Моїх замовленнях».`,
     prepay_no: (d) => d.late ? "⏳ Клієнт не вніс передоплату вчасно. Замовлення знову на Біржі." : "ℹ️ Клієнт відмовився від передоплати. Замовлення знову на Біржі." } },
   de: { pay: "💳 Einverstanden – Anzahlung zahlen", no: "Ablehnen", sure: "Diesen Dolmetscher ablehnen? Ihre Anfrage bleibt bestehen, wir suchen weiter.", yes: "Ja, ablehnen", keep: "← Zurück", gone: "Das Angebot ist nicht mehr aktuell.", done: "Sie haben die Anzahlung abgelehnt. Ihre Anfrage bleibt bestehen, wir suchen einen anderen Dolmetscher.", open: "📱 Anfrage öffnen", T: {
@@ -854,6 +856,7 @@ const PP: Record<Lang, { pay: string; no: string; sure: string; yes: string; kee
     prepay_late: () => "⏳ Die Frist für die Anzahlung ist abgelaufen. Ihre Anfrage bleibt bestehen, wir suchen einen anderen Dolmetscher. Sie müssen nichts tun.",
     prepay_refund: (d) => `💶 Die Anzahlung ${d.amount} wurde auf demselben Zahlungsweg erstattet. Die Gutschrift dauert meist 5–10 Tage.`,
     returned: (d) => "🔄 Wir geben Ihren Termin an einen anderen Dolmetscher weiter. Ihre Anfrage bleibt bestehen, Sie müssen nichts tun. Wir melden uns, sobald ein neuer Dolmetscher bestätigt." + (d.refund ? " Ihre Anzahlung erhalten Sie vollständig zurück." : ""),
+    rescue_ask: () => "⏳ Der gewählte Dolmetscher hat Ihre Anfrage bisher nicht übernommen. Bitte öffnen Sie die App und wählen Sie: alle passenden Dolmetscher fragen, die Zeit ändern oder RAZOM suchen lassen. Ihre Anfrage bleibt bestehen.",   // Teil 184
     prepay_paid: (d) => `💳 Der Kunde hat ${d.amount} angezahlt. Der Auftrag gehört Ihnen, die Kontaktdaten stehen unter „Meine Aufträge“.`,
     prepay_no: (d) => d.late ? "⏳ Der Kunde hat nicht rechtzeitig angezahlt. Der Auftrag ist wieder in der Börse." : "ℹ️ Der Kunde hat die Anzahlung abgelehnt. Der Auftrag ist wieder in der Börse." } },
 };
@@ -953,6 +956,10 @@ async function noticeSend(n: any): Promise<"ok" | "skip" | "retry"> {
   if (ask) {
     const { data: q } = await admin.from("order_prepayments").select("status").eq("id", String(d0.prepay ?? "")).maybeSingle();
     if (q?.status !== "requested") return "skip";
+  }
+  if (n.event === "rescue_ask") {   // Teil 184: inzwischen entschieden oder vergeben
+    const { data: r } = await admin.from("order_rescues").select("choice,closed_at").eq("order_id", String(n.order_id)).maybeSingle();
+    if (!r || r.choice || r.closed_at || o.status !== "offen" || o.translator_id) return "skip";
   }
   const until = d0.until ? new Date(d0.until).toLocaleString("de-DE", { timeZone: "Europe/Berlin", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).replace(",", "") : "";
   const d: PpD = { amount: d0.amount ? eur(d0.amount) : "", total: d0.total ? eur(d0.total) : "", until, refund: d0.refund === true, late: d0.late === true };

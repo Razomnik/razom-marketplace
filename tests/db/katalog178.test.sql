@@ -70,7 +70,7 @@ select pg_temp.t('Anfrage kommt an: nur Termin, PLZ und Ort', (select count(*) =
 select pg_temp.t('übernehmen', (public.razom_request_accept('k178-1') ->> 'ok')::boolean);
 select pg_temp.t('danach vollständig lesbar', (select description like '%Vertraulich%' and event_address like 'Geheimweg%' from public.orders where id = 'k178-1'));
 select pg_temp.t('ablehnen und weitergeben', (public.razom_request_decline('k178-2', 'market', '') ->> 'ok')::boolean);
-select pg_temp.t('… danach nicht mehr bei mir', not (pg_temp.o('k178-2')).direct_request and (select count(*) = 0 from public.razom_direct_requests()));
+select pg_temp.t('… danach nicht mehr bei mir', (pg_temp.o('k178-2')).preferred_translator_id is null and (select count(*) = 0 from public.razom_direct_requests()));
 set request.jwt.claim.sub = :K2;
 select pg_temp.t('andere Kunden sehen nichts', (select count(*) = 0 from public.orders where id like 'k178-%') and (select count(*) = 0 from public.razom_direct_requests()) and not (public.razom_request_release('k178-2') ->> 'ok')::boolean);
 reset role; reset request.jwt.claim.sub;

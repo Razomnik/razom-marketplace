@@ -1419,6 +1419,10 @@ select pg_temp.t('Teil 172: Versandstand setzt nur der Server', (select receipt_
 update public.withdrawals set receipt_sent_at = now(), receipt_tries = 1 where email = 'wd172@x.de';
 select pg_temp.t('Teil 172: Versand lässt sich eintragen', (select receipt_sent_at is not null from public.withdrawals where email = 'wd172@x.de'));
 set role authenticated; set request.jwt.claim.sub = :T2;
+select pg_temp.t('Teil 184: nach der Absage entscheidet erst der Kunde', (select count(*) = 0 from public.razom_market_orders() x where x ->> 'id' = 'ord-144-p'));
+set request.jwt.claim.sub = :K1;
+select pg_temp.t('Teil 184: Kunde öffnet für alle', (public.razom_rescue_choose('ord-144-p', 'all') ->> 'ok')::boolean);
+set request.jwt.claim.sub = :T2;
 select pg_temp.t('Weitergegeben: in der Börse ohne Gesundheitsangaben, Straße und Namen', (select x ->> 'description' = '' and x ->> 'event_address' = 'Stuttgart' and not x ? 'category_key' and x::text !~ 'Carla|geheim|Klinikweg' from public.razom_market_orders() x where x ->> 'id' = 'ord-144-p'));
 set request.jwt.claim.sub = :K1;
 select pg_temp.t('Kunde sieht die Nachricht', exists (select 1 from public.messages where order_id = 'ord-144-p' and content = 'Leider kann ich nicht.'));
