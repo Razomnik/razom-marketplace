@@ -2699,6 +2699,12 @@
   .l165-i { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; min-height: 48px; padding: 10px 12px; align-content: center; } .l165-i > b { font-weight: 700; overflow-wrap: anywhere; } .l165-i > small { grid-column: 1 / -1; color: var(--muted); font-size: .88rem; } .l165-u { color: var(--err-fg); font-weight: 700; }
   .l165-d { display: grid; gap: 10px; padding: 0 12px 12px; } .l165-d p { margin: 0; } .l165-acts { display: flex; flex-wrap: wrap; gap: 8px; } .l165-acts > * { min-height: 44px; display: inline-flex; align-items: center; white-space: normal; text-decoration: none; }
   .l165-m { display: grid; gap: 8px; padding: 10px 12px; border-radius: 12px; background: var(--bg); } .l165-m > p { white-space: pre-line; overflow-wrap: anywhere; } .l165-mh { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; } .l165-mh .l66-chip { min-height: 44px; min-width: 44px; justify-content: center; }
+  /* Teil 169: Nächster Schritt in der Kundenkarte */
+  .l169 { display: grid; gap: 10px; padding: 12px 14px; border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 14px; background: var(--surface); } .l169[data-esc] { border-left-color: #C62828; }
+  .l169 p, .l169 h3 { margin: 0; overflow-wrap: anywhere; } .l169-h { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; } .l169-h h3 { font-size: 1.05rem; }
+  .l169-st { padding: 2px 10px; border: 1px solid var(--line); border-radius: 999px; font-size: .85rem; } .l169-esc { color: var(--err-fg); font-weight: 700; }
+  .l169 details > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; } .l169 details > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
+  .l169 details > summary::after { content: "▾"; margin-left: auto; color: var(--accent-ink); } .l169 details[open] > summary::after { content: "▴"; }
   /* Teil 167: Steuerangaben und Nachweise */
   .l167 p { margin: 0; } .l167 ul { margin: 0; padding-left: 1.2em; } .l167 .l167-rev { padding-left: 0; list-style: none; } .l167 summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--accent-ink); font-weight: 600; } .l167 summary::before { content: "▸"; margin-right: 8px; } .l167 [open] > summary::before { content: "▾"; }
   .l167-dl { margin: 0; } .l167-dl > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 14px; padding: 6px 0; border-bottom: 1px solid var(--line); } .l167-dl dt { color: var(--muted); } .l167-dl dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; } .l167 .linklike { min-height: 44px; }
@@ -24288,16 +24294,16 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
 
   /* ---------- Vorlage für die Dolmetscher-Gruppe (Vorschau; gesendet wird serverseitig, ohne Telefonnummer) ---------- */
   const L67_LANG_RU = { Ukrainisch: "Украинский", Russisch: "Русский", Englisch: "Английский", Arabisch: "Арабский", "Türkisch": "Турецкий", Polnisch: "Польский", "Rumänisch": "Румынский", Persisch: "Персидский" };
-  const L67_CAT_RU = { arzt: "Врач", behoerde: "Ведомство", schule: "Школа", gericht: "Суд / нотариус", bank: "Банк / страховая", sonst: "" };
+  const L67_CAT_RU = { behoerde: "Ведомство", schule: "Школа", gericht: "Суд / нотариус", bank: "Банк / страховая", sonst: "" };
   function l67GroupText(o) {
     const bd = (o && o.estimateBreakdown) || {}, addr = String(o.ort || ""), remote = /^remote|^nach absprache/i.test(addr);
-    const m = /\b(\d{5})\s+([^,]+)$/.exec(addr), where = remote ? "" : m ? `${m[1]} ${m[2].trim()}` : "";
-    const place = String(bd.place || "").trim() || L67_CAT_RU[o.l41Cat] || "";
+    const m = /(?:^|[\s,])(\d{5})\s+([^,\d]+)(?:,|$)/.exec(addr), where = remote ? "" : m ? `${m[1]} ${m[2].trim()}` : bd.city || "адрес после «Взять заказ»";
+    const place = o.healthConsentAt ? "" : L67_CAT_RU[o.l41Cat] || "";   // wie razomGroupText im Bot (Teil 172)
     const fmt = o.serviceType === "oral_phone" ? "по телефону" : o.serviceType === "oral_video" ? "видео" : bd.svc === "formular" || bd.svc === "beratung" ? "лично" : "на месте";
     const day = o.datum ? deDate(o.datum) : "";
     const head = [day, o.zeit ? String(o.zeit).slice(0, 5) : ""].filter(Boolean).join(" ");
     const loc = [place, where].filter(Boolean).join(", ");
-    return [`📅 ${head}${loc ? " — " + loc : ""}`, `🗣 Язык: ${L67_LANG_RU[o.sprache] || o.sprache || "–"} (${fmt})`, `💶 Оплата: ${bd.rate || "30€/час"}`, `📩 Контакт через меня: ${L67.cfg.contact || "@razom_hilfe"}`].join("\n");
+    return [`📅 ${head}${loc ? " — " + loc : ""}`, `🗣 Язык: ${L67_LANG_RU[o.sprache] || o.sprache || "–"} (${fmt})`, `💶 Оплата: ${bd.rate || "30€/час"}`, `📩 Контакт через меня: ${L67.cfg.contact || "@razom_hilfe"}`, "🔒 Полный адрес, имя, телефон и подробности – после «Взять заказ»"].join("\n");
   }
   function l67OrdersAfter() {
     const pane = document.getElementById("l66-pane"); if (!pane || L66.tab !== "orders") return;
@@ -35295,7 +35301,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       ${card("🔐", "Zugang zu Aufträgen", ck("l136-um", s.unverified_market_access === true, "Dolmetscher ohne Freischaltung sehen die Börse", "Die Steuernummer bleibt Pflicht. Aufträge mit festem Preis gibt es erst nach der Prüfung.")
         + (s.marketplace_public === true ? "" : `<p class="hint">ℹ️ ${esc(t("Die Börse ist zurzeit ausgeschaltet. Der Schalter wirkt, sobald sie öffentlich ist."))}</p>`)
         + ck("l136-ul", s.unverified_link_take !== false, "„Взять заказ“ in Telegram ohne Prüfung", "Aus: Nimmt jemand ohne geprüftes Konto einen Auftrag, entscheiden Sie im Bot. Gesperrte Konten fragt der Bot immer bei Ihnen an.")
-        + ck("l136-ad", s.show_full_address !== false, "Volle Adresse vor der Übernahme zeigen", "Aus: nur PLZ und Ort. Name und Telefon gibt es immer erst nach der Übernahme."))}
+        + ck("l136-ad", s.show_full_address !== false, "Volle Adresse in der Börse zeigen", "Nur für geprüfte Dolmetscher. In Telegram und bei Angaben zur Gesundheit immer nur PLZ und Ort. Beschreibung, Name und Telefon immer erst nach der Übernahme."))}
       ${card("🗣", "Sprachen und Städte", `<fieldset id="l136-lang-f"><legend class="label">${esc(t("Sprachen für Dolmetscher und Börse"))}</legend>${box("l136-lang", L136_LANGS.map(x => [x, x]), s.market_languages || [])}</fieldset>
         <p class="hint">${esc(t("Die Kunden-App bleibt bei Ukrainisch und Russisch, solange die Börse aus ist."))}</p>
         ${fieldHTML("l136-city", "Städte, durch Komma getrennt", `<textarea id="l136-city" class="textarea" rows="3" maxlength="4000" placeholder="Ludwigsburg, Stuttgart">${esc((s.market_cities || []).join(", "))}</textarea><span class="hint">${esc(t("Leer = alle Städte. Gilt für die Registrierung und den Katalog der Dolmetscher."))}</span>`)}`)}
@@ -35496,8 +35502,8 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       "Die Börse ist zurzeit ausgeschaltet. Der Schalter wirkt, sobald sie öffentlich ist.": ["Біржу зараз вимкнено. Перемикач запрацює, коли вона стане публічною.", "Биржа сейчас выключена. Переключатель сработает, когда она станет публичной."],
       "„Взять заказ“ in Telegram ohne Prüfung": ["«Взять заказ» у Telegram без верифікації", "«Взять заказ» в Telegram без верификации"],
       "Aus: Nimmt jemand ohne geprüftes Konto einen Auftrag, entscheiden Sie im Bot. Gesperrte Konten fragt der Bot immer bei Ihnen an.": ["Вимкнено: якщо замовлення бере людина без перевіреного акаунта, вирішуєте ви в боті. Про заблоковані акаунти бот завжди питає вас.", "Выключено: если заказ берёт человек без проверенного аккаунта, решаете вы в боте. О заблокированных аккаунтах бот всегда спрашивает вас."],
-      "Volle Adresse vor der Übernahme zeigen": ["Показувати повну адресу до прийняття", "Показывать полный адрес до принятия"],
-      "Aus: nur PLZ und Ort. Name und Telefon gibt es immer erst nach der Übernahme.": ["Вимкнено: лише індекс і місто. Ім’я та телефон завжди тільки після прийняття.", "Выключено: только индекс и город. Имя и телефон всегда только после принятия."],
+      "Volle Adresse in der Börse zeigen": ["Показувати повну адресу на біржі", "Показывать полный адрес на Бирже"],
+      "Nur für geprüfte Dolmetscher. In Telegram und bei Angaben zur Gesundheit immer nur PLZ und Ort. Beschreibung, Name und Telefon immer erst nach der Übernahme.": ["Лише для перевірених перекладачів. У Telegram і якщо є дані про здоров’я – завжди тільки індекс і місто. Опис, ім’я та телефон завжди лише після прийняття.", "Только для проверенных переводчиков. В Telegram и если есть данные о здоровье – всегда только индекс и город. Описание, имя и телефон всегда только после принятия."],
       "Sprachen und Städte": ["Мови та міста", "Языки и города"],
       "Sprachen für Dolmetscher und Börse": ["Мови для перекладачів і біржі", "Языки для переводчиков и биржи"],
       "Die Kunden-App bleibt bei Ukrainisch und Russisch, solange die Börse aus ist.": ["Поки біржу вимкнено, у клієнтському застосунку лишаються українська та російська.", "Пока биржа выключена, в клиентском приложении остаются украинский и русский."],
@@ -41011,6 +41017,176 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         ru: "После одобрения эти данные становятся частью вашего профиля переводчика. Если мы отказываем, документы удаляем сразу, а остальные данные через 6 месяцев. Если вы отзываете заявку в приложении, всё удаляется сразу." }] });
   }
   /* Teil 168 Ende */
+
+  /* =====================================================================================================
+     Teil 169: Nächster Schritt je Kunde – oben in der Kundenkarte des Admins.
+     Etappe, Ziel und Tatsachen liefert razom_client_step() (feste Regeln, keine KI); l169Step() macht daraus das vereinbarte Format:
+     detected_language, client_stage, goal, recommended_action, message_to_client, suggested_button, escalate_to_admin.
+     Gesendet wird nie von selbst: Kopieren, WhatsApp / E-Mail oder als Text im Kundenchat öffnen. Texte zu Rechnung, Streit und Widerruf stammen aus Teil 165.
+     Rückmeldung und Gutschein sind Werbung (§ 7 UWG): nur Kopieren und Chat, mit Hinweis.
+     ===================================================================================================== */
+  const L169 = { id: "", raw: null, err: false, lang: "", open: false, n: 0 }, L169_ADS = ["feedback", "coupon"];
+  const L169_STAGE = { new: "Neuer Kunde", waiting_match: "Wartet auf Bestätigung", scheduled: "Termin steht", post_service: "Nach dem Termin", unpaid_invoice: "Rechnung offen", at_risk: "Braucht Aufmerksamkeit" };
+  const L169_ACT = {
+    dsgvo: "Es geht um persönliche Daten. Bitte selbst prüfen und innerhalb eines Monats antworten (Art. 12 DSGVO).", payment: "Einwand zur Zahlung. Bitte Zahlungseingang und Rechnung selbst prüfen, dann antworten.",
+    complaint: "Beschwerde im Chat. Bitte selbst lesen und persönlich antworten.", dispute: "Beide Seiten anhören und den Streitfall entscheiden.", rating: "Bewertung {0} von 5. Bitte nachfragen, was nicht gut war.",
+    withdrawal: "Widerruf prüfen, Erstattung spätestens am {0}.", blocked: "Der Kunde ist gesperrt. Es wird keine Nachricht vorgeschlagen.",
+    applicant: "Bewerbung als Dolmetscher, noch nicht entschieden. Bitte bei den Dolmetschern prüfen.",
+    price: "Der Preis {0} wartet auf Bestätigung. Den Kunden kurz daran erinnern.", prepay: "Die Vorauszahlung {0} ist noch offen, Frist: {1}. Den Kunden kurz erinnern.",
+    details: "In der Anfrage fehlt das Datum. Beim Kunden nachfragen.", open: "Noch kein Dolmetscher für {0}. Selbst übernehmen oder weitergeben, dann den Kunden informieren.", written: "Übersetzung noch nicht übernommen. Selbst übernehmen oder weitergeben, dann den Kunden informieren.",
+    meet: "Termin am {0} ist bestätigt. Bei Bedarf kurz nachfragen, ob alles passt.", running: "Die Übersetzung ist in Arbeit. Bei Bedarf den Kunden kurz informieren.",
+    overdue: "Rechnung {0} ist überfällig: {1}. Zuerst den Zahlungseingang prüfen, dann freundlich erinnern.", reminded: "Letztes Schreiben: {0}.", bill: "Offen: {0}. Noch nicht fällig oder ohne Frist. Nur bei Bedarf schreiben.",
+    missed: "Die letzte Anfrage ist ohne Dolmetscher verstrichen. Entschuldigen und einen neuen Termin anbieten.", feedback: "Der Termin ist vorbei. Um eine kurze Rückmeldung bitten.",
+    coupon: "Der Kunde hat einen Gutschein über {0} und länger nichts bestellt. Daran erinnern.", welcome: "Noch keine Anfrage. Den Kunden begrüßen und Hilfe bei der ersten Anfrage anbieten.", idle: "Alles erledigt. Gerade ist keine Nachricht nötig."
+  };
+  /* {0} Datum/Zeit · {1} Betrag · {2} Rechnungsnummer mit Leerzeichen davor · {3} Mindestpreis */
+  const L169_MSG = {
+    de: { dsgvo: "Ihre Nachricht zu Ihren persönlichen Daten ist angekommen. Wir prüfen sie persönlich und antworten Ihnen spätestens innerhalb eines Monats.",
+      payment: "Danke für Ihre Nachricht zur Zahlung. Wir prüfen das persönlich und melden uns bei Ihnen.",
+      price: "Wir haben den Preis für Ihre Anfrage berechnet: {1}. Bitte sehen Sie ihn sich in der App an und bestätigen Sie ihn, wenn alles passt. Bei Fragen schreiben Sie uns einfach.",
+      prepay: "Für Ihre Anfrage fehlt noch die Vorauszahlung von {1}. Bitte zahlen Sie bis {0}, damit der Termin bestätigt werden kann. Sie finden sie in der App in Ihrer Anfrage.",
+      details: "Danke für Ihre Anfrage. Damit wir weitermachen können, brauchen wir noch Datum und Uhrzeit. Wann passt es Ihnen?",
+      meet: "Ihr Termin am {0} ist bestätigt. Passt alles, oder hat sich etwas geändert? Dann geben Sie uns bitte kurz Bescheid.", running: "Ihre Übersetzung ist in Arbeit. Wir melden uns, sobald sie fertig ist.",
+      bill: "Zur Rechnung{2} ist noch ein Betrag{1} offen. Falls Sie schon bezahlt haben, betrachten Sie diese Nachricht bitte als erledigt. Bei Fragen antworten Sie uns einfach hier.",
+      missed: "Leider konnten wir für Ihre letzte Anfrage keinen Dolmetscher finden. Das tut uns leid. Brauchen Sie noch Hilfe? Schreiben Sie uns, welcher neue Termin Ihnen passt.",
+      feedback: "Danke, dass Sie bei uns waren. War alles in Ordnung? Über eine kurze Rückmeldung freuen wir uns.",
+      coupon: "Sie haben bei uns noch einen Gutschein über {1}{0}{3}. Wenn Sie wieder Hilfe beim Übersetzen brauchen, schreiben Sie uns einfach.", until: ", gültig bis {0}", from: " (für Aufträge ab {0})",
+      welcome: "Willkommen bei RAZOM! Wir helfen Ihnen mit Dolmetschern und Übersetzungen, zum Beispiel beim Amt oder beim Arzt. Schreiben Sie uns, wann und wobei Sie Hilfe brauchen." },
+    uk: { dsgvo: "Ми отримали ваше повідомлення про персональні дані. Ми перевіримо його особисто й відповімо не пізніше ніж за місяць.",
+      payment: "Дякуємо за повідомлення про оплату. Ми особисто все перевіримо й напишемо вам.",
+      price: "Ми розрахували вартість вашої заявки: {1}. Перегляньте її, будь ласка, у застосунку й підтвердьте, якщо все підходить. Якщо є запитання, просто напишіть нам.",
+      prepay: "Для вашої заявки ще потрібна передоплата {1}. Оплатіть її, будь ласка, до {0}, щоб термін можна було підтвердити. Вона є в застосунку, у вашій заявці.",
+      details: "Дякуємо за заявку. Щоб продовжити, нам потрібні дата й час. Коли вам зручно?",
+      meet: "Ваш термін {0} підтверджено. Усе підходить чи щось змінилося? Якщо змінилося, дайте нам, будь ласка, знати.", running: "Ваш переклад у роботі. Ми напишемо, щойно він буде готовий.",
+      bill: "За рахунком{2} ще відкрита сума{1}. Якщо ви вже оплатили, не зважайте на це повідомлення. Якщо є запитання, просто дайте відповідь тут.",
+      missed: "На жаль, для вашої останньої заявки ми не знайшли перекладача. Нам дуже прикро. Вам ще потрібна допомога? Напишіть, який новий термін вам підходить.",
+      feedback: "Дякуємо, що звернулися до нас. Чи все було добре? Будемо вдячні за короткий відгук.",
+      coupon: "У вас є купон на {1}{0}{3}. Якщо знову знадобиться допомога з перекладом, просто напишіть нам.", until: ", діє до {0}", from: " (для замовлень від {0})",
+      welcome: "Вітаємо в RAZOM! Ми допомагаємо з усним і письмовим перекладом, наприклад в установах або в лікаря. Напишіть, коли і з чим вам потрібна допомога." },
+    ru: { dsgvo: "Мы получили ваше сообщение о персональных данных. Мы проверим его лично и ответим не позднее чем через месяц.",
+      payment: "Спасибо за сообщение об оплате. Мы лично всё проверим и напишем вам.",
+      price: "Мы рассчитали стоимость вашей заявки: {1}. Посмотрите её, пожалуйста, в приложении и подтвердите, если всё подходит. Если есть вопросы, просто напишите нам.",
+      prepay: "Для вашей заявки ещё нужна предоплата {1}. Оплатите её, пожалуйста, до {0}, чтобы термин можно было подтвердить. Она есть в приложении, в вашей заявке.",
+      details: "Спасибо за заявку. Чтобы продолжить, нам нужны дата и время. Когда вам удобно?",
+      meet: "Ваш термин {0} подтверждён. Всё подходит или что-то изменилось? Если изменилось, дайте нам, пожалуйста, знать.", running: "Ваш перевод в работе. Мы напишем, как только он будет готов.",
+      bill: "По счёту{2} ещё открыта сумма{1}. Если вы уже оплатили, не обращайте внимания на это сообщение. Если есть вопросы, просто ответьте здесь.",
+      missed: "К сожалению, для вашей последней заявки мы не нашли переводчика. Нам очень жаль. Вам ещё нужна помощь? Напишите, какой новый термин вам подходит.",
+      feedback: "Спасибо, что обратились к нам. Всё ли прошло хорошо? Будем рады короткому отзыву.",
+      coupon: "У вас есть купон на {1}{0}{3}. Если снова понадобится помощь с переводом, просто напишите нам.", until: ", действует до {0}", from: " (для заказов от {0})",
+      welcome: "Добро пожаловать в RAZOM! Мы помогаем с устным и письменным переводом, например в ведомствах или у врача. Напишите, когда и с чем вам нужна помощь." }
+  };
+  const l169Fill = (s, ...a) => s.replace(/\{(\d)\}/g, (_, i) => String(a[i] == null ? "" : a[i]));
+  const l169Eur = (n, lang) => new Intl.NumberFormat(LOCALES[lang] || "de-DE", { style: "currency", currency: "EUR", currencyDisplay: "narrowSymbol" }).format(Number(n) || 0);
+  function l169Msg(r, name, lang) {   // "" = nichts zu schreiben
+    const x = r.x || {}, old = { open: "unmatched_order", written: "unmatched_order", dispute: "dispute", complaint: "dispute", rating: "dispute", withdrawal: "dispute", applicant: "verification", overdue: x.number ? "unpaid_invoice" : "" }[r.code];
+    if (old) return l165Draft({ ...x, category: old, code: { complaint: "dispute", applicant: "account" }[r.code] || r.code, name }, lang) || "";
+    const M = L169_MSG[lang] || L169_MSG.de, k = r.code === "overdue" ? "bill" : r.code, D = L165_DRAFT[lang] || L165_DRAFT.de; if (!M[k]) return "";
+    const eur = x.amount == null ? "" : l169Eur(x.amount, lang), of = { de: " von ", uk: " ", ru: " " }[lang] || " von ";
+    const a = k === "coupon" ? [x.date ? l169Fill(M.until, l165When(x)) : "", eur, "", Number(x.from) > 0 ? l169Fill(M.from, l169Eur(x.from, lang)) : ""]
+      : k === "bill" ? ["", eur && of + eur, x.number ? " " + x.number : ""] : [l165When(x), eur];
+    return `${l169Fill(D.hi, name ? ", " + name : "")}\n${l169Fill(M[k], ...a)}\n\n${D.end}`;
+  }
+  function l169Act(r) {
+    const x = r.x || {}, eur = x.amount == null ? t("Betrag nicht vermerkt") : eurFmt(Number(x.amount)), a = { rating: [x.rating], withdrawal: [l165When(x)], price: [eur], prepay: [eur, l165When(x)], open: [l165When(x) || t("ohne Datum")], meet: [l165When(x)], overdue: [x.number || "", eur], bill: [eur], coupon: [eur] }[r.code] || [];
+    return t(L169_ACT[r.code] || L169_ACT.idle, ...a) + (r.code === "overdue" && x.reminded ? " " + t(L169_ACT.reminded, deDate(String(x.reminded).slice(0, 10))) : "");
+  }
+  function l169Step(r, name, lang) {
+    return { detected_language: r.lang, client_stage: r.stage, goal: r.goal, recommended_action: l169Act(r), message_to_client: l169Msg(r, name, lang || r.lang), suggested_button: r.button, escalate_to_admin: !!r.escalate };
+  }
+
+  /* ---------- Anzeige ---------- */
+  function l169HTML(c) {
+    const r = L169.raw; if (L169.err) return `<p>${esc(t("Nächster Schritt"))}: ${esc(t("Nicht geladen."))} <button type="button" class="linklike" data-l169="re">${esc(t("Nochmals versuchen"))}</button></p>`;
+    if (!r) return `<p class="hint">${esc(t("Wird geladen …"))}</p>`;
+    const lg = L169.lang || r.lang, p = l169Step(r, c.full_name, lg), x = r.x || {}, ads = L169_ADS.includes(r.code), chat = !!c.profile_id, tel = l66Digits(c.phone_norm || c.phone || ""), mail = isEmail(c.email || "") && !/\.invalid$/.test(c.email);
+    const ord = x.order_id && loadOrders().some(o => o.id === x.order_id), b = (at, l) => `<button type="button" class="mark-btn" ${at}>${l}</button>`;
+    const go = !ord ? "" : x.number ? b(`data-l139-open="${esc(x.order_id)}"`, "🧾 " + esc(t("Zahlung und Belege"))) : b(`data-l136-ord="${esc(x.order_id)}"`, "📄 " + esc(t("Auftrag öffnen")));
+    return `<div class="l169-h"><h3 id="l169-t">👉 ${esc(t("Nächster Schritt"))}</h3><span class="l169-st">${esc(t(L169_STAGE[p.client_stage] || ""))}</span></div>
+      ${p.escalate_to_admin ? `<p class="l169-esc">⚠️ ${esc(t("Bitte persönlich entscheiden"))}</p>` : ""}<p>${esc(p.recommended_action)}</p>${r.code === "withdrawal" && x.note ? `<p class="hint">„${esc(x.note)}“</p>` : ""}
+      ${r.waiting_since ? `<p>💬 ${esc(t("Der Kunde wartet im Chat auf Antwort seit {0}.", l125At(r.waiting_since)))}</p>` : ""}
+      ${go || r.waiting_since ? `<div class="l165-acts">${r.waiting_since && chat ? b(`data-l169="read"`, "💬 " + esc(t("Chat lesen"))) : ""}${go}</div>` : ""}
+      ${p.message_to_client ? `<details data-l169-d${L169.open ? " open" : ""}><summary>✍️ ${esc(t("Nachricht an den Kunden"))}</summary><div class="l165-m"><div class="l165-mh"><span class="hint">${r.lang_src === "guess" && !L169.lang ? esc(t("Sprache vermutet, bitte prüfen.")) : ""}</span><span class="l66-chips" role="group" aria-label="${esc(t("Sprache des Entwurfs"))}">${[["de", "DE"], ["uk", "UA"], ["ru", "RU"]].map(([l, n]) => `<button type="button" class="l66-chip" data-l169-lang="${l}" aria-pressed="${lg === l}">${n}</button>`).join("")}</span></div>
+        <p lang="${lg}">${esc(p.message_to_client)}</p><div class="l165-acts">${b(`data-l169="copy"`, "📋 " + esc(t("Kopieren")))}${chat ? b(`data-l169="chat"`, "💬 " + esc(t("Im Chat öffnen"))) : ""}${tel && !ads ? b(`data-l169="wa"`, "🟢 WhatsApp") : ""}${mail && !ads ? b(`data-l169="mail"`, "✉️ E-Mail") : ""}</div>
+        <p class="hint">${esc(t(ads ? "Das ist Werbung: nur senden, wenn der Kunde solche Nachrichten möchte (§ 7 UWG)." : "Nichts wird von selbst gesendet. Sie sehen den Text vor dem Senden."))}</p></div></details>` : ""}`;
+  }
+  function l169Paint(m, c) {
+    const box = m.querySelector("#l169"); if (!box) return;
+    const f = document.activeElement, k = box.contains(f) && (f.dataset.l169Lang ? `[data-l169-lang="${f.dataset.l169Lang}"]` : "");
+    box.toggleAttribute("data-esc", !!(L169.raw && L169.raw.escalate)); box.innerHTML = l169HTML(c); if (k && box.querySelector(k)) box.querySelector(k).focus({ preventScroll: true });
+  }
+  async function l169Load(m, c) {
+    const n = ++L169.n; let r = null;
+    try { r = await l66Rpc("razom_client_step", { p_client: c.id }); } catch (e) { r = null; }
+    if (n !== L169.n || !document.contains(m)) return;
+    if (r && r.reason === "not_found") { m.querySelector("#l169").remove(); return; }   // nach DSGVO gelöscht: kein Vorschlag
+    L169.err = !(r && r.ok); L169.raw = L169.err ? null : r; l169Paint(m, c);
+  }
+  function l169Do(kind, btn, m, c) {
+    if (kind === "re") { L169.err = false; l169Paint(m, c); return l169Load(m, c); }
+    if (kind === "read") { ocClose(); return l120Open(c.profile_id, null); }
+    const r = L169.raw, txt = r && l169Msg(r, c.full_name, L169.lang || r.lang); if (!txt) return;
+    if (kind === "copy") return l69Copy(txt, btn);
+    if (kind === "wa") return l95Open(`https://wa.me/${l66Digits(c.phone_norm || c.phone)}?text=${encodeURIComponent(txt)}`);
+    if (kind === "mail") { location.href = `mailto:${encodeURIComponent(c.email).replace("%40", "@")}?subject=${encodeURIComponent("RAZOM")}&body=${encodeURIComponent(txt)}`; return; }
+    const id = c.profile_id;
+    if (String(L120.drafts[id] || "").trim() && L120.drafts[id] !== txt) toast(t("Im Chat steht noch ein eigener Entwurf. Er bleibt unverändert."), "info"); else L120.drafts[id] = txt;
+    ocClose(); l120Open(id, null, (r.x || {}).order_id || "");
+  }
+  {
+    const open0 = l66OpenCard;
+    l66OpenCard = async function (id) {
+      const r = await open0.apply(this, arguments), m = document.getElementById("oc-modal"), c = id && (L66.crm || []).find(x => x.id === id), head = m && m.querySelector(".l66-sbody > .l66-head");
+      if (!c || !head || m.querySelector("#l169") || !l73Adm() || !l66Remote() || l125IsTr(c)) return r;
+      if (L169.id !== c.id) Object.assign(L169, { id: c.id, lang: "", open: false });
+      L169.raw = null; L169.err = false;
+      const s = document.createElement("section"); s.className = "l169"; s.id = "l169"; s.setAttribute("aria-labelledby", "l169-t"); head.after(s); l169Paint(m, c); l169Load(m, c);
+      s.addEventListener("click", e => {
+        const la = e.target.closest("[data-l169-lang]"), d = e.target.closest("[data-l169]");
+        if (la) { L169.lang = la.dataset.l169Lang; l169Paint(m, c); } else if (d) l169Do(d.dataset.l169, d, m, c);
+      });
+      s.addEventListener("toggle", e => { if (e.target.matches("[data-l169-d]") && document.contains(e.target)) L169.open = e.target.open; }, true);
+      return r;
+    };
+  }
+
+  (() => {
+    const add = {
+      "Nächster Schritt": ["Наступний крок", "Следующий шаг"], "Wartet auf Bestätigung": ["Чекає на підтвердження", "Ждёт подтверждения"], "Termin steht": ["Термін призначено", "Термин назначен"], "Nach dem Termin": ["Після терміну", "После термина"], "Rechnung offen": ["Рахунок відкритий", "Счёт открыт"], "Braucht Aufmerksamkeit": ["Потребує уваги", "Требует внимания"],
+      "Es geht um persönliche Daten. Bitte selbst prüfen und innerhalb eines Monats antworten (Art. 12 DSGVO).": ["Ідеться про персональні дані. Перевірте самі й дайте відповідь протягом місяця (ст. 12 DSGVO).", "Речь о персональных данных. Проверьте сами и ответьте в течение месяца (ст. 12 DSGVO)."],
+      "Einwand zur Zahlung. Bitte Zahlungseingang und Rechnung selbst prüfen, dann antworten.": ["Питання щодо оплати. Самі перевірте надходження й рахунок, потім дайте відповідь.", "Спор по оплате. Сами проверьте поступление и счёт, потом ответьте."],
+      "Beschwerde im Chat. Bitte selbst lesen und persönlich antworten.": ["Скарга в чаті. Прочитайте самі й дайте особисту відповідь.", "Жалоба в чате. Прочитайте сами и ответьте лично."],
+      "Bewertung {0} von 5. Bitte nachfragen, was nicht gut war.": ["Оцінка {0} з 5. Запитайте, що було не так.", "Оценка {0} из 5. Спросите, что было не так."],
+      "Der Kunde ist gesperrt. Es wird keine Nachricht vorgeschlagen.": ["Клієнта заблоковано. Повідомлення не пропонуємо.", "Клиент заблокирован. Сообщение не предлагаем."],
+      "Bewerbung als Dolmetscher, noch nicht entschieden. Bitte bei den Dolmetschern prüfen.": ["Заявка перекладача, рішення ще немає. Перевірте її в розділі перекладачів.", "Заявка переводчика, решения ещё нет. Проверьте её в разделе переводчиков."],
+      "Der Preis {0} wartet auf Bestätigung. Den Kunden kurz daran erinnern.": ["Ціна {0} чекає на підтвердження. Коротко нагадайте клієнту.", "Цена {0} ждёт подтверждения. Коротко напомните клиенту."],
+      "Die Vorauszahlung {0} ist noch offen, Frist: {1}. Den Kunden kurz erinnern.": ["Передоплату {0} ще не внесено, строк: {1}. Коротко нагадайте клієнту.", "Предоплата {0} ещё не внесена, срок: {1}. Коротко напомните клиенту."],
+      "In der Anfrage fehlt das Datum. Beim Kunden nachfragen.": ["У заявці немає дати. Запитайте клієнта.", "В заявке нет даты. Спросите клиента."],
+      "Noch kein Dolmetscher für {0}. Selbst übernehmen oder weitergeben, dann den Kunden informieren.": ["На {0} ще немає перекладача. Візьміть самі або передайте, потім повідомте клієнта.", "На {0} ещё нет переводчика. Возьмите сами или передайте, потом сообщите клиенту."],
+      "Übersetzung noch nicht übernommen. Selbst übernehmen oder weitergeben, dann den Kunden informieren.": ["Письмовий переклад ще ніхто не взяв. Візьміть самі або передайте, потім повідомте клієнта.", "Письменный перевод ещё никто не взял. Возьмите сами или передайте, потом сообщите клиенту."],
+      "Termin am {0} ist bestätigt. Bei Bedarf kurz nachfragen, ob alles passt.": ["Термін {0} підтверджено. За потреби коротко запитайте, чи все підходить.", "Термин {0} подтверждён. При необходимости коротко спросите, всё ли подходит."],
+      "Die Übersetzung ist in Arbeit. Bei Bedarf den Kunden kurz informieren.": ["Переклад у роботі. За потреби коротко повідомте клієнта.", "Перевод в работе. При необходимости коротко сообщите клиенту."],
+      "Rechnung {0} ist überfällig: {1}. Zuerst den Zahlungseingang prüfen, dann freundlich erinnern.": ["Рахунок {0} прострочено: {1}. Спершу перевірте надходження, потім ввічливо нагадайте.", "Счёт {0} просрочен: {1}. Сначала проверьте поступление, потом вежливо напомните."],
+      "Letztes Schreiben: {0}.": ["Останнє нагадування: {0}.", "Последнее напоминание: {0}."], "Offen: {0}. Noch nicht fällig oder ohne Frist. Nur bei Bedarf schreiben.": ["Відкрито: {0}. Строк ще не минув або не вказаний. Пишіть лише за потреби.", "Открыто: {0}. Срок ещё не вышел или не указан. Пишите только при необходимости."],
+      "Betrag nicht vermerkt": ["суму не вказано", "сумма не указана"], "Die letzte Anfrage ist ohne Dolmetscher verstrichen. Entschuldigen und einen neuen Termin anbieten.": ["Остання заявка минула без перекладача. Вибачтеся й запропонуйте новий термін.", "Последняя заявка прошла без переводчика. Извинитесь и предложите новый термин."],
+      "Der Termin ist vorbei. Um eine kurze Rückmeldung bitten.": ["Термін минув. Попросіть короткий відгук.", "Термин прошёл. Попросите короткий отзыв."],
+      "Der Kunde hat einen Gutschein über {0} und länger nichts bestellt. Daran erinnern.": ["У клієнта є купон на {0}, і він давно нічого не замовляв. Нагадайте про купон.", "У клиента есть купон на {0}, и он давно ничего не заказывал. Напомните о купоне."],
+      "Noch keine Anfrage. Den Kunden begrüßen und Hilfe bei der ersten Anfrage anbieten.": ["Заявок ще не було. Привітайте клієнта й запропонуйте допомогу з першою заявкою.", "Заявок ещё не было. Поприветствуйте клиента и предложите помощь с первой заявкой."],
+      "Alles erledigt. Gerade ist keine Nachricht nötig.": ["Усе зроблено. Зараз писати не потрібно.", "Всё сделано. Сейчас писать не нужно."], "Bitte persönlich entscheiden": ["Вирішіть особисто", "Решите лично"],
+      "Der Kunde wartet im Chat auf Antwort seit {0}.": ["Клієнт чекає на відповідь у чаті з {0}.", "Клиент ждёт ответа в чате с {0}."], "Auftrag öffnen": ["Відкрити замовлення", "Открыть заказ"], "Nachricht an den Kunden": ["Повідомлення клієнту", "Сообщение клиенту"],
+      "Sprache vermutet, bitte prüfen.": ["Мову визначено приблизно, перевірте.", "Язык определён приблизительно, проверьте."], "Das ist Werbung: nur senden, wenn der Kunde solche Nachrichten möchte (§ 7 UWG).": ["Це реклама: надсилайте, лише якщо клієнт згоден отримувати такі повідомлення (§ 7 UWG).", "Это реклама: отправляйте, только если клиент согласен получать такие сообщения (§ 7 UWG)."]
+    };
+    Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = { uk: add[k][0], ru: add[k][1] }; });
+  })();
+
+  /* ---------- Datenschutz 10aa ---------- */
+  {
+    const ds = LEGAL_DOCS.datenschutz, i = ds.findIndex(s => /^11\./.test(s.h.de));
+    if (!ds.some(s => /^10aa\./.test(s.h.de))) ds.splice(i < 0 ? ds.length - 1 : i, 0, { h: { de: "10aa. Nächster Schritt in der Kundenbetreuung", uk: "10aa. Наступний крок у роботі з клієнтом", ru: "10aa. Следующий шаг в работе с клиентом" },
+      p: [{ de: "Damit keine Anfrage liegen bleibt, zeigt die App dem Inhaber zu jedem Kunden den nächsten Schritt, zum Beispiel eine offene Anfrage, einen Termin oder eine offene Rechnung. Unbeantwortete Nachrichten an RAZOM werden dabei nach festen Regeln auf Stichworte zu Datenschutz, Zahlung und Beschwerden geprüft (Art. 6 Abs. 1 lit. b und f DSGVO). Es wird keine KI eingesetzt, das Ergebnis wird nicht gespeichert und nichts automatisch gesendet; über jede Nachricht entscheidet ein Mensch. Sie können der Verarbeitung widersprechen (Art. 21 DSGVO).",
+        uk: "Щоб жодна заявка не загубилася, застосунок показує власнику для кожного клієнта наступний крок, наприклад відкриту заявку, термін або неоплачений рахунок. Повідомлення до RAZOM без відповіді при цьому за сталими правилами перевіряються на ключові слова про захист даних, оплату та скарги (ст. 6 абз. 1 літ. b і f DSGVO). ШІ не використовується, результат не зберігається, і нічого не надсилається автоматично; про кожне повідомлення вирішує людина. Ви можете заперечити проти такої обробки (ст. 21 DSGVO).",
+        ru: "Чтобы ни одна заявка не потерялась, приложение показывает владельцу для каждого клиента следующий шаг, например открытую заявку, термин или неоплаченный счёт. Неотвеченные сообщения в RAZOM при этом по фиксированным правилам проверяются на ключевые слова о защите данных, оплате и жалобах (ст. 6 абз. 1 лит. b и f DSGVO). ИИ не используется, результат не сохраняется, и ничего не отправляется автоматически; о каждом сообщении решает человек. Вы можете возразить против такой обработки (ст. 21 DSGVO)." }] });
+  }
+  /* Teil 169 Ende */
 
   /* ---------- Start ---------- */
   document.querySelector(".lang").addEventListener("click", e => {
