@@ -12,9 +12,7 @@ create or replace function public.razom_client_flag(p text) returns text
     when p ~* '(geld zurück|erstatt|rückzahl|(schon|bereits) (be)?zahlt|(rechnung|betrag)[^.!?\n]{0,30}(falsch|stimmt nicht)|falsche rechnung|(верни|вернут|возврат)[^.!?\n]{0,30}(деньг|оплат|средств)|уже (о|за)платил|не буду платить|(сч[её]т|сумм)[^.!?\n]{0,30}(неверн|неправильн|ошиб)|(поверн)[^.!?\n]{0,30}(грош|кошт|оплат)|вже (о|за|с)платил|не буду платити|(рахун|сум)[^.!?\n]{0,30}(невірн|неправильн|помил))' then 'payment'
     when p ~* '(beschwer|reklamation|unzufrieden|anwalt|verbraucherzentrale|жалоб|недовол|возмут|безобраз|адвокат|скарг|незадовол|обурен)' then 'complaint' end
 $$;
-/* Aus, bis der Inhaber den Abschnitt 10aa der Datenschutzerklärung freigegeben hat: Nachrichten werden bis dahin nicht auf Stichworte geprüft. */
-create or replace function public.razom_client_flag_on() returns boolean language sql immutable set search_path = public as $$ select false $$;
-revoke all on function public.razom_client_flag(text), public.razom_client_flag_on() from public, anon, authenticated;
+revoke all on function public.razom_client_flag(text) from public, anon, authenticated;
 
 create or replace function public.razom_client_step(p_client uuid) returns jsonb
   language plpgsql stable security definer set search_path = public as $$
@@ -34,7 +32,7 @@ begin
   end if;
 
   -- Unbeantwortete Nachrichten an den Inhaber (7 Tage)
-  select min(m.created_at), case when public.razom_client_flag_on() then public.razom_client_flag(string_agg(m.body, E'\n' order by m.created_at)) end into wait_at, flag
+  select min(m.created_at), public.razom_client_flag(string_agg(m.body, E'\n' order by m.created_at)) into wait_at, flag
     from public.client_chat m where m.client_id = c.profile_id and m.role = 'client' and m.for_owner
      and m.created_at > greatest(coalesce(th.last_owner_at, '-infinity'), now() - interval '7 days');
   begin select coalesce(welcome_from_eur, 25) into v_th from public.platform_settings limit 1; exception when others then null; end;

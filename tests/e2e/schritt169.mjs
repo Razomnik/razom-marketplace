@@ -60,6 +60,6 @@ await open({ ok: false, reason: "not_found" }); ok("gelöschter Kunde: kein Vors
 await ev((r) => { window.__r = r; }, ALL[14]); await p.click("#l169 [data-l169=re]"); await wait(); ok("erneut laden", /RE-2027-001/.test(await txt("#l169")));
 for (const w of [320, 390]) for (const l of ["de", "uk", "ru"]) { await p.setViewportSize({ width: w, height: 800 }); await ev((l) => changeLanguage(l), l); await open(ALL[14]); await ev(() => { document.querySelector("#l169 details").open = true; }); ok(`Breite ${w} ${l}`, await ev(() => { const x = document.getElementById("l169"); return x.scrollWidth <= x.clientWidth + 1 && [...x.querySelectorAll("button")].every((b) => b.getBoundingClientRect().right <= innerWidth && b.getBoundingClientRect().height >= 43); })); }
 await ev(() => { ocClose(); __c.length = 0; Store.me.role = "translator"; }); await ev(() => l66OpenCard("k1", null)).catch(() => {}); await wait(); ok("nichts ohne Admin-Rolle", !(await ev(() => __c.filter((x) => x[0] === "razom_client_step").length)));
-ok("Datenschutz erst nach Freigabe durch den Inhaber", await ev(() => !LEGAL_DOCS.datenschutz.some((x) => /^10aa\./.test(x.h.de))));
+ok("Datenschutz 10aa in drei Sprachen", await ev(() => { const x = LEGAL_DOCS.datenschutz.find((y) => /^10aa\./.test(y.h.de)); return !!(x && x.p[0].uk && x.p[0].ru); }));
 ok("keine JS-Fehler", !errs.length, errs.join(" | "));
 await browser.close(); process.exit(failed ? 1 : 0);
