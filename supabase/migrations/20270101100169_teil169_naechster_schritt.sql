@@ -109,6 +109,8 @@ begin
     -- 8. Nach dem Termin: um Rückmeldung bitten, aber nur einmal (der Bot fragt selbst über Telegram, Teil 95)
     union all select 90, -extract(epoch from coalesce(s.due, s.created_at::timestamp)) * interval '1 second' + 'epoch'::timestamp, 'feedback', 'post_service', 'ask_feedback', 'leave_review', false, jsonb_build_object('order_id', s.id, 'date', s.d)
       from s where s.z = 'done' and coalesce(s.d, (s.j ->> 'completed_at')::timestamptz::date, s.created_at::date) between today - 14 and today and not exists (select 1 from rate r where r.order_id = s.id)
+    -- 8b. Wartet auf Freischaltung als Dolmetscher (Teil 168) und hat als Kunde nichts Offenes: weder begrüßen noch werben
+    union all select 95, loc, 'applicant', 'new', 'complete_booking', 'none', false, '{}'::jsonb where exists (select 1 from public.profiles p where p.id = c.profile_id and p.translator_status = 'pending')
     -- 9. Vorhandener Gutschein, letzter Auftrag vor über 30 Tagen (es wird nichts Neues versprochen)
     union all select 100, coalesce(g.expires_at, 'infinity'::date)::timestamp, 'coupon', case when exists (select 1 from s where s.z = 'done') or c.orders_count > 0 then 'post_service' else 'new' end, 'offer_referral_or_coupon', 'create_order', false,
         jsonb_build_object('amount', public.razom_coupon_value(g), 'date', g.expires_at, 'from', case when g.kind in ('birthday', 'gift') then g.min_order_amount else greatest(v_th, g.min_order_amount) end)

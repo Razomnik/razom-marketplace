@@ -1014,6 +1014,12 @@
   .l129-warn { padding: 12px 14px; border-radius: 12px; border: 1px solid #E07B00; border-left-width: 5px; background: rgba(240, 130, 0, 0.14); color: var(--fg); }
   .l129-warn p { margin: 4px 0 0; }
   .l129-b { background: var(--warn-bg); color: var(--warn-fg); }
+  .l168-dl { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 8px 12px; margin: 0; }
+  .l168-dl dt { color: var(--muted); } .l168-dl dd { margin: 0; overflow-wrap: anywhere; }
+  .l168-st { font-family: var(--font-display); font-weight: 600; font-size: 1.12rem; line-height: 1.3; }
+  .l168-q { padding: 12px 14px; border-radius: 12px; background: var(--accent-soft); color: var(--accent-ink); }
+  .l168 .l47-doc .l52-vis, .l168 .field:has(> #l47-vis-label), .l168 .field:has(> #l47-vis-label) + .hint, .l168 #l47-docs-h + .hint { display: none; }
+  .l168-soft { background: transparent; box-shadow: none; }
   .l129-err { padding: 12px 14px; border-radius: 12px; background: #FDE8EE; color: #8A1538; border: 1px solid #F3B6C6; }
   .l129-err:empty { display: none; }
   .l129-err[data-state=""] { background: var(--accent-soft); color: var(--fg); border-color: transparent; }
@@ -5971,7 +5977,7 @@
   const emailOk = me => !!(me && (me.email_verified || Store.authEmailOk || vflag(me.id, "email")));
   const phoneOk = me => !!(me && me.phone && (me.phone_verified || vflag(me.id, "phone:" + me.phone)));
   /* Teil 128: Kundenkonto per E-Mail braucht keine SMS-Bestätigung (kein SMS-Anbieter); die Nummer steht in der Anfrage und gilt weiter als unbestätigt */
-  const l128MailOnly = me => me.role === "client" && !l62Market() && emailOk(me);
+  const l128MailOnly = me => me.role === "client" && (!l62Market() || l168Wants(me)) && emailOk(me);   // Teil 168: Bewerber wie Dolmetscher ohne SMS-Code
   const l129MailOnly = me => me.role === "translator" && emailOk(me);   // Teil 129: Telefon gehört zu Schritt 2
   const needsVerify = () => !!(Store.me && Store.me.role !== "admin" && Store.me.is_tg_guest !== true && !l128MailOnly(Store.me) && !l129MailOnly(Store.me) && !(emailOk(Store.me) && phoneOk(Store.me)));   // Teil 54: Gast aus Telegram
   /* Steuernummer: nur Ziffern und „/“, 10 bis 13 Ziffern (z. B. 12345/67890 oder 13-stellig im ELSTER-Format) */
@@ -6239,16 +6245,14 @@
         if (row0.is_sworn && !row0.sworn_doc_base64) { row0.sworn_doc_base64 = pend; await dbUpdateProfile(user.id, { sworn_doc_base64: pend }); }
         lsDel(pendKey);
       }
-      l158Clear();   // Teil 158: bestehendes Konto behält seine Rolle
-      return row0;
+      return row0;   // Teil 158: bestehendes Konto behält seine Rolle
     }
     // Noch keine Zeile (z. B. nach E-Mail-Bestätigung): aus den bei der Registrierung gespeicherten Angaben anlegen
     const md = user.user_metadata || {};
-    const row = rowFromForm(user.id, { ...md, role: md.role || l158Pending(), email: user.email, sworn_doc_base64: pend || "" });   // Teil 158: Google liefert keine Rolle mit
+    const row = rowFromForm(user.id, { ...md, role: "client", email: user.email, sworn_doc_base64: "" });   // Teil 168: neue Konten sind immer Kunden, Dolmetscher bewerben sich
     if (pend) lsDel(pendKey);
     const ins = await dbInsertProfile(row);
     if (ins.error) throw new Error(ins.error.message);
-    l158Clear();
     r = await sb.from("profiles").select("*").eq("id", user.id);
     return (r.data && r.data[0]) || row;
   }
@@ -6265,6 +6269,7 @@
     const user = data && data.session && data.session.user;
     Store.authEmailOk = !!(user && user.email_confirmed_at);
     if (!user) { Store.me = null; bootCacheSet(null); return false; }
+    const pick = l168Pick(); Store.authMeta = user.user_metadata || {};   // Teil 168: Wahl beim Anmelden, gilt nur für diese Anmeldung
     const c = bootCacheGet();
     if (c && c.id === user.id && c.role) {
       /* Profil und Daten in einem Promise.all statt nacheinander */
@@ -6276,6 +6281,7 @@
       if (Store.me) { applyPull(await pullData()); startPolling(); }
     }
     bootCacheSet(Store.me);
+    l168Login(pick);
     return !!Store.me;
   }
 
@@ -6681,7 +6687,7 @@
     try {
       const d = await pullData();
       if (!d.me || (!force && Store.pending > 0)) return;
-      const meChanged = sig([d.me.is_verified, d.me.has_tax_number, d.me.role, d.me.subscription_plan, d.me.pilot_access, d.me.tax_verified]) !== sig([Store.me.is_verified, Store.me.has_tax_number, Store.me.role, Store.me.subscription_plan, Store.me.pilot_access, Store.me.tax_verified]);
+      const meChanged = sig([d.me.is_verified, d.me.has_tax_number, d.me.role, d.me.subscription_plan, d.me.pilot_access, d.me.tax_verified, d.me.translator_status]) !== sig([Store.me.is_verified, Store.me.has_tax_number, Store.me.role, Store.me.subscription_plan, Store.me.pilot_access, Store.me.tax_verified, Store.me.translator_status]);
       const changed = sig([d.orders, d.chats, d.profiles, d.offers]) !== sig([Store.orders, Store.chats, Store.profiles, Store.offers]);
       if (!changed && !meChanged) return;
       if (meChanged) Store.me = d.me;
@@ -6729,14 +6735,15 @@
     return true;
   }
 
-  /* Ein Dolmetscher-Konto kann mit derselben E-Mail als Auftraggeber auftreten (Umschalter in der Kopfzeile) */
+  /* Ein freigegebenes Dolmetscher-Konto kann mit derselben E-Mail als Auftraggeber auftreten (Umschalter in der Kopfzeile).
+     Teil 168: Die Ansicht gilt nur für diese Sitzung (sessionStorage) und nur für freigegebene Dolmetscher; role = client ist immer Kunde. */
   const modeKey = () => "razom.mode:" + (Store.me ? Store.me.id : "");
-  const clientMode = () => !!(Store.me && Store.me.role === "translator" && lsGet(modeKey()) === "client");
+  const clientMode = () => !!(Store.me && Store.me.role === "translator" && (!l168Ok(Store.me) || ssGet(modeKey()) === "client"));
   function getRole() { if (!Store.me) return null; if (clientMode()) return "kunde"; return APP_ROLE[Store.me.role] || null; }
   function updateModeBtn() {
     const sw = document.getElementById("mode-switch");
     if (!sw) return;
-    const can = !!(Store.me && Store.me.role === "translator" && !needsVerify());
+    const can = !!(l168Ok(Store.me) && !needsVerify());
     sw.hidden = !can;
     if (!can) return;
     const cm = clientMode();
@@ -6745,8 +6752,8 @@
     sw.dataset.mode = cm ? "client" : "translator";
   }
   document.getElementById("mode-switch").addEventListener("click", () => {
-    if (!Store.me || Store.me.role !== "translator") return;
-    lsSet(modeKey(), clientMode() ? "translator" : "client");
+    if (!l168Ok(Store.me)) return;
+    ssSet(modeKey(), clientMode() ? null : "client");
     go("#" + homeFor(getRole()));
   });
   const navFor = role => l62Nav(role, (role === "dolmetscher" && !hasAccess() ? (accessState() === "suspended" ? ["einstieg", "profil", "einstellungen"] : ["einstieg", ...ROLES.dolmetscher.nav]) : (role === "kunde" && Store.me && Store.me.is_b2b_client ? ROLES.kunde.nav.flatMap(k => k === "katalog" ? ["katalog", "buchhaltung"] : [k]) : ROLES[role].nav)));   // Teil 54: eigene CRM ohne Steuernummer
@@ -6798,6 +6805,7 @@
     try { l131Mark(); } catch (e) { /* Teil 131 optional */ }
     try { checkoutReturnInit(); } catch (e) { /* optional */ }
     try { pwaMark(false); } catch (e) { /* optional */ }
+    try { l168Guard(); } catch (e) { /* Teil 168 optional */ }   // Dolmetscher-Adressen sind für Kunden gesperrt
     const role = getRole(), gate = needsVerify();
     if (Store.me) applyTheme(getSettings().theme);
     renderNav(gate ? null : role);
@@ -6840,6 +6848,7 @@
       app.innerHTML = l48GateHTML(); l48InitGate(); applyLang(document); l48TgBackSync();
       return;
     }
+    if (l168Page()) return;   // Teil 168: Bewerbung als Dolmetscher und ihr Stand
     try { if (prefConsume()) return; } catch (e) { /* optional */ }
     try { if (l41Consume()) return; } catch (e) { /* optional */ }
     try { l62SyncMarket(); if (l62Route()) return; } catch (e) { /* Teil 62 optional */ }
@@ -11225,9 +11234,9 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     if (!e) return renderBell();
     const me = Store.me, ord = loadOrders().find(o => o.id === e.orderId);
     if (e.id.startsWith("r:")) { renderBell(); return l101Open(document.getElementById("notif-btn")); }   // Teil 123
-    if (e.id.startsWith("s:")) { lsSet(modeKey(), "client"); go("#anfragen"); return renderBell(); }
-    if (e.type === "order") { if (clientMode()) lsSet(modeKey(), "translator"); go("#boerse"); return renderBell(); }
-    if (me.role === "translator") { const mineAsClient = ord && ord.clientId === me.id; lsSet(modeKey(), mineAsClient ? "client" : "translator"); }
+    if (e.id.startsWith("s:")) { ssSet(modeKey(), "client"); go("#anfragen"); return renderBell(); }
+    if (e.type === "order") { if (clientMode()) ssSet(modeKey(), null); go("#boerse"); return renderBell(); }
+    if (me.role === "translator") { const mineAsClient = ord && ord.clientId === me.id; ssSet(modeKey(), mineAsClient ? "client" : null); }
     go("#" + homeFor(getRole()) === location.hash ? location.hash : (getRole() === "kunde" ? "#anfragen" : "#" + (navFor(getRole()).includes("auftraege") ? "auftraege" : homeFor(getRole()))));
     renderBell();
     if (e.type === "chat" || e.type === "offer") setTimeout(() => openChat(e.orderId), 60);
@@ -19291,7 +19300,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     return Store.mode === "remote" ? { blob, mime: "image/jpeg", size: blob.size } : { data: r.data, mime: "image/jpeg", size: blob.size };
   }
   async function l47Upload(kind, title, validUntil, file, vis) {
-    const me = Store.me; if (!me || me.role !== "translator") return { err: "Nicht angemeldet." };
+    const me = Store.me; if (!me || (me.role !== "translator" && !l168App())) return { err: "Nicht angemeldet." };
     const list = await l47Load(me.id);
     if (list.length >= L47_MAX) return { err: t("Höchstens {0} Dokumente. Bitte zuerst ein altes löschen.", L47_MAX), raw: true };
     const f = await l47Prepare(file); if (f.err) return f;
@@ -19353,7 +19362,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     </li>`;
   }
   function l47DocsCardHTML() {
-    const me = Store.me; if (!me || me.role !== "translator") return "";
+    const me = Store.me; if (!me || (me.role !== "translator" && !l168App())) return "";
     return `<section class="card" id="l47-docs" aria-labelledby="l47-docs-h"><div class="card-body flex flex-col gap-3">
       <div><h2 id="l47-docs-h" class="city-h">${esc(t("Nachweise & Zertifikate"))}</h2><p class="hint">${esc(t("Zertifikate, Diplome, BDÜ-Ausweis, Fortbildungen. Die Dateien liegen in einem privaten Speicher in Frankfurt am Main (DSGVO). Standardmäßig sehen nur Sie und die Prüfer von RAZOM sie – pro Dokument können Sie wählen, ob es allen in der Vitrine oder nur dem Auftraggeber nach Ihrem Angebot gezeigt wird."))}</p></div>
       <div id="l47-docs-list"><p class="hint" role="status">${esc(t("Wird geladen …"))}</p></div>
@@ -22720,8 +22729,8 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     try { auditAdd("tg_phone_login", myUid(), d.known ? "card" : "new"); } catch (e) { /* optional */ }
     l48Haptic("ok");
     toast(t(d.known ? "Willkommen zurück! Ihre Kundenkarte ist verbunden." : "Willkommen bei RAZOM!"), "ok");
-    if (getRole() !== "kunde") { L158.role = ""; go("#" + homeFor(getRole())); return; }   // Teil 158: Dolmetscher und Verwaltung ins eigene Kabinett
-    if (L48.wantReq) { try { lsSet(L41_FORM_KEY, "wizard"); } catch (e) { /* optional */ } go("#gesuch"); } else go(d.known ? "#anfragen" : "#gesuch");   // Teil 88: neu → Name eingeben, dann gleich „Neue Anfrage“
+    if (getRole() !== "kunde") { go("#" + homeFor(getRole())); return; }   // Teil 158: Dolmetscher und Verwaltung ins eigene Kabinett
+    if (L48.wantReq) { try { lsSet(L41_FORM_KEY, "wizard"); } catch (e) { /* optional */ } go("#gesuch"); } else go("#anfragen");   // Teil 168: Kunden landen nach der Anmeldung immer in „Anfragen“; den Namen fragt das Fenster aus Teil 69
 
   }
   function l66BotAlt() {
@@ -22781,7 +22790,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
 
   /* ---------- 2. Kabinett: Kundenkarte, Boni/Gutscheine, Änderungsanträge ---------- */
   async function l66LoadCard(force) {
-    if (!l66Remote() || !Store.me || Store.me.role !== "client") return null;
+    if (!l66Remote() || !l168Client()) return null;
     if (L66.cardLoaded && !force) return L66.card;
     if (L66.cardLoading && !force) return L66.cardLoading;
     L66.cardLoading = (async () => {
@@ -22840,7 +22849,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     </div></form>`;
   }
   async function l66KabInit() {
-    const kab = document.getElementById("l62-kab"); if (!kab || !Store.me || Store.me.role !== "client") return;
+    const kab = document.getElementById("l62-kab"); if (!kab || !l168Client()) return;
     const c = await l66LoadCard(true);
     if (!c || !document.contains(kab)) return;
     const first = kab.querySelector("section.card");
@@ -22924,7 +22933,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   /* ---------- Anfrage-Assistent: Gutschein wählen, Standard-Erinnerungen ---------- */
   const l66RemDefault = () => { const me = Store.me; return me && Array.isArray(me.reminder_defaults) && me.reminder_defaults.length ? l63Norm(me.reminder_defaults) : L63_DEFAULT.slice(); };
   function l66CouponPickHTML() {
-    if (!Store.me || Store.me.role !== "client" || !l66Remote()) return "";
+    if (!l168Client() || !l66Remote()) return "";
     if (!L66.cardLoaded) {
       l66LoadCard().then(() => { const box = document.getElementById("w-credit-box"); if (box && !document.getElementById("w-coupon")) { const h = l66CouponPickHTML(); if (h) { box.insertAdjacentHTML("beforeend", h); applyLang(box); } } });
       return "";
@@ -23375,7 +23384,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   function l66After(view) {
     l66AdminBtnPaint();
     if (view === "kabinett") l66KabInit();
-    if (Store.me && Store.me.role === "client" && !L66.cardLoaded) l66LoadCard();
+    if (l168Client() && !L66.cardLoaded) l66LoadCard();
   }
 
   Object.assign(NAV_LABEL, { crm: "Kunden & Aufträge" });
@@ -24307,7 +24316,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   /* ---------- Nach jedem Rendern ---------- */
   function l67After(view) {
     document.body.dataset.l67 = l67Mode() ? "1" : "0";
-    if (view === "kabinett") l67KabAfter();
+    if (view === "kabinett") { l67KabAfter(); l168CardPaint(); }
     if (l67Mode() || view === "crm") l67LoadPrices();
   }
   /* CRM: zusätzlicher Reiter „Preise“ (l66Paint ruft l67PricesInit / l67OrdersAfter / l67TarAfter) */
@@ -25292,7 +25301,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   };
   const l71Loc = (p, f) => { if (!p) return ""; const l = currentLang === "uk" ? "uk" : currentLang === "ru" ? "ru" : "de"; return String(p[f + "_" + l] || p[f + "_de"] || ""); };
   const l71Dt = iso => { try { const d = new Date(iso); return d.toLocaleDateString("de-DE", { timeZone: "Europe/Berlin", day: "2-digit", month: "2-digit" }) + " " + d.toLocaleTimeString("de-DE", { timeZone: "Europe/Berlin", hour: "2-digit", minute: "2-digit" }); } catch (e) { return String(iso || "").slice(0, 16); } };
-  const l71Client = () => l66Remote() && Store.me && Store.me.role === "client";
+  const l71Client = () => l66Remote() && l168Client();
   const l71TerminEur = () => { try { const p = l67P("termin"); return p && Number(p.price) > 0 ? Number(p.price) : 5; } catch (e) { return 5; } };
   function l71Open(url) {
     try { if (L48.tg && typeof L48.tg.openLink === "function") { L48.tg.openLink(url); return; } } catch (e) { /* außerhalb von Telegram */ }
@@ -26845,6 +26854,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       }
       if (d.ok && d.token_hash) {
         l79Stop(); l79Say(t("Wird geladen …"));
+        if (o.role) L158.role = o.role;   // Teil 168: Wahl von vor dem Wechsel zu Telegram
         const v = await Store.sb.auth.verifyOtp({ token_hash: d.token_hash, type: "magiclink" });
         if (v.error) { l79Paint(v.error.message, "err"); return; }
         await hydrate();
@@ -26870,7 +26880,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         const r = await Store.sb.functions.invoke("telegram-auth", { body: { mode: "web_start", standalone: isStandalone(), role: l158Role() } });
         const d = (r && r.data) || {};
         if (!d.ok || !d.id || !d.code) throw new Error(d.error || t("Bitte später erneut versuchen."));
-        lsSet(L79_KEY, JSON.stringify({ id: d.id, secret: d.secret, code: Number(d.code), bot: d.bot || L48.bot || "RazomApp", at: Date.now() }));
+        lsSet(L79_KEY, JSON.stringify({ id: d.id, secret: d.secret, code: Number(d.code), bot: d.bot || L48.bot || "RazomApp", role: l158Role(), at: Date.now() }));
         l79Paint();
       } catch (e) { l79Say((e && e.message) || String(e), "err"); go.disabled = false; }
     });
@@ -28288,7 +28298,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     };
     Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = add[k]; });
   })();
-  const l87Client = () => l66Remote() && !!Store.me && Store.me.role === "client";
+  const l87Client = () => l66Remote() && l168Client();
   const l87Kind = k => L87_KINDS.find(x => x[0] === k) || L87_KINDS[0];
   const l87Mon = v => { const m = /^(\d{4})-(\d{2})$/.exec(v || ""); return m ? `${m[2]}/${m[1]}` : String(v || ""); };
   const l87Dt = iso => { try { return new Date(iso).toLocaleDateString("de-DE", { timeZone: "Europe/Berlin" }); } catch (e) { return String(iso || "").slice(0, 10); } };
@@ -30616,7 +30626,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     ["l71-sub", "⏱", "Mein Abo und Anfragen"],
     ["l81-dsgvo", "🔒", "Datenschutz (DSGVO)"]
   ];
-  L76_ORDER.splice(0, L76_ORDER.length, "l81-money", "l104-menu", "l89-app", "l62-ref", "*", "l67-kab");
+  L76_ORDER.splice(0, L76_ORDER.length, "l81-money", "l104-menu", "l89-app", "l62-ref", "*", "l67-kab", "l168-card");
   function l104Sub(id) {   // → [Text, dringend]
     if (id === "l62-me") {
       const c = L81.card; if (!c) return ["", false];
@@ -33688,16 +33698,15 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
 
   /* ===================== Teil 158: Rolle bei der ersten Anmeldung wählen =====================
      Schalter „Ich bin Kunde“ (Vorgabe) / „Ich bin Dolmetscher“ auf Startseite, „Konto erstellen“, E-Mail-Code und Telegram-Start.
-     Die Wahl zählt nur, wenn das Profil neu angelegt wird; ein bestehendes Konto behält immer seine Rolle.
-     - E-Mail: user_metadata.role · Google: razom.l158 überbrückt die Weiterleitung (30 Min., nur auf diesem Gerät)
-     - Telegram: Feld role an telegram-auth; aus dem Browser über tg_web_logins.role und startapp=r_translator
-     Erlaubt sind nur client und translator; das prüfen Datenbank (profiles_teil48_guard) und telegram-auth. */
-  const L158 = { role: "" }, L158_KEY = "razom.l158";
+     Teil 168: Die Wahl vergibt keine Rolle. Neue Konten sind immer Kunden; wer „Ich bin Dolmetscher“ wählt, kommt zur Bewerbung (#bewerbung).
+     - E-Mail: user_metadata.role · Google: razom.l158 überbrückt die Weiterleitung (30 Min., nur in diesem Tab)
+     - Telegram: aus dem Browser über razom.l79.wl, tg_web_logins.role und startapp=r_translator */
+  const L158 = { role: "", seen: false }, L158_KEY = "razom.l158";
   const l158Role = () => L158.role || (L48.startParam === "r_translator" ? "translator" : "client");
-  const l158HTML = () => `<div class="seg l158-seg" role="radiogroup" aria-label="${esc(t("Wer sind Sie?"))}">${[["client", "Ich bin Kunde"], ["translator", "Ich bin Dolmetscher"]].map(([k, l]) => `<button type="button" role="radio" data-l158="${k}" aria-checked="${l158Role() === k}" tabindex="${l158Role() === k ? 0 : -1}" data-i18n="${l}">${esc(t(l))}</button>`).join("")}</div>`;
-  function l158Remember() { lsSet(L158_KEY, JSON.stringify({ role: l158Role(), at: Date.now() })); }
-  function l158Pending() { try { const o = JSON.parse(lsGet(L158_KEY) || "null"); return o && o.role === "translator" && Date.now() - o.at < 30 * 60e3 ? "translator" : "client"; } catch (e) { return "client"; } }
-  function l158Clear() { lsDel(L158_KEY); L158.role = ""; }
+  const l158HTML = () => (L158.seen = true) && `<div class="seg l158-seg" role="radiogroup" aria-label="${esc(t("Wer sind Sie?"))}">${[["client", "Ich bin Kunde"], ["translator", "Ich bin Dolmetscher"]].map(([k, l]) => `<button type="button" role="radio" data-l158="${k}" aria-checked="${l158Role() === k}" tabindex="${l158Role() === k ? 0 : -1}" data-i18n="${l}">${esc(t(l))}</button>`).join("")}</div>`;
+  function l158Remember() { if (L158.seen) ssSet(L158_KEY, JSON.stringify({ role: l158Role(), at: Date.now() })); }
+  function l158Pending() { try { const o = JSON.parse(ssGet(L158_KEY) || "null"); return o && Date.now() - o.at < 30 * 60e3 ? (o.role === "translator" ? "translator" : "client") : ""; } catch (e) { return ""; } }
+  function l158Clear() { ssSet(L158_KEY, null); L158.role = ""; L158.seen = false; }
   function l158Set(b) {
     L158.role = b.dataset.l158;
     b.parentElement.querySelectorAll("[data-l158]").forEach(x => { const on = x === b; x.setAttribute("aria-checked", String(on)); x.tabIndex = on ? 0 : -1; });
@@ -33726,6 +33735,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     if (Store.mode !== "remote" || !Store.sb) { l126Offline(); return; }
     if (lsGet(L128_EN) === "1") l128Lang("en");
     const mail = RAZOM_CONFIG.legal.email, reg = l128Reg();
+    if (!reg) L158.seen = false;   // Teil 168: hier steht kein Schalter, es zählt nur, was vorher angetippt wurde
     const tab = (id, on, k) => `<button type="button" role="tab" id="l128-t-${id}" data-l128-to="${id === "reg" ? "register" : "login"}" aria-selected="${on}" data-i18n="${k}">${k}</button>`;
     app.innerHTML = `<section class="l79-login l126" id="l126-login" aria-labelledby="view-title">
       ${l131BackHTML()}
@@ -35175,6 +35185,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   const L136_REASON = { ...L66_REASON, missing: "Dieses Konto gibt es nicht mehr.", is_admin: "Admin-Konten lassen sich hier nicht ändern.", not_translator: "Das ist kein Dolmetscher-Konto.",
     no_tax: "Ohne Steuernummer ist keine Freischaltung möglich. Der Dolmetscher trägt sie im Kabinett ein.", active_orders: "Dieser Dolmetscher hat noch offene Termine. Bitte zuerst neu zuweisen.",
     state: "Der Auftrag ist schon abgeschlossen oder storniert.", paid: "Der Auftrag ist bereits bezahlt. Bitte zuerst erstatten.", suspended: "Dieses Konto ist gesperrt.", unverified: "Dieser Dolmetscher ist noch nicht freigeschaltet.",
+    app_state: "Über diese Bewerbung wurde schon entschieden oder sie wurde zurückgezogen.", app_note: "Bitte schreiben Sie, was noch fehlt.", app_tax: "Ohne Steuernummer ist keine Freigabe möglich. Bitte fragen Sie danach.",   // Teil 168
     same_translator: "Der Auftrag gehört schon diesem Dolmetscher.", tax: "Die Steuernummer dieses Dolmetschers ist noch nicht geprüft.", not_found: "Diesen Auftrag gibt es nicht mehr.", sql: "Bitte zuerst die SQL-Datei zu Teil 136 in Supabase ausführen." };
   async function l136Rpc(fn, args) {
     try { return (await l66Rpc(fn, args)) || { ok: false }; }
@@ -35226,7 +35237,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const crm = L66.crm || [], ps = (Store.mode === "remote" ? Store.profiles || [] : listProfiles()).filter(Boolean), ids = new Set(ps.map(p => p.id));
     return ps.map(p => { const c = crm.find(x => x.profile_id === p.id);
       return { id: p.id, p, card: c, role: L136_ROLE[p.role] ? p.role : "client", name: p.full_name || (c && c.full_name) || p.email || "–", sub: [p.phone || (c && c.phone_norm), p.city || (c && c.city)].filter(Boolean).join(" · "), mail: /\.invalid$/.test(p.email || "") ? "" : p.email || "",
-        st: p.suspended || (c && c.is_blocked) ? "blocked" : p.role === "translator" && !p.is_verified ? "pending" : "active" }; })
+        st: p.suspended || (c && c.is_blocked) ? "blocked" : (p.role === "translator" && !p.is_verified) || l168Is(p) ? "pending" : "active" }; })
       .concat(crm.filter(c => !c.profile_id || !ids.has(c.profile_id)).map(c => ({ id: "", card: c, role: l125IsTr(c) ? "translator" : "client", name: c.full_name || "–", sub: [c.phone_norm, c.city].filter(Boolean).join(" · "), mail: c.email || "", st: c.is_blocked ? "blocked" : "card" })))
       .sort((a, b) => a.name.localeCompare(b.name));
   }
@@ -35250,17 +35261,20 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const p = x.p, tr = p.role === "translator", adm = p.role === "admin", bl = x.st === "blocked";
     const m = ocMount(l136Sheet(x.name, [t(L136_ROLE[x.role]), t(L136_ST[x.st])].join(" · "), `<p>${esc([x.sub, x.mail].filter(Boolean).join(" · ") || "–")}</p>
       ${tr ? `<p class="hint">${esc(t(p.has_tax_number ? "Steuernummer ist eingetragen." : "Steuernummer fehlt noch."))}</p>` : ""}
+      ${l168Is(p) ? `<div id="l168-adm"><p class="hint" role="status">${esc(t("Wird geladen …"))}</p></div>` : ""}
       ${adm ? `<p class="hint">${esc(t("Admin-Konten lassen sich hier nicht ändern."))}</p>` : `<div class="l136-acts">
         ${tr && !p.is_verified ? l136Act("approve", "✅", "Dolmetscher freischalten", "btn-primary") : ""}${tr && p.is_verified ? l136Act("unapprove", "⏳", "Freischaltung zurücknehmen") : ""}
-        ${tr ? l136Act("role_client", "👤", "Rolle ändern: Kunde") : l136Act("role_translator", "🗣", "Rolle ändern: Dolmetscher")}
+        ${tr ? l136Act("role_client", "👤", "Rolle ändern: Kunde") : l168Is(p) ? "" : l136Act("role_translator", "🗣", "Rolle ändern: Dolmetscher")}
         ${bl ? l136Act("unblock", "🔓", "Sperre aufheben") : l136Act("block", "🚫", "Sperren", "mark-btn danger")}</div>
         ${bl ? "" : `<p class="hint">${esc(t(tr ? "Gesperrt: kein Zugang zu Aufträgen. Offene Termine weisen Sie unter „Alle Aufträge“ neu zu." : "Gesperrt: keine neuen Anfragen und kein Chat. Offene Anfragen werden storniert."))}</p>`}`}
       <div class="l66-acts">${tr ? `<button type="button" class="mark-btn" data-l125-tr="${esc(id)}">📄 ${esc(t("Konto öffnen"))}</button>` : ""}${x.card ? `<button type="button" class="mark-btn" data-l66-open="${esc(x.card.id)}">👤 ${esc(t("Kundenkarte"))}</button>` : ""}</div>`), opener);
     applyLang(m);
+    if (l168Is(p)) l168AdmLoad(p, m);   // Teil 168: Angaben der Bewerbung
     l136Wire(m, async act => {
+      if (/^app_/.test(act)) return l168AdmDo(p, act.slice(4), m, opener);
       const r = await l136Rpc("admin_member_set", { p_profile: id, p_action: act, p_reason: "" });
       if (!r.ok) return r;
-      Object.assign(p, { role: r.role, is_verified: r.is_verified, suspended: r.suspended }); L125.src = null;
+      Object.assign(p, { role: r.role, is_verified: r.is_verified, suspended: r.suspended, translator_status: r.role === "translator" ? "approved" : p.translator_status === "approved" ? "none" : p.translator_status }); L125.src = null;
       try { auditAdd("member_admin", id, act); } catch (e) { /* optional */ }
       if (act === "block" || act === "unblock") { await l66LoadCrm(true); await pullNow(true); }
       l136MemList(); l136MemOpen(id, opener);
@@ -39802,7 +39816,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     L114.tab = tab; L114.of = L114.bf = "all"; L162.tab = tab; go("#kabinett");
   }
   function l162After(view) {
-    document.body.dataset.l162on = Store.me && Store.me.role === "client" && l77On() ? "1" : "0";
+    document.body.dataset.l162on = l168Client() && l77On() ? "1" : "0";
     if (view === "anfragen" && l77On() && l87Client()) Promise.all([l87LoadMine(), l71Load(), l66Rpc("razom_my_reminders").then(r => { L150.mine = Array.isArray(r) ? r : []; }, () => {})]).then(l162Paint, () => { /* Rechnungen optional */ });
     if (view !== "kabinett" || !L162.tab) return;
     L162.tab = ""; let n = 0;
@@ -40185,7 +40199,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       dispute: "Es tut uns leid, dass etwas nicht so gelaufen ist, wie Sie es erwartet haben. Bitte schreiben Sie uns kurz, was passiert ist. Wir klären das und antworten Ihnen persönlich.",
       withdrawal: "Ihr Widerruf ist bei uns eingegangen ({0}). Wir prüfen ihn und melden uns bei Ihnen. Steht Ihnen eine Erstattung zu, erhalten Sie sie spätestens am {1}.",
       account: "Vielen Dank für Ihre Registrierung bei RAZOM. Wir prüfen gerade Ihre Angaben und schreiben Ihnen, sobald Ihr Konto freigeschaltet ist.",
-      no_tax: "Vielen Dank für Ihre Registrierung bei RAZOM. Für die Freischaltung fehlt noch Ihre Steuernummer. Bitte tragen Sie sie in Ihrem Kabinett ein.",
+      no_tax: "Vielen Dank für Ihre Registrierung bei RAZOM. Für die Freischaltung fehlt noch Ihre Steuernummer. Bitte tragen Sie sie in Ihrer Bewerbung ein („Meine Karte“, ganz unten).",
       documents: "Ihre Nachweise sind bei uns eingegangen. Wir prüfen sie und melden uns bei Ihnen." },
     uk: { hi: "Добрий день{0}!", end: "З повагою\nRAZOM",
       open: "Ваша заявка{0} у нас. Ми ще підбираємо перекладача й напишемо вам, щойно термін буде підтверджено. Якщо щось змінилося, дайте нам, будь ласка, знати.",
@@ -40194,7 +40208,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       dispute: "Нам прикро, що щось пішло не так, як ви очікували. Напишіть, будь ласка, коротко, що сталося. Ми розберемося й відповімо вам особисто.",
       withdrawal: "Ми отримали вашу відмову від договору ({0}). Ми перевіримо її та напишемо вам. Якщо вам належить повернення коштів, ви отримаєте їх не пізніше {1}.",
       account: "Дякуємо за реєстрацію в RAZOM. Ми перевіряємо ваші дані й напишемо, щойно акаунт буде відкрито.",
-      no_tax: "Дякуємо за реєстрацію в RAZOM. Щоб відкрити доступ, нам потрібен ваш податковий номер (Steuernummer). Додайте його, будь ласка, у своєму кабінеті.",
+      no_tax: "Дякуємо за реєстрацію в RAZOM. Щоб відкрити доступ, нам потрібен ваш податковий номер (Steuernummer). Додайте його, будь ласка, у своїй заявці («Моя картка», внизу).",
       documents: "Ми отримали ваші документи. Перевіримо їх і напишемо вам." },
     ru: { hi: "Здравствуйте{0}!", end: "С уважением\nRAZOM",
       open: "Ваша заявка{0} у нас. Мы ещё подбираем переводчика и напишем вам, как только термин будет подтверждён. Если что-то изменилось, дайте нам, пожалуйста, знать.",
@@ -40203,7 +40217,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       dispute: "Нам жаль, что что-то пошло не так, как вы ожидали. Напишите, пожалуйста, коротко, что произошло. Мы разберёмся и ответим вам лично.",
       withdrawal: "Мы получили ваш отказ от договора ({0}). Мы проверим его и напишем вам. Если вам положен возврат, вы получите его не позднее {1}.",
       account: "Спасибо за регистрацию в RAZOM. Мы проверяем ваши данные и напишем, как только аккаунт будет открыт.",
-      no_tax: "Спасибо за регистрацию в RAZOM. Чтобы открыть доступ, нам нужен ваш налоговый номер (Steuernummer). Добавьте его, пожалуйста, в своём кабинете.",
+      no_tax: "Спасибо за регистрацию в RAZOM. Чтобы открыть доступ, нам нужен ваш налоговый номер (Steuernummer). Добавьте его, пожалуйста, в своей заявке («Моя карточка», внизу).",
       documents: "Мы получили ваши документы. Проверим их и напишем вам." }
   };
   const l165Lang = () => L165.lang || (L165_DRAFT[currentLang] ? currentLang : "de");
@@ -40730,6 +40744,273 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         ru: "Если данных нет несмотря на два напоминания, мы обязаны после 60 и не позднее чем через 180 дней удерживать выплаты или закрыть доступ, пока данные не поступят (§ 23 PStTG). Фиксированные правила только показывают, чего не хватает; каждое решение принимает человек. Если аккаунт удаляют, мы храним эти записи, только если были заказы: 10 лет от конца календарного года, затем удаляем (§ 24 абз. 3 PStTG, ст. 17 абз. 3 лит. b DSGVO)." }] });
   }
   /* Teil 167 Ende */
+
+  /* ===================== Teil 168: Kunden und Dolmetscher getrennt, Bewerbung als Dolmetscher =====================
+     - role = translator gibt es erst nach der Freigabe durch RAZOM (Datenbank: profiles_teil48_guard, profiles_zz168_status).
+       profiles.translator_status: none | pending | approved | rejected.
+     - role = client sieht nie eine Ansicht für Dolmetscher. l168Guard() läuft vor jedem Rendern und leitet um:
+       pending → #bewerbung, sonst → #anfragen.
+     - Die Wahl beim Anmelden (Teil 158) gilt nur für diese Anmeldung: „Kunde“ → immer Anfragen, „Dolmetscher“ → Arbeitsbereich,
+       wenn freigegeben, sonst Bewerbung (nur neues Konto oder laufende Bewerbung). Nichts davon bleibt in localStorage.
+     - #bewerbung: Formular oder Stand der Bewerbung; Schreiben nur über razom_application_*; Nachweise wie Teil 47. */
+  const L168 = { open: false, app: null, uid: "", edit: false, tries: 0 };
+  function l168Ok(me) { return !!me && me.role === "translator" && (me.translator_status == null || me.translator_status === "approved"); }   // ohne Spalte (Demo): wie bisher
+  function l168App() { return Store.mode === "remote" && !!Store.sb && !!Store.me && Store.me.role === "client" && Store.me.is_tg_guest !== true; }
+  function l168Client() { return !!Store.me && (Store.me.role === "client" || clientMode()); }
+  function l168Is(p) { return !!p && p.role === "client" && p.translator_status === "pending"; }
+  const l168Fresh = me => Date.now() - Date.parse(me.created_at || 0) < 10 * 60e3;
+  function l168Wants(me) { return l168Is(me) || (l168Fresh(me) && (Store.authMeta || {}).role === "translator"); }
+  function l168Pick() { const x = { hard: L158.role || l158Pending(), soft: L158.seen ? l158Role() : "" }; l158Clear(); return x; }
+  function l168Login(pick) {
+    const me = Store.me; L168.open = false; if (!me) return;
+    const p = pick.hard || pick.soft;
+    if (me.role === "translator") { if (p) ssSet(modeKey(), p === "client" ? "client" : null); return; }
+    if (!l168App()) return;
+    const fresh = l168Fresh(me), want = pick.hard || (fresh && (Store.authMeta || {}).role) || pick.soft;
+    L168.open = want === "translator" && (fresh || l168Is(me));
+  }
+  try { Object.keys(localStorage).filter(k => k === "razom.l158" || k.startsWith("razom.mode:")).forEach(k => localStorage.removeItem(k)); } catch (e) { /* gespeicherte Ansicht aus älteren Fassungen */ }
+
+  const l168To = h => history.replaceState(history.state, "", location.pathname + location.search + "#" + h);
+  function l168Guard() {
+    const me = Store.me; if (!me || me.role === "admin") return;
+    const app0 = l168App(), h = (location.hash || "").replace(/^#\/?/, "").split(/[?&]/)[0];
+    if (L168.open) { L168.open = false; if (app0) return l168To("bewerbung"); }
+    if (h === "bewerbung") { if (!app0) l168To(homeFor(getRole())); return; }
+    if (app0 && (L129_REG.test(location.hash) || L132_HASH.test(location.hash))) return l168To("bewerbung");
+    if (getRole() !== "kunde" || !h || !(h in BODY()) || navFor("kunde").includes(h)) return;
+    l168To(l168Is(me) && !["katalog", "buchhaltung"].includes(h) ? "bewerbung" : "anfragen");
+  }
+
+  /* ---------- Karte unten in „Meine Karte“ ---------- */
+  function l168CardPaint() {
+    const kab = document.getElementById("l62-kab"), old = document.getElementById("l168-card"); if (old) old.remove();
+    if (!kab || !l168App()) return;
+    const st = Store.me.translator_status, on = st === "pending" || st === "rejected";
+    kab.insertAdjacentHTML("beforeend", `<section class="card l168-soft" id="l168-card"><div class="card-body flex flex-col gap-2">
+      <p class="hint">${esc(t(st === "pending" ? "Ihre Bewerbung als Dolmetscher wird von RAZOM geprüft." : st === "rejected" ? "Über Ihre Bewerbung als Dolmetscher wurde entschieden." : "Sie dolmetschen selbst und möchten Aufträge von RAZOM bekommen?"))}</p>
+      <a class="mark-btn" style="align-self:flex-start" href="#bewerbung">${on ? "📋" : "🗣"} ${esc(t(on ? "Stand der Bewerbung" : "Dolmetscher werden"))}</a>
+    </div></section>`);
+    try { l76KabOrder(); } catch (e) { /* Reihenfolge optional */ }
+  }
+
+  /* ---------- Seite #bewerbung ---------- */
+  async function l168Load(force) {
+    const me = Store.me; if (!force && L168.uid === me.id) return L168.app;
+    const r = await Store.sb.from("translator_applications").select("*").eq("user_id", me.id);
+    if (r.error) throw new Error(r.error.message);
+    L168.app = (r.data && r.data[0]) || null; L168.uid = me.id;
+    return L168.app;
+  }
+  function l168Page() {   // true = Seite gezeichnet, render() bricht ab
+    if ((location.hash || "").replace(/^#\/?/, "") !== "bewerbung" || !l168App()) return false;
+    L168.edit = false;
+    app.innerHTML = `<section class="view l168 flex flex-col gap-4" id="l168" aria-labelledby="view-title">${l144BackHTML("data-l168-back")}
+      <h1 class="title" id="view-title" data-i18n="Bewerbung als Dolmetscher">Bewerbung als Dolmetscher</h1><div id="l168-box" class="flex flex-col gap-4"><p class="hint" role="status" data-i18n="Wird geladen …">Wird geladen …</p></div></section>`;
+    applyLang(document); try { l48TgBackSync(); } catch (e) { /* nur in Telegram */ } let lang = currentLang;
+    refreshCurrent = () => { if (lang === currentLang) return; lang = currentLang; if (!document.getElementById("l168-form")) l168Paint(); };
+    l168Load(true).then(a => {
+      if (a && a.status === "approved") return pullNow(true);   // inzwischen freigegeben: Profil neu laden, der Arbeitsbereich öffnet sich
+      l168Paint();
+    }, () => { const b = document.getElementById("l168-box"); if (b) { b.innerHTML = `<p class="warn-box" role="alert">${esc(t("Das hat nicht geklappt. Bitte versuchen Sie es später erneut."))}</p>`; } });
+    return true;
+  }
+  document.addEventListener("click", e => {
+    if (!e.target.closest || !e.target.closest("[data-l168-back]")) return;
+    if (document.getElementById("l168-form") && L168.edit) { L168.edit = false; l168Paint(); window.scrollTo({ top: 0 }); } else go("#kabinett");
+  });
+  const l168Langs = v => csvList(Array.isArray(v) ? v.join(",") : v).map(x => t(x)).join(", ");
+  function l168Rows(d) {
+    const yes = v => t(v ? "ja" : "nein"), rows = [["Name", d.full_name], ["Telefon", d.phone], ["Stadt", d.city], ["Sprachen", l168Langs(d.languages)], ["Steuernummer", d.tax_number || t("noch nicht angegeben")]];
+    if (d.tax_number) rows.push(["Kleinunternehmer", yes(d.is_kleinunternehmer)]);
+    rows.push(["Beeidigt", d.is_sworn ? [yes(true), d.sworn_court, d.sworn_reg_number].filter(Boolean).join(" · ") : yes(false)]);
+    if (d.about) rows.push(["Erfahrung", d.about]);
+    return `<dl class="l168-dl">${rows.map(([k, v]) => `<dt>${esc(t(k))}</dt><dd>${esc(v || "–")}</dd>`).join("")}</dl>`;
+  }
+  function l168Paint() {
+    const box = document.getElementById("l168-box"); if (!box || !Store.me) return;
+    const a = L168.app;
+    if (!a || L168.edit) return l168Form(box, a);
+    const d = a.data || {}, no = a.status === "rejected";
+    box.innerHTML = `<section class="card" aria-labelledby="l168-h"><div class="card-body flex flex-col gap-3">
+        <p class="l168-st" id="l168-h" role="status">${no ? "ⓘ" : "⏳"} ${esc(t(no ? "Die Bewerbung wurde nicht angenommen" : "Bewerbung wird von RAZOM geprüft"))}</p>
+        <p class="hint">${esc(t("Gesendet am {0}", dateOrDash(String(a.submitted_at || "").slice(0, 10))))}</p>
+        ${a.note ? `<div class="l168-q"><b>${esc(t(no ? "Begründung" : "RAZOM fragt nach"))}</b><p>${esc(a.note)}</p></div>` : ""}
+        <p>${esc(t(no ? "Sie können Ihre Angaben ändern und die Bewerbung noch einmal senden. Als Kunde nutzen Sie die App wie bisher." : "Nach der Freigabe öffnet sich Ihr Arbeitsbereich als Dolmetscher. Bis dahin nutzen Sie die App als Kunde."))}</p>
+      </div></section>
+      <section class="card" aria-labelledby="l168-d"><div class="card-body flex flex-col gap-3"><h2 class="city-h" id="l168-d">${esc(t("Ihre Angaben"))}</h2>${l168Rows(d)}
+        <div class="l136-acts"><button type="button" class="${no || !d.tax_number ? "btn-primary" : "mark-btn"}" id="l168-edit">✏️ ${esc(t(no ? "Erneut bewerben" : "Angaben ändern"))}</button></div></div></section>
+      ${no ? "" : l47DocsCardHTML()}
+      <p class="status" id="l168-wst" role="alert"></p><button type="button" class="linklike" id="l168-del" style="align-self:flex-start">${esc(t(no ? "Bewerbung löschen" : "Bewerbung zurückziehen"))}</button>`;
+    applyLang(box);
+    if (!no) l47InitDocs();
+    document.getElementById("l168-edit").addEventListener("click", () => { L168.edit = true; l168Paint(); window.scrollTo({ top: 0 }); });
+    document.getElementById("l168-del").addEventListener("click", async e => {
+      const b = e.currentTarget; if (b.disabled || !l136Arm(b)) return;
+      b.disabled = true;
+      try {
+        await l168Files(Store.me.id);
+        const r = await l66Rpc("razom_application_withdraw"); if (!r || !r.ok) throw new Error("withdraw");
+        L168.app = null; Store.me.translator_status = "none"; L47D.loaded = false;
+        toast(t("Die Bewerbung und Ihre Angaben sind gelöscht."), "ok"); go("#kabinett");
+      } catch (x) { b.disabled = false; const s = document.getElementById("l168-wst"); if (s) { s.dataset.state = "err"; s.textContent = t("Das hat nicht geklappt. Bitte versuchen Sie es später erneut."); } }
+    });
+  }
+  /* Dateien im privaten Speicher und ihre Zeilen löschen (zurückgezogen oder abgelehnt) */
+  async function l168Files(uid) {
+    const r = await Store.sb.from("translator_documents").select("id, storage_path").eq("translator_id", uid); if (r.error) throw new Error(r.error.message);
+    const l = r.data || []; if (!l.length) return;
+    const x = await Store.sb.storage.from(L47_BUCKET).remove(l.map(y => y.storage_path)); if (x && x.error) throw new Error(x.error.message);
+    const q = await Store.sb.from("translator_documents").delete().eq("translator_id", uid); if (q.error) throw new Error(q.error.message);
+  }
+  const L168_ERR = { role: "Ihr Konto ist bereits freigegeben. Bitte laden Sie die App neu.", blocked: "Dieses Konto ist gesperrt. Bitte schreiben Sie uns.", rate: "Zu viele Versuche. Bitte warten Sie einen Moment.", auth: "Bitte melden Sie sich erneut an." };
+  function l168Form(box, a) {
+    const me = Store.me, md = Store.authMeta || {}, c = L66.card || {}, d = (a && a.data) || {}, tx = k => `<span data-i18n="${esc(k)}">${esc(k)}</span>`;
+    const v = { full_name: d.full_name || me.full_name || c.full_name || md.full_name || "", phone: d.phone || me.phone || c.phone_norm || c.phone || "", city: d.city || c.city || md.city || "", languages: csvList(d.languages || md.languages || "") };
+    const all = l136Langs(), langs = all.concat(v.languages.filter(x => !all.includes(x) && L136_LANGS.includes(x)));
+    const ph = (id, k) => ` data-i18n-placeholder="${esc(k)}" placeholder="${esc(k)}"`;
+    box.innerHTML = `${a ? "" : `<p>${tx("RAZOM prüft Ihre Angaben. Erst nach der Freigabe öffnet sich der Arbeitsbereich für Dolmetscher.")}</p>`}
+      <form class="card" id="l168-form" novalidate aria-labelledby="view-title"><div class="card-body flex flex-col gap-4">
+        ${fieldHTML("b-name", "Ihr Name", `<input id="b-name" class="input" type="text" autocomplete="name" maxlength="120" value="${esc(v.full_name)}">`)}
+        ${fieldHTML("b-phone", "Telefon", `<input id="b-phone" class="input" type="tel" inputmode="tel" autocomplete="tel" maxlength="24" placeholder="+49 …" value="${esc(v.phone)}">`)}
+        ${fieldHTML("b-city", "Stadt", `<input id="b-city" class="input" type="text" autocomplete="address-level2" maxlength="80" value="${esc(v.city)}"${ph("b-city", "z. B. Stuttgart")}>`)}
+        <fieldset class="l129-fs" tabindex="-1"><legend class="label" data-i18n="Ihre Sprachen neben Deutsch">Ihre Sprachen neben Deutsch</legend><div class="l129-langs">${langs.map((l, i) => `<label class="l41-tg"><input type="checkbox" name="b-lang" id="b-lang-${i}" value="${esc(l)}"${v.languages.includes(l) ? " checked" : ""}><span data-i18n="${esc(l)}">${esc(l)}</span></label>`).join("")}</div></fieldset>
+        ${fieldHTML("b-about", "Erfahrung (optional)", `<textarea id="b-about" class="textarea" rows="3" maxlength="1000"${ph("b-about", "z. B. seit 2022 bei Behörden und Ärzten")}>${esc(d.about || "")}</textarea>`)}
+        ${fieldHTML("b-tax", "Steuernummer", `<input id="b-tax" class="input" type="text" inputmode="text" autocomplete="off" maxlength="20" placeholder="71/123/45678" value="${esc(d.tax_number || "")}"><span class="hint">${tx("Sie können sie nachreichen. Ohne Steuernummer ist keine Freigabe möglich.")}</span>`)}
+        ${checkHTML("b-kl", "Kleinunternehmer nach § 19 UStG (keine Umsatzsteuer auf der Rechnung)")}
+        ${checkHTML("b-sworn", "Ich bin in Deutschland beeidigt oder ermächtigt")}
+        <div id="b-sworn-box" class="flex flex-col gap-3" hidden>${fieldHTML("b-court", "Gericht", `<input id="b-court" class="input" type="text" maxlength="200" value="${esc(d.sworn_court || "")}"${ph("b-court", "z. B. Landgericht Stuttgart")}>`)}${fieldHTML("b-reg", "Registrierungsnummer", `<input id="b-reg" class="input" type="text" maxlength="100" value="${esc(d.sworn_reg_number || "")}">`)}</div>
+        <p class="hint">${tx("Nachweise laden Sie nach dem Absenden hoch.")}</p>
+        ${l129WarnHTML()}
+        ${l129AcceptHTML("b")}
+        <p class="hint">${tx("Wie wir Ihre Daten verarbeiten, steht in der Datenschutzerklärung (Abschnitt 10z).")} <button type="button" class="linklike" data-legal="datenschutz" data-i18n="Datenschutzerklärung">Datenschutzerklärung</button></p>
+        <div class="l129-err" id="l168-err" role="alert" hidden></div>
+        <button type="submit" class="btn-primary l67-big" data-i18n="${a && a.status === "pending" ? "Änderungen senden" : "Bewerbung senden"}">Bewerbung senden</button>
+      </div></form>`;
+    const el = id => document.getElementById(id), form = el("l168-form"), btn = form.querySelector("button[type=submit]");
+    el("b-kl").checked = !!d.is_kleinunternehmer; el("b-sworn").checked = !!d.is_sworn; el("b-pterms").checked = d.partner_terms_version === L129_VERSION;
+    const sw = () => { el("b-sworn-box").hidden = !el("b-sworn").checked; }; sw(); el("b-sworn").addEventListener("change", sw);
+    applyLang(box); l129Clear(form, "l168-err");
+    form.addEventListener("submit", async e => {
+      e.preventDefault(); if (btn.disabled) return;
+      const val = id => el(id).value.trim(), tax = val("b-tax").replace(/\s+/g, "").toUpperCase(), tel = normPhone(val("b-phone").replace(/^0(?!0)/, "+49"));
+      const f = { full_name: val("b-name"), phone: tel, city: val("b-city"), languages: [...form.querySelectorAll('[name="b-lang"]:checked')].map(x => x.value).join(","), about: val("b-about"), tax_number: tax, is_kleinunternehmer: el("b-kl").checked,
+        is_sworn: el("b-sworn").checked, sworn_court: val("b-court"), sworn_reg_number: val("b-reg"), partner_terms_version: el("b-pterms").checked ? L129_VERSION : "" };
+      const errs = [];
+      if (f.full_name.length < 2) errs.push(["b-name", t("Bitte Ihren Namen eintragen.")]);
+      if (!tel) errs.push(["b-phone", t(L66_REASON.phone)]);
+      if (f.city.length < 2) errs.push(["b-city", t("Bitte die Stadt eintragen.")]);
+      if (!f.languages) errs.push(["b-lang-0", t("Bitte mindestens eine Sprache wählen.")]);
+      if (tax && !validTaxNumber(tax)) errs.push(["b-tax", t("Bitte die Steuernummer prüfen: 10 bis 13 Ziffern.")]);
+      if (f.is_sworn && !f.sworn_court) errs.push(["b-court", t("Bitte das Gericht eintragen.")]);
+      if (!f.partner_terms_version) errs.push(["b-pterms", t("Bitte akzeptieren Sie die Bedingungen für Dolmetscher.")]);
+      if (!l129Errs("l168-err", errs)) return;
+      btn.disabled = true; btn.setAttribute("aria-busy", "true");
+      let r; try { r = await l66Rpc("razom_application_save", { p: f }); } catch (x) { r = null; }
+      if (!r || !r.ok) {
+        btn.disabled = false; btn.removeAttribute("aria-busy");
+        const map = { full_name: ["b-name", "Bitte Ihren Namen eintragen."], city: ["b-city", "Bitte die Stadt eintragen."], phone: ["b-phone", L66_REASON.phone], languages: ["b-lang-0", "Bitte mindestens eine Sprache wählen."], tax_number: ["b-tax", "Bitte die Steuernummer prüfen: 10 bis 13 Ziffern."], partner_terms_version: ["b-pterms", "Bitte akzeptieren Sie die Bedingungen für Dolmetscher."] };
+        const l = ((r && r.fields) || []).filter(k => map[k]).map(k => [map[k][0], t(map[k][1])]);
+        l129Errs("l168-err", l.length ? l : [["", t((r && L168_ERR[r.reason]) || "Das hat nicht geklappt. Bitte versuchen Sie es später erneut.")]]); return;
+      }
+      L168.app = r.application; L168.uid = Store.me.id; L168.edit = false; Store.me.translator_status = "pending";
+      toast(t(a && a.status === "pending" ? "Gespeichert." : "Bewerbung ist gesendet."), "ok"); l168Paint(); window.scrollTo({ top: 0 });
+    });
+  }
+
+  /* ---------- Admin: Bewerbung im Fenster des Teilnehmers (Teil 136) ---------- */
+  async function l168AdmLoad(p, m) {
+    const box = m.querySelector("#l168-adm"); if (!box) return;
+    const r = await Promise.resolve(Store.sb.from("translator_applications").select("*").eq("user_id", p.id)).then(x => x, e => ({ error: e })), a = r && !r.error && r.data && r.data[0];
+    if (!document.contains(box)) return;
+    if (!a) { box.innerHTML = `<p class="warn-box">${esc(t("Das hat nicht geklappt. Bitte versuchen Sie es später erneut."))}</p>`; return; }
+    const d = a.data || {};
+    box.innerHTML = `<div class="flex flex-col gap-3"><h3 class="city-h">🗣 ${esc(t("Bewerbung als Dolmetscher"))}</h3><p class="hint">${esc(t("Gesendet am {0}", dateOrDash(String(a.submitted_at || "").slice(0, 10))))}</p>${l168Rows(d)}
+      ${d.tax_number ? "" : `<p class="warn-box">${esc(t(L136_REASON.app_tax))}</p>`}
+      <button type="button" class="mark-btn" style="align-self:flex-start" data-l47-adm="${esc(p.id)}">📎 ${esc(t("Nachweise ansehen"))}</button>
+      ${fieldHTML("l168-note", "Nachricht an den Bewerber", `<textarea id="l168-note" class="textarea" rows="2" maxlength="500">${esc(a.note || "")}</textarea><span class="hint">${esc(t("Steht auf der Seite der Bewerbung. Eine Nachricht wird nicht automatisch gesendet."))}</span>`)}
+      <div class="l136-acts">${l136Act("app_approve", "✅", "Freigeben", "btn-primary")}${l136Act("app_ask", "✍️", "Angaben anfordern")}${l136Act("app_reject", "✖️", "Bewerbung ablehnen", "mark-btn danger")}</div></div>`;
+    applyLang(box);
+  }
+  async function l168AdmDo(p, act, m, opener) {
+    const r = await l136Rpc("razom_application_decide", { p_profile: p.id, p_action: act, p_note: m.querySelector("#l168-note").value.trim() });
+    if (!r.ok) return r;
+    let files = true; if (act === "reject") { try { await l168Files(p.id); } catch (e) { files = false; } }
+    Object.assign(p, { role: r.role, is_verified: r.is_verified, translator_status: r.translator_status }); L125.src = null;
+    try { auditAdd("translator_application", p.id, act); } catch (e) { /* optional */ }
+    await pullNow(true); l136MemList(); if (act === "ask") l136MemOpen(p.id, opener); else ocClose();
+    toast(t(!files ? "Abgelehnt. Die Nachweise ließen sich nicht löschen, bitte im Speicher prüfen." : act === "approve" ? "Freigegeben. Der Arbeitsbereich ist jetzt offen." : act === "ask" ? "Steht jetzt auf der Seite der Bewerbung." : "Bewerbung abgelehnt."), files ? "ok" : "err");
+    return r;
+  }
+
+  (() => {
+    const add = {
+      "Dolmetscher werden": ["Стати перекладачем", "Стать переводчиком"],
+      "Sie dolmetschen selbst und möchten Aufträge von RAZOM bekommen?": ["Ви самі перекладаєте й хочете отримувати замовлення від RAZOM?", "Вы сами переводите и хотите получать заказы от RAZOM?"],
+      "Ihre Bewerbung als Dolmetscher wird von RAZOM geprüft.": ["Ваша заявка перекладача на перевірці у RAZOM.", "Ваша заявка переводчика на проверке у RAZOM."],
+      "Über Ihre Bewerbung als Dolmetscher wurde entschieden.": ["Щодо вашої заявки перекладача є рішення.", "По вашей заявке переводчика есть решение."],
+      "Stand der Bewerbung": ["Статус заявки", "Статус заявки"],
+      "Bewerbung als Dolmetscher": ["Заявка перекладача", "Заявка переводчика"],
+      "Bewerbung wird von RAZOM geprüft": ["Заявка на перевірці у RAZOM", "Заявка на проверке у RAZOM"],
+      "Die Bewerbung wurde nicht angenommen": ["Заявку не прийнято", "Заявка не принята"],
+      "Gesendet am {0}": ["Надіслано {0}", "Отправлена {0}"],
+      "Begründung": ["Причина", "Причина"],
+      "RAZOM fragt nach": ["RAZOM уточнює", "RAZOM уточняет"],
+      "Nach der Freigabe öffnet sich Ihr Arbeitsbereich als Dolmetscher. Bis dahin nutzen Sie die App als Kunde.": ["Після схвалення відкриється ваш робочий кабінет перекладача. До того ви користуєтеся застосунком як клієнт.", "После одобрения откроется ваш рабочий кабинет переводчика. До этого вы пользуетесь приложением как клиент."],
+      "Sie können Ihre Angaben ändern und die Bewerbung noch einmal senden. Als Kunde nutzen Sie die App wie bisher.": ["Ви можете змінити дані й надіслати заявку ще раз. Як клієнт ви користуєтеся застосунком, як і раніше.", "Вы можете изменить данные и отправить заявку ещё раз. Как клиент вы пользуетесь приложением как раньше."],
+      "Ihre Angaben": ["Ваші дані", "Ваши данные"],
+      "Angaben ändern": ["Змінити дані", "Изменить данные"],
+      "Erneut bewerben": ["Подати ще раз", "Подать ещё раз"],
+      "Bewerbung zurückziehen": ["Відкликати заявку", "Отозвать заявку"],
+      "Bewerbung löschen": ["Видалити заявку", "Удалить заявку"],
+      "Die Bewerbung und Ihre Angaben sind gelöscht.": ["Заявку й ваші дані видалено.", "Заявка и ваши данные удалены."],
+      "RAZOM prüft Ihre Angaben. Erst nach der Freigabe öffnet sich der Arbeitsbereich für Dolmetscher.": ["RAZOM перевірить ваші дані. Робочий кабінет перекладача відкриється лише після схвалення.", "RAZOM проверит ваши данные. Рабочий кабинет переводчика откроется только после одобрения."],
+      "Erfahrung (optional)": ["Досвід (необов’язково)", "Опыт (необязательно)"],
+      "Erfahrung": ["Досвід", "Опыт"],
+      "z. B. seit 2022 bei Behörden und Ärzten": ["напр. з 2022 року в установах і в лікарів", "напр. с 2022 года в ведомствах и у врачей"],
+      "Sie können sie nachreichen. Ohne Steuernummer ist keine Freigabe möglich.": ["Можна додати пізніше. Без податкового номера схвалення неможливе.", "Можно добавить позже. Без налогового номера одобрение невозможно."],
+      "Ich bin in Deutschland beeidigt oder ermächtigt": ["Я маю присягу або уповноваження в Німеччині", "У меня есть присяга или уполномочие в Германии"],
+      "Gericht": ["Суд", "Суд"], "z. B. Landgericht Stuttgart": ["напр. Landgericht Stuttgart", "напр. Landgericht Stuttgart"],
+      "Registrierungsnummer": ["Реєстраційний номер", "Регистрационный номер"],
+      "Nachweise laden Sie nach dem Absenden hoch.": ["Документи можна завантажити після надсилання.", "Документы можно загрузить после отправки."],
+      "Wie wir Ihre Daten verarbeiten, steht in der Datenschutzerklärung (Abschnitt 10z).": ["Як ми обробляємо ваші дані, описано в політиці конфіденційності (розділ 10z).", "Как мы обрабатываем ваши данные, описано в политике конфиденциальности (раздел 10z)."],
+      "Bewerbung senden": ["Надіслати заявку", "Отправить заявку"],
+      "Änderungen senden": ["Надіслати зміни", "Отправить изменения"],
+      "Bewerbung ist gesendet.": ["Заявку надіслано.", "Заявка отправлена."],
+      "Bitte die Steuernummer prüfen: 10 bis 13 Ziffern.": ["Перевірте податковий номер: 10–13 цифр.", "Проверьте налоговый номер: 10–13 цифр."],
+      "Bitte das Gericht eintragen.": ["Вкажіть суд.", "Укажите суд."],
+      "Ihr Konto ist bereits freigegeben. Bitte laden Sie die App neu.": ["Ваш акаунт уже схвалено. Перезавантажте застосунок.", "Ваш аккаунт уже одобрен. Перезагрузите приложение."],
+      "Dieses Konto ist gesperrt. Bitte schreiben Sie uns.": ["Цей акаунт заблоковано. Напишіть нам.", "Этот аккаунт заблокирован. Напишите нам."],
+      "Bitte melden Sie sich erneut an.": ["Увійдіть ще раз.", "Войдите ещё раз."],
+      "noch nicht angegeben": ["ще не вказано", "ещё не указан"],
+      "Beeidigt": ["Присяжний", "Присяжный"], "Sprachen": ["Мови", "Языки"], "Name": ["Ім’я", "Имя"], "ja": ["так", "да"], "nein": ["ні", "нет"],
+      "Nachweise ansehen": ["Переглянути документи", "Посмотреть документы"],
+      "Nachricht an den Bewerber": ["Повідомлення заявнику", "Сообщение заявителю"],
+      "Steht auf der Seite der Bewerbung. Eine Nachricht wird nicht automatisch gesendet.": ["Його видно на сторінці заявки. Автоматично повідомлення не надсилається.", "Его видно на странице заявки. Автоматически сообщение не отправляется."],
+      "Freigeben": ["Схвалити", "Одобрить"], "Angaben anfordern": ["Запитати дані", "Запросить данные"], "Bewerbung ablehnen": ["Відхилити заявку", "Отклонить заявку"],
+      "Freigegeben. Der Arbeitsbereich ist jetzt offen.": ["Схвалено. Робочий кабінет відкрито.", "Одобрено. Рабочий кабинет открыт."],
+      "Steht jetzt auf der Seite der Bewerbung.": ["Тепер це видно на сторінці заявки.", "Теперь это видно на странице заявки."],
+      "Bewerbung abgelehnt.": ["Заявку відхилено.", "Заявка отклонена."],
+      "Abgelehnt. Die Nachweise ließen sich nicht löschen, bitte im Speicher prüfen.": ["Відхилено. Документи не вдалося видалити, перевірте сховище.", "Отклонено. Документы не удалось удалить, проверьте хранилище."]
+    };
+    add[L136_REASON.app_state] = ["Цю заявку вже розглянуто або відкликано.", "Эта заявка уже рассмотрена или отозвана."];
+    add[L136_REASON.app_note] = ["Напишіть, чого ще бракує.", "Напишите, чего ещё не хватает."];
+    add[L136_REASON.app_tax] = ["Без податкового номера схвалити не можна. Запитайте його.", "Без налогового номера одобрить нельзя. Запросите его."];
+    Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = { uk: add[k][0], ru: add[k][1] }; });
+  })();
+
+  /* ---------- Datenschutz 10z ---------- */
+  {
+    const ds = LEGAL_DOCS.datenschutz, i = ds.findIndex(s => /^11\./.test(s.h.de));
+    if (!ds.some(s => /^10z\./.test(s.h.de))) ds.splice(i < 0 ? ds.length - 1 : i, 0, { h: { de: "10z. Bewerbung als Dolmetscher", uk: "10z. Заявка перекладача", ru: "10z. Заявка переводчика" },
+      p: [{ de: "Wenn Sie sich als Dolmetscher bewerben, verarbeiten wir Name, Telefonnummer, Stadt, Sprachen, Ihre Angaben zu Erfahrung, Steuernummer und Beeidigung sowie hochgeladene Nachweise, um über die Zusammenarbeit zu entscheiden (Art. 6 Abs. 1 lit. b DSGVO). Diese Angaben sieht nur RAZOM. Über jede Bewerbung entscheidet ein Mensch.",
+        uk: "Якщо ви подаєте заявку перекладача, ми обробляємо ім’я, телефон, місто, мови, дані про досвід, податковий номер і присягу, а також завантажені документи, щоб вирішити щодо співпраці (ст. 6 абз. 1 літ. b DSGVO). Ці дані бачить лише RAZOM. Рішення щодо кожної заявки ухвалює людина.",
+        ru: "Если вы подаёте заявку переводчика, мы обрабатываем имя, телефон, город, языки, сведения об опыте, налоговый номер и присягу, а также загруженные документы, чтобы принять решение о сотрудничестве (ст. 6 абз. 1 лит. b DSGVO). Эти данные видит только RAZOM. Решение по каждой заявке принимает человек." },
+      { de: "Nach der Freigabe werden die Angaben Teil Ihres Dolmetscher-Profils. Lehnen wir ab, löschen wir die Nachweise sofort und die übrigen Angaben nach 6 Monaten. Ziehen Sie die Bewerbung in der App zurück, wird alles sofort gelöscht.",
+        uk: "Після схвалення ці дані стають частиною вашого профілю перекладача. Якщо ми відмовляємо, документи видаляємо одразу, а решту даних через 6 місяців. Якщо ви відкликаєте заявку в застосунку, усе видаляється одразу.",
+        ru: "После одобрения эти данные становятся частью вашего профиля переводчика. Если мы отказываем, документы удаляем сразу, а остальные данные через 6 месяцев. Если вы отзываете заявку в приложении, всё удаляется сразу." }] });
+  }
+  /* Teil 168 Ende */
 
   /* ---------- Start ---------- */
   document.querySelector(".lang").addEventListener("click", e => {

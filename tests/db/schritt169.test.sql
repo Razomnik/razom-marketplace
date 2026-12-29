@@ -26,6 +26,10 @@ insert into public.client_coupons (client_id, kind, title, amount_eur, expires_a
 select pg_temp.is('vorhandener Gutschein', 'coupon', 'new', 'offer_referral_or_coupon', 'create_order');
 select pg_temp.t('Betrag und Grenze aus den Regeln', (pg_temp.st() #>> '{x,amount}')::numeric = 5 and (pg_temp.st() #>> '{x,from}')::numeric >= 25);
 
+update public.profiles set translator_status = 'pending' where id = '00000000-0000-0000-0000-000000169001';
+select pg_temp.is('Bewerbung als Dolmetscher: keine Werbung', 'applicant', 'new', 'complete_booking', 'none');
+update public.profiles set translator_status = 'none' where id = '00000000-0000-0000-0000-000000169001';
+
 -- Anfrage ohne App-Konto, nur über die Telefonnummer
 insert into public.orders (id, status, client_name, contact_phone, order_date, event_time, language, created_at) values ('s-web', 'offen', 'Klara', '+49 151 12316900', pg_temp.berlin(240, 'YYYY-MM-DD'), '10:00', 'Ukrainisch', now() - interval '1 day');
 update public.orders set status = 'offen', translator_id = null where id = 's-web';
