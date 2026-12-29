@@ -2710,6 +2710,10 @@
   .l167-dl { margin: 0; } .l167-dl > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 14px; padding: 6px 0; border-bottom: 1px solid var(--line); } .l167-dl dt { color: var(--muted); } .l167-dl dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; } .l167 .linklike { min-height: 44px; }
   .l167-acts { display: flex; flex-wrap: wrap; gap: 8px; } .l167-acts > * { flex: 1 1 160px; min-height: 48px; justify-content: center; white-space: normal; } .l167 [hidden] { display: none !important; }
   .l167-box { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); } .l167-box > summary { display: grid; gap: 2px; min-height: 52px; padding: 10px 14px; cursor: pointer; align-content: center; } .l167-box > div { padding: 0 14px 10px; } .l167-box .l66-sub { white-space: normal; }
+  /* Teil 171: Aufgaben mit Schritten */
+  .l171 { display: grid; gap: 8px; } .l171 ol { margin: 0; padding-left: 1.4em; list-style: decimal; display: grid; gap: 4px; } .l171 ul { margin: 0; padding-left: 1.4em; list-style: disc; display: grid; gap: 2px; } .l171 p, .l171-h { margin: 0; }
+  .l171-tags { display: flex; flex-wrap: wrap; gap: 6px; } .l171-tags > span { padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); font-size: .85rem; font-weight: 600; } .l171-tags > [data-p="high"] { background: var(--err-bg); color: var(--err-fg); border-color: transparent; } .l171-tags > [data-p="medium"] { background: var(--warn-bg); color: var(--warn-fg); border-color: transparent; }
+  .l171-gap { padding: 10px 12px; border-radius: 12px; background: var(--warn-bg); color: var(--warn-fg); } .l171-q { white-space: pre-line; overflow-wrap: anywhere; } .l171-h { font-size: 1rem; font-weight: 700; } .l171-f { display: grid; gap: 12px; } .l171-f .textarea, .l171-f .select { font-size: 16px; } .l171-f .btn-primary, #l165 [data-l171-open] { min-height: 48px; } #l165 [data-l171-open] { white-space: normal; height: auto; max-width: 100%; }
   /* Teil 73: Administration in 3 Reitern (Aufträge · Kunden · Einstellungen) */
   #main-nav .tab[data-view="l73ord"] { order: -2; }
   #main-nav .tab[data-view="l73set"] { order: 1; }
@@ -40293,7 +40297,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const p = plan.urgent_items[i], k = l165Key(x), on = L165.item === k, tel = l66Digits(x.phone || ""), mail = isEmail(x.email || "") && !/\.invalid$/.test(x.email) ? x.email : "";
     const chat = x.category !== "verification" && x.client_id && (Store.profiles || []).some(y => y.id === x.client_id && y.role === "client");
     return `<li data-u="${Number(x.level)}"><details data-l165-i="${esc(k)}"${on ? " open" : ""}><summary class="l165-i"><b>${esc(p.summary)}</b><span class="l165-x" aria-hidden="true"></span><small>${Number(x.level) === 3 ? `<span class="l165-u">${esc(t("Dringend"))}</span> · ` : ""}${esc(t(L165_CAT[x.category] || ""))}</small></summary>
-      <div class="l165-d"><p>👉 ${esc(p.recommended_action)}</p>${x.note && x.category === "dispute" ? `<p class="hint">„${esc(x.note)}“</p>` : ""}<div class="l165-acts">${l165Acts(x)}</div>
+      <div class="l165-d">${l171Body(l171Task(x))}${x.note && x.category === "dispute" ? `<p class="hint">„${esc(x.note)}“</p>` : ""}<div class="l165-acts">${l165Acts(x)}</div>
       ${p.draft_message ? `<div class="l165-m"><div class="l165-mh"><b>✍️ ${esc(t("Entwurf"))}</b><span class="l66-chips" role="group" aria-label="${esc(t("Sprache des Entwurfs"))}">${[["de", "DE"], ["uk", "UA"], ["ru", "RU"]].map(([l, n]) => `<button type="button" class="l66-chip" data-l165-lang="${l}" aria-pressed="${l165Lang() === l}">${n}</button>`).join("")}</span></div>
         <p lang="${l165Lang()}">${esc(p.draft_message)}</p><div class="l165-acts"><button type="button" class="mark-btn" data-l165-do="copy">📋 ${esc(t("Kopieren"))}</button>${chat ? `<button type="button" class="mark-btn" data-l165-do="chat">💬 ${esc(t("Im Chat öffnen"))}</button>` : ""}${tel ? `<button type="button" class="mark-btn" data-l165-do="wa">🟢 WhatsApp</button>` : ""}${mail ? `<button type="button" class="mark-btn" data-l165-do="mail">✉️ E-Mail</button>` : ""}</div>
         <p class="hint">${esc(t("Nichts wird von selbst gesendet. Sie sehen den Text vor dem Senden."))}</p></div>` : ""}</div></details></li>`;
@@ -40301,10 +40305,10 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   function l165HTML() {
     const R = L165.raw;
     if (!R) return L165.err ? `<div class="l165"><div class="l165-top"><b>☀️ ${esc(t("Plan für heute"))}</b><span>${esc(t("Nicht geladen."))} <button type="button" class="linklike" data-l165-re>${esc(t("Nochmals versuchen"))}</button></span></div></div>` : "";
-    const plan = l165Plan(R), q = plan.quick_stats, open = L165.open === null ? plan.status === "urgent" : L165.open, rows = R.items.slice(0, L165.all ? 99 : L165_MAX), rest = R.items.length - rows.length;
+    const plan = l165Plan(R), q = plan.quick_stats, open = L165.open === null ? plan.status === "urgent" || l171High() > 0 : L165.open, inb = (L171.inbox || []).length, rows = R.items.slice(0, L165.all ? 99 : L165_MAX), rest = R.items.length - rows.length;
     const st = (n, l) => `<div><dt>${esc(t(l))}</dt><dd>${n}</dd></div>`;
-    return `<details class="l165" id="l165" data-s="${plan.status}"${open ? " open" : ""}><summary class="l165-top"><b>☀️ ${esc(t("Plan für heute"))}</b><span class="l165-x" aria-hidden="true"></span><span>${esc(plan.headline)}</span></summary><div class="l165-b">
-      ${rows.length ? `<ul class="l165-l">${rows.map((x, i) => l165ItemHTML(x, i, plan)).join("")}</ul>` : ""}${rest > 0 ? `<button type="button" class="mark-btn" data-l165-all>${esc(t("Weitere zeigen: {0}", rest))}</button>` : ""}
+    return `<details class="l165" id="l165" data-s="${plan.status}"${open ? " open" : ""}><summary class="l165-top"><b>☀️ ${esc(t("Plan für heute"))}</b><span class="l165-x" aria-hidden="true"></span><span>${esc([R.items.length || !inb ? plan.headline : "", inb ? t("Offene Nachrichten und Belegwünsche: {0}.", inb) : ""].filter(Boolean).join(" "))}</span></summary><div class="l165-b">
+      ${rows.length ? `<ul class="l165-l">${rows.map((x, i) => l165ItemHTML(x, i, plan)).join("")}</ul>` : ""}${rest > 0 ? `<button type="button" class="mark-btn" data-l165-all>${esc(t("Weitere zeigen: {0}", rest))}</button>` : ""}${l171SecHTML()}
       <dl class="l165-st">${st(q.new_orders, "Neue Anfragen, 24 Std.")}${st(q.referral_signups, "Neu durch Einladung, 24 Std.")}${st(q.open_invoices_count, "Offene Rechnungen")}${st(q.pending_verifications, "Offene Prüfungen")}</dl>
       <p class="hint">${esc(t("Stand: {0}", tmClock(new Date(L165.at).toISOString())))} · <button type="button" class="linklike" data-l165-re>${esc(t("Aktualisieren"))}</button></p></div></details>`;
   }
@@ -40320,7 +40324,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     if (L165.busy || !l73Adm() || l136Work() || !l66Remote()) return;
     const s = l165Sig(); if (!force && s === L165.sig && Date.now() - L165.at < L165_STALE) return;
     L165.busy = true; let r = null;
-    try { r = await l66Rpc("razom_day_plan", {}); } catch (e) { r = null; }
+    const inb = l171Load(); try { r = await l66Rpc("razom_day_plan", {}); } catch (e) { r = null; } await inb;   // Teil 171: Eingang
     // auch nach einem Fehler erst später erneut fragen; ein alter Stand bleibt mit seiner Uhrzeit sichtbar
     L165.busy = false; L165.sig = s; L165.err = !(r && r.ok && Array.isArray(r.items));
     if (!L165.err) L165.raw = r;
@@ -40343,7 +40347,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     }
   }, true);
   function l165Act(kind, btn) {
-    const li = btn.closest("[data-l165-i]"), x = li && ((L165.raw && L165.raw.items) || []).find(y => l165Key(y) === li.dataset.l165I), txt = x && l165Draft(x, l165Lang()); if (!txt) return;
+    const li = btn.closest("[data-l165-i]"), x = li && l171Items().find(y => l165Key(y) === li.dataset.l165I), txt = x && l165Draft(x, l171LangOf(x)); if (!txt) return;
     if (kind === "copy") return l69Copy(txt, btn);
     if (kind === "wa") return l95Open(`https://wa.me/${l66Digits(x.phone)}?text=${encodeURIComponent(txt)}`);
     if (kind === "mail") { location.href = `mailto:${encodeURIComponent(x.email).replace("%40", "@")}?subject=${encodeURIComponent("RAZOM")}&body=${encodeURIComponent(txt)}`; return; }
@@ -41277,6 +41281,218 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         ru: "Чтобы вовремя помогать переводчикам и тем, кто подал заявку, фиксированное правило (без ИИ) показывает администратору, каких данных не хватает, приближается ли термин, как быстро приходят ответы на заявки и когда аккаунтом пользовались в последний раз, а также черновик текста. Результат каждый раз вычисляется заново и не сохраняется. Ничего не отправляется, не открывается и не блокируется автоматически; решает человек. Правовое основание: ст. 6 абз. 1 лит. b и f DSGVO (сопровождение сотрудничества); там, где мы опираемся на лит. f, вы можете возразить по ст. 21 DSGVO." }] });
   }
   /* Teil 170 Ende */
+
+  /* =====================================================================================================
+     Teil 171: Aufgabe des Admins zerlegen – Einordnung, Schritte, Entwurf, fehlende Angaben. Feste Regeln, keine KI.
+     Quellen: Zeilen des Plans (Teil 165), Eingang razom_admin_inbox() und ein eingefügter Text (bleibt auf dem Gerät).
+     l171Task() liefert das vereinbarte Format. Ausgeführt wird nichts: Löschen, Sperren, Erstatten und Mahnen bestätigt immer der Admin.
+     Texte je [de, uk, ru].
+     ===================================================================================================== */
+  const L171 = { inbox: null, facts: {}, err: false, text: "", who: "", lang: "", task: null };
+  const l171Li = l => ({ uk: 1, ru: 2 })[l] || 0, l171T = (a, l) => (a ? a[l171Li(l || currentLang)] : "");
+  const L171_CAT = { verification: ["Prüfung", "Перевірка", "Проверка"], client_issue: ["Kundenanliegen", "Питання клієнта", "Вопрос клиента"], translator_issue: ["Anliegen eines Dolmetschers", "Питання перекладача", "Вопрос переводчика"], invoice_mahnung: ["Rechnung und Mahnung", "Рахунок і нагадування", "Счёт и напоминание"],
+    technical_bug: ["Technischer Fehler", "Технічний збій", "Технический сбой"], legal_compliance: ["Recht und Datenschutz", "Право й захист даних", "Право и защита данных"], other: ["Sonstiges", "Інше", "Другое"] };
+  const L171_PRIO = { high: ["Wichtig", "Важливо", "Важно"], medium: ["Mittel", "Середнє", "Средне"], low: ["Kann warten", "Може зачекати", "Может подождать"] };
+  const l171Gone = x => /^Gelöscht(er Nutzer|$)/.test(String((x && x.name) || "").trim());   // gelöschtes Konto: Platzhalter sind keine Daten, kein Kontakt
+  const L171_GAP = {
+    gone: ["Kontakt nicht möglich: Das Konto wurde gelöscht", "Зв’язок неможливий: акаунт видалено", "Связь невозможна: аккаунт удалён"],
+    contact: ["Telefon oder E-Mail", "Телефон або e-mail", "Телефон или e-mail"], date: ["Datum des Termins", "Дата терміну", "Дата термина"], time: ["Uhrzeit des Termins", "Час терміну", "Время термина"], place: ["Adresse des Termins", "Адреса терміну", "Адрес термина"],
+    price: ["Preis des Auftrags", "Вартість замовлення", "Стоимость заказа"], order: ["Um welchen Auftrag es geht", "Про яке замовлення йдеться", "О каком заказе идёт речь"], what: ["Was genau passiert ist", "Що саме сталося", "Что именно произошло"], nr: ["Rechnungsnummer", "Номер рахунку", "Номер счёта"],
+    paid: ["Tag und Betrag der Zahlung", "Дата й сума оплати", "Дата и сумма оплаты"], device: ["Gerät und Browser", "Пристрій і браузер", "Устройство и браузер"], err: ["Text der Fehlermeldung oder Bildschirmfoto", "Текст помилки або знімок екрана", "Текст ошибки или снимок экрана"], person: ["Wer schreibt: Name und Konto", "Хто пише: ім’я та акаунт", "Кто пишет: имя и аккаунт"],
+    tax: ["Steuernummer", "Податковий номер (Steuernummer)", "Налоговый номер (Steuernummer)"], docs: ["Hochgeladene Nachweise", "Завантажені документи", "Загруженные документы"], due: ["Frist im Schreiben", "Строк, указаний у листі", "Срок, указанный в письме"], lang: ["Sprachen des Dolmetschers", "Мови перекладача", "Языки переводчика"]
+  };
+  /* c Kategorie · p Priorität · n Kurzname · s Schritte · g fehlende Angaben · d Entwurf · t Empfänger (Vorgabe client) · a false = nur prüfen, keine Freigabe nötig */
+  const L171_R = {
+    delete: { c: "legal_compliance", p: "high", g: ["person"], n: ["Bitte um Löschung der Daten", "Прохання видалити дані", "Просьба удалить данные"],
+      s: [["Prüfen, ob die Anfrage wirklich von dieser Person kommt.", "Перевірте, чи запит справді від цієї людини.", "Проверьте, что запрос действительно от этого человека."], ["Offene Aufträge, Zahlungen und Rechnungen ansehen. Rechnungen müssen gesetzlich aufbewahrt werden.", "Перегляньте відкриті замовлення, оплати й рахунки. Рахунки треба зберігати за законом.", "Посмотрите открытые заказы, оплаты и счета. Счета нужно хранить по закону."],
+        ["Konto erst nach Ihrer Bestätigung löschen, danach antworten. Frist: ein Monat ab Eingang (Art. 12 DSGVO).", "Видаляйте акаунт лише після вашого підтвердження, потім дайте відповідь. Строк: місяць від отримання (ст. 12 DSGVO).", "Удаляйте аккаунт только после вашего подтверждения, затем ответьте. Срок: месяц с получения (ст. 12 DSGVO)."]],
+      d: ["Ihre Bitte um Löschung Ihrer Daten ist bei uns eingegangen. Wir prüfen sie und antworten Ihnen spätestens innerhalb eines Monats. Daten, die wir gesetzlich aufbewahren müssen, etwa Rechnungen, bleiben bis zum Ende der Frist gespeichert.", "Ми отримали ваше прохання видалити дані. Ми перевіримо його й відповімо не пізніше ніж за місяць. Дані, які ми зобов’язані зберігати за законом, наприклад рахунки, залишаться до кінця строку.", "Мы получили вашу просьбу удалить данные. Мы проверим её и ответим не позднее чем через месяц. Данные, которые мы обязаны хранить по закону, например счета, останутся до конца срока."] },
+    access: { c: "legal_compliance", p: "high", g: ["person"], n: ["Frage zu gespeicherten Daten", "Запит про збережені дані", "Запрос о сохранённых данных"],
+      s: [["Prüfen, ob die Anfrage wirklich von dieser Person kommt.", "Перевірте, чи запит справді від цієї людини.", "Проверьте, что запрос действительно от этого человека."], ["Kundenkarte öffnen und die Datenkopie erstellen.", "Відкрийте картку клієнта й створіть копію даних.", "Откройте карточку клиента и сделайте копию данных."], ["Kopie auf sicherem Weg übergeben. Frist: ein Monat ab Eingang (Art. 12, 15 DSGVO).", "Передайте копію безпечним способом. Строк: місяць від отримання (ст. 12, 15 DSGVO).", "Передайте копию безопасным способом. Срок: месяц с получения (ст. 12, 15 DSGVO)."]],
+      d: ["Ihre Anfrage zu Ihren gespeicherten Daten ist bei uns eingegangen. Wir stellen die Auskunft zusammen und antworten Ihnen spätestens innerhalb eines Monats.", "Ми отримали ваш запит про збережені дані. Ми підготуємо відповідь і надішлемо її не пізніше ніж за місяць.", "Мы получили ваш запрос о сохранённых данных. Мы подготовим ответ и пришлём его не позднее чем через месяц."] },
+    withdrawal: { c: "legal_compliance", p: "high", g: ["order", "date"], n: ["Widerruf des Vertrags", "Відмова від договору", "Отказ от договора"],
+      s: [["Auftrag suchen und prüfen: Tag der Bestellung, 14 Tage Frist, ob die Leistung schon vollständig erbracht ist.", "Знайдіть замовлення й перевірте: день замовлення, строк 14 днів, чи послугу вже повністю надано.", "Найдите заказ и проверьте: день заказа, срок 14 дней, оказана ли услуга уже полностью."], ["Eingang mit Datum bestätigen.", "Підтвердьте отримання із зазначенням дати.", "Подтвердите получение с указанием даты."], ["Ist der Widerruf wirksam, Erstattung nach Ihrer Bestätigung binnen 14 Tagen ab Eingang.", "Якщо відмова дійсна, поверніть кошти після вашого підтвердження протягом 14 днів від отримання.", "Если отказ действителен, верните деньги после вашего подтверждения в течение 14 дней с получения."]],
+      d: ["Ihr Widerruf ist bei uns eingegangen. Wir prüfen ihn und melden uns bei Ihnen. Steht Ihnen eine Erstattung zu, erhalten Sie sie innerhalb von 14 Tagen ab Eingang Ihres Widerrufs.", "Ми отримали вашу відмову від договору. Ми перевіримо її та напишемо вам. Якщо вам належить повернення коштів, ви отримаєте їх протягом 14 днів від дня отримання відмови.", "Мы получили ваш отказ от договора. Мы проверим его и напишем вам. Если вам положен возврат, вы получите его в течение 14 дней со дня получения отказа."] },
+    lawyer: { c: "legal_compliance", p: "high", g: ["order", "due"], n: ["Drohung mit Anwalt oder Gericht", "Погроза адвокатом або судом", "Угроза адвокатом или судом"],
+      s: [["Nichts zusagen und keine Schuld einräumen.", "Нічого не обіцяйте й не визнавайте провини.", "Ничего не обещайте и не признавайте вину."], ["Auftrag, Chat und Belege sichern, Fristen notieren.", "Збережіть замовлення, чат і документи, запишіть строки.", "Сохраните заказ, переписку и документы, запишите сроки."], ["Mit einem Anwalt sprechen, erst dann zur Sache antworten.", "Порадьтеся з адвокатом і лише потім відповідайте по суті.", "Посоветуйтесь с адвокатом и только потом отвечайте по существу."]],
+      d: ["Ihr Schreiben ist bei uns eingegangen. Wir prüfen den Sachverhalt und melden uns bei Ihnen.", "Ми отримали ваше звернення. Ми перевіримо обставини й напишемо вам.", "Мы получили ваше обращение. Мы проверим обстоятельства и напишем вам."] },
+    authority: { c: "legal_compliance", p: "high", g: ["due"], t: "none", n: ["Steuerliche Meldung oder Anfrage einer Behörde", "Податкова звітність або запит від установи", "Налоговая отчётность или запрос ведомства"],
+      s: [["Absender prüfen und die Frist notieren.", "Перевірте відправника й запишіть строк.", "Проверьте отправителя и запишите срок."], ["Schreiben an den Steuerberater geben.", "Передайте лист податковому консультанту.", "Передайте письмо налоговому консультанту."], ["Steuerangaben der betroffenen Dolmetscher im Konto prüfen. Nur nach Ihrer Bestätigung etwas herausgeben.", "Перевірте податкові дані відповідних перекладачів в акаунті. Передавайте щось лише після вашого підтвердження.", "Проверьте налоговые данные нужных переводчиков в аккаунте. Передавайте что-либо только после вашего подтверждения."]] },
+    complaint: { c: "client_issue", p: "high", g: ["order", "what"], n: ["Beschwerde", "Скарга", "Жалоба"],
+      s: [["Auftrag und Chat ansehen.", "Перегляньте замовлення й чат.", "Посмотрите заказ и переписку."], ["Beide Seiten nach dem Ablauf fragen.", "Запитайте обидві сторони, як усе було.", "Спросите обе стороны, как всё было."], ["Lösung wählen. Erstattung oder Sperre nur nach Ihrer Bestätigung.", "Оберіть рішення. Повернення коштів або блокування лише після вашого підтвердження.", "Выберите решение. Возврат денег или блокировка только после вашего подтверждения."]],
+      d: ["Es tut uns leid, dass etwas nicht so gelaufen ist, wie Sie es erwartet haben. Bitte schreiben Sie uns, um welchen Termin es geht und was genau passiert ist. Wir klären das und antworten Ihnen persönlich.", "Нам прикро, що щось пішло не так, як ви очікували. Напишіть, будь ласка, про який термін ідеться й що саме сталося. Ми розберемося й відповімо вам особисто.", "Нам жаль, что что-то пошло не так, как вы ожидали. Напишите, пожалуйста, о каком термине идёт речь и что именно произошло. Мы разберёмся и ответим вам лично."] },
+    dunning: { c: "invoice_mahnung", p: "high", g: ["nr"], n: ["Streit um Rechnung oder Mahnung", "Суперечка через рахунок або нагадування", "Спор о счёте или напоминании"],
+      s: [["Rechnung, Zahlungen und bisherige Schreiben ansehen.", "Перегляньте рахунок, оплати й попередні листи.", "Посмотрите счёт, оплаты и прежние письма."], ["Bis zur Klärung keine weitere Mahnung senden.", "До з’ясування не надсилайте нових нагадувань.", "До выяснения не отправляйте новых напоминаний."], ["Fehler nur über Storno und neue Rechnung korrigieren, nach Ihrer Bestätigung.", "Помилку виправляйте лише через Storno й новий рахунок, після вашого підтвердження.", "Ошибку исправляйте только через Storno и новый счёт, после вашего подтверждения."]],
+      d: ["Danke für Ihre Nachricht. Wir prüfen die Rechnung und Ihre Zahlungen und melden uns mit dem Ergebnis bei Ihnen. Bitte nennen Sie uns die Rechnungsnummer, falls sie noch fehlt.", "Дякуємо за повідомлення. Ми перевіримо рахунок і ваші оплати та напишемо вам про результат. Напишіть, будь ласка, номер рахунку, якщо ви його ще не вказали.", "Спасибо за сообщение. Мы проверим счёт и ваши оплаты и напишем вам о результате. Напишите, пожалуйста, номер счёта, если вы его ещё не указали."] },
+    paid: { c: "invoice_mahnung", p: "medium", g: ["nr", "paid"], n: ["Meldung einer Zahlung", "Повідомлення про оплату", "Сообщение об оплате"],
+      s: [["Zahlungseingang auf dem Konto prüfen.", "Перевірте надходження на рахунку.", "Проверьте поступление на счёте."], ["Ist das Geld da, Zahlung im Auftrag eintragen.", "Якщо гроші надійшли, внесіть оплату в замовлення.", "Если деньги пришли, внесите оплату в заказ."], ["Kunden den Eingang bestätigen oder nach dem Nachweis fragen.", "Підтвердьте клієнту отримання або попросіть підтвердження оплати.", "Подтвердите клиенту получение или попросите подтверждение оплаты."]],
+      d: ["Danke für die Information. Wir prüfen den Zahlungseingang und bestätigen ihn Ihnen. Bitte nennen Sie uns Rechnungsnummer, Tag und Betrag der Zahlung, falls sie noch fehlen.", "Дякуємо за інформацію. Ми перевіримо надходження й підтвердимо його вам. Напишіть, будь ласка, номер рахунку, дату й суму оплати, якщо ви їх ще не вказали.", "Спасибо за информацию. Мы проверим поступление и подтвердим его вам. Напишите, пожалуйста, номер счёта, дату и сумму оплаты, если вы их ещё не указали."] },
+    invoice: { c: "invoice_mahnung", p: "medium", g: ["nr"], n: ["Frage zu Rechnung oder Zahlung", "Питання про рахунок або оплату", "Вопрос о счёте или оплате"],
+      s: [["Auftrag und „Zahlung und Belege“ öffnen.", "Відкрийте замовлення й «Оплата й документи».", "Откройте заказ и «Оплата и документы»."], ["Angaben prüfen und den Beleg bereitstellen.", "Перевірте дані й підготуйте документ.", "Проверьте данные и подготовьте документ."]],
+      d: ["Danke für Ihre Nachricht. Wir sehen uns Ihre Rechnung an und melden uns bei Ihnen. Bitte nennen Sie uns die Rechnungsnummer oder den Tag des Termins, falls sie noch fehlen.", "Дякуємо за повідомлення. Ми переглянемо ваш рахунок і напишемо вам. Напишіть, будь ласка, номер рахунку або дату терміну, якщо ви їх ще не вказали.", "Спасибо за сообщение. Мы посмотрим ваш счёт и напишем вам. Напишите, пожалуйста, номер счёта или дату термина, если вы их ещё не указали."] },
+    login: { c: "technical_bug", p: "medium", g: ["device", "err"], n: ["Anmeldung klappt nicht", "Не вдається увійти", "Не получается войти"],
+      s: [["Fragen, welcher Weg gewählt wurde: Telegram, Google oder E-Mail.", "Запитайте, який спосіб обрано: Telegram, Google чи e-mail.", "Спросите, какой способ выбран: Telegram, Google или e-mail."], ["Denselben Weg selbst testen und das Sicherheitsprotokoll ansehen.", "Перевірте той самий спосіб самі й перегляньте журнал безпеки.", "Проверьте тот же способ сами и посмотрите журнал безопасности."], ["Bis zur Lösung einen anderen Weg anbieten.", "Поки не вирішено, запропонуйте інший спосіб.", "Пока не решено, предложите другой способ."]],
+      d: ["Es tut uns leid, dass die Anmeldung nicht klappt. Bitte schreiben Sie uns, ob Sie sich mit Telegram, Google oder E-Mail anmelden und was auf dem Bildschirm steht. Senden Sie uns bitte nie Ihr Passwort oder einen Code.", "Нам прикро, що вхід не працює. Напишіть, будь ласка, чи ви входите через Telegram, Google або e-mail і що видно на екрані. Ніколи не надсилайте нам пароль або код.", "Нам жаль, что вход не работает. Напишите, пожалуйста, входите ли вы через Telegram, Google или e-mail и что видно на экране. Никогда не присылайте нам пароль или код."] },
+    bug: { c: "technical_bug", p: "medium", g: ["device", "err"], n: ["Fehler in der App", "Помилка в застосунку", "Ошибка в приложении"],
+      s: [["Fehler auf demselben Weg selbst nachstellen.", "Спробуйте повторити помилку тим самим шляхом.", "Попробуйте повторить ошибку тем же путём."], ["Fehlerliste in der Analytik ansehen.", "Перегляньте список помилок в аналітиці.", "Посмотрите список ошибок в аналитике."]],
+      d: ["Danke für den Hinweis. Bitte schreiben Sie uns, was Sie zuletzt angetippt haben und welches Gerät Sie nutzen. Ein Bildschirmfoto hilft uns sehr.", "Дякуємо за повідомлення. Напишіть, будь ласка, що ви натиснули останнім і який у вас пристрій. Знімок екрана нам дуже допоможе.", "Спасибо, что сообщили. Напишите, пожалуйста, что вы нажали последним и какое у вас устройство. Снимок экрана нам очень поможет."] },
+    verify: { c: "verification", p: "medium", g: ["person", "docs"], t: "translator", n: ["Frage zur Freischaltung", "Питання про доступ", "Вопрос о доступе"],
+      s: [["Konto öffnen: Steuerangaben und Nachweise ansehen.", "Відкрийте акаунт: перегляньте податкові дані й документи.", "Откройте аккаунт: посмотрите налоговые данные и документы."], ["Fehlendes nachfragen oder freischalten, nach Ihrer Bestätigung.", "Запитайте, чого бракує, або відкрийте доступ після вашого підтвердження.", "Запросите недостающее или откройте доступ после вашего подтверждения."]],
+      d: ["Danke für Ihre Nachricht. Wir prüfen Ihr Konto und schreiben Ihnen, ob noch etwas fehlt.", "Дякуємо за повідомлення. Ми перевіримо ваш акаунт і напишемо, чи ще чогось бракує.", "Спасибо за сообщение. Мы проверим ваш аккаунт и напишем, не хватает ли чего-то."] },
+    join: { c: "translator_issue", p: "low", g: ["person", "contact", "lang"], t: "translator", n: ["Möchte als Dolmetscher mitarbeiten", "Хоче працювати перекладачем", "Хочет работать переводчиком"],
+      s: [["Sprachen, Ort und Erfahrung erfragen.", "Запитайте про мови, місто й досвід.", "Спросите о языках, городе и опыте."], ["Entscheiden, ob und wann Sie die Person einladen.", "Вирішіть, чи й коли запросити цю людину.", "Решите, приглашать ли этого человека и когда."]],
+      d: ["Danke für Ihr Interesse an RAZOM. Bitte schreiben Sie uns, welche Sprachen Sie sprechen, wo Sie arbeiten möchten und welche Erfahrung Sie haben.", "Дякуємо за інтерес до RAZOM. Напишіть, будь ласка, якими мовами ви володієте, де хочете працювати й який маєте досвід.", "Спасибо за интерес к RAZOM. Напишите, пожалуйста, какими языками вы владеете, где хотите работать и какой у вас опыт."] },
+    term: { c: "client_issue", p: "medium", g: ["date"], n: ["Termin absagen oder verschieben", "Скасувати або перенести термін", "Отменить или перенести термин"],
+      s: [["Auftrag suchen und prüfen, wie viel Zeit bis zum Termin bleibt.", "Знайдіть замовлення й перевірте, скільки часу лишилося до терміну.", "Найдите заказ и проверьте, сколько времени осталось до термина."], ["Dolmetscher fragen, ob der neue Termin passt.", "Запитайте перекладача, чи підходить новий час.", "Спросите переводчика, подходит ли новое время."], ["Änderung oder Absage erst nach Ihrer Bestätigung eintragen. Über eine Ausfallgebühr entscheiden Sie.", "Внесіть зміну або скасування лише після вашого підтвердження. Чи брати плату за скасування, вирішуєте ви.", "Внесите изменение или отмену только после вашего подтверждения. Брать ли плату за отмену, решаете вы."]],
+      d: ["Danke für die Nachricht. Bitte nennen Sie uns das Datum des Termins und, falls Sie ihn verschieben möchten, Ihre neue Wunschzeit. Wir klären es mit dem Dolmetscher und bestätigen es Ihnen.", "Дякуємо за повідомлення. Напишіть, будь ласка, дату терміну і, якщо хочете його перенести, новий бажаний час. Ми узгодимо це з перекладачем і підтвердимо вам.", "Спасибо за сообщение. Напишите, пожалуйста, дату термина и, если хотите его перенести, новое желаемое время. Мы согласуем это с переводчиком и подтвердим вам."] },
+    order: { c: "client_issue", p: "medium", g: ["date", "place"], n: ["Neue Anfrage oder Frage zum Preis", "Нова заявка або питання про ціну", "Новая заявка или вопрос о цене"],
+      s: [["Datum, Uhrzeit, Ort und Sprache klären.", "З’ясуйте дату, час, місце й мову.", "Уточните дату, время, место и язык."], ["Freie Zeit prüfen und den Preis berechnen.", "Перевірте вільний час і розрахуйте вартість.", "Проверьте свободное время и рассчитайте стоимость."], ["Anfrage anlegen und den Preis zur Bestätigung senden.", "Створіть заявку й надішліть вартість на підтвердження.", "Создайте заявку и отправьте стоимость на подтверждение."]],
+      d: ["Danke für Ihre Anfrage. Bitte nennen Sie uns Datum, Uhrzeit, Ort und Sprache des Termins, falls etwas davon noch fehlt. Dann sagen wir Ihnen, ob wir frei sind und was es kostet.", "Дякуємо за заявку. Напишіть, будь ласка, дату, час, місце й мову терміну, якщо чогось із цього ще бракує. Тоді ми скажемо, чи вільні та скільки це коштує.", "Спасибо за заявку. Напишите, пожалуйста, дату, время, место и язык термина, если чего-то из этого ещё не хватает. Тогда мы скажем, свободны ли мы и сколько это стоит."] },
+    document: { c: "invoice_mahnung", p: "medium", g: [], n: ["Bitte um einen Beleg", "Запит на документ", "Запрос документа"],
+      s: [["Auftrag und Zahlung dazu prüfen.", "Перевірте відповідне замовлення й оплату.", "Проверьте соответствующий заказ и оплату."], ["Beleg unter „Belege“ hochladen und senden.", "Завантажте документ у розділі «Belege» й надішліть.", "Загрузите документ в разделе «Belege» и отправьте."]],
+      d: ["Ihre Bitte um einen Beleg ist bei uns eingegangen. Wir bereiten ihn vor und senden ihn Ihnen.", "Ми отримали ваш запит на документ. Ми підготуємо його й надішлемо вам.", "Мы получили ваш запрос на документ. Мы подготовим его и пришлём вам."] },
+    other: { c: "other", p: "low", g: ["what"], n: ["Allgemeine Nachricht", "Загальне повідомлення", "Общее сообщение"],
+      s: [["Nachricht lesen und entscheiden, ob eine Antwort nötig ist.", "Прочитайте повідомлення й вирішіть, чи потрібна відповідь.", "Прочитайте сообщение и решите, нужен ли ответ."]],
+      d: ["Danke für Ihre Nachricht. Bitte schreiben Sie uns kurz, wobei wir Ihnen helfen können.", "Дякуємо за повідомлення. Напишіть, будь ласка, коротко, чим ми можемо допомогти.", "Спасибо за сообщение. Напишите, пожалуйста, коротко, чем мы можем помочь."] },
+    /* Zeilen aus dem Plan: Entwurf und Kurztext kommen aus Teil 165 */
+    p_open: { c: "client_issue", p: "medium", s: [["Freie Zeit prüfen: selbst übernehmen, zuweisen oder an Kollegen weitergeben.", "Перевірте вільний час: візьміть самі, призначте або передайте колегам.", "Проверьте свободное время: возьмите сами, назначьте или передайте коллегам."], ["Findet sich niemand, dem Kunden rechtzeitig eine andere Zeit anbieten.", "Якщо нікого немає, вчасно запропонуйте клієнту інший час.", "Если никого нет, вовремя предложите клиенту другое время."]] },
+    p_rem: { c: "invoice_mahnung", p: "high", s: [["Zahlungseingang prüfen.", "Перевірте надходження оплати.", "Проверьте поступление оплаты."], ["Freundliche Erinnerung senden, sie ist kostenlos.", "Надішліть ввічливе нагадування, воно безкоштовне.", "Отправьте вежливое напоминание, оно бесплатное."]] },
+    p_mah: { c: "invoice_mahnung", p: "high", s: [["Zahlungseingang prüfen und den Kunden kurz ansprechen.", "Перевірте надходження оплати й коротко зверніться до клієнта.", "Проверьте поступление оплаты и коротко свяжитесь с клиентом."], ["Nächste Mahnung vorbereiten und erst nach Ihrer Bestätigung senden.", "Підготуйте наступне нагадування (Mahnung) й надішліть лише після вашого підтвердження.", "Подготовьте следующее напоминание (Mahnung) и отправьте только после вашего подтверждения."]] },
+    p_last: { c: "invoice_mahnung", p: "high", s: [["Zahlungseingang prüfen.", "Перевірте надходження оплати.", "Проверьте поступление оплаты."], ["Ratenzahlung anbieten oder mit einem Anwalt über das gerichtliche Mahnverfahren sprechen.", "Запропонуйте оплату частинами або порадьтеся з адвокатом про судове стягнення.", "Предложите оплату частями или посоветуйтесь с адвокатом о судебном взыскании."]] },
+    p_rating: { c: "client_issue", p: "high", s: [["Bewertung und Auftrag ansehen.", "Перегляньте оцінку й замовлення.", "Посмотрите оценку и заказ."], ["Kunden fragen, was nicht gut war, danach mit dem Dolmetscher sprechen.", "Запитайте клієнта, що було не так, потім поговоріть із перекладачем.", "Спросите клиента, что было не так, затем поговорите с переводчиком."]] },
+    p_auth: { c: "technical_bug", p: "medium", a: false, s: [["Anmeldung über Telegram, Google und E-Mail selbst testen.", "Перевірте вхід через Telegram, Google та e-mail самі.", "Проверьте вход через Telegram, Google и e-mail сами."], ["Sicherheitsprotokoll und Fehlerliste ansehen.", "Перегляньте журнал безпеки й список помилок.", "Посмотрите журнал безопасности и список ошибок."]] }
+  };
+
+  /* ---------- Text einordnen: erste passende Regel gewinnt, Risiken stehen oben. Wortanfang ohne \b, weil \b keine kyrillischen Buchstaben kennt ---------- */
+  const l171Re = s => new RegExp("(?:^|[^\\p{L}])(?:" + s + ")", "iu");
+  const L171_LOGIN = "не могу (?:войти|зайти)|не можу (?:увійти|зайти|ввійти)|не (?:приход|приш|прийш)\\p{L}*[ ,:].{0,14}(?:код|письм|лист|ссылк)|(?:код|письм|лист)\\p{L}*[ ,:].{0,14}не (?:прих|приш|прийш)\\p{L}*|парол|passwor|einloggen|login|kein(?:en)? code|code kommt nicht|(?:anmeldung|anmelden) .{0,12}(?:geht|klappt|funktioniert) nicht|kann mich nicht anmelden";
+  const L171_RULES = [
+    ["delete", "(?:удал|видал)\\p{L}*[ ,:].{0,30}(?:аккаунт|акаунт|дан|профил|профіл|уч[её]тн)|lösch\\p{L}*[ ,:].{0,30}(?:daten|konto|account|profil)|(?:daten|konto|account|profil) .{0,30}(?:ge)?lösch"],
+    ["access", "dsgvo|gdpr|datenauskunft|auskunft .{0,25}daten|какие .{0,12}данные .{0,25}(?:хран|сохран|есть)|які .{0,12}дані .{0,25}(?:збер|є)|копи\\p{L}*[ ,:].{0,12}(?:данн|даних)"],
+    ["withdrawal", "widerruf|widerrufe|отказ\\p{L}* от договора|відмов\\p{L}* від договору|расторг|розірва"],
+    ["lawyer", "(?:мой|моего|моему|мій|мого|моєму) адвокат|mein(?:en|em)? anwalt|(?:подам|подать|подаю|иду|пойду) в суд|(?:подам|подати|піду) (?:до|в) суду?|verklag|abmahnung|rechtsanwalt .{0,20}einschalt"],
+    ["authority", "pstt?g|dac ?7|bzst|bundeszentralamt|finanzamt .{0,15}(?:fordert|verlangt|prüf)|налогов\\p{L}*[ ,:].{0,15}(?:требует|проверк|запрос)|податков\\p{L}*[ ,:].{0,15}(?:вимаг|перевірк|запит)"],
+    ["complaint", "жал(?:об|у)|скарг|скарж|beschwer|недовол|незадовол|unzufried|обман|betrug|betrogen|опозда|запізн|спізн|не (?:приш|прийш|яви|з.явив)|nicht (?:erschien|gekommen)|zu spät|груб|unhöflich|верн\\p{L}*[ ,:].{0,12}деньги|поверн\\p{L}*[ ,:].{0,12}гроші|rückerstatt|geld zurück"],
+    ["dunning", "mahnung|mahngebühr|не (?:буду|согласен|согласна) платить|не (?:буду|згоден|згодна) платити|zahle .{0,10}nicht|двойн\\p{L}* (?:оплат|спис)|подвійн\\p{L}* (?:оплат|спис)|дважды (?:спис|оплат)|двічі (?:спис|сплат)|doppelt (?:be|ge)?(?:zahlt|abgebucht)|(?:неправильн|неверн|невірн)\\p{L}* (?:сч[её]т|рахун)|falsche\\p{L}* rechnung|rechnung .{0,15}falsch"],
+    ["login", L171_LOGIN],
+    ["join", "стать переводчик|стати перекладач|dolmetscher\\p{L}* werden|(?:хочу|хотел\\p{L}*|хотів|хотіла) .{0,12}(?:работать|працювати)|(?:für (?:euch|sie)|als dolmetscher\\p{L}*) .{0,12}arbeiten"],
+    ["verify", "вериф|freischalt|freigeschalt|steuernummer|(?:налогов|податков)\\p{L}* номер|подтверд\\p{L}*[ ,:].{0,12}(?:аккаунт|профил|документ)|підтверд\\p{L}*[ ,:].{0,12}(?:акаунт|профіл|документ)"],
+    ["paid", "оплатил|уплатил|заплатил|сплатив|сплатила|заплатив|перев[её]л\\p{L}*[ ,:].{0,8}(?:деньги|сумм|оплат|\\d)|переказа\\p{L}*[ ,:].{0,8}(?:гроші|сум|\\d)|überwiesen|bezahlt"],
+    ["term", "отмен|скасу|перен[её]с|перенос|перенест|absag|abzusagen|stornier|verschieb|umbuch|verleg"],
+    ["invoice", "сч[её]т(?:а|у|ом|е|ов)?(?!\\p{L})|рахун|rechnung|квитанц|quittung|оплат|сплат|zahlung|iban|реквизит|реквізит"],
+    ["bug", "ошибк|помилк|fehlermeldung|не работа|не працю|(?:funktioniert|geht|klappt) .{0,6}nicht|завис|abgestürzt|stürzt|баг(?!\\p{L})|bug(?!\\p{L})"],
+    ["order", "переводчик|перекладач|dolmetsch|термин|термін|termin|перевод|переклад|übersetz|письмо|сколько стоит|скільки кошту|was kostet|цен[аыу](?!\\p{L})|цін|preis"]
+  ].map(([k, s]) => [k, l171Re(s)]);
+  const L171_NEG = l171Re("(?:не|nicht|noch nicht) (?:о|у|за|с)?(?:плат|bezahlt|überwiesen)"), L171_SOON = l171Re("срочн|терміново|dringend|сегодня|сьогодні|heute|завтра|(?:für )?morgen(?!\\p{L})"), L171_TR = l171Re("(?:я|как|як) (?:присяжн\\p{L}* )?(?:переводчи|перекладач)|(?:ich bin|als) dolmetscher"), L171_LOGIN_ALL = new RegExp(L171_LOGIN, "giu");
+  function l171Lang(s) { return /[іїєґ]/i.test(s) ? "uk" : /[а-яё]/i.test(s) ? "ru" : /[a-zäöüß]{3}/i.test(s) ? "de" : ""; }
+  function l171Facts(s) {   // nur, was wörtlich dasteht
+    const one = re => { const m = re.exec(s); return m ? m[0].trim() : ""; }, nr = one(/\b(?:REQ|RE|QU|MA|ST)[-\/]\d[\d\-\/]*/i).replace(/[-\/]+$/, ""), date = one(/\b\d{1,2}\.\d{1,2}\.(?:\d{4}|\d{2})?(?!\d)/), amt = one(/\d[\d.,]*\s?(?:€|eur(?:o)?|евро|євро)/i), mail = one(/[^\s@<>,;]+@[^\s@<>,;]+\.[a-z]{2,}/i);
+    const r = s.replace(nr || "\u0000", " ").replace(date || "\u0000", " "), m = /(?:\+|\b0)\d[\d\s()\/-]{7,}\d/.exec(r), time = one(/\b(?:[01]?\d|2[0-3])[:.][0-5]\d(?![\d.])/), plz = one(/\b\d{5}\s+\p{L}{3,}/u);
+    return { nr, date, amt, mail, tel: m ? m[0].trim() : "", time, place: plz };
+  }
+  function l171Class(s) {
+    const strip = s.replace(L171_LOGIN_ALL, " "), hit = L171_RULES.filter(([k, re]) => re.test(k === "complaint" ? strip : s) && !(k === "paid" && L171_NEG.test(s))).map(x => x[0]);
+    const code = hit[0] || "other", near = { invoice: ["dunning", "paid"], order: ["term", "complaint", "join", "verify", "withdrawal"], bug: ["login"] };
+    return { code, also: hit.slice(1).filter(k => k !== "order" && !(near[k] || []).some(n => hit.includes(n))) };
+  }
+
+  /* ---------- Aufgabe im vereinbarten Format ---------- */
+  function l171Task(x, lang) {
+    const L = lang || currentLang, gap = k => l171T(L171_GAP[k]), make = (code, o) => { const R = L171_R[code];
+      return { priority: o.priority || R.p, category: o.category || R.c, requires_admin_approval: R.a !== false, situation_summary: o.sum, step_by_step_plan: R.s.map(a => l171T(a)), draft_reply: o.text ? { target: o.target || R.t || "client", language: L, text: o.text } : { target: "none", language: L, text: null }, data_gaps: [...new Set(o.gaps)].map(gap) }; };
+    if (!x.kind) {   // Zeile aus dem Plan
+      const o = x.order_id && loadOrders().find(y => y.id === x.order_id), noC = !x.phone && !x.email && !x.client_id, g = [], f = L171.facts[x.entity_id] || {}, ver = x.category === "verification";
+      let code = { "dispute:dispute": "complaint", "dispute:rating": "p_rating", "dispute:withdrawal": "withdrawal" }[x.category + ":" + x.code] || (x.category === "unmatched_order" ? "p_open" : ver ? "verify" : "p_auth");
+      if (x.category === "unpaid_invoice") code = f.level === "mahnung_2" ? "p_last" : f.level ? "p_mah" : "p_rem";
+      if (code === "p_open") { if (!x.date) g.push("date"); if (x.code === "open" && !x.time) g.push("time"); if (o && isOnsiteOrder(o) && !o.ort) g.push("place"); if (o && l73Bd(o).pending) g.push("price"); }
+      if ((code === "complaint" || code === "p_rating") && !x.note) g.push("what");
+      if (code === "withdrawal" && !x.order_id) g.push("order");
+      if (ver) { if (x.code === "no_tax") g.push("tax"); if (x.code !== "documents" && !Number(x.docs)) g.push("docs"); }
+      if (code === "p_auth") g.push("device", "err"); else if (l171Gone(x)) g.push("gone"); else if (noC) g.push("contact");
+      return make(code, { sum: l165Text(x)[0], text: l165Draft(x, L), priority: Number(x.level) === 3 ? "high" : ver && x.code === "no_tax" ? "low" : "", gaps: g });
+    }
+    const s = String(x.text || ""), f = l171Facts(s), C = x.kind === "document" ? { code: "document", also: [] } : l171Class(s), R = L171_R[C.code], who = x.who || (L171_TR.test(s) ? "translator" : R.t || "client"), D = L165_DRAFT[L] || L165_DRAFT.de;
+    const has = { nr: f.nr, date: f.date, paid: f.date && f.amt, place: f.place, contact: f.tel || f.mail || x.phone || x.email || x.client_id, order: x.order_id || f.nr || f.date, person: x.name || f.mail || f.tel, what: s.trim().length >= 80 && C.code !== "other" };
+    const g = R.g.filter(k => !has[k]); if (!has.contact) g.push("contact"); if (x.kind === "document" && !x.order_id && !x.period) g.push("order");
+    const found = [f.nr, f.date, f.time, f.amt].filter(Boolean).join(", "), sum = [`${x.name ? x.name + ": " : ""}${l171T(R.n)}${x.kind === "document" ? ` (${l171T({ rechnung: ["Rechnung", "рахунок", "счёт"], quittung: ["Quittung", "квитанція", "квитанция"], zahlung: ["Zahlungsnachweis", "підтвердження оплати", "подтверждение оплаты"] }[x.doc])}${x.period ? ", " + x.period : ""})` : ""}.`,
+      found ? t("Im Text genannt: {0}.", found) : "", C.also.length ? t("Außerdem: {0}.", C.also.map(k => l171T(L171_R[k].n)).join("; ")) : ""].filter(Boolean).join(" ");
+    const cat = who === "translator" && R.c === "client_issue" ? "translator_issue" : R.c, hot = x.urgent || (["term", "order"].includes(C.code) && L171_SOON.test(s));
+    return make(C.code, { sum, category: cat, priority: hot ? "high" : "", target: R.t === "none" ? "none" : who, gaps: g, text: R.d ? `${D.hi.replace("{0}", x.name ? ", " + x.name : "")}\n${l171T(R.d, L)}\n\n${D.end}` : null });
+  }
+  { const d0 = l165Draft; l165Draft = function (x, lang) { return l171Gone(x) ? null : x && x.kind ? l171Task(x, lang).draft_reply.text : d0.apply(this, arguments); }; }
+
+  /* ---------- Anzeige ---------- */
+  const l171Items = () => ((L165.raw && L165.raw.items) || []).concat(L171.inbox || []), l171LangOf = x => L165.lang || (x.kind && (l171Lang(String(x.text || "")) || x.lang)) || l165Lang();
+  const l171High = () => (L171.inbox || []).filter(x => l171Task(x).priority === "high").length;
+  function l171Body(k, sum) {
+    return `<div class="l171"><div class="l171-tags"><span data-p="${k.priority}">${esc(l171T(L171_PRIO[k.priority]))}</span><span>${esc(l171T(L171_CAT[k.category]))}</span></div>${sum ? `<p><b>${esc(k.situation_summary)}</b></p>` : ""}
+      <ol>${k.step_by_step_plan.map(s => `<li>${esc(s)}</li>`).join("")}</ol>${k.data_gaps.length ? `<div class="l171-gap"><p><b>${esc(t("Es fehlt noch:"))}</b></p><ul>${k.data_gaps.map(s => `<li>${esc(s)}</li>`).join("")}</ul></div>` : ""}</div>`;
+  }
+  const l171Chips = (attr, l) => `<span class="l66-chips" role="group" aria-label="${esc(t("Sprache des Entwurfs"))}">${[["de", "DE"], ["uk", "UA"], ["ru", "RU"]].map(([k, n]) => `<button type="button" class="l66-chip" ${attr}="${k}" aria-pressed="${k === l}">${n}</button>`).join("")}</span>`;
+  function l171InHTML(x) {
+    const L = l171LangOf(x), k = l171Task(x, L), key = l165Key(x), tel = l66Digits(x.phone || "").length > 7, mail = isEmail(x.email || "") && !/\.invalid$/.test(x.email);
+    return `<li data-u="${{ high: 3, medium: 2, low: 1 }[k.priority]}"><details data-l165-i="${esc(key)}"${L165.item === key ? " open" : ""}><summary class="l165-i"><b>${esc((x.name ? x.name + ": " : "") + l171T((x.kind === "document" ? L171_R.document : L171_R[l171Class(String(x.text || "")).code]).n))}</b><span class="l165-x" aria-hidden="true"></span><small>${k.priority === "high" ? `<span class="l165-u">${esc(l171T(L171_PRIO.high))}</span> · ` : ""}${esc(deDate(isoOf(new Date(x.at))) + ", " + tmClock(x.at))}${Number(x.n) > 1 ? " · " + esc(t("Nachrichten: {0}", x.n)) : ""}</small></summary>
+      <div class="l165-d">${x.text ? `<p class="hint l171-q">„${esc(x.text)}“</p>` : ""}${l171Body(k, true)}<div class="l165-acts">${x.kind === "document" ? `<button type="button" class="btn-primary" data-l171-docs>${esc(t("Belege öffnen"))}</button>` : `<button type="button" class="btn-primary" data-l171-chat="${esc(x.client_id)}">${esc(t("Chat öffnen"))}</button>`}</div>
+      ${k.draft_reply.text ? `<div class="l165-m"><div class="l165-mh"><b>✍️ ${esc(t("Entwurf"))}</b>${l171Chips("data-l165-lang", L)}</div><p lang="${L}">${esc(k.draft_reply.text)}</p><div class="l165-acts"><button type="button" class="mark-btn" data-l165-do="copy">📋 ${esc(t("Kopieren"))}</button>${x.client_id ? `<button type="button" class="mark-btn" data-l165-do="chat">💬 ${esc(t("Im Chat öffnen"))}</button>` : ""}${tel ? `<button type="button" class="mark-btn" data-l165-do="wa">🟢 WhatsApp</button>` : ""}${mail ? `<button type="button" class="mark-btn" data-l165-do="mail">✉️ E-Mail</button>` : ""}</div>
+        <p class="hint">${esc(t("Nichts wird von selbst gesendet. Sie sehen den Text vor dem Senden."))}</p></div>` : ""}</div></details></li>`;
+  }
+  function l171SecHTML() {
+    const l = L171.inbox || [];
+    return `${l.length ? `<h3 class="l171-h">📥 ${esc(t("Eingang: {0}", l.length))}</h3><ul class="l165-l">${l.map(l171InHTML).join("")}</ul>` : ""}${L171.err ? `<p class="hint">${esc(t("Der Eingang ist nicht geladen. Bitte aktualisieren."))}</p>` : ""}<button type="button" class="mark-btn" data-l171-open>🧩 ${esc(t("Nachricht oder Aufgabe zerlegen"))}</button>`;
+  }
+  async function l171Load() {
+    let r = null; try { r = await l66Rpc("razom_admin_inbox", {}); } catch (e) { r = null; }
+    L171.err = !(r && r.ok && Array.isArray(r.items)); if (L171.err) return;
+    L171.facts = r.facts || {}; const p = { high: 0, medium: 1, low: 2 };
+    L171.inbox = r.items.map(x => ({ category: "inbox", code: x.kind, ...x })).map(x => [p[l171Task(x).priority], x]).sort((a, b) => a[0] - b[0] || String(a[1].at).localeCompare(String(b[1].at))).map(x => x[1]);
+  }
+
+  /* ---------- Eingefügter Text: bleibt auf dem Gerät, wird nicht gespeichert ---------- */
+  function l171OutHTML() {
+    const s = L171.text.trim(); if (!s) return "";
+    const L = L171.lang || l171Lang(s) || l165Lang(), k = L171.task = l171Task({ kind: "text", text: s, who: L171.who }, L), f = l171Facts(s);
+    return `${l171Body(k, true)}${k.draft_reply.text ? `<div class="l165-m"><div class="l165-mh"><b>✍️ ${esc(t("Entwurf"))}</b>${l171Chips("data-l171-lang", L)}</div><p lang="${L}">${esc(k.draft_reply.text)}</p><div class="l165-acts"><button type="button" class="mark-btn" data-l171-do="copy">📋 ${esc(t("Kopieren"))}</button>${f.tel ? `<button type="button" class="mark-btn" data-l171-do="wa">🟢 WhatsApp</button>` : ""}</div></div>` : ""}`;
+  }
+  function l171Open(opener) {
+    Object.assign(L171, { text: "", who: "", lang: "", task: null });
+    const opt = (v, l) => `<option value="${v}">${esc(t(l))}</option>`;
+    const m = ocMount(`<div class="modal oc-modal l66-sheet" role="dialog" aria-modal="true" aria-labelledby="oc-title">${ocHead(t("Nachricht oder Aufgabe zerlegen"), "")}<div class="oc-body l66-sbody"><form class="l171-f" id="l171-f" novalidate>
+      ${fieldHTML("l171-t", "Text einfügen", `<textarea id="l171-t" class="textarea" rows="6" maxlength="4000"></textarea>`)}
+      ${fieldHTML("l171-w", "Wer schreibt", `<div class="select-wrap"><select id="l171-w" class="select">${opt("", "Aus dem Text erkennen")}${opt("client", "Kunde")}${opt("translator", "Dolmetscher")}</select></div>`)}
+      <button type="submit" class="btn-primary">${esc(t("Zerlegen"))}</button><p class="hint">${esc(t("Der Text bleibt auf diesem Gerät und wird nicht gespeichert. Die Einordnung folgt festen Regeln, bitte prüfen Sie sie."))}</p></form>
+      <div class="l171-f" id="l171-o" role="status" aria-live="polite" tabindex="-1"></div></div><footer class="modal-foot"><button type="button" class="mark-btn" data-oc-close>${esc(t("Schließen"))}</button></footer></div>`, opener);
+    applyLang(m);
+    const out = m.querySelector("#l171-o"), ta = m.querySelector("#l171-t");
+    m.querySelector("#l171-f").addEventListener("submit", e => {
+      e.preventDefault(); L171.text = ta.value; L171.who = m.querySelector("#l171-w").value; L171.lang = "";
+      if (!ta.value.trim()) { out.innerHTML = `<p class="status" data-state="err">${esc(t("Bitte zuerst einen Text einfügen."))}</p>`; ta.focus(); return; }
+      out.innerHTML = l171OutHTML(); out.scrollIntoView({ block: "start" }); out.focus({ preventScroll: true });
+    });
+    m.addEventListener("click", e => {
+      const la = e.target.closest("[data-l171-lang]"), d = e.target.closest("[data-l171-do]"), k = L171.task;
+      if (la) { L171.lang = la.dataset.l171Lang; out.innerHTML = l171OutHTML(); const n = out.querySelector(`[data-l171-lang="${L171.lang}"]`); if (n) n.focus({ preventScroll: true }); }
+      else if (d && k && k.draft_reply.text) { if (d.dataset.l171Do === "copy") l69Copy(k.draft_reply.text, d); else l95Open(`https://wa.me/${l66Digits(l171Facts(L171.text).tel).replace(/^00/, "").replace(/^0/, "49")}?text=${encodeURIComponent(k.draft_reply.text)}`); }
+    });
+    ta.focus({ preventScroll: true });
+  }
+  document.addEventListener("click", e => {
+    if (!e.target.closest || !e.target.closest("#l165-box") || !l73Adm()) return;
+    const o = e.target.closest("[data-l171-open]"), c = e.target.closest("[data-l171-chat]");
+    if (o) l171Open(o);
+    else if (c) l120Open(c.dataset.l171Chat, c);
+    else if (e.target.closest("[data-l171-docs]")) { const b = document.querySelector('#l66-crm [data-l66-tab="docs"]'); if (b) b.click(); }
+  });
+
+  (() => {
+    const add = {
+      "Es fehlt noch:": ["Ще бракує:", "Ещё не хватает:"], "Im Text genannt: {0}.": ["У тексті вказано: {0}.", "В тексте указано: {0}."], "Außerdem: {0}.": ["Також: {0}.", "Также: {0}."], "Nachrichten: {0}": ["Повідомлень: {0}", "Сообщений: {0}"], "Belege öffnen": ["Відкрити документи", "Открыть документы"], "Chat öffnen": ["Відкрити чат", "Открыть чат"],
+      "Eingang: {0}": ["Звернення: {0}", "Обращения: {0}"], "Der Eingang ist nicht geladen. Bitte aktualisieren.": ["Звернення не завантажилися. Оновіть, будь ласка.", "Обращения не загрузились. Обновите, пожалуйста."], "Offene Nachrichten und Belegwünsche: {0}.": ["Звернень без відповіді: {0}.", "Обращений без ответа: {0}."],
+      "Nachricht oder Aufgabe zerlegen": ["Розібрати звернення або задачу", "Разобрать обращение или задачу"], "Text einfügen": ["Вставте текст", "Вставьте текст"], "Wer schreibt": ["Хто пише", "Кто пишет"], "Aus dem Text erkennen": ["Визначити за текстом", "Определить по тексту"], "Zerlegen": ["Розібрати", "Разобрать"], "Bitte zuerst einen Text einfügen.": ["Спочатку вставте текст.", "Сначала вставьте текст."],
+      "Der Text bleibt auf diesem Gerät und wird nicht gespeichert. Die Einordnung folgt festen Regeln, bitte prüfen Sie sie.": ["Текст залишається на цьому пристрої й не зберігається. Розбір робиться за твердими правилами, перевірте його, будь ласка.", "Текст остаётся на этом устройстве и не сохраняется. Разбор делается по твёрдым правилам, проверьте его, пожалуйста."]
+    };
+    Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = { uk: add[k][0], ru: add[k][1] }; });
+  })();
+  /* Teil 171 Ende */
 
   /* =====================================================================================
      TEIL 174: Nach DSGVO gelöschte Konten – nur noch Archiv, keine Kontakt-, Sperr- oder Freigabe-Knöpfe

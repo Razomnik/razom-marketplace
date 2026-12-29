@@ -443,3 +443,6 @@ Alles Frontend liegt weiter in `dolmetscherhub_standalone.html`, Datenbank-Ände
 - [x] Rolle `translator` nur nach Freigabe; Status `none / pending / approved / rejected`, Tabelle `translator_applications`
 - [x] Kunden landen nach jeder Anmeldung in „Anfragen“; alle Adressen der Dolmetscher sind für sie gesperrt (`l168Guard`)
 - [x] „Dolmetscher werden“ in „Meine Karte“, Seite `#bewerbung` mit Stand, Angaben und Nachweisen; Entscheidung im Admin-Bereich
+
+## Teil 171 – Aufgaben zerlegen (Admin-Bereich)
+- [x] Im Plan für heute: Wichtigkeit, Bereich, Schritte, Entwurf DE/UA/RU und fehlende Angaben je Aufgabe, dazu unbeantwortete Nachrichten, Belegwünsche und ein Feld für eingefügten Text. Feste Regeln, keine KI, nichts wird von selbst ausgeführt.
