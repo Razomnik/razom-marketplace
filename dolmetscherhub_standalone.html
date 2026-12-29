@@ -6726,9 +6726,12 @@
     }
     return true;
   }
+  /* Teil 174: nach DSGVO gelöschtes Konto (erased_at) oder Platzhalter-Name in der Kartei */
+  function l174Gone(x) { return !!x && (!!x.erased_at || /^Gelöscht(er Nutzer \(DSGVO\))?$/.test(String(x.full_name || "").trim())); }
   function adminVerify(id) {
     if (!Store.me || Store.me.role !== "admin") return false;
     const p = listProfiles().find(x => x.id === id);
+    if (l174Gone(p)) return false;
     if (!p || p.role !== "translator" || !p.has_tax_number) return false;
     if (Store.mode === "remote") {
       const cached = Store.profiles.find(x => x.id === id); if (cached) cached.is_verified = true;
@@ -12771,7 +12774,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
   function adminPatchProfile(id, patch) {
     if (!Store.me || Store.me.role !== "admin") return false;
     const p = listProfiles().find(x => x.id === id);
-    if (!p || p.role === "admin") return false;
+    if (!p || p.role === "admin" || l174Gone(p)) return false;
     if (Store.mode === "remote") {
       const cached = Store.profiles.find(x => x.id === id); if (cached) Object.assign(cached, patch);
       queue(async () => { await dbUpdate("profiles", "id", id, patch); });
@@ -12873,7 +12876,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       return `<div class="pf-ai-bar" id="pf-ai-bar">${n ? (ask ? `<span class="pf-ai-ask" role="alert">${esc(t("Wirklich {0} von der KI geprüfte Profile freischalten?", n))} <button type="button" class="btn-primary" data-pf-aiall-yes>${esc(t("Ja, freischalten"))}</button><button type="button" class="mark-btn" data-pf-aiall-no>${esc(t("Abbrechen"))}</button></span>` : `<button type="button" class="btn-primary" id="pf-ai-all">${esc(t("Alle von der KI geprüften genehmigen"))} (${n})</button>`) : `<span class="hint">${esc(t("Keine von der KI geprüften Profile zur Freigabe."))}</span>`}${todo ? `<button type="button" class="mark-btn" id="pf-ai-runall">${esc(t("Ungeprüfte jetzt von der KI prüfen"))} (${todo})</button>` : ""}</div>`;
     };
     function verHTML() {
-      const all = listProfiles().filter(p => p.role === "translator").sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")));
+      const all = listProfiles().filter(p => p.role === "translator" && !l174Gone(p)).sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")));
       const F = { ai: aiReady, pending: p => !p.is_verified && !p.suspended, clarify: p => !p.is_verified && p.verification_status === "clarify" && !p.suspended, approved: p => p.is_verified && !p.suspended, suspended: p => !!p.suspended, sworn: p => l52SwornQueue().some(x => x.id === p.id), diploma: p => l57DipQueue().some(x => x.id === p.id), all: () => true };   // Teil 52
       const list = all.filter(F[pfFilter] || F.pending);
       const opts = [["pending", "Ausstehende Prüfung"], ["ai", "Von KI geprüft (bereit zur Freigabe)"], ["clarify", "Rückfrage gesendet"], ["sworn", "Beeidigung / Ermächtigung prüfen"], ["diploma", "Diplome prüfen"], ["approved", "Freigeschaltet"], ["suspended", "Gesperrt"], ["all", "Alle"]];
@@ -13465,7 +13468,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
         <tbody>${list.map(p => {
           const trl = p.role === "translator";
           const dipAct = trl && p.diploma_doc_base64 ? `<br><button type="button" class="mark-btn" data-doc="${esc(p.id)}" data-kind="dip">${esc(t("Diplom ansehen"))}</button> <button type="button" class="mark-btn" data-dipset="${esc(p.id)}" data-to="${p.verified_diploma ? "0" : "1"}">${esc(t(p.verified_diploma ? "Diplom-Bestätigung entziehen" : "Diplom bestätigen"))}</button>` : "";
-          const action0 = trl && p.has_tax_number && !p.is_verified
+          const action0 = l174Gone(p) ? `<span class="hint">${esc(t("Gelöscht (DSGVO)"))}</span>` : trl && p.has_tax_number && !p.is_verified
             ? `<button type="button" class="mark-btn" data-verify="${esc(p.id)}">${esc(t("Freischalten"))}</button>`
             : (trl && !p.has_tax_number ? `<span class="hint">${esc(t("Steuernummer fehlt"))}</span>` : "–");
           const bdueAct = trl && p.bdue_member ? `<br><span class="sub-col">${esc(t("BDÜ: {0}", p.bdue_number || "–"))}${p.bdue_verified ? " ✓" : ""}</span> <button type="button" class="mark-btn" data-bdueset="${esc(p.id)}" data-to="${p.bdue_verified ? "0" : "1"}">${esc(t(p.bdue_verified ? "BDÜ-Bestätigung entziehen" : "BDÜ bestätigen"))}</button>` : "";   // Teil 46
@@ -33185,7 +33188,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       l125TrList(); applyLang(pane);
     };
   }
-  const l125TrState = p => p.suspended ? ["Gesperrt", "l66-bl"] : p.is_verified ? ["Freigeschaltet", ""] : ["Wartet auf Freischaltung", ""];
+  const l125TrState = p => l174Gone(p) ? ["Gelöscht (DSGVO)", "l66-bl"] : p.suspended ? ["Gesperrt", "l66-bl"] : p.is_verified ? ["Freigeschaltet", ""] : ["Wartet auf Freischaltung", ""];
   function l125TrList() {
     const ul = document.getElementById("l125-list"); if (!ul) return;
     const q = L125.q.trim().toLowerCase(), hit = (...a) => { const h = a.filter(Boolean).join(" ").toLowerCase(); return q.split(/\s+/).every(w => h.includes(w)) || (l66Digits(q).length >= 3 && l66Digits(h).includes(l66Digits(q))); };
@@ -41274,6 +41277,29 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         ru: "Чтобы вовремя помогать переводчикам и тем, кто подал заявку, фиксированное правило (без ИИ) показывает администратору, каких данных не хватает, приближается ли термин, как быстро приходят ответы на заявки и когда аккаунтом пользовались в последний раз, а также черновик текста. Результат каждый раз вычисляется заново и не сохраняется. Ничего не отправляется, не открывается и не блокируется автоматически; решает человек. Правовое основание: ст. 6 абз. 1 лит. b и f DSGVO (сопровождение сотрудничества); там, где мы опираемся на лит. f, вы можете возразить по ст. 21 DSGVO." }] });
   }
   /* Teil 170 Ende */
+
+  /* =====================================================================================
+     TEIL 174: Nach DSGVO gelöschte Konten – nur noch Archiv, keine Kontakt-, Sperr- oder Freigabe-Knöpfe
+     Merkmal: profiles.erased_at bzw. der Platzhalter-Name. Dieser Block steht hinter allen anderen, die Fenster erweitern. */
+  {
+    L136_ST.erased = "Gelöscht (DSGVO)";
+    (o => Object.keys(o).forEach(k => { if (!translations[k]) translations[k] = { uk: o[k][0], ru: o[k][1] }; }))({
+      "Gelöscht (DSGVO)": ["Видалено (DSGVO)", "Удалён (DSGVO)"],
+      "Dieses Konto wurde nach DSGVO gelöscht. Kontaktdaten gibt es nicht mehr, Freigeben und Entsperren sind nicht möglich. Belege bleiben für die gesetzliche Frist erhalten.": ["Цей акаунт видалено за DSGVO. Контактних даних більше немає, активувати чи розблокувати його неможливо. Рахунки зберігаються протягом законного строку.", "Этот аккаунт удалён по DSGVO. Контактных данных больше нет, активировать или разблокировать его нельзя. Счета хранятся в течение законного срока."]
+    });
+    const TXT = "Dieses Konto wurde nach DSGVO gelöscht. Kontaktdaten gibt es nicht mehr, Freigeben und Entsperren sind nicht möglich. Belege bleiben für die gesetzliche Frist erhalten.";
+    const sheet = (x, opener) => { const m = ocMount(l136Sheet(t(L136_ST.erased), "", `<p id="l174-gone">${esc(t(TXT))}</p>`), opener); applyLang(m); return m; };
+    const card = id => (L66.crm || []).find(c => c.id === id), prof = id => listProfiles().find(p => p.id === id);
+    const card0 = l66OpenCard, tr0 = l125TrOpen, mem0 = l136MemOpen, chat0 = l120Open, list0 = l136Members, row0 = l71RowQuick, acts0 = l124Acts;
+    l66OpenCard = async function (id, opener) { if (id) { await l66LoadCrm(); const c = card(id); if (l174Gone(c)) return sheet(c, opener); } return card0.apply(this, arguments); };
+    l125TrOpen = function (id, opener) { const p = prof(id); return l174Gone(p) ? sheet(p, opener) : tr0.apply(this, arguments); };
+    l136MemOpen = function (id, opener) { const p = prof(id); return l174Gone(p) ? sheet(p, opener) : mem0.apply(this, arguments); };
+    l120Open = function (uid, opener) { const p = prof(uid); return l174Gone(p) ? sheet(p, opener) : chat0.apply(this, arguments); };
+    l136Members = function () { return list0().map(x => l174Gone(x.p) || l174Gone(x.card) ? { ...x, name: t(L136_ST.erased), sub: "", mail: "", st: "erased" } : x); };
+    l71RowQuick = function (c) { return l174Gone(c) ? "" : row0.apply(this, arguments); };
+    l124Acts = function (w) { return w.dataset.l124C && l174Gone(card(w.dataset.l124C)) ? [] : acts0.apply(this, arguments); };
+  }
+  /* Teil 174 Ende */
 
   /* ---------- Start ---------- */
   document.querySelector(".lang").addEventListener("click", e => {

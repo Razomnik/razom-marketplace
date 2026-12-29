@@ -1181,7 +1181,9 @@ select pg_temp.t('Kunde sperren', (public.admin_member_set(:A, 'block', 'Test') 
 set request.jwt.claim.sub = :A;
 select pg_temp.denied('Gesperrter Kunde stellt keine Anfrage', $q$insert into public.orders (id, client_id, status) values ('ord-136-b', auth.uid(), 'offen')$q$);
 set request.jwt.claim.sub = :ADM;
-select pg_temp.t('… und wieder frei', not (public.admin_member_set(:A, 'unblock') ->> 'suspended')::boolean);
+select pg_temp.t('Teil 174: gelöschtes Konto bleibt gesperrt', (public.admin_member_set(:A, 'unblock') ->> 'suspended')::boolean);
+-- die folgenden Tests nutzen A weiter als freien Kunden
+reset role; reset request.jwt.claim.sub; update public.profiles set suspended = false where id = :A; set role authenticated; set request.jwt.claim.sub = :ADM;
 reset role; reset request.jwt.claim.sub;
 select pg_temp.t('Provision 0 % für alle', public.razom_fee_pct_order(:T, false, null) = 0);
 update public.platform_settings set commission_flat_pct = 7;
