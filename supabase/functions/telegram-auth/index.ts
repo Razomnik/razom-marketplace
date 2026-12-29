@@ -25,6 +25,7 @@
 // Teil 82: initData höchstens 1 Std. alt (auth_date), nicht mehr als 60 s in der Zukunft; Prüfung als reine Funktion
 //   verifyTelegramInitData (_shared/validate.ts, Unit-Tests in tests/unit/). Body max. 16 KB, alle Felder streng geprüft.
 //   Sicherheitsprotokoll (securityLog): falsche Signatur / abgelaufene initData ('auth_failed'), Rate Limit ('rate_limited').
+// Teil 180: Konto zu einer Telegram-ID nur über _shared/tg_account.ts (Tabelle tg_accounts), nie über eine E-Mail-Adresse suchen.
 // Der Bot-Token verlässt nie den Server.
 //
 // Secrets (Supabase → Edge Functions → Secrets): TELEGRAM_BOT_TOKEN (von @BotFather), optional SITE_URL (für CORS)
@@ -33,6 +34,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { withCors } from "../_shared/cors.ts";
 import { ipRateOk, rateOk, safeEqual, securityLog, tooMany } from "../_shared/security.ts";
+import { openTgAccount } from "../_shared/tg_account.ts";
 import { cleanJsonBody, isOrderId, oneOf, str, toHex, verifyTelegramInitData } from "../_shared/validate.ts";
 
 const BOT = Deno.env.get("TELEGRAM_BOT_TOKEN") ?? "";
@@ -79,27 +81,21 @@ async function createGuest(tg: { id: number; username: string; firstName: string
   const pilot = (ps ?? []).some((r: any) => r.pilot_mode === true);
   const pilotOk = !pilot || !set || set.tg_guest_pilot !== false;
   // Kein echtes Postfach: reservierte Domain .invalid (RFC 2606) – es werden keine E-Mails dorthin gesendet.
-  const email = `tg-${tg.id}@telegram.razom.invalid`;
+  // Teil 180: nur Konten, die der Server selbst angelegt hat (z. B. Verknüpfung später aufgehoben), werden wiederverwendet
   const name = tg.firstName || "Telegram";
-  let uid = "";
-  const { data: cu, error: ce } = await admin.auth.admin.createUser({ email, email_confirm: true, user_metadata: { role: "client", full_name: name, tg_guest: true } });
-  if (cu?.user?.id) uid = cu.user.id;
-  else {
-    // Konto existiert schon (z. B. Verknüpfung später aufgehoben): wiederverwenden
-    const { data: ex } = await admin.from("profiles").select("id").eq("email", email).maybeSingle();
-    if (!ex?.id) return { error: "Gastkonto konnte nicht angelegt werden" + (ce?.message ? `: ${ce.message}` : ""), status: 500 };
-    uid = ex.id;
-  }
+  const acc = await openTgAccount(admin, tg.id, name, BOT);
+  if ("error" in acc) return { error: "Gastkonto konnte nicht angelegt werden" + (acc.error ? `: ${acc.error}` : ""), status: 500 };
+  const { uid, email } = acc;
   const prof = {
     id: uid, email, role: "client", full_name: name, is_verified: true,
     is_tg_guest: true, guest_consent_at: now, guest_consent_version: String(b.consent_version || CONSENT_VERSION).slice(0, 20),
     ...(pilotOk ? { pilot_access: true } : {}),
   };
   // Teil 158: gibt es das Profil schon, bleiben Rolle, Name und Prüfstatus unverändert
-  const { data: old } = cu?.user?.id ? { data: null } : await admin.from("profiles").select("role").eq("id", uid).maybeSingle();
+  const { data: old } = acc.created ? { data: null } : await admin.from("profiles").select("role").eq("id", uid).maybeSingle();
   const { error: pe } = old && old.role !== "client" ? { error: null } : await admin.from("profiles").upsert(prof, { onConflict: "id" });
   if (pe) {
-    if (cu?.user?.id) await admin.auth.admin.deleteUser(uid).catch(() => {});
+    if (acc.created) await admin.auth.admin.deleteUser(uid).catch(() => {});
     return { error: "Gastkonto konnte nicht angelegt werden: " + pe.message, status: 500 };
   }
   const { error: le } = await admin.from("telegram_links").upsert({ user_id: uid, telegram_id: tg.id, telegram_username: tg.username, linked_at: now, last_login_at: now }, { onConflict: "user_id" });
@@ -125,15 +121,12 @@ const shortName = (s: string) => { const [a, ...r] = String(s).trim().split(/\s+
 // Schlankes Konto für eine Telegram-ID (ohne echte E-Mail, RFC 2606 .invalid).
 // Teil 168: ein neues Konto ist immer ein Kundenkonto (Dolmetscher wird man erst nach der Freigabe); ein bestehendes Profil behält seine Rolle.
 async function ensureTgAccount(tg: { id: number; username: string }, name: string, extra: Record<string, unknown>): Promise<{ uid: string; role: string } | { error: string; status: number }> {
-  const email = `tg-${tg.id}@telegram.razom.invalid`;
-  let uid = "";
-  const { data: cu, error: ce } = await admin.auth.admin.createUser({ email, email_confirm: true, user_metadata: { role: "client", full_name: name, tg_guest: true } });
-  if (cu?.user?.id) uid = cu.user.id;
-  else {
-    const { data: ex } = await admin.from("profiles").select("id, role").eq("email", email).maybeSingle();
-    if (!ex?.id) return { error: "Konto konnte nicht angelegt werden" + (ce?.message ? `: ${ce.message}` : ""), status: 500 };
-    uid = ex.id;
-    if (ex.role !== "client") return { uid, role: String(ex.role) };   // Dolmetscher oder Admin: nichts überschreiben
+  const acc = await openTgAccount(admin, tg.id, name, BOT);   // Teil 180
+  if ("error" in acc) return { error: "Konto konnte nicht angelegt werden" + (acc.error ? `: ${acc.error}` : ""), status: 500 };
+  const { uid, email } = acc;
+  if (!acc.created) {
+    const { data: ex } = await admin.from("profiles").select("role").eq("id", uid).maybeSingle();
+    if (ex && ex.role !== "client") return { uid, role: String(ex.role) };   // Dolmetscher oder Admin: nichts überschreiben
   }
   const { data: ps } = await admin.from("platform_settings").select("*").limit(5);
   const set = (ps ?? [])[0] as Record<string, unknown> | undefined;
@@ -142,7 +135,7 @@ async function ensureTgAccount(tg: { id: number; username: string }, name: strin
   const { error: pe } = await admin.from("profiles").upsert({ id: uid, email, role: "client", full_name: name, is_verified: true, is_tg_guest: true,
     ...(pilotOk ? { pilot_access: true } : {}), ...extra }, { onConflict: "id" });
   if (pe) {
-    if (cu?.user?.id) await admin.auth.admin.deleteUser(uid).catch(() => {});
+    if (acc.created) await admin.auth.admin.deleteUser(uid).catch(() => {});
     return { error: "Konto konnte nicht angelegt werden: " + pe.message, status: 500 };
   }
   return { uid, role: "client" };
