@@ -11821,7 +11821,8 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
 
   /* ----- Partnerprogramm ----- */
   const REF_BONUS = 5;
-  const refLink = code => siteBase() + "?ref=" + encodeURIComponent(code);
+  const APP_HOME = "https://app.razomhilfe.de/";   // Teil 175: feste Adresse für Links, die Kunden weitergeben (siteBase() wäre in Telegram die Adresse der Mini App)
+  const refLink = code => APP_HOME + "?ref=" + encodeURIComponent(code);
   const refShareText = code => t("Hallo! Ich nutze RAZOM für Dolmetscher und Übersetzer in Deutschland. Registriere dich mit meinem Einladungscode {0}: {1}", code, refLink(code));
   function referralReward() {
     const me = Store.me;
@@ -20054,7 +20055,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       document.documentElement.classList.add("tg-app");
       let route = "";
       const sp = l48Norm(L48.startParam);
-      if (/^ref-RAZOM-\d{4,5}$/i.test(L48.startParam)) ssSet("razom.ref.claim", L48.startParam.slice(4).toUpperCase());   // Teil 62: Empfehlungslink
+      if (/^ref-RAZOM-\d{4,5}$/i.test(L48.startParam)) l175Keep(L48.startParam.slice(4));   // Teil 62: Empfehlungslink (alte t.me-Links)
       else if (L48_CODE_RE.test(sp)) ssSet(L48_INVITE_SS, sp);
       else if (/^(gesuch|katalog|anfragen|boerse|meine|kabinett)$/.test(L48.startParam)) route = "#" + L48.startParam;   // Teil 64: kabinett (Geburtstagsgutschein)
       else if (L48.startParam === "anfrage") { route = "#gesuch"; L48.wantReq = true; }
@@ -22122,7 +22123,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
      * /hub (GitHub Pages liefert /hub über 404.html) bzw. #/hub → Hub-Seite, nur Rolle admin.
      * Kabinett des Kunden: Rabatt-Stufe, Guthaben, Geburtstagsgutschein, Empfehlungen, Stammdaten (Geburtsdatum freiwillig). */
   const L62 = { market: false, rateMin: 25, rateMax: 35, defTid: "", couponAmt: 10, couponDays: 30, log: null, note: {}, loaded: false };
-  const L62_HUB_SS = "razom.hub.preview", L62_REF_SS = "razom.ref.claim", L62_WANT_HUB = "razom.hub.want";
+  const L62_HUB_SS = "razom.hub.preview", L62_WANT_HUB = "razom.hub.want";
   const L62_LANGS_ALL = ["Ukrainisch", "Russisch", "Englisch", "Arabisch", "Türkisch", "Polnisch", "Rumänisch", "Persisch"];
   const L62_LANGS_CLIENT = ["Ukrainisch", "Russisch"];   // Kunden-App: nur DE ↔ UA / RU
   const l62Hub = () => ssGet(L62_HUB_SS) === "1";
@@ -22166,7 +22167,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     try {
       if (/\/hub\/?$/i.test(location.pathname)) history.replaceState(null, "", location.pathname.replace(/hub\/?$/i, "") + location.search + "#/hub");
       const q = new URLSearchParams(location.search), r = String(q.get("ref") || "").toUpperCase();
-      if (/^RAZOM-\d{4,5}$/.test(r)) ssSet(L62_REF_SS, r);
+      if (/^RAZOM-\d{4,5}$/.test(r)) l175Keep(r);
     } catch (e) { /* optional */ }
   })();
   function l62Route() {   // true = render() bricht ab (Weiterleitung)
@@ -22270,8 +22271,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   const l62Credit = me => round2((l62CouponOk(me) ? Number(me.birthday_coupon_eur) : 0) + Math.max(0, Number(me && me.balance_eur) || 0));
   function l62RefLinks(me) {
     const code = (me && me.referral_code) || "";
-    if (!code) return { code: "", web: "", tg: "" };
-    return { code, web: siteBase() + "?ref=" + encodeURIComponent(code), tg: l70TgStart("ref-" + code, true) };   // Teil 70
+    return { code, web: code ? refLink(code) : "" };   // Teil 175: ein Link, immer die Web-Adresse; alte t.me-Links (startapp=ref-…) zählen weiter
   }
   function l62KabinettHTML() {
     const me = Store.me || {}, a = addrParts(me), bal = Number(me.balance_eur) || 0, cpOk = l62CouponOk(me), pct = Number(me.discount_percent) || 0, L = l62RefLinks(me);
@@ -22291,7 +22291,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         <h2 class="city-h">${esc(t("Freunde einladen"))} <span class="tag">${esc(t("{0} eingeladen", Number(me.referrals_count) || 0))}</span></h2>
         ${L.code ? `<p class="hint">${esc(t("Teilen Sie Ihren persönlichen Link. Wer sich darüber anmeldet, wird Ihnen zugeordnet."))}</p>
           <p class="l62-code"><b>${esc(L.code)}</b></p>
-          <div class="l43-acts l104-ref"><button type="button" class="btn-primary" data-l62-share="${esc(L.tg || L.web)}">📤 ${esc(t("Teilen"))}</button><button type="button" class="mark-btn" data-l62-copy="${esc(L.tg || L.web)}">🔗 ${esc(t("Empfehlungslink kopieren"))}</button></div>`
+          <div class="l43-acts l104-ref"><button type="button" class="btn-primary" data-l62-share="${esc(L.web)}">📤 ${esc(t("Teilen"))}</button><button type="button" class="mark-btn" data-l62-copy="${esc(L.web)}">🔗 ${esc(t("Empfehlungslink kopieren"))}</button></div>`
           : `<p class="hint">${esc(t("Ihr persönlicher Code wird nach dem nächsten Laden angezeigt."))}</p>`}
         ${me.referred_by ? `<p class="hint">${esc(t("Sie wurden von einem RAZOM-Kunden eingeladen."))}</p>` : ""}
       </div></section>
@@ -22424,7 +22424,23 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   const l62CreditLine0 = o => Number(o && o.creditApplied) > 0 && !(o.estimateBreakdown || {}).credit ? `<p class="hint ok-hint">${esc(t("Guthaben des Kunden angerechnet: {0}{1} – auf der Rechnung als bereits bezahlt bzw. Gutschein abziehen.", eurFmt(Number(o.creditApplied)), Number(o.creditCoupon) > 0 ? " " + t("(davon Gutschein {0})", eurFmt(Number(o.creditCoupon))) : ""))}</p>` : "";
 
   /* ---------- Nach jedem Rendern ---------- */
-  let l62Claiming = false;
+  /* Teil 175: Der Empfehlungscode liegt bis zur Antwort des Servers in localStorage (höchstens 30 Tage). sessionStorage ging verloren,
+     wenn die Anmeldung in einem neuen Tab endete (E-Mail, Telegram) oder der Freund erst später wiederkam. Ob er zählt, entscheidet nur
+     claim_referral; bei Netzfehlern bleibt der Code liegen und wird frühestens nach einer Minute erneut geschickt. */
+  function l175Keep(code) { lsSet("razom.ref.claim", String(code).toUpperCase() + "|" + Date.now()); }
+  function l175Code() {
+    const [c, at] = String(lsGet("razom.ref.claim") || "").split("|"); if (!c) return "";
+    if (/^RAZOM-\d{4,5}$/.test(c) && Date.now() - Number(at) < 30 * 86400000) return c;
+    lsDel("razom.ref.claim"); return "";
+  }
+  function l175Forget() {
+    lsDel("razom.ref.claim");
+    try {   // sonst meldet jedes Neuladen denselben Code wieder an; ref= der Zahlungsrückkehr bleibt unberührt
+      const q = new URLSearchParams(location.search); if (!/^RAZOM-\d{4,5}$/i.test(q.get("ref") || "")) return;
+      q.delete("ref"); const x = q.toString(); history.replaceState(history.state, "", location.pathname + (x ? "?" + x : "") + location.hash); lastSearch = location.search;
+    } catch (e) { /* optional */ }
+  }
+  let l62Claiming = false, l175Next = 0;
   function l62After(view) {
     l62SyncMarket();
     const me = Store.me;
@@ -22435,11 +22451,11 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     if (view === "plattform" && me && me.role === "admin" && !document.getElementById("l62-adm")) {
       const head = document.querySelector("#app .view > header"); if (head) { head.insertAdjacentHTML("afterend", l62AdmHTML()); l62InitAdm(); applyLang(document.getElementById("l62-adm")); }
     }
-    const code = ssGet(L62_REF_SS);
-    if (code && me && me.role === "client" && Store.mode === "remote" && Store.sb && !l62Claiming) {
-      if (me.referred_by || me.referral_code === code) { ssSet(L62_REF_SS, null); return; }
+    const code = l175Code();
+    if (code && me && me.role === "client" && Store.mode === "remote" && Store.sb && !l62Claiming && Date.now() > l175Next) {
+      if (me.referred_by || me.referral_code === code) { l175Forget(); return; }
       l62Claiming = true;
-      Promise.resolve(Store.sb.rpc("claim_referral", { p_code: code })).then(r => { ssSet(L62_REF_SS, null); if (r && r.data && r.data.ok) { me.referred_by = "1"; toast(t("Willkommen! Ihre Einladung wurde gespeichert."), "ok"); } else l166RefNo(r && r.data); }, () => {}).finally(() => { l62Claiming = false; });
+      Promise.resolve(Store.sb.rpc("claim_referral", { p_code: code })).then(r => { if (!r || r.error || !r.data || ["auth", "rate", "profile"].includes(r.data.reason)) { l175Next = Date.now() + 60000; return; } l175Forget(); if (r.data.ok) { me.referred_by = "1"; toast(t("Willkommen! Ihre Einladung wurde gespeichert."), "ok"); } else l166RefNo(r.data); }, () => { l175Next = Date.now() + 60000; }).finally(() => { l62Claiming = false; });
     }
   }
 
@@ -39811,7 +39827,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       invoices: ["🧾", "Rechnungen und Quittungen", bills.due ? t("Offene Rechnungen: {0}", bills.due) : "", `data-l162="invoices"`],
       my_coupons: ["🎁", "Guthaben und Gutscheine", `${eurFmt(l145Own())} · ${t("Gutscheine")}: ${eurFmt(l145Cpn())}`, "data-l115-acc"],
       category: ["🏷", "Ihre Kategorie", l115Cat().name, "data-l115-cat"],
-      invite: ["👥", "Freunde einladen", "", `data-l62-share="${esc(link.tg || link.web)}"`]
+      invite: ["👥", "Freunde einladen", "", `data-l62-share="${esc(link.web)}"`]
     };
     ocMount(`<div class="modal oc-modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="oc-title">${ocHead("☰ " + t("Mehr"), "")}
       <div class="oc-body l104-menu l162-more">${p.secondary_actions.map(k => R[k]).map(([ic, lab, sub, at]) => `<button type="button" class="l104-row" ${at}><span class="l104-ic" aria-hidden="true">${ic}</span><span class="l104-tx"><b>${esc(t(lab))}</b>${sub ? `<span class="hint">${esc(sub)}</span>` : ""}</span><span class="l104-go" aria-hidden="true">›</span></button>`).join("")}</div>

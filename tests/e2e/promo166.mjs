@@ -40,7 +40,7 @@ ok("Preis geändert: neu bewertet, bleibt aufgeklappt", /действуют 0 и
 ok("kein Überlauf bei 390 px", await ev(() => { const x = document.getElementById("l166"); return x.scrollWidth <= x.clientWidth + 1; }));
 await setup("admin", []); await ev(() => l78PriceOpen("g1")); await wait(); ok("ohne Gutscheine unsichtbar", !(await p.locator("#l166").isVisible()));
 await setup("client", []);
-const claim = async (r) => { await ev((r) => { __ref = r; Store.me.referred_by = ""; ssSet(L62_REF_SS, "RAZOM-10001"); render(); }, r); await wait(); return txt("#toast"); };
+const claim = async (r) => { await ev((r) => { __ref = r; Store.me.referred_by = ""; l175Keep("RAZOM-10001"); render(); }, r); await wait(); return txt("#toast"); };
 ok("Kunde: Grund bei eigener Einladung", /телефон или e-mail совпадают/.test(await claim({ ok: false, reason: "self" })), await txt("#toast"));
 ok("Kunde: Grund bei Bestandskunde", /только для новых клиентов/.test(await claim({ ok: false, reason: "too_late" })), await txt("#toast"));
 ok("Kunde: Datenschutz 10x vorhanden", await ev(() => LEGAL_DOCS.datenschutz.some((x) => /^10x\./.test(x.h.de))));

@@ -28,7 +28,7 @@ Alles Frontend liegt weiter in `dolmetscherhub_standalone.html`, Datenbank-Ände
       eine interne Notiz darf dort nicht stehen.
 - [x] Schutz-Trigger: Kunden ändern nur Name, Geburtsdatum und Anschrift; Guthaben, Rabatt, Zähler und Empfehlungen
       nur Server/Admin. Jede Guthaben-Bewegung steht im Journal `client_balance_log`.
-- [x] Empfehlungslink je Kunde (`?ref=RAZOM-1234` bzw. `t.me/RazomApp?startapp=ref-RAZOM-1234`), RPC `claim_referral`.
+- [x] Empfehlungslink je Kunde (`https://app.razomhilfe.de/?ref=RAZOM-1234`; alte Links `startapp=ref-RAZOM-1234` zählen weiter), RPC `claim_referral`.
 - [x] Kabinett des Kunden: aktive Rabatt-Stufe mit Leistungsumfang, Guthaben, Geburtstagsgutschein mit Ablaufdatum,
       Empfehlungen, Anzahl Anfragen, Rechnungsanschrift und Geburtsdatum (freiwillig, Art. 6 Abs. 1 lit. b/a DSGVO).
 - [x] Guthaben/Gutschein bei einer neuen Anfrage anrechnen (RPC `apply_client_credit`), bei Storno automatisch zurück.
