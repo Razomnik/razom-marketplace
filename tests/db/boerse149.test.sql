@@ -4,6 +4,7 @@ reset role; reset request.jwt.claim.sub;
 create function pg_temp.t(label text, cond boolean) returns void language plpgsql as $$
 begin if cond is true then raise notice 'ok   149 %', label; else raise exception 'FAIL 149 %', label; end if; end $$;
 create function pg_temp.o(p text) returns public.orders language sql security definer as $$ select * from public.orders where id = p $$;
+create function pg_temp.code(p text) returns text language sql security definer as $$ select code from public.order_codes where order_id = p $$;
 create function pg_temp.q(p text) returns public.order_prepayments language sql security definer as $$ select * from public.order_prepayments where order_id = p order by created_at desc limit 1 $$;
 create function pg_temp.note(p text, e text) returns integer language sql security definer as $$ select count(*)::int from public.order_notices where order_id = p and event = e $$;
 grant execute on all functions in schema pg_temp to anon, authenticated;
@@ -66,7 +67,7 @@ select public.razom_market_take('v2');
 do $$ begin perform public.razom_prepay_paid(gen_random_uuid(), 's', 'p', 1); raise exception 'FAIL 149 Zahlung für alle aufrufbar'; exception when insufficient_privilege then raise notice 'ok   149 Zahlung meldet nur der Server'; end $$;
 reset role; reset request.jwt.claim.sub; set role service_role;
 select pg_temp.t('falscher Betrag wird nicht verbucht', public.razom_prepay_paid((pg_temp.q('v2')).id, 'cs', 'pi_2', 1999) ->> 'reason' = 'amount' and (pg_temp.o('v2')).status = 'awaiting_prepayment');
-select pg_temp.t('bezahlt: Auftrag angenommen', public.razom_prepay_paid((pg_temp.q('v2')).id, 'cs', 'pi_2', 2000) ->> 'state' = 'paid' and (pg_temp.o('v2')).status = 'angenommen' and (pg_temp.o('v2')).translator_id = :D and (pg_temp.o('v2')).prepaid_eur = 20 and (pg_temp.o('v2')).completion_code ~ '^\d{4}$');
+select pg_temp.t('bezahlt: Auftrag angenommen', public.razom_prepay_paid((pg_temp.q('v2')).id, 'cs', 'pi_2', 2000) ->> 'state' = 'paid' and (pg_temp.o('v2')).status = 'angenommen' and (pg_temp.o('v2')).translator_id = :D and (pg_temp.o('v2')).prepaid_eur = 20 and pg_temp.code('v2') ~ '^\d{4}$');
 select pg_temp.t('Wiederholung des Webhooks ändert nichts', public.razom_prepay_paid((pg_temp.q('v2')).id, 'cs', 'pi_2', 2000) ->> 'state' = 'done' and public.razom_prepay_paid((pg_temp.q('v2')).id, 'cs', 'pi_X', 2000) ->> 'state' = 'double');
 reset role;
 select pg_temp.t('Zahlung steht am Auftrag, nicht im Kundenguthaben', (select count(*) = 1 and sum(amount) = 20 and min(method) = 'Kartenzahlung' from public.order_payments where order_id = 'v2' and deleted_at is null) and (select balance_eur = 0 from public.profiles where id = :K)
