@@ -9,7 +9,7 @@ const file = (o = {}) => ({ name: "beleg.pdf", mimeType: "application/pdf", buff
 await setup({ hash: "#anfragen", orders: ORD });
 await step("Schalter aus: kein Knopf, kein Abschnitt 10ad", async () => ((await n('[data-act="dispute"]')) === 0 && (await n("#l183-set")) === 0 && (await ev(() => !LEGAL_DOCS.datenschutz.some((x) => /^10ad/.test(x.h.de))))) || txt("#app"));
 await setup({ hash: "#anfragen", orders: ORD, set: { disputes_on: true }, rpc: { razom_dispute_open: { ok: true, id: ID, case_code: "F-2612-ABCDEF" }, razom_dispute_add: { ok: true }, razom_my_disputes: [] } });
-await step("Kunde: Knopf im Auftrag öffnet das Formular", async () => { await p.click('[data-act="dispute"]'); const a = await txt("#oc-modal"); await shot("1-forma", null); return (/Сообщить о проблеме/.test(a) && /Переводчик увидит только номер дела/.test(a) && !(await T.wide())) || a; });
+await step("Kunde: Knopf im Auftrag öffnet das Formular", async () => { await p.click('[data-act="dispute"]'); const a = await txt("#oc-modal"); await shot("1-forma", null); return (/Сообщить о проблеме/.test(a) && /Суть задачи/.test(a) && !/Worum/.test(a) && /Переводчик увидит только номер дела/.test(a) && !(await T.wide())) || a; });
 await step("Ohne Art und Text wird nichts gesendet", async () => { await p.click("#l183-form [type=submit]"); return (/не меньше 10/.test(await txt("#l183-st")) && !(await T.calls("razom_dispute_open")).length) || txt("#l183-st"); });
 await step("Meldung mit PDF: Fall, dann Datei im eigenen Ordner", async () => {
   await p.selectOption("#l183-cat", "late"); await p.fill("#l183-text", "Опоздал на 40 минут"); await p.setInputFiles("#l183-file", file()); const f = await txt("#l183-fn"); await ev((c) => { RPC.razom_my_disputes = [c]; }, CASE());

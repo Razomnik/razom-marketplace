@@ -1840,6 +1840,7 @@
   .l183-t { white-space: pre-wrap; overflow-wrap: anywhere; } .l183-e { padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; } .l183-e[data-r] { background: var(--accent-soft); } .l183-row { display: flex; flex-direction: column; gap: 4px; width: 100%; padding: 14px; text-align: left; font: inherit; color: inherit; cursor: pointer; }
   .l183-2 { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); } .l183-p { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; } .l183-p details, .l183-p dl { width: 100%; } .l183-p summary, .l183-c > summary { min-height: 44px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; cursor: pointer; }
   .l183-c { border-bottom: 1px solid var(--line); padding-bottom: 10px; } #l183-bar { padding-block: 8px; } #l183-bar[hidden] { display: none; } #l183-bar .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 10px 14px; } .l183-file { cursor: pointer; display: inline-flex; align-items: center; } .l183-file:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .l184-box { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--accent); border-radius: 12px; } .l184-box button { min-height: 44px; } .l184-t { padding-bottom: 12px; border-bottom: 1px solid var(--line); } .l184-t .l139-row { margin-top: 8px; } .l184-adm summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; } .l184-warn { background: var(--accent-soft); }
   .l182-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .l182-3 button { min-height: 44px; border: 1px solid var(--line); border-radius: 12px; background: var(--card-2, transparent); color: var(--fg); font: inherit; font-weight: 600; font-size: .92rem; padding: 8px 4px; overflow-wrap: anywhere; } .l182-3 button[aria-checked="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink, var(--fg)); }
   .l182-ch { display: flex; flex-wrap: wrap; gap: 8px; } .l182-ch label { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 12px; } .l182-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .l182 details > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; gap: 8px; font-weight: 600; } .l182 details > div { display: flex; flex-direction: column; gap: 14px; padding-top: 6px; } .l182-hid { margin: 0; }
@@ -22264,6 +22265,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   }
   /* Navigation: Kunden ohne Katalog (dafür „Mein Konto“), Dolmetscher ohne Börse, Admin mit Hub */
   const L183 = { on: false, uid: "", at: 0, my: [], f: "open", n: undefined, asked: false };   // Teil 183: Beschwerden
+  const L184 = { uid: "", at: 0, busy: false, my: [], adm: null, aAt: 0, aBusy: false };   // Teil 184: Anfragen retten
   const L181 = { langs: [] };   // Teil 181: Sprachen für Kundenanfragen (Admin → Einstellungen → Plattform)
   const l181Langs = () => { const l = L181.langs.filter(x => L136_LANGS.includes(x)); return l.length ? l : L62_LANGS_CLIENT; };
   const L182 = { uid: "", c: null, t: null, all: false, used: false, open: false };   // Teil 182: Vorlieben
@@ -40472,7 +40474,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     l120Open(x.client_id, btn, x.order_id || "");
   }
   document.addEventListener("click", e => {
-    if (!e.target.closest || !e.target.closest("#l165-box") || !l73Adm()) return;
+    if (!e.target.closest || !e.target.closest("#l165-box, #l184-adm") || !l73Adm()) return;
     const q = s => e.target.closest(s), la = q("[data-l165-lang]"), d = q("[data-l165-do]"), o = q("[data-l165-ord]");
     if (la) { L165.lang = la.dataset.l165Lang; l165Paint(); }
     else if (d) l165Act(d.dataset.l165Do, d);
@@ -41593,7 +41595,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     ta.focus({ preventScroll: true });
   }
   document.addEventListener("click", e => {
-    if (!e.target.closest || !e.target.closest("#l165-box") || !l73Adm()) return;
+    if (!e.target.closest || !e.target.closest("#l165-box, #l184-adm") || !l73Adm()) return;
     const o = e.target.closest("[data-l171-open]"), c = e.target.closest("[data-l171-chat]");
     if (o) l171Open(o);
     else if (c) l120Open(c.dataset.l171Chat, c);
@@ -42460,7 +42462,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         ${fieldHTML("l183-text", "Was ist passiert?", `<textarea id="l183-text" class="textarea" rows="5" maxlength="2000"></textarea>`)}
         <p class="hint">${esc(t("Bitte keine Diagnosen oder Gesundheitsangaben schreiben."))}</p>${l183FileHTML()}
         <p class="status" id="l183-st" role="status" aria-live="polite"></p>
-        <button type="submit" class="btn-primary">${esc(t("Meldung senden"))}</button></form></div>`, opener), st = m.querySelector("#l183-st"), say = v => { st.dataset.state = "err"; st.textContent = v; };
+        <button type="submit" class="btn-primary">${esc(t("Meldung senden"))}</button></form></div>`, opener), st = m.querySelector("#l183-st"), say = v => { st.dataset.state = "err"; st.textContent = v; }; applyLang(m);
     m.querySelector("#l183-form").addEventListener("submit", async e => {
       e.preventDefault(); const cat = m.querySelector("#l183-cat").value, txt = m.querySelector("#l183-text").value.trim(), btn = e.target.querySelector("[type=submit]"); if (btn.disabled) return;
       if (!cat || txt.length < 10) return say(t(L183_ERR.input));
@@ -42573,7 +42575,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         ${trg.length ? fieldHTML("l183-who", "Für wen?", `<div class="select-wrap"><select id="l183-who" class="select">${trg.map(k => `<option value="${esc(P[k].id)}">${esc(nm(P[k]))} · ${esc(role(P[k]))}</option>`).join("")}</select></div>`) : ""}
         ${live ? fieldHTML("l183-note", "Begründung oder Frage (sieht die Person in der App)", `<textarea id="l183-note" class="textarea" rows="3" maxlength="1000"></textarea>`) : ""}
         <div class="l136-acts">${L183_ACT.filter(([k]) => (live || k === "lift") && (trg.length || k === "close")).map(([k, i, l]) => `<button type="button" class="mark-btn${k === "block" ? " danger" : ""}" data-l183-do="${k}">${i} ${esc(t(l))}</button>`).join("")}</div>
-        <p class="hint">${esc(t("Einschränkung heißt: keine neuen Anfragen und Aufträge, laufende bleiben offen. Eine Sperre beendet den Zugang."))}</p><p class="status" id="l183-ast" role="status" aria-live="polite"></p></section></div></div>`, opener), st = m.querySelector("#l183-ast");
+        <p class="hint">${esc(t("Einschränkung heißt: keine neuen Anfragen und Aufträge, laufende bleiben offen. Eine Sperre beendet den Zugang."))}</p><p class="status" id="l183-ast" role="status" aria-live="polite"></p></section></div></div>`, opener), st = m.querySelector("#l183-ast"); applyLang(m);
     m.addEventListener("click", async e => {
       const b = e.target.closest("[data-l183-do]"), cp = e.target.closest("[data-l183-copy]"); if (cp) return toast(t(await copyText(m.querySelector("#l183-msg").textContent) ? "Text kopiert." : "Kopieren nicht möglich."), "info"); if (!b || b.disabled) return;
       const act = b.dataset.l183Do, w = m.querySelector("#l183-who"), uid = w ? w.value : null, nt = m.querySelector("#l183-note"), note = nt ? nt.value.trim() : "", say = v => { st.dataset.state = "err"; st.textContent = v; };
@@ -42739,6 +42741,150 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     "Text kopiert.": ["Текст скопійовано.", "Текст скопирован."]
   });
   /* Teil 183 Ende */
+
+  /* =====================================================================================
+     Teil 184: Persönliche Anfragen retten, freundlicher Hinweis vor der Bestätigung (Server: 20270101100189_teil184_rettung.sql)
+     1) Antwortet der gewählte Dolmetscher nicht im Zeitfenster oder lehnt er ab, sieht der Kunde drei Knöpfe: alle fragen, Zeit oder Form ändern,
+        RAZOM suchen lassen. Von selbst geht nichts an andere. Fenster, Gründe und Aufgaben rechnet nur der Server.
+     2) Admin → „Aufträge“: Kasten mit den Anfragen, für die sich niemand gefunden hat, und den Gründen der letzten 90 Tage.
+     3) Chat vor der Bestätigung: Hinweis schon beim Tippen, ohne Vorwurf. Ausgeblendet wird wie bisher (Teil 51/160), niemand wird automatisch gesperrt.
+     ===================================================================================== */
+  const l184Wait = o => !!o && o.status === "offen" && o.directRequest === true && !o.preferredTranslatorId;   // abgelehnt, der Kunde entscheidet
+  async function l184Load(force) {
+    const uid = myUid(); if (!uid || Store.mode !== "remote" || getRole() !== "kunde" || L184.busy || (!force && L184.uid === uid && Date.now() - L184.at < 45000)) return;
+    L184.busy = true; let r = null; try { r = await l66Rpc("razom_my_rescues", {}); } catch (e) { r = null; }
+    L184.busy = false; if (myUid() !== uid) return; const s0 = JSON.stringify(L184.uid === uid ? L184.my : []); L184.uid = uid; L184.at = Date.now();
+    if (Array.isArray(r)) { L184.my = r; if (JSON.stringify(r) !== s0 && location.hash === "#anfragen" && typeof refreshCurrent === "function") refreshCurrent(); }
+  }
+  function l184BoxHTML(o, x) {
+    const id = esc(o.id), p = trRow((x && x.chosen_id) || o.preferredTranslatorId), nm = (p && p.full_name) || t("Der Dolmetscher"), no = l184Wait(o) || (x && x.reason === "declined");
+    return `<section class="l184-box" role="group" aria-label="${esc(t("Wie soll es weitergehen?"))}"><p role="status"><b>${esc(t(no ? "{0} kann diese Anfrage leider nicht übernehmen." : "{0} hat noch nicht geantwortet.", nm))}</b> ${esc(t("Wie soll es weitergehen?"))}</p>
+      <button type="button" class="btn-primary" data-l184="all" data-order="${id}">👥 ${esc(t("Alle passenden Dolmetscher fragen"))}</button>${x && x.chosen_id ? `<button type="button" class="mark-btn" data-l184="change" data-order="${id}">🕒 ${esc(t(isOnsiteOrder(o) ? "Zeit oder Form ändern" : "Zeit ändern"))}</button>` : ""}<button type="button" class="mark-btn" data-l184="team" data-order="${id}">🤝 ${esc(t("RAZOM soll jemanden suchen"))}</button></section>`;
+  }
+  {
+    const pers0 = l144Personal, box0 = l144ClientHTML, ord0 = l73OrdHTML, open0 = openChat, dec0 = l144DeclineOpen;
+    l144Personal = function (o) { return pers0(o) || (l184Wait(o) && !o.market); };
+    l144ClientHTML = function (o) {
+      if (!o || o.status !== "offen" || !o.directRequest || o.clientId !== myClientId() || l112State(o)) return box0.apply(this, arguments);
+      setTimeout(l184Load, 0); const x = L184.my.find(y => y.order_id === o.id);
+      if (x && x.choice === "team") return `<p class="hint" role="status">🤝 ${esc(t("RAZOM sucht jemanden für Sie und meldet sich. Ihre Anfrage bleibt bestehen."))}</p>`;
+      return l184Wait(o) || (x && x.reason && !x.choice) ? l184BoxHTML(o, x) : box0.apply(this, arguments);
+    };
+    l144DeclineOpen = function (id) {   // selbst gewählter Dolmetscher: Wie es weitergeht, entscheidet der Kunde
+      const r = dec0.apply(this, arguments), o = loadOrders().find(x => x.id === id), f = document.querySelector("#l144-f fieldset"); if (!o || !f || o.directRequest !== true || getRole() !== "dolmetscher") return r;
+      const c = document.getElementById("l144-m-cancel"); c.checked = true; c.dispatchEvent(new Event("change", { bubbles: true })); f.hidden = true;
+      f.insertAdjacentHTML("afterend", `<p class="hint" id="l184-dec">${esc(t("Der Kunde entscheidet danach selbst, wen er als Nächstes fragt. An andere geht die Anfrage nicht von allein."))}</p>`); return r;
+    };
+    l73OrdHTML = function () { const h = ord0.apply(this, arguments); if (l136View() !== "l73ord" || l136Work() || !l73Adm() || !l66Remote()) return h; setTimeout(l184Adm, 0); return `<div id="l184-adm">${l184AdmHTML()}</div>` + h; };
+    openChat = function (id) {
+      const r = open0.apply(this, arguments), i = document.getElementById("chat-input"), f = document.getElementById("chat-form"), o = loadOrders().find(x => x.id === id); if (!i || !f || !o || l51Unlocked(o)) return r;
+      f.insertAdjacentHTML("beforebegin", `<p class="chat-note l184-warn" id="l184-warn" role="status" hidden></p>`); const w = document.getElementById("l184-warn");
+      i.addEventListener("input", () => { const on = l184Hint(i.value); if (w.hidden === !on) return; w.hidden = !on; w.textContent = on ? "ℹ️ " + t("Bis der Auftrag bestätigt ist, laufen Absprachen und Zahlung hier in RAZOM. So sind beide Seiten geschützt. Kontaktdaten sehen Sie nach der Bestätigung.") : ""; }); return r;
+    };
+  }
+  /* Eindeutiges wie beim Senden, dazu Messenger, PayPal und IBAN (Server: razom_text_rules) */
+  const l184Hint = s => !!String(s || "").trim() && (l51Mask(s).hit || /whats\s?app|viber|telegram|instagram|ватс?ап|вотс?ап|вайбер|телеграм|pay\s?pal|п[эе]йпал/i.test(s) || /(?:^|[^A-Z0-9])[A-Z]{2}\d{2}(?:\s?[A-Z0-9]{4}){3,7}/i.test(s));
+  const l184No = r => toast(r && r.reason === "invalid" ? t("Bitte Datum und Uhrzeit prüfen.") : r && r.reason === "state" ? t("Diese Anfrage hat sich inzwischen geändert.") : t("Das hat nicht geklappt. Bitte versuchen Sie es später erneut."), "err");
+  async function l184Choose(id, c, x) {
+    const r = await l136Rpc("razom_rescue_choose", { p_order: id, p_choice: c, ...(x || {}) }); if (!r.ok) { l184No(r); if (r.reason === "state") { await l184Load(true); await l144Reload(); } return false; }
+    if (Store.mode === "remote") await pullNow(true); await l184Load(true); if (typeof refreshCurrent === "function") refreshCurrent();
+    toast(t(c === "all" ? "Ihre Anfrage sehen jetzt alle passenden Dolmetscher." : c === "team" ? "RAZOM sucht jemanden für Sie und meldet sich." : "Geändert. Der Dolmetscher wird neu gefragt."), "ok"); return true;
+  }
+  function l184Change(id, opener) {
+    const o = loadOrders().find(x => x.id === id); if (!o) return;
+    const m = ocMount(`<div class="modal modal-sm oc-modal l66-sheet" role="dialog" aria-modal="true" aria-labelledby="oc-title">${ocHead(t(isOnsiteOrder(o) ? "Zeit oder Form ändern" : "Zeit ändern"), t("Derselbe Dolmetscher wird mit den neuen Angaben gefragt."))}<form class="oc-body flex flex-col gap-4 l66-sbody" id="l184-f" novalidate>
+      ${fieldHTML("l184-d", "Datum", `<input id="l184-d" class="input" type="date" min="${todayISO()}" value="${esc(o.datum || "")}">`)}${fieldHTML("l184-t", "Uhrzeit", `<input id="l184-t" class="input" type="time" value="${esc(String(o.zeit || "").slice(0, 5))}">`)}
+      ${isOnsiteOrder(o) ? `<label class="check" for="l184-p"><input id="l184-p" type="checkbox"><span>${esc(t("Am Telefon statt persönlich"))}<br><span class="hint">${esc(t("Ohne Anfahrt. Der Preis wird neu berechnet."))}</span></span></label>` : ""}
+      <button type="submit" class="btn-primary">${esc(t("Ändern und neu fragen"))}</button></form></div>`, opener), g = s => m.querySelector(s); applyLang(m);
+    g("#l184-f").addEventListener("submit", async e => {
+      e.preventDefault(); const b = g("[type=submit]"), d = g("#l184-d").value, z = g("#l184-t").value; if (b.disabled) return; if (!d || !z || d < todayISO()) return l184No({ reason: "invalid" });
+      b.disabled = true; if (await l184Choose(id, "change", { p_date: d, p_time: z, p_phone: !!(g("#l184-p") && g("#l184-p").checked) })) ocClose(); else b.disabled = false;
+    });
+  }
+  /* ---------- Admin ---------- */
+  const L184_WHY = { no_offers: "Alle gefragt, kein Angebot", client_silent: "Kunde hat noch nicht entschieden", client_team: "Kunde bittet RAZOM um Hilfe" };
+  const L184_NUM = [["no_answer", "Gewählter Dolmetscher hat nicht geantwortet"], ["declined", "Gewählter Dolmetscher hat abgelehnt"], ["no_offers", "Alle gefragt, kein Angebot"], ["client_silent", "Kunde hat nicht entschieden"], ["client_team", "Kunde bat RAZOM um Hilfe"], ["taken", "Am Ende vergeben"], ["lost", "Verloren (storniert oder abgelaufen)"]];
+  function l184AdmHTML() {
+    const a = L184.adm; if (!a) return ""; const s = a.stats || {}, any = L184_NUM.some(([k]) => Number(s[k]) > 0); if (!a.tasks.length && !any) return "";
+    return `<section class="card l184-adm"><div class="card-body flex flex-col gap-3">${a.tasks.length ? `<h2 class="city-h">🛟 ${esc(t("Dringend: Anfragen ohne Dolmetscher ({0})", a.tasks.length))}</h2>${a.tasks.map(x => `<div class="l184-t"><p><b>${esc([dateOrDash(x.date), x.time].filter(Boolean).join(" · "))}</b> · ${esc(t(x.language || ""))} · ${esc(x.client || "–")}</p><p class="hint">${esc(t(L184_WHY[x.task_reason] || ""))}${x.chosen ? " · " + esc(t(x.reason === "declined" ? "{0} hat abgelehnt" : "{0} hat nicht geantwortet", x.chosen)) : ""}</p>
+        <div class="l139-row"><button type="button" class="btn-primary" data-l136-ord="${esc(x.order_id)}">${esc(t("Dolmetscher zuweisen"))}</button><button type="button" class="mark-btn" data-l165-ord="${esc(x.order_id)}">${esc(t("Anfrage zeigen"))}</button>${x.task_reason === "client_silent" && x.reason === "declined" ? "" : `<button type="button" class="mark-btn" data-l184-done="${esc(x.order_id)}">✓ ${esc(t("Erledigt"))}</button>`}</div></div>`).join("")}` : ""}
+      ${any ? `<details><summary>📊 ${esc(t("Warum Anfragen scheitern (90 Tage)"))}</summary><dl class="l165-st">${L184_NUM.map(([k, l]) => `<div><dt>${esc(t(l))}</dt><dd>${Number(s[k]) || 0}</dd></div>`).join("")}</dl></details>` : ""}</div></section>`;
+  }
+  async function l184Adm(force) {
+    if (L184.aBusy || (!force && Date.now() - L184.aAt < 60000)) return; L184.aBusy = true; let r = null; try { r = await l66Rpc("razom_rescue_list", {}); } catch (e) { r = null; }
+    L184.aBusy = false; L184.aAt = Date.now(); if (r && r.ok) L184.adm = { tasks: r.tasks || [], stats: r.stats || {} };
+    const b = document.getElementById("l184-adm"); if (b && !b.contains(document.activeElement)) b.innerHTML = l184AdmHTML();
+  }
+  document.addEventListener("click", async e => {
+    const q = s => e.target.closest && e.target.closest(s); let b;
+    if ((b = q("[data-l184]")) && !b.disabled) { const id = b.dataset.order; if (b.dataset.l184 === "change") return l184Change(id, b); const all = b.parentElement.querySelectorAll("button"); all.forEach(x => { x.disabled = true; }); if (!(await l184Choose(id, b.dataset.l184))) all.forEach(x => { x.disabled = false; }); return; }
+    if ((b = q("[data-l184-done]")) && l73Adm() && !b.disabled) { b.disabled = true; const r = await l136Rpc("razom_rescue_done", { p_order: b.dataset.l184Done }); if (!r.ok) l184No(r); b.blur(); l184Adm(true); }
+  });
+  document.addEventListener("razom:platform-form", e => {
+    const { box, settings: s } = e.detail || {}; if (!box || !s || s.rescue_min === undefined) return;
+    const tg = (id, on, l, h) => `<label class="check" for="${id}"><input id="${id}" type="checkbox"${on ? " checked" : ""}><span>${esc(t(l))}<br><span class="hint">${esc(t(h))}</span></span></label>`;
+    box.insertAdjacentHTML("beforeend", `<section class="card"><div class="card-body l136-set" id="l184-set"><h2 class="city-h">🛟 ${esc(t("Anfragen retten"))}</h2><p class="hint">${esc(t("Antwortet der gewählte Dolmetscher nicht, bekommt der Kunde drei Möglichkeiten angeboten."))}</p>
+      <div class="fee-grid">${fieldHTML("l184-m", "Wartezeit, Minuten", `<input id="l184-m" class="input" type="number" inputmode="numeric" min="15" max="2880" value="${esc(s.rescue_min)}">`)}${fieldHTML("l184-u", "Wartezeit bei Eile, Minuten", `<input id="l184-u" class="input" type="number" inputmode="numeric" min="5" max="720" value="${esc(s.rescue_urgent_min)}">`)}</div>
+      ${tg("l184-n", s.rescue_notify, "Kunden auch per Telegram oder E-Mail fragen", "Aus: Der Kunde sieht die Auswahl nur in der App.")}${tg("l184-l", s.leak_flags_on, "Ausgeblendete Kontakte im Chat auch melden", "Sie erscheinen unter „Texte prüfen“, ohne den Kontakt selbst. Bitte erst einschalten, wenn die Änderung im Datenschutz (10u) freigegeben ist.")}
+      <p class="status" id="l184-st" role="status"></p><p class="hint">${esc(t("Dieser Abschnitt wird sofort gespeichert."))}</p></div></section>`);
+    applyLang(document.getElementById("l184-set")); document.getElementById("l184-set").addEventListener("change", async e2 => {
+      e2.stopPropagation(); const k = { "l184-m": "rescue_min", "l184-u": "rescue_urgent_min", "l184-n": "rescue_notify", "l184-l": "leak_flags_on" }[e2.target.id], st = document.getElementById("l184-st"), i = e2.target; if (!k) return;
+      const num = i.type === "number", v = num ? Math.round(Number(i.value)) : i.checked, back = () => { if (num) i.value = s[k]; else i.checked = !v; };
+      if (num && !(v >= Number(i.min) && v <= Number(i.max))) { back(); st.dataset.state = "err"; st.textContent = t("Bitte einen Wert von {0} bis {1} eintragen.", i.min, i.max); return; }
+      let r = null; try { r = await psUpsert({ [k]: v, updated_at: new Date().toISOString() }); } catch (x) { r = { error: x }; }
+      if (r && r.error) { back(); st.dataset.state = "err"; st.textContent = t("Speichern nicht möglich. Bitte später noch einmal."); return; }
+      s[k] = v; st.dataset.state = "ok"; st.textContent = t("Gespeichert."); try { auditAdd("platform_settings", "teil184", k + "=" + v); } catch (x) { /* optional */ }
+    });
+  });
+  (o => Object.keys(o).forEach(k => { if (!translations[k]) translations[k] = { uk: o[k][0], ru: o[k][1] }; }))({
+    "Der Dolmetscher": ["Перекладач", "Переводчик"],
+    "Wie soll es weitergehen?": ["Як діяти далі?", "Как поступим дальше?"],
+    "{0} kann diese Anfrage leider nicht übernehmen.": ["{0}: на жаль, не може взяти цю заявку.", "{0}: к сожалению, не может взять эту заявку."],
+    "{0} hat noch nicht geantwortet.": ["{0}: відповіді ще немає.", "{0}: ответа пока нет."],
+    "Alle passenden Dolmetscher fragen": ["Запитати всіх відповідних перекладачів", "Спросить всех подходящих переводчиков"],
+    "Zeit oder Form ändern": ["Змінити час або формат", "Сменить время или формат"],
+    "Zeit ändern": ["Змінити час", "Сменить время"],
+    "RAZOM soll jemanden suchen": ["Нехай RAZOM підбере", "Пусть RAZOM подберёт"],
+    "RAZOM sucht jemanden für Sie und meldet sich. Ihre Anfrage bleibt bestehen.": ["RAZOM підбирає для вас перекладача й напише вам. Заявка залишається чинною.", "RAZOM подбирает для вас переводчика и напишет вам. Заявка остаётся в силе."],
+    "RAZOM sucht jemanden für Sie und meldet sich.": ["RAZOM підбирає для вас перекладача й напише вам.", "RAZOM подбирает для вас переводчика и напишет вам."],
+    "Der Kunde entscheidet danach selbst, wen er als Nächstes fragt. An andere geht die Anfrage nicht von allein.": ["Далі клієнт сам вирішить, кого запитати. Автоматично іншим заявка не піде.", "Дальше клиент сам решит, кого спросить. Автоматически другим заявка не уйдёт."],
+    "Bis der Auftrag bestätigt ist, laufen Absprachen und Zahlung hier in RAZOM. So sind beide Seiten geschützt. Kontaktdaten sehen Sie nach der Bestätigung.": ["До підтвердження замовлення домовленості та оплата проходять тут, у RAZOM. Так захищені обидві сторони. Контакти відкриються після підтвердження.", "До подтверждения заказа договорённости и оплата проходят здесь, в RAZOM. Так защищены обе стороны. Контакты откроются после подтверждения."],
+    "Bitte Datum und Uhrzeit prüfen.": ["Перевірте дату й час.", "Проверьте дату и время."],
+    "Diese Anfrage hat sich inzwischen geändert.": ["Ця заявка тим часом змінилася.", "Эта заявка тем временем изменилась."],
+    "Geändert. Der Dolmetscher wird neu gefragt.": ["Змінено. Перекладача запитано ще раз.", "Изменено. Переводчик получит новый запрос."],
+    "Derselbe Dolmetscher wird mit den neuen Angaben gefragt.": ["Запитаємо того самого перекладача з новими даними.", "Спросим того же переводчика с новыми данными."],
+    "Am Telefon statt persönlich": ["Телефоном замість особистої зустрічі", "По телефону вместо личной встречи"],
+    "Ohne Anfahrt. Der Preis wird neu berechnet.": ["Без виїзду. Ціну буде пораховано заново.", "Без выезда. Цена будет рассчитана заново."],
+    "Ändern und neu fragen": ["Змінити й запитати знову", "Изменить и спросить снова"],
+    "Alle gefragt, kein Angebot": ["Запитали всіх, пропозицій немає", "Спросили всех, откликов нет"],
+    "Kunde hat noch nicht entschieden": ["Клієнт ще не вирішив", "Клиент ещё не решил"],
+    "Kunde bittet RAZOM um Hilfe": ["Клієнт просить RAZOM підібрати", "Клиент просит RAZOM подобрать"],
+    "Gewählter Dolmetscher hat nicht geantwortet": ["Обраний перекладач не відповів", "Выбранный переводчик не ответил"],
+    "Gewählter Dolmetscher hat abgelehnt": ["Обраний перекладач відмовився", "Выбранный переводчик отказался"],
+    "Kunde hat nicht entschieden": ["Клієнт не вирішив", "Клиент не решил"],
+    "Kunde bat RAZOM um Hilfe": ["Клієнт попросив RAZOM", "Клиент попросил RAZOM"],
+    "Am Ende vergeben": ["Зрештою передано", "В итоге отдано"],
+    "Verloren (storniert oder abgelaufen)": ["Втрачено (скасовано або минув час)", "Потеряно (отменено или истекло)"],
+    "Dringend: Anfragen ohne Dolmetscher ({0})": ["Терміново: заявки без перекладача ({0})", "Срочно: заявки без переводчика ({0})"],
+    "{0} hat abgelehnt": ["{0}: відмова", "{0}: отказ"],
+    "{0} hat nicht geantwortet": ["{0}: без відповіді", "{0}: без ответа"],
+    "Dolmetscher zuweisen": ["Призначити перекладача", "Назначить переводчика"],
+    "Anfrage zeigen": ["Показати заявку", "Показать заявку"],
+    "Erledigt": ["Готово", "Готово"],
+    "Warum Anfragen scheitern (90 Tage)": ["Чому заявки не вдаються (90 днів)", "Почему заявки срываются (90 дней)"],
+    "Anfragen retten": ["Рятувальник заявок", "Спасатель заявок"],
+    "Antwortet der gewählte Dolmetscher nicht, bekommt der Kunde drei Möglichkeiten angeboten.": ["Якщо обраний перекладач не відповідає, клієнт бачить три варіанти.", "Если выбранный переводчик не отвечает, клиент видит три варианта."],
+    "Wartezeit, Minuten": ["Чекати, хвилин", "Ждать, минут"],
+    "Wartezeit bei Eile, Minuten": ["Для термінових, хвилин", "Для срочных, минут"],
+    "Kunden auch per Telegram oder E-Mail fragen": ["Питати клієнта також у Telegram або e-mail", "Спрашивать клиента также в Telegram или по e-mail"],
+    "Aus: Der Kunde sieht die Auswahl nur in der App.": ["Вимкнено: клієнт бачить вибір лише в застосунку.", "Выключено: клиент видит выбор только в приложении."],
+    "Ausgeblendete Kontakte im Chat auch melden": ["Показувати адміну й приховані контакти в чаті", "Показывать админу и скрытые контакты в чате"],
+    "Sie erscheinen unter „Texte prüfen“, ohne den Kontakt selbst. Bitte erst einschalten, wenn die Änderung im Datenschutz (10u) freigegeben ist.": ["Вони з’являться в «Перевірці текстів» без самого контакту. Вмикайте після схвалення зміни в Datenschutz (10u).", "Они появятся в «Проверке текстов» без самого контакта. Включайте после одобрения правки в Datenschutz (10u)."],
+    "Bitte einen Wert von {0} bis {1} eintragen.": ["Вкажіть значення від {0} до {1}.", "Укажите значение от {0} до {1}."],
+    "Uhrzeit": ["Час", "Время"],
+    "Datum": ["Дата", "Дата"]
+  });
+  /* Teil 184 Ende */
 
   /* =====================================================================================
      TEIL 174: Nach DSGVO gelöschte Konten – nur noch Archiv, keine Kontakt-, Sperr- oder Freigabe-Knöpfe
