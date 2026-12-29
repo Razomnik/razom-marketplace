@@ -383,7 +383,7 @@ function razomGroupText(o: any, contact: string) {
   const where = remote ? "" : hoPlace(o);
   const place = o?.health_consent_at ? "" : CAT_RU[String(o?.category_key ?? "")] || "";   // bd.place nicht: kann Praxis oder Behörde mit Adresse nennen
   const fmt = String(o?.service_type) === "oral_phone" ? "по телефону" : String(o?.service_type) === "oral_video" ? "видео" : (bd.svc === "formular" || bd.svc === "beratung") ? "лично" : "на месте";
-  const head = [o?.order_date ? deDay(String(o.order_date)) : "", o?.event_time ? String(o.event_time).slice(0, 5) : ""].filter(Boolean).join(" ");
+  const head = [o?.order_date ? deDay(String(o.order_date)) : "дата уточняется", o?.event_time ? String(o.event_time).slice(0, 5) : ""].filter(Boolean).join(" ");
   const loc = [place, where].filter(Boolean).join(", ");
   const rate = String(bd.rate ?? "").trim().slice(0, 40) || "30€/час";
   return [`📅 ${head}${loc ? " — " + loc : ""}`, `🗣 Язык: ${LANG_RU[String(o?.language ?? "")] ?? String(o?.language ?? "–")} (${fmt})`, `💶 Оплата: ${rate}`, `📩 Контакт через меня: ${contact || "@razom_hilfe"}`].join("\n");

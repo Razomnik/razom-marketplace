@@ -447,6 +447,10 @@ Alles Frontend liegt weiter in `dolmetscherhub_standalone.html`, Datenbank-Ände
 ## Teil 171 – Aufgaben zerlegen (Admin-Bereich)
 - [x] Im Plan für heute: Wichtigkeit, Bereich, Schritte, Entwurf DE/UA/RU und fehlende Angaben je Aufgabe, dazu unbeantwortete Nachrichten, Belegwünsche und ein Feld für eingefügten Text. Feste Regeln, keine KI, nichts wird von selbst ausgeführt.
 
+## Teil 179 – Alle Tarife im Profil, Anfrage „Kurz“ oder „Ausführlich“
+- [x] Preisliste mit Einheit, zurück zum Profil, Anfrage als Nachricht mit Foto
+- [ ] PDF als Anhang (wartet auf Freigabe des Datenschutztextes)
+
 ## Teil 178 – Katalog der Dolmetscher für Kunden
 - [x] Leiste „Neue · Dolmetscher · Anfragen · Meine Karte“, Katalog mit Suche und Filtern, persönliche Anfrage an die gewählte Person, Einstellungen in „Meine Karte“. Der Gewählte sieht Beschreibung, Adresse und Kontakt erst nach der Übernahme.
 - [ ] Katalog für alle Kunden einschalten (`client_catalog`), nach Freigabe durch Nik.
