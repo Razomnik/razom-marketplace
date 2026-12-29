@@ -136,15 +136,14 @@ async function rolle(width) {
   const prof = (row, md) => p.ev(async ([row, md]) => {
     const ins = [], sb = Store.sb; let cur = row;
     Store.sb = { ...sb, from: () => ({ select: () => ({ eq: async () => ({ data: cur ? [cur] : [], error: null }) }), insert: async (r) => { ins.push(r); cur = r; return { error: null }; }, update: (r) => { ins.push(r); return { eq: async () => ({ error: null }) }; } }) };
-    try { const me = await remoteProfile({ id: "00000000-0000-4000-8000-0000000000f1", email: "g@example.org", user_metadata: md || {} }); return [me.role, me.is_verified, ins.length, lsGet("razom.l158") || ""].join("|"); } finally { Store.sb = sb; }
+    try { const me = await remoteProfile({ id: "00000000-0000-4000-8000-0000000000f1", email: "g@example.org", user_metadata: md || {} }); return [me.role, me.is_verified, ins.length].join("|"); } finally { Store.sb = sb; }
   }, [row, md]);
-  const keep = () => p.ev(() => { L158.role = "translator"; l158Remember(); });
-  all.googleNeu = (await prof(null, { full_name: "G" })) === "translator|false|1|";
-  await keep(); all.admin = (await prof({ id: "f1", role: "admin", is_verified: true })) === "admin|true|0|";
-  await keep(); all.kunde = (await prof({ id: "f1", role: "client", is_verified: true })) === "client|true|0|";
-  await keep(); all.mailGeht = (await prof(null, { role: "client" })) === "client|true|1|";
-  await p.ev(() => localStorage.setItem("razom.l158", JSON.stringify({ role: "translator", at: Date.now() - 31 * 60e3 }))); all.abgelaufen = (await prof(null)) === "client|true|1|";
-  await p.ev(() => localStorage.setItem("razom.l158", JSON.stringify({ role: "admin", at: Date.now() }))); all.nieAdmin = (await prof(null)) === "client|true|1|";
+  // Teil 168: das Profil ist immer ein Kundenkonto, die Wahl öffnet nur die Bewerbung (tests/e2e/bewerbung168.mjs)
+  all.googleNeu = (await prof(null, { full_name: "G" })) === "client|true|1"; all.mailNeu = (await prof(null, { role: "translator" })) === "client|true|1";
+  all.admin = (await prof({ id: "f1", role: "admin", is_verified: true })) === "admin|true|0"; all.kunde = (await prof({ id: "f1", role: "client", is_verified: true })) === "client|true|0";
+  const pend = (x) => p.ev((v) => { v && ssSet("razom.l158", JSON.stringify(v)); const r = l158Pending(); ssSet("razom.l158", null); return r; }, x);
+  all.weiterleitung = await p.ev(() => { L158.role = "translator"; l158Remember(); return lsGet("razom.l158") === null && l158Pending() === "translator"; });
+  all.abgelaufen = (await pend({ role: "translator", at: Date.now() - 31 * 60e3 })) === ""; all.nieAdmin = (await pend({ role: "admin", at: Date.now() })) === "client"; await p.ev(() => { L158.role = ""; });
   // E-Mail mit Passwort und mit Code
   await go("#login"); all.anmeldenOhne = !(await p.locator(".l158-seg").count());
   await go("#register"); const d = await on(); await p.click(T); const lang = []; for (const l of ["de", "uk", "en", "ru"]) { await p.click(`.lang-btn[data-lang="${l}"]`); if (!(await p.fits()) || (await on()) !== "translator" || (l !== "de" && /Ich bin/.test(await p.locator(".l158-seg").innerText()))) lang.push(l); } all.sprachen = d === "client" && !lang.length; await shot("3-email");
@@ -155,7 +154,7 @@ async function rolle(width) {
   await go("#passwort"); all.passwortOhne = !(await p.locator(".l158-seg").count());
   flush(`158 Rolle ${width}px`, p, all); await p.close();
   // In Telegram: Vorauswahl aus dem Browser, Rolle geht an den Server, Ziel nach der echten Rolle
-  for (const [real, ziel] of [["translator", "#dashboard"], ["client", "#gesuch"]]) {
+  for (const [real, ziel] of [["translator", "#dashboard"], ["client", "#anfragen"]]) {
     const q = await open(width, true), a = {};
     await q.ev((x) => { __role = x; L48.startParam = "r_translator"; L48.tg.requestContact = (f) => f(true, { response: "c" }); render(); const inv = Store.sb.functions.invoke; Store.sb.functions.invoke = async (fn, o) => { await inv(fn, o); return { data: o.body.mode === "phone" ? { ok: true, token_hash: "h", known: false } : {} }; }; }, real);
     a.vorauswahl = await q.ev(() => document.querySelector('[data-l158="translator"]').getAttribute("aria-checked") === "true") && await q.fits(); if (SHOT) await q.shot(`158-4-telegram-${width}`);
