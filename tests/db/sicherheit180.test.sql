@@ -72,7 +72,7 @@ select pg_temp.t('sichtbarer nur nach neuer Prüfung', (pg_temp.d(:D)).status = 
 reset role; reset request.jwt.claim.sub;
 update public.translator_documents set status = 'approved' where id = :D;
 set role anon;
-select pg_temp.t('Gast sieht den freigegebenen Nachweis', (select count(*) = 1 from (select id, translator_id, kind, title, mime, size_bytes, status, visibility, valid_until, storage_path, created_at from public.translator_documents where id = :D) x));
+select pg_temp.t('Gast sieht den freigegebenen Nachweis', (select count(*) = 1 from public.razom_shared_docs(:T) where id = :D));
 select pg_temp.t('… ohne Prüfnotiz', pg_temp.err('select review_note from public.translator_documents') like '%permission denied%');
 set role authenticated; set request.jwt.claim.sub = :T;
 update public.translator_documents set visibility = 'hidden' where id = :D;
@@ -93,6 +93,7 @@ set session_replication_role = replica;
 insert into public.profiles (id, email, full_name, role, is_tg_guest, guest_consent_at) values ('00000000-0000-0000-0000-000000180011', 'x', 'Bot', 'client', true, '2026-12-01 10:00:00+00'), ('00000000-0000-0000-0000-000000180012', 'x', 'Fremd', 'client', true, '2026-12-02 10:00:00+00');
 set session_replication_role = origin;
 \ir ../../supabase/migrations/20270101100180_teil180_sicherheit.sql
+\ir ../../supabase/migrations/20270101100187_teil187_abschlusscode.sql
 \set ON_ERROR_STOP on
 select pg_temp.t('Bestand: nur nachweislich vom Bot angelegte Konten', public.razom_tg_account(180011) is not null and public.razom_tg_account(180012) is null);
 select pg_temp.t('Zählung nur einmal, nur Zahlen', (select count(*) = 1 from public.security_audit_logs where kind = 'konten_pruefung_180'));

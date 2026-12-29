@@ -6709,6 +6709,25 @@
       return q(CAT_COLS + ",postal_code,bundesland,free_travel_km,max_travel_km,online_only,specializations,service_cities,custom_tariffs,is_kleinunternehmer,bdue_member,bdue_verified," + L47_PUB_COLS + "," + L52_PUB_COLS).then(r => r.error ? t47() : r, () => t47());
     } catch (e) { return Promise.resolve({ data: [] }); }
   }
+  /* Teil 187: Der Abschlusscode liegt getrennt vom Auftrag. Der Kunde holt seine eigenen, der Dolmetscher lässt den genannten Code vom Server prüfen. */
+  let l187Ok = false;
+  function l187Codes(sb) {
+    if (l77On()) return Promise.resolve(null);   // Concierge-Modus: kein Abschlusscode
+    return Promise.resolve(sb.rpc("razom_my_codes")).then(r => { const d = r && !r.error && r.data && typeof r.data === "object" ? r.data : null; l187Ok = !!d; return d; }, () => { l187Ok = false; return null; });
+  }
+  const L187_ERR = { wrong: "Der Code ist falsch.", tries: "Zu viele Fehlversuche. Bitte bitten Sie den Auftraggeber, den Code zu prüfen.", state: "Dieser Auftrag kann nicht abgeschlossen werden." };
+  async function l187Complete(form) {
+    const id = form.dataset.complete, online = form.dataset.l187 === "1", raw = form.querySelector("[data-code-in]").value; delete form.dataset.l187;
+    if (Store.mode !== "remote") return completeWithCode(id, online ? (loadOrders().find(x => x.id === id) || {}).completionCode : raw);
+    if (form.dataset.busy) return null;
+    const pre = completeWithCode(id, raw, online ? "pre-online" : "pre"); if (pre.err) return pre;   // Eingabe und Zahlung zuerst, ohne einen Versuch zu verbrauchen
+    form.dataset.busy = "1"; const b = form.querySelector("button[type=submit]"); if (b) b.disabled = true;
+    let d = null;
+    try { const x = await withTimeout(Promise.resolve(Store.sb.rpc("razom_complete_check", { p_order: id, p_code: online ? "" : String(raw || "").trim() })), 15000); if (x && !x.error) d = x.data; } catch (e) { /* keine Verbindung */ }
+    delete form.dataset.busy; if (b) b.disabled = false;
+    if (!d || d.ok !== true) return { err: L187_ERR[d && d.reason] || "Keine Verbindung. Bitte später erneut versuchen." };
+    return completeWithCode(id, raw, "ok");
+  }
   async function pullData(meArg) {
     const sb = Store.sb, me = meArg || Store.me;   // Teil 76: beim Start mit id/role aus dem Kurz-Cache parallel zum Profil
     const res = await Promise.all([
@@ -6720,13 +6739,14 @@
       me.role === "admin" ? Promise.resolve({ data: [] }) : catalogQuery(sb),
       Promise.resolve(sb.from("platform_settings").select("*").limit(1)).then(r => r, e => ({ data: null, error: e })),
       me.role === "translator" ? Promise.resolve(sb.rpc("razom_market_orders")).then(r => (r && !r.error && Array.isArray(r.data) ? r.data : []), () => []) : [],   // Teil 136: Börse ohne Kontaktdaten
-      me.role === "translator" ? Promise.resolve(sb.rpc("razom_direct_requests")).then(r => (r && !r.error && Array.isArray(r.data) ? r.data : []), () => []) : []   // Teil 178: persönliche Anfragen, bis zur Übernahme nur PLZ und Ort
+      me.role === "translator" ? Promise.resolve(sb.rpc("razom_direct_requests")).then(r => (r && !r.error && Array.isArray(r.data) ? r.data : []), () => []) : [],   // Teil 178: persönliche Anfragen, bis zur Übernahme nur PLZ und Ort
+      l187Codes(sb)   // Teil 187
     ]);
     const bad = res.slice(0, 4).find(r => r.error);
     if (bad) throw new Error(bad.error.message);
     return {
       me: res[0].data[0] || null,
-      orders: [...res[1].data, ...(res[8] || []), ...(res[7] || [])].filter((x, i, a) => x && a.findIndex(y => y && y.id === x.id) === i).map(orderFromRow).filter(o => o.id),
+      orders: [...res[1].data, ...(res[8] || []), ...(res[7] || [])].filter((x, i, a) => x && a.findIndex(y => y && y.id === x.id) === i).map(orderFromRow).filter(o => o.id).map(o => res[9] && res[9][o.id] ? { ...o, completionCode: res[9][o.id] } : o),
       chats: res[2].data.map(msgFromRow).sort((a, b) => a.timestamp - b.timestamp),
       profiles: res[3].data,
       catalog: (res[5] && res[5].data) || [],
@@ -9657,7 +9677,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
       if (flashFn) { flash.textContent = flashFn(); flash.dataset.state = "ok"; }
       const me = myClientId();
       const allO = loadOrders(); let fixed = false;
-      if (!l77On()) allO.forEach(o => { if (o.clientId === me && o.status === "angenommen" && !o.completionCode && !needsPayment(o)) { o.completionCode = gen4(); fixed = true; } });   // Teil 77: kein Abschlusscode im Concierge-Modus (kein Schreibzugriff beim Öffnen)
+      if (!l77On() && (Store.mode !== "remote" || l187Ok)) allO.forEach(o => { if (o.clientId === me && o.status === "angenommen" && !o.completionCode && !needsPayment(o)) { o.completionCode = gen4(); fixed = true; } });   // Teil 77: kein Abschlusscode im Concierge-Modus (kein Schreibzugriff beim Öffnen)
       if (fixed) saveOrders(allO);
       const list = loadOrders().filter(o => o.clientId === me).sort((a, b) => String(b.created).localeCompare(String(a.created)));
       if (l77On()) {   // Teil 77: wie ein Kalender – kommende Termine zuerst (nächster oben), danach erledigte/stornierte
@@ -10723,20 +10743,21 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     }
     const o = loadOrders().find(x => x.id === id), f = document.querySelector(`[data-complete="${id}"]`);
     if (!o || !o.onlineConfirmedAt || !f) return;
-    f.querySelector("[data-code-in]").value = o.completionCode || ""; f.requestSubmit ? f.requestSubmit() : f.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    f.dataset.l187 = "1"; f.requestSubmit ? f.requestSubmit() : f.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
   });
   const CODE_TRY_KEY = id => "razom.codetries:" + id;
-  function completeWithCode(orderId, raw) {
+  function completeWithCode(orderId, raw, mode) {   // mode (Teil 187): "pre" / "pre-online" = nur vorprüfen, "ok" = Server hat bestätigt
     const list = loadOrders(), o = list.find(x => x.id === orderId);
     if (!o || o.translatorId !== myUid() || o.status !== "angenommen") return { err: "Dieser Auftrag kann nicht abgeschlossen werden." };
     const code = String(raw || "").trim();
-    if (!/^\d{4}$/.test(code)) return { err: "Bitte den 4-stelligen Code eingeben." };
+    if (mode !== "ok" && mode !== "pre-online" && !/^\d{4}$/.test(code)) return { err: "Bitte den 4-stelligen Code eingeben." };
     const tries = Number(lsGet(CODE_TRY_KEY(orderId))) || 0;
-    if (tries >= 5) return { err: "Zu viele Fehlversuche. Bitte bitten Sie den Auftraggeber, den Code zu prüfen." };
+    if (!mode && tries >= 5) return { err: "Zu viele Fehlversuche. Bitte bitten Sie den Auftraggeber, den Code zu prüfen." };
     const pay = needsPayment(o), inv = isInvoice(o) && Number(o.price) > 0;
     if (pay && payState(o) !== "escrow_held") return { err: "Der Auftraggeber hat noch nicht bezahlt." };
     if ((pay || inv) && !(Store.me && Store.me.stripe_onboarding_complete)) return { err: "Zum Auszahlen bitte zuerst Ihr Auszahlungskonto (Stripe) im Profil verbinden." };
-    if (!o.completionCode || code !== o.completionCode) { lsSet(CODE_TRY_KEY(orderId), String(tries + 1)); return { err: "Der Code ist falsch." }; }
+    if (mode === "pre" || mode === "pre-online") return { ok: true, pre: true };
+    if (mode !== "ok" && (!o.completionCode || code !== o.completionCode)) { lsSet(CODE_TRY_KEY(orderId), String(tries + 1)); return { err: "Der Code ist falsch." }; }
     const now = new Date().toISOString(), price = Number(o.price) || 0;
     o.completionConfirmedAt = now; o.completedAt = now;
     if (o.timerStartedAt && !o.timerStoppedAt) tmStopInto(o, now);
@@ -10836,11 +10857,11 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
         else if (b.dataset.act === "sos-no") { sosAsk = ""; renderActive(); }
         else if (b.dataset.act === "sos-yes") { sosAsk = ""; if (sosOrder(b.dataset.order)) { toast(t("Auftrag zurück an die Auftragsbörse gegeben (DRINGEND)."), "ok"); } refreshOrderViews(); if (refreshCurrent) refreshCurrent(); renderActive(); }
       });
-      box.addEventListener("submit", e => {
+      box.addEventListener("submit", async e => {
         const f = e.target.closest("[data-complete]");
         if (!f) return;
         e.preventDefault();
-        const id = f.dataset.complete, r = completeWithCode(id, f.querySelector("[data-code-in]").value);
+        const id = f.dataset.complete, r = await l187Complete(f); if (!r) return;
         if (r.err) { codeMsg[id] = () => t(r.err); renderActive(); const i = box.querySelector(`[data-code-in="${id}"]`); if (i) i.focus(); return; }
         delete codeMsg[id];
         if (r.payout) { toast(t("Einsatz bestätigt. Auszahlung {0} (nach Abzug der Provision) ist in Ihrer Einnahmenstatistik erfasst. Die Rechnung wird erstellt …", eurFmt(r.payout)), "ok"); autoInvoice(id).then(res => { if (res && res.ok) toast(t("Auszahlung {0} freigegeben. Rechnung {1} wurde erstellt.", eurFmt(r.payout), res.nr), "ok"); else if (res && res.miss) toast(t("Auszahlung {0} freigegeben. Rechnung nicht erstellt – im Profil fehlen noch: {1}.", eurFmt(r.payout), res.miss.map(k => t(k)).join(", ")), "err"); else toast(t("Auszahlung {0} freigegeben. Die Rechnung konnte nicht erstellt werden – bitte unter Termine erstellen.", eurFmt(r.payout)), "err"); refreshOrderViews(); if (refreshCurrent) refreshCurrent(); }); }
@@ -19156,10 +19177,10 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       else if (b.dataset.act === "sos-no") { sosAsk = ""; l43MeinePaint(); }
       else if (b.dataset.act === "sos-yes") { sosAsk = ""; if (sosOrder(b.dataset.order)) toast(t("Auftrag zurück an die Auftragsbörse gegeben (DRINGEND)."), "ok"); l43Open.delete(b.dataset.order); refreshOrderViews(); l43MeinePaint(); }
     });
-    root.addEventListener("submit", e => {
+    root.addEventListener("submit", async e => {
       const f = e.target.closest("[data-complete]"); if (!f) return;
       e.preventDefault();
-      const id = f.dataset.complete, r = completeWithCode(id, f.querySelector("[data-code-in]").value);
+      const id = f.dataset.complete, r = await l187Complete(f); if (!r) return;
       if (r.err) { codeMsg[id] = () => t(r.err); l43MeinePaint(); const i = root.querySelector(`[data-code-in="${CSS.escape(id)}"]`); if (i) i.focus(); return; }
       delete codeMsg[id]; l43Open.delete(id);
       if (r.payout) {
@@ -20613,9 +20634,8 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
   async function l52SharedDocs(tid) {
     let list = [];
     if (Store.mode === "remote" && Store.sb) {
-      const r = await Promise.resolve(Store.sb.from("translator_documents").select("id,translator_id,kind,title,mime,size_bytes,status,visibility,valid_until,storage_path,created_at")
-        .eq("translator_id", tid).eq("status", "approved").in("visibility", ["public", "after_offer"]).order("created_at", { ascending: false })).then(x => x, e => ({ error: e }));
-      list = r.error ? [] : (r.data || []);
+      const r = await Promise.resolve(Store.sb.rpc("razom_shared_docs", { p_id: tid })).then(x => x, e => ({ error: e }));
+      list = r.error || !Array.isArray(r.data) ? [] : r.data;   // Teil 187: feste Spalten, kein Prüfvermerk
     } else {
       const ok = l52LocalClientOk(tid);
       list = l47LocalDocs(tid).filter(d => d.status === "approved" && (d.visibility === "public" || (d.visibility === "after_offer" && ok)));
@@ -35977,7 +35997,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   }
   {
     const done0 = completeWithCode;
-    completeWithCode = function (id) { const r = done0.apply(this, arguments); if (r && r.ok) setTimeout(() => { if (!document.querySelector(".modal-back")) l138SumOpen(id, { fresh: true }); }, 350); return r; };
+    completeWithCode = function (id) { const r = done0.apply(this, arguments); if (r && r.ok && !r.pre) setTimeout(() => { if (!document.querySelector(".modal-back")) l138SumOpen(id, { fresh: true }); }, 350); return r; };
   }
   document.addEventListener("razom:time-stop", e => { const d = e.detail || {}; if (d.orderId) setTimeout(() => l138SumOpen(d.orderId, { calc: d }), 200); });   // Zeiterfassung im Arbeitsbereich (Teil 136)
 
