@@ -75,8 +75,8 @@ await p.fill("#l136-q", ""); await p.click('[data-l136-r="all"]'); await p.click
 // Einstellungen
 await p.click('#main-nav [data-view="l73set"]'); await p.waitForSelector("#l136-form"); await shot("5-nastroyki", true); all.setWide = !(await wide());
 await p.fill("#l136-fee", "55"); await p.click('#l136-form [type="submit"]'); all.feeErr = /от 0 до 30/.test(await txt("#l136-fst")) && !(await ev(() => __up.length));
-await p.fill("#l136-fee", "2,5"); await p.uncheck("#l136-ad"); await p.fill("#l136-city", "Ludwigsburg, Stuttgart"); await p.selectOption("#l136-step", "30"); await p.uncheck('input[name="l136-pay"][value="stripe"]'); await p.click('#l136-form [type="submit"]'); await wait();
-all.saved = await ev(() => { const u = __up[0]; return __up.length === 1 && u.commission_flat_pct === 2.5 && u.show_full_address === false && u.market_cities.length === 2 && u.time_step_min === 30 && !("orders_group_id" in u) && !("market_languages" in u) && !("support_phone" in u); });
+await p.fill("#l136-fee", "2,5"); await p.fill("#l136-city", "Ludwigsburg, Stuttgart"); await p.selectOption("#l136-step", "30"); await p.uncheck('input[name="l136-pay"][value="stripe"]'); await p.click('#l136-form [type="submit"]'); await wait();
+all.saved = await ev(() => { const u = __up[0]; return __up.length === 1 && u.commission_flat_pct === 2.5 && !("show_full_address" in u) && u.market_cities.length === 2 && u.time_step_min === 30 && !("orders_group_id" in u) && !("market_languages" in u) && !("support_phone" in u); });
 all.applied = await ev(() => planPct("start") === 2.5 && !l136PayOn("stripe") && l136CityOk("Stuttgart-West") && !l136CityOk("Berlin") && l136Step() === 30);
 // Arbeitsbereich
 await p.click('[data-l136-mode="work"]'); await wait(400);

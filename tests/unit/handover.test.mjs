@@ -1,5 +1,5 @@
 // RAZOM · Teil 103: Weitergabe einer Anfrage an Kollegen – kompletter Ablauf des Telegram-Bots gegen eine nachgebildete Datenbank.
-// Kern: Vor „Взять заказ“ verlassen Name, Telefonnummer, Straße und Beschreibung den Bot nicht; sichtbar sind nur PLZ und Ort (Teil 172).
+// Kern: Vor „Взять заказ“ verlassen Name, Telefonnummer, Straße und Beschreibung den Bot nicht; sichtbar sind nur der Ort (Teil 172).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, writeFileSync, rmSync } from "node:fs";
@@ -55,7 +55,7 @@ let n = 0;
 const update = async (u) => { sent.length = 0; const r = await handler(new Request("https://x.test/telegram-bot", { method: "POST", headers: { "x-telegram-bot-api-secret-token": SECRET }, body: JSON.stringify({ update_id: ++n, ...u }) })); assert.equal(r.status, 200); return sent.filter((x) => /sendMessage|editMessageText|answerCallbackQuery/.test(x.method)); };
 const press = (id, data, lang = "ru") => update({ callback_query: { id: "q", data, from: { id, first_name: "Iryna", username: "iryna_dol", language_code: lang }, message: { chat: { id }, message_id: 7, text: "Meldung" } } });
 const start = (id, arg) => update({ message: { chat: { id, type: "private" }, message_id: 1, from: { id, first_name: "Iryna", language_code: "ru" }, text: "/start " + arg } });
-const SECRETS = /Olena|Petrenko|1701?234567|0170 1234567|Musterweg|Zahnarzt|Schmerzen|Jobcenter|Врач/i, STREET = /Musterweg/i;
+const SECRETS = /71638|Olena|Petrenko|1701?234567|0170 1234567|Musterweg|Zahnarzt|Schmerzen|Jobcenter|Врач/i, STREET = /Musterweg/i;
 const text = (l) => l.map((x) => x.text ?? "").join("\n");
 
 test("Admin-Meldung: ohne Geburtsdatum und Endbetrag, mit Kommentar und Knopf für Kollegen", async () => {
@@ -65,13 +65,13 @@ test("Admin-Meldung: ohne Geburtsdatum und Endbetrag, mit Kommentar und Knopf f�
   assert.doesNotMatch(m.text, /🎂|Geburts|Итого|💶|1980/);
   assert.equal(m.reply_markup.inline_keyboard[0][0].callback_data, "ho:new:" + OID);
 });
-test("Weitergabe: nur PLZ und Ort; wer zuerst nimmt, bekommt die Daten sofort (ohne Konto)", async () => {
+test("Weitergabe: nur der Ort; wer zuerst nimmt, bekommt die Daten sofort (ohne Konto)", async () => {
   assert.match(text(await press(KOL, "ho:new:" + OID)), /администратора/);
   assert.equal(db.order_handovers.length, 0);
   const fw = (await press(ADM, "ho:new:" + OID)).find((x) => x.method === "sendMessage");
-  assert.doesNotMatch(fw.text, SECRETS); assert.match(fw.text, /71638 Ludwigsburg[\s\S]*Русский[\s\S]*Полный адрес/);
+  assert.doesNotMatch(fw.text, SECRETS); assert.match(fw.text, / Ludwigsburg[\s\S]*Русский[\s\S]*Полный адрес/);
   const id = db.order_handovers[0].id; assert.equal(fw.reply_markup.inline_keyboard[0][0].url, "https://t.me/RazomApp?start=job_" + id);
-  const st = await start(KOL, "job_" + id); assert.doesNotMatch(text(st), SECRETS); assert.match(text(st), /71638 Ludwigsburg[\s\S]*Условия передачи/);
+  const st = await start(KOL, "job_" + id); assert.doesNotMatch(text(st), SECRETS); assert.match(text(st), / Ludwigsburg[\s\S]*Условия передачи/);
   assert.match(text(await press(KOL, "ho:ok:" + id)), /администратора/);                    // Kollege gibt sich nicht selbst frei
   blocked = KOL; await press(KOL, "ho:take:" + id); blocked = 0; assert.equal(db.order_handovers[0].status, "offen");   // nicht zugestellt = nicht vergeben
   const tk = await press(KOL, "ho:take:" + id), ok = tk.find((x) => x.chat_id === KOL && x.method === "sendMessage");
@@ -132,7 +132,7 @@ test("Teil 133: frei oder Tabelle gestört → nur der Inhaber; an die Tabelle g
 test("Teil 133: belegt → Aushang ohne Kundendaten, Name und Telefon erst nach „Взять заказ“", async () => {
   sheet = '{"ok":true,"busy":true}';
   assert.deepEqual(await web(6), { ok: true, busy: true });
-  const g = msgs(GRP); assert.equal(g.length, 1); assert.doesNotMatch(g[0].text, SECRETS); assert.match(g[0].text, /71638 Ludwigsburg[\s\S]*Полный адрес/);
+  const g = msgs(GRP); assert.equal(g.length, 1); assert.doesNotMatch(g[0].text, SECRETS); assert.match(g[0].text, / Ludwigsburg[\s\S]*Полный адрес/);
   assert.match(msgs(ADM)[0].text, /🔴[\s\S]*в группу переводчиков/);
   assert.equal((await web(6)).busy, true); assert.equal(sent.length, 0);                                    // Wiederholung: gleiche Antwort, keine zweite Meldung
   const h = db.order_handovers.find((x) => x.order_id === WID + 6); assert.equal(btns(g[0])[0], "https://t.me/RazomApp?start=job_" + h.id);
@@ -147,7 +147,7 @@ test("Teil 133: belegt → Aushang ohne Kundendaten, Name und Telefon erst nach 
 });
 test("Teil 135: Gesundheitsangaben erst nach der Übernahme; alte Einwilligung (27.12.) = Straße bleibt bis dahin verborgen; Person außerhalb der Gruppe darf nehmen", async () => {
   await web(7, { health: true, description: "Zahnarzt, starke Schmerzen" }); assert.doesNotMatch(msgs(GRP)[0].text, /Zahnarzt|Schmerzen/);
-  await web("a", { consent_version: "2026-12-27" }); assert.doesNotMatch(msgs(GRP)[0].text, STREET); assert.match(msgs(GRP)[0].text, /71638 Ludwigsburg/);
+  await web("a", { consent_version: "2026-12-27" }); assert.doesNotMatch(msgs(GRP)[0].text, STREET); assert.match(msgs(GRP)[0].text, / Ludwigsburg/);
   const h = db.order_handovers.find((x) => x.order_id === WID + 7), tk = await press(KOL2, "ho:take:" + h.id);
   assert.match(text(tk.filter((x) => x.chat_id === KOL2)), /Olena Petrenko[\s\S]*Musterweg 5[\s\S]*Zahnarzt/); assert.equal(h.status, "freigegeben");
 });
@@ -174,7 +174,7 @@ test("Teil 135: „In die Gruppe senden“; neue Gruppen-ID wird gespeichert, ge
   set.orders_group_id = "-201"; moved["-201"] = -100201; await update({ message: { chat: { id: -9, type: "group" }, message_id: 1, from: { id: ADM }, migrate_to_chat_id: -100009 } });   // leert den Zwischenspeicher
   await press(ADM, "gfwd:" + id);
   assert.equal(set.orders_group_id, "-100201"); assert.equal(msgs("-201").length, 1); assert.match(text(msgs(ADM)), /-100201/);
-  const g = msgs("-100201"); assert.equal(g.length, 1); assert.match(g[0].text, /71638 Ludwigsburg/); assert.doesNotMatch(g[0].text, SECRETS);
+  const g = msgs("-100201"); assert.equal(g.length, 1); assert.match(g[0].text, / Ludwigsburg/); assert.doesNotMatch(g[0].text, SECRETS);
   const h = db.order_handovers.find((x) => x.order_id === id); assert.equal(h.group_chat, "-100201"); assert.equal(btns(g[0])[0], "https://t.me/RazomApp?start=job_" + h.id);
   // alter Aushang mit Knopf „Übernehmen“ führt zum selben Link
   const gr = "30000000-0000-4000-8000-000000000001"; db.group_requests = [{ id: gr, source: "app", order_id: id, taken_at: null }];
@@ -202,7 +202,7 @@ test("Teil 136: Schalter „Übernahme ohne Prüfung“", async () => {
     db.orders.push({ ...db.orders[0], id: ID, status: "offen", web_request: false }); db.order_handovers.length = 0; db.telegram_links = [{ telegram_id: KOL2, user_id: "tr" }];
     db.profiles.push({ id: "tr", role: "translator", is_verified: true });
     Object.assign(ps, { show_full_address: false, unverified_link_take: false });
-    const fw = (await press(ADM, "ho:new:" + ID)).find((x) => x.method === "sendMessage"); assert.doesNotMatch(fw.text, STREET); assert.match(fw.text, /71638 Ludwigsburg/);
+    const fw = (await press(ADM, "ho:new:" + ID)).find((x) => x.method === "sendMessage"); assert.doesNotMatch(fw.text, STREET); assert.match(fw.text, / Ludwigsburg/);
     const h = db.order_handovers[0]; assert.doesNotMatch(text(await start(KOL, "job_" + h.id)), STREET);
     const ask = await press(KOL, "ho:take:" + h.id); assert.equal(h.status, "angefragt"); assert.doesNotMatch(text(ask.filter((x) => x.chat_id === KOL)), SECRETS);
     assert.ok(ask.some((x) => x.chat_id === ADM && /не проверен/.test(x.text)));
@@ -216,12 +216,12 @@ test("Teil 172: App-Auftrag – Straße, Einrichtung, Arzt und Beschreibung nie 
   const set = db.platform_settings[0]; set.orders_group_id = "-400"; set.show_full_address = true;
   await update({ message: { chat: { id: -91, type: "group" }, message_id: 1, from: { id: ADM }, migrate_to_chat_id: -100091 } });   // leert den Zwischenspeicher
   const cases = [
-    ["1", "Musterweg 5, 71638 Ludwigsburg", { place: "Zahnarzt Dr. Muster" }, "71638 Ludwigsburg"],
-    ["2", "Zahnarzt Dr. Muster, Musterweg 5, 71638 Ludwigsburg, Deutschland", {}, "71638 Ludwigsburg"],
+    ["1", "Musterweg 5, 71638 Ludwigsburg", { place: "Zahnarzt Dr. Muster" }, "Ludwigsburg"],
+    ["2", "Zahnarzt Dr. Muster, Musterweg 5, 71638 Ludwigsburg, Deutschland", {}, "Ludwigsburg"],
     ["3", "Musterweg 5", { city: "Ludwigsburg" }, "Ludwigsburg"],
     ["4", "Musterweg 5", {}, "адрес после"],
-    ["5", "Nach Absprache, Musterweg 5, 71638 Ludwigsburg", {}, "71638 Ludwigsburg, адрес уточняется"],
-    ["6", "Musterweg 5, 71638 Ludwigsburg", { pending: false, svc: "vorort", items: [{ name: "Begleitung Zahnarzt" }] }, "71638 Ludwigsburg"],
+    ["5", "Nach Absprache, Musterweg 5, 71638 Ludwigsburg", {}, "Ludwigsburg, адрес уточняется"],
+    ["6", "Musterweg 5, 71638 Ludwigsburg", { pending: false, svc: "vorort", items: [{ name: "Begleitung Zahnarzt" }] }, "Ludwigsburg"],
   ];
   for (const [n, addr, bd, where] of cases) for (const health of [null, "x"]) {
     const id = "40000000-0000-4000-8000-0000000000" + n + (health ? 1 : 0);

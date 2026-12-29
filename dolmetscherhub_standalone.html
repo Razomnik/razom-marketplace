@@ -6605,6 +6605,7 @@
       o[k] = v;
     });
     if (r.web_request === true) { o.webRequest = true; o.contactVia = String(r.contact_via || ""); o.contactTelegram = String(r.contact_telegram || ""); o.webBusy = String(r.web_busy || ""); }   // Teil 99, 133: nur gelesen, nie gesendet
+    if (r.short_title) o.shortTitle = String(r.short_title);   // Teil 181: neutraler Titel, solange die Beschreibung verborgen ist
     if (r.market_view === true) o.market = true;   // Teil 136: Name und Telefon erst nach der Übernahme
     return o;
   }
@@ -22203,7 +22204,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   const l62Hub = () => ssGet(L62_HUB_SS) === "1";
   function l62Market() { try { return L62.market === true || l62Hub(); } catch (e) { return false; } }
   function l62SyncMarket() {
-    const want = l62Market() ? l136Langs() : L62_LANGS_CLIENT;
+    const want = l62Market() ? l136Langs() : l181Langs();
     if (REQ_LANGS.join() !== want.join()) REQ_LANGS.splice(0, REQ_LANGS.length, ...want);
     document.body.dataset.market = l62Market() ? "1" : "0";
   }
@@ -22224,12 +22225,15 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     L62.couponAmt = l62Num(st.birthday_coupon_amount, 10); L62.couponDays = l62Num(st.birthday_coupon_days, 30);
     L62.newsGroup = String(st.news_group_id || ""); L62.trGroup = String(st.translators_group_id || "");
     try { l67Pull(st); } catch (e) { /* Teil 67 optional */ }
+    if (Array.isArray(st.intake_languages)) L181.langs = st.intake_languages.map(String);   // Teil 181
     if (typeof st.client_catalog === "boolean") { L178.on = st.client_catalog; try { l178Legal(); } catch (e) { /* vor dem Laden */ } }   // Teil 178
   }
   function l62LocalLoad() {   // Demo-Modus ohne Datenbank
     try { const o = JSON.parse(lsGet("razom.l62.settings") || "{}") || {}; l62FromStatus({ market: o.market === true, rate_min: o.rateMin ?? 25, rate_max: o.rateMax ?? 35, default_tid: o.defTid || "" }); } catch (e) { l62SyncMarket(); }
   }
   /* Navigation: Kunden ohne Katalog (dafür „Mein Konto“), Dolmetscher ohne Börse, Admin mit Hub */
+  const L181 = { langs: [] };   // Teil 181: Sprachen für Kundenanfragen (Admin → Einstellungen → Plattform)
+  const l181Langs = () => { const l = L181.langs.filter(x => L136_LANGS.includes(x)); return l.length ? l : L62_LANGS_CLIENT; };
   const L178 = { on: false, list: null, at: 0, err: false, open: false, pick: null, f: { q: "", lang: "", fmt: "", place: "", cat: "", sworn: false } };   // Teil 178
   function l62Nav(role, ids) {
     let out = ids.slice();
@@ -24093,6 +24097,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       const stop = l111Check(created); if (stop) return say(stop, "err");   // Teil 111
       const list = loadOrders(); list.push(created);
       if (!saveOrders(list)) return say(t("Speichern nicht möglich: Der Browser blockiert den lokalen Speicher."), "err");
+      l181Save(created, k9 ? desc0 : "");
       try { l80AfterSave(created, S, a, place); } catch (er) { /* Teil 80: Foto hochladen, Adresse für die Statistik */ }
       try { notifyNewOrder(created); } catch (er) { /* Benachrichtigung optional */ }
       if (false && disc && disc.kind === "coupon" && l66Remote()) queue(async () => {   // Teil 78: Gutschein/Guthaben verrechnet der Admin
@@ -24397,7 +24402,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   const L67_CAT_RU = { behoerde: "Ведомство", schule: "Школа", gericht: "Суд / нотариус", bank: "Банк / страховая", sonst: "" };
   function l67GroupText(o) {
     const bd = (o && o.estimateBreakdown) || {}, addr = String(o.ort || ""), remote = /^remote|^nach absprache/i.test(addr);
-    const m = /(?:^|[\s,])(\d{5})\s+([^,\d]+)(?:,|$)/.exec(addr), where = remote ? "" : m ? `${m[1]} ${m[2].trim()}` : bd.city || "адрес после «Взять заказ»";
+    const m = /(?:^|[\s,])\d{5}\s+([^,\d]+)(?:,|$)/.exec(addr), where = remote ? "" : m ? m[1].trim() : bd.city || "адрес после «Взять заказ»";   // Teil 181: ohne PLZ
     const place = o.healthConsentAt ? "" : L67_CAT_RU[o.l41Cat] || "";   // wie razomGroupText im Bot (Teil 172)
     const fmt = o.serviceType === "oral_phone" ? "по телефону" : o.serviceType === "oral_video" ? "видео" : bd.svc === "formular" || bd.svc === "beratung" ? "лично" : "на месте";
     const day = o.datum ? deDate(o.datum) : "дата уточняется";   // Teil 179
@@ -35404,10 +35409,9 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     pane.innerHTML = `<form id="l136-form" class="flex flex-col gap-4" novalidate>
       ${card("🔐", "Zugang zu Aufträgen", ck("l136-um", s.unverified_market_access === true, "Dolmetscher ohne Freischaltung sehen die Börse", "Die Steuernummer bleibt Pflicht. Aufträge mit festem Preis gibt es erst nach der Prüfung.")
         + (s.marketplace_public === true ? "" : `<p class="hint">ℹ️ ${esc(t("Die Börse ist zurzeit ausgeschaltet. Der Schalter wirkt, sobald sie öffentlich ist."))}</p>`)
-        + ck("l136-ul", s.unverified_link_take !== false, "„Взять заказ“ in Telegram ohne Prüfung", "Aus: Nimmt jemand ohne geprüftes Konto einen Auftrag, entscheiden Sie im Bot. Gesperrte Konten fragt der Bot immer bei Ihnen an.")
-        + ck("l136-ad", s.show_full_address !== false, "Volle Adresse in der Börse zeigen", "Nur für geprüfte Dolmetscher. In Telegram und bei Angaben zur Gesundheit immer nur PLZ und Ort. Beschreibung, Name und Telefon immer erst nach der Übernahme."))}
+        + ck("l136-ul", s.unverified_link_take !== false, "„Взять заказ“ in Telegram ohne Prüfung", "Aus: Nimmt jemand ohne geprüftes Konto einen Auftrag, entscheiden Sie im Bot. Gesperrte Konten fragt der Bot immer bei Ihnen an."))}
       ${card("🗣", "Sprachen und Städte", `<fieldset id="l136-lang-f"><legend class="label">${esc(t("Sprachen für Dolmetscher und Börse"))}</legend>${box("l136-lang", L136_LANGS.map(x => [x, x]), s.market_languages || [])}</fieldset>
-        <p class="hint">${esc(t("Die Kunden-App bleibt bei Ukrainisch und Russisch, solange die Börse aus ist."))}</p>
+        <p class="hint">${esc(t("Die Sprachen für Kundenanfragen stehen weiter unten auf dieser Seite."))}</p>
         ${fieldHTML("l136-city", "Städte, durch Komma getrennt", `<textarea id="l136-city" class="textarea" rows="3" maxlength="4000" placeholder="Ludwigsburg, Stuttgart">${esc((s.market_cities || []).join(", "))}</textarea><span class="hint">${esc(t("Leer = alle Städte. Gilt für die Registrierung und den Katalog der Dolmetscher."))}</span>`)}`)}
       ${card("💶", "Zahlung und Provision", `<fieldset id="l136-pay-f"><legend class="label">${esc(t("Erlaubte Zahlungsarten"))}</legend>${box("l136-pay", L136_PAY, s.payment_methods || [])}</fieldset>
         ${fieldHTML("l136-fee", "Provision der Plattform, %", `<input id="l136-fee" class="input" inputmode="decimal" maxlength="5" value="${esc(l73Dec(flat))}"><span class="hint">${esc(t("0 = Kunde zahlt direkt, RAZOM behält nichts ein. Leer = Sätze nach Tarif (Start {0} %, Pro {1} %, Business {2} %). Einzelne Sonderkonditionen gehen vor.", l73Dec(s.commission_basis_pct ?? 15), l73Dec(s.commission_pro_pct ?? 10), l73Dec(s.commission_business_pct ?? 5)))}</span>`)}`)}
@@ -35424,7 +35428,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       e.preventDefault(); const btn = form.querySelector('[type="submit"]'); if (btn.disabled) return;
       const fee = $("l136-fee").value.trim(), pct = fee === "" ? null : Number(fee.replace(",", ".").replace("%", "")), tg = $("l136-tg").value.trim().replace(/^https?:\/\/t\.me\//i, "").replace(/^@?/, "@").replace(/^@$/, "");
       const keep = (s.market_languages || []).filter(x => !L136_LANGS.includes(x));
-      const patch = { unverified_market_access: $("l136-um").checked, unverified_link_take: $("l136-ul").checked, show_full_address: $("l136-ad").checked, market_languages: vals("l136-lang").concat(keep),
+      const patch = { unverified_market_access: $("l136-um").checked, unverified_link_take: $("l136-ul").checked, market_languages: vals("l136-lang").concat(keep),
         market_cities: [...new Set($("l136-city").value.split(/[,;\n]/).map(x => x.trim().slice(0, 80)).filter(Boolean))].slice(0, 200), payment_methods: vals("l136-pay"), commission_flat_pct: pct, time_step_min: Number($("l136-step").value),
         support_telegram: tg, support_whatsapp: tel($("l136-wa").value), support_phone: tel($("l136-tel").value) };
       const bad = !patch.market_languages.length ? ["l136-lang-f", "Bitte mindestens eine Sprache wählen."] : !patch.payment_methods.length ? ["l136-pay-f", "Bitte mindestens eine Zahlungsart wählen."]
@@ -35606,11 +35610,8 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       "Die Börse ist zurzeit ausgeschaltet. Der Schalter wirkt, sobald sie öffentlich ist.": ["Біржу зараз вимкнено. Перемикач запрацює, коли вона стане публічною.", "Биржа сейчас выключена. Переключатель сработает, когда она станет публичной."],
       "„Взять заказ“ in Telegram ohne Prüfung": ["«Взять заказ» у Telegram без верифікації", "«Взять заказ» в Telegram без верификации"],
       "Aus: Nimmt jemand ohne geprüftes Konto einen Auftrag, entscheiden Sie im Bot. Gesperrte Konten fragt der Bot immer bei Ihnen an.": ["Вимкнено: якщо замовлення бере людина без перевіреного акаунта, вирішуєте ви в боті. Про заблоковані акаунти бот завжди питає вас.", "Выключено: если заказ берёт человек без проверенного аккаунта, решаете вы в боте. О заблокированных аккаунтах бот всегда спрашивает вас."],
-      "Volle Adresse in der Börse zeigen": ["Показувати повну адресу на біржі", "Показывать полный адрес на Бирже"],
-      "Nur für geprüfte Dolmetscher. In Telegram und bei Angaben zur Gesundheit immer nur PLZ und Ort. Beschreibung, Name und Telefon immer erst nach der Übernahme.": ["Лише для перевірених перекладачів. У Telegram і якщо є дані про здоров’я – завжди тільки індекс і місто. Опис, ім’я та телефон завжди лише після прийняття.", "Только для проверенных переводчиков. В Telegram и если есть данные о здоровье – всегда только индекс и город. Описание, имя и телефон всегда только после принятия."],
       "Sprachen und Städte": ["Мови та міста", "Языки и города"],
       "Sprachen für Dolmetscher und Börse": ["Мови для перекладачів і біржі", "Языки для переводчиков и биржи"],
-      "Die Kunden-App bleibt bei Ukrainisch und Russisch, solange die Börse aus ist.": ["Поки біржу вимкнено, у клієнтському застосунку лишаються українська та російська.", "Пока биржа выключена, в клиентском приложении остаются украинский и русский."],
       "Städte, durch Komma getrennt": ["Міста через кому", "Города через запятую"],
       "Leer = alle Städte. Gilt für die Registrierung und den Katalog der Dolmetscher.": ["Порожньо = усі міста. Діє для реєстрації та каталогу перекладачів.", "Пусто = все города. Действует для регистрации и каталога переводчиков."],
       "Zahlung und Provision": ["Оплата та комісія", "Оплата и комиссия"],
@@ -39653,6 +39654,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
 
   /* ---------- Kompakte Zeile ---------- */
   function l156Type(o) {   // „Arzttermin – Kardiologie“, „Jobcenter“ … sonst die Leistung
+    if (o.shortTitle) return t(o.shortTitle);   // Teil 181
     if (isCert(o)) return t(SVC_CHIP[svcOf(o)] || "Anfrage"); if (isEvent(o)) return o.eventTitle || t("Anfrage");
     const tx = [l73Bd(o).place, o.beschreibung, String(o.ort || "").split(",")[0]].filter(Boolean).join(" \n "), p = L107_PLACES.find(([re]) => re.test(tx));
     return p ? t(p[1]) : l73Svc(o) || t(SVC_CHIP[svcOf(o)] || "Anfrage");
@@ -42040,9 +42042,10 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
 
   /* ---------- 3. Kurz oder ausführlich ---------- */
   function l179Read(raw) {
-    const s = String(raw || ""), o = { d: "", z: "", city: "", phone: false }; if (s.trim().length < 3) return o;
+    const s = String(raw || ""), o = { d: "", z: "", city: "", phone: false, lang: "" }; if (s.trim().length < 3) return o;
     try {
-      const x = l107Extract(s, []); if (/^\d{4}-\d{2}-\d{2}$/.test(x.datum || "") && x.datum >= todayISO()) o.d = x.datum;
+      const x = l107Extract(s, []); if (x.lang && REQ_LANGS.includes(x.lang)) o.lang = x.lang;   // Teil 181
+      if (/^\d{4}-\d{2}-\d{2}$/.test(x.datum || "") && x.datum >= todayISO()) o.d = x.datum;
       if (o.d && /^\d{1,2}:\d{2}$/.test(x.zeit || "")) o.z = x.zeit.padStart(5, "0");
       o.city = l107Norm(s).city || "";
     } catch (e) { /* nur Vorschlag */ }
@@ -42058,9 +42061,9 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   function l179Got() {
     const n = document.getElementById("l179-got"), f = document.getElementById("l67-form"); if (!n || !f) return;
     n.hidden = !l179Quick(); if (n.hidden) return;
-    const v = l179Vals(), ln = document.getElementById("l67-lang"), txt = document.getElementById("l67-desc").value.trim();
-    const p = [v.d && "📅 " + deDate(v.d) + (v.z ? ", " + v.z : ""), v.a.city && "📍 " + v.a.city, v.phone && "📞 " + t("Telefon / online"), ln && ln.value && "🗣 " + t(ln.value)].filter(Boolean);
-    n.textContent = txt.length < 3 ? "" : t("Verstanden: {0}", p.join(" · ")) + (v.d ? "" : ". " + t("Kein Datum erkannt. Sie können trotzdem senden, der Tag wird dann mit Ihnen geklärt."));
+    const v = l179Vals(), ln = document.getElementById("l67-lang"), txt = document.getElementById("l67-desc").value.trim(); l181Lang(txt, ln);
+    const p = [v.d && "📅 " + deDate(v.d) + (v.z ? ", " + v.z : ""), v.a.city && "📍 " + v.a.city, v.phone && "📞 " + t("Telefon / online"), ln && ln.value && "🗣 " + l181Pair(txt, ln.value)].filter(Boolean);
+    n.textContent = txt.length < 3 ? "" : t("Verstanden: {0}", p.join(" · ")) + (v.d ? "" : ". " + t("Kein Datum erkannt. Sie können trotzdem senden, der Tag wird dann mit Ihnen geklärt.")) + l181Ask(v);
   }
   function l179Mode(m, fill) {
     const f = document.getElementById("l67-form"), el = id => document.getElementById(id); if (!f) return;
@@ -42125,6 +42128,63 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     "Anhang öffnen": ["Відкрити вкладення", "Открыть вложение"], "Anhang": ["Вкладення", "Вложение"], "Der Geburtstagsgutschein ist ausgeschaltet. Den Betrag stellen Sie in den Einstellungen ein.": ["Подарунок до дня народження вимкнено. Суму можна задати в налаштуваннях.", "Подарок ко дню рождения выключен. Сумму можно задать в настройках."]
   });
   /* Teil 179 Ende */
+
+  /* =====================================================================================
+     Teil 181: Anfrage aus freiem Text – Sprachen aus den Einstellungen, Richtung, eine Rückfrage, vor der Übernahme nur der Ort
+     Struktur und Regeln: supabase/migrations/20270101100181_teil181_anfrage_aus_text.sql (order_intakes, razom_order_intake).
+     Prompt für eine spätere KI: supabase/functions/_shared/intake_prompt.ts, zurzeit ruft ihn niemand auf.
+     ===================================================================================== */
+  const L181_CODE = { Deutsch: "de", Ukrainisch: "uk", Russisch: "ru", Englisch: "en", Arabisch: "ar", "Türkisch": "tr", Polnisch: "pl", "Rumänisch": "ro", Persisch: "fa", "Französisch": "fr", Spanisch: "es", Italienisch: "it", Bulgarisch: "bg", Ungarisch: "hu", Albanisch: "sq", Kurdisch: "ku", Georgisch: "ka" };
+  const L181_FROM = /(?<!\p{L})(?:с|з|со|із)\s+(?:немецк|німецьк)\p{L}*|(?:aus\s+dem\s+deutschen|vom\s+deutschen|von\s+deutsch)(?!\p{L})/iu;
+  const l181De = txt => L181_FROM.test(String(txt || ""));   // „с немецкого на …“; sonst in Richtung Deutsch
+  function l181Pair(txt, lang) { const d = t("Deutsch"), x = t(lang); return l181De(txt) ? `${d} → ${x}` : `${x} ↔ ${d}`; }
+  function l181Lang(txt, sel) {   // im Text genannte Sprache übernehmen, solange der Kunde nicht selbst gewählt hat
+    if (!sel || L179.touched.has("l67-lang")) return;
+    const l = l179Read(txt).lang; if (l && l !== sel.value && [...sel.options].some(o => o.value === l)) sel.value = l;
+  }
+  function l181Ask(v) {   // höchstens eine Rückfrage; nach dem Tag fragt schon der Hinweis davor
+    if (!v.d) return "";
+    const q = !v.z ? "Um wie viel Uhr ist der Termin?" : !v.phone && !v.a.city ? "In welcher Stadt findet der Termin statt?" : "";
+    return q ? ". " + t("Schreiben Sie bitte noch dazu: {0}", t(q)) : "";
+  }
+  function l181Save(o, txt) {   // Richtung und Herkunft; alles andere rechnet der Server aus dem Auftrag
+    const c = L181_CODE[o.sprache]; if (Store.mode !== "remote" || !c) return;
+    const de = l181De(txt || o.beschreibung), p = { source_language: de ? "de" : c, target_language: de ? c : "de", source: txt ? "text" : "form" };
+    queue(async () => { try { await Store.sb.rpc("razom_intake_set", { p_order: String(o.id), p }); } catch (e) { /* die Anfrage ist gespeichert, die Richtung ist nur ein Zusatz */ } });
+  }
+  document.addEventListener("change", e => { if (e.target.id === "l67-lang") L179.touched.add("l67-lang"); }, true);
+  {
+    const sync0 = l62SyncMarket;   // Assistent (Teil 108): gleiche Sprachen wie im Formular
+    l62SyncMarket = function () { const r = sync0.apply(this, arguments); if (L108_OPTS.lang.map(x => x[0]).join() !== REQ_LANGS.join()) L108_OPTS.lang = REQ_LANGS.map(l => [l, d => { d.lang = l; }]); return r; };
+  }
+  document.addEventListener("razom:platform-form", e => {
+    const { box, settings: s } = e.detail || {}; if (!box || !s || !Array.isArray(s.intake_languages)) return;
+    box.insertAdjacentHTML("beforeend", `<section class="card"><div class="card-body l136-set"><h2 class="city-h">🌐 ${esc(t("Sprachen für Kundenanfragen"))}</h2>
+      <fieldset id="l181-f"><legend class="label">${esc(t("Jeweils in beide Richtungen mit Deutsch"))}</legend><div class="l136-opts">${L136_LANGS.map(l => `<label class="check"><input type="checkbox" name="l181-lang" value="${esc(l)}"${s.intake_languages.includes(l) ? " checked" : ""}><span>${esc(t(l))} ↔ ${esc(t("Deutsch"))}</span></label>`).join("")}</div></fieldset>
+      <p class="status" id="l181-st" role="status"></p><p class="hint">${esc(t("Dieser Abschnitt wird sofort gespeichert."))}</p></div></section>`);
+    const f = document.getElementById("l181-f"), st = document.getElementById("l181-st"), say = (k, m) => { st.dataset.state = k; st.textContent = t(m); };
+    f.addEventListener("change", async e2 => {
+      e2.stopPropagation(); const v = [...f.querySelectorAll("input:checked")].map(x => x.value), back = () => { e2.target.checked = !e2.target.checked; };
+      if (!v.length) { back(); return say("err", "Bitte mindestens eine Sprache wählen."); }
+      let r = null; try { r = await psUpsert({ intake_languages: v, updated_at: new Date().toISOString() }); } catch (x) { r = { error: x }; }
+      if (r && r.error) { back(); return say("err", "Speichern nicht möglich. Bitte später noch einmal."); }
+      s.intake_languages = L181.langs = v; l62SyncMarket(); say("ok", "Gespeichert."); try { auditAdd("platform_settings", "teil181", v.join()); } catch (x) { /* optional */ }
+    });
+  });
+  (o => Object.keys(o).forEach(k => { if (!translations[k]) translations[k] = { uk: o[k][0], ru: o[k][1] }; }))({
+    "Sprachen für Kundenanfragen": ["Мови для заявок клієнтів", "Языки для заявок клиентов"],
+    "Jeweils in beide Richtungen mit Deutsch": ["Кожна в обох напрямках із німецькою", "Каждый в обе стороны с немецким"],
+    "Die Sprachen für Kundenanfragen stehen weiter unten auf dieser Seite.": ["Мови для заявок клієнтів – нижче на цій сторінці.", "Языки для заявок клиентов – ниже на этой странице."],
+    "Schreiben Sie bitte noch dazu: {0}": ["Допишіть, будь ласка: {0}", "Допишите, пожалуйста: {0}"],
+    "Um wie viel Uhr ist der Termin?": ["О котрій годині зустріч?", "Во сколько встреча?"],
+    "In welcher Stadt findet der Termin statt?": ["У якому місті буде зустріч?", "В каком городе будет встреча?"],
+    "Unterlagen übersetzen": ["Переклад документів", "Перевод документов"], "Telefonat dolmetschen": ["Переклад телефонної розмови", "Перевод телефонного разговора"],
+    "Telefonat mit einer Behörde": ["Телефонна розмова з відомством", "Телефонный разговор с ведомством"], "Telefonat mit Schule oder Kita": ["Телефонна розмова зі школою або садком", "Телефонный разговор со школой или садиком"],
+    "Telefonat mit Bank oder Versicherung": ["Телефонна розмова з банком або страховою", "Телефонный разговор с банком или страховой"],
+    "Termin bei einer Behörde": ["Зустріч у відомстві", "Встреча в ведомстве"], "Gespräch in Schule oder Kita": ["Розмова у школі або садку", "Разговор в школе или садике"],
+    "Termin bei Gericht oder Notar": ["Суд або нотаріус", "Суд или нотариус"], "Termin bei Bank oder Versicherung": ["Банк або страхова", "Банк или страховая"], "Begleitung zu einem Termin": ["Супровід на зустріч", "Сопровождение на встречу"]
+  });
+  /* Teil 181 Ende */
 
   /* =====================================================================================
      TEIL 174: Nach DSGVO gelöschte Konten – nur noch Archiv, keine Kontakt-, Sperr- oder Freigabe-Knöpfe
