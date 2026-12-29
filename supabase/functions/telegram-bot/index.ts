@@ -458,6 +458,23 @@ async function autoGroupSweep() {
 
 // Teil 68: Zusammenfassung jeder neuen Anfrage an den Admin (für AppSheet) mit Knopf „In die Dolmetscher-Gruppe“
 const SVC_RU: Record<string, string> = { vorort: "Личный перевод", telefon: "Телефонный звонок", termin: "Запись на термин", formular: "Формуляр / письмо", beratung: "Консультация" };
+// Teil 178: Der Kunde hat selbst jemanden gewählt – Nachricht an diese Person, nur PLZ und Ort (wie in der Gruppe). Gibt den Namen zurück.
+async function directNotify(o: any): Promise<string> {
+  const tid = String(o.preferred_translator_id ?? "");
+  if (!o.direct_request || !tid || String(o.status ?? "") !== "offen") return "";
+  const { data: p } = await admin.from("profiles").select("full_name,role,suspended,erased_at").eq("id", tid).maybeSingle();
+  if (!p || p.role !== "translator" || p.suspended || p.erased_at) return "";
+  const cfg = await groupCfg();
+  if (tid !== cfg.defTid) {   // Standard-Konto: der Admin bekommt ohnehin die eigene Nachricht
+    const { data: link } = await admin.from("telegram_links").select("telegram_id").eq("user_id", tid).maybeSingle();
+    if (link?.telegram_id) {
+      const app = await appTarget(), url = app.web ? withParam(app.web, "startapp", "meine") : "";
+      await tg("sendMessage", { chat_id: link.telegram_id, text: `👤 Вас выбрал клиент: личная заявка. Ответьте в приложении: принять или отказаться.\n👤 Вас обрав клієнт: особиста заявка. Дайте відповідь у застосунку.\n\n${razomGroupText(o, cfg.contact)}`,
+        ...(url ? { reply_markup: { inline_keyboard: [[{ text: "📋 Открыть заявку", web_app: { url } }]] } } : {}), disable_web_page_preview: true });
+    }
+  }
+  return String(p.full_name ?? "");
+}
 async function orderNotify(uid: string, role: string, orderId: string) {
   const { data: o } = await admin.from("orders").select("*").eq("id", orderId).maybeSingle();
   if (!o) return { ok: false, description: "Auftrag nicht gefunden." };
@@ -472,6 +489,7 @@ async function orderNotify(uid: string, role: string, orderId: string) {
     const { data: c } = await admin.from("clients").select("phone_norm,phone").eq("profile_id", o.client_id).maybeSingle();
     phone = String(c?.phone_norm || c?.phone || "");
   }
+  const picked = await directNotify(o).catch((e) => { console.error("directNotify", e); return ""; });
   const bd = (o.estimate_breakdown && typeof o.estimate_breakdown === "object") ? o.estimate_breakdown : {};
   const text = [
     "🆕 Новая заявка",
@@ -481,6 +499,7 @@ async function orderNotify(uid: string, role: string, orderId: string) {
     `👤 ${String(o.client_name ?? "–")}`,
     phone || !o.client_email ? `📞 ${phone || "–"}` : `✉️ ${String(o.client_email)}`,   // Teil 130: Website-Anfrage mit E-Mail
     viaLine(o),   // Teil 133
+    picked ? `⭐ Клиент выбрал переводчика: ${picked}. Заявку видит только он, пока не ответит.` : "",   // Teil 178
     ...hoLines(o, `${String(o.event_address ?? "") || "–"}${bd.place ? " (" + String(bd.place).slice(0, 100) + ")" : ""}`, String(o.description ?? "")),
   ].filter(Boolean).join("\n").slice(0, 3900);
   const app = await appTarget();                                                     // Teil 69: „Открыть в Админке“ (Warteschlange AppSheet)
@@ -2404,6 +2423,8 @@ async function reminderSweep() {
         const r = await tg("sendMessage", { chat_id: link.telegram_id, text, ...(rows.length ? { reply_markup: { inline_keyboard: rows } } : {}), disable_web_page_preview: true });
         if (r.ok) out.telegram++;
       }
+      const { data: pn } = await admin.from("profiles").select("notify_email").eq("id", uid).maybeSingle();
+      if (pn?.notify_email === false) continue;   // Teil 178: Schalter „Per E-Mail“ in „Meine Karte“
       const { data: u } = await admin.auth.admin.getUserById(String(uid)).catch(() => ({ data: null as any }));
       const mail = u?.user?.email ?? "";
       if (mail && await sendMail(mail, `Erinnerung: Ihr Termin ${left.de} (RAZOM)`, text + (app.web ? `\n\n${app.web}` : ""))) out.email++;

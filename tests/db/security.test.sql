@@ -1390,9 +1390,11 @@ select pg_temp.t('Fremder sieht nur die allgemeine Anfrage', (select array_agg(x
 select pg_temp.t('Fremder: persönliche Anfrage nicht übernehmbar', public.razom_market_take('ord-144-p') ->> 'ok' = 'false' and public.razom_request_accept('ord-144-p') ->> 'reason' = 'state' and public.razom_request_decline('ord-144-p', 'cancel', 'x') ->> 'reason' = 'state');
 select pg_temp.denied('Fremder: kein Angebot auf persönliche Anfrage', $q$insert into public.offers (order_id, translator_id, price) values ('ord-144-p', auth.uid(), 50)$q$);
 set request.jwt.claim.sub = :T1;
-select pg_temp.t('Empfänger sieht sie als persönlich, nicht in der Börse', (select count(*) = 3 from public.orders where id like 'ord-144-%') and not exists (select 1 from public.razom_market_orders() x where x ->> 'id' = 'ord-144-p'));
+select pg_temp.t('Empfänger sieht sie als persönlich, nicht in der Börse', (select count(*) = 3 from public.razom_direct_requests() x where x ->> 'id' like 'ord-144-%') and not exists (select 1 from public.orders where id like 'ord-144-%') /* Teil 178 */ and not exists (select 1 from public.razom_market_orders() x where x ->> 'id' = 'ord-144-p'));
+set request.jwt.claim.sub = :K1;   -- Teil 178: der Empfänger kann die Zeile vor der Übernahme gar nicht ändern
 update public.orders set direct_request = false, passed_on_at = now(), declined_by = '["x"]' where id = 'ord-144-p';
 select pg_temp.t('Markierungen setzt nur der Server', (select direct_request and passed_on_at is null and declined_by is null from public.orders where id = 'ord-144-p'));
+set request.jwt.claim.sub = :T1;
 select pg_temp.t('Weitergeben mit Nachricht', (public.razom_request_decline('ord-144-p', 'market', 'Leider kann ich nicht.') ->> 'ok')::boolean);
 select pg_temp.t('Weitergegeben: für den Absender weg, nicht in seiner Börse', not exists (select 1 from public.orders where id = 'ord-144-p') and not exists (select 1 from public.razom_market_orders() x where x ->> 'id' = 'ord-144-p'));
 select pg_temp.t('Annehmen', (public.razom_request_accept('ord-144-q') ->> 'ok')::boolean);
