@@ -1,5 +1,5 @@
 // RAZOM · Teil 103: Weitergabe einer Anfrage an Kollegen – kompletter Ablauf des Telegram-Bots gegen eine nachgebildete Datenbank.
-// Kern: Vor „Взять заказ“ verlässt kein Name und keine Telefonnummer den Bot; die Adresse des Termins ist seit Teil 135 sichtbar.
+// Kern: Vor „Взять заказ“ verlassen Name, Telefonnummer, Straße und Beschreibung den Bot nicht; sichtbar sind nur PLZ und Ort (Teil 172).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, writeFileSync, rmSync } from "node:fs";
@@ -55,7 +55,7 @@ let n = 0;
 const update = async (u) => { sent.length = 0; const r = await handler(new Request("https://x.test/telegram-bot", { method: "POST", headers: { "x-telegram-bot-api-secret-token": SECRET }, body: JSON.stringify({ update_id: ++n, ...u }) })); assert.equal(r.status, 200); return sent.filter((x) => /sendMessage|editMessageText|answerCallbackQuery/.test(x.method)); };
 const press = (id, data, lang = "ru") => update({ callback_query: { id: "q", data, from: { id, first_name: "Iryna", username: "iryna_dol", language_code: lang }, message: { chat: { id }, message_id: 7, text: "Meldung" } } });
 const start = (id, arg) => update({ message: { chat: { id, type: "private" }, message_id: 1, from: { id, first_name: "Iryna", language_code: "ru" }, text: "/start " + arg } });
-const SECRETS = /Olena|Petrenko|1701?234567|0170 1234567/i, STREET = /Musterweg/i;
+const SECRETS = /Olena|Petrenko|1701?234567|0170 1234567|Musterweg|Zahnarzt|Schmerzen|Jobcenter|Врач/i, STREET = /Musterweg/i;
 const text = (l) => l.map((x) => x.text ?? "").join("\n");
 
 test("Admin-Meldung: ohne Geburtsdatum und Endbetrag, mit Kommentar und Knopf für Kollegen", async () => {
@@ -65,13 +65,13 @@ test("Admin-Meldung: ohne Geburtsdatum und Endbetrag, mit Kommentar und Knopf f�
   assert.doesNotMatch(m.text, /🎂|Geburts|Итого|💶|1980/);
   assert.equal(m.reply_markup.inline_keyboard[0][0].callback_data, "ho:new:" + OID);
 });
-test("Weitergabe: volle Adresse, aber kein Name und Telefon; wer zuerst nimmt, bekommt die Daten sofort (ohne Konto)", async () => {
+test("Weitergabe: nur PLZ und Ort; wer zuerst nimmt, bekommt die Daten sofort (ohne Konto)", async () => {
   assert.match(text(await press(KOL, "ho:new:" + OID)), /администратора/);
   assert.equal(db.order_handovers.length, 0);
   const fw = (await press(ADM, "ho:new:" + OID)).find((x) => x.method === "sendMessage");
-  assert.doesNotMatch(fw.text, SECRETS); assert.match(fw.text, /Musterweg 5, 71638 Ludwigsburg[\s\S]*Русский[\s\S]*Zahnarzt/);
+  assert.doesNotMatch(fw.text, SECRETS); assert.match(fw.text, /71638 Ludwigsburg[\s\S]*Русский[\s\S]*Полный адрес/);
   const id = db.order_handovers[0].id; assert.equal(fw.reply_markup.inline_keyboard[0][0].url, "https://t.me/RazomApp?start=job_" + id);
-  const st = await start(KOL, "job_" + id); assert.doesNotMatch(text(st), SECRETS); assert.match(text(st), /Musterweg 5[\s\S]*Условия передачи/);
+  const st = await start(KOL, "job_" + id); assert.doesNotMatch(text(st), SECRETS); assert.match(text(st), /71638 Ludwigsburg[\s\S]*Условия передачи/);
   assert.match(text(await press(KOL, "ho:ok:" + id)), /администратора/);                    // Kollege gibt sich nicht selbst frei
   blocked = KOL; await press(KOL, "ho:take:" + id); blocked = 0; assert.equal(db.order_handovers[0].status, "offen");   // nicht zugestellt = nicht vergeben
   const tk = await press(KOL, "ho:take:" + id), ok = tk.find((x) => x.chat_id === KOL && x.method === "sendMessage");
@@ -132,7 +132,7 @@ test("Teil 133: frei oder Tabelle gestört → nur der Inhaber; an die Tabelle g
 test("Teil 133: belegt → Aushang ohne Kundendaten, Name und Telefon erst nach „Взять заказ“", async () => {
   sheet = '{"ok":true,"busy":true}';
   assert.deepEqual(await web(6), { ok: true, busy: true });
-  const g = msgs(GRP); assert.equal(g.length, 1); assert.doesNotMatch(g[0].text, SECRETS); assert.match(g[0].text, /Musterweg 5, 71638 Ludwigsburg[\s\S]*Jobcenter/);
+  const g = msgs(GRP); assert.equal(g.length, 1); assert.doesNotMatch(g[0].text, SECRETS); assert.match(g[0].text, /71638 Ludwigsburg[\s\S]*Полный адрес/);
   assert.match(msgs(ADM)[0].text, /🔴[\s\S]*в группу переводчиков/);
   assert.equal((await web(6)).busy, true); assert.equal(sent.length, 0);                                    // Wiederholung: gleiche Antwort, keine zweite Meldung
   const h = db.order_handovers.find((x) => x.order_id === WID + 6); assert.equal(btns(g[0])[0], "https://t.me/RazomApp?start=job_" + h.id);
@@ -166,7 +166,7 @@ test("Teil 133: Knöpfe nur für den Admin; „Принять“ zieht den Ausha
 });
 
 // ---------- Teil 135: Auftragsgruppe – Knopf zum Bot, neue Gruppen-ID nach Umstellung auf Supergruppe ----------
-test("Teil 135: „In die Gruppe senden“ mit voller Adresse; neue Gruppen-ID wird gespeichert, gemeldet und die Nachricht wiederholt", async () => {
+test("Teil 135: „In die Gruppe senden“; neue Gruppen-ID wird gespeichert, gemeldet und die Nachricht wiederholt", async () => {
   const set = db.platform_settings[0], id = WID + "b"; Object.assign(set, { id: 1, orders_group_id: "-200", translators_group_id: "-300" }); moved["-200"] = -100200;
   db.orders.push({ ...db.orders[0], id, status: "offen" });
   await update({ message: { chat: { id: -200, type: "group" }, message_id: 1, from: { id: ADM }, migrate_to_chat_id: -100200 } });   // Dienstnachricht der Gruppe
@@ -174,7 +174,7 @@ test("Teil 135: „In die Gruppe senden“ mit voller Adresse; neue Gruppen-ID w
   set.orders_group_id = "-201"; moved["-201"] = -100201; await update({ message: { chat: { id: -9, type: "group" }, message_id: 1, from: { id: ADM }, migrate_to_chat_id: -100009 } });   // leert den Zwischenspeicher
   await press(ADM, "gfwd:" + id);
   assert.equal(set.orders_group_id, "-100201"); assert.equal(msgs("-201").length, 1); assert.match(text(msgs(ADM)), /-100201/);
-  const g = msgs("-100201"); assert.equal(g.length, 1); assert.match(g[0].text, /Musterweg 5, 71638 Ludwigsburg/); assert.doesNotMatch(g[0].text, SECRETS);
+  const g = msgs("-100201"); assert.equal(g.length, 1); assert.match(g[0].text, /71638 Ludwigsburg/); assert.doesNotMatch(g[0].text, SECRETS);
   const h = db.order_handovers.find((x) => x.order_id === id); assert.equal(h.group_chat, "-100201"); assert.equal(btns(g[0])[0], "https://t.me/RazomApp?start=job_" + h.id);
   // alter Aushang mit Knopf „Übernehmen“ führt zum selben Link
   const gr = "30000000-0000-4000-8000-000000000001"; db.group_requests = [{ id: gr, source: "app", order_id: id, taken_at: null }];
@@ -196,7 +196,7 @@ test("Teil 133: Apps Script erkennt belegte Zeiten und gibt nur ja/nein zurück"
   assert.equal(make("ЗАМЕНИТЕ_МЕНЯ", [])({ parameter: { key: "ЗАМЕНИТЕ_МЕНЯ", date: "2027-01-15" } }).ok, false);
   const one = make("abc", [["Datum und Uhrzeit", "Leistung"], ["15.01.2027 10:00", "x"]]); assert.equal(one({ parameter: { key: "abc", date: "2027-01-15", time: "10:30" } }).busy, true); assert.equal(one({ parameter: { key: "abc", date: "2027-01-15", time: "15:00" } }).busy, false);
 });
-test("Teil 136: Schalter „Adresse vor der Übernahme“ und „Übernahme ohne Prüfung“", async () => {
+test("Teil 136: Schalter „Übernahme ohne Prüfung“", async () => {
   const ID = "10000000-0000-4000-8000-000000000136", ps = db.platform_settings[0], real = Date.now; let t = real() + 3600e3; Date.now = () => (t += 61e3);   // Zwischenspeicher der Einstellungen läuft ab
   try {
     db.orders.push({ ...db.orders[0], id: ID, status: "offen", web_request: false }); db.order_handovers.length = 0; db.telegram_links = [{ telegram_id: KOL2, user_id: "tr" }];
@@ -210,4 +210,27 @@ test("Teil 136: Schalter „Adresse vor der Übernahme“ und „Übernahme ohne
     db.profiles.at(-1).suspended = false; Object.assign(h, { status: "offen", taker_tg_id: null, declined_ids: [] });
     const ok = (await press(KOL2, "ho:take:" + h.id)).find((x) => x.chat_id === KOL2 && x.method === "sendMessage"); assert.match(ok.text, /Olena[\s\S]*Musterweg 5/);
   } finally { Date.now = real; delete ps.show_full_address; delete ps.unverified_link_take; db.orders.pop(); db.profiles.pop(); }
+});
+
+test("Teil 172: App-Auftrag – Straße, Einrichtung, Arzt und Beschreibung nie vor der Übernahme, danach vollständig", async () => {
+  const set = db.platform_settings[0]; set.orders_group_id = "-400"; set.show_full_address = true;
+  await update({ message: { chat: { id: -91, type: "group" }, message_id: 1, from: { id: ADM }, migrate_to_chat_id: -100091 } });   // leert den Zwischenspeicher
+  const cases = [
+    ["1", "Musterweg 5, 71638 Ludwigsburg", { place: "Zahnarzt Dr. Muster" }, "71638 Ludwigsburg"],
+    ["2", "Zahnarzt Dr. Muster, Musterweg 5, 71638 Ludwigsburg, Deutschland", {}, "71638 Ludwigsburg"],
+    ["3", "Musterweg 5", { city: "Ludwigsburg" }, "Ludwigsburg"],
+    ["4", "Musterweg 5", {}, "адрес после"],
+    ["5", "Nach Absprache, Musterweg 5, 71638 Ludwigsburg", {}, "71638 Ludwigsburg, адрес уточняется"],
+    ["6", "Musterweg 5, 71638 Ludwigsburg", { pending: false, svc: "vorort", items: [{ name: "Begleitung Zahnarzt" }] }, "71638 Ludwigsburg"],
+  ];
+  for (const [n, addr, bd, where] of cases) for (const health of [null, "x"]) {
+    const id = "40000000-0000-4000-8000-0000000000" + n + (health ? 1 : 0);
+    db.orders.push({ ...db.orders[0], id, status: "offen", web_request: false, category_key: "arzt", health_consent_at: health, event_address: addr, estimate_breakdown: { src: "l67", pending: true, kind: "termin", ...bd } });
+    await press(ADM, "gfwd:" + id); const g = msgs("-400")[0]; assert.ok(g, addr); assert.doesNotMatch(g.text, SECRETS); if (n !== "5") assert.ok(g.text.includes(where), g.text);
+    const h = db.order_handovers.find((x) => x.order_id === id), fw = (await press(ADM, "ho:new:" + id)).find((x) => x.method === "sendMessage"), st = text(await start(KOL, "job_" + h.id));
+    for (const x of [fw.text, st]) { assert.doesNotMatch(x, SECRETS); assert.ok(x.includes(where), x); }
+    const taker = 900 + db.orders.length, ok = (await press(taker, "ho:take:" + h.id)).find((x) => x.chat_id === taker && x.method === "sendMessage");
+    assert.match(ok.text, /Olena Petrenko[\s\S]*Musterweg 5[\s\S]*Zahnarzt/);
+    assert.doesNotMatch(sent.find((x) => x.method === "editMessageText" && x.chat_id === "-400").text, SECRETS);
+  }
 });
