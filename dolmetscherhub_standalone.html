@@ -41981,7 +41981,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         Gerät. In die Spalte „Ort“ kommt nur ein bekannter Stadtname, alles andere bleibt in der Beschreibung (vor der Übernahme unsichtbar).
      3) L179.keep: Entwurf, wenn der Kunde sich das Profil noch einmal ansieht – nur im Arbeitsspeicher.
      ===================================================================================== */
-  const L179 = { mode: "", touched: new Set(), keep: null, open: "", prices: {} };
+  const L179 = { mode: "", touched: new Set(), keep: null, open: "", prices: {}, kind: "" };
   const L179_PDF = false;   // PDF als Anhang: erst einschalten, wenn Nik den Satz in Datenschutz 10a freigegeben hat (dort steht nur „Fotos“)
   const L179_UNIT = { hour: "pro Stunde", minute: "pro Minute", quarter: "pro 15 Minuten", interval_15: "pro 15 Minuten", interval_30: "pro 30 Minuten", period: "pro Schicht / Tag", word: "pro Wort", char: "pro Zeichen", line: "pro Normzeile",
     paragraph: "pro Absatz", page: "pro Seite", piece: "pro Dokument / Stück", package: "zum Festpreis", fixed: "zum Festpreis", subscription: "pro Monat", km: "pro Kilometer", trip: "pro Anfahrt" };
@@ -42027,7 +42027,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   }
   function l179Back() {
     const p = L178.pick, f = document.getElementById("l67-form"); if (!p || !f) return;
-    L179.keep = { uid: myUid(), mode: L179.mode, touched: [...L179.touched], photo: (f.__l69S || {}).l80Photo || null,
+    L179.keep = { uid: myUid(), mode: L179.mode, kind: l179Quick() ? L179.kind : L92.kind, touched: [...L179.touched], photo: (f.__l69S || {}).l80Photo || null,
       vals: [...f.querySelectorAll("input[id],textarea[id],select[id]")].filter(x => x.type !== "file").map(x => [x.id, x.type === "checkbox" ? x.checked : x.value]) };
     if (l178On()) { L179.open = p.tid; go("#katalog"); } else l179Profile(p.tid);   // ohne Katalog (persönlicher Link): Profil über dem Formular
   }
@@ -42067,9 +42067,11 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       if (x.d && !T.has("l67-datum")) el("l67-datum").value = x.d; if (x.z && !T.has("l67-zeit")) el("l67-zeit").value = x.z;
       if (x.city && !L179_ADDR.some(i => T.has(i))) { L179_ADDR.forEach(i => { el(i).value = ""; }); el("l67-city").value = x.city; }
     }
+    if (m === "q" && L179.mode !== "q") { L179.kind = L92.kind; l92Apply(f, "unklar"); }   // „Kurz“: keine Auswahl der Leistung (Teil 92), sie kommt beim Zurückwechseln wieder
+    else if (m === "d" && L179.mode === "q") l92Apply(f, L179.kind || "unklar");
     L179.mode = m; f.dataset.l179 = m; const q = m === "q", d = el("l67-desc");
     f.querySelectorAll("[data-l179-m]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.l179M === m)));
-    el("l67-desc-label").textContent = t(q ? "Ihre Nachricht" : "Beschreiben Sie Ihre Situation"); d.rows = q ? 5 : 3;
+    el("l67-desc-label").textContent = t(q ? "Ihre Nachricht" : l92Def(L92.kind || "unklar").desc); d.rows = q ? 5 : 3;
     d.placeholder = t(q ? "Beschreiben Sie in eigenen Worten, wann und welche Übersetzung Sie brauchen …" : "z. B. Begleitung zum Jobcenter, Brief vom Amt verstehen, Termin beim Arzt vereinbaren");
     const b = f.querySelector('.l80-foot [type="submit"]'); if (b) b.textContent = "📨 " + t(q ? "Anfrage jetzt senden" : "Anfrage absenden");
     const st = el("l67-st"); if (st) { st.textContent = ""; st.dataset.state = ""; }
@@ -42078,7 +42080,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   function l179Init() {
     const f = document.getElementById("l67-form"), el = id => document.getElementById(id); if (!f) return;
     const wrap = id => { const n = el(id); return n && (n.closest(".field") || n); };
-    [f.querySelector(".l80-main .grid"), wrap("l67-place"), el("l67-addr"), el("l69-cal"), wrap("l106-note"), wrap("l67-lang"), ...f.querySelectorAll(".l80-foot ~ *")].forEach(n => { if (n) n.classList.add("l179-x"); });
+    [f.querySelector(".l80-main .grid"), wrap("l67-place"), el("l67-addr"), el("l69-cal"), wrap("l106-note"), wrap("l67-lang"), f.querySelector(".l92-kinds"), ...f.querySelectorAll(".l80-foot ~ *")].forEach(n => { if (n) n.classList.add("l179-x"); });
     const sec = el("l67-svc-sec"); sec.classList.add("l179-x");
     sec.insertAdjacentHTML("beforebegin", `<div class="l179-seg" role="group" aria-label="${esc(t("So schreiben Sie Ihre Anfrage"))}"><button type="button" data-l179-m="q">💬 ${esc(t("Kurz (wie im Chat)"))}</button><button type="button" data-l179-m="d">📝 ${esc(t("Ausführliches Formular"))}</button></div>`);
     el("l67-desc").insertAdjacentHTML("afterend", `<p class="hint l179-got" id="l179-got" role="status" aria-live="polite" hidden></p>`);
@@ -42086,7 +42088,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     f.addEventListener("change", e => { if (e.target.id === "l67-lang") l179Got(); });
     const k = L179.keep; L179.keep = null;
     if (k && k.uid === myUid() && L178.pick) {
-      L179.mode = k.mode; L179.touched = new Set(k.touched);
+      L179.mode = k.mode; L179.touched = new Set(k.touched); L179.kind = k.kind || ""; l92Apply(f, k.mode === "q" ? "unklar" : k.kind || "unklar");
       k.vals.forEach(([id, v]) => { const n = el(id); if (!n || n.type === "file") return; if (n.type === "checkbox") n.checked = !!v; else if (n.tagName !== "SELECT" || [...n.options].some(o => o.value === v)) n.value = v; });
       if (k.photo && f.__l69S) { f.__l69S.l80Photo = k.photo; l80PhotoPaint(f.__l69S); }
       f.dispatchEvent(new Event("input", { bubbles: true }));
@@ -42095,7 +42097,8 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     l179Mode(L179.mode || (L178.pick ? "q" : "d"));
   }
   {
-    const init0 = l67InitGesuch, cl0 = changeLanguage;
+    const init0 = l67InitGesuch, cl0 = changeLanguage, ap0 = l92Apply;
+    l92Apply = function () { const own = L179.touched.has("l67-datum"); ap0.apply(this, arguments); if (!own) L179.touched.delete("l67-datum"); };   // dort vorbelegtes „heute“ ist keine Angabe des Kunden
     l67InitGesuch = function () { const r = init0.apply(this, arguments); try { l179Init(); } catch (e) { /* ausführliches Formular bleibt nutzbar */ } return r; };
     changeLanguage = function () { const r = cl0.apply(this, arguments); l179Got(); return r; };
   }
