@@ -66,7 +66,7 @@ set request.jwt.claim.sub = :A;
 select pg_temp.t('vor der Übernahme: Zeile nicht lesbar', (select count(*) = 0 from public.orders where id like 'k178-%'));
 with u as (update public.orders set description = 'y' where id = 'k178-1' returning 1) select count(*) from u;
 select pg_temp.t('… und nicht änderbar', (pg_temp.o('k178-1')).description like '%Vertraulich%');
-select pg_temp.t('Anfrage kommt an: nur Termin, PLZ und Ort', (select count(*) = 2 and bool_and(j ->> 'event_address' = '71638 Ludwigsburg' and j ->> 'description' = '' and (j ->> 'direct_view')::boolean and not j ?| array['client_name', 'contact_phone', 'client_id', 'client_phone', 'estimate_breakdown', 'health_consent_at', 'notes']) and not bool_or(j::text ~ 'Vertraulich|Geheimweg|Karla|15100000179') from public.razom_direct_requests() j));
+select pg_temp.t('Anfrage kommt an: nur Termin, PLZ und Ort', (select count(*) = 2 and bool_and(j ->> 'event_address' = 'Ludwigsburg' and j ->> 'description' = '' and (j ->> 'direct_view')::boolean and not j ?| array['client_name', 'contact_phone', 'client_id', 'client_phone', 'estimate_breakdown', 'health_consent_at', 'notes']) and not bool_or(j::text ~ 'Vertraulich|Geheimweg|Karla|15100000179') from public.razom_direct_requests() j));
 select pg_temp.t('übernehmen', (public.razom_request_accept('k178-1') ->> 'ok')::boolean);
 select pg_temp.t('danach vollständig lesbar', (select description like '%Vertraulich%' and event_address like 'Geheimweg%' from public.orders where id = 'k178-1'));
 select pg_temp.t('ablehnen und weitergeben', (public.razom_request_decline('k178-2', 'market', '') ->> 'ok')::boolean);

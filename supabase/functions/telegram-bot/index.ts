@@ -369,8 +369,8 @@ async function handleTake(cq: any) {
   for (const chat of await adminChats(cfg.defTid)) await tg("sendMessage", { chat_id: chat, text: msg, disable_web_page_preview: true });
 }
 
-// Teil 67: Arbeitsvorlage – ohne Telefonnummer und Namen des Kunden, seit Teil 172 nur mit PLZ und Ort:
-//   📅 {Datum} {Zeit} — {Art des Termins}, {PLZ} {Stadt}
+// Teil 67: Arbeitsvorlage – ohne Telefonnummer und Namen des Kunden, seit Teil 181 nur mit dem Ort:
+//   📅 {Datum} {Zeit} — {Art des Termins}, {Stadt}
 //   🗣 Язык: {Sprache} ({Format})
 //   💶 Оплата: {Satz laut Preisliste}
 //   📩 Контакт через меня: @razom_hilfe
@@ -458,7 +458,7 @@ async function autoGroupSweep() {
 
 // Teil 68: Zusammenfassung jeder neuen Anfrage an den Admin (für AppSheet) mit Knopf „In die Dolmetscher-Gruppe“
 const SVC_RU: Record<string, string> = { vorort: "Личный перевод", telefon: "Телефонный звонок", termin: "Запись на термин", formular: "Формуляр / письмо", beratung: "Консультация" };
-// Teil 178: Der Kunde hat selbst jemanden gewählt – Nachricht an diese Person, nur PLZ und Ort (wie in der Gruppe). Gibt den Namen zurück.
+// Teil 178: Der Kunde hat selbst jemanden gewählt – Nachricht an diese Person, nur der Ort (wie in der Gruppe). Gibt den Namen zurück.
 async function directNotify(o: any): Promise<string> {
   const tid = String(o.preferred_translator_id ?? "");
   if (!o.direct_request || !tid || String(o.status ?? "") !== "offen") return "";
@@ -528,7 +528,7 @@ async function handleFwdButton(cq: any) {
 }
 
 // ---------- Teil 103: Anfrage an eine Kollegin / einen Kollegen weitergeben ----------
-//   1) Admin: „👥 Переслать коллеге“ → Nachricht mit PLZ und Ort (Teil 172), OHNE Straße, Beschreibung, Name, Telefon und Betrag, zum Weiterleiten in Telegram.
+//   1) Admin: „👥 Переслать коллеге“ → Nachricht mit dem Ort (Teil 172, 181), OHNE Straße, Beschreibung, Name, Telefon und Betrag, zum Weiterleiten in Telegram.
 //   2) Kollege (auch ohne Konto bei RAZOM): Link t.me/<bot>?start=job_<id> → Details, Vertraulichkeit bestätigen („Беру заказ“).
 //   3) Der Erste erhält sofort Name und Telefon, der Admin eine Meldung, wer übernommen hat. Ab HO_DAILY Aufträgen in 24 Std. je Person
 //      gibt der Admin frei („✅ Передать данные“) – Schutz davor, dass jemand über gesammelte Links Kundendaten abgreift.
@@ -561,11 +561,11 @@ function hoLines(o: any, place: string, comment: string): string[] {
 // Teil 172: Straße, Name der Einrichtung und Beschreibung (oft Angaben zur Gesundheit, Art. 9 DSGVO) sieht nur, wer den Termin übernommen hat.
 // Gilt für alle Aufträge und alle Wege (Gruppe, Link job_…, Weiterleiten, erste Welle) – unabhängig vom Schalter „Adresse vor der Übernahme“.
 const HO_HIDDEN = "🔒 Полный адрес, имя, телефон и подробности – после «Взять заказ»";
-function hoPlace(o: any): string {   // nur PLZ und Ort
+function hoPlace(o: any): string {   // Teil 181: nur der Ort, ohne PLZ
   const addr = String(o.event_address ?? "").trim();
   if (isRemoteAddr(addr)) return /telefon oder video/i.test(addr) ? "Телефон или видео" : /video/i.test(addr) ? "Видео" : "По телефону";
-  const city = String(o.estimate_breakdown?.city ?? "").trim(), m = /(?:^|[\s,])(\d{5})\s+([^,\d]+)(?:,|$)/.exec(addr);
-  const place = m ? `${m[1]} ${m[2].trim()}` : city;
+  const city = String(o.estimate_breakdown?.city ?? "").trim(), m = /(?:^|[\s,])\d{5}\s+([^,\d]+)(?:,|$)/.exec(addr);
+  const place = m ? m[1].trim() : city.replace(/^\d{5}\s*/, "");
   if (!addr || /^nach absprache/i.test(addr)) return [place, "адрес уточняется"].filter(Boolean).join(", ");
   return place || "адрес после «Взять заказ»";
 }
