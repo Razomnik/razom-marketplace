@@ -25,15 +25,16 @@ await p.evaluate(() => {
       admin_alert: three("", "", "С регистрации прошло дней: 20, данных всё ещё не хватает."), alert_codes: ["stuck"] },
     t2: { ok: true, detected_language: "de", language_known: false, partner_stage: "active_regular", recommended_focus: null, missing_items: [], missing: [], messages: three(null, null, null), admin_alert: null, alert_codes: [] },
     t3: { ok: false, reason: "operator" } };
+  __h.t4 = { ...__h.t1, applicant: true, phone: "+4915100000004" };
   Store.sb = { rpc: async (n, a) => { __c.push([n, a]); return { error: null, data: n === "razom_translator_hint" ? JSON.parse(JSON.stringify(__h[a.p_profile])) : n === "admin_member_set" ? { ok: true } : /^razom_(tier|compliance)_/.test(n) ? { ok: false, reason: "admin" } : n === "crm_clients" || n === "razom_reviews_admin" ? [] : null }; },
     from: q, storage: { from: () => ({ list: async () => ({ data: [] }) }) }, functions: { invoke: async () => ({ data: { ok: true } }) }, channel: () => q("x"), removeChannel() {}, auth: q("x") };
-  pullNow = async () => {}; Store.mode = "remote"; Store.me = me; Store.profiles = [me, tr("t1"), tr("t2", { is_verified: true, phone: "", email: "x@tg.invalid" }), tr("t3")]; Store.catalog = []; Store.offers = []; Store.chats = []; Store.orders = []; l136Pull(settings); l62Pull(settings); l73Ps = async () => settings;
+  pullNow = async () => {}; Store.mode = "remote"; Store.me = me; Store.profiles = [me, tr("t1"), tr("t2", { is_verified: true, phone: "", email: "x@tg.invalid" }), tr("t3"), tr("t4", { role: "client", translator_status: "pending", phone: "" })]; Store.catalog = []; Store.offers = []; Store.chats = []; Store.orders = []; l136Pull(settings); l62Pull(settings); l73Ps = async () => settings;
   changeLanguage("ru"); render();
 });
 await wait(400);
 const open = async (id) => { await p.evaluate((x) => l136MemOpen(x), id); await wait(); };
 
-await open("t1"); { const s = await txt("#l170-mem"); all.phaseUndEntwurf = /Следующий шаг/i.test(s) && /профиль ещё не заполнен/.test(s) && /Заполнить профиль/.test(s) && /прошло дней: 20/.test(s) && /Ещё не хватает: 2/.test(s) && /Добрий день, Марія/.test(s) && !/Язык неизвестен/.test(s); if (!all.phaseUndEntwurf) console.log(s); }
+await open("t1"); { const s = await txt("#l170-mem"); all.phaseUndEntwurf = /Следующий шаг/i.test(s) && /данные ещё не заполнены/.test(s) && /Дополнить данные/.test(s) && /прошло дней: 20/.test(s) && /Ещё не хватает: 2/.test(s) && /Добрий день, Марія/.test(s) && !/Язык неизвестен/.test(s); if (!all.phaseUndEntwurf) console.log(s); }
 all.steuerangabenDanach = await p.evaluate(() => !!(document.getElementById("l170-mem").compareDocumentPosition(document.getElementById("l167-mem")) & 4)); all.breite = !(await wide()); await shot("1-shag", "#l170-mem");
 await p.click('#l170-mem [data-l170-lang="ru"]'); all.sprache = /Здравствуйте, Марія/.test(await txt("#l170-mem")) && (await p.getAttribute('#l170-mem [data-l170-lang="ru"]', "aria-pressed")) === "true";
 await p.click('#l170-mem [data-l170-do="copy"]'); await p.click('#l170-mem [data-l170-do="wa"]');
@@ -43,7 +44,8 @@ all.nichtsGeschrieben = await p.evaluate(() => __c.every((x) => !/(_set|_step|_s
 await open("t2"); { const s = await txt("#l170-mem"); all.keineNachricht = /Сообщение сейчас не нужно/.test(s) && await p.locator("#l170-mem [data-l170-do]").count() === 0; }
 await p.evaluate(() => { Object.assign(__h.t2, { messages: { de: "Guten Tag!", uk: "Добрий день!", ru: "Здравствуйте!" } }); }); await open("t2"); all.spracheUnbekannt = /Язык неизвестен/.test(await txt("#l170-mem")) && /Guten Tag/.test(await txt("#l170-mem")) && await p.locator('#l170-mem [data-l170-do="wa"], #l170-mem [data-l170-do="mail"]').count() === 0;
 await open("t3"); all.eigenesKonto = await p.locator("#l170-mem").count() === 0;
-all.datenschutz = await p.evaluate(() => { const l = LEGAL_DOCS.datenschutz.map((x) => x.h.de); return l.filter((x) => /^10z\./.test(x)).length === 1 && l.findIndex((x) => /^(10aa|11)\./.test(x)) > l.findIndex((x) => /^10z\./.test(x)); });
+await open("t4"); await p.click('#l170-mem [data-l170-do="wa"]'); all.bewerber = (await p.evaluate(() => __open.at(-1))).startsWith("https://wa.me/4915100000004") && await p.evaluate(() => !!(document.getElementById("l168-adm").compareDocumentPosition(document.getElementById("l170-mem")) & 4));
+all.datenschutz = await p.evaluate(() => { const l = LEGAL_DOCS.datenschutz.map((x) => x.h.de); return l.filter((x) => /^10ab\./.test(x)).length === 1 && l.findIndex((x) => /^11\./.test(x)) > l.findIndex((x) => /^10ab\./.test(x)); });
 
 await browser.close(); all.fehler = errs.length === 0; if (errs.length) console.log(errs);
 const bad = Object.entries(all).filter(([, v]) => v !== true); Object.entries(all).forEach(([k, v]) => console.log(`${v === true ? "ok  " : "FAIL"} 170 ${k}`)); process.exit(bad.length ? 1 : 0);

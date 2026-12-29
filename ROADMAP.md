@@ -438,3 +438,8 @@ Alles Frontend liegt weiter in `dolmetscherhub_standalone.html`, Datenbank-Ände
 ## Teil 167 – Steuerangaben und Nachweise der Dolmetscher (PStTG)
 - [x] Prüfung nach festen Regeln mit Vorschlag für den Admin, Nachrichten DE/UA/RU, Fristen nach § 23 PStTG, Einbehalt von Auszahlungen, Aufbewahrung nach § 24 PStTG. Formular in Einstellungen → Zahlungsdaten und Steuer.
 - [ ] Steuerberater: Meldepflicht und Registrierung beim BZSt (§ 12 PStTG). Export der Jahresmeldung mit Quartalswerten (§ 14 PStTG).
+
+## Teil 168 – Kunden und Dolmetscher getrennt, Bewerbung als Dolmetscher
+- [x] Rolle `translator` nur nach Freigabe; Status `none / pending / approved / rejected`, Tabelle `translator_applications`
+- [x] Kunden landen nach jeder Anmeldung in „Anfragen“; alle Adressen der Dolmetscher sind für sie gesperrt (`l168Guard`)
+- [x] „Dolmetscher werden“ in „Meine Karte“, Seite `#bewerbung` mit Stand, Angaben und Nachweisen; Entscheidung im Admin-Bereich

@@ -6,6 +6,7 @@
 --   Der Entwurf ersetzt keine Anforderung nach § 23 PStTG: Die Frist läuft nur über razom_compliance_step.
 --   Der Entwurf sagt nie zu, dass ein Konto freigeschaltet, eine Beeidigung anerkannt oder eine Steuerangabe richtig ist.
 --   recommended_focus und message_to_translator sind null, wenn der Dolmetscher selbst nichts tun muss.
+--   Bewerber (Teil 168: Rolle client, translator_status = pending) bekommen denselben Hinweis aus ihrer Bewerbung.
 --   Darf mehrfach laufen.
 -- =====================================================================================
 
@@ -20,31 +21,44 @@ revoke all on function public.razom_person_lang(jsonb) from public, anon, authen
 create or replace function public.razom_translator_hint(p_profile uuid) returns jsonb
   language plpgsql stable security definer set search_path = public as $$
 declare
-  p jsonb; tr jsonb; cr jsonb; lng text; known boolean; nm text; today date := public.razom_berlin_today();
+  p jsonb; app public.translator_applications; ap boolean := false; tr jsonb; cr jsonb; lng text; known boolean; nm text; today date := public.razom_berlin_today();
   base text[] := '{}'; docs text[] := '{}'; tax text[] := '{}'; items text[]; listed text[] := '{}';
   act boolean; sus boolean; vac boolean; held text; step text; pend integer; sworn_pend boolean;
   done integer; last_done timestamptz; ahead boolean; nxt timestamptz; nxt_time boolean; waiting integer; med numeric; med_n integer; seen timestamptz; reg integer; late integer; open_market boolean;
   stage text; focus text; kind text; notes text[] := '{}'; msg jsonb := '{}'; alert jsonb := '{}'; l text; s text; txt text; dt text; line text; k text; n integer;
 begin
   if not public.razom_is_admin() then return jsonb_build_object('ok', false, 'reason', 'admin'); end if;
-  select to_jsonb(x) into p from public.profiles x where x.id = p_profile and x.role = 'translator';
+  select to_jsonb(x) into p from public.profiles x where x.id = p_profile and (x.role = 'translator' or x.role = 'client' and x.translator_status = 'pending');
   if p is null then return jsonb_build_object('ok', false, 'reason', 'not_translator'); end if;
   if p ->> 'erased_at' is not null then return jsonb_build_object('ok', false, 'reason', 'erased'); end if;
   if public.razom_tax_operator(p_profile) then return jsonb_build_object('ok', false, 'reason', 'operator'); end if;   -- das eigene Konto braucht keine Erinnerung
 
+  if p ->> 'role' = 'client' then
+    select * into app from public.translator_applications a where a.user_id = p_profile and a.status = 'pending';
+    if not found then return jsonb_build_object('ok', false, 'reason', 'not_translator'); end if;
+    -- bis zur Freigabe gelten die Angaben der Bewerbung, nicht das Kundenkonto; gezählt wird ab dem Absenden
+    ap := true; p := p || jsonb_build_object('full_name', coalesce(nullif(app.data ->> 'full_name', ''), p ->> 'full_name'), 'phone', coalesce(nullif(app.data ->> 'phone', ''), p ->> 'phone'), 'created_at', app.submitted_at);
+  end if;
+
   tr := public.razom_tier_eval(p_profile); cr := public.razom_compliance_eval(p_profile);
   lng := public.razom_person_lang(p); known := lng is not null; lng := coalesce(lng, 'de');
-  sus := coalesce((p ->> 'suspended')::boolean, false); act := (tr ->> 'active')::boolean; vac := public.razom_on_vacation(p_profile);
+  sus := coalesce((p ->> 'suspended')::boolean, false); act := coalesce((tr ->> 'active')::boolean, false); vac := public.razom_on_vacation(p_profile);
   held := cr #>> '{case,measure}'; step := cr #>> '{case,step}'; reg := greatest(today - ((p ->> 'created_at')::timestamptz at time zone 'Europe/Berlin')::date, 0);
 
   -- ---------- Was fehlt ----------
   select count(*), coalesce(bool_or(d.kind = 'sworn'), false) into pend, sworn_pend from public.translator_documents d where d.translator_id = p_profile and d.status = 'pending';
-  if tr ->> 'recommended_tier' = 'starter' then
+  if ap then   -- was razom_application_decide für die Freigabe braucht; Ausweis und Steuermeldung folgen danach
+    if btrim(coalesce(p ->> 'phone', '')) = '' then base := base || 'phone'::text; end if;
+    if btrim(coalesce(app.data ->> 'languages', '')) = '' then base := base || 'languages'::text; end if;
+    if coalesce(app.data ->> 'tax_number', '') = '' then base := base || 'steuernummer'::text; end if;
+    if coalesce(app.data ->> 'partner_terms_version', '') = '' then base := base || 'partner_terms'::text; end if;
+    if coalesce((app.data ->> 'is_sworn')::boolean, false) and not exists (select 1 from public.translator_documents d where d.translator_id = p_profile and d.kind = 'sworn' and d.status <> 'rejected') then docs := docs || 'sworn_certificate'::text; end if;
+  elsif tr ->> 'recommended_tier' = 'starter' then
     select coalesce(array_agg(v order by i), '{}') into base from jsonb_array_elements_text(tr -> 'missing_requirements') with ordinality u(v, i) where v not in ('id_verification', 'sworn_certificate');
   end if;
-  if not coalesce((p ->> 'id_checked')::boolean, false) then docs := docs || 'id_verification'::text; end if;
+  if not ap and not coalesce((p ->> 'id_checked')::boolean, false) then docs := docs || 'id_verification'::text; end if;
   -- schon hochgeladen und noch ungeprüft: dann ist der Admin dran, nicht der Dolmetscher
-  if tr -> 'missing_requirements' ? 'sworn_certificate' and not sworn_pend then docs := docs || 'sworn_certificate'::text; end if;
+  if not ap and tr -> 'missing_requirements' ? 'sworn_certificate' and not sworn_pend then docs := docs || 'sworn_certificate'::text; end if;
   select coalesce(array_agg(v), '{}') into tax from (select jsonb_array_elements_text(cr #> '{psttg_check,missing_fields}') v union all select jsonb_array_elements_text(cr #> '{psttg_check,invalid_or_placeholder_fields}')) q;
   items := base || docs || (select coalesce(array_agg('tax:' || x order by i), '{}') from unnest(tax) with ordinality u(x, i));   -- „tax:“ = Angaben für die Steuermeldung (Teil 167)
 
@@ -102,13 +116,14 @@ begin
   elsif stage = 'active_no_orders' then focus := 'update_availability'; kind := case when done = 0 then 'no_orders' else 'quiet' end;
   elsif p ->> 'schedule_prefs' is null then focus := 'update_availability'; kind := 'schedule';
   end if;
-  listed := case when kind in ('held', 'tax') then tax when kind = 'profile' then base when kind = 'docs' then docs else '{}'::text[] end;
+  if ap and cardinality(items) > 0 and not sus then kind := 'application'; end if;
+  listed := case when kind = 'application' then items when kind in ('held', 'tax') then tax when kind = 'profile' then base when kind = 'docs' then docs else '{}'::text[] end;
 
   -- ---------- Notiz an den Admin: höchstens zwei Punkte ----------
   if sus and held is null then notes := notes || 'suspended'::text; end if;
   if step = 'lift' then notes := notes || 'lift'::text; elsif step = 'measure' then notes := notes || 'measure'::text; end if;
   if waiting > 0 then notes := notes || 'waiting'::text; end if;
-  if (cr ->> 'needs_manual_legal_review')::boolean then notes := notes || 'review'::text; end if;
+  if coalesce((cr ->> 'needs_manual_legal_review')::boolean, false) then notes := notes || 'review'::text; end if;
   if pend > 0 then notes := notes || 'documents'::text; end if;
   if not sus and not act and cardinality(items) = 0 and pend = 0 then notes := notes || 'decide'::text; end if;
   if not sus and not act and cardinality(items) > 0 and reg >= 14 then notes := notes || 'stuck'::text; end if;
@@ -138,6 +153,10 @@ begin
         when 'de' then format('Persönliche Anfragen, die seit über einem Tag auf Ihre Antwort warten: %s. Bitte sehen Sie in der App unter „Aufträge“ nach. Wenn es zeitlich nicht passt, lehnen Sie einfach ab.', waiting)
         when 'uk' then format('Особисті заявки, які понад добу чекають на вашу відповідь: %s. Подивіться, будь ласка, в застосунку в розділі «Замовлення». Якщо час не підходить, просто відхиліть.', waiting)
         else format('Личные заявки, которые больше суток ждут вашего ответа: %s. Посмотрите, пожалуйста, в приложении в разделе «Заказы». Если время не подходит, просто отклоните.', waiting) end
+      when 'application' then case l
+        when 'de' then format('In Ihrer Bewerbung bei RAZOM ist noch offen: %s. Sie können sie in der App jederzeit ergänzen. Wenn etwas unklar ist, schreiben Sie uns, wir helfen gern.', txt)
+        when 'uk' then format('У вашій заявці перекладача в RAZOM ще залишилося: %s. Доповнити її можна в застосунку будь-коли. Якщо щось незрозуміло, напишіть нам, ми допоможемо.', txt)
+        else format('В вашей заявке переводчика в RAZOM ещё осталось: %s. Дополнить её можно в приложении в любое время. Если что-то непонятно, напишите нам, мы поможем.', txt) end
       when 'profile' then case l
         when 'de' then format('In Ihrem Profil bei RAZOM ist noch offen: %s. Das geht in der App und dauert nur ein paar Minuten. Wenn etwas unklar ist, schreiben Sie uns, wir helfen gern.', txt)
         when 'uk' then format('У вашому профілі RAZOM ще залишилося: %s. Це можна зробити в застосунку за кілька хвилин. Якщо щось незрозуміло, напишіть нам, ми допоможемо.', txt)
@@ -189,7 +208,7 @@ begin
         when 'review' then case l when 'de' then 'Bei den Steuerangaben oder Nachweisen bitte selbst hinsehen.' when 'uk' then 'Податкові дані або документи перегляньте самі.' else 'Налоговые данные или документы посмотрите сами.' end
         when 'documents' then case l when 'de' then format('Nachweise warten auf Ihre Prüfung: %s.', n) when 'uk' then format('Документи чекають на вашу перевірку: %s.', n) else format('Документы ждут вашей проверки: %s.', n) end
         when 'decide' then case l when 'de' then 'Alle Angaben sind da, über die Freischaltung entscheiden Sie.' when 'uk' then 'Усі дані є, рішення про доступ за вами.' else 'Все данные есть, решение о доступе за вами.' end
-        when 'stuck' then case l when 'de' then format('Seit der Anmeldung sind %s Tage vergangen, es fehlen noch Angaben.', n) when 'uk' then format('Від реєстрації минуло днів: %s, даних досі бракує.', n) else format('С регистрации прошло дней: %s, данных всё ещё не хватает.', n) end
+        when 'stuck' then case l when 'de' then format('%s: %s Tage her, es fehlen noch Angaben.', case when ap then 'Bewerbung' else 'Anmeldung' end, n) when 'uk' then format('Від %s минуло днів: %s, даних досі бракує.', case when ap then 'подання заявки' else 'реєстрації' end, n) else format('%s прошло дней: %s, данных всё ещё не хватает.', case when ap then 'С подачи заявки' else 'С регистрации' end, n) end
         when 'reminder' then case l when 'de' then 'Die nächste Erinnerung zu den Steuerangaben ist fällig (Abschnitt „Steuerangaben und Nachweise“).' when 'uk' then 'Час для наступного нагадування про податкові дані (розділ про податкові дані на цій картці).' else 'Пора отправить следующее напоминание о налоговых данных (раздел о налоговых данных на этой карточке).' end
         when 'request' then case l when 'de' then 'Steuerangaben noch nicht angefordert (Abschnitt „Steuerangaben und Nachweise“).' when 'uk' then 'Податкові дані ще не запитували (розділ про податкові дані на цій картці).' else 'Налоговые данные ещё не запрашивали (раздел о налоговых данных на этой карточке).' end
         when 'late' then case l when 'de' then format('Kurzfristige Rückgaben in 180 Tagen: %s.', n) when 'uk' then format('Пізні відмови за 180 днів: %s.', n) else format('Поздние отказы за 180 дней: %s.', n) end
@@ -204,7 +223,7 @@ begin
   return jsonb_build_object('ok', true, 'detected_language', lng, 'partner_stage', stage, 'missing_items', to_jsonb(items), 'recommended_focus', focus,
     'message_to_translator', msg ->> lng, 'admin_alert', case when cardinality(notes) > 0 then alert end,
     -- Ergänzungen für die Anzeige: Entwurf in allen drei Sprachen, Texte der fehlenden Punkte, Tatsachen
-    'language_known', known, 'messages', msg, 'alert_codes', to_jsonb(notes),
+    'language_known', known, 'applicant', ap, 'phone', coalesce(p ->> 'phone', ''), 'messages', msg, 'alert_codes', to_jsonb(notes),
     'missing', (select coalesce(jsonb_agg(public.razom_tax_text(replace(x, 'tax:', '')) || jsonb_build_object('code', x) order by i), '[]'::jsonb) from unnest(items) with ordinality u(x, i)),
     'facts', jsonb_build_object('orders', done, 'last_order', last_done, 'next_order', nxt, 'waiting', waiting, 'last_seen', seen, 'registered_days', reg, 'on_vacation', vac));
 end $$;

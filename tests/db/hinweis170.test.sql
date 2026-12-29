@@ -106,6 +106,22 @@ select pg_temp.t('eigenes Konto des Betreibers: kein Hinweis', public.razom_tran
 reset role; update public.platform_settings set default_translator_id = (select v from alt170);
 select pg_temp.put(:T, $$erased_at = now()$$); set role authenticated;
 select pg_temp.t('gelöschtes Konto', public.razom_translator_hint(:T) ->> 'reason' = 'erased');
+-- Bewerber (Teil 168)
+reset role;
+\set B '\'00000000-0000-0000-0000-000000170002\''
+insert into auth.users (id, email) values (:B, 'b170@x.de');
+insert into public.profiles (id, email, full_name, role, gdpr_consent) values (:B, 'b170@x.de', 'b170', 'client', true);
+set role authenticated; set request.jwt.claim.sub = :B;
+select pg_temp.t('Bewerbung ohne Steuernummer', public.razom_application_save('{"full_name":"Оксана Їжак","city":"Stuttgart","languages":"Ukrainisch","phone":"+4915100000171","is_sworn":"true","partner_terms_version":"1"}') ->> 'ok' = 'true');
+set request.jwt.claim.sub = :ADM;
+select pg_temp.eq('Bewerber: Angaben fehlen', public.razom_translator_hint(:B), 'onboarding|finish_profile|');
+select pg_temp.t('Bewerber: Name und Telefon aus der Bewerbung, kein Ausweis, keine Steuermeldung', r #>> '{messages,uk}' like 'Добрий день, Оксана Їжак! У вашій заявці%Steuernummer%присягу%' and r -> 'missing_items' = '["steuernummer","sworn_certificate"]' and r ->> 'applicant' = 'true' and r ->> 'phone' = '+4915100000171' and r ->> 'detected_language' = 'uk') from public.razom_translator_hint(:B) r;
+reset role; update public.translator_applications set submitted_at = now() - interval '15 days' where user_id = :B; set role authenticated;
+select pg_temp.eq('Bewerbung hängt', public.razom_translator_hint(:B), 'onboarding|finish_profile|stuck');
+reset role; update public.translator_applications set data = data || '{"tax_number":"12/345/67890","is_sworn":false}' where user_id = :B; set role authenticated;
+select pg_temp.eq('Bewerbung vollständig: Admin entscheidet', public.razom_translator_hint(:B), 'pending_docs|-|decide');
+select public.razom_application_decide(:B, 'reject', 'x');
+select pg_temp.t('abgelehnt: kein Hinweis', public.razom_translator_hint(:B) ->> 'reason' = 'not_translator');
 reset role; set role anon;
 do $$ begin perform public.razom_translator_hint(null); raise exception 'FAIL 170 anon'; exception when insufficient_privilege then raise notice 'ok   170 ohne Anmeldung gesperrt'; end $$;
 reset role; reset request.jwt.claim.sub;
