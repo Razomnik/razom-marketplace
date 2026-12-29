@@ -2534,6 +2534,14 @@ async function retentionSweep() {
       else removed += Array.isArray(rm) ? rm.length : 0;
     }
   }
+  // Teil 183: Nachweise zu Beschwerden, deren Fall oder Konto es nicht mehr gibt
+  const { data: df, error: de } = await admin.rpc("razom_dispute_orphans");
+  if (de) console.error("retention dispute-files", de.message);
+  const old = (Array.isArray(df) ? df : []).filter((x: unknown): x is string => typeof x === "string" && !!x);
+  for (let i = 0; i < old.length; i += 100) {
+    const { data: rm, error: re } = await admin.storage.from("dispute-files").remove(old.slice(i, i + 100));
+    if (re) { failed += Math.min(100, old.length - i); console.error("retention dispute-files", re.message); } else removed += Array.isArray(rm) ? rm.length : 0;
+  }
   const { data: web, error: we } = await admin.rpc("razom_web_request_cleanup");   // Teil 99: Web-Anfragen ohne Auftrag nach 180 Tagen
   if (we) console.error("retention web_request", we.message);
   return { ok: true, deleted: data?.deleted ?? {}, storage_removed: removed, storage_failed: failed, web_requests: web ?? 0 };

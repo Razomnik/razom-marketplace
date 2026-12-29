@@ -1837,6 +1837,9 @@
   #l67-form[data-l179="q"] .l179-x { display: none !important; } #l67-form .l179-got { margin: 6px 0 0; overflow-wrap: anywhere; } #l67-form .l179-got:empty { display: none; } .l179-back { align-self: flex-start; background: var(--surface); color: var(--accent-ink); min-height: 44px; font-weight: 700; }
   .l178-pick { border: 1px solid var(--accent); border-radius: 14px; background: var(--accent-soft); color: var(--accent-ink); padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; overflow-wrap: anywhere; } .l178-pick .hint, .l178-pick .linklike { color: inherit; } .l178-pick .linklike { align-self: flex-start; min-height: 32px; }
   .l182 { display: flex; flex-direction: column; gap: 12px; } .l182 fieldset { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: 8px; } .l182 legend { font-weight: 600; padding: 0 0 6px; }
+  .l183-t { white-space: pre-wrap; overflow-wrap: anywhere; } .l183-e { padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; } .l183-e[data-r] { background: var(--accent-soft); } .l183-row { display: flex; flex-direction: column; gap: 4px; width: 100%; padding: 14px; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+  .l183-2 { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); } .l183-p { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; } .l183-p details, .l183-p dl { width: 100%; } .l183-p summary, .l183-c > summary { min-height: 44px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; cursor: pointer; }
+  .l183-c { border-bottom: 1px solid var(--line); padding-bottom: 10px; } #l183-bar { padding-block: 8px; } #l183-bar[hidden] { display: none; } #l183-bar .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 10px 14px; } .l183-file { cursor: pointer; display: inline-flex; align-items: center; } .l183-file:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
   .l182-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .l182-3 button { min-height: 44px; border: 1px solid var(--line); border-radius: 12px; background: var(--card-2, transparent); color: var(--fg); font: inherit; font-weight: 600; font-size: .92rem; padding: 8px 4px; overflow-wrap: anywhere; } .l182-3 button[aria-checked="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink, var(--fg)); }
   .l182-ch { display: flex; flex-wrap: wrap; gap: 8px; } .l182-ch label { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 12px; } .l182-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .l182 details > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; gap: 8px; font-weight: 600; } .l182 details > div { display: flex; flex-direction: column; gap: 14px; padding-top: 6px; } .l182-hid { margin: 0; }
@@ -22253,12 +22256,14 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     L62.newsGroup = String(st.news_group_id || ""); L62.trGroup = String(st.translators_group_id || "");
     try { l67Pull(st); } catch (e) { /* Teil 67 optional */ }
     if (Array.isArray(st.intake_languages)) L181.langs = st.intake_languages.map(String);   // Teil 181
+    if (typeof st.disputes_on === "boolean") { L183.on = st.disputes_on; try { l183Legal(); } catch (e) { /* vor dem Laden */ } }   // Teil 183
     if (typeof st.client_catalog === "boolean") { L178.on = st.client_catalog; try { l178Legal(); } catch (e) { /* vor dem Laden */ } }   // Teil 178
   }
   function l62LocalLoad() {   // Demo-Modus ohne Datenbank
     try { const o = JSON.parse(lsGet("razom.l62.settings") || "{}") || {}; l62FromStatus({ market: o.market === true, rate_min: o.rateMin ?? 25, rate_max: o.rateMax ?? 35, default_tid: o.defTid || "" }); } catch (e) { l62SyncMarket(); }
   }
   /* Navigation: Kunden ohne Katalog (dafür „Mein Konto“), Dolmetscher ohne Börse, Admin mit Hub */
+  const L183 = { on: false, uid: "", at: 0, my: [], f: "open", n: undefined, asked: false };   // Teil 183: Beschwerden
   const L181 = { langs: [] };   // Teil 181: Sprachen für Kundenanfragen (Admin → Einstellungen → Plattform)
   const l181Langs = () => { const l = L181.langs.filter(x => L136_LANGS.includes(x)); return l.length ? l : L62_LANGS_CLIENT; };
   const L182 = { uid: "", c: null, t: null, all: false, used: false, open: false };   // Teil 182: Vorlieben
@@ -41991,7 +41996,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       uk: "Якщо клієнт обирає перекладача, той спершу отримує лише дату й час, мову, вид і обсяг послуги, поштовий індекс і місто. Опис, повну адресу, ім’я та контакти клієнта він бачить лише після того, як прийме заявку. Якщо він не відповідає або відмовляється, заявка відкривається іншим перекладачам лише тоді, коли клієнт сам це зробить. Правова підстава: ст. 6 абз. 1 літ. b DSGVO.",
       ru: "Если клиент выбирает переводчика, тот сначала получает только дату и время, язык, вид и объём услуги, индекс и город. Описание, полный адрес, имя и контакты клиента он видит только после того, как примет заявку. Если он не отвечает или отказывается, заявка открывается другим переводчикам только тогда, когда клиент сам это сделает. Правовое основание: ст. 6 абз. 1 лит. b DSGVO." }] };
   function l178Legal() {
-    const ds = LEGAL_DOCS.datenschutz, i = ds.indexOf(L178_DS), j = ds.findIndex(x => /^11\./.test(x.h.de));
+    const ds = LEGAL_DOCS.datenschutz, i = ds.indexOf(L178_DS), j = ds.findIndex(x => /^(10ad|11)\./.test(x.h.de));   // vor 10ad (Teil 183)
     if (L178.on && i < 0) ds.splice(j < 0 ? ds.length - 1 : j, 0, L178_DS); else if (!L178.on && i >= 0) ds.splice(i, 1); else return false;
     return true;
   }
@@ -42400,6 +42405,340 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     "Von": ["З", "С"], "Bis": ["До", "До"], "Durch Ihre Vorlieben ausgeblendet: {0}": ["Приховано вашими вподобаннями: {0}", "Скрыто вашими предпочтениями: {0}"], "Vorlieben pausiert, sichtbar sind auch: {0}": ["Вподобання на паузі, показуємо також: {0}", "Предпочтения на паузе, показаны и эти: {0}"], "Vorlieben anwenden": ["Застосувати вподобання", "Применить предпочтения"], "✓ Gespeichert": ["✓ Збережено", "✓ Сохранено"]
   });
   /* Teil 182 Ende */
+
+  /* =====================================================================================
+     Teil 183: Beschwerden und Streitfälle in beide Richtungen (Server: 20270101100188_teil183_beschwerden.sql)
+     1) „Problem melden“ im Auftrag und im Profil. Nur sichtbar, wenn platform_settings.disputes_on eingeschaltet ist (dann steht auch Abschnitt 10ad im Datenschutz).
+     2) Die andere Seite sieht nie Text oder Nachweise, nur Aktenzeichen, Auftrag und Art. Texte und Dateien liest nur der Admin.
+     3) Admin → Aufträge → „Beschwerden“: eine Akte je Fall. Nichts passiert automatisch, eine Sperre braucht immer zwei Tipps und eine Begründung.
+     ===================================================================================== */
+  const L183_CAT = { no_show: "Nicht erschienen", late: "Verspätung", quality: "Qualität der Leistung", conduct: "Umgangston oder Verhalten", payment: "Zahlung", contact: "Kontakt an RAZOM vorbei", data: "Falsche Angaben oder Daten", other: "Etwas anderes" };
+  const L183_ST = { open: ["In Prüfung", "warn"], evidence: ["Wartet auf Antwort", "warn"], closed: ["Abgeschlossen", "ok"] };
+  const L183_KIND = { statement: "Stellungnahme", file: "Nachweis", question: "Frage von RAZOM", warning: "Verwarnung", restrict: "Vorübergehende Einschränkung", lift: "Einschränkung aufgehoben", block: "Konto gesperrt", close: "Fall abgeschlossen" };
+  const L183_ERR = { off: "Dieser Bereich ist gerade nicht verfügbar.", access: "Das geht nur bei Ihren eigenen Aufträgen.", input: "Bitte wählen Sie die Art des Problems und schreiben Sie mindestens 10 Zeichen.", nobody: "Zu diesem Auftrag gibt es noch keine andere Seite.",
+    exists: "Dazu gibt es schon einen offenen Fall: {0}", too_many: "Heute sind keine weiteren Meldungen möglich. Bitte schreiben Sie uns im Chat.", closed: "Dieser Fall ist schon abgeschlossen.", note: "Bitte schreiben Sie eine kurze Begründung.", is_admin: "Admin-Konten lassen sich hier nicht ändern." };
+  const l183Err = r => (r && L183_ERR[r.reason] ? t(L183_ERR[r.reason], r.case_code || "") : t("Das hat nicht geklappt. Bitte versuchen Sie es später erneut."));
+  const l183User = () => !!Store.me && (Store.me.role === "client" || Store.me.role === "translator");
+  const l183Restr = () => { const m = Store.me || {}; return l183User() && m.is_temporarily_restricted === true && (!m.restriction_until || String(m.restriction_until).slice(0, 10) >= todayISO()); };
+  const l183Pill = s => `<span class="l139-pill" data-c="${(L183_ST[s] || L183_ST.open)[1]}">${esc(t((L183_ST[s] || L183_ST.open)[0]))}</span>`;
+  /* Frage von RAZOM, auf die noch keine Antwort kam */
+  const l183Ask = d => { if (d.status === "closed") return null; const i = d.entries.map(e => e.kind).lastIndexOf("question"); return i >= 0 && !d.entries[i].me && !d.entries.slice(i + 1).some(e => e.me) ? d.entries[i] : null; };
+
+  /* ---------- Eigene Fälle ---------- */
+  async function l183Load(force) {
+    const uid = myUid(); if (!uid || !l183User() || Store.mode !== "remote") { L183.uid = ""; L183.my = []; l183Bar(); return; }
+    if (L183.uid === uid && !force && Date.now() - L183.at < 6e5) return;
+    if (L183.uid !== uid) L183.my = [];
+    L183.uid = uid; L183.at = Date.now();
+    let r = null; try { r = await l66Rpc("razom_my_disputes", {}); } catch (e) { r = null; }
+    if (myUid() !== uid) return;
+    if (Array.isArray(r)) L183.my = r.map(d => ({ ...d, entries: Array.isArray(d.entries) ? d.entries : [] }));
+    l183Bar(); try { renderBell(true); } catch (e) { /* optional */ }
+  }
+  function l183Bar() {   // steht über jedem Bildschirm, bis die Einschränkung endet oder die Frage beantwortet ist
+    let b = document.getElementById("l183-bar"); const r = l183Restr(), q = !r && l183User() ? L183.my.find(l183Ask) : null;
+    if (!b) { document.getElementById("l177-bar").insertAdjacentHTML("afterend", `<div class="gutter" id="l183-bar" role="status" hidden></div>`); b = document.getElementById("l183-bar"); }
+    const m = Store.me || {}, h = r ? `<div class="wrap warn-box"><p><b>${esc(m.restriction_until ? t("Neue Anfragen und Aufträge sind bis {0} nicht möglich.", l87Dt(m.restriction_until)) : t("Neue Anfragen und Aufträge sind vorübergehend nicht möglich."))}</b> ${esc(t("Laufende Aufträge bleiben offen."))}${m.restriction_reason ? "<br>" + esc(t("Grund: {0}", m.restriction_reason)) : ""}</p><button type="button" class="mark-btn" data-l183-my>${esc(t("Ansehen und antworten"))}</button></div>`
+      : q ? `<div class="wrap warn-box"><p><b>${esc(t("RAZOM hat eine Frage zum Fall {0}", q.case_code))}</b></p><button type="button" class="mark-btn" data-l183-my="${esc(q.id)}">${esc(t("Ansehen und antworten"))}</button></div>` : "";
+    if (b._h !== h) { b._h = h; b.innerHTML = h; } b.hidden = !h;
+  }
+  const l183FileHTML = () => `<div class="field"><span class="label" id="l183-fl">${esc(t("Nachweis (freiwillig)"))}</span><label class="mark-btn self-start l183-file">📎 ${esc(t("Foto oder PDF, bis 4 MB"))}<input type="file" id="l183-file" class="sr-only" accept="image/*,application/pdf" aria-labelledby="l183-fl"></label><p class="hint" id="l183-fn" role="status"></p></div>`;
+  async function l183Blob(f) { if (!f) return null; const pdf = l179IsPdf(f); if (pdf && f.size > 4e6) throw new Error("size"); return { pdf, name: String(f.name || "").slice(0, 120), blob: pdf ? new Blob([f], { type: "application/pdf" }) : await l80Shrink(f) }; }
+  async function l183Upload(id, b) {
+    const path = `${myUid()}/${id}/${Date.now()}.${b.pdf ? "pdf" : "jpg"}`, r = await Store.sb.storage.from("dispute-files").upload(path, b.blob, { contentType: b.pdf ? "application/pdf" : "image/jpeg", upsert: false });
+    if (r && r.error) return { ok: false }; return l136Rpc("razom_dispute_add", { p_id: id, p_text: "", p_file: path, p_name: b.name });
+  }
+  const l183FileMsg = e => toast(t(e && e.message === "size" ? "Datei zu groß (max. 4 MB)." : "Das Foto konnte nicht gelesen werden."), "err");
+
+  function l183New(x, opener) {   // x: { orderId } oder { against, name }
+    const o = x.orderId ? loadOrders().find(y => y.id === x.orderId) : null, cl = (Store.me || {}).role === "client";
+    if (x.orderId && (!o || (o.clientId !== myUid() && o.translatorId !== myUid()))) return;
+    const m = ocMount(`<div class="modal modal-sm oc-modal l66-sheet" role="dialog" aria-modal="true" aria-labelledby="oc-title">${ocHead(t("Problem melden"), o ? [dateOrDash(o.datum), t(o.sprache || "")].filter(Boolean).join(" · ") : x.name || "")}
+      <form class="oc-body flex flex-col gap-4 l66-sbody" id="l183-form" novalidate>
+        <p class="hint">${esc(t(cl ? "Ihre Meldung liest nur RAZOM. Der Dolmetscher sieht nur Aktenzeichen, Auftrag und Art des Problems." : "Ihre Meldung liest nur RAZOM. Der Kunde sieht nur Aktenzeichen, Auftrag und Art des Problems."))}</p>
+        ${fieldHTML("l183-cat", "Worum geht es?", `<div class="select-wrap"><select id="l183-cat" class="select"><option value="">${esc(t("Bitte wählen"))}</option>${Object.keys(L183_CAT).map(k => `<option value="${k}">${esc(t(L183_CAT[k]))}</option>`).join("")}</select></div>`)}
+        ${fieldHTML("l183-text", "Was ist passiert?", `<textarea id="l183-text" class="textarea" rows="5" maxlength="2000"></textarea>`)}
+        <p class="hint">${esc(t("Bitte keine Diagnosen oder Gesundheitsangaben schreiben."))}</p>${l183FileHTML()}
+        <p class="status" id="l183-st" role="status" aria-live="polite"></p>
+        <button type="submit" class="btn-primary">${esc(t("Meldung senden"))}</button></form></div>`, opener), st = m.querySelector("#l183-st"), say = v => { st.dataset.state = "err"; st.textContent = v; };
+    m.querySelector("#l183-form").addEventListener("submit", async e => {
+      e.preventDefault(); const cat = m.querySelector("#l183-cat").value, txt = m.querySelector("#l183-text").value.trim(), btn = e.target.querySelector("[type=submit]"); if (btn.disabled) return;
+      if (!cat || txt.length < 10) return say(t(L183_ERR.input));
+      let b = null; try { b = await l183Blob(m.querySelector("#l183-file").files[0]); } catch (er) { return l183FileMsg(er); }
+      btn.disabled = true; const r = await l136Rpc("razom_dispute_open", { p_order: o ? o.id : "", p_against: o ? null : x.against, p_category: cat, p_text: txt });
+      if (r.reason === "admin_party") { ocClose(); toast(t("Diesen Auftrag betreut RAZOM selbst. Bitte schreiben Sie uns direkt im Chat."), "info"); return l101Open(opener); }
+      if (!r.ok) { btn.disabled = false; return say(l183Err(r)); }
+      if (o) { const s = (Store.orders || []).find(y => y.id === o.id); if (s) { s.disputeStatus = "open"; s.disputeNote = r.case_code; } }
+      const up = b ? await l183Upload(r.id, b) : { ok: true }; await l183Load(true); if (typeof refreshCurrent === "function") refreshCurrent();
+      l183My(r.id, opener); toast(up.ok ? t("Gesendet. Aktenzeichen: {0}", r.case_code) : t("Die Meldung ist gesendet, die Datei aber nicht. Bitte fügen Sie sie hier noch einmal hinzu."), up.ok ? "ok" : "err");
+    });
+  }
+
+  function l183MyBody(id) {
+    if (!L183.my.length) return `<p class="hint">${esc(t("Sie haben keine Meldungen."))}</p>`;
+    return L183.my.map(d => { const open = d.id === id || (!id && L183.my.length === 1), o = d.order_id && loadOrders().find(x => x.id === d.order_id); return `<details class="l183-c"${open ? " open" : ""} data-l183-id="${esc(d.id)}"><summary><b>${esc(d.case_code)}</b> ${l183Pill(d.status)}<span class="hint">${esc(t(L183_CAT[d.category] || ""))}${o ? " · " + esc(dateOrDash(o.datum)) : ""}</span></summary><div class="flex flex-col gap-3">
+      ${d.mine ? `<div><p class="label">${esc(t("Ihre Meldung"))} · ${esc(l87Dt(d.created_at))}</p><p class="l183-t">${esc(d.description || "–")}</p></div>` : `<p>${esc(t("Zu diesem Auftrag gibt es eine Meldung der anderen Seite. Schreiben Sie bitte, wie es aus Ihrer Sicht war. Es ist noch nichts entschieden."))}</p>`}
+      ${d.entries.map(e => `<div class="l183-e"${e.me ? "" : " data-r"}><p class="label">${esc(t(L183_KIND[e.kind] || ""))} · ${esc(l87Dt(e.at))}</p>${e.body ? `<p class="l183-t">${esc(e.body)}</p>` : ""}${e.file_path ? `<button type="button" class="linklike" data-l183-file="${esc(e.file_path)}">📎 ${esc(e.file_name || t("Datei öffnen"))}</button>` : ""}</div>`).join("")}
+      ${d.status === "closed" ? "" : `<form data-l183-add="${esc(d.id)}" class="flex flex-col gap-2"><label class="label" for="l183-a-${esc(d.id)}">${esc(t(l183Ask(d) ? "Ihre Antwort" : "Etwas ergänzen"))}</label><textarea id="l183-a-${esc(d.id)}" class="textarea" rows="3" maxlength="2000"></textarea><div class="l139-row"><label class="mark-btn l183-file">📎 ${esc(t("Foto oder PDF, bis 4 MB"))}<input type="file" class="sr-only" accept="image/*,application/pdf"></label><button type="submit" class="btn-primary">${esc(t("Senden"))}</button></div><p class="hint" data-l183-fn role="status"></p></form>`}</div></details>`; }).join("");
+  }
+  async function l183My(id, opener) {
+    const m = ocMount(`<div class="modal oc-modal l66-sheet" role="dialog" aria-modal="true" aria-labelledby="oc-title">${ocHead(t("Meine Meldungen"), t("Texte und Dateien liest nur RAZOM."))}<div class="oc-body flex flex-col gap-3 l66-sbody" id="l183-my">${l183MyBody(id)}</div></div>`, opener);
+    await l183Load(true); const b = m.querySelector("#l183-my"); if (document.contains(b) && !b.contains(document.activeElement)) b.innerHTML = l183MyBody(id);
+  }
+  document.addEventListener("submit", async e => {
+    const f = e.target.closest && e.target.closest("[data-l183-add]"); if (!f) return; e.preventDefault();
+    const id = f.dataset.l183Add, txt = f.querySelector("textarea").value.trim(), file = f.querySelector("input[type=file]").files[0], btn = f.querySelector("[type=submit]"); if (btn.disabled || (!txt && !file)) return;
+    let b = null; try { b = await l183Blob(file); } catch (er) { return l183FileMsg(er); }
+    btn.disabled = true; let r = txt ? await l136Rpc("razom_dispute_add", { p_id: id, p_text: txt }) : { ok: true }; if (r.ok && txt) f.querySelector("textarea").value = ""; if (r.ok && b) r = await l183Upload(id, b);
+    btn.disabled = false; if (!r.ok) return toast(l183Err(r), "err");
+    toast(t("Gesendet."), "ok"); await l183Load(true); const x = document.getElementById("l183-my"); if (x) x.innerHTML = l183MyBody(id);
+  });
+  document.addEventListener("change", e => {
+    if (!e.target.matches || !e.target.matches(".l183-file input")) return; const f = e.target.files[0], p = e.target.closest("form").querySelector("#l183-fn, [data-l183-fn]"); if (p) p.textContent = f ? "✅ " + f.name : "";
+  });
+
+  /* ---------- Knöpfe: Auftrag, Profil, „Meine Karte“, Einstellungen des Dolmetschers, Glocke ---------- */
+  {
+    const btn0 = tkOrderBtn, open0 = openDispute, card0 = l77CardHTML, prof0 = openTranslatorProfile, nav0 = renderNav, set0 = l182ClientHTML, ein0 = einstellungenHTML, ev0 = notifEvents, go0 = notifGo, chk0 = l111Check;
+    const both = o => !!(o && o.translatorId && o.clientId && (o.clientId === myUid() || o.translatorId === myUid())), my = o => L183.my.find(d => d.order_id === o.id && d.status !== "closed");
+    const link = (o, cls) => my(o) ? `<button type="button" class="${cls}" data-l183-my="${esc(my(o).id)}">⚖️ ${esc(t("Meldung {0}", my(o).case_code))}</button>` : `<button type="button" class="${cls}" data-act="dispute" data-order="${esc(o.id)}">${esc(t("Problem melden"))}</button>`;
+    tkOrderBtn = function (o) { return L183.on && l183User() ? (both(o) ? link(o, "mark-btn") : "") : btn0.apply(this, arguments); };
+    openDispute = function (id, opener) { return L183.on && l183User() ? l183New({ orderId: id }, opener) : open0.apply(this, arguments); };
+    l77CardHTML = function (o) { const h = card0.apply(this, arguments); return L183.on && l183User() && both(o) ? h.replace(/<\/div>\s*<\/article>\s*$/, link(o, "linklike l77-rules") + "</div></article>") : h; };
+    openTranslatorProfile = function (tid) {
+      const r = prof0.apply(this, arguments), f = L183.on && Store.me && Store.me.role === "client" && getRole() === "kunde" && tid !== myUid() ? [...document.querySelectorAll(".modal-back .detail")].pop() : null;
+      if (f && f.parentElement.querySelector(`[data-act="prefer"][data-tid="${CSS.escape(String(tid))}"]`)) f.insertAdjacentHTML("beforeend", `<button type="button" class="linklike self-start" data-l183-tr="${esc(tid)}">${esc(t("Problem mit diesem Profil melden"))}</button>`);
+      return r;
+    };
+    renderNav = function () { const r = nav0.apply(this, arguments); l183Bar(); l183Load(); return r; };
+    const mine = () => (L183.on || L183.my.length ? `<div class="l178-sec" id="l183-set"><button type="button" class="mark-btn self-start" data-l183-my>⚖️ ${esc(t("Meine Meldungen"))}${L183.my.length ? ` (${L183.my.length})` : ""}</button></div>` : "");
+    l182ClientHTML = function () { return set0.apply(this, arguments) + (document.getElementById("l183-set") ? "" : mine()); };
+    einstellungenHTML = function () {
+      const h = ein0.apply(this, arguments), x = Store.me && Store.me.role === "translator" ? mine() : ""; if (!x) return h;
+      const d = document.createElement("template"); d.innerHTML = h; const b = d.content.querySelector("#settings-box"); if (b) b.insertAdjacentHTML("beforeend", `<div data-l140-sec="">${x}</div>`); return d.innerHTML;
+    };
+    notifEvents = function () { const l = ev0.apply(this, arguments); if (!l183User()) return l; L183.my.forEach(d => { const q = l183Ask(d); if (q) l.unshift({ id: "d:" + d.id + ":" + q.at, type: "chat", urgent: true, ts: tsOf(q.at), orderId: "", title: t("RAZOM hat eine Frage zum Fall {0}", d.case_code), sub: String(q.body || "").slice(0, 80) }); }); return l.sort((a, b) => b.ts - a.ts); };
+    notifGo = function (id) { const r = go0.apply(this, arguments); return String(id).startsWith("d:") ? l183My(id.split(":")[1]) : r; };
+    l111Check = function () { return l183Restr() ? l111Text("RAZOM_RESTRICTED") : chk0.apply(this, arguments); };
+    L111_ERR.RAZOM_RESTRICTED = "Neue Anfragen und Aufträge sind für dieses Konto gerade nicht möglich. Den Grund sehen Sie oben auf dem Bildschirm.";
+    L144_ERR.restricted = L111_ERR.RAZOM_RESTRICTED;
+  }
+
+  /* ---------- Admin: Aufträge → „Beschwerden“ ---------- */
+  L73_TABSETS.l73ord.push(["cases", "⚖️ Beschwerden"]);
+  const L183_ACT = [["lift", "✅", "Einschränkung aufheben"], ["warn", "⚠️", "Verwarnung"], ["evidence", "📎", "Nachweise anfordern"], ["restrict", "⏸", "Einschränkung beibehalten (14 Tage)"], ["block", "🚫", "Sperren"], ["close", "📁", "Fall abschließen"]];
+  /* Text für die Person in ihrer Sprache: nur zum Kopieren, nichts geht von selbst hinaus */
+  const L183_MSG = {
+    de: { lift: "Guten Tag, die Einschränkung zu {0} ist aufgehoben. Sie können RAZOM wieder wie gewohnt nutzen.", warn: "Guten Tag, zu {0} haben wir eine Verwarnung eingetragen. Grund: {1} Sie können in der App darauf antworten.", evidence: "Guten Tag, zu {0} brauchen wir noch etwas von Ihnen: {1} Bitte antworten Sie in der App unter „Meine Meldungen“.", restrict: "Guten Tag, wegen {0} sind neue Anfragen und Aufträge für 14 Tage nicht möglich. Laufende Aufträge bleiben offen. Grund: {1} Sie können in der App darauf antworten.", block: "Guten Tag, zu {0} haben wir Ihr Konto gesperrt. Grund: {1} Wenn Sie das für falsch halten, antworten Sie bitte auf diese Nachricht. Ein Mensch prüft es noch einmal.", close: "Guten Tag, der Fall {0} ist abgeschlossen. {1}" },
+    uk: { lift: "Добрий день! Обмеження у справі {0} знято. Ви знову можете користуватися RAZOM як зазвичай.", warn: "Добрий день! У справі {0} ми внесли попередження. Причина: {1} Ви можете відповісти на нього в застосунку.", evidence: "Добрий день! У справі {0} нам потрібно від вас ще дещо: {1} Будь ласка, відповідайте в застосунку в розділі «Мої звернення».", restrict: "Добрий день! Через справу {0} нові заявки та замовлення недоступні 14 днів. Поточні замовлення залишаються відкритими. Причина: {1} Ви можете відповісти в застосунку.", block: "Добрий день! У справі {0} ми заблокували ваш акаунт. Причина: {1} Якщо ви вважаєте це помилкою, дайте відповідь на це повідомлення. Людина перевірить усе ще раз.", close: "Добрий день! Справу {0} закрито. {1}" },
+    ru: { lift: "Здравствуйте! Ограничение по делу {0} снято. Вы снова можете пользоваться RAZOM как обычно.", warn: "Здравствуйте! По делу {0} мы внесли предупреждение. Причина: {1} Вы можете ответить на него в приложении.", evidence: "Здравствуйте! По делу {0} нам нужно от вас ещё кое-что: {1} Пожалуйста, ответьте в приложении в разделе «Мои обращения».", restrict: "Здравствуйте! Из-за дела {0} новые заявки и заказы недоступны 14 дней. Текущие заказы остаются открытыми. Причина: {1} Вы можете ответить в приложении.", block: "Здравствуйте! По делу {0} мы заблокировали ваш аккаунт. Причина: {1} Если вы считаете это ошибкой, ответьте на это сообщение. Человек проверит всё ещё раз.", close: "Здравствуйте! Дело {0} закрыто. {1}" } };
+  const l183Msg = (lang, act, code, note) => { const n = String(note || "").trim(); return ((L183_MSG[lang] || L183_MSG.de)[act] || "").replace("{0}", code).replace("{1}", n && !/[.!?]$/.test(n) ? n + "." : n).trim(); };
+  const l183List = async closed => { const r = await l66Rpc("razom_dispute_list", { p_closed: closed }); if (!r || !r.ok) throw new Error((r && r.reason) || "x"); L183.n = Number(r.open) || 0; return r.items || []; };
+  async function l183Paint(pane) {
+    pane.innerHTML = `<p class="hint">${esc(t("Wird geladen …"))}</p>`; const f = L183.f; let l = [], err = "";
+    try { l = await l183List(f === "done"); } catch (e) { err = t("Die Liste konnte nicht geladen werden."); }
+    if (!document.contains(pane) || L66.tab !== "cases" || L183.f !== f) return;
+    pane.innerHTML = `<p class="hint">${esc(t("Jeder Fall ist eine eigene Akte. Entscheiden können nur Sie, automatisch passiert nichts."))}${L183.on ? "" : " " + esc(t("Der Bereich ist für Kunden und Dolmetscher noch ausgeschaltet (Einstellungen → Plattform)."))}</p>
+      <div class="l66-chips" role="group">${[["open", "Offene Fälle"], ["done", "Geschlossene Fälle"]].map(([k, x]) => `<button type="button" class="l66-chip" style="min-height:44px" data-l183-f="${k}" aria-pressed="${f === k}">${esc(t(x))}</button>`).join("")}</div>
+      ${err ? `<p class="warn-box">${esc(err)}</p>` : l.map(x => `<button type="button" class="card l183-row" data-l183-case="${esc(x.id)}"><span class="l139-th"><b>📁 ${esc(x.case_code)}</b>${l183Pill(x.status)}</span><span>${esc(t(L183_CAT[x.category] || ""))}${x.restricted ? ` · ⏸ ${esc(t("eingeschränkt"))}` : ""}${x.files ? ` · 📎 ${x.files}` : ""}</span><span class="hint">${esc(x.opened_name || "–")} → ${esc(x.against_name || "–")} · ${esc(l87Dt(x.created_at))}</span></button>`).join("") || `<p class="hint">${esc(t("Hier ist nichts."))}</p>`}`;
+    l66Counts();
+  }
+  {
+    const paint0 = l66Paint, counts0 = l66Counts, ord0 = l73OrdHTML;
+    l66Paint = function () { const pane = document.getElementById("l66-pane"); if (pane && !L66.err && L66.tab === "cases" && l73Adm()) { l183Paint(pane); return; } return paint0.apply(this, arguments); };
+    l66Counts = function () {
+      counts0.apply(this, arguments); const n = document.getElementById("l183-new"); if (n) { n.hidden = !L183.n; n.firstElementChild.textContent = "⚖️ " + t("Offene Beschwerden: {0}", L183.n || 0); }
+      const x = document.querySelector('[data-l66-cnt="cases"]'); if (!x) return;
+      if (L183.n === undefined && l73Adm() && l66Remote()) { L183.n = 0; l183List(false).then(() => l66Counts(), () => {}); }
+      x.textContent = L183.n ? " " + L183.n : "";
+    };
+    l73OrdHTML = function () { const h = ord0.apply(this, arguments); return l136View() !== "l73ord" || l136Work() || !l73Adm() ? h : `<div id="l183-new"${L183.n ? "" : " hidden"}><button type="button" class="mark-btn" data-l183-tab>⚖️ ${esc(t("Offene Beschwerden: {0}", L183.n || 0))}</button></div>` + h; };
+  }
+  async function l183Case(id, opener, done) {
+    let g = null; try { g = await l66Rpc("razom_dispute_get", { p_id: id }); } catch (e) { g = null; } if (!g || !g.ok) return toast(l183Err(g), "err");
+    const c = g.case, P = g.people || {}, who = r => P[c.opened_role === r ? "opened_by" : "against"], live = c.status !== "closed", snap = c.snapshot || {}, o = loadOrders().find(x => x.id === c.order_id);
+    const role = p => t(p.role === "translator" ? "Dolmetscher" : "Kunde"), nm = p => (p.erased ? t("Gelöscht (DSGVO)") : p.name || "–");
+    const num = h => (h ? [["Aufträge", h.orders], ["erledigt", h.done], ["storniert", h.cancelled], ["zurückgegeben", h.returned], ["selbst gemeldet", h.opened], ["Meldungen über die Person", h.against], ["Verwarnungen", h.warnings], ["Einschränkungen", h.restricted_before]].map(([k, v]) => `<div><dt>${esc(t(k))}</dt><dd>${Number(v) || 0}</dd></div>`).join("") : "");
+    const side = (k, lab) => { const p = P[k]; return p ? `<section class="l183-p"><p class="label">${esc(t(lab))}</p><p><b>${esc(nm(p))}</b> · ${esc(role(p))}</p>${p.suspended ? `<span class="l139-pill" data-c="err">${esc(t("Gesperrt"))}</span>` : p.restricted ? `<span class="l139-pill" data-c="warn">⏸ ${esc(t("eingeschränkt bis {0}", l87Dt(p.until)))}</span>` : ""}
+      <details><summary>${esc(t("Vorgeschichte bei Eingang der Meldung"))}</summary><dl class="l165-st">${num(snap[k])}</dl></details>${p.erased ? "" : `<button type="button" class="mark-btn" data-l136-mem="${esc(p.id)}">👤 ${esc(t("Konto öffnen"))}</button>`}</section>` : `<section class="l183-p"><p class="label">${esc(t(lab))}</p><p>${esc(t("Gelöscht (DSGVO)"))}</p></section>`; };
+    const trg = ["against", "opened_by"].filter(k => P[k] && !P[k].erased);
+    const m = ocMount(`<div class="modal oc-modal l66-sheet" role="dialog" aria-modal="true" aria-labelledby="oc-title" data-l183-akte="${esc(id)}">${ocHead("📁 " + c.case_code, [t(L183_CAT[c.category] || ""), l87Dt(c.created_at)].join(" · "))}<div class="oc-body flex flex-col gap-4 l66-sbody">
+      <div class="l139-row">${l183Pill(c.status)}${o ? `<button type="button" class="mark-btn" data-l136-ord="${esc(o.id)}">🗂 ${esc(t("Auftrag"))} · ${esc(dateOrDash(o.datum))}</button>` : ""}</div>
+      ${done ? `<section class="l183-e" data-r id="l183-done"><p class="label">${esc(t("Gespeichert. Text für {0} zum Kopieren:", done.name))}</p><p class="l183-t" id="l183-msg">${esc(done.text)}</p><button type="button" class="mark-btn" data-l183-copy>📋 ${esc(t("Kopieren"))}</button></section>` : ""}
+      <div class="l183-2">${side("opened_by", "Hat gemeldet")}${side("against", "Betrifft")}</div>
+      <section class="flex flex-col gap-2"><h3>${esc(t("Verlauf"))}</h3><div class="l183-e"><p class="label">${esc(t("Meldung"))} · ${esc(l87Dt(c.created_at))}</p><p class="l183-t">${esc(c.description || "–")}</p></div>
+        ${g.entries.map(e => `<div class="l183-e"${e.author_role === "admin" ? " data-r" : ""}><p class="label">${esc(t(L183_KIND[e.kind] || ""))} · ${esc(e.author_role === "admin" ? "RAZOM" + (e.to_user && [P.opened_by, P.against].find(p => p && p.id === e.to_user) ? " → " + nm([P.opened_by, P.against].find(p => p && p.id === e.to_user)) : "") : t(e.author_role === "translator" ? "Dolmetscher" : "Kunde"))} · ${esc(l87Dt(e.created_at))}</p>${e.body ? `<p class="l183-t">${esc(e.body)}</p>` : ""}${e.file_path ? `<button type="button" class="mark-btn" data-l183-file="${esc(e.file_path)}">📎 ${esc(e.file_name || t("Datei öffnen"))}</button>` : ""}</div>`).join("")}</section>
+      ${g.earlier.length ? `<details><summary>${esc(t("Weitere Fälle dieser Personen: {0}", g.earlier.length))}</summary><div class="flex flex-col gap-2">${g.earlier.map(x => `<button type="button" class="mark-btn" data-l183-case="${esc(x.id)}">📁 ${esc(x.case_code)} · ${esc(t(L183_CAT[x.category] || ""))} · ${esc(t((L183_ST[x.status] || L183_ST.open)[0]))}</button>`).join("")}</div></details>` : ""}
+      <section class="flex flex-col gap-3" id="l183-dec"><h3>${esc(t("Entscheidung"))}</h3>
+        ${trg.length ? fieldHTML("l183-who", "Für wen?", `<div class="select-wrap"><select id="l183-who" class="select">${trg.map(k => `<option value="${esc(P[k].id)}">${esc(nm(P[k]))} · ${esc(role(P[k]))}</option>`).join("")}</select></div>`) : ""}
+        ${live ? fieldHTML("l183-note", "Begründung oder Frage (sieht die Person in der App)", `<textarea id="l183-note" class="textarea" rows="3" maxlength="1000"></textarea>`) : ""}
+        <div class="l136-acts">${L183_ACT.filter(([k]) => (live || k === "lift") && (trg.length || k === "close")).map(([k, i, l]) => `<button type="button" class="mark-btn${k === "block" ? " danger" : ""}" data-l183-do="${k}">${i} ${esc(t(l))}</button>`).join("")}</div>
+        <p class="hint">${esc(t("Einschränkung heißt: keine neuen Anfragen und Aufträge, laufende bleiben offen. Eine Sperre beendet den Zugang."))}</p><p class="status" id="l183-ast" role="status" aria-live="polite"></p></section></div></div>`, opener), st = m.querySelector("#l183-ast");
+    m.addEventListener("click", async e => {
+      const b = e.target.closest("[data-l183-do]"), cp = e.target.closest("[data-l183-copy]"); if (cp) return toast(t(await copyText(m.querySelector("#l183-msg").textContent) ? "Text kopiert." : "Kopieren nicht möglich."), "info"); if (!b || b.disabled) return;
+      const act = b.dataset.l183Do, w = m.querySelector("#l183-who"), uid = w ? w.value : null, nt = m.querySelector("#l183-note"), note = nt ? nt.value.trim() : "", say = v => { st.dataset.state = "err"; st.textContent = v; };
+      if (["warn", "evidence", "restrict", "block"].includes(act) && note.length < 5) { say(t(L183_ERR.note)); nt.focus(); return; }
+      if ((act === "block" || act === "close") && !l136Arm(b)) return;
+      m.querySelectorAll("[data-l183-do]").forEach(x => { x.disabled = true; }); const r = await l136Rpc("razom_dispute_decide", { p_id: id, p_action: act, p_note: note, p_target: act === "close" ? null : uid });
+      if (!r.ok) { m.querySelectorAll("[data-l183-do]").forEach(x => { x.disabled = false; }); return say(l183Err(r)); }
+      try { auditAdd("dispute_" + act, id, c.case_code); } catch (x) { /* optional */ }
+      const p = Object.values(P).find(x => x.id === uid) || {}; if (act === "close") { L183.n = Math.max(0, (L183.n || 1) - 1); if (o) o.disputeStatus = "resolved"; }
+      await l183Case(id, opener, p.id ? { name: nm(p), text: l183Msg(p.lang, act, c.case_code, note) } : null); const pane = document.getElementById("l66-pane"); if (pane && L66.tab === "cases") l183Paint(pane); if (act === "block") { try { await pullNow(true); } catch (x) { /* folgt beim nächsten Abgleich */ } }
+    });
+  }
+  document.addEventListener("click", async e => {
+    const q = s => e.target.closest && e.target.closest(s); let b;
+    if ((b = q("[data-l183-my]"))) { e.preventDefault(); return l183My(b.dataset.l183My || "", b); }
+    if ((b = q("[data-l183-tr]"))) { const id = b.dataset.l183Tr, n = (trRow(id) || {}).full_name || ""; closeChat(true); return l183New({ against: id, name: n }, null); }
+    if ((b = q("[data-l183-f]"))) { L183.f = b.dataset.l183F; const p = document.getElementById("l66-pane"); if (p) l183Paint(p); return; }
+    if ((b = q("[data-l183-case]")) && l73Adm()) return l183Case(b.dataset.l183Case, b);
+    if (q("[data-l183-tab]") && l73Adm()) { const x = document.querySelector('[data-l66-tab="cases"]'); if (x) x.click(); return; }
+    if ((b = q("[data-l183-file]"))) {
+      const w = window.open("about:blank", "_blank");
+      try { const r = await Store.sb.storage.from("dispute-files").createSignedUrl(b.dataset.l183File, 300); if (r.error || !r.data) throw new Error("url"); if (w) w.location.href = r.data.signedUrl; else location.href = r.data.signedUrl; }
+      catch (x) { if (w) w.close(); toast(t("Datei nicht gefunden."), "err"); }
+    }
+  });
+  document.addEventListener("razom:platform-form", e => {
+    const { box, settings: s } = e.detail || {}; if (!box || !s || s.disputes_on === undefined) return;
+    box.insertAdjacentHTML("beforeend", `<section class="card"><div class="card-body l136-set"><h2 class="city-h">⚖️ ${esc(t("Beschwerden und Streitfälle"))}</h2>
+      <label class="check" for="l183-on"><input id="l183-on" type="checkbox"${s.disputes_on ? " checked" : ""}><span>${esc(t("Kunden und Dolmetscher können ein Problem melden"))}<br><span class="hint">${esc(t("Beim Einschalten erscheint in der Datenschutzerklärung der Abschnitt 10ad. Bitte erst einschalten, wenn Sie diesen Text freigegeben haben."))}</span></span></label>
+      <p class="status" id="l183-ost" role="status"></p><p class="hint">${esc(t("Dieser Abschnitt wird sofort gespeichert."))}</p></div></section>`);
+    const on = document.getElementById("l183-on"), st = document.getElementById("l183-ost");
+    on.addEventListener("change", async e2 => {
+      e2.stopPropagation(); let r = null; try { r = await psUpsert({ disputes_on: on.checked, updated_at: new Date().toISOString() }); } catch (x) { r = { error: x }; }
+      if (r && r.error) { on.checked = !on.checked; st.dataset.state = "err"; st.textContent = t("Speichern nicht möglich. Bitte später noch einmal."); return; }
+      s.disputes_on = L183.on = on.checked; l183Legal(); st.dataset.state = "ok"; st.textContent = t("Gespeichert."); try { auditAdd("platform_settings", "teil183", String(on.checked)); } catch (x) { /* optional */ }
+    });
+  });
+  /* ---------- Datenschutz 10ad: steht nur in der Erklärung, solange der Schalter an ist (Entwurf vom 30.12.2026, Freigabe durch Nik offen) ---------- */
+  const L183_DS = { l183: true, h: { de: "10ad. Beschwerden und Streitfälle", uk: "10ad. Скарги та спори", ru: "10ad. Жалобы и споры" }, p: [
+    { de: "Kunden und Dolmetscher können in der App ein Problem mit einem Auftrag oder einem Profil melden. Dafür speichern wir ein Aktenzeichen, den Auftrag, die beteiligten Konten, die Art des Problems, Ihre Beschreibung, Stellungnahmen, hochgeladene Nachweise (Bild oder PDF) und unsere Entscheidung mit Begründung. Außerdem halten wir Zahlen zur Vorgeschichte beider Seiten fest: Aufträge insgesamt, abgeschlossene, stornierte und zurückgegebene Aufträge sowie frühere Meldungen, Verwarnungen und Einschränkungen. Bitte schreiben Sie keine Gesundheitsangaben in die Beschreibung.",
+      uk: "Клієнти та перекладачі можуть повідомити в застосунку про проблему із замовленням або профілем. Для цього ми зберігаємо номер справи, замовлення, акаунти учасників, вид проблеми, ваш опис, пояснення, завантажені докази (фото або PDF) і наше рішення з обґрунтуванням. Крім того, ми фіксуємо цифри з історії обох сторін: усього замовлень, завершені, скасовані та повернені замовлення, попередні звернення, попередження й обмеження. Будь ласка, не пишіть в описі дані про здоров’я.",
+      ru: "Клиенты и переводчики могут сообщить в приложении о проблеме с заказом или профилем. Для этого мы сохраняем номер дела, заказ, участвующие аккаунты, вид проблемы, ваше описание, пояснения, загруженные доказательства (фото или PDF) и наше решение с обоснованием. Кроме того, мы фиксируем цифры по истории обеих сторон: всего заказов, завершённые, отменённые и возвращённые заказы, прежние обращения, предупреждения и ограничения. Пожалуйста, не пишите в описании данные о здоровье." },
+    { de: "Ihre Beschreibung und Ihre Nachweise sieht nur RAZOM, die Vorgeschichte ebenso. Die andere Seite erfährt in der App nur Aktenzeichen, Auftrag und Art des Problems und kann dazu Stellung nehmen. Ihr gesetzliches Auskunftsrecht bleibt davon unberührt.",
+      uk: "Ваш опис і докази бачить лише RAZOM, історію також. Інша сторона бачить у застосунку лише номер справи, замовлення та вид проблеми й може дати пояснення. Ваше законне право на інформацію це не обмежує.",
+      ru: "Ваше описание и доказательства видит только RAZOM, историю тоже. Другая сторона видит в приложении только номер дела, заказ и вид проблемы и может дать пояснение. Ваше законное право на информацию это не ограничивает." },
+    { de: "Über jeden Fall entscheidet ein Mensch bei RAZOM, ohne KI. Eine Meldung allein führt zu keiner Einschränkung. Möglich sind eine Verwarnung, eine vorübergehende Einschränkung (je Entscheidung höchstens 14 Tage: keine neuen Anfragen oder Übernahmen, laufende Aufträge bleiben zugänglich) und in schweren Fällen eine Sperre. Den Grund sehen Sie in der App, Sie können darauf antworten.",
+      uk: "Рішення в кожній справі ухвалює людина в RAZOM, без ШІ. Саме лише звернення не веде до жодного обмеження. Можливі попередження, тимчасове обмеження (не більше 14 днів на одне рішення: без нових заявок і нових замовлень, поточні замовлення залишаються доступними) і у важких випадках блокування. Причину ви бачите в застосунку й можете на неї відповісти.",
+      ru: "Решение по каждому делу принимает человек в RAZOM, без ИИ. Само по себе обращение ни к какому ограничению не ведёт. Возможны предупреждение, временное ограничение (не более 14 дней на одно решение: без новых заявок и новых заказов, текущие заказы остаются доступны) и в тяжёлых случаях блокировка. Причину вы видите в приложении и можете на неё ответить." },
+    { de: "Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (Durchführung der Aufträge) und Art. 6 Abs. 1 lit. f DSGVO (Klärung von Streitfällen, Schutz der Nutzer, Geltendmachung und Abwehr von Ansprüchen). Abgeschlossene Fälle löschen wir samt Nachweisen drei Jahre nach Ende des Jahres, in dem sie geschlossen wurden. Löschen Sie vorher Ihr Konto, entfernen wir Ihre Texte und Nachweise, sobald der Fall abgeschlossen ist.",
+      uk: "Правова підстава: ст. 6 абз. 1 літ. b DSGVO (виконання замовлень) і ст. 6 абз. 1 літ. f DSGVO (розгляд спорів, захист користувачів, пред’явлення та відхилення вимог). Закриті справи разом із доказами видаляємо через три роки після кінця року, у якому їх закрито. Якщо ви раніше видалите акаунт, ми приберемо ваші тексти й докази, щойно справу буде закрито.",
+      ru: "Правовое основание: ст. 6 абз. 1 лит. b DSGVO (выполнение заказов) и ст. 6 абз. 1 лит. f DSGVO (разбор споров, защита пользователей, предъявление и отклонение требований). Закрытые дела вместе с доказательствами удаляются через три года после конца года, в котором они закрыты. Если вы раньше удалите аккаунт, мы уберём ваши тексты и доказательства, как только дело будет закрыто." }] };
+  function l183Legal() {
+    const ds = LEGAL_DOCS.datenschutz, i = ds.indexOf(L183_DS), j = ds.findIndex(x => /^11\./.test(x.h.de));
+    if (L183.on && i < 0) ds.splice(j < 0 ? ds.length - 1 : j, 0, L183_DS); else if (!L183.on && i >= 0) ds.splice(i, 1); else return false;
+    return true;
+  }
+  {
+    const open0 = openLegal;   // Besucher ohne Konto haben die Einstellungen noch nicht geladen
+    openLegal = function () {
+      const r = open0.apply(this, arguments);
+      if (!Store.me && Store.mode === "remote" && Store.sb && !L183.asked) {
+        L183.asked = true;
+        Promise.resolve(Store.sb.from("platform_settings").select("disputes_on").limit(1)).then(x => { const v = x && x.data && x.data[0]; if (!v || typeof v.disputes_on !== "boolean") return; L183.on = v.disputes_on; if (l183Legal() && legalState && legalState.id === "datenschutz") renderLegal("datenschutz"); }).catch(() => { L183.asked = false; });
+      }
+      return r;
+    };
+  }
+  (o => Object.keys(o).forEach(k => { if (!translations[k]) translations[k] = { uk: o[k][0], ru: o[k][1] }; }))({
+    "Nicht erschienen": ["Не прийшов / не прийшла", "Не пришёл / не пришла"],
+    "Verspätung": ["Запізнення", "Опоздание"],
+    "Qualität der Leistung": ["Якість послуги", "Качество услуги"],
+    "Umgangston oder Verhalten": ["Тон спілкування або поведінка", "Тон общения или поведение"],
+    "Zahlung": ["Оплата", "Оплата"],
+    "Kontakt an RAZOM vorbei": ["Контакт в обхід RAZOM", "Контакт в обход RAZOM"],
+    "Falsche Angaben oder Daten": ["Неправдиві дані", "Неверные данные"],
+    "Etwas anderes": ["Інше", "Другое"],
+    "In Prüfung": ["На розгляді", "На рассмотрении"],
+    "Wartet auf Antwort": ["Чекає на відповідь", "Ждёт ответа"],
+    "Abgeschlossen": ["Завершено", "Завершено"],
+    "Stellungnahme": ["Пояснення", "Пояснение"],
+    "Nachweis": ["Доказ", "Доказательство"],
+    "Frage von RAZOM": ["Запитання від RAZOM", "Вопрос от RAZOM"],
+    "Verwarnung": ["Попередження", "Предупреждение"],
+    "Vorübergehende Einschränkung": ["Тимчасове обмеження", "Временное ограничение"],
+    "Einschränkung aufgehoben": ["Обмеження знято", "Ограничение снято"],
+    "Konto gesperrt": ["Акаунт заблоковано", "Аккаунт заблокирован"],
+    "Fall abgeschlossen": ["Справу закрито", "Дело закрыто"],
+    "Dieser Bereich ist gerade nicht verfügbar.": ["Цей розділ зараз недоступний.", "Этот раздел сейчас недоступен."],
+    "Das geht nur bei Ihren eigenen Aufträgen.": ["Це можливо лише для ваших власних замовлень.", "Это возможно только по вашим собственным заказам."],
+    "Bitte wählen Sie die Art des Problems und schreiben Sie mindestens 10 Zeichen.": ["Оберіть вид проблеми й напишіть щонайменше 10 символів.", "Выберите вид проблемы и напишите не меньше 10 символов."],
+    "Zu diesem Auftrag gibt es noch keine andere Seite.": ["У цьому замовленні ще немає другої сторони.", "В этом заказе ещё нет второй стороны."],
+    "Dazu gibt es schon einen offenen Fall: {0}": ["Щодо цього вже є відкрита справа: {0}", "По этому поводу уже есть открытое дело: {0}"],
+    "Heute sind keine weiteren Meldungen möglich. Bitte schreiben Sie uns im Chat.": ["Сьогодні більше звернень надіслати не можна. Напишіть нам у чаті.", "Сегодня больше обращений отправить нельзя. Напишите нам в чате."],
+    "Dieser Fall ist schon abgeschlossen.": ["Цю справу вже закрито.", "Это дело уже закрыто."],
+    "Bitte schreiben Sie eine kurze Begründung.": ["Напишіть коротке обґрунтування.", "Напишите короткое обоснование."],
+    "Neue Anfragen und Aufträge sind bis {0} nicht möglich.": ["Нові заявки та замовлення недоступні до {0}.", "Новые заявки и заказы недоступны до {0}."],
+    "Neue Anfragen und Aufträge sind vorübergehend nicht möglich.": ["Нові заявки та замовлення тимчасово недоступні.", "Новые заявки и заказы временно недоступны."],
+    "Laufende Aufträge bleiben offen.": ["Поточні замовлення залишаються відкритими.", "Текущие заказы остаются открытыми."],
+    "Ansehen und antworten": ["Переглянути й відповісти", "Посмотреть и ответить"],
+    "RAZOM hat eine Frage zum Fall {0}": ["RAZOM має запитання щодо справи {0}", "У RAZOM вопрос по делу {0}"],
+    "Nachweis (freiwillig)": ["Доказ (за бажанням)", "Доказательство (по желанию)"],
+    "Foto oder PDF, bis 4 MB": ["Фото або PDF, до 4 МБ", "Фото или PDF, до 4 МБ"],
+    "Problem melden": ["Повідомити про проблему", "Сообщить о проблеме"],
+    "Ihre Meldung liest nur RAZOM. Der Dolmetscher sieht nur Aktenzeichen, Auftrag und Art des Problems.": ["Ваше звернення прочитає лише RAZOM. Перекладач побачить тільки номер справи, замовлення та вид проблеми.", "Ваше обращение прочитает только RAZOM. Переводчик увидит только номер дела, заказ и вид проблемы."],
+    "Ihre Meldung liest nur RAZOM. Der Kunde sieht nur Aktenzeichen, Auftrag und Art des Problems.": ["Ваше звернення прочитає лише RAZOM. Клієнт побачить тільки номер справи, замовлення та вид проблеми.", "Ваше обращение прочитает только RAZOM. Клиент увидит только номер дела, заказ и вид проблемы."],
+    "Worum geht es?": ["Про що йдеться?", "О чём речь?"],
+    "Was ist passiert?": ["Що сталося?", "Что случилось?"],
+    "Bitte wählen": ["Оберіть", "Выберите"],
+    "Bitte keine Diagnosen oder Gesundheitsangaben schreiben.": ["Будь ласка, не пишіть діагнози та дані про здоров’я.", "Пожалуйста, не пишите диагнозы и данные о здоровье."],
+    "Meldung senden": ["Надіслати звернення", "Отправить обращение"],
+    "Diesen Auftrag betreut RAZOM selbst. Bitte schreiben Sie uns direkt im Chat.": ["Це замовлення веде сам RAZOM. Напишіть нам прямо в чаті.", "Этот заказ ведёт сам RAZOM. Напишите нам прямо в чате."],
+    "Gesendet. Aktenzeichen: {0}": ["Надіслано. Номер справи: {0}", "Отправлено. Номер дела: {0}"],
+    "Die Meldung ist gesendet, die Datei aber nicht. Bitte fügen Sie sie hier noch einmal hinzu.": ["Звернення надіслано, а файл – ні. Додайте його тут ще раз.", "Обращение отправлено, а файл нет. Добавьте его здесь ещё раз."],
+    "Sie haben keine Meldungen.": ["У вас немає звернень.", "У вас нет обращений."],
+    "Ihre Meldung": ["Ваше звернення", "Ваше обращение"],
+    "Zu diesem Auftrag gibt es eine Meldung der anderen Seite. Schreiben Sie bitte, wie es aus Ihrer Sicht war. Es ist noch nichts entschieden.": ["Друга сторона повідомила про проблему. Напишіть, будь ласка, як усе було з вашого погляду. Ще нічого не вирішено.", "Другая сторона сообщила о проблеме. Напишите, пожалуйста, как всё было с вашей стороны. Пока ничего не решено."],
+    "Datei öffnen": ["Відкрити файл", "Открыть файл"],
+    "Ihre Antwort": ["Ваша відповідь", "Ваш ответ"],
+    "Etwas ergänzen": ["Додати щось", "Добавить что-то"],
+    "Senden": ["Надіслати", "Отправить"],
+    "Meine Meldungen": ["Мої звернення", "Мои обращения"],
+    "Texte und Dateien liest nur RAZOM.": ["Тексти й файли читає лише RAZOM.", "Тексты и файлы читает только RAZOM."],
+    "Gesendet.": ["Надіслано.", "Отправлено."],
+    "Meldung {0}": ["Звернення {0}", "Обращение {0}"],
+    "Problem mit diesem Profil melden": ["Поскаржитися на цей профіль", "Пожаловаться на этот профиль"],
+    "Neue Anfragen und Aufträge sind für dieses Konto gerade nicht möglich. Den Grund sehen Sie oben auf dem Bildschirm.": ["Нові заявки та замовлення для цього акаунта зараз недоступні. Причину показано вгорі екрана.", "Новые заявки и заказы для этого аккаунта сейчас недоступны. Причина показана вверху экрана."],
+    "⚖️ Beschwerden": ["⚖️ Скарги та спори", "⚖️ Жалобы и споры"],
+    "Einschränkung aufheben": ["Зняти обмеження", "Снять ограничение"],
+    "Nachweise anfordern": ["Запросити докази", "Запросить доказательства"],
+    "Einschränkung beibehalten (14 Tage)": ["Залишити обмеження (14 днів)", "Оставить ограничение (14 дней)"],
+    "Sperren": ["Заблокувати", "Заблокировать"],
+    "Fall abschließen": ["Закрити справу", "Закрыть дело"],
+    "Jeder Fall ist eine eigene Akte. Entscheiden können nur Sie, automatisch passiert nichts.": ["Кожна справа – окрема папка. Вирішуєте лише ви, автоматично нічого не відбувається.", "Каждое дело – отдельная папка. Решаете только вы, автоматически ничего не происходит."],
+    "Der Bereich ist für Kunden und Dolmetscher noch ausgeschaltet (Einstellungen → Plattform).": ["Для клієнтів і перекладачів розділ поки вимкнено (Налаштування → Платформа).", "Для клиентов и переводчиков раздел пока выключен (Настройки → Платформа)."],
+    "Offene Fälle": ["Відкриті справи", "Открытые дела"],
+    "Geschlossene Fälle": ["Закриті справи", "Закрытые дела"],
+    "eingeschränkt": ["обмежено", "ограничен"],
+    "Offene Beschwerden: {0}": ["Відкриті скарги: {0}", "Открытые жалобы: {0}"],
+    "erledigt": ["завершено", "завершено"],
+    "storniert": ["скасовано", "отменено"],
+    "zurückgegeben": ["повернуто", "возвращено"],
+    "selbst gemeldet": ["подав(ла) звернень", "подано обращений"],
+    "Meldungen über die Person": ["звернень про цю особу", "обращений об этом человеке"],
+    "Verwarnungen": ["Попередження", "Предупреждения"],
+    "Einschränkungen": ["Обмеження", "Ограничения"],
+    "eingeschränkt bis {0}": ["обмежено до {0}", "ограничен до {0}"],
+    "Vorgeschichte bei Eingang der Meldung": ["Історія на момент звернення", "История на момент обращения"],
+    "Konto öffnen": ["Відкрити акаунт", "Открыть аккаунт"],
+    "Gespeichert. Text für {0} zum Kopieren:": ["Збережено. Текст для {0}, можна скопіювати:", "Сохранено. Текст для {0}, можно скопировать:"],
+    "Hat gemeldet": ["Хто звернувся", "Кто обратился"],
+    "Betrifft": ["Про кого", "О ком"],
+    "Verlauf": ["Хід справи", "Ход дела"],
+    "Meldung": ["Звернення", "Обращение"],
+    "Weitere Fälle dieser Personen: {0}": ["Інші справи цих людей: {0}", "Другие дела этих людей: {0}"],
+    "Entscheidung": ["Рішення", "Решение"],
+    "Für wen?": ["Для кого?", "Для кого?"],
+    "Begründung oder Frage (sieht die Person in der App)": ["Обґрунтування або запитання (людина побачить його в застосунку)", "Обоснование или вопрос (человек увидит его в приложении)"],
+    "Einschränkung heißt: keine neuen Anfragen und Aufträge, laufende bleiben offen. Eine Sperre beendet den Zugang.": ["Обмеження: без нових заявок і замовлень, поточні залишаються. Блокування закриває доступ.", "Ограничение: без новых заявок и заказов, текущие остаются. Блокировка закрывает доступ."],
+    "Beschwerden und Streitfälle": ["Скарги та спори", "Жалобы и споры"],
+    "Kunden und Dolmetscher können ein Problem melden": ["Клієнти й перекладачі можуть повідомити про проблему", "Клиенты и переводчики могут сообщить о проблеме"],
+    "Beim Einschalten erscheint in der Datenschutzerklärung der Abschnitt 10ad. Bitte erst einschalten, wenn Sie diesen Text freigegeben haben.": ["Після ввімкнення в Datenschutz з’явиться розділ 10ad. Вмикайте лише після того, як схвалите цей текст.", "После включения в Datenschutz появится раздел 10ad. Включайте только после того, как одобрите этот текст."],
+    "Gesperrt": ["Заблоковано", "Заблокирован"],
+    "Text kopiert.": ["Текст скопійовано.", "Текст скопирован."]
+  });
+  /* Teil 183 Ende */
 
   /* =====================================================================================
      TEIL 174: Nach DSGVO gelöschte Konten – nur noch Archiv, keine Kontakt-, Sperr- oder Freigabe-Knöpfe
