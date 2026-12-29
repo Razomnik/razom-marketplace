@@ -77,6 +77,8 @@ select pg_temp.t('Vorgabewert des Chats zählt nicht als Sprache', pg_temp.st() 
 insert into public.client_chat (id, client_id, role, body, for_owner) values (gen_random_uuid(), '00000000-0000-0000-0000-000000169001', 'client', 'Дякую, а який поверх?', true);
 select pg_temp.t('Nachricht wartet, Schritt bleibt, Sprache aus dem Chat', pg_temp.st() ->> 'waiting_since' is not null and pg_temp.st() ->> 'code' = 'overdue' and not (pg_temp.st() ->> 'escalate')::boolean and pg_temp.st() ->> 'lang' = 'uk');
 insert into public.client_chat (id, client_id, role, body, for_owner) values (gen_random_uuid(), '00000000-0000-0000-0000-000000169001', 'client', 'Видаліть, будь ласка, всі мої дані', true);
+select pg_temp.t('Stichwortprüfung bis zur Freigabe von 10aa aus', pg_temp.st() ->> 'code' = 'overdue' and pg_temp.st() ->> 'waiting_since' is not null);
+create or replace function public.razom_client_flag_on() returns boolean language sql immutable set search_path = public as $$ select true $$;
 select pg_temp.is('Daten löschen: Admin', 'dsgvo', 'at_risk', 'escalate', 'contact_support');
 select pg_temp.t('escalate gesetzt', (pg_temp.st() ->> 'escalate')::boolean);
 update public.client_chat_threads set last_owner_at = now() + interval '1 second' where client_id = '00000000-0000-0000-0000-000000169001';
@@ -103,3 +105,4 @@ set request.jwt.claim.sub = '00000000-0000-0000-0000-000000169002';
 select pg_temp.t('Dolmetscherin bekommt nichts', pg_temp.st() = '{"ok": false, "reason": "admin"}');
 reset role;
 select pg_temp.t('ohne Anmeldung nicht aufrufbar, Wortregel nur intern', not has_function_privilege('anon', 'public.razom_client_step(uuid)', 'execute') and not has_function_privilege('authenticated', 'public.razom_client_flag(text)', 'execute'));
+create or replace function public.razom_client_flag_on() returns boolean language sql immutable set search_path = public as $$ select false $$;

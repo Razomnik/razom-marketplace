@@ -56,9 +56,10 @@ await open(ALL[19]); await ev(() => { document.querySelector("#l169 details").op
 await open({ ...ALL[20], lang: "de", lang_src: "guess", app: false }, "k2"); await ev(() => { document.querySelector("#l169 details").open = true; }); ok("ohne App: kein Chat, Sprache als vermutet", !(await p.locator("#l169 [data-l169=chat]").count()) && /приблизительно/.test(await txt("#l169")));
 await open(ALL[22]); ok("erledigt: kein Text", !(await p.locator("#l169 details").count()) && /не нужно/.test(await txt("#l169")));
 await open(null); ok("Fehler: Hinweis statt Entwarnung", /Не загрузилось/.test(await txt("#l169")));
+await open({ ok: false, reason: "not_found" }); ok("gelöschter Kunde: kein Vorschlag", !(await p.locator("#l169").count()) && (await p.locator("#oc-modal").count()) === 1); await open(null);
 await ev((r) => { window.__r = r; }, ALL[14]); await p.click("#l169 [data-l169=re]"); await wait(); ok("erneut laden", /RE-2027-001/.test(await txt("#l169")));
 for (const w of [320, 390]) for (const l of ["de", "uk", "ru"]) { await p.setViewportSize({ width: w, height: 800 }); await ev((l) => changeLanguage(l), l); await open(ALL[14]); await ev(() => { document.querySelector("#l169 details").open = true; }); ok(`Breite ${w} ${l}`, await ev(() => { const x = document.getElementById("l169"); return x.scrollWidth <= x.clientWidth + 1 && [...x.querySelectorAll("button")].every((b) => b.getBoundingClientRect().right <= innerWidth && b.getBoundingClientRect().height >= 43); })); }
 await ev(() => { ocClose(); __c.length = 0; Store.me.role = "translator"; }); await ev(() => l66OpenCard("k1", null)).catch(() => {}); await wait(); ok("nichts ohne Admin-Rolle", !(await ev(() => __c.filter((x) => x[0] === "razom_client_step").length)));
-ok("Datenschutz 10aa in drei Sprachen", await ev(() => { const s = LEGAL_DOCS.datenschutz.find((x) => /^10aa\./.test(x.h.de)); return !!(s && s.p[0].uk && s.p[0].ru); }));
+ok("Datenschutz erst nach Freigabe durch den Inhaber", await ev(() => !LEGAL_DOCS.datenschutz.some((x) => /^10aa\./.test(x.h.de))));
 ok("keine JS-Fehler", !errs.length, errs.join(" | "));
 await browser.close(); process.exit(failed ? 1 : 0);
