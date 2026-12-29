@@ -434,3 +434,7 @@ Alles Frontend liegt weiter in `dolmetscherhub_standalone.html`, Datenbank-Ände
 ## Teil 166 – Gutscheine und Einladungen prüfen
 - [x] Feste Regeln auf dem Server: Zweitkonto (Telefon, E-Mail), gegenseitige Einladung, Bestandskunde, bezahlter Auftrag, nur ein Rabatt. Übersicht im Fenster „Preis berechnen“.
 - [ ] Stufen und Prämien für Einladungen: wartet auf die Entscheidung von Nik.
+
+## Teil 167 – Steuerangaben und Nachweise der Dolmetscher (PStTG)
+- [x] Prüfung nach festen Regeln mit Vorschlag für den Admin, Nachrichten DE/UA/RU, Fristen nach § 23 PStTG, Einbehalt von Auszahlungen, Aufbewahrung nach § 24 PStTG. Formular in Einstellungen → Zahlungsdaten und Steuer.
+- [ ] Steuerberater: Meldepflicht und Registrierung beim BZSt (§ 12 PStTG). Export der Jahresmeldung mit Quartalswerten (§ 14 PStTG).

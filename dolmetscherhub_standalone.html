@@ -2693,6 +2693,11 @@
   .l165-i { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; min-height: 48px; padding: 10px 12px; align-content: center; } .l165-i > b { font-weight: 700; overflow-wrap: anywhere; } .l165-i > small { grid-column: 1 / -1; color: var(--muted); font-size: .88rem; } .l165-u { color: var(--err-fg); font-weight: 700; }
   .l165-d { display: grid; gap: 10px; padding: 0 12px 12px; } .l165-d p { margin: 0; } .l165-acts { display: flex; flex-wrap: wrap; gap: 8px; } .l165-acts > * { min-height: 44px; display: inline-flex; align-items: center; white-space: normal; text-decoration: none; }
   .l165-m { display: grid; gap: 8px; padding: 10px 12px; border-radius: 12px; background: var(--bg); } .l165-m > p { white-space: pre-line; overflow-wrap: anywhere; } .l165-mh { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; } .l165-mh .l66-chip { min-height: 44px; min-width: 44px; justify-content: center; }
+  /* Teil 167: Steuerangaben und Nachweise */
+  .l167 p { margin: 0; } .l167 ul { margin: 0; padding-left: 1.2em; } .l167 .l167-rev { padding-left: 0; list-style: none; } .l167 summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--accent-ink); font-weight: 600; } .l167 summary::before { content: "▸"; margin-right: 8px; } .l167 [open] > summary::before { content: "▾"; }
+  .l167-dl { margin: 0; } .l167-dl > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 14px; padding: 6px 0; border-bottom: 1px solid var(--line); } .l167-dl dt { color: var(--muted); } .l167-dl dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; } .l167 .linklike { min-height: 44px; }
+  .l167-acts { display: flex; flex-wrap: wrap; gap: 8px; } .l167-acts > * { flex: 1 1 160px; min-height: 48px; justify-content: center; white-space: normal; } .l167 [hidden] { display: none !important; }
+  .l167-box { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); } .l167-box > summary { display: grid; gap: 2px; min-height: 52px; padding: 10px 14px; cursor: pointer; align-content: center; } .l167-box > div { padding: 0 14px 10px; } .l167-box .l66-sub { white-space: normal; }
   /* Teil 73: Administration in 3 Reitern (Aufträge · Kunden · Einstellungen) */
   #main-nav .tab[data-view="l73ord"] { order: -2; }
   #main-nav .tab[data-view="l73set"] { order: 1; }
@@ -40416,6 +40421,315 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         ru: "Когда вы вводите код купона или принимаете приглашение, мы по фиксированным правилам сравниваем телефон и e-mail с данными пригласившего или других аккаунтов, использовавших этот же код. Так мы не допускаем повторного использования скидок (ст. 6 абз. 1 лит. f DSGVO). Устройства мы не сравниваем. Подозрительные случаи записываются в журнал безопасности без телефона и e-mail. Если считаете отказ ошибочным, напишите нам: случай проверит человек. Вы можете возразить против такой обработки (ст. 21 DSGVO)." }] });
   }
   /* Teil 166 Ende */
+
+  /* =====================================================================================================
+     TEIL 167: Angaben und Nachweise der Dolmetscher prüfen (PStTG / DAC7, DSGVO)
+     Alle Regeln und Texte kommen vom Server (razom_compliance_check, keine KI). Der Server schlägt vor, der Admin entscheidet:
+     Anfordern, erinnern, einbehalten, sperren und aufheben nur per Tipp (razom_compliance_step). Nichts wird von selbst gesendet.
+     Server: supabase/migrations/20270101100167_teil167_steuerdaten_pruefung.sql
+     ===================================================================================================== */
+  Object.assign(L136_REASON, { tax_state: "Dieser Schritt passt gerade nicht. Bitte neu laden.", tax_today: "Heute wurde schon angefordert oder erinnert.", tax_complete: "Die Angaben sind schon vollständig.", tax_early: "Erst nach zwei Erinnerungen und nach Ablauf von 60 Tagen möglich (§ 23 PStTG)." });
+  const L167_ST = { compliant: ["✅", "Alles in Ordnung"], action_required: ["🟡", "Es fehlt noch etwas"], blocked_for_payouts: ["⛔️", "Auszahlungen einbehalten"], archived_dsgvo: ["🗄", "Gelöscht, nur Archiv"], manual_review: ["🔎", "Bitte selbst prüfen"] };
+  const L167_REC = { approve: "Konto freischalten", request_clarification: "Fehlendes anfordern", verify_identity_video: "Ausweis persönlich oder per Video ansehen", restrict_payouts: "Auszahlungen einbehalten", block: "Zugang sperren", hard_delete_reset: "Konto kann ganz gelöscht werden", archive_only: "Nur aufbewahren" };
+  const L167_DOC = { verified: "geprüft", pending: "wartet auf Prüfung", missing: "fehlt", rejected: "abgelehnt", not_provided: "nicht vorgelegt" };
+  const L167_REV = { duplicate_tax_id: "Dieselbe Steuer-ID steht bei einem anderen Konto.", no_tax_id: "Gibt an, noch keine Steuer-ID zu haben.", steuernummer_only: "Nur Steuernummer angegeben. Gemeldet wird vorrangig die Wirtschafts-ID oder Steuer-ID.", under_age: "Unter 18 Jahren.", non_eu: "Wohnsitz außerhalb der EU.", name_mismatch: "Der Nachname passt nicht zum Namen im Profil.", sworn_doc: "Die Urkunde zur Beeidigung ist abgelehnt oder abgelaufen." };
+  const L167_STEP = { request: "Anfordern", reminder: "Erinnern", measure: "Maßnahme nötig", lift: "Maßnahme aufheben" };
+  const L167 = { lang: "", list: null, at: 0, busy: false, mine: null, uid: "" };
+  const l167L = o => (o && (o[currentLang] || o.de)) || "", l167D = d => dateOrDash(String(d || "").slice(0, 10));
+  const l167Lang = () => L167.lang || (["de", "uk", "ru"].includes(currentLang) ? currentLang : "de");
+
+  /* ---------- Admin: Fenster des Teilnehmers ---------- */
+  function l167StepsHTML(c) {
+    const b = (k, l, cls, arm) => `<button type="button" class="${cls}" data-l167-step="${k}"${arm ? ' data-l167-arm="1"' : ""}>${esc(t(l))}</button>`, info = [];
+    if (c.requested_at) info.push(t("Erste Anforderung: {0} · Erinnerungen: {1} von 2", l167D(c.requested_at), c.reminders));
+    if (c.step === "wait") info.push(t("Nächster Schritt ab {0}.", l167D(c.due)));
+    if (c.step === "measure") info.push(t(c.overdue ? "Frist am {0} abgelaufen. Bitte sofort entscheiden." : "Bitte bis {0} entscheiden: Auszahlungen einbehalten oder Zugang sperren.", l167D(c.measure_until)));
+    if (c.step === "held") info.push(t(c.measure === "block" ? "Zugang gesperrt, bis die Angaben da sind." : "Auszahlungen über Stripe sind gestoppt, bis die Angaben da sind."));
+    if (c.step === "lift") info.push(t("Die Angaben sind da. Die Maßnahme muss jetzt aufgehoben werden."));
+    const act = c.step === "request" ? b("request", "Anforderung ist verschickt", "btn-primary") : c.step === "reminder" || (c.step === "wait" && c.reminders < 2) ? b("reminder", "Erinnerung ist verschickt", c.step === "reminder" ? "btn-primary" : "mark-btn")
+      : c.step === "measure" ? b("hold", "Auszahlungen einbehalten", "btn-primary", 1) + b("block", "Zugang sperren", "mark-btn danger", 1) : c.step === "lift" || c.step === "held" ? b("lift", "Maßnahme aufheben", c.step === "lift" ? "btn-primary" : "mark-btn", 1) : "";
+    return `${info.map(x => `<p>${esc(x)}</p>`).join("")}${act ? `<div class="l167-acts">${act}</div>` : ""}${c.step === "request" || c.step === "reminder" ? `<p class="hint">${esc(t("Erst die Nachricht senden, dann hier tippen: Das Datum startet die gesetzliche Frist."))}</p>` : ""}`;
+  }
+  function l167AdmHTML(r, p) {
+    const h = `<h3>${esc(t("Steuerangaben und Nachweise"))}</h3>`; if (!r.ok) return `${h}<p class="hint">${esc(l136Err(r))}</p>`;
+    const s = L167_ST[r.compliance_status] || ["", r.compliance_status], tx = r.psttg_check, dc = r.documents_check, y = new Date().getFullYear(), m = r.message_to_translator, lg = l167Lang();
+    const row = (k, ok, v) => `<div><dt>${esc(t(k))}</dt><dd>${ok === null ? "" : ok ? "✓ " : "✕ "}${esc(v)}</dd></div>`, yrs = Object.keys(r.years || {}).sort().reverse();
+    return `${h}<p><b>${s[0]} ${esc(t(s[1]))}</b></p><p>${esc(l167L(r.admin_summary))}</p>
+      ${r.compliance_status === "compliant" || r.operator ? "" : `<p>${esc(t("Vorschlag: {0}", t(L167_REC[r.recommended_admin_action] || r.recommended_admin_action)))}</p>`}
+      ${(r.review_reasons || []).length ? `<ul class="l167-rev">${r.review_reasons.map(k => `<li>⚠️ ${esc(t(L167_REV[k] || k))}</li>`).join("")}</ul>` : ""}
+      <details><summary>${esc(t("Einzelheiten"))}</summary><dl class="l167-dl">
+        ${r.operator ? "" : row("Steuerangaben", tx.is_data_complete, tx.is_data_complete ? t("vollständig") : t("offen: {0}", tx.missing_fields.length + tx.invalid_or_placeholder_fields.length))}
+        ${row("Ausweis", dc.identity_verified, t(dc.identity_verified ? "geprüft" : "noch nicht geprüft"))}
+        ${row("Beeidigung", dc.sworn_translator_verified, t(dc.sworn_translator_verified ? "mit Urkunde bestätigt" : "nicht bestätigt"))}
+        ${row("Diplom oder Zertifikat", dc.diploma_or_certificate_status === "verified", t(L167_DOC[dc.diploma_or_certificate_status]))}
+        ${row("Gewerbe oder Arbeitserlaubnis", dc.work_authorization_or_gewerbe_status === "verified" ? true : null, t(L167_DOC[dc.work_authorization_or_gewerbe_status]))}
+        ${row("Bedingungen für Dolmetscher", dc.terms_accepted, t(dc.terms_accepted ? "akzeptiert" : "nicht akzeptiert"))}
+        ${row("Jahresmeldung an das BZSt", null, tx.include_in_annual_bzst_report ? t("ja, bis 31.01.{0}", yrs[0] === String(y) ? y + 1 : y) : t("derzeit nicht"))}
+        ${yrs.map(k => row(k, null, t("Aufträge: {0}, Summe {1}", r.years[k].orders, l67Eur(r.years[k].sum)))).join("")}
+        ${tx.retention_until_year ? row("Aufbewahren bis", null, "31.12." + tx.retention_until_year) : ""}</dl>
+        <p class="hint">${esc(l167L(r.dsgvo_and_retention.retention_note))}</p>${r.operator ? "" : `<div data-l167-data><button type="button" class="linklike" data-l167-show>${esc(t("Eingetragene Angaben zeigen"))}</button></div>`}</details>
+      ${m && m[lg] ? `<div class="l165-m"><div class="l165-mh"><b>✍️ ${esc(t("Entwurf"))}</b><span class="l66-chips" role="group" aria-label="${esc(t("Sprache des Entwurfs"))}">${[["de", "DE"], ["uk", "UA"], ["ru", "RU"]].map(([l, n]) => `<button type="button" class="l66-chip" data-l167-lang="${l}" aria-pressed="${l === lg}">${n}</button>`).join("")}</span></div>
+        <p lang="${lg}">${esc(m[lg])}</p><div class="l165-acts"><button type="button" class="mark-btn" data-l167-do="copy">📋 ${esc(t("Kopieren"))}</button>${l66Digits(p.phone).length > 7 ? `<button type="button" class="mark-btn" data-l167-do="wa">WhatsApp</button>` : ""}${p.email && !/\.invalid$/.test(p.email) ? `<button type="button" class="mark-btn" data-l167-do="mail">✉️ ${esc(t("E-Mail"))}</button>` : ""}</div></div>` : ""}
+      ${l167StepsHTML(r.case || {})}<p class="status" data-l167-st role="status" aria-live="polite"></p>`;
+  }
+  async function l167ShowData(box, id) {
+    let r = null; try { r = await Store.sb.from("translator_tax_data").select("*").eq("translator_id", id); } catch (e) { r = { error: e }; }
+    const d = r && !r.error && Array.isArray(r.data) ? r.data[0] : null; if (!box.isConnected) return;
+    if (r && r.error) { box.innerHTML = `<p class="hint">${esc(t("Nicht geladen."))}</p>`; return; }
+    if (!d) { box.innerHTML = `<p class="hint">${esc(t("Noch nichts eingetragen."))}</p>`; return; }
+    const rows = d.entity_type === "legal_entity" ? [["Firma laut Register", d.company_name], ["Handelsregisternummer", d.register_number || (d.no_register ? t("keine") : "")]] : [["Vorname", d.first_name], ["Nachname", d.last_name], ["Geburtsdatum", d.birth_date ? l167D(d.birth_date) : ""]];
+    rows.push(["Anschrift", [d.street, [d.postal_code, d.city].filter(Boolean).join(" "), d.country].filter(Boolean).join(", ")], [L167_TYPES[d.tax_id_type] || "Steuer-ID", d.tax_id_type === "none" ? d.birth_place : [d.tax_id, d.tax_id_type === "foreign" ? d.tax_id_country : ""].filter(Boolean).join(" · ")], ["USt-IdNr.", d.vat_id || (d.no_vat_id ? t("keine") : "")]);
+    box.innerHTML = `<dl class="l167-dl">${rows.map(([k, v]) => `<div><dt>${esc(t(k))}</dt><dd>${esc(v || "–")}</dd></div>`).join("")}</dl>`;
+  }
+  {
+    const mem0 = l136MemOpen;
+    l136MemOpen = function (id) {
+      mem0.apply(this, arguments);
+      const p = (Store.profiles || []).find(x => x.id === id), body = document.querySelector("#oc-modal .oc-body"); if (!p || p.role !== "translator" || !body || Store.mode !== "remote") return;
+      const box = document.createElement("section"); box.className = "who l167"; box.id = "l167-mem"; box.innerHTML = `<h3>${esc(t("Steuerangaben und Nachweise"))}</h3><p class="hint">${esc(t("Wird geladen …"))}</p>`;
+      const next = body.querySelector("#l163-mem"); if (next) next.before(box); else body.append(box);
+      let r = null; const paint = () => { if (box.isConnected) box.innerHTML = l167AdmHTML(r, p); }, load = async () => { r = await l136Rpc("razom_compliance_check", { p_profile: id }); paint(); };
+      box.addEventListener("click", async e => {
+        const q = s => e.target.closest(s), la = q("[data-l167-lang]"), d = q("[data-l167-do]"), st = q("[data-l167-step]");
+        if (la) { L167.lang = la.dataset.l167Lang; paint(); const n = box.querySelector(`[data-l167-lang="${L167.lang}"]`); if (n) n.focus({ preventScroll: true }); return; }
+        if (q("[data-l167-show]")) return void l167ShowData(box.querySelector("[data-l167-data]"), id);
+        if (d) {
+          const txt = r.message_to_translator[l167Lang()], k = d.dataset.l167Do;
+          if (k === "copy") return l69Copy(txt, d);
+          if (k === "wa") return l95Open(`https://wa.me/${l66Digits(p.phone)}?text=${encodeURIComponent(txt)}`);
+          location.href = `mailto:${encodeURIComponent(p.email).replace("%40", "@")}?subject=${encodeURIComponent("RAZOM")}&body=${encodeURIComponent(txt)}`; return;
+        }
+        if (!st || st.disabled || (st.dataset.l167Arm && !l136Arm(st))) return;
+        const all = box.querySelectorAll("[data-l167-step]"), k = st.dataset.l167Step; all.forEach(x => { x.disabled = true; });
+        const was = r.case && r.case.measure, x = await l136Rpc("razom_compliance_step", { p_profile: id, p_kind: k });
+        if (!x.ok) { all.forEach(y => { y.disabled = false; }); const s = box.querySelector("[data-l167-st]"); if (s) { s.dataset.state = "err"; s.textContent = l136Err(x); } return; }
+        try { auditAdd("member_admin", id, "psttg:" + k); } catch (z) { /* optional */ }
+        r = x; L167.at = 0; l167ListLoad(); toast(t("Gespeichert."), "ok");
+        if (k === "block" || (k === "lift" && was === "block")) { p.suspended = k === "block"; l136MemList(); if (box.isConnected) l136MemOpen(id); return; }
+        paint();
+      });
+      const ck = body.querySelector("#l138-mem"); if (ck) ck.addEventListener("change", e => { const c = e.target.closest("[data-l138-ck]"); if (!c) return; let n = 0; const iv = setInterval(() => { if (c.disabled && ++n < 50) return; clearInterval(iv); load(); }, 200); });
+      load();
+    };
+  }
+
+  /* ---------- Admin: wer braucht etwas (über der Teilnehmerliste) ---------- */
+  function l167ListPaint() {
+    const box = document.getElementById("l167-list"); if (!box) return; const all = L167.list || [], todo = all.filter(x => L167_STEP[x.step]);
+    box.hidden = !all.length; if (!all.length) return;
+    const late = todo.some(x => x.overdue || x.step === "lift"), rep = all.filter(x => x.report).length;
+    box.querySelector("summary").innerHTML = `<b>${late ? "⚠️" : todo.length ? "🟡" : "✅"} ${esc(t("Steuerangaben der Dolmetscher"))}</b><span class="hint">${esc(todo.length ? t("Zu tun: {0} von {1}", todo.length, all.length) : t("Gerade nichts zu tun."))}</span>`;
+    box.querySelector("[data-l167-rows]").innerHTML = `${rep ? `<p class="hint">${esc(t("In der Jahresmeldung an das BZSt: {0}. Meldung und Kopie an die Dolmetscher bis 31. Januar.", rep))}</p>` : ""}<ul class="l66-list">${todo.map(x => `<li><button type="button" class="l66-row" data-l136-mem="${esc(x.id)}"><span class="l66-main"><b>${esc(x.name || "–")}</b><span class="l66-sub">${esc(l167L(x.summary))}</span></span><span class="l66-badge">${esc(t(L167_STEP[x.step]))}</span></button></li>`).join("")}</ul>`;
+  }
+  async function l167ListLoad() {
+    if (L167.busy || Store.mode !== "remote" || !l73Adm()) return;
+    if (Date.now() - L167.at > 60000) { L167.busy = true; const r = await l136Rpc("razom_compliance_list", {}); L167.busy = false; if (r.ok) { L167.list = r.items || []; L167.at = Date.now(); } }
+    l167ListPaint();
+  }
+  {
+    const html0 = l136MemHTML, paint0 = l66Paint;
+    l136MemHTML = function () { return `<details class="l167-box" id="l167-list" hidden><summary></summary><div data-l167-rows></div></details>` + html0.apply(this, arguments); };
+    l66Paint = function () { const r = paint0.apply(this, arguments); if (document.getElementById("l167-list")) { l167ListPaint(); l167ListLoad(); } return r; };
+  }
+
+  /* ---------- Dolmetscher: Angaben für die Steuermeldung (Einstellungen → Zahlungsdaten und Steuer) ---------- */
+  const L167_TYPES = { steuer_id: "Steuer-ID (11 Ziffern)", w_idnr: "Wirtschafts-Identifikationsnummer", steuernummer: "Nur Steuernummer vom Finanzamt", foreign: "Steuernummer aus einem anderen Land", none: "Ich habe noch keine" };
+  const L167_FLD = { full_name: "l167-first_name", company_name: "l167-company_name", register_number: "l167-register_number", address: "l167-street", date_of_birth: "l167-birth_date", birth_place: "l167-birth_place", tax_id_or_steuernummer: "l167-tax_id", ust_id_if_applicable: "l167-vat_id" };
+  const L167_BAD = { full_name: "Bitte Vor- und Nachnamen wie im Ausweis eintragen.", company_name: "Bitte den eingetragenen Namen der Firma eintragen.", register_number: "Bitte die Handelsregisternummer prüfen.", address: "Bitte Straße, Hausnummer, Postleitzahl und Ort eintragen.", date_of_birth: "Bitte das Geburtsdatum prüfen.", birth_place: "Bitte den Geburtsort eintragen.", tax_id_or_steuernummer: "Diese Nummer stimmt nicht. Bitte mit dem Schreiben vom Finanzamt vergleichen.", ust_id_if_applicable: "Bitte eine gültige USt-IdNr. eingeben (z. B. DE123456789)." };
+  function l167FormHTML() {
+    const sel = (id, label, list) => fieldHTML(id, label, `<div class="select-wrap"><select id="${id}" class="select">${list.map(([k, l]) => `<option value="${k}" data-i18n="${esc(l)}">${esc(l)}</option>`).join("")}</select></div>`);
+    return `<form class="card l167" data-l140-sec="billing" id="l167-tax" novalidate><div class="card-body l140-f">
+      ${l140H("Angaben für die Steuermeldung")}
+      <p class="hint" data-i18n="Das Plattformen-Steuertransparenzgesetz (PStTG) verpflichtet Plattformen, diese Angaben zu erheben und zusammen mit den Einnahmen dem Bundeszentralamt für Steuern zu melden. Sie bekommen eine Kopie. Nur Sie und RAZOM sehen die Angaben.">Das Plattformen-Steuertransparenzgesetz (PStTG) verpflichtet Plattformen, diese Angaben zu erheben und zusammen mit den Einnahmen dem Bundeszentralamt für Steuern zu melden. Sie bekommen eine Kopie. Nur Sie und RAZOM sehen die Angaben.</p>
+      <div data-l167-info role="status"></div>
+      ${sel("l167-entity_type", "Sie arbeiten als", [["individual", "Einzelperson oder Einzelunternehmen"], ["legal_entity", "Firma (GmbH, UG, GbR und andere)"]])}
+      <div class="l140-two" data-l167-if="individual">${l140Inp("l167-first_name", "Vorname", 'type="text" autocomplete="given-name" maxlength="80"')}${l140Inp("l167-last_name", "Nachname", 'type="text" autocomplete="family-name" maxlength="80"')}</div>
+      <div data-l167-if="individual">${l140Inp("l167-birth_date", "Geburtsdatum", 'type="date" autocomplete="bday" min="1900-01-01"')}</div>
+      <div data-l167-if="legal_entity">${l140Inp("l167-company_name", "Firma laut Register", 'type="text" autocomplete="organization" maxlength="160"')}</div>
+      <div data-l167-if="legal_entity">${l140Inp("l167-register_number", "Handelsregisternummer", 'type="text" autocomplete="off" maxlength="60" placeholder="HRB 12345, Amtsgericht Stuttgart"')}${checkHTML("l167-no_register", "Kein Eintrag im Handelsregister")}</div>
+      ${l140Inp("l167-street", "Straße und Hausnummer", 'type="text" autocomplete="address-line1" maxlength="160"', "Bei Einzelpersonen die Wohnanschrift, bei Firmen der Sitz.")}
+      <div class="l140-two">${l140Inp("l167-postal_code", "PLZ", 'type="text" autocomplete="postal-code" maxlength="12"')}${l140Inp("l167-city", "Stadt", 'type="text" autocomplete="address-level2" maxlength="80"')}</div>
+      ${l140Inp("l167-country", "Land (Kürzel)", 'type="text" autocomplete="country" maxlength="2" placeholder="DE"')}
+      ${sel("l167-tax_id_type", "Steuerliche Nummer", Object.entries(L167_TYPES))}
+      <div data-l167-num>${l140Inp("l167-tax_id", "Nummer", 'type="text" autocomplete="off" spellcheck="false" maxlength="30"', "Die Steuer-ID steht im Brief vom Bundeszentralamt für Steuern und auf dem Steuerbescheid. Sie ist nicht die Steuernummer.")}</div>
+      <div data-l167-foreign>${l140Inp("l167-tax_id_country", "Welches Land hat die Nummer vergeben? (Kürzel)", 'type="text" autocomplete="off" maxlength="2" placeholder="PL"')}</div>
+      <div data-l167-born>${l140Inp("l167-birth_place", "Geburtsort", 'type="text" autocomplete="off" maxlength="80"')}</div>
+      ${l140Inp("l167-vat_id", "USt-IdNr.", 'type="text" autocomplete="off" spellcheck="false" maxlength="16" placeholder="DE123456789"')}${checkHTML("l167-no_vat_id", "Ich habe keine USt-IdNr.")}
+      ${l140Foot.replace("%X", "")}
+    </div></form>`;
+  }
+  const L167_TXT = ["first_name", "last_name", "birth_date", "company_name", "register_number", "street", "postal_code", "city", "country", "tax_id", "tax_id_country", "birth_place", "vat_id"], l167El = k => document.getElementById("l167-" + k);
+  function l167Show() {
+    const f = document.getElementById("l167-tax"); if (!f) return; const e = l167El("entity_type").value, ty = l167El("tax_id_type");
+    f.querySelectorAll("[data-l167-if]").forEach(x => { x.hidden = x.dataset.l167If !== e; });
+    [...ty.options].forEach(o => { o.disabled = e === "legal_entity" && (o.value === "steuer_id" || o.value === "none"); }); if (ty.selectedOptions[0] && ty.selectedOptions[0].disabled) ty.value = "w_idnr";
+    f.querySelector("[data-l167-num]").hidden = ty.value === "none"; f.querySelector("[data-l167-num] .hint").hidden = ty.value !== "steuer_id"; f.querySelector("[data-l167-foreign]").hidden = ty.value !== "foreign"; f.querySelector("[data-l167-born]").hidden = ty.value !== "none";
+  }
+  function l167Fill() {
+    const f = document.getElementById("l167-tax"), r = L167.uid === myUid() && L167.mine; if (!f || !r) return;
+    if (r.operator) { f.remove(); return; }
+    if (!f.dataset.dirty) {
+      /* Vorschlag aus Zahlungsdaten und Profil: gilt erst nach dem Speichern */
+      const b = l140Billing(), nm = String((Store.me || {}).full_name || "").trim().split(/\s+/), ad = /^(.*?),\s*(\d{5})\s+(.+)$/.exec(b.address || "") || [];
+      const d = r.data || { entity_type: "individual", first_name: nm.length > 1 ? nm[0] : "", last_name: nm.length > 1 ? nm.slice(1).join(" ") : "", street: ad[1] || "", postal_code: ad[2] || "", city: ad[3] || "", country: "DE", tax_id_type: "steuer_id", vat_id: b.vat_id || "" };
+      L167_TXT.forEach(k => { l167El(k).value = d[k] || ""; }); l167El("entity_type").value = d.entity_type; l167El("tax_id_type").value = d.tax_id_type; l167El("no_vat_id").checked = !!d.no_vat_id; l167El("no_register").checked = !!d.no_register;
+    }
+    l167Show();
+    const miss = r.missing || [], box = f.querySelector("[data-l167-info]");
+    box.innerHTML = !miss.length ? `<p>✅ ${esc(t("Alles ist da. Bitte ändern, wenn sich etwas ändert."))}</p>`
+      : `${r.measure ? `<p class="warn-box">${esc(t(r.measure === "hold" ? "Auszahlungen sind gestoppt, bis die Angaben vollständig sind (§ 23 PStTG)." : "Der Zugang ist gesperrt, bis die Angaben vollständig sind (§ 23 PStTG)."))}</p>` : r.requested_at ? `<p class="warn-box">${esc(t("RAZOM hat diese Angaben am {0} angefordert. Bitte ergänzen Sie sie bald.", l167D(r.requested_at)))}</p>` : ""}<p class="label">${esc(t("Das fehlt noch:"))}</p><ul>${miss.map(m => `<li>${esc(l167L(m))}</li>`).join("")}</ul>`;
+  }
+  async function l167Load() {
+    const uid = myUid(); if (!uid || L167.uid === uid) return l167Fill();
+    L167.uid = uid; L167.mine = null; const r = await l136Rpc("razom_tax_get", {}); if (myUid() !== uid) return;
+    if (!r.ok) { L167.uid = ""; const f = document.getElementById("l167-tax"); if (f) f.remove(); return; }
+    L167.mine = r; l167Fill();
+  }
+  function l167Init() {
+    const f = document.getElementById("l167-tax"); if (!f) return;
+    f.addEventListener("change", e => { if (["l167-entity_type", "l167-tax_id_type"].includes(e.target.id)) l167Show(); });
+    f.addEventListener("input", e => { if (e.target.id === "l167-vat_id" && e.target.value) l167El("no_vat_id").checked = false; if (e.target.id === "l167-register_number" && e.target.value) l167El("no_register").checked = false; });
+    l140Form(f, () => null, async () => {
+      const p = { entity_type: l167El("entity_type").value, tax_id_type: l167El("tax_id_type").value, no_vat_id: l167El("no_vat_id").checked, no_register: l167El("no_register").checked }; L167_TXT.forEach(k => { p[k] = l167El(k).value.trim(); });
+      const r = await l136Rpc("razom_tax_set", { p });
+      if (!r.ok) {
+        const k = (r.fields || [])[0], n = k && document.getElementById(L167_FLD[k]); if (n) { n.setAttribute("aria-invalid", "true"); n.focus(); }
+        return { error: k ? t(L167_BAD[k]) : l136Err(r) };
+      }
+      L167.uid = myUid(); L167.mine = r; delete f.dataset.dirty; l167Fill(); return {};
+    });
+    l167Load();
+  }
+  {
+    const html0 = einstellungenHTML, init0 = initEinstellungen;
+    einstellungenHTML = function () {
+      const h = html0.apply(this, arguments); if (getRole() !== "dolmetscher" || Store.mode !== "remote") return h;
+      const d = document.createElement("template"); d.innerHTML = h; const b = d.content.querySelector("#l140-bill"); if (!b) return h;
+      b.insertAdjacentHTML("afterend", l167FormHTML()); return d.innerHTML;
+    };
+    initEinstellungen = function () { const r = init0.apply(this, arguments); l167Init(); return r; };
+  }
+
+  (() => {
+    const add = {
+      "Dieser Schritt passt gerade nicht. Bitte neu laden.": ["Цей крок зараз не підходить. Оновіть сторінку.", "Этот шаг сейчас не подходит. Обновите страницу."],
+      "Heute wurde schon angefordert oder erinnert.": ["Сьогодні вже надіслано запит або нагадування.", "Сегодня уже отправлен запрос или напоминание."],
+      "Die Angaben sind schon vollständig.": ["Дані вже повні.", "Данные уже полные."],
+      "Erst nach zwei Erinnerungen und nach Ablauf von 60 Tagen möglich (§ 23 PStTG).": ["Можливо лише після двох нагадувань і після 60 днів (§ 23 PStTG).", "Возможно только после двух напоминаний и по истечении 60 дней (§ 23 PStTG)."],
+      "Alles in Ordnung": ["Усе гаразд", "Всё в порядке"],
+      "Es fehlt noch etwas": ["Дечого бракує", "Чего-то не хватает"],
+      "Auszahlungen einbehalten": ["Утримувати виплати", "Удерживать выплаты"],
+      "Gelöscht, nur Archiv": ["Видалено, лише архів", "Удалён, только архив"],
+      "Bitte selbst prüfen": ["Перевірте самі", "Проверьте сами"],
+      "Konto freischalten": ["відкрити доступ", "открыть доступ"],
+      "Fehlendes anfordern": ["запитати те, чого бракує", "запросить недостающее"],
+      "Ausweis persönlich oder per Video ansehen": ["подивитися документ особисто або по відео", "посмотреть паспорт лично или по видео"],
+      "Zugang sperren": ["Закрити доступ", "Закрыть доступ"],
+      "Konto kann ganz gelöscht werden": ["акаунт можна видалити повністю", "аккаунт можно удалить полностью"],
+      "Nur aufbewahren": ["лише зберігати", "только хранить"],
+      "geprüft": ["перевірено", "проверено"],
+      "wartet auf Prüfung": ["чекає на перевірку", "ждёт проверки"],
+      "fehlt": ["немає", "нет"],
+      "abgelehnt": ["відхилено", "отклонено"],
+      "nicht vorgelegt": ["не надано", "не предоставлено"],
+      "Dieselbe Steuer-ID steht bei einem anderen Konto.": ["Такий самий Steuer-ID вказано в іншому акаунті.", "Такой же Steuer-ID указан в другом аккаунте."],
+      "Gibt an, noch keine Steuer-ID zu haben.": ["Вказує, що ще не має Steuer-ID.", "Указывает, что Steuer-ID ещё нет."],
+      "Nur Steuernummer angegeben. Gemeldet wird vorrangig die Wirtschafts-ID oder Steuer-ID.": ["Вказано лише Steuernummer. Для звіту насамперед потрібен Wirtschafts-ID або Steuer-ID.", "Указан только Steuernummer. Для отчёта в первую очередь нужен Wirtschafts-ID или Steuer-ID."],
+      "Unter 18 Jahren.": ["Молодше 18 років.", "Младше 18 лет."],
+      "Wohnsitz außerhalb der EU.": ["Проживає за межами ЄС.", "Живёт за пределами ЕС."],
+      "Der Nachname passt nicht zum Namen im Profil.": ["Прізвище не збігається з ім’ям у профілі.", "Фамилия не совпадает с именем в профиле."],
+      "Die Urkunde zur Beeidigung ist abgelehnt oder abgelaufen.": ["Документ про присягу відхилено або прострочено.", "Документ о присяге отклонён или просрочен."],
+      "Anfordern": ["Запитати", "Запросить"],
+      "Erinnern": ["Нагадати", "Напомнить"],
+      "Maßnahme nötig": ["Потрібне рішення", "Нужно решение"],
+      "Maßnahme aufheben": ["Скасувати обмеження", "Снять ограничение"],
+      "Erste Anforderung: {0} · Erinnerungen: {1} von 2": ["Перший запит: {0} · Нагадувань: {1} з 2", "Первый запрос: {0} · Напоминаний: {1} из 2"],
+      "Nächster Schritt ab {0}.": ["Наступний крок з {0}.", "Следующий шаг с {0}."],
+      "Frist am {0} abgelaufen. Bitte sofort entscheiden.": ["Строк минув {0}. Вирішіть негайно.", "Срок истёк {0}. Решите немедленно."],
+      "Bitte bis {0} entscheiden: Auszahlungen einbehalten oder Zugang sperren.": ["Вирішіть до {0}: утримувати виплати або закрити доступ.", "Решите до {0}: удерживать выплаты или закрыть доступ."],
+      "Zugang gesperrt, bis die Angaben da sind.": ["Доступ закрито, доки не надійдуть дані.", "Доступ закрыт, пока не поступят данные."],
+      "Auszahlungen über Stripe sind gestoppt, bis die Angaben da sind.": ["Виплати через Stripe зупинено, доки не надійдуть дані.", "Выплаты через Stripe остановлены, пока не поступят данные."],
+      "Die Angaben sind da. Die Maßnahme muss jetzt aufgehoben werden.": ["Дані надійшли. Тепер обмеження треба скасувати.", "Данные поступили. Теперь ограничение нужно снять."],
+      "Anforderung ist verschickt": ["Запит надіслано", "Запрос отправлен"],
+      "Erinnerung ist verschickt": ["Нагадування надіслано", "Напоминание отправлено"],
+      "Erst die Nachricht senden, dann hier tippen: Das Datum startet die gesetzliche Frist.": ["Спочатку надішліть повідомлення, потім натисніть тут: від цієї дати рахується строк за законом.", "Сначала отправьте сообщение, потом нажмите здесь: от этой даты считается срок по закону."],
+      "Steuerangaben und Nachweise": ["Податкові дані та документи", "Налоговые данные и документы"],
+      "Einzelheiten": ["Деталі", "Подробности"],
+      "Steuerangaben": ["Податкові дані", "Налоговые данные"],
+      "vollständig": ["повні", "полные"],
+      "offen: {0}": ["бракує: {0}", "не хватает: {0}"],
+      "Ausweis": ["Документ, що посвідчує особу", "Удостоверение личности"],
+      "noch nicht geprüft": ["ще не перевірено", "ещё не проверено"],
+      "Beeidigung": ["Присяга", "Присяга"],
+      "mit Urkunde bestätigt": ["підтверджено документом", "подтверждена документом"],
+      "nicht bestätigt": ["не підтверджено", "не подтверждена"],
+      "Diplom oder Zertifikat": ["Диплом або сертифікат", "Диплом или сертификат"],
+      "Gewerbe oder Arbeitserlaubnis": ["Gewerbe або дозвіл на роботу", "Gewerbe или разрешение на работу"],
+      "akzeptiert": ["прийнято", "приняты"],
+      "nicht akzeptiert": ["не прийнято", "не приняты"],
+      "Jahresmeldung an das BZSt": ["Річний звіт у BZSt", "Годовой отчёт в BZSt"],
+      "ja, bis 31.01.{0}": ["так, до 31.01.{0}", "да, до 31.01.{0}"],
+      "derzeit nicht": ["поки ні", "пока нет"],
+      "Aufträge: {0}, Summe {1}": ["Замовлень: {0}, сума {1}", "Заказов: {0}, сумма {1}"],
+      "Aufbewahren bis": ["Зберігати до", "Хранить до"],
+      "Eingetragene Angaben zeigen": ["Показати внесені дані", "Показать внесённые данные"],
+      "Noch nichts eingetragen.": ["Ще нічого не внесено.", "Пока ничего не внесено."],
+      "keine": ["немає", "нет"],
+      "Steuerangaben der Dolmetscher": ["Податкові дані перекладачів", "Налоговые данные переводчиков"],
+      "Zu tun: {0} von {1}": ["Потребують дії: {0} з {1}", "Требуют действия: {0} из {1}"],
+      "Gerade nichts zu tun.": ["Зараз нічого робити не треба.", "Сейчас делать ничего не нужно."],
+      "In der Jahresmeldung an das BZSt: {0}. Meldung und Kopie an die Dolmetscher bis 31. Januar.": ["У річному звіті для BZSt: {0}. Звіт і копії перекладачам до 31 січня.", "В годовом отчёте для BZSt: {0}. Отчёт и копии переводчикам до 31 января."],
+      "Steuer-ID (11 Ziffern)": ["Steuer-ID (11 цифр)", "Steuer-ID (11 цифр)"],
+      "Wirtschafts-Identifikationsnummer": ["Wirtschafts-Identifikationsnummer", "Wirtschafts-Identifikationsnummer"],
+      "Nur Steuernummer vom Finanzamt": ["Лише Steuernummer від Finanzamt", "Только Steuernummer от Finanzamt"],
+      "Steuernummer aus einem anderen Land": ["Податковий номер іншої країни", "Налоговый номер другой страны"],
+      "Ich habe noch keine": ["У мене ще немає", "У меня ещё нет"],
+      "Bitte Vor- und Nachnamen wie im Ausweis eintragen.": ["Вкажіть ім’я та прізвище, як у документі.", "Укажите имя и фамилию, как в документе."],
+      "Bitte den eingetragenen Namen der Firma eintragen.": ["Вкажіть зареєстровану назву фірми.", "Укажите зарегистрированное название фирмы."],
+      "Bitte die Handelsregisternummer prüfen.": ["Перевірте номер у реєстрі.", "Проверьте номер в реестре."],
+      "Bitte das Geburtsdatum prüfen.": ["Перевірте дату народження.", "Проверьте дату рождения."],
+      "Bitte den Geburtsort eintragen.": ["Вкажіть місце народження.", "Укажите место рождения."],
+      "Diese Nummer stimmt nicht. Bitte mit dem Schreiben vom Finanzamt vergleichen.": ["Номер неправильний. Порівняйте з листом від Finanzamt.", "Номер неверный. Сравните с письмом от Finanzamt."],
+      "Angaben für die Steuermeldung": ["Дані для податкової звітності", "Данные для налоговой отчётности"],
+      "Das Plattformen-Steuertransparenzgesetz (PStTG) verpflichtet Plattformen, diese Angaben zu erheben und zusammen mit den Einnahmen dem Bundeszentralamt für Steuern zu melden. Sie bekommen eine Kopie. Nur Sie und RAZOM sehen die Angaben.": ["Закон про податкову прозорість платформ (PStTG) зобов’язує платформи збирати ці дані й разом із доходами передавати їх податковому відомству (BZSt). Ви отримаєте копію. Дані бачите лише ви та RAZOM.", "Закон о налоговой прозрачности платформ (PStTG) обязывает платформы собирать эти данные и вместе с доходами передавать их налоговому ведомству (BZSt). Вы получите копию. Данные видите только вы и RAZOM."],
+      "Sie arbeiten als": ["Ви працюєте як", "Вы работаете как"],
+      "Einzelperson oder Einzelunternehmen": ["Приватна особа або Einzelunternehmen", "Частное лицо или Einzelunternehmen"],
+      "Firma (GmbH, UG, GbR und andere)": ["Фірма (GmbH, UG, GbR та інші)", "Фирма (GmbH, UG, GbR и другие)"],
+      "Vorname": ["Ім’я", "Имя"],
+      "Nachname": ["Прізвище", "Фамилия"],
+      "Geburtsdatum": ["Дата народження", "Дата рождения"],
+      "Firma laut Register": ["Назва фірми за реєстром", "Название фирмы по реестру"],
+      "Handelsregisternummer": ["Номер у торговому реєстрі", "Номер в торговом реестре"],
+      "Kein Eintrag im Handelsregister": ["Немає запису в торговому реєстрі", "Нет записи в торговом реестре"],
+      "Straße und Hausnummer": ["Вулиця та номер будинку", "Улица и номер дома"],
+      "Bei Einzelpersonen die Wohnanschrift, bei Firmen der Sitz.": ["Для приватних осіб адреса проживання, для фірм юридична адреса.", "Для частных лиц адрес проживания, для фирм юридический адрес."],
+      "Land (Kürzel)": ["Країна (код)", "Страна (код)"],
+      "Steuerliche Nummer": ["Податковий номер", "Налоговый номер"],
+      "Nummer": ["Номер", "Номер"],
+      "Die Steuer-ID steht im Brief vom Bundeszentralamt für Steuern und auf dem Steuerbescheid. Sie ist nicht die Steuernummer.": ["Steuer-ID є в листі від Bundeszentralamt für Steuern і в Steuerbescheid. Це не Steuernummer.", "Steuer-ID есть в письме от Bundeszentralamt für Steuern и в Steuerbescheid. Это не Steuernummer."],
+      "Welches Land hat die Nummer vergeben? (Kürzel)": ["Яка країна видала номер? (код)", "Какая страна выдала номер? (код)"],
+      "Geburtsort": ["Місце народження", "Место рождения"],
+      "Ich habe keine USt-IdNr.": ["У мене немає USt-IdNr.", "У меня нет USt-IdNr."],
+      "Alles ist da. Bitte ändern, wenn sich etwas ändert.": ["Усе є. Оновіть, якщо щось зміниться.", "Всё есть. Обновите, если что-то изменится."],
+      "Auszahlungen sind gestoppt, bis die Angaben vollständig sind (§ 23 PStTG).": ["Виплати зупинено, доки дані не будуть повними (§ 23 PStTG).", "Выплаты остановлены, пока данные не будут полными (§ 23 PStTG)."],
+      "Der Zugang ist gesperrt, bis die Angaben vollständig sind (§ 23 PStTG).": ["Доступ закрито, доки дані не будуть повними (§ 23 PStTG).", "Доступ закрыт, пока данные не будут полными (§ 23 PStTG)."],
+      "RAZOM hat diese Angaben am {0} angefordert. Bitte ergänzen Sie sie bald.": ["RAZOM запитав ці дані {0}. Доповніть їх найближчим часом.", "RAZOM запросил эти данные {0}. Дополните их в ближайшее время."]
+    };
+    Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = { uk: add[k][0], ru: add[k][1] }; });
+  })();
+
+  /* ---------- Datenschutz 10y ---------- */
+  {
+    const ds = LEGAL_DOCS.datenschutz, i = ds.findIndex(s => /^11\./.test(s.h.de));
+    if (!ds.some(s => /^10y\./.test(s.h.de))) ds.splice(i < 0 ? ds.length - 1 : i, 0, { h: { de: "10y. Steuerangaben der Dolmetscher (PStTG)", uk: "10y. Податкові дані перекладачів (PStTG)", ru: "10y. Налоговые данные переводчиков (PStTG)" },
+      p: [{ de: "Von Dolmetschern erheben wir Name, Anschrift, Geburtsdatum, steuerliche Identifikationsnummer (ohne eine solche den Geburtsort), USt-IdNr. und bei Firmen die Registernummer, weil das Plattformen-Steuertransparenzgesetz dies verlangt (§§ 14, 17 PStTG, Art. 6 Abs. 1 lit. c DSGVO). Wer über die Plattform Aufträge gegen Entgelt erledigt, dessen Angaben, Bankverbindung und Einnahmen melden wir bis 31. Januar des Folgejahres dem Bundeszentralamt für Steuern; es leitet sie an die zuständigen Finanzbehörden weiter, auch in anderen Staaten. Der Dolmetscher erhält eine Kopie.",
+        uk: "Від перекладачів ми збираємо ім’я, адресу, дату народження, податковий ідентифікаційний номер (якщо його немає, місце народження), USt-IdNr. і для фірм номер у реєстрі, бо цього вимагає закон про податкову прозорість платформ (§§ 14, 17 PStTG, ст. 6 абз. 1 літ. c DSGVO). Дані, банківські реквізити та доходи тих, хто виконує через платформу платні замовлення, ми до 31 січня наступного року передаємо Федеральному центральному податковому відомству (BZSt); воно надсилає їх відповідальним податковим органам, зокрема в інших державах. Перекладач отримує копію.",
+        ru: "От переводчиков мы собираем имя, адрес, дату рождения, налоговый идентификационный номер (если его нет, место рождения), USt-IdNr. и для фирм номер в реестре, потому что этого требует закон о налоговой прозрачности платформ (§§ 14, 17 PStTG, ст. 6 абз. 1 лит. c DSGVO). Данные, банковские реквизиты и доходы тех, кто выполняет через платформу платные заказы, мы до 31 января следующего года передаём Федеральному центральному налоговому ведомству (BZSt); оно направляет их ответственным налоговым органам, в том числе в других странах. Переводчик получает копию." },
+      { de: "Fehlen Angaben trotz zweier Erinnerungen, müssen wir nach mehr als 60 und spätestens 180 Tagen Auszahlungen einbehalten oder den Zugang sperren, bis sie vorliegen (§ 23 PStTG). Feste Regeln zeigen nur an, was fehlt; über jede Maßnahme entscheidet ein Mensch. Wird das Konto gelöscht, bewahren wir diese Aufzeichnungen nur auf, wenn es Aufträge gab, und zwar 10 Jahre ab Ende des Kalenderjahres, danach löschen wir sie (§ 24 Abs. 3 PStTG, Art. 17 Abs. 3 lit. b DSGVO).",
+        uk: "Якщо даних немає попри два нагадування, ми зобов’язані після 60 і не пізніше ніж через 180 днів утримувати виплати або закрити доступ, доки дані не надійдуть (§ 23 PStTG). Сталі правила лише показують, чого бракує; кожне рішення ухвалює людина. Якщо акаунт видаляють, ми зберігаємо ці записи лише за наявності замовлень: 10 років від кінця календарного року, потім видаляємо (§ 24 абз. 3 PStTG, ст. 17 абз. 3 літ. b DSGVO).",
+        ru: "Если данных нет несмотря на два напоминания, мы обязаны после 60 и не позднее чем через 180 дней удерживать выплаты или закрыть доступ, пока данные не поступят (§ 23 PStTG). Фиксированные правила только показывают, чего не хватает; каждое решение принимает человек. Если аккаунт удаляют, мы храним эти записи, только если были заказы: 10 лет от конца календарного года, затем удаляем (§ 24 абз. 3 PStTG, ст. 17 абз. 3 лит. b DSGVO)." }] });
+  }
+  /* Teil 167 Ende */
 
   /* ---------- Start ---------- */
   document.querySelector(".lang").addEventListener("click", e => {
