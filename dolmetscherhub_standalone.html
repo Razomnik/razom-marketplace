@@ -24826,7 +24826,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const plz = el("l67-plz"); if (plz) plz.addEventListener("input", () => { S.kmGeo = null; });
     const st = el("l67-street"); if (st) st.addEventListener("input", () => { S.kmGeo = null; });
     const ph = el("l69-photo");
-    if (ph) ph.addEventListener("change", () => { const fl = ph.files && ph.files[0]; ph.value = ""; if (fl && fl.type !== "application/pdf") l69Ocr(fl, S, api); });
+    if (ph) ph.addEventListener("change", () => { const fl = ph.files && ph.files[0]; ph.value = ""; if (fl && !l179IsPdf(fl)) l69Ocr(fl, S, api); });
     l69CalCheck(form);
   }
 
@@ -27060,7 +27060,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   /* ---------- Formular: Foto, KI-Knopf, Adress-Hinweis ---------- */
   function l80FormInit(form, S) {
     const el = id => document.getElementById(id);
-    const lbl = form.querySelector(".l69-photo-btn"); if (lbl) lbl.textContent = "📷 " + t("Foto des Briefs anhängen (optional)");
+    const lbl = form.querySelector(".l69-photo-btn"); if (lbl) lbl.textContent = "📎 " + t(L179_PDF ? "Foto oder PDF anhängen (optional)" : "Foto des Briefs anhängen (optional)");
     const hint = el("l69-photo-st"); if (hint) { hint.textContent = t("Das Foto sehen nur RAZOM und Ihr Dolmetscher. Datum, Uhrzeit und Adresse lesen wir automatisch aus."); hint.hidden = true; }
     const ph = el("l69-photo");
     if (ph) ph.addEventListener("change", () => { const f = ph.files && ph.files[0]; if (f) l80PhotoPick(f, S); });   // vor Teil 69 (der das Feld leert)
@@ -27076,15 +27076,16 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const box = document.getElementById("l80-ph"), hint = document.getElementById("l69-photo-st"); if (!box) return;
     const p = S.l80Photo;
     box.hidden = !p; if (hint) hint.hidden = !p;
-    box.innerHTML = p ? `${p.pdf ? "📄" : `<img src="${esc(p.url)}" alt="${esc(t("Foto angehängt"))}">`}<span>✅ ${esc(t("Foto angehängt"))}</span><button type="button" class="linklike" id="l80-ph-x">${esc(t("Foto entfernen"))}</button>` : "";
+    box.innerHTML = p ? `${p.pdf ? "📄" : `<img src="${esc(p.url)}" alt="${esc(t("Foto angehängt"))}">`}<span>✅ ${esc(t(p.pdf ? "PDF angehängt" : "Foto angehängt"))}</span><button type="button" class="linklike" id="l80-ph-x">${esc(t(p.pdf ? "PDF entfernen" : "Foto entfernen"))}</button>` : "";
+    if (p && p.pdf && hint) hint.textContent = t("Das PDF sehen nur RAZOM und Ihr Dolmetscher.");
     const x = document.getElementById("l80-ph-x");
     if (x) x.addEventListener("click", () => { try { URL.revokeObjectURL(p.url); } catch (e) { /* optional */ } S.l80Photo = null; l80PhotoPaint(S); });
   }
   async function l80PhotoPick(file, S) {
     try {
-      const pdf = L179_PDF && file.type === "application/pdf";   // Teil 179
+      const pdf = l179IsPdf(file);   // Teil 179
       if (pdf && file.size > 4e6) { toast(t("Datei zu groß (max. 4 MB)."), "err"); return; }
-      const blob = pdf ? file : await l80Shrink(file);
+      const blob = pdf ? new Blob([file], { type: "application/pdf" }) : await l80Shrink(file);
       if (S.l80Photo) try { URL.revokeObjectURL(S.l80Photo.url); } catch (e) { /* optional */ }
       S.l80Photo = { blob, url: URL.createObjectURL(blob), pdf };
       l80PhotoPaint(S);
@@ -27119,7 +27120,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const ph = S.l80Photo, path = S.l80Path;
     if (ph && path) queue(async () => {
       const r = await Store.sb.storage.from(L80_BUCKET).upload(path, ph.blob, { contentType: ph.pdf ? "application/pdf" : "image/jpeg", upsert: false });
-      if (r && r.error) toast(t("Das Foto des Briefs konnte nicht hochgeladen werden. Bitte schicken Sie es im Chat zur Anfrage."), "err");
+      if (r && r.error) toast(t(ph.pdf ? "Das PDF konnte nicht hochgeladen werden. Bitte schreiben Sie uns im Chat zur Anfrage." : "Das Foto des Briefs konnte nicht hochgeladen werden. Bitte schicken Sie es im Chat zur Anfrage."), "err");
     });
     if (a && (a.street || a.postal_code || a.city)) queue(async () => {
       try { await Store.sb.rpc("razom_address_save", { p: { ...a, place: place || "", from_suggest: !!S.l80Sug } }); } catch (e) { /* Statistik optional */ }
@@ -27168,7 +27169,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     l73OrdCard = function (o) {
       let h = ord0(o);
       const f = (l73Bd(o).files || [])[0];
-      if (f && f.path) h = h.replace(`<button type="button" class="mark-btn" data-l73-tsv=`, `<button type="button" class="mark-btn" data-l80-file="${esc(f.path)}">${esc(t("📎 Foto des Briefs"))}</button><button type="button" class="mark-btn" data-l73-tsv=`);
+      if (f && f.path) h = h.replace(`<button type="button" class="mark-btn" data-l73-tsv=`, `<button type="button" class="mark-btn" data-l80-file="${esc(f.path)}">${/\.pdf$/i.test(f.path) ? "📎 PDF" : esc(t("📎 Foto des Briefs"))}</button><button type="button" class="mark-btn" data-l73-tsv=`);
       if (o.beschreibung && String(o.beschreibung).length > 280) h = h.replace(`📝 ${esc(String(o.beschreibung).slice(0, 280))}`, `📝 ${esc(String(o.beschreibung).slice(0, 1400))}`);
       return h;
     };
@@ -27223,9 +27224,9 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
             ru: "Если вы открываете ИИ-ассистента в форме «Новая заявка», ваши сообщения в чате (и указанная организация) передаются через наш сервер в Claude API компании Anthropic PBC, 548 Market Street, San Francisco, CA 94104, США, чтобы составить резюме для переводчика. Мы не храним чат; в заявку попадает только резюме, которое вы сами вставляете и можете изменить. Anthropic обрабатывает данные как обработчик по поручению и не использует их для обучения. Передача в США осуществляется на основании стандартных договорных положений ЕС (ст. 46 абз. 2 lit. c DSGVO). Правовое основание: ст. 6 абз. 1 lit. b DSGVO. Использование добровольное; ситуацию можно описать и без ИИ. Пожалуйста, не вводите в чат диагнозы и данные о здоровье." }] });
       const s10a = ds.find(s => /^10a\./.test(s.h.de));
       if (s10a && s10a.p[1] && typeof s10a.p[1] === "object") s10a.p[1] = {
-        de: "Fotos von Briefen oder Einladungen werden zunächst auf Ihrem Gerät ausgewertet (Texterkennung Tesseract.js; Programm und Sprachdaten werden von jsDelivr bzw. tessdata geladen, dabei wird Ihre IP-Adresse übermittelt), um Datum, Uhrzeit und Adresse vorzuschlagen. Wenn Sie die Anfrage absenden, wird das verkleinerte Foto als Anhang Ihrer Anfrage in einem nicht öffentlichen Speicher bei Supabase (Frankfurt am Main) abgelegt. Zugriff haben nur Sie, RAZOM und der Ihrer Anfrage zugewiesene Dolmetscher. Das Foto wird mit der Anfrage gelöscht, spätestens nach Ablauf der gesetzlichen Aufbewahrungsfristen. Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO.",
-        uk: "Фото листів або запрошень спершу обробляються на вашому пристрої (Tesseract.js), щоб запропонувати дату, час і адресу. Після надсилання заявки зменшене фото зберігається як додаток до заявки в закритому сховищі Supabase (Франкфурт-на-Майні). Доступ мають лише ви, RAZOM і перекладач, призначений на вашу заявку. Фото видаляється разом із заявкою. Правова підстава: ст. 6 абз. 1 lit. b DSGVO.",
-        ru: "Фото писем или приглашений сначала обрабатываются на вашем устройстве (Tesseract.js), чтобы предложить дату, время и адрес. После отправки заявки уменьшенное фото сохраняется как приложение к заявке в закрытом хранилище Supabase (Франкфурт-на-Майне). Доступ есть только у вас, RAZOM и переводчика, назначенного на вашу заявку. Фото удаляется вместе с заявкой. Правовое основание: ст. 6 абз. 1 lit. b DSGVO." };
+        de: "Fotos von Briefen oder Einladungen werden zunächst auf Ihrem Gerät ausgewertet (Texterkennung Tesseract.js; Programm und Sprachdaten werden von jsDelivr bzw. tessdata geladen, dabei wird Ihre IP-Adresse übermittelt), um Datum, Uhrzeit und Adresse vorzuschlagen. Wenn Sie die Anfrage absenden, wird das verkleinerte Foto als Anhang Ihrer Anfrage in einem nicht öffentlichen Speicher bei Supabase (Frankfurt am Main) abgelegt. Zugriff haben nur Sie, RAZOM und der Ihrer Anfrage zugewiesene Dolmetscher. Das Foto wird mit der Anfrage gelöscht, spätestens nach Ablauf der gesetzlichen Aufbewahrungsfristen. Dasselbe gilt für PDF-Dateien, die Sie Ihrer Anfrage beifügen; sie werden unverändert gespeichert und nicht automatisch ausgewertet. Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO.",
+        uk: "Фото листів або запрошень спершу обробляються на вашому пристрої (Tesseract.js), щоб запропонувати дату, час і адресу. Після надсилання заявки зменшене фото зберігається як додаток до заявки в закритому сховищі Supabase (Франкфурт-на-Майні). Доступ мають лише ви, RAZOM і перекладач, призначений на вашу заявку. Фото видаляється разом із заявкою. Те саме стосується PDF-файлів, які ви додаєте до заявки; вони зберігаються без змін і не аналізуються автоматично. Правова підстава: ст. 6 абз. 1 lit. b DSGVO.",
+        ru: "Фото писем или приглашений сначала обрабатываются на вашем устройстве (Tesseract.js), чтобы предложить дату, время и адрес. После отправки заявки уменьшенное фото сохраняется как приложение к заявке в закрытом хранилище Supabase (Франкфурт-на-Майне). Доступ есть только у вас, RAZOM и переводчика, назначенного на вашу заявку. Фото удаляется вместе с заявкой. То же относится к PDF-файлам, которые вы прикладываете к заявке; они сохраняются без изменений и не анализируются автоматически. Правовое основание: ст. 6 абз. 1 lit. b DSGVO." };
       const i10 = agb.findIndex(s => /^§ 10 /.test(s.h.de));
       if (i10 >= 0) agb[i10].p.splice(agb[i10].p.length > 1 && typeof agb[i10].p[agb[i10].p.length - 1] === "string" ? agb[i10].p.length - 1 : agb[i10].p.length, 0,
         { de: "(Marktplatz) Der Auftraggeber nimmt zur Kenntnis, dass RAZOM seine Angaben und die Historie seiner Anfragen in der Datenbank der Plattform speichert und dass diese Daten – jeweils nur im für die Verteilung und Ausführung der Aufträge erforderlichen Umfang – von beauftragten Koordinatoren, KI-gestützten Sortier- und Zusammenfassungssystemen und geprüften Partner-Dolmetschern und -Übersetzern des Marktplatzes verarbeitet werden (Art. 6 Abs. 1 lit. b und f DSGVO). Einzelheiten, Empfänger und Widerspruchsrecht: Datenschutzerklärung, Abschnitte 3a und 10b.",
@@ -41982,7 +41983,8 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
      3) L179.keep: Entwurf, wenn der Kunde sich das Profil noch einmal ansieht – nur im Arbeitsspeicher.
      ===================================================================================== */
   const L179 = { mode: "", touched: new Set(), keep: null, open: "", prices: {}, kind: "" };
-  const L179_PDF = false;   // PDF als Anhang: erst einschalten, wenn Nik den Satz in Datenschutz 10a freigegeben hat (dort steht nur „Fotos“)
+  const L179_PDF = true;   // PDF als Anhang (Satz in Datenschutz 10a von Nik am 29.12.2026 freigegeben); wird unverändert gespeichert, keine Texterkennung
+  const l179IsPdf = f => L179_PDF && !!f && (f.type === "application/pdf" || (!f.type && /\.pdf$/i.test(f.name || "")));
   const L179_UNIT = { hour: "pro Stunde", minute: "pro Minute", quarter: "pro 15 Minuten", interval_15: "pro 15 Minuten", interval_30: "pro 30 Minuten", period: "pro Schicht / Tag", word: "pro Wort", char: "pro Zeichen", line: "pro Normzeile",
     paragraph: "pro Absatz", page: "pro Seite", piece: "pro Dokument / Stück", package: "zum Festpreis", fixed: "zum Festpreis", subscription: "pro Monat", km: "pro Kilometer", trip: "pro Anfahrt" };
   const l179Unit = (u, ul, name) => (u === "other" ? String(ul || "") || t("zum Festpreis") : /^(?:fixed|piece|package)$/.test(u) && /beratung|консультац/iu.test(name || "") ? t("pro Beratung") : t(L179_UNIT[u] || "zum Festpreis"));
@@ -42118,7 +42120,9 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     "Ihre Nachricht": ["Ваше повідомлення", "Ваше сообщение"], "Beschreiben Sie in eigenen Worten, wann und welche Übersetzung Sie brauchen …": ["Опишіть своїми словами, коли і який переклад потрібен…", "Опишите своими словами, когда и какой перевод нужен..."],
     "Anfrage jetzt senden": ["Надіслати запит", "Отправить запрос"], "Verstanden: {0}": ["Ми зрозуміли: {0}", "Мы поняли: {0}"],
     "Kein Datum erkannt. Sie können trotzdem senden, der Tag wird dann mit Ihnen geklärt.": ["Дату не знайшли. Можна надіслати й так, день уточнять у вас.", "Дату не нашли. Можно отправить и так, день уточнят у вас."],
-    "Datei zu groß (max. 4 MB).": ["Файл завеликий (до 4 МБ).", "Файл слишком большой (до 4 МБ)."], "Anhang öffnen": ["Відкрити вкладення", "Открыть вложение"], "Anhang": ["Вкладення", "Вложение"], "Der Geburtstagsgutschein ist ausgeschaltet. Den Betrag stellen Sie in den Einstellungen ein.": ["Подарунок до дня народження вимкнено. Суму можна задати в налаштуваннях.", "Подарок ко дню рождения выключен. Сумму можно задать в настройках."]
+    "Datei zu groß (max. 4 MB).": ["Файл завеликий (до 4 МБ).", "Файл слишком большой (до 4 МБ)."], "Foto oder PDF anhängen (optional)": ["Прикріпити фото або PDF (необов’язково)", "Прикрепить фото или PDF (необязательно)"], "PDF angehängt": ["PDF прикріплено", "PDF прикреплён"], "PDF entfernen": ["Видалити PDF", "Удалить PDF"],
+    "Das PDF sehen nur RAZOM und Ihr Dolmetscher.": ["PDF бачать лише RAZOM і ваш перекладач.", "PDF видят только RAZOM и ваш переводчик."], "Das PDF konnte nicht hochgeladen werden. Bitte schreiben Sie uns im Chat zur Anfrage.": ["Не вдалося завантажити PDF. Напишіть нам у чаті заявки.", "Не удалось загрузить PDF. Напишите нам в чате заявки."],
+    "Anhang öffnen": ["Відкрити вкладення", "Открыть вложение"], "Anhang": ["Вкладення", "Вложение"], "Der Geburtstagsgutschein ist ausgeschaltet. Den Betrag stellen Sie in den Einstellungen ein.": ["Подарунок до дня народження вимкнено. Суму можна задати в налаштуваннях.", "Подарок ко дню рождения выключен. Сумму можно задать в настройках."]
   });
   /* Teil 179 Ende */
 

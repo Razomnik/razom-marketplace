@@ -449,7 +449,7 @@ Alles Frontend liegt weiter in `dolmetscherhub_standalone.html`, Datenbank-Ände
 
 ## Teil 179 – Alle Tarife im Profil, Anfrage „Kurz“ oder „Ausführlich“
 - [x] Preisliste mit Einheit, zurück zum Profil, Anfrage als Nachricht mit Foto
-- [ ] PDF als Anhang (wartet auf Freigabe des Datenschutztextes)
+- [x] PDF als Anhang (Datenschutz 10a ergänzt)
 
 ## Teil 178 – Katalog der Dolmetscher für Kunden
 - [x] Leiste „Neue · Dolmetscher · Anfragen · Meine Karte“, Katalog mit Suche und Filtern, persönliche Anfrage an die gewählte Person, Einstellungen in „Meine Karte“. Der Gewählte sieht Beschreibung, Adresse und Kontakt erst nach der Übernahme.
