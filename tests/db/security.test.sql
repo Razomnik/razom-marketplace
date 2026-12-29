@@ -1129,7 +1129,7 @@ insert into public.profiles (id, email, full_name, role, is_verified, has_tax_nu
 update public.profiles set suspended = false, is_verified = true where id = :T;
 insert into public.orders (id, client_id, status, client_name, contact_phone, event_address, description, language) values
  ('ord-136', :A, 'offen', 'Anna Opfer', '+491711111111', 'Geheimweg 7, 70173 Stuttgart', 'Bitte Anna anrufen 0171 1111111, a@x.de, Geheimweg 7', 'Russisch');
-select pg_temp.t('Standard: 0 % Provision, Adresse sichtbar, Börse nur für Geprüfte', (select commission_flat_pct = 0 and show_full_address and unverified_link_take and not unverified_market_access and time_step_min = 15 from public.platform_settings));
+select pg_temp.t('Standard: 0 % Provision, Adresse sichtbar, Börse nur für Geprüfte', (select commission_flat_pct = 0 and show_full_address and not unverified_link_take and not unverified_market_access and time_step_min = 15 from public.platform_settings));
 update public.platform_settings set marketplace_public = true;
 set role authenticated; set request.jwt.claim.sub = :T;
 select pg_temp.t('Dolmetscher liest offenen Auftrag nicht direkt', not exists (select 1 from public.orders where id = 'ord-136'));
@@ -1396,6 +1396,25 @@ select pg_temp.t('Weitergegeben: für den Absender weg, nicht in seiner Börse',
 select pg_temp.t('Annehmen', (public.razom_request_accept('ord-144-q') ->> 'ok')::boolean);
 select pg_temp.t('Angenommen, nur einmal', (select status = 'angenommen' and translator_id = auth.uid() from public.orders where id = 'ord-144-q') and public.razom_request_accept('ord-144-q') ->> 'reason' = 'state');
 set request.jwt.claim.sub = :T2;
+reset role; reset request.jwt.claim.sub; create temp table s172 as select show_full_address, unverified_market_access from public.platform_settings; update public.platform_settings set show_full_address = true;
+set role authenticated; set request.jwt.claim.sub = :T2;
+select pg_temp.t('Teil 172: Börse nie mit Beschreibung, Geprüfte sehen die Adresse', (select x ->> 'description' = '' and x ->> 'event_address' = 'Weg 1, 70173 Stuttgart' and x::text !~ 'offen fuer alle' from public.razom_market_orders() x where x ->> 'id' = 'ord-144-g'));
+reset role; reset request.jwt.claim.sub;
+update public.orders set health_consent_at = now(), category_key = 'arzt' where id = 'ord-144-g';
+set role authenticated; set request.jwt.claim.sub = :T2;
+select pg_temp.t('Teil 172: mit Gesundheitsangaben ohne Straße und Kategorie', (select x ->> 'event_address' = '70173 Stuttgart' and not x ? 'category_key' from public.razom_market_orders() x where x ->> 'id' = 'ord-144-g'));
+reset role; reset request.jwt.claim.sub;
+update public.orders set health_consent_at = null, category_key = null where id = 'ord-144-g';
+update public.profiles set is_verified = false where id = :T2; update public.platform_settings set unverified_market_access = true;
+set role authenticated; set request.jwt.claim.sub = :T2;
+select pg_temp.t('Teil 172: Ungeprüfte sehen nur PLZ und Ort', (select x ->> 'event_address' = '70173 Stuttgart' from public.razom_market_orders() x where x ->> 'id' = 'ord-144-g'));
+reset role; reset request.jwt.claim.sub;
+update public.profiles set is_verified = true where id = :T2; update public.platform_settings p set show_full_address = s.show_full_address, unverified_market_access = s.unverified_market_access from s172 s;
+insert into public.withdrawals (consumer_name, email, contract_label, receipt_sent_at, receipt_tries, admin_notified_at) values ('Test Person', 'wd172@x.de', 'Vertrag', now(), 5, now());
+select pg_temp.t('Teil 172: Versandstand setzt nur der Server', (select receipt_sent_at is null and receipt_tries = 0 and admin_notified_at is null from public.withdrawals where email = 'wd172@x.de'));
+update public.withdrawals set receipt_sent_at = now(), receipt_tries = 1 where email = 'wd172@x.de';
+select pg_temp.t('Teil 172: Versand lässt sich eintragen', (select receipt_sent_at is not null from public.withdrawals where email = 'wd172@x.de'));
+set role authenticated; set request.jwt.claim.sub = :T2;
 select pg_temp.t('Weitergegeben: in der Börse ohne Gesundheitsangaben, Straße und Namen', (select x ->> 'description' = '' and x ->> 'event_address' = '70173 Stuttgart' and not x ? 'category_key' and x::text !~ 'Carla|geheim|Klinikweg' from public.razom_market_orders() x where x ->> 'id' = 'ord-144-p'));
 set request.jwt.claim.sub = :K1;
 select pg_temp.t('Kunde sieht die Nachricht', exists (select 1 from public.messages where order_id = 'ord-144-p' and content = 'Leider kann ich nicht.'));

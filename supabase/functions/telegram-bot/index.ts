@@ -47,6 +47,7 @@ import { addrToken, addrTokenClient } from "../_shared/address_link.ts";   // Te
 import { refundSweep } from "../_shared/prepay.ts";   // Teil 149
 import { type Busy, sheetBusy } from "../_shared/availability.ts";   // Teil 133
 import { REMINDER_TITLE, reminderMail } from "../_shared/reminder_mail.ts";   // Teil 150
+import { withdrawalAt, withdrawalMail } from "../_shared/withdrawal_mail.ts";   // Teil 172
 
 const BOT = Deno.env.get("TELEGRAM_BOT_TOKEN") ?? "";
 const SB_URL = (Deno.env.get("SUPABASE_URL") ?? "").replace(/\/+$/, "");
@@ -993,6 +994,41 @@ async function handlePrepayButton(cq: any) {
   await say();
   await tg("sendMessage", { chat_id: chat, text: S.done });
   await noticeSweep();
+}
+
+// ---------- Teil 172: Widerruf – Eingangsbestätigung per E-Mail (§ 356a Abs. 4 BGB) und Meldung an den Admin ----------
+// Läuft im Erinnerungs-Cron (alle 10 Min.). Ohne RESEND_API_KEY / RESEND_FROM bleibt die Bestätigung offen und geht nach dem Einrichten von
+// selbst hinaus (höchstens 30 Tage rückwirkend); bis dahin bekommt der Admin den fertigen Text zum Verschicken von Hand.
+const WD_TRIES = 5;
+async function withdrawalSweep() {
+  const { data, error } = await admin.from("withdrawals").select("id,received_at,consumer_name,email,contract_label,contract_note,counterparty,lang,receipt_sent_at,receipt_tries,admin_notified_at")
+    .gte("received_at", new Date(Date.now() - 30 * 864e5).toISOString()).or("receipt_sent_at.is.null,admin_notified_at.is.null").order("received_at").limit(20);
+  if (error) return { withdrawals: "off" };   // Migration Teil 172 fehlt
+  let mailed = 0;
+  for (const w of (data ?? []) as any[]) {
+    const x = withdrawalMail(w), to = String(w.email ?? "").trim();
+    let tries = Number(w.receipt_tries) || 0, ok = !!w.receipt_sent_at;
+    // höchstens 3 Bestätigungen am Tag an dieselbe Adresse (Formular ohne Anmeldung)
+    if (!ok && mailOn() && tries < WD_TRIES && await rateOk(admin, `wdmail:${to.toLowerCase()}`, 3, 86400)) {
+      const { data: mine } = await admin.from("withdrawals").update({ receipt_tries: tries + 1 }).eq("id", w.id).eq("receipt_tries", tries).is("receipt_sent_at", null).select("id");   // zwei Läufe gleichzeitig: nur einer verschickt
+      if (!mine?.length) continue;
+      tries++;
+      ok = await sendMail(to, x.subject, x.text, x.replyTo);
+      if (ok) { mailed++; const { error: e } = await admin.from("withdrawals").update({ receipt_sent_at: new Date().toISOString() }).eq("id", w.id); if (e) console.error("withdrawalSweep", e.message); }
+    }
+    const failed = !ok && tries >= WD_TRIES;
+    if (!BOT || w.admin_notified_at || (!ok && mailOn() && !failed)) continue;   // erst melden, wenn das Ergebnis feststeht
+    const { day, time } = withdrawalAt(w.received_at);
+    const text = [`↩️ Клиент отказался от договора (Widerruf) ${day} в ${time}`, "",
+      ok ? `✅ Подтверждение отправлено на ${to}.`
+        : failed ? `❗ Письмо с подтверждением на ${to} не ушло. Отправьте клиенту текст ниже сами, это требование закона.`
+        : `❗ Почта в приложении ещё не подключена. Отправьте текст ниже на ${to} сами, это требование закона.`,
+      "Деньги, если клиент платил, нужно вернуть в течение 14 дней.", "", "— — —", x.text].join("\n");
+    let told = false;
+    for (const c of await adminChats()) { const t = await tg("sendMessage", { chat_id: c, text: text.slice(0, 4000), disable_web_page_preview: true }); if (t.ok) told = true; }
+    if (told) await admin.from("withdrawals").update({ admin_notified_at: new Date().toISOString() }).eq("id", w.id);
+  }
+  return { withdrawals_mailed: mailed };
 }
 
 // ---------- Teil 95: Bewertung nach dem Termin + Einladung in die Kundengruppe ----------
@@ -2538,7 +2574,8 @@ Deno.serve(withCors(async (req) => {
     let dm: any = { taken: 0 }; try { dm = await dmSweep(); } catch (e) { console.error("dmSweep", e); }   // Teil 101
     let ad = { asked: 0 }; try { ad = await addrSweep(); } catch (e) { console.error("addrSweep", e); }   // Teil 119
     let pp: any = {}; try { pp = await prepaySweep(); } catch (e) { console.error("prepaySweep", e); }   // Teil 149
-    return json({ ...rs, ...pp, group_posted: grp.posted, feedback_asked: fb.asked ?? 0, dm_taken: dm.taken, address_asked: ad.asked });
+    let wd: any = {}; try { wd = await withdrawalSweep(); } catch (e) { console.error("withdrawalSweep", e); }   // Teil 172
+    return json({ ...rs, ...pp, ...wd, group_posted: grp.posted, feedback_asked: fb.asked ?? 0, dm_taken: dm.taken, address_asked: ad.asked });
   }
   // Teil 82: Aufbewahrung (Art. 5 Abs. 1 lit. e DSGVO) – pg_cron täglich 03:15 UTC. Löscht abgelaufene Protokolle (RPC
   // razom_retention_run) und alte bzw. verwaiste Anhänge im Storage (order-files, > 180 Tage oder Konto gelöscht).
