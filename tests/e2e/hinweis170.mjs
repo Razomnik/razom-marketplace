@@ -43,7 +43,7 @@ all.nichtsGeschrieben = await p.evaluate(() => __c.every((x) => !/(_set|_step|_s
 await open("t2"); { const s = await txt("#l170-mem"); all.keineNachricht = /Сообщение сейчас не нужно/.test(s) && await p.locator("#l170-mem [data-l170-do]").count() === 0; }
 await p.evaluate(() => { Object.assign(__h.t2, { messages: { de: "Guten Tag!", uk: "Добрий день!", ru: "Здравствуйте!" } }); }); await open("t2"); all.spracheUnbekannt = /Язык неизвестен/.test(await txt("#l170-mem")) && /Guten Tag/.test(await txt("#l170-mem")) && await p.locator('#l170-mem [data-l170-do="wa"], #l170-mem [data-l170-do="mail"]').count() === 0;
 await open("t3"); all.eigenesKonto = await p.locator("#l170-mem").count() === 0;
-all.datenschutz = await p.evaluate(() => { const l = LEGAL_DOCS.datenschutz.map((x) => x.h.de); return l.filter((x) => /^10z\./.test(x)).length === 1 && l.findIndex((x) => /^11\./.test(x)) > l.findIndex((x) => /^10z\./.test(x)); });
+all.datenschutz = await p.evaluate(() => { const l = LEGAL_DOCS.datenschutz.map((x) => x.h.de); return l.filter((x) => /^10z\./.test(x)).length === 1 && l.findIndex((x) => /^(10aa|11)\./.test(x)) > l.findIndex((x) => /^10z\./.test(x)); });
 
 await browser.close(); all.fehler = errs.length === 0; if (errs.length) console.log(errs);
 const bad = Object.entries(all).filter(([, v]) => v !== true); Object.entries(all).forEach(([k, v]) => console.log(`${v === true ? "ok  " : "FAIL"} 170 ${k}`)); process.exit(bad.length ? 1 : 0);
