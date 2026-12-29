@@ -224,11 +224,11 @@ async function keyboard(L: Record<string, string>, param: string) {
 }
 
 // ---------- Teil 65: Nachrichtengruppe moderieren, Anfragen an die Dolmetscher-Gruppe weitergeben ----------
-type GroupCfg = { news: string; tr: string; defTid: string; bot: string; contact: string; orders: string; auto: boolean; street: boolean; freeTake: boolean };
+type GroupCfg = { news: string; tr: string; defTid: string; bot: string; contact: string; orders: string; auto: boolean; freeTake: boolean };
 let grpCache: { at: number; v: GroupCfg } | null = null;
 async function groupCfg(): Promise<GroupCfg> {
   if (grpCache && Date.now() - grpCache.at < 60_000) return grpCache.v;
-  const v: GroupCfg = { news: "", tr: "", defTid: "", bot: "", contact: "", orders: "", auto: true, street: true, freeTake: true };
+  const v: GroupCfg = { news: "", tr: "", defTid: "", bot: "", contact: "", orders: "", auto: true, freeTake: true };
   try {
     const { data, error } = await admin.from("platform_settings").select("*").limit(5);
     for (const r of (data ?? []) as Record<string, unknown>[]) {
@@ -236,10 +236,9 @@ async function groupCfg(): Promise<GroupCfg> {
       v.defTid ||= String(r.default_translator_id ?? "").trim(); v.bot ||= String(r.telegram_bot_username ?? "").replace(/^@/, "").trim();
       v.contact ||= String(r.group_contact ?? "").trim();   // Teil 67
       v.orders ||= String(r.orders_group_id ?? "").trim(); if (r.orders_group_auto === false) v.auto = false;   // Teil 73
-      if (r.show_full_address === false) v.street = false;       // Teil 136: Plattform-Einstellungen im Admin-Bereich
-      if (r.unverified_link_take === false) v.freeTake = false;
+      if (r.unverified_link_take === false) v.freeTake = false;   // Teil 136: Plattform-Einstellungen im Admin-Bereich
     }
-    if (error) { v.street = grpCache?.v.street ?? false; v.freeTake = grpCache?.v.freeTake ?? false; }   // im Zweifel die strengere Seite
+    if (error) v.freeTake = grpCache?.v.freeTake ?? false;   // im Zweifel die strengere Seite
     v.contact ||= "@razom_hilfe";
   } catch { /* Migration fehlt */ }
   grpCache = { at: Date.now(), v };
@@ -367,18 +366,19 @@ async function handleTake(cq: any) {
   for (const chat of await adminChats(cfg.defTid)) await tg("sendMessage", { chat_id: chat, text: msg, disable_web_page_preview: true });
 }
 
-// Teil 67: Arbeitsvorlage – ohne Telefonnummer und Namen des Kunden, seit Teil 135 mit voller Adresse:
-//   📅 {Datum} {Zeit} — {Behörde / Ort}, {Straße}, {PLZ} {Stadt}
+// Teil 67: Arbeitsvorlage – ohne Telefonnummer und Namen des Kunden, seit Teil 172 nur mit PLZ und Ort:
+//   📅 {Datum} {Zeit} — {Art des Termins}, {PLZ} {Stadt}
 //   🗣 Язык: {Sprache} ({Format})
 //   💶 Оплата: {Satz laut Preisliste}
 //   📩 Контакт через меня: @razom_hilfe
 const LANG_RU: Record<string, string> = { Ukrainisch: "Украинский", Russisch: "Русский", Englisch: "Английский", Arabisch: "Арабский", "Türkisch": "Турецкий", Polnisch: "Польский", "Rumänisch": "Румынский", Persisch: "Персидский" };
-const CAT_RU: Record<string, string> = { arzt: "Врач", behoerde: "Ведомство", schule: "Школа", gericht: "Суд / нотариус", bank: "Банк / страховая" };
+// „arzt“ fehlt absichtlich: Hinweis auf die Gesundheit (Teil 172)
+const CAT_RU: Record<string, string> = { behoerde: "Ведомство", schule: "Школа", gericht: "Суд / нотариус", bank: "Банк / страховая" };
 function razomGroupText(o: any, contact: string) {
   const bd = (o?.estimate_breakdown && typeof o.estimate_breakdown === "object") ? o.estimate_breakdown : {};
   const addr = String(o?.event_address ?? ""), remote = isRemoteAddr(addr) || /^nach absprache/i.test(addr);
   const where = remote ? "" : hoPlace(o);
-  const place = hoPassedHealth(o) ? "" : String(bd.place ?? "").trim().slice(0, 100) || CAT_RU[String(o?.category_key ?? "")] || "";
+  const place = o?.health_consent_at ? "" : CAT_RU[String(o?.category_key ?? "")] || "";   // bd.place nicht: kann Praxis oder Behörde mit Adresse nennen
   const fmt = String(o?.service_type) === "oral_phone" ? "по телефону" : String(o?.service_type) === "oral_video" ? "видео" : (bd.svc === "formular" || bd.svc === "beratung") ? "лично" : "на месте";
   const head = [o?.order_date ? deDay(String(o.order_date)) : "", o?.event_time ? String(o.event_time).slice(0, 5) : ""].filter(Boolean).join(" ");
   const loc = [place, where].filter(Boolean).join(", ");
@@ -409,7 +409,7 @@ async function groupForward(uid: string, role: string, orderId: string, opt: { f
   const h = await hoLiveRow(orderId);
   if (!h) { await undo(); return { ok: false, description: "Speichern fehlgeschlagen" }; }
   if (h.status !== "offen") { await undo(); return { ok: false, description: `Сначала ответьте ${h.taker_name || "коллеге"}: передать данные или отказать.` }; }
-  const a = await tg("sendMessage", { chat_id: target, text: razomGroupText(o, cfg.contact) + "\n🔒 Имя и телефон – после «Взять заказ»", reply_markup: { inline_keyboard: [[{ text: "✅ Взять заказ", url: await hoUrl(h.id) }]] }, disable_web_page_preview: true });
+  const a = await tg("sendMessage", { chat_id: target, text: razomGroupText(o, cfg.contact) + "\n" + HO_HIDDEN, reply_markup: { inline_keyboard: [[{ text: "✅ Взять заказ", url: await hoUrl(h.id) }]] }, disable_web_page_preview: true });
   if (!a.ok) { await undo(); return { ok: false, description: a.description ?? "Telegram hat die Nachricht abgelehnt (ist der Bot Mitglied der Gruppe?)." }; }
   await admin.from("order_handovers").update({ group_chat: String(a.result?.chat?.id ?? target), group_msg_id: a.result?.message_id ?? null }).eq("id", h.id);
   await admin.from("orders").update({ group_forwarded_at: new Date().toISOString(), group_post_count: (Number(o.group_post_count) || 0) + 1 }).eq("id", orderId);
@@ -427,7 +427,7 @@ async function waveHold(orderId: string): Promise<boolean> {
   const h = o && hoLive(o) ? await hoLiveRow(orderId) : null;
   if (!h || h.status !== "offen") return true;
   const cfg = await groupCfg(), url = await hoUrl(h.id), until = new Date(w.until).toLocaleTimeString("de-DE", { timeZone: "Europe/Berlin", hour: "2-digit", minute: "2-digit" });
-  const text = `⚡ Приоритетная заявка: до ${until} её видят только переводчики с высоким приоритетом\n\n${razomGroupText(o, cfg.contact)}\n🔒 Имя и телефон – после «Взять заказ»`;
+  const text = `⚡ Приоритетная заявка: до ${until} её видят только переводчики с высоким приоритетом\n\n${razomGroupText(o, cfg.contact)}\n${HO_HIDDEN}`;
   let sent = 0;
   for (const id of (w.telegram_ids ?? []) as number[]) { const x = await tg("sendMessage", { chat_id: id, text, reply_markup: { inline_keyboard: [[{ text: "✅ Взять заказ", url }]] }, disable_web_page_preview: true }); if (x.ok) sent++; }
   return sent > 0;   // niemand erreichbar: sofort in die Gruppe
@@ -506,7 +506,7 @@ async function handleFwdButton(cq: any) {
 }
 
 // ---------- Teil 103: Anfrage an eine Kollegin / einen Kollegen weitergeben ----------
-//   1) Admin: „👥 Переслать коллеге“ → Nachricht mit voller Adresse (Teil 135), aber OHNE Name, Telefon und Betrag, zum Weiterleiten in Telegram.
+//   1) Admin: „👥 Переслать коллеге“ → Nachricht mit PLZ und Ort (Teil 172), OHNE Straße, Beschreibung, Name, Telefon und Betrag, zum Weiterleiten in Telegram.
 //   2) Kollege (auch ohne Konto bei RAZOM): Link t.me/<bot>?start=job_<id> → Details, Vertraulichkeit bestätigen („Беру заказ“).
 //   3) Der Erste erhält sofort Name und Telefon, der Admin eine Meldung, wer übernommen hat. Ab HO_DAILY Aufträgen in 24 Std. je Person
 //      gibt der Admin frei („✅ Передать данные“) – Schutz davor, dass jemand über gesammelte Links Kundendaten abgreift.
@@ -536,27 +536,19 @@ function hoLines(o: any, place: string, comment: string): string[] {
     comment.trim() ? `📝 ${comment.trim().slice(0, 600)}` : "",
   ];
 }
-// Teil 135: Wer nur in die Weitergabe „ohne Straße“ eingewilligt hat (Fassungen vor 2026-12-28), dessen Straße bleibt bis zur Übernahme verborgen
-// Teil 136: oder für alle, wenn der Admin „Адрес до принятия“ ausschaltet (groupCfg vorher laden)
-// Teil 144: weitergegebene persönliche Anfrage mit Angaben zur Gesundheit – Ort und Einzelheiten erst nach der Übernahme
-const hoPassedHealth = (o: any) => !!o?.passed_on_at && !!o?.health_consent_at;
-const hoStreetHidden = (o: any) => grpCache?.v.street === false || hoPassedHealth(o) || !!o?.web_request && String(o.web_consent_version ?? "") < "2026-12-28";
-const hoNoName = (o: any, s: string) => String(o.client_name ?? "").split(/[^\p{L}]+/u).filter((w) => w.length >= 3).reduce((x, w) => x.replace(new RegExp(`(?<!\\p{L})${w}(?!\\p{L})`, "giu"), "[клиент]"), s);
-// Kommentar ohne Telefonnummern, E-Mails, @Namen und Kundennamen
-function hoScrub(o: any): string {
-  let s = String(o.description ?? "");
-  if (hoStreetHidden(o)) for (const x of [String(o.event_address ?? "").trim(), String(o.event_address ?? "").split(",")[0].trim()]) if (x.length >= 3) s = s.split(x).join("[адрес]");
-  return hoNoName(o, s).replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, "[e-mail]").replace(/@\w{4,}/g, "[контакт]").replace(/\+?\d[\d\s()\/-]{7,}\d/g, "[телефон]");
-}
-function hoPlace(o: any): string {   // volle Adresse des Termins (Teil 135)
+// Teil 172: Straße, Name der Einrichtung und Beschreibung (oft Angaben zur Gesundheit, Art. 9 DSGVO) sieht nur, wer den Termin übernommen hat.
+// Gilt für alle Aufträge und alle Wege (Gruppe, Link job_…, Weiterleiten, erste Welle) – unabhängig vom Schalter „Adresse vor der Übernahme“.
+const HO_HIDDEN = "🔒 Полный адрес, имя, телефон и подробности – после «Взять заказ»";
+function hoPlace(o: any): string {   // nur PLZ und Ort
   const addr = String(o.event_address ?? "").trim();
   if (isRemoteAddr(addr)) return /telefon oder video/i.test(addr) ? "Телефон или видео" : /video/i.test(addr) ? "Видео" : "По телефону";
-  const city = String(o.estimate_breakdown?.city ?? "").trim(), m = /\b(\d{5})\s+([^,]+)$/.exec(addr);
-  if (!addr || /^nach absprache/i.test(addr)) return [city || addr.split(",").slice(1).join(",").trim(), "адрес уточняется"].filter(Boolean).join(", ");
-  return hoStreetHidden(o) ? (m ? `${m[1]} ${m[2].trim()}` : city || "адрес после «Взять заказ»") : hoNoName(o, addr);
+  const city = String(o.estimate_breakdown?.city ?? "").trim(), m = /(?:^|[\s,])(\d{5})\s+([^,\d]+)(?:,|$)/.exec(addr);
+  const place = m ? `${m[1]} ${m[2].trim()}` : city;
+  if (!addr || /^nach absprache/i.test(addr)) return [place, "адрес уточняется"].filter(Boolean).join(", ");
+  return place || "адрес после «Взять заказ»";
 }
-// Teil 133: Angaben zur Gesundheit (Art. 9 DSGVO) sieht nur, wer den Termin übernimmt
-const hoPublic = (o: any) => hoLines(o, hoPlace(o), (o.web_request || o.passed_on_at) && o.health_consent_at ? "Подробности – после «Взять заказ»" : hoScrub(o)).filter(Boolean).join("\n");
+// ohne Beschreibung und ohne die einzelne Position der Preisliste
+const hoPublic = (o: any) => hoLines({ ...o, estimate_breakdown: { ...(o.estimate_breakdown ?? {}), items: [] } }, hoPlace(o), "").filter(Boolean).join("\n");
 // offene Weitergabe des Auftrags holen oder anlegen (gleichzeitiger Klick: eindeutiger Index)
 async function hoLiveRow(orderId: string): Promise<any> {
   const live = async () => (await admin.from("order_handovers").select("*").eq("order_id", orderId).neq("status", "freigegeben").maybeSingle()).data;
@@ -581,7 +573,6 @@ async function hoMayTake(tgId: number): Promise<boolean> {
 const hoLive = (o: any) => !!o && ["offen", "angenommen"].includes(String(o.status ?? "")) && !o.is_volunteer
   && (!o.order_date || String(o.order_date).slice(0, 10) >= new Date().toLocaleDateString("en-CA", { timeZone: "Europe/Berlin" }));
 async function hoLoad(id: string): Promise<{ h: any; o: any }> {
-  await groupCfg();   // Teil 136: Schalter für die Adresse
   const { data: h } = await admin.from("order_handovers").select("*").eq("id", id).maybeSingle();
   const { data: o } = h ? await admin.from("orders").select("*").eq("id", h.order_id).maybeSingle() : { data: null };
   return { h, o };
@@ -594,7 +585,7 @@ async function hoCreate(orderId: string, chats: number[]) {
   if (!h) return { ok: false, description: "Не удалось создать ссылку, попробуйте ещё раз." };
   if (h.status === "angefragt") return { ok: false, description: `Сначала ответьте ${h.taker_name || "коллеге"}: передать данные или отказать.` };
   const url = await hoUrl(h.id);
-  const text = `📋 Заказ для переводчика · RAZOM\n${hoPublic(o)}\n\n👉 Взять заказ: ${url}\nИмя и телефон клиента – после «Взять заказ».`;
+  const text = `📋 Заказ для переводчика · RAZOM\n${hoPublic(o)}\n\n👉 Взять заказ: ${url}\n${HO_HIDDEN}`;
   let sent = 0, why = "";
   for (const chat of chats.length ? chats : await adminChats()) {
     const x = await tg("sendMessage", { chat_id: chat, text, disable_web_page_preview: true, reply_markup: { inline_keyboard: [[{ text: "✅ Взять заказ", url }]] } });
@@ -606,7 +597,7 @@ async function hoCreate(orderId: string, chats: number[]) {
 async function hoStart(m: any, id: string) {
   const T = HO[langOf(m.from?.language_code)], { h, o } = await hoLoad(id);
   if (!h || h.status !== "offen" || !hoLive(o) || (h.declined_ids ?? []).map(Number).includes(Number(m.from.id))) { await tg("sendMessage", { chat_id: m.chat.id, text: T.gone }); return; }
-  await tg("sendMessage", { chat_id: m.chat.id, text: `📋 RAZOM\n${hoPublic(o)}\n\n${T.terms}`, reply_markup: { inline_keyboard: [[{ text: T.take, callback_data: "ho:take:" + id }]] } });
+  await tg("sendMessage", { chat_id: m.chat.id, text: `📋 RAZOM\n${hoPublic(o)}\n${HO_HIDDEN}\n\n${T.terms}`, reply_markup: { inline_keyboard: [[{ text: T.take, callback_data: "ho:take:" + id }]] } });
 }
 // Kontaktdaten an die Person senden, die den Termin übernimmt; ohne Zustellung gilt nichts als freigegeben
 async function hoRelease(id: string, o: any, to: number, actor: string | null): Promise<{ ok: boolean; gone?: boolean; description?: string }> {
@@ -651,15 +642,14 @@ async function hoGroupPost(orderId: string): Promise<{ ok: boolean; already?: bo
   if (h.group_msg_id) return { ok: true, already: true };
   if (h.status !== "offen") return { ok: false, description: `сначала ответьте ${h.taker_name || "коллеге"}` };
   const url = await hoUrl(h.id);
-  const x = await tg("sendMessage", { chat_id: target, text: `🆕 Заказ для переводчика · RAZOM\n${hoPublic(o)}\n\n🔒 Имя и телефон – после «Взять заказ».`, disable_web_page_preview: true, reply_markup: { inline_keyboard: [[{ text: "✅ Взять заказ", url }]] } });
+  const x = await tg("sendMessage", { chat_id: target, text: `🆕 Заказ для переводчика · RAZOM\n${hoPublic(o)}\n\n${HO_HIDDEN}`, disable_web_page_preview: true, reply_markup: { inline_keyboard: [[{ text: "✅ Взять заказ", url }]] } });
   if (!x.ok) return { ok: false, description: x.description ?? "Telegram не принял сообщение" };
   await admin.from("order_handovers").update({ group_chat: String(x.result?.chat?.id ?? target), group_msg_id: x.result?.message_id ?? null }).eq("id", h.id);
   await admin.from("orders").update({ group_forwarded_at: new Date().toISOString() }).eq("id", orderId);
   return { ok: true };
 }
 async function hoGroupClose(h: any, o: any, mark: string) {
-  await groupCfg();
-  if (h?.group_chat && h.group_msg_id) await tg("editMessageText", { chat_id: h.group_chat, message_id: h.group_msg_id, text: `📋 RAZOM\n${hoLines(o, hoPlace(o), "").filter(Boolean).join("\n")}\n\n${mark}` });
+  if (h?.group_chat && h.group_msg_id) await tg("editMessageText", { chat_id: h.group_chat, message_id: h.group_msg_id, text: `📋 RAZOM\n${hoPublic(o)}\n\n${mark}` });
 }
 // Meldung an den Inhaber; bei „belegt“ geht zuerst der Aushang in die Gruppe
 async function webNotify(o: any, text: string, open: any) {
