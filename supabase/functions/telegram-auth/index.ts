@@ -123,31 +123,29 @@ const clean = (s: unknown, n: number) => String(s ?? "").replace(/[\u0000-\u001f
 const shortName = (s: string) => { const [a, ...r] = String(s).trim().split(/\s+/); return a + (r.length ? " " + r[r.length - 1].charAt(0) + "." : ""); };
 
 // Schlankes Konto für eine Telegram-ID (ohne echte E-Mail, RFC 2606 .invalid).
-// Teil 158: want = gewählte Rolle, gilt nur für ein neues Konto; ein bestehendes Profil behält seine Rolle.
-type NewRole = "client" | "translator";
-async function ensureTgAccount(tg: { id: number; username: string }, name: string, extra: Record<string, unknown>, want: NewRole): Promise<{ uid: string; role: string } | { error: string; status: number }> {
+// Teil 168: ein neues Konto ist immer ein Kundenkonto (Dolmetscher wird man erst nach der Freigabe); ein bestehendes Profil behält seine Rolle.
+async function ensureTgAccount(tg: { id: number; username: string }, name: string, extra: Record<string, unknown>): Promise<{ uid: string; role: string } | { error: string; status: number }> {
   const email = `tg-${tg.id}@telegram.razom.invalid`;
   let uid = "";
-  const { data: cu, error: ce } = await admin.auth.admin.createUser({ email, email_confirm: true, user_metadata: { role: want, full_name: name, tg_guest: want === "client" } });
+  const { data: cu, error: ce } = await admin.auth.admin.createUser({ email, email_confirm: true, user_metadata: { role: "client", full_name: name, tg_guest: true } });
   if (cu?.user?.id) uid = cu.user.id;
   else {
     const { data: ex } = await admin.from("profiles").select("id, role").eq("email", email).maybeSingle();
     if (!ex?.id) return { error: "Konto konnte nicht angelegt werden" + (ce?.message ? `: ${ce.message}` : ""), status: 500 };
     uid = ex.id;
     if (ex.role !== "client") return { uid, role: String(ex.role) };   // Dolmetscher oder Admin: nichts überschreiben
-    want = "client";
   }
   const { data: ps } = await admin.from("platform_settings").select("*").limit(5);
   const set = (ps ?? [])[0] as Record<string, unknown> | undefined;
   const pilot = (ps ?? []).some((r: any) => r.pilot_mode === true);
   const pilotOk = !pilot || !set || set.tg_guest_pilot !== false;
-  const { error: pe } = await admin.from("profiles").upsert({ id: uid, email, role: want, full_name: name, is_verified: want === "client", is_tg_guest: want === "client",
-    ...(want === "translator" ? { phone_verified: true } : {}), ...(pilotOk ? { pilot_access: true } : {}), ...extra }, { onConflict: "id" });
+  const { error: pe } = await admin.from("profiles").upsert({ id: uid, email, role: "client", full_name: name, is_verified: true, is_tg_guest: true,
+    ...(pilotOk ? { pilot_access: true } : {}), ...extra }, { onConflict: "id" });
   if (pe) {
     if (cu?.user?.id) await admin.auth.admin.deleteUser(uid).catch(() => {});
     return { error: "Konto konnte nicht angelegt werden: " + pe.message, status: 500 };
   }
-  return { uid, role: want };
+  return { uid, role: "client" };
 }
 async function tokenFor(uid: string, tg: { id: number; username: string }, extra: Record<string, unknown> = {}) {
   const { data: u } = await admin.auth.admin.getUserById(uid);
@@ -240,8 +238,7 @@ async function phoneLogin(tg: { id: number; username: string; firstName: string;
   if (b.consent !== true && !(chosen && chosen.gdpr)) return json({ ok: true, need_consent: true, known: !!chosen });
   // 3. Konto + Verknüpfung
   const name = chosen?.full_name || clean([first, last].filter(Boolean).join(" "), 120) || "Telegram";
-  const made = await ensureTgAccount(tg, name, { phone: norm, ...(b.consent === true ? { guest_consent_at: now, guest_consent_version: String(b.consent_version || CONSENT_VERSION).slice(0, 20) } : {}) },
-    !chosen && b.role === "translator" ? "translator" : "client");   // Teil 158: wer schon in der Kundenkartei steht, bleibt Kunde
+  const made = await ensureTgAccount(tg, name, { phone: norm, ...(b.consent === true ? { guest_consent_at: now, guest_consent_version: String(b.consent_version || CONSENT_VERSION).slice(0, 20) } : {}) });
   if ("error" in made) return json({ error: made.error }, made.status);
   const { error: le } = made.role === "client" ? await admin.rpc("razom_client_link", { p_client: chosen?.id ?? null, p_profile: made.uid, p_phone: norm, p_name: name, p_consent: b.consent === true }) : { error: null };
   if (le) return json({ error: "Verknüpfung fehlgeschlagen: " + le.message }, 500);
@@ -300,7 +297,7 @@ async function webPoll(req: Request, b: Record<string, unknown>) {
 }
 
 const MODES = ["login", "link", "unlink", "guest", "phone", "admin", "admin_bind", "web_start", "web_poll"] as const;
-type Body = { mode: string; init_data: string; ping: boolean; consent: boolean; consent_version: string; contact: string; choose: string; id: string; secret: string; standalone: boolean; role: NewRole };
+type Body = { mode: string; init_data: string; ping: boolean; consent: boolean; consent_version: string; contact: string; choose: string; id: string; secret: string; standalone: boolean; role: "client" | "translator" };
 
 // Teil 75: CORS nur für eigene Herkünfte (_shared/cors.ts), fremde Browser-Herkunft → 403
 Deno.serve(withCors(async (req) => {
