@@ -1816,6 +1816,31 @@
   .ov-fee { font-weight: 700; font-variant-numeric: tabular-nums; }
   .ov-gap { padding: 6px 12px; border: 1px dashed var(--line); border-radius: 10px; color: var(--muted); font-size: 0.88rem; }
   .ov-free-day { padding: 18px; border: 1px dashed var(--line); border-radius: 12px; text-align: center; font-weight: 600; color: var(--go); }
+  /* Teil 177: Punkte im Kalender, Legende, Leiste des laufenden Timers, Merkblatt */
+  :root { --c-off: #D92D20; --c-plan: #2563EB; --c-wait: #F2B705; --c-done: #1F8A4C; --c-ring: #7A5B00; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --c-off: #FF6B5E; --c-plan: #6EA8FF; --c-wait: #FFD54A; --c-done: #4CC38A; --c-ring: transparent; } }
+  :root[data-theme="dark"] { --c-off: #FF6B5E; --c-plan: #6EA8FF; --c-wait: #FFD54A; --c-done: #4CC38A; --c-ring: transparent; }
+  .l177-dots { position: absolute; left: 0; right: 0; bottom: 2px; display: flex; justify-content: center; gap: 3px; height: 6px; pointer-events: none; }
+  .l177-d { flex: none; display: inline-block; width: 6px; height: 6px; border-radius: 50%; }
+  .l177-d[data-k="off"] { background: var(--c-off); } .l177-d[data-k="plan"] { background: var(--c-plan); } .l177-d[data-k="done"] { background: var(--c-done); }
+  .l177-d[data-k="wait"] { background: var(--c-wait); box-shadow: 0 0 0 1px var(--c-ring); }
+  #cal .cal-day { padding: 6px 0 10px; }
+  .l177-leg { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 0.8rem; color: var(--muted); }
+  .l177-leg li { display: inline-flex; align-items: center; gap: 6px; } .l177-leg .l177-d { width: 9px; height: 9px; }
+  .l177-day { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; } .l177-day li { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; overflow-wrap: anywhere; }
+  .l177-more { align-self: flex-start; margin-top: 10px; }
+  .l177-memo { padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); font-size: 0.9rem; } .l177-memo ul { margin: 6px 0 0; padding-left: 18px; list-style: disc; display: flex; flex-direction: column; gap: 6px; }
+  .l177-man { align-self: flex-start; }
+  #crm-purge { white-space: normal; text-align: left; max-width: 100%; }
+  .l177-share { margin: 4px 0 0; padding-left: 18px; list-style: disc; font-size: 0.88rem; } .l177-share .is-sworn { font-weight: 700; color: var(--accent-ink); }
+  .l177-bar { position: sticky; top: calc(env(safe-area-inset-top, 0px) + var(--l177-top, 0px)); z-index: 8; background: var(--surface); border-bottom: 1px solid var(--line); margin-bottom: 12px; }
+  .l177-bar[hidden] { display: none; }
+  .l177-bar .wrap { display: flex; align-items: center; gap: 10px; min-height: 48px; padding-block: 4px; }
+  .l177-dot { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--go); }
+  .l177-t { flex: none; color: var(--go); font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+  .l177-n { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.88rem; }
+  .l177-stop.btn-stop { flex: none; min-height: 40px; padding: 6px 12px; font-size: 0.82rem; white-space: nowrap; }
+  html:has(#l177-bar:not([hidden])) { scroll-padding-top: calc(env(safe-area-inset-top, 0px) + var(--l177-top, 0px) + 56px); }
   .cal-day.sel { outline: 2px solid var(--accent); outline-offset: -2px; }
   .cal-day { cursor: pointer; }
   .guide-links { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
@@ -2957,6 +2982,10 @@
   </div>
   <div class="wrap l136-bar" id="l136-bar" role="group" aria-label="Bereich" data-i18n-aria-label="Bereich" hidden></div>
 </header>
+<div class="l177-bar gutter" id="l177-bar" role="region" aria-label="Timer läuft" data-i18n-aria-label="Timer läuft" hidden><div class="wrap">
+  <span class="l177-dot" aria-hidden="true"></span><b class="l177-t" id="l177-t" role="timer" aria-live="off">00:00:00</b><span class="l177-n" id="l177-n"></span>
+  <button type="button" class="btn-stop l177-stop" id="l177-stop" data-i18n="Stop / Übernehmen">Stop / Übernehmen</button>
+</div></div>
 
 <div class="gutter"><div id="sync-banner" class="banner wrap" role="status" hidden></div></div>
 <div class="gutter"><div id="offline-bar" class="offline-bar wrap" role="status" aria-live="polite" hidden></div><div id="rm-banner" class="remind rm-banner wrap" role="status" aria-live="polite" hidden></div></div>
@@ -4645,8 +4674,6 @@
     "Tragen Sie Ihre Sprachen, Ihren Standort und Ihre Preise im Profil ein.": { uk: "Вкажіть у профілі мови, місцезнаходження та ціни.", ru: "Укажите в профиле языки, местоположение и цены." },
     "Steuernummer, IBAN und Stripe-Auszahlungen": { uk: "Податковий номер, IBAN і виплати Stripe", ru: "Налоговый номер, IBAN и выплаты Stripe" },
     "Hinterlegen Sie Steuernummer und IBAN und verbinden Sie Stripe für Auszahlungen.": { uk: "Вкажіть податковий номер і IBAN та підключіть Stripe для виплат.", ru: "Укажите налоговый номер и IBAN и подключите Stripe для выплат." },
-    "Foto und Nachweis für das Vertrauens-Siegel": { uk: "Фото та документ для знака довіри", ru: "Фото и документ для знака доверия" },
-    "Laden Sie ein Foto und Ihre Beeidigung bzw. Ihr Diplom hoch.": { uk: "Завантажте фото та документ про присягу або диплом.", ru: "Загрузите фото и документ о присяге или диплом." },
     "Telefonnummer bestätigen": { uk: "Підтвердити номер телефону", ru: "Подтвердить номер телефона" },
     "Bestätigen Sie Ihre Mobilnummer in den Einstellungen.": { uk: "Підтвердьте мобільний номер у налаштуваннях.", ru: "Подтвердите мобильный номер в настройках." },
     "Kundentyp wählen": { uk: "Обрати тип клієнта", ru: "Выбрать тип клиента" },
@@ -6822,6 +6849,7 @@
     const role = getRole(), gate = needsVerify();
     if (Store.me) applyTheme(getSettings().theme);
     renderNav(gate ? null : role);
+    try { l177Paint(); } catch (e) { /* Teil 177 optional */ }
     if (gate) document.getElementById("logout-btn").hidden = false;
     renderBell(true);
     rmRun(true);
@@ -6902,6 +6930,7 @@
     try { l122After(); } catch (e) { /* Teil 122 optional */ }
     try { l149After(); } catch (e) { /* Teil 149 optional */ }
     try { l156After(); } catch (e) { /* Teil 156 optional */ }
+    try { l177After(id); } catch (e) { /* Teil 177 optional */ }
     try { l128After(); } catch (e) { /* Teil 128 optional */ }
     try { l129After(id); } catch (e) { /* Teil 129 optional */ }
     try { l131After(id); } catch (e) { /* Teil 131 optional */ }
@@ -8471,16 +8500,20 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
       const d = Number(el("crm-days").value);
       if (!(d >= 1 && d <= 3650)) { el("crm-days").setAttribute("aria-invalid", "true"); crmSay(t("Bitte eine Zahl von 1 bis 3650 Tagen eintragen."), "err"); return; }
       el("crm-days").removeAttribute("aria-invalid");
-      crmSetSettings({ auto: el("crm-auto").checked, days: d }); crmAutoPurge(); crmPaint(); crmSay(t("Gespeichert ✓"), "ok");
+      const keep = Number(el("crm-keep").value) || 0;   // Teil 177
+      if (keep && !el("crm-keep-ok").checked) { el("crm-keep-ok").focus(); crmSay(t("Bitte bestätigen Sie die Einwilligung oder die laufende Zusammenarbeit."), "err"); return; }
+      L177.dirty = false; crmSetSettings({ auto: el("crm-auto").checked, days: d, keep }); crmAutoPurge(); crmPaint(); crmSay(t("Gespeichert ✓"), "ok");
     });
+    el("tp-crm").addEventListener("input", e => { if (/^crm-(auto|days|keep|keep-ok)$/.test(e.target.id)) { L177.dirty = true; el("crm-keep-row").hidden = !Number(el("crm-keep").value); } });
+    L177.dirty = false;
     el("crm-purge").addEventListener("click", () => {
       const d = Math.max(1, Math.round(Number(el("crm-days").value)) || crmSettings().days), n = crmPurge(d, "manual");
       crmPaint(); crmSay(n ? t("{0} inaktive Kunden wurden gelöscht.", n) : t("Keine inaktiven Kunden gefunden."), n ? "ok" : "");
     });
-    el("crm-list").addEventListener("click", e => { const b = e.target.closest("[data-crm-del]"); if (b) { crmDelete(b.dataset.crmDel); crmPaint(); crmSay(t("Kunde gelöscht."), "ok"); } });
+    el("crm-list").addEventListener("click", e => { const b = e.target.closest("[data-crm-del]"); if (b && l136Arm(b)) { crmDelete(b.dataset.crmDel); delete b.dataset.arm; crmPaint(); crmSay(t("Kunde gelöscht."), "ok"); } });
     el("crm-add").addEventListener("click", () => {
       const nm = el("cm-name").value.trim(); if (!nm) { el("cm-name").setAttribute("aria-invalid", "true"); el("cm-name").focus(); crmSay(t("Bitte den Kunden eintragen."), "err"); return; }
-      el("cm-name").removeAttribute("aria-invalid"); crmUpsert(nm, readAddr(el, "cm"), false);
+      el("cm-name").removeAttribute("aria-invalid"); { const c = crmUpsert(nm, readAddr(el, "cm"), false), l = crmLoad(), x = c && l.find(y => y.id === c.id); if (x) { x.manual = true; crmSave(l); } }   // Teil 177: Stammkunde
       el("cm-name").value = ""; fillAddr(el, "cm", { street: "", house_number: "", postal_code: "", city: "" }); crmPaint(); crmSay(t("Kunde gespeichert."), "ok");
     });
     crmAutoPurge(); crmPaint(); showTab(termTab); payUi(); liRender(); stornoUi();
@@ -8779,10 +8812,11 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
   }
 
   /* Gemeinsame Auftragstabelle (Dashboard + Termine): Datum, Kunde, Betrag, Status, Aktion */
-  function ordersTableHTML(list) {
+  function ordersTableHTML(list, max) {
     const ordMap = new Map(loadOrders().map(o => [o.id, o]));
     const rows = cleanHistoryList(list)
       .sort((a, b) => b.datum.localeCompare(a.datum) || b.id.localeCompare(a.id))
+      .slice(0, max || undefined)   // Teil 177
       .map(h => {
         const planned = h.status === "geplant", fin = h.status === "storno" || h.status === "abgesagt";
         const sub = h.status === "storno" ? t("Storno zu {0}", h.stornoOf) : h.nr || (planned ? [h.sprache && t(h.sprache), placeOf(h)].filter(Boolean).join(" · ") : "");
@@ -8808,7 +8842,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
     if (!box) return;
     const list = loadHistory();
     box.innerHTML = list.length
-      ? ordersTableHTML(list)
+      ? (boxId === "einsatz-body" ? ordersTableHTML(list, L177.more.ez ? 0 : 3) + l177MoreHTML("ez", cleanHistoryList(list).length) : ordersTableHTML(list))
       : `<div class="empty"><p>${esc(t("Noch keine Einsätze erfasst."))}</p>${withLink ? `<a href="#boerse">${esc(t("Auftragsbörse"))}</a>` : ""}</div>`;
   }
   let prefillHook = null, pendingPrefill = "", openEntryHook = null, termTab = "orders";
@@ -9248,7 +9282,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
       return [
         { done: !!(String(me.languages || "").trim() && (me.city || p.bundesland) && hasRate), title: "Sprachen, Stadt/Bundesland und Preise", hint: "Tragen Sie Ihre Sprachen, Ihren Standort und Ihre Preise im Profil ein.", go: "#profil" },
         { done: !!(me.has_tax_number && me.tax_number && String(p.iban || "").replace(/\s+/g, "").length >= 15 && me.stripe_onboarding_complete), title: "Steuernummer, IBAN und Stripe-Auszahlungen", hint: "Hinterlegen Sie Steuernummer und IBAN und verbinden Sie Stripe für Auszahlungen.", go: "#profil" },
-        { done: !!(me.avatar_base64 && (me.sworn_doc_base64 || me.diploma_doc_base64)), title: "Foto und Nachweis für das Vertrauens-Siegel", hint: "Laden Sie ein Foto und Ihre Beeidigung bzw. Ihr Diplom hoch.", go: "#profil" }
+        { done: lsGet(onbKey("share", me.id)) === "1" || !!(me.avatar_base64 && (!me.is_sworn || me.sworn_doc_base64)), title: "Foto und was Sie Kunden zeigen möchten", hint: "Freiwillig. Ein Foto genügt, alles Weitere nach Wunsch:", go: "#profil", share: true }   // Teil 177
       ];
     }
     return [
@@ -9277,8 +9311,8 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
       <div class="onb-head"><b id="onb-h">${esc(t("Schnellstart bei RAZOM (Schritt {0} von 3)", cur + 1))}</b><span class="hint">${esc(t("{0} von 3 erledigt", n))}</span></div>
       <div class="onb-bar" role="progressbar" aria-valuemin="0" aria-valuemax="3" aria-valuenow="${n}"><i style="width:${Math.round(n / 3 * 100)}%"></i></div>
       <ol class="onb-steps">${steps.map((x, i) => `<li class="onb-step" data-done="${x.done}" data-current="${i === cur}"><span class="onb-dot" aria-hidden="true">${x.done ? "✓" : i + 1}</span>
-        <span class="onb-txt"><b>${esc(t(x.title))}</b><span class="hint">${esc(t(x.hint))}${x.type && cl === "b2b" ? " " + esc(t("Firmendaten tragen Sie im Profil ein.")) : ""}</span></span>
-        ${x.done ? "" : `<span class="onb-act">${x.type ? `<button type="button" class="mark-btn" data-onb-type="private">${esc(t("Privatperson"))}</button><button type="button" class="mark-btn" data-onb-type="b2b">${esc(t("Organisation (B2B)"))}</button>` : `<a class="btn-primary" href="${x.go}">${esc(t("Jetzt erledigen"))}</a>`}</span>`}</li>`).join("")}</ol>
+        <span class="onb-txt"><b>${esc(t(x.title))}</b><span class="hint">${esc(t(x.hint))}${x.type && cl === "b2b" ? " " + esc(t("Firmendaten tragen Sie im Profil ein.")) : ""}</span>${x.share && !x.done ? l177ShareHTML(me) : ""}</span>
+        ${x.done ? "" : `<span class="onb-act">${x.type ? `<button type="button" class="mark-btn" data-onb-type="private">${esc(t("Privatperson"))}</button><button type="button" class="mark-btn" data-onb-type="b2b">${esc(t("Organisation (B2B)"))}</button>` : `<a class="btn-primary" href="${x.go}">${esc(t("Jetzt erledigen"))}</a>${x.share ? `<button type="button" class="mark-btn" data-onb-skip>${esc(t("Überspringen"))}</button>` : ""}`}</span>`}</li>`).join("")}</ol>
       <label class="check onb-hide"><input type="checkbox" data-onb-hide><span>${esc(t("Nicht mehr anzeigen"))}</span></label>
     </section>`;
   }
@@ -9287,6 +9321,10 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
     lsSet(onbKey("hide", Store.me.id), "1");
     saveMe({ onboarding_hidden: true });
     onbPaint();
+  });
+  document.addEventListener("click", e => {   // Teil 177: Schritt 3 ist freiwillig
+    if (!Store.me || !e.target.closest("[data-onb-skip]")) return;
+    lsSet(onbKey("share", Store.me.id), "1"); onbPaint();
   });
   document.addEventListener("click", e => {
     const b = e.target.closest("[data-onb-type]"); if (!b || !Store.me) return;
@@ -13552,7 +13590,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
               <b id="cal-title"></b>
               <button type="button" class="mark-btn" id="cal-next" aria-label="Nächster Monat" data-i18n-aria-label="Nächster Monat">›</button>
             </div>
-            <div id="cal" class="cal" aria-hidden="true"></div>
+            <div id="cal" class="cal" aria-hidden="true"></div>${l177LegendHTML()}
           </div>
         </div>
         <div id="cancel-list" class="cancel-list" hidden></div>
@@ -13573,7 +13611,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
               <b id="cal-title"></b>
               <button type="button" class="mark-btn" id="cal-next" aria-label="Nächster Monat" data-i18n-aria-label="Nächster Monat">›</button>
             </div>
-            <div id="cal" class="cal" aria-hidden="true"></div>
+            <div id="cal" class="cal" aria-hidden="true"></div>${l177LegendHTML()}
           </div>
         </div>
         <div id="cancel-list" class="cancel-list" hidden></div>
@@ -13590,13 +13628,13 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     loadOrders().filter(o => o.status === "angenommen" && o.translatorId === myUid() && /^\d{4}-\d{2}-\d{2}$/.test(o.datum || "")).forEach(o => { if (!has.has(o.datum)) has.set(o.datum, false); });
     items.forEach(x => has.set(x.h.datum, (has.get(x.h.datum) || false) || x.soon));
     document.getElementById("cal-title").textContent = new Intl.DateTimeFormat(LOCALES[currentLang], { month: "long", year: "numeric" }).format(calMonth);
-    let html = "";
+    let html = ""; const dots = l177DayMap();   // Teil 177
     for (let i = 0; i < 7; i++) html += `<span class="cal-wd">${esc(new Date(2024, 0, 1 + i).toLocaleDateString(LOCALES[currentLang], { weekday: "short" }))}</span>`;
     for (let i = 0; i < offset; i++) html += `<span></span>`;
     for (let d = 1; d <= days; d++) {
       const iso = `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
       const cls = ["cal-day", has.has(iso) ? "has" : "", has.get(iso) ? "soon" : "", iso === todayISO() ? "today" : "", document.getElementById("ov-filter") && ovMode === "date" && ovSel === iso ? "sel" : ""].join(" ").trim();
-      html += `<span class="${cls}" data-day="${iso}">${d}</span>`;
+      html += `<span class="${cls}" data-day="${iso}">${d}${l177DotsHTML(dots.get(iso))}</span>`;
     }
     box.innerHTML = html;
   }
@@ -13612,11 +13650,11 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     }
     const cl = document.getElementById("cancel-list");
     if (cl) {
-      const me = myUid(), cx = loadOrders().filter(o => o.status === "storniert" && o.translatorId === me && o.acceptedAt).sort((a, b) => String(b.cancelledAt).localeCompare(String(a.cancelledAt))).slice(0, 5);
+      const me = myUid(), cx = loadOrders().filter(o => o.status === "storniert" && o.translatorId === me && o.acceptedAt).sort((a, b) => String(b.cancelledAt).localeCompare(String(a.cancelledAt)));
       cl.hidden = !cx.length;
-      cl.innerHTML = cx.length ? `<h3>${esc(t("Stornierungen"))}</h3><ul class="cx">${cx.map(o => `<li><b>${esc(o.kunde || "–")}</b> <span class="hint">${esc(isCert(o) ? t("Abgabefrist: {0}", dateOrDash(o.datum)) : whenText(o))}</span>
+      cl.innerHTML = cx.length ? `<h3>${esc(t("Stornierungen"))}</h3><ul class="cx">${l177Cut("cx", cx).map(o => `<li><b>${esc(o.kunde || "–")}</b> <span class="hint">${esc(isCert(o) ? t("Abgabefrist: {0}", dateOrDash(o.datum)) : whenText(o))}</span>
         <span class="hint">${esc(t("Grund: {0}", t(o.cancelReason || "Sonstiges") + (o.cancelNote ? " – " + o.cancelNote : "")))}</span>
-        ${o.lateCancel ? `<span class="warn-box">${esc(t("Kurzfristig (unter 24 Stunden): Ausfallhonorar gemäß AGB möglich."))}</span>` : ""}</li>`).join("")}</ul>` : "";
+        ${o.lateCancel ? `<span class="warn-box">${esc(t("Kurzfristig (unter 24 Stunden): Ausfallhonorar gemäß AGB möglich."))}</span>` : ""}</li>`).join("")}</ul>${l177MoreHTML("cx", cx.length)}` : "";
     }
     const list = document.getElementById("up-list");
     if (list && document.getElementById("ov-filter")) ovPaint(list);
@@ -13658,11 +13696,12 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
   }
   function ovPaint(list) {
     document.querySelectorAll("[data-ovm]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.ovm === ovMode)));
-    const allF = feedItems(), r = ovRange(), items = allF.filter(x => x.datum >= r.from && x.datum <= r.to), days = [...new Set(items.map(x => x.datum))];
-    if (!items.length) { list.innerHTML = ovMode === "date" ? `<p class="ov-free-day" data-free-day>${esc(t("Der Tag ist frei"))}</p>` : (allF.length ? `<p class="hint">${esc(t("Keine Aufträge in diesem Zeitraum."))}</p>` : `<p class="hint">${esc(t("Noch keine bestätigten Termine. Sobald Sie einen Auftrag annehmen oder ein Angebot bestätigt wird, erscheint er hier und im Kalender."))}</p>`); return; }
+    const allF = feedItems(), r = ovRange(), items = allF.filter(x => x.datum >= r.from && x.datum <= r.to), shown = l177Near(items), days = [...new Set(shown.map(x => x.datum))];
+    const rest = ovMode === "date" ? l177DayHTML(r.from) : "";   // Teil 177: wartende und abgesagte Aufträge des Tages
+    if (!items.length) { list.innerHTML = ovMode === "date" ? rest || `<p class="ov-free-day" data-free-day>${esc(t("Der Tag ist frei"))}</p>` : (allF.length ? `<p class="hint">${esc(t("Keine Aufträge in diesem Zeitraum."))}</p>` : `<p class="hint">${esc(t("Noch keine bestätigten Termine. Sobald Sie einen Auftrag annehmen oder ein Angebot bestätigt wird, erscheint er hier und im Kalender."))}</p>`); return; }
     const total = round2(items.reduce((a, x) => a + x.fee, 0));
     list.innerHTML = days.map(d => {
-      const di = items.filter(x => x.datum === d); let html = "";
+      const di = shown.filter(x => x.datum === d); let html = "";
       di.forEach((x, i) => {
         html += `<li class="ov-item" data-st="${esc(x.status)}" data-ov-id="${esc(x.id)}"><div class="up-when"><b>${esc(x.cert ? t("Abgabefrist") : (x.zeit || "–"))}</b></div>
           <div class="up-main"><b>${esc(x.kunde)}</b><span class="hint">${esc([x.sprache ? t(x.sprache) : "", x.place].filter(Boolean).join(" · "))}</span>${x.status === "angenommen" && x.datum >= todayISO() ? gcalBtn(x.src) : ""}</div>
@@ -13671,7 +13710,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
         if (nx && !x.cert && !nx.cert) { const a = ovMin(x.zeit) + x.dur, b = ovMin(nx.zeit); if (ovMin(x.zeit) >= 0 && b >= 0 && b - a >= 30) html += `<li class="ov-gap" data-gap>${esc(t("Freies Fenster {0}–{1} ({2} Std.)", ovHM(a), ovHM(b), fmtQty((b - a) / 60)))}</li>`; }
       });
       return `<div class="ov-day"><h3>${esc(dayLabel(d))}</h3><ul class="ov-list">${html}</ul></div>`;
-    }).join("") + `<p class="hint ov-total">${esc(t("{0} Aufträge · Honorar gesamt {1}", items.length, eurFmt(total)))}</p>`;
+    }).join("") + rest + l177MoreHTML("up", items.length) + `<p class="hint ov-total">${esc(t("{0} Aufträge · Honorar gesamt {1}", items.length, eurFmt(total)))}</p>`;
   }
   function initUpcoming() {
     const n = new Date(); calMonth = new Date(n.getFullYear(), n.getMonth(), 1);
@@ -17398,14 +17437,14 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
   function crmLoad() { try { const a = JSON.parse(lsGet(CRM_KEY + myUid())); return Array.isArray(a) ? a.filter(x => x && x.id && x.name) : []; } catch (e) { return []; } }
   function crmSave(list) {
     const ok = lsSet(CRM_KEY + myUid(), JSON.stringify(list));
-    pkgRemote("translator_clients", list.map(c => ({ ...c, translator_id: myUid() })));
+    pkgRemote("translator_clients", list.map(({ manual, ...c }) => ({ ...c, translator_id: myUid() })));   // Teil 177: „manual“ bleibt auf dem Gerät
     return ok;
   }
   function crmSettings() {
     let o = {}; try { o = JSON.parse(lsGet(CRMSET_KEY + myUid()) || "{}") || {}; } catch (e) { o = {}; }
-    const d = Math.round(Number(o.days)); return { auto: o.auto !== false, days: d >= 1 && d <= 3650 ? d : 30 };
+    const d = Math.round(Number(o.days)); return { auto: o.auto !== false, days: d >= 1 && d <= 3650 ? d : 30, keep: L177_KEEP.some(x => x[0] === o.keep) ? o.keep : 0 };
   }
-  const crmSetSettings = o => lsSet(CRMSET_KEY + myUid(), JSON.stringify({ auto: !!o.auto, days: Math.min(3650, Math.max(1, Math.round(Number(o.days)) || 30)) }));
+  const crmSetSettings = o => lsSet(CRMSET_KEY + myUid(), JSON.stringify({ auto: !!o.auto, days: Math.min(3650, Math.max(1, Math.round(Number(o.days)) || 30)), keep: Number(o.keep) || 0 }));
   const crmAddrText = c => [[c.street, c.house_number].filter(Boolean).join(" "), [c.postal_code, c.city].filter(Boolean).join(" ")].filter(Boolean).join(", ");
   function crmSearch(q) {
     const n = crmNorm(q); if (n.length < 2) return [];
@@ -17425,7 +17464,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     crmSave(list); return c;
   }
   const crmActivity = c => [c.last_order_at, c.created_at, c.updated_at].filter(Boolean).sort().pop() || "";
-  function crmInactive(days) { const cut = crmDaysBack(days); return crmLoad().filter(c => crmActivity(c) && crmActivity(c) < cut); }
+  function crmInactive(days) { const cut = crmDaysBack(days), cutM = crmDaysBack(Math.max(days, crmSettings().keep)); return crmLoad().filter(c => crmActivity(c) && crmActivity(c) < (c.manual ? cutM : cut)); }   // Teil 177: eigene Frist für Stammkunden
   function crmPurge(days, why) {
     const dead = new Set(crmInactive(days).map(c => c.id)); if (!dead.size) return 0;
     const left = crmLoad().filter(c => !dead.has(c.id)); lsSet(CRM_KEY + myUid(), JSON.stringify(left));
@@ -17443,9 +17482,11 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
         <header class="card-head"><span class="card-icon" aria-hidden="true">${svgI('<path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>')}</span>
           <div><h2 id="c-crm-dsgvo" data-i18n="Datenschutz (DSGVO)">Datenschutz (DSGVO)</h2><p class="hint" data-i18n="Kundendaten sind vertraulich und nur für Sie sichtbar.">Kundendaten sind vertraulich und nur für Sie sichtbar.</p></div></header>
         <div class="card-body crm-set">
+          ${l177MemoHTML()}
           <label class="check" for="crm-auto"><input id="crm-auto" type="checkbox"><span data-i18n="Personenbezogene Daten inaktiver Kunden automatisch löschen">Personenbezogene Daten inaktiver Kunden automatisch löschen</span></label>
           <div class="crm-days"><label class="label" for="crm-days" data-i18n="Löschen nach (Tage ohne Auftrag)">Löschen nach (Tage ohne Auftrag)</label><div class="affix"><input id="crm-days" class="input" type="number" min="1" max="3650" step="1" inputmode="numeric"><span class="suffix" data-i18n="Tage">Tage</span></div></div>
           <p class="hint" data-i18n="Gerechnet ab dem letzten Auftrag (last_order_at). Rechnungen und Buchungsbelege bleiben davon unberührt (gesetzliche Aufbewahrungsfristen).">Gerechnet ab dem letzten Auftrag (last_order_at). Rechnungen und Buchungsbelege bleiben davon unberührt (gesetzliche Aufbewahrungsfristen).</p>
+          ${l177KeepHTML()}
           <div class="crm-act"><button type="button" class="btn-primary" id="crm-save" data-i18n="Speichern">Speichern</button><button type="button" class="mark-btn danger" id="crm-purge" data-i18n="Inaktive Kundendaten jetzt löschen">Inaktive Kundendaten jetzt löschen</button></div>
           <p class="status" id="crm-status" role="status" aria-live="polite"></p>
         </div></section>
@@ -17461,8 +17502,9 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     const box = document.getElementById("crm-list"); if (!box) return;
     const list = crmLoad().sort((a, b) => crmNorm(a.name).localeCompare(crmNorm(b.name)));
     const s = crmSettings(), a = document.getElementById("crm-auto"), d = document.getElementById("crm-days");
-    if (a && document.activeElement !== a) a.checked = s.auto; if (d && document.activeElement !== d) d.value = String(s.days);
-    box.innerHTML = list.length ? `<ul class="crm-ul">${list.map(c => `<li class="crm-li" data-cid="${esc(c.id)}"><div class="crm-main"><b>${esc(c.name)}</b><span class="hint">${esc(crmAddrText(c) || t("Keine Anschrift"))}</span>
+    if (!L177.dirty) { if (a) a.checked = s.auto; if (d && document.activeElement !== d) d.value = String(s.days); l177KeepPaint(s.keep); }   // Teil 177: ungespeicherte Eingaben nicht überschreiben
+    if (box.querySelector("[data-arm]")) return;   // Löschen wartet auf das zweite Tippen
+    box.innerHTML = list.length ? `<ul class="crm-ul">${list.map(c => `<li class="crm-li" data-cid="${esc(c.id)}"><div class="crm-main"><b>${esc(c.name)}</b>${c.manual ? `<span class="tag l177-man">${esc(t("Stammkunde"))}</span>` : ""}<span class="hint">${esc(crmAddrText(c) || t("Keine Anschrift"))}</span>
         <span class="hint">${esc(t("Letzter Auftrag: {0}", c.last_order_at ? deDate(c.last_order_at) : "–"))} · ${esc(t("Aufträge: {0}", Number(c.order_count) || 0))}</span></div>
         <button type="button" class="mark-btn danger" data-crm-del="${esc(c.id)}" aria-label="${esc(t("Löschen") + ": " + c.name)}">${esc(t("Löschen"))}</button></li>`).join("")}</ul>`
       : `<p class="hint" data-crm-empty>${esc(t("Noch keine Kunden gespeichert."))}</p>`;
@@ -19382,7 +19424,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       <div id="l47-docs-list"><p class="hint" role="status">${esc(t("Wird geladen …"))}</p></div>
       <form class="l47-up" id="l47-up" novalidate>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          ${fieldHTML("l47-kind", "Art des Dokuments", `<div class="select-wrap"><select id="l47-kind" class="select">${L47_KINDS.map(([k, l]) => `<option value="${k}">${esc(t(l))}</option>`).join("")}</select></div>`)}
+          ${fieldHTML("l47-kind", "Art des Dokuments", `<div class="select-wrap"><select id="l47-kind" class="select">${l177Kinds(me).map(([k, l]) => `<option value="${k}">${esc(t(l))}</option>`).join("")}</select></div>`)}
           ${fieldHTML("l47-title", "Bezeichnung", `<input id="l47-title" class="input" type="text" maxlength="120" placeholder="${esc(t("z. B. Zertifikat Medizinisches Dolmetschen 2025"))}">`)}
           ${fieldHTML("l47-valid", "Gültig bis (optional)", `<input id="l47-valid" class="input" type="date">`)}
         </div>
@@ -19417,7 +19459,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       e.preventDefault(); if (L47D.busy) return;
       if (!L47D.file) { L47D.msg = "Bitte zuerst eine Datei wählen."; L47D.st = "err"; l47DocsPaint(); return; }
       L47D.busy = true; L47D.msg = ""; l47DocsPaint();
-      const r = await l47Upload(card.querySelector("#l47-kind").value, card.querySelector("#l47-title").value, card.querySelector("#l47-valid").value, L47D.file, card.querySelector("#l47-vis").value);
+      const r = await l47Upload(card.querySelector("#l47-kind").value, card.querySelector("#l47-title").value.trim() || L177_DOC[card.querySelector("#l47-kind").value] || "", card.querySelector("#l47-valid").value, L47D.file, card.querySelector("#l47-vis").value);
       L47D.busy = false;
       if (r.err) { L47D.msg = r.err; L47D.st = "err"; l47DocsPaint(); return; }
       L47D.file = null; card.querySelector("#l47-title").value = ""; card.querySelector("#l47-valid").value = "";
@@ -41493,6 +41535,137 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     Object.keys(add).forEach(k => { if (!translations[k]) translations[k] = { uk: add[k][0], ru: add[k][1] }; });
   })();
   /* Teil 171 Ende */
+
+  /* =====================================================================================
+     TEIL 177: Kabinett der Dolmetscher – Schritt 3 freiwillig, Kundenkartei (Merkblatt, Frist für Stammkunden),
+     Punkte im Kalender mit Legende, Listen gekürzt auf 3 Einträge, Leiste des laufenden Timers auf allen Reitern */
+  const L177 = { more: {}, dirty: false, stop: false, run: null, at: 0 };
+  const L177_KEEP = [[0, "Wie bei allen Kunden"], [365, "1 Jahr"], [730, "2 Jahre"], [1095, "3 Jahre"]];
+  const L177_LEG = [["off", "Auftrag abgesagt"], ["plan", "Geplant / bestätigt"], ["wait", "Wartet / in Klärung"], ["done", "Abgeschlossen / bezahlt"]];
+  /* Zusätzliche Arten im Auswahlfeld; gespeichert wird „other“ mit dieser Bezeichnung (L47_KINDS und Datenbank bleiben gleich) */
+  const L177_DOC = { thanks: "Urkunde, Dank oder Empfehlung", volunteer: "Ausweis ehrenamtlicher Dolmetscher" };
+  const l177Kinds = me => L47_KINDS.filter(k => k[0] !== "other" && (k[0] !== "sworn" || me.is_sworn)).concat(Object.entries(L177_DOC), L47_KINDS.filter(k => k[0] === "other"));
+  function l177ShareHTML(me) {
+    return `<ul class="l177-share">${["Diplom oder Sprachzertifikat", "Urkunden, Dankschreiben, Empfehlungen", "Ausweis als ehrenamtlicher Dolmetscher"].map(x => `<li>${esc(t(x))}</li>`).join("")}${me.is_sworn ? `<li class="is-sworn">${esc(t("Nachweis der Beeidigung (Sie haben „beeidigt“ angegeben)"))}</li>` : ""}</ul>`;
+  }
+
+  /* --- Kundenkartei --- */
+  function l177MemoHTML() {
+    return `<div class="l177-memo" role="note"><b data-i18n="Kurz erklärt">Kurz erklärt</b><ul>${["Löschen Sie Daten von Kunden, die nicht mehr kommen: Nach der DSGVO dürfen Kontakte nur so lange bleiben, wie Sie sie brauchen. Unsere Empfehlung: höchstens 180 Tage ohne Auftrag.",
+      "Kontakte sind keine Rechnungen. Rechnungen müssen Sie nach dem Gesetz aufbewahren, die Knöpfe hier löschen sie nicht.",
+      "Stammkunden, die Sie selbst hinzugefügt haben, dürfen länger bleiben, wenn Sie weiter zusammenarbeiten oder der Kunde zugestimmt hat."].map(x => `<li data-i18n="${esc(x)}">${esc(x)}</li>`).join("")}</ul></div>`;
+  }
+  function l177KeepHTML() {
+    return `<div class="field"><label class="label" for="crm-keep" data-i18n="Aufbewahrung für meine Stammkunden (von Hand hinzugefügt)">Aufbewahrung für meine Stammkunden (von Hand hinzugefügt)</label>
+        <div class="select-wrap"><select id="crm-keep" class="select">${L177_KEEP.map(([v, l]) => `<option value="${v}" data-i18n="${l}">${l}</option>`).join("")}</select>${svgI('<path d="m6 9 6 6 6-6"/>', 16)}</div>
+        <p class="hint" data-i18n="Gerechnet ab dem letzten Auftrag oder der letzten Änderung. Länger speichern dürfen Sie nur mit Einwilligung des Kunden (DSGVO) oder bei laufender Zusammenarbeit. Widerruft der Kunde, löschen Sie ihn bitte in der Liste.">Gerechnet ab dem letzten Auftrag oder der letzten Änderung. Länger speichern dürfen Sie nur mit Einwilligung des Kunden (DSGVO) oder bei laufender Zusammenarbeit. Widerruft der Kunde, löschen Sie ihn bitte in der Liste.</p>
+        <div id="crm-keep-row" hidden><label class="check" for="crm-keep-ok"><input id="crm-keep-ok" type="checkbox"><span data-i18n="Meine Stammkunden haben zugestimmt oder wir arbeiten weiter zusammen">Meine Stammkunden haben zugestimmt oder wir arbeiten weiter zusammen</span></label></div></div>`;
+  }
+  function l177KeepPaint(keep) {
+    const k = document.getElementById("crm-keep"); if (!k) return;
+    if (document.activeElement !== k) k.value = String(keep);
+    document.getElementById("crm-keep-row").hidden = !keep; document.getElementById("crm-keep-ok").checked = !!keep;
+  }
+
+  /* --- Kalender --- */
+  const l177LegendHTML = () => `<ul class="l177-leg" id="l177-leg" aria-label="${esc(t("Legende"))}">${L177_LEG.map(([k, l]) => `<li><i class="l177-d" data-k="${k}" aria-hidden="true"></i><span data-i18n="${l}">${l}</span></li>`).join("")}</ul>`;
+  function l177Entries() {
+    const me = myUid(), iso = x => /^\d{4}-\d{2}-\d{2}$/.test(x.datum || ""), ords = loadOrders(), ids = new Set(), out = [];
+    const bids = new Set(loadOffers().filter(f => f.translatorId === me && f.status === "offen").map(f => f.orderId));
+    ords.forEach(o => {
+      const mine = o.translatorId === me, st = o.status; let k = "";
+      if (mine) k = st === "storniert" ? (o.acceptedAt ? "off" : "") : st === "abgeschlossen" || st === "bezahlt" ? "done" : st === "angenommen" ? (l156Open(o) ? "wait" : "plan") : "wait";
+      else if (st === "offen" && l112State(o) !== "exp" && (bids.has(o.id) || (l144Personal(o) && o.preferredTranslatorId === me))) k = "wait";
+      else if (st === "awaiting_prepayment" && o.prepayTranslatorId === me) k = "wait";
+      if (mine || k) ids.add(o.id);
+      if (k && iso(o)) out.push({ datum: o.datum, zeit: o.zeit || "", k, name: mine ? o.kunde || "" : "", sprache: o.sprache });   // Name erst nach der Annahme
+    });
+    loadHistory().forEach(h => {   // von Hand erfasste Einsätze; Stornorechnungen sind keine Termine
+      if (!iso(h) || ids.has(h.orderId) || h.status === "storno" || h.storniert) return;
+      out.push({ datum: h.datum, zeit: h.zeit || "", k: h.status === "abgesagt" ? "off" : h.status === "geplant" ? (h.ostatus === "wait" ? "wait" : "plan") : "done", name: h.kunde || "", sprache: h.sprache });
+    });
+    return out;
+  }
+  function l177DayMap() {
+    const m = new Map(); try { l177Entries().forEach(x => { if (!m.has(x.datum)) m.set(x.datum, new Set()); m.get(x.datum).add(x.k); }); } catch (e) { /* Kalender bleibt ohne Punkte */ }
+    return m;
+  }
+  const l177DotsHTML = set => set ? `<i class="l177-dots">${L177_LEG.filter(x => set.has(x[0])).map(x => `<i class="l177-d" data-k="${x[0]}"></i>`).join("")}</i>` : "";
+  function l177DayHTML(d) {
+    const l = l177Entries().filter(x => x.datum === d && (x.k === "off" || x.k === "wait"));
+    return l.length ? `<ul class="l177-day">${l.map(x => `<li><i class="l177-d" data-k="${x.k}" aria-hidden="true"></i><span>${esc([x.zeit, x.name, x.sprache ? t(x.sprache) : "", t(L177_LEG.find(y => y[0] === x.k)[1])].filter(Boolean).join(" · "))}</span></li>`).join("")}</ul>` : "";
+  }
+
+  /* --- Listen: 3 Einträge, Rest auf Knopfdruck --- */
+  const l177Cut = (key, l) => (L177.more[key] ? l : l.slice(0, 3));
+  function l177Near(items) {   // ab heute die nächsten drei, sonst die letzten drei
+    if (L177.more.up || items.length <= 3) return items;
+    const i = items.findIndex(x => x.datum >= todayISO()), from = i < 0 ? items.length - 3 : Math.min(i, items.length - 3);
+    return items.slice(from, from + 3);
+  }
+  const l177MoreHTML = (key, n) => n > 3 ? `<button type="button" class="mark-btn l177-more" data-l177-more="${key}" aria-expanded="${!!L177.more[key]}">${esc(L177.more[key] ? t("Weniger anzeigen") : t("Alle anzeigen ({0})", n))}</button>` : "";
+  document.addEventListener("click", e => {
+    const b = e.target.closest("[data-l177-more]"); if (!b) return;
+    const k = b.dataset.l177More; L177.more[k] = !L177.more[k];
+    if (k === "ez") updateEinsatzliste(); else updateUpcoming();
+    const n = document.querySelector(`[data-l177-more="${k}"]`); if (n) n.focus({ preventScroll: L177.more[k] });
+  });
+
+  /* --- Laufender Timer: eine Zeile unter der Kopfzeile, auf jedem Reiter der Dolmetscher --- */
+  function l177Find() {   // gleiche Auswahl wie ttFill(): zuerst der Auftrag, sonst der freie Timer
+    const nav = document.getElementById("main-nav");
+    if (!Store.me || !nav || nav.hidden || getRole() !== "dolmetscher") return null;
+    const me = myUid(), o = (Store.mode === "remote" ? Store.orders || [] : loadOrders()).filter(x => tmOk(x) && x.translatorId === me && x.timerStartedAt && !x.timerStoppedAt).sort((a, b) => (a.datum + a.zeit).localeCompare(b.datum + b.zeit))[0];
+    if (o) return { id: o.id, at: tsOf(o.timerStartedAt), name: o.kunde || t(o.sprache || "Auftrag") };
+    let v = 0; try { v = parseInt(localStorage.getItem("activeTimerStart"), 10); } catch (e) { /* gesperrt */ }
+    return v > 0 ? { id: "", at: v, name: "" } : null;
+  }
+  function l177Paint() {
+    const bar = document.getElementById("l177-bar"), r = l177Find();
+    if (bar.hidden !== !r) bar.hidden = !r;
+    if (!r) return;
+    const h = document.querySelector(".app-header"), top = (getComputedStyle(h).position === "sticky" ? h.offsetHeight : 0) + "px";
+    if (L177.top !== top) { L177.top = top; document.documentElement.style.setProperty("--l177-top", top); }
+    const set = (id, x) => { const n = document.getElementById(id); if (n.textContent !== x) n.textContent = x; };
+    set("l177-t", tmFmt(Date.now() - r.at)); set("l177-n", r.name || t("Freier Timer"));
+    document.getElementById("l177-n").title = t("Läuft seit {0} Uhr", tmClock(r.at));
+  }
+  function l177Stop() {
+    const r = l177Find(), sel = document.getElementById("tt-order"); L177.stop = false; if (!r || !sel) return;
+    document.getElementById("tab-orders").click();
+    sel.value = r.id; sel.dispatchEvent(new Event("change", { bubbles: true }));
+    document.getElementById("timer-stop").click();   // gleicher Weg wie der Knopf in „Zeiterfassung“
+    l177Paint(); window.scrollTo({ top: 0 });
+  }
+  function l177After(id) { if (L177.stop) { if (id === "termine") l177Stop(); else L177.stop = false; } l177Paint(); }
+  document.getElementById("l177-stop").addEventListener("click", () => { if (document.getElementById("timer-stop")) l177Stop(); else { L177.stop = true; go("#termine"); } });
+  document.addEventListener("click", () => setTimeout(() => { try { l177Paint(); } catch (e) { /* optional */ } }, 0));
+  window.addEventListener("resize", () => { try { l177Paint(); } catch (e) { /* optional */ } });
+  setInterval(() => { try { l177Paint(); } catch (e) { /* optional */ } }, 1000);
+
+  (o => Object.keys(o).forEach(k => { if (!translations[k]) translations[k] = { uk: o[k][0], ru: o[k][1] }; }))({
+    "Foto und was Sie Kunden zeigen möchten": ["Фото та чим хочете поділитися з клієнтами", "Фото и чем хотите поделиться с клиентами"],
+    "Freiwillig. Ein Foto genügt, alles Weitere nach Wunsch:": ["За бажанням. Достатньо фото, решта як захочете:", "По желанию. Достаточно фото, остальное как захотите:"],
+    "Diplom oder Sprachzertifikat": ["диплом або сертифікат про володіння мовою", "диплом или сертификат о владении языком"],
+    "Urkunden, Dankschreiben, Empfehlungen": ["грамоти, подяки, рекомендації", "грамоты, благодарности, рекомендации"],
+    "Urkunde, Dank oder Empfehlung": ["Грамота, подяка або рекомендація", "Грамота, благодарность или рекомендация"],
+    "Ausweis ehrenamtlicher Dolmetscher": ["Посвідчення волонтерського перекладача", "Удостоверение волонтёрского переводчика"],
+    "Ausweis als ehrenamtlicher Dolmetscher": ["посвідчення волонтерського перекладача (ehrenamtlicher Dolmetscher)", "удостоверение волонтёрского переводчика (ehrenamtlicher Dolmetscher)"],
+    "Nachweis der Beeidigung (Sie haben „beeidigt“ angegeben)": ["документ про присягу (ви вказали, що ви присяжний перекладач)", "документ о присяге (вы указали, что вы присяжный переводчик)"],
+    "Kurz erklärt": ["Коротка пам’ятка", "Короткая памятка"],
+    "Löschen Sie Daten von Kunden, die nicht mehr kommen: Nach der DSGVO dürfen Kontakte nur so lange bleiben, wie Sie sie brauchen. Unsere Empfehlung: höchstens 180 Tage ohne Auftrag.": ["Видаляйте дані клієнтів, які більше не звертаються: за DSGVO контакти можна зберігати лише доти, доки вони вам потрібні. Рекомендуємо не довше ніж 180 днів без замовлень.", "Удаляйте данные клиентов, которые больше не обращаются: по DSGVO контакты можно хранить только пока они вам нужны. Рекомендуем не дольше 180 дней без заказов."],
+    "Kontakte sind keine Rechnungen. Rechnungen müssen Sie nach dem Gesetz aufbewahren, die Knöpfe hier löschen sie nicht.": ["Контакти це не рахунки. Рахунки треба зберігати за законом, ці кнопки їх не видаляють.", "Контакты это не счета. Счета нужно хранить по закону, эти кнопки их не удаляют."],
+    "Stammkunden, die Sie selbst hinzugefügt haben, dürfen länger bleiben, wenn Sie weiter zusammenarbeiten oder der Kunde zugestimmt hat.": ["Постійних клієнтів, яких ви додали вручну, можна зберігати довше, якщо ви й далі працюєте разом або клієнт дав згоду.", "Постоянных клиентов, которых вы добавили вручную, можно хранить дольше, если вы продолжаете работать вместе или клиент дал согласие."],
+    "Aufbewahrung für meine Stammkunden (von Hand hinzugefügt)": ["Строк зберігання для моїх постійних клієнтів (доданих вручну)", "Срок хранения для моих постоянных клиентов (добавленных вручную)"],
+    "Gerechnet ab dem letzten Auftrag oder der letzten Änderung. Länger speichern dürfen Sie nur mit Einwilligung des Kunden (DSGVO) oder bei laufender Zusammenarbeit. Widerruft der Kunde, löschen Sie ihn bitte in der Liste.": ["Рахуємо від останнього замовлення або останньої зміни. Зберігати довше можна лише за згодою клієнта (DSGVO) або якщо ви й далі співпрацюєте. Якщо клієнт відкликав згоду, видаліть його у списку.", "Считаем от последнего заказа или последнего изменения. Хранить дольше можно только с согласия клиента (DSGVO) или если вы продолжаете работать вместе. Если клиент отозвал согласие, удалите его в списке."],
+    "Meine Stammkunden haben zugestimmt oder wir arbeiten weiter zusammen": ["Мої постійні клієнти дали згоду або ми й далі працюємо разом", "Мои постоянные клиенты дали согласие или мы продолжаем работать вместе"],
+    "Bitte bestätigen Sie die Einwilligung oder die laufende Zusammenarbeit.": ["Підтвердьте, будь ласка, згоду клієнтів або співпрацю.", "Подтвердите, пожалуйста, согласие клиентов или продолжение работы."],
+    "Wie bei allen Kunden": ["Як для всіх клієнтів", "Как у всех клиентов"], "1 Jahr": ["1 рік", "1 год"], "2 Jahre": ["2 роки", "2 года"], "3 Jahre": ["3 роки", "3 года"],
+    "Stammkunde": ["Постійний клієнт", "Постоянный клиент"], "Legende": ["Позначення", "Обозначения"], "Freier Timer": ["Вільний таймер", "Свободный таймер"],
+    "Auftrag abgesagt": ["Скасовано", "Отменён"], "Geplant / bestätigt": ["Заплановано / підтверджено", "Запланирован / подтверждён"], "Wartet / in Klärung": ["Очікує / уточнюється", "В ожидании / на уточнении"], "Abgeschlossen / bezahlt": ["Завершено / оплачено", "Завершён / оплачен"],
+    "Alle anzeigen ({0})": ["Показати всі ({0})", "Показать все ({0})"], "Weniger anzeigen": ["Згорнути", "Свернуть"]
+  });
+  /* Teil 177 Ende */
 
   /* =====================================================================================
      TEIL 174: Nach DSGVO gelöschte Konten – nur noch Archiv, keine Kontakt-, Sperr- oder Freigabe-Knöpfe
