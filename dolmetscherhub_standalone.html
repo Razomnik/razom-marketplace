@@ -24288,16 +24288,16 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
 
   /* ---------- Vorlage für die Dolmetscher-Gruppe (Vorschau; gesendet wird serverseitig, ohne Telefonnummer) ---------- */
   const L67_LANG_RU = { Ukrainisch: "Украинский", Russisch: "Русский", Englisch: "Английский", Arabisch: "Арабский", "Türkisch": "Турецкий", Polnisch: "Польский", "Rumänisch": "Румынский", Persisch: "Персидский" };
-  const L67_CAT_RU = { arzt: "Врач", behoerde: "Ведомство", schule: "Школа", gericht: "Суд / нотариус", bank: "Банк / страховая", sonst: "" };
+  const L67_CAT_RU = { behoerde: "Ведомство", schule: "Школа", gericht: "Суд / нотариус", bank: "Банк / страховая", sonst: "" };
   function l67GroupText(o) {
     const bd = (o && o.estimateBreakdown) || {}, addr = String(o.ort || ""), remote = /^remote|^nach absprache/i.test(addr);
-    const m = /\b(\d{5})\s+([^,]+)$/.exec(addr), where = remote ? "" : m ? `${m[1]} ${m[2].trim()}` : "";
-    const place = String(bd.place || "").trim() || L67_CAT_RU[o.l41Cat] || "";
+    const m = /(?:^|[\s,])(\d{5})\s+([^,\d]+)(?:,|$)/.exec(addr), where = remote ? "" : m ? `${m[1]} ${m[2].trim()}` : bd.city || "адрес после «Взять заказ»";
+    const place = o.healthConsentAt ? "" : L67_CAT_RU[o.l41Cat] || "";   // wie razomGroupText im Bot (Teil 172)
     const fmt = o.serviceType === "oral_phone" ? "по телефону" : o.serviceType === "oral_video" ? "видео" : bd.svc === "formular" || bd.svc === "beratung" ? "лично" : "на месте";
     const day = o.datum ? deDate(o.datum) : "";
     const head = [day, o.zeit ? String(o.zeit).slice(0, 5) : ""].filter(Boolean).join(" ");
     const loc = [place, where].filter(Boolean).join(", ");
-    return [`📅 ${head}${loc ? " — " + loc : ""}`, `🗣 Язык: ${L67_LANG_RU[o.sprache] || o.sprache || "–"} (${fmt})`, `💶 Оплата: ${bd.rate || "30€/час"}`, `📩 Контакт через меня: ${L67.cfg.contact || "@razom_hilfe"}`].join("\n");
+    return [`📅 ${head}${loc ? " — " + loc : ""}`, `🗣 Язык: ${L67_LANG_RU[o.sprache] || o.sprache || "–"} (${fmt})`, `💶 Оплата: ${bd.rate || "30€/час"}`, `📩 Контакт через меня: ${L67.cfg.contact || "@razom_hilfe"}`, "🔒 Полный адрес, имя, телефон и подробности – после «Взять заказ»"].join("\n");
   }
   function l67OrdersAfter() {
     const pane = document.getElementById("l66-pane"); if (!pane || L66.tab !== "orders") return;
@@ -35295,7 +35295,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       ${card("🔐", "Zugang zu Aufträgen", ck("l136-um", s.unverified_market_access === true, "Dolmetscher ohne Freischaltung sehen die Börse", "Die Steuernummer bleibt Pflicht. Aufträge mit festem Preis gibt es erst nach der Prüfung.")
         + (s.marketplace_public === true ? "" : `<p class="hint">ℹ️ ${esc(t("Die Börse ist zurzeit ausgeschaltet. Der Schalter wirkt, sobald sie öffentlich ist."))}</p>`)
         + ck("l136-ul", s.unverified_link_take !== false, "„Взять заказ“ in Telegram ohne Prüfung", "Aus: Nimmt jemand ohne geprüftes Konto einen Auftrag, entscheiden Sie im Bot. Gesperrte Konten fragt der Bot immer bei Ihnen an.")
-        + ck("l136-ad", s.show_full_address !== false, "Volle Adresse vor der Übernahme zeigen", "Aus: nur PLZ und Ort. Name und Telefon gibt es immer erst nach der Übernahme."))}
+        + ck("l136-ad", s.show_full_address !== false, "Volle Adresse in der Börse zeigen", "Nur für geprüfte Dolmetscher. In Telegram und bei Angaben zur Gesundheit immer nur PLZ und Ort. Beschreibung, Name und Telefon immer erst nach der Übernahme."))}
       ${card("🗣", "Sprachen und Städte", `<fieldset id="l136-lang-f"><legend class="label">${esc(t("Sprachen für Dolmetscher und Börse"))}</legend>${box("l136-lang", L136_LANGS.map(x => [x, x]), s.market_languages || [])}</fieldset>
         <p class="hint">${esc(t("Die Kunden-App bleibt bei Ukrainisch und Russisch, solange die Börse aus ist."))}</p>
         ${fieldHTML("l136-city", "Städte, durch Komma getrennt", `<textarea id="l136-city" class="textarea" rows="3" maxlength="4000" placeholder="Ludwigsburg, Stuttgart">${esc((s.market_cities || []).join(", "))}</textarea><span class="hint">${esc(t("Leer = alle Städte. Gilt für die Registrierung und den Katalog der Dolmetscher."))}</span>`)}`)}
@@ -35496,8 +35496,8 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       "Die Börse ist zurzeit ausgeschaltet. Der Schalter wirkt, sobald sie öffentlich ist.": ["Біржу зараз вимкнено. Перемикач запрацює, коли вона стане публічною.", "Биржа сейчас выключена. Переключатель сработает, когда она станет публичной."],
       "„Взять заказ“ in Telegram ohne Prüfung": ["«Взять заказ» у Telegram без верифікації", "«Взять заказ» в Telegram без верификации"],
       "Aus: Nimmt jemand ohne geprüftes Konto einen Auftrag, entscheiden Sie im Bot. Gesperrte Konten fragt der Bot immer bei Ihnen an.": ["Вимкнено: якщо замовлення бере людина без перевіреного акаунта, вирішуєте ви в боті. Про заблоковані акаунти бот завжди питає вас.", "Выключено: если заказ берёт человек без проверенного аккаунта, решаете вы в боте. О заблокированных аккаунтах бот всегда спрашивает вас."],
-      "Volle Adresse vor der Übernahme zeigen": ["Показувати повну адресу до прийняття", "Показывать полный адрес до принятия"],
-      "Aus: nur PLZ und Ort. Name und Telefon gibt es immer erst nach der Übernahme.": ["Вимкнено: лише індекс і місто. Ім’я та телефон завжди тільки після прийняття.", "Выключено: только индекс и город. Имя и телефон всегда только после принятия."],
+      "Volle Adresse in der Börse zeigen": ["Показувати повну адресу на біржі", "Показывать полный адрес на Бирже"],
+      "Nur für geprüfte Dolmetscher. In Telegram und bei Angaben zur Gesundheit immer nur PLZ und Ort. Beschreibung, Name und Telefon immer erst nach der Übernahme.": ["Лише для перевірених перекладачів. У Telegram і якщо є дані про здоров’я – завжди тільки індекс і місто. Опис, ім’я та телефон завжди лише після прийняття.", "Только для проверенных переводчиков. В Telegram и если есть данные о здоровье – всегда только индекс и город. Описание, имя и телефон всегда только после принятия."],
       "Sprachen und Städte": ["Мови та міста", "Языки и города"],
       "Sprachen für Dolmetscher und Börse": ["Мови для перекладачів і біржі", "Языки для переводчиков и биржи"],
       "Die Kunden-App bleibt bei Ukrainisch und Russisch, solange die Börse aus ist.": ["Поки біржу вимкнено, у клієнтському застосунку лишаються українська та російська.", "Пока биржа выключена, в клиентском приложении остаются украинский и русский."],
