@@ -12,6 +12,7 @@
 //          'payment_amount_mismatch' protokollieren, 200 an Stripe (keine Endlos-Wiederholung) – Admin prüft manuell.
 // Teil 149: kind "prepay" – Anzahlung verbuchen (RPC razom_prepay_paid). Ist der Auftrag inzwischen abgelaufen, vergeben oder storniert,
 //          wird das Geld sofort erstattet. Bei kind "order" zählt der Rest nach Abzug der Anzahlung.
+// Teil 190: kind "debt" – offene Rechnungen über /pay/<token> (RPC razom_debt_paid). Nur echte Zahlungen (livemode); eine zweite Zahlung geht zurück.
 import Stripe from "https://esm.sh/stripe@14.21.0?target=denonext";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { withCors } from "../_shared/cors.ts";
@@ -103,6 +104,16 @@ Deno.serve(withCors(async (req) => {
         if (back.error) return new Response("Erstattung fehlgeschlagen", { status: 500 });
       }
       if (r?.reason === "amount") await securityLog(admin, req, "payment_amount_mismatch", "high", { fn: "stripe-webhook", kind: "prepay", session: s.id, order_id: String(m.order_id ?? ""), amount_total: total });
+    }
+    if (m.kind === "debt" && s.payment_status === "paid") {
+      const pi = typeof s.payment_intent === "string" ? s.payment_intent : s.payment_intent?.id ?? "", total = Number(s.amount_total), key = Deno.env.get("STRIPE_SECRET_KEY") ?? "";
+      const bad = !event.livemode ? "test" : !isUuid(m.debt_id) || !pi ? "metadata" : String(s.currency ?? "").toLowerCase() !== "eur" ? "currency" : !Number.isSafeInteger(total) || total !== Number(m.cents) ? "amount" : "";
+      const { data: r, error } = bad ? { data: { ok: false, reason: bad }, error: null } : await admin.rpc("razom_debt_paid", { p_id: m.debt_id, p_session: s.id, p_intent: pi, p_cents: total });
+      if (error) return new Response("DB-Fehler (offene Rechnungen): " + error.message, { status: 500 });   // Stripe wiederholt den Webhook
+      if (r?.reason === "double" && !r.ok || r?.reason === "missing") {
+        const back = await refundIntent(key, pi, `razom_debt_double_${pi}_${Math.floor(Date.now() / 600000)}`);
+        if (back.error) return new Response("Erstattung fehlgeschlagen", { status: 500 });
+      } else if (!r?.ok) await securityLog(admin, req, "payment_amount_mismatch", "high", { fn: "stripe-webhook", kind: "debt", session: s.id, problem: String(r?.reason ?? "") });
     }
     // Teil 105: Stundenpaket gutschreiben – erst nach Zahlungseingang, einmal je Sitzung (RPC razom_hour_package_paid)
     if (m.kind === "package" && s.payment_status === "paid") {

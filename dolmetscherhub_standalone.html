@@ -2966,6 +2966,17 @@
   #main-nav .mt-badge { background: #C62828; } #main-nav .tab:has(.l144-nb) .mt-badge { display: none; }
   @media (max-width: 768px) { body[data-mrole="dolmetscher"] #main-nav[data-count="4"] .tab { white-space: nowrap; } }
   /* Teil 185 CSS Ende */
+  /* Teil 190 CSS */
+  .l190 .btn-primary, .l190 .mark-btn, .l190-w .mark-btn, .l190-w .btn-primary { min-height: 48px; white-space: normal; }
+  .l190-sum { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; } .l190-sum b { font-size: 1.7rem; font-variant-numeric: tabular-nums; }
+  .l190-ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; } .l190-ul li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); } .l190-ul li span { min-width: 0; overflow-wrap: anywhere; } .l190-ul li > b { white-space: nowrap; font-variant-numeric: tabular-nums; } .l190-late { color: var(--err-fg); font-weight: 600; }
+  .l190-ways { display: flex; flex-direction: column; gap: 10px; } .l190-ways button { width: 100%; justify-content: center; font-size: 1.02rem; } .l190-ways button[aria-expanded="true"] { box-shadow: inset 0 0 0 2px var(--accent); }
+  .l190-pan { display: flex; flex-direction: column; gap: 12px; padding: 14px; border: 1px solid var(--accent); border-radius: 14px; } .l190-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; } .l190-pan .input, .l190-w .input { width: 100%; min-width: 0; }
+  .l190-join { background: var(--accent-soft); color: var(--accent-ink); } .l190-join .btn-primary { align-self: stretch; }
+  .l190-w textarea { width: 100%; min-height: 150px; } .l190-row { display: flex; flex-direction: column; gap: 6px; padding: 10px 0; border-top: 1px solid var(--line); } .l190-row > div { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+  .l190-cl { width: 100%; display: flex; justify-content: space-between; gap: 12px; align-items: center; min-height: 56px; padding: 8px 0; border: 0; border-top: 1px solid var(--line); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; } .l190-cl span { min-width: 0; overflow-wrap: anywhere; } .l190-cl b { white-space: nowrap; } .l190-cl small { display: block; color: var(--muted); }
+  .l190-pan .l55-acts { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; } .l190-w .ok-box { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+  /* Teil 190 CSS Ende */
 </style>
 </head>
 <body>
@@ -6923,6 +6934,7 @@
     if (upInt) { clearInterval(upInt); upInt = null; }
 
     renderBanner();
+    if (l190PayPage()) return;   // Teil 190: offene Rechnungen über den persönlichen Link, ohne Konto
     if (l55PayParam()) { renderNav(gate ? null : role); l55PayRender(); applyLang(document); return; }   // Teil 55: Zahlseite ohne Konto
     if (l132Page()) return;   // Teil 132: Anleitung „Dolmetscher werden“ vor dem Formular
     if (l129Page()) return;   // Teil 129: Bedingungen für Dolmetscher, mit und ohne Konto
@@ -6952,6 +6964,7 @@
       return;
     }
     if (l168Page()) return;   // Teil 168: Bewerbung als Dolmetscher und ihr Stand
+    if (l190MinePage()) return;   // Teil 190: „Meine Rechnungen und Schulden“
     try { if (prefConsume()) return; } catch (e) { /* optional */ }
     try { if (l41Consume()) return; } catch (e) { /* optional */ }
     try { l62SyncMarket(); if (l62Route()) return; } catch (e) { /* Teil 62 optional */ }
@@ -14317,7 +14330,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     try {
       const r = await fetch(base + "/" + fn, { method: "POST", headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY, ...(token ? { Authorization: "Bearer " + token } : {}) }, body: JSON.stringify(body), signal: ctl.signal });
       const j = await r.json().catch(() => ({})); clearTimeout(to);
-      if (!r.ok) return { err: (j && j.error) || ("HTTP " + r.status), status: r.status };
+      if (!r.ok) return { err: (j && j.error) || ("HTTP " + r.status), status: r.status, reason: (j && j.reason) || "" };
       return { ok: true, data: j, status: r.status };
     } catch (e) { clearTimeout(to); return { err: e && e.name === "AbortError" ? "Zeitüberschreitung" : String((e && e.message) || e) }; }
   }
@@ -22263,6 +22276,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     try { const o = JSON.parse(lsGet("razom.l62.settings") || "{}") || {}; l62FromStatus({ market: o.market === true, rate_min: o.rateMin ?? 25, rate_max: o.rateMax ?? 35, default_tid: o.defTid || "" }); } catch (e) { l62SyncMarket(); }
   }
   /* Navigation: Kunden ohne Katalog (dafür „Mein Konto“), Dolmetscher ohne Börse, Admin mit Hub */
+  const L190 = { n: 0, paid: false, my: null, uid: "", at: 0, claim: false, next: 0, adm: null, admErr: false, all: false, lang: "ru", stub: null };   // Teil 190: offene Rechnungen
   const L183 = { on: false, uid: "", at: 0, my: [], f: "open", n: undefined, asked: false };   // Teil 183: Beschwerden
   const L184 = { uid: "", at: 0, busy: false, my: [], adm: null, aAt: 0, aBusy: false };   // Teil 184: Anfragen retten
   const L181 = { langs: [] };   // Teil 181: Sprachen für Kundenanfragen (Admin → Einstellungen → Plattform)
@@ -22285,7 +22299,8 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   (function l62PathInit() {
     try {
       if (/\/hub\/?$/i.test(location.pathname)) history.replaceState(null, "", location.pathname.replace(/hub\/?$/i, "") + location.search + "#/hub");
-      const q = new URLSearchParams(location.search), r = String(q.get("ref") || "").toUpperCase();
+      const q = new URLSearchParams(location.search), r = String(q.get("ref") || "").toUpperCase(), pay = /\/pay\/([A-Za-z0-9_-]*)[^/]*\/?$/i.exec(location.pathname);
+      if (pay) { L190.paid = q.get("paid") === "1"; history.replaceState(null, "", location.pathname.replace(/pay\/[^/]*\/?$/i, "") + "#pay/" + pay[1]); }   // Teil 190
       if (/^RAZOM-\d{4,5}$/.test(r)) l175Keep(r);
     } catch (e) { /* optional */ }
   })();
@@ -39915,7 +39930,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     return { meet: l162Meet(), due: Math.max(due.length, mine.length), dueSum: round2(sum), letter: mine.length === 1 && due.length < 2 ? mine[0].id : "", gift: l145Cpn(), until };
   }
   function l162Plan(st = l162State()) {
-    const m = st.meet, bill = st.dueSum > 0 ? t("Offene Rechnung: {0}", eurFmt(st.dueSum)) : t("Offene Rechnungen: {0}", st.due);
+    const m = st.meet, bill = st.debt ? t("Meine Rechnungen und Schulden: {0}", eurFmt(st.dueSum)) : st.dueSum > 0 ? t("Offene Rechnung: {0}", eurFmt(st.dueSum)) : t("Offene Rechnungen: {0}", st.due);
     const act = (id, label_key, highlight) => ({ id, label_key, highlight });
     const ban = m && l182C().hints ? ["upcoming_meeting", [t(m.datum === todayISO() ? "Heute" : "Morgen") + (m.zeit ? " " + String(m.zeit).slice(0, 5) : ""), placeOf(m) || l77Svc(m)].filter(Boolean).join(" · ")]
       : st.due ? ["unpaid_invoice", bill]
@@ -39930,7 +39945,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   function l162TopHTML() {
     const st = l162State(), p = l162Plan(st), b = p.contextual_banner, pay = p.primary_actions[0].id === "pay_invoice";
     const ic = { upcoming_meeting: "📅", unpaid_invoice: "🧾", referral_bonus: "🎁" }[b.type], off = l120HomeTxt();
-    const bill = st.letter ? `data-l150-my="${esc(st.letter)}"` : `data-l162="invoices"`;   // Schreiben mit Bankdaten, sonst die Liste
+    const bill = st.debt ? "data-l190-open" : st.letter ? `data-l150-my="${esc(st.letter)}"` : `data-l162="invoices"`;   // Schreiben mit Bankdaten, sonst die Liste
     const to = { upcoming_meeting: st.meet && `data-l106-ord="${esc(st.meet.id)}"`, unpaid_invoice: bill, referral_bonus: "data-l115-acc" }[b.type];
     /* Rechnung ist schon der Hinweis: ein Knopf reicht. Bei einem nahen Termin bleibt sie als eigener Knopf sichtbar. */
     return `<div class="l162-top" id="l162-top">
@@ -42948,6 +42963,317 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     "Dieses Konto wurde nicht gefunden.": ["Цей акаунт не знайдено.", "Этот аккаунт не найден."]
   });
   /* Teil 185 Ende */
+
+  /* =====================================================================================
+     Teil 190: Offene Rechnungen – persönlicher Link /pay/<token>, „Meine Rechnungen und Schulden“, Liste für den Admin
+     (Server: 20270101100195_teil190_offene_rechnungen.sql, create-checkout-session kind debt_*)
+     1) /pay/<token> (l62PathInit macht daraus #pay/<token>): Liste und Summe ohne Anmeldung, drei Wege zu zahlen. Der Server gibt nur Nummer, Datum,
+        Frist und Betrag heraus, nie Name, Leistung oder Ort.
+     2) „Einloggen / Registrieren“ merkt den Link höchstens 2 Stunden auf dem Gerät. Nach der Anmeldung als Kunde ordnet razom_pay_claim ihn zu;
+        ob das erlaubt ist, entscheidet nur der Server. Gelandet wird wie immer bei „Anfragen“, der Hinweis dort führt zu #schulden.
+     3) Admin → „Zahlungen“: Kunden mit offenen Rechnungen, Link, Erinnerungstext in drei Sprachen. Nichts wird von selbst verschickt, keine Mahnung.
+     ===================================================================================== */
+  const L190_KEY = "razom.pay.claim", L190_DEF = "Ludwigsburg Bahnhof", l190Url = tk => APP_HOME + "pay/" + tk;
+  const l190Token = () => { const m = /^#pay\/([A-Za-z0-9_-]*)/.exec(location.hash || ""); return m ? m[1] : null; };
+  const l190Kept = () => { const [k, at] = String(lsGet(L190_KEY) || "").split("|"); if (k && Date.now() - Number(at) < 2 * 3600e3) return k; if (k) lsDel(L190_KEY); return ""; };
+  const l190Client = () => !!Store.me && Store.me.role === "client" && Store.mode === "remote";
+  const L190_WHY = { link: "Dieser Link ist nicht mehr gültig. Bitte fragen Sie uns nach einem neuen.", date: "Bitte ein Datum in den nächsten 90 Tagen wählen.", time: "Bitte die Uhrzeit prüfen.", paid: "Es ist nichts mehr offen. Vielen Dank!", too_many: "Heute wurde schon zu oft geändert. Bitte schreiben Sie uns.", offline: "Online-Zahlung ist gerade nicht möglich. Bitte wählen Sie Überweisung oder Bargeld.", booking: "Ihre Zahlung wird gerade verbucht. Bitte warten Sie einen Moment.", again: "Bitte tippen Sie noch einmal." };
+  const l190Err = r => t(L190_WHY[r] || "Das hat nicht geklappt. Bitte versuchen Sie es später erneut.");
+  /* edgeCall gibt bei Fehlern nur den Text zurück; hier zählt der Grund */
+  async function l190Call(kind, body) {
+    const r = await edgeCall("create-checkout-session", { kind, ...body });
+    return r.ok ? { ...(r.data || {}), ok: true } : { ok: false, status: r.status || 0, reason: r.reason || (r.status === 404 ? "link" : "") };
+  }
+  const l190Items = items => `<ul class="l190-ul">${items.map(x => `<li><span><b>${esc(x.number ? "№ " + x.number : t("Rechnung"))}</b>${x.date ? `<br><span class="hint">${esc(t("vom {0}", deDate(x.date)))}</span>` : ""}${x.due ? `<br><span class="${x.overdue ? "l190-late" : "hint"}">${esc(t(x.overdue ? "Zahlbar war bis {0}" : "Zahlbar bis {0}", deDate(x.due)))}</span>` : ""}</span><b>${esc(eurFmt(Number(x.amount) || 0))}</b></li>`).join("")}</ul>`;
+  const l190PlanTxt = p => { const d = deDate(p.date || p.planned_on), z = p.time || p.planned_time; return [t(p.kind === "cash" ? "Barzahlung am {0}" : "Überweisung am {0}", d) + (z ? ", " + t("etwa {0} Uhr", z) : ""), p.kind === "cash" ? p.place : "", p.note].filter(Boolean).join(" · "); };
+  const l190CashHint = place => place === L190_DEF ? t("Die Barübergabe ist am einfachsten am Bahnhof Ludwigsburg. Bitte geben Sie an, wann Sie in der Nähe sind, damit wir die genaue Uhrzeit abstimmen können.")
+    : t("Die Barübergabe ist am einfachsten hier: {0}. Bitte geben Sie an, wann Sie in der Nähe sind, damit wir die genaue Uhrzeit abstimmen können.", place);
+
+  /* ---------- Zahlkarte: dieselbe auf der Link-Seite und im Konto ---------- */
+  function l190Mount(root, token, acc, info) {
+    const id = "l190-" + (++L190.n), S = { d: info || null, way: "", busy: false, poll: acc || !L190.paid ? 0 : 6 };
+    const say = (m, err) => { const s = root.querySelector(".l190-st"); if (s) { s.textContent = m; s.dataset.state = err ? "err" : "ok"; } };
+    const pan = () => {
+      const d = S.d, pl = d.plan && d.plan.kind === S.way ? d.plan : {}, day = n => { const x = new Date(); x.setDate(x.getDate() + n); return isoOf(x); }, place = d.cash_place || L190_DEF;
+      const date = l => fieldHTML(id + "-d", l, `<input id="${id}-d" class="input" type="date" required min="${day(0)}" max="${day(90)}" value="${esc(pl.date || "")}">`), note = fieldHTML(id + "-n", "Kommentar (freiwillig)", `<input id="${id}-n" class="input" maxlength="300" autocomplete="off" value="${esc(pl.note || "")}">`);
+      if (S.way === "cash") return `<form class="l190-pan" novalidate><p>${esc(l190CashHint(place))}</p>
+        ${fieldHTML(id + "-p", "Treffpunkt", `<input id="${id}-p" class="input" required maxlength="120" autocomplete="off" value="${esc(pl.place || place)}">`)}
+        <div class="l190-two">${date("Datum")}${fieldHTML(id + "-t", "Ungefähre Uhrzeit", `<input id="${id}-t" class="input" type="time" value="${esc(pl.time || "")}">`)}</div>${note}
+        <button type="submit" class="btn-primary">${esc(t("Termin vorschlagen"))}</button></form>`;
+      const b = d.bank, nr = d.items.map(x => x.number).filter(Boolean), ref = ("RAZOM " + (nr.length ? nr.join(", ") : t("Rechnung"))).slice(0, 140);
+      let qr = ""; try { const e = b ? l55Epc(b, Number(d.total) || 0, ref) : ""; qr = e ? qrSvg(e, 200) : ""; } catch (e) { qr = ""; }
+      const row = (k, v) => v ? `<li><span>${esc(t(k))}:</span> <b>${esc(v)}</b></li>` : "";
+      return `<form class="l190-pan" novalidate>${b ? `<ul class="bd-list">${row("Kontoinhaber", b.holder)}${row("IBAN", String(b.iban).replace(/\s/g, "").replace(/(.{4})/g, "$1 ").trim())}${row("BIC", b.bic)}${row("Verwendungszweck", ref)}${row("Betrag", eurFmt(Number(d.total) || 0))}</ul>
+        <p class="l55-acts"><button type="button" class="mark-btn" data-l190-cp="${esc(String(b.iban).replace(/\s/g, ""))}">${esc(t("IBAN kopieren"))}</button><button type="button" class="mark-btn" data-l190-cp="${esc(ref)}">${esc(t("Verwendungszweck kopieren"))}</button></p>
+        ${qr ? `<details><summary>${esc(t("GiroCode für die Banking-App"))}</summary><figure class="l55-qr">${qr}</figure></details>` : ""}` : `<p class="hint">${esc(t("Die Bankverbindung steht auf Ihrer Rechnung."))}</p>`}
+        ${date("Wann überweisen Sie?")}${note}<button type="submit" class="btn-primary">${esc(t("Mitteilen"))}</button></form>`;
+    };
+    const paint = () => {
+      const d = S.d; if (!document.contains(root)) return;
+      if (!d) { root.innerHTML = `<p class="hint" role="status">${esc(t("Wird geladen …"))}</p>`; return; }
+      if (!d.ok) { root.innerHTML = `<section class="card"><div class="card-body flex flex-col gap-3"><p role="alert">${esc(d.reason === "link" ? l190Err("link") : t("Keine Verbindung. Bitte später erneut versuchen."))}</p>${d.reason === "link" ? "" : `<button type="button" class="mark-btn self-start" data-l190="load">${esc(t("Erneut versuchen"))}</button>`}</div></section>`; return; }
+      if (!(Number(d.total) > 0)) { root.innerHTML = `<section class="card"><div class="card-body"><p class="ok-box" role="status">✓ ${esc(l190Err("paid"))}</p></div></section>`; return; }
+      root.innerHTML = `<section class="card"><div class="card-body flex flex-col gap-3">
+        ${S.poll ? `<p class="ok-box" role="status">${esc(t("Zahlung bei Stripe abgeschlossen. Die Bestätigung kann einige Sekunden dauern …"))}</p>` : ""}
+        <p class="l190-sum"><span>${esc(t("Offen insgesamt"))}</span><b>${esc(eurFmt(Number(d.total)))}</b></p>${l190Items(d.items)}
+        ${d.plan ? `<p class="ok-box" role="status">✓ ${esc(t("Ihre Mitteilung"))}: ${esc(l190PlanTxt(d.plan))}. ${esc(t("Sie können sie unten ändern."))}</p>` : ""}
+        <div class="l190-ways"><button type="button" class="btn-primary" data-l190="pay"${d.online ? "" : " disabled"}>💳 ${esc(t("Online bezahlen (Stripe)"))}</button>${d.online ? "" : `<p class="hint">${esc(t("Online-Zahlung ist noch nicht verfügbar."))}</p>`}
+          <button type="button" class="mark-btn" data-l190="transfer" aria-expanded="${S.way === "transfer"}">🏦 ${esc(t("Ich überweise"))}</button>${S.way === "transfer" ? pan() : ""}
+          <button type="button" class="mark-btn" data-l190="cash" aria-expanded="${S.way === "cash"}">💶 ${esc(t("Ich zahle bar"))}</button>${S.way === "cash" ? pan() : ""}</div>
+        <p class="status l190-st" role="status" aria-live="polite"></p><p class="hint">${esc(t("Schon bezahlt? Dann müssen Sie nichts tun."))}</p></div></section>`;
+      applyLang(root);
+    };
+    const load = async () => {
+      const r = await l190Call("debt_info", { token }); if (!document.contains(root)) return;
+      if (S.poll && (!r.ok || Number(r.total) > 0)) { S.poll--; if (S.poll) setTimeout(load, 4000); else L190.paid = false; } else { S.poll = 0; L190.paid = false; }
+      if (r.ok || !S.d || !S.d.ok) S.d = r; paint();
+    };
+    root.addEventListener("click", async e => {
+      const b = e.target.closest("[data-l190]"), c = e.target.closest("[data-l190-cp]"); if (c) { const ok = await copyText(c.dataset.l190Cp); return toast(t(ok ? "Kopiert." : "Kopieren nicht möglich – bitte Text markieren und kopieren."), ok ? "ok" : "err"); }
+      if (!b || b.disabled || S.busy) return; const k = b.dataset.l190;
+      if (k === "load") { S.d = null; paint(); return load(); }
+      if (k !== "pay") { S.way = S.way === k ? "" : k; paint(); const f = root.querySelector(".l190-pan"); if (f) f.scrollIntoView({ block: "nearest" }); else root.querySelector(`[data-l190="${k}"]`).focus({ preventScroll: true }); return; }
+      S.busy = true; b.disabled = true; const r = await l190Call("debt_pay", { token }); S.busy = false;
+      if (r.ok && /^https:\/\/checkout\.stripe\.com\//.test(r.url || "")) { location.href = r.url; return; }
+      b.disabled = false; say(l190Err(r.reason), true); if (r.reason === "paid") load();
+    });
+    root.addEventListener("submit", async e => {
+      e.preventDefault(); if (S.busy) return; const v = x => { const n = document.getElementById(id + "-" + x); return n ? n.value.trim() : ""; }, b = e.target.querySelector("[type=submit]");
+      if (!v("d")) { say(l190Err("date"), true); document.getElementById(id + "-d").focus(); return; }
+      if (S.way === "cash" && !v("p")) { say(t("Bitte einen Treffpunkt eintragen."), true); document.getElementById(id + "-p").focus(); return; }
+      S.busy = true; b.disabled = true; const cash = S.way === "cash", r = await l190Call("debt_plan", { token, how: S.way, date: v("d"), time: v("t"), place: v("p"), note: v("n") }); S.busy = false;
+      if (!r.ok) { b.disabled = false; return say(l190Err(r.reason), true); }
+      S.d.plan = r.plan; S.way = ""; paint(); say(t(cash ? "Danke! Wir melden uns und bestätigen die genaue Uhrzeit." : "Danke! Wir haben Ihre Mitteilung bekommen.")); root.scrollIntoView({ block: "start" });
+    });
+    paint(); if (!info) load(); return { paint };
+  }
+
+  /* ---------- Seite #pay/<token>, mit und ohne Konto ---------- */
+  function l190PayPage() {   // true = Seite gezeichnet, render() bricht ab
+    const tk = l190Token(); if (tk === null) return false;
+    app.dataset.pt = "pay"; pubTitle = t("Offene Rechnungen") + " – RAZOM"; titleSync();
+    app.innerHTML = `<section class="view l190 flex flex-col gap-4" aria-labelledby="view-title"><header class="flex flex-col gap-2"><p class="eyebrow">RAZOM</p><h1 class="title" id="view-title" data-i18n="Offene Rechnungen">Offene Rechnungen</h1></header>
+      <div id="l190-pay"></div><div id="l190-join"></div></section>`;
+    applyLang(document); const j = document.getElementById("l190-join"), U = l190Mount(document.getElementById("l190-pay"), tk, false, tk.length < 24 ? { ok: false, reason: "link" } : null);
+    const join = () => {
+      if (Store.me && !l190Client()) { j.innerHTML = `<p><button type="button" class="linklike" data-l190-home>${esc(t("Zurück zu RAZOM"))}</button></p>`; return; }
+      const mine = l190Client() && L190.my && (L190.my.groups || []).some(g => g.token === tk);
+      j.innerHTML = `<section class="card l190-join" aria-labelledby="l190-jh"><div class="card-body flex flex-col gap-3"><h2 class="city-h" id="l190-jh">${esc(t(mine ? "Diese Rechnungen sind in Ihrem Konto." : "Möchten Sie alle Rechnungen und Aufträge in Ihrem Konto sehen?"))}</h2>
+        ${l190Client() ? "" : `<p>${esc(t("Einloggen mit Google, Telegram oder E-Mail. Ihre offenen Rechnungen erscheinen danach von selbst im Konto."))}</p>`}
+        <button type="button" class="btn-primary" data-l190-join="${mine ? "open" : l190Client() ? "add" : "login"}">${esc(t(mine ? "Meine Rechnungen und Schulden" : l190Client() ? "In mein Konto aufnehmen" : "Bei RAZOM einloggen / registrieren"))}</button></div></section>`;
+    };
+    if (tk.length >= 24) { join(); if (l190Client()) l190My(true).then(() => { if (document.contains(j)) join(); }); }
+    j.addEventListener("click", async e => {
+      if (e.target.closest("[data-l190-home]")) return go("#" + homeFor(getRole()));
+      const b = e.target.closest("[data-l190-join]"); if (!b) return; const k = b.dataset.l190Join;
+      if (k === "open") return go("#schulden");
+      lsSet(L190_KEY, tk + "|" + Date.now()); if (k === "login") return go("#start");
+      b.disabled = true; await l190Claim(true); b.disabled = false; if (document.contains(j)) join();
+    });
+    let lang = currentLang; refreshCurrent = () => { if (lang === currentLang) return; lang = currentLang; U.paint(); if (tk.length >= 24) join(); };
+    try { l48TgBackSync(); } catch (e) { /* nur in Telegram */ }
+    return true;
+  }
+
+  /* ---------- Konto des Kunden ---------- */
+  async function l190My(force) {
+    if (!l190Client()) return null; const uid = myUid(); if (!force && L190.uid === uid && Date.now() - L190.at < 45000) return L190.my;
+    L190.at = Date.now(); if (L190.uid !== uid) L190.my = null; L190.uid = uid;
+    let r = null; try { r = await l66Rpc("razom_my_debts", {}); } catch (e) { r = null; }
+    if (myUid() !== uid || !r || !r.ok) return L190.my; L190.my = r;
+    if (document.getElementById("l162-top")) l162Paint(); l190Kab(); return r;
+  }
+  async function l190Claim(now) {
+    const tk = l190Kept(); if (!tk || !l190Client() || L190.claim || needsVerify()) { if (tk && Store.me && Store.mode === "remote" && !l190Client()) { lsDel(L190_KEY); if (now) toast(t("Rechnungen lassen sich nur einem Kundenkonto zuordnen."), "err"); } return; }
+    if (!now && Date.now() < L190.next) return; L190.claim = true; L190.next = Date.now() + 60000;
+    let r = null; try { r = await l66Rpc("razom_pay_claim", { p_token: tk }); } catch (e) { r = null; } L190.claim = false;
+    if (!r) { if (now) toast(l190Err(""), "err"); return; }   // kein Netz: der Link bleibt gemerkt
+    if (r.ok || r.reason !== "auth") lsDel(L190_KEY);
+    if (!r.ok) return toast(r.reason === "taken" ? t("Dieser Link gehört schon zu einem anderen Konto. Bitte schreiben Sie uns im Chat.") : r.reason === "role" ? t("Rechnungen lassen sich nur einem Kundenkonto zuordnen.") : l190Err(r.reason), "err");
+    await l190My(true); toast(t("Ihre offenen Rechnungen sind jetzt in Ihrem Konto."), "ok", () => go("#schulden"));
+  }
+  function l190Kab() {
+    const kab = document.getElementById("l62-kab"), old = document.getElementById("l190-kab"), m = L190.my; if (old) old.remove(); if (!kab || !l190Client() || !m || !(Number(m.total) > 0)) return;
+    kab.insertAdjacentHTML("afterbegin", `<section class="card l104-menu" id="l190-kab"><div class="card-body"><a class="l104-row" href="#schulden" style="text-decoration:none;color:inherit"><span class="l104-ic" aria-hidden="true">🧾</span><span class="l104-tx"><b>${esc(t("Meine Rechnungen und Schulden"))}</b><span class="hint" data-due>${esc(t("Offen: {0}", eurFmt(Number(m.total))))}</span></span><span class="l104-go" aria-hidden="true">›</span></a></div></section>`);
+  }
+  function l190MinePage() {   // #schulden, nur für Kunden
+    if (location.hash !== "#schulden") return false;
+    if (getRole() !== "kunde") { history.replaceState(null, "", location.pathname + location.search + "#" + homeFor(getRole())); return false; }
+    app.innerHTML = `<section class="view l190 flex flex-col gap-4" aria-labelledby="view-title">${l144BackHTML("data-l190-back")}<h1 class="title" id="view-title" data-i18n="Meine Rechnungen und Schulden">Meine Rechnungen und Schulden</h1>
+      <div id="l190-mine" class="flex flex-col gap-4"><p class="hint" role="status" data-i18n="Wird geladen …">Wird geladen …</p></div><button type="button" class="mark-btn self-start" data-l162="invoices">📄 <span data-i18n="Rechnungen und Quittungen">Rechnungen und Quittungen</span></button></section>`;
+    applyLang(document); try { l48TgBackSync(); } catch (e) { /* nur in Telegram */ }
+    let U = [], lang = currentLang; const box = document.getElementById("l190-mine");
+    const none = () => { box.innerHTML = `<section class="card"><div class="card-body"><p class="ok-box" role="status">✓ ${esc(t(L190.my ? "Es ist nichts offen." : "Keine Verbindung. Bitte später erneut versuchen."))}</p></div></section>`; };
+    l190My(true).then(() => {
+      if (!document.contains(box)) return; const g = (L190.my && L190.my.groups) || []; if (!g.length) return none();
+      box.innerHTML = ""; U = g.map(x => { const d = document.createElement("div"); box.appendChild(d); return l190Mount(d, x.token, true); });
+    });
+    refreshCurrent = () => { if (lang === currentLang) return; lang = currentLang; if (U.length) U.forEach(x => x.paint()); else if (!box.querySelector("[data-i18n]")) none(); };
+    return true;
+  }
+  document.addEventListener("click", e => { if (e.target.closest && e.target.closest("[data-l190-back]")) go("#anfragen"); else if (e.target.closest && e.target.closest("[data-l190-open]")) go("#schulden"); });
+  {
+    const render0 = render, st0 = l162State, mine0 = l150Mine;
+    render = function () {
+      const r = render0.apply(this, arguments); if (!Store.ready || !Store.me) return r;
+      if (l190Token() === null && l190Kept()) setTimeout(l190Claim, 0);
+      if (l190Client() && /^#(anfragen|kabinett)$/.test(location.hash || "")) setTimeout(() => { l190Kab(); l190My(); }, 0);
+      if (Store.me.role === "admin" && location.hash === "#l139task") l190Adm();
+      return r;
+    };
+    l162State = function () { const s = st0.apply(this, arguments), m = L190.my; if (l190Client() && L190.uid === myUid() && m && Number(m.total) > 0) Object.assign(s, { due: Math.max(1, (m.groups || []).reduce((n, g) => n + Number(g.count || 0), 0)), dueSum: round2(Number(m.total)), letter: "", debt: true }); return s; };
+    l150Mine = async function () { const r = await mine0.apply(this, arguments); l190Kab(); return r; };
+  }
+
+  /* ---------- Admin: Kunden mit offenen Rechnungen (Arbeitsbereich → Zahlungen) ---------- */
+  const L190_TXT = {   // Texte von Nik (RU) vom 30.12.2026, UK und DE entsprechend
+    ru: { hi: n => n ? `Здравствуйте, ${n}!` : "Здравствуйте!", at: p => p === L190_DEF ? "например, в Людвигсбурге на вокзале" : `например: ${p}`, tx: (hi, s, at, l) => `${hi} У вас есть непогашенные счета в RAZOM на общую сумму ${s} €. Посмотреть детали, зайти в свой аккаунт, оплатить онлайн или указать, когда сможете сделать перевод / передать наличные (${at}), можно по ссылке: ${l}. Если вы уже оплатили — просто проигнорируйте это сообщение. Спасибо!` },
+    uk: { hi: n => n ? `Вітаємо, ${n}!` : "Вітаємо!", at: p => p === L190_DEF ? "наприклад, у Людвігсбурзі на вокзалі" : `наприклад: ${p}`, tx: (hi, s, at, l) => `${hi} У вас є неоплачені рахунки в RAZOM на загальну суму ${s} €. Переглянути деталі, увійти у свій акаунт, оплатити онлайн або вказати, коли зможете зробити переказ / передати готівку (${at}), можна за посиланням: ${l}. Якщо ви вже оплатили — просто проігноруйте це повідомлення. Дякуємо!` },
+    de: { hi: n => n ? `Guten Tag, ${n}!` : "Guten Tag!", at: p => p === L190_DEF ? "zum Beispiel am Bahnhof Ludwigsburg" : `zum Beispiel: ${p}`, tx: (hi, s, at, l) => `${hi} Bei RAZOM sind noch Rechnungen über insgesamt ${s} € offen. Über diesen Link können Sie die Details ansehen, sich in Ihr Konto einloggen, online bezahlen oder angeben, wann Sie überweisen / bar zahlen können (${at}): ${l}. Falls Sie schon bezahlt haben, ignorieren Sie diese Nachricht bitte einfach. Vielen Dank!` }
+  };
+  const l190Text = (lang, c, place) => { const x = L190_TXT[lang] || L190_TXT.de; return x.tx(x.hi(String(c.name || "").trim()), (Number(c.total) || 0).toFixed(2).replace(".", ","), x.at(place || L190_DEF), l190Url(c.token)); };
+  const l190Bad = r => toast(r && r.reason === "date" ? t("Bitte die Daten prüfen: Die Rechnung darf nicht in der Zukunft liegen, die Frist nicht vor der Rechnung.") : r && r.reason === "amount" ? t("Bitte einen Betrag über 0 € eintragen.") : r && r.reason === "number" ? t("Diese Rechnungsnummer ist schon erfasst.") : r && r.reason === "phone" ? t("Ohne Telefonnummer lässt sich keine Kundenkarte anlegen.") : r && r.reason === "many" ? t("Zu dieser Telefonnummer gibt es schon eine Kundenkarte. Bitte den Auftrag dort zuordnen.") : l190Err(""), "err");
+  async function l190AdmLoad() { let r = null; try { r = await l66Rpc("razom_debts_admin", {}); } catch (e) { r = null; } if (r && r.ok) { L190.adm = r; L190.admErr = false; } else L190.admErr = true; return L190.adm; }
+  function l190Adm() {
+    const anchor = document.getElementById("l139-tasks"); if (!anchor) return; let b = document.getElementById("l190-adm");
+    if (!b) { b = document.createElement("div"); b.id = "l190-adm"; anchor.before(b); }
+    l190AdmPaint(); l190AdmLoad().then(l190AdmPaint);
+  }
+  function l190AdmPaint() {
+    const b = document.getElementById("l190-adm"), a = L190.adm; if (!b) return;
+    if (!a) { b.innerHTML = L190.admErr ? `<p class="hint">${esc(t("Kunden mit offenen Rechnungen: keine Verbindung."))}</p>` : ""; return; }
+    const c = a.clients || [], lo = a.loose || [], re = a.refunds || [], sum = c.reduce((s, x) => s + Number(x.total), 0), open = L190.all ? c : c.slice(0, 5);
+    b.innerHTML = `<section class="card l190" aria-labelledby="l190-ah"><div class="card-body flex flex-col gap-2"><h2 class="city-h" id="l190-ah">🔗 ${esc(t("Kunden mit offenen Rechnungen"))}</h2>
+      <p class="hint">${esc(c.length ? t("Kunden: {0} · zusammen {1}", c.length, eurFmt(sum)) : t("Zurzeit schuldet niemand etwas."))}</p>
+      ${re.map(x => `<p class="warn-box" role="status">${esc(t("Doppelt bezahlt: {0} von {1}. Bitte in Stripe zurückzahlen.", eurFmt(Number(x.extra)), x.name || "–"))}</p>`).join("")}
+      <div>${open.map(x => `<button type="button" class="l190-cl" data-l190-c="${esc(x.id)}"><span><b>${esc(x.name || "–")}</b><small>${esc([x.late > 0 ? t("überfällig: {0} Tage", x.late) : t("Frist läuft noch"), x.plan ? "📅 " + l190PlanTxt(x.plan) : x.opened_at ? t("Link geöffnet am {0}", deDate(isoOf(new Date(x.opened_at)))) : "", x.app || (x.claims || []).length ? "" : t("noch ohne App")].filter(Boolean).join(" · "))}</small></span><b>${esc(eurFmt(Number(x.total)))} ›</b></button>`).join("")}</div>
+      ${c.length > open.length ? `<button type="button" class="linklike self-start" data-l190-all>${esc(t("Alle anzeigen ({0})", c.length))}</button>` : ""}
+      ${lo.length ? `<details><summary>${esc(t("Offene Aufträge ohne Kundenkarte ({0})", lo.length))}</summary><p class="hint">${esc(t("Ohne Kundenkarte gibt es noch keinen Link."))}</p>${lo.map(x => `<div class="l190-row"><div><span>${esc([x.name || "–", x.number && "№ " + x.number, x.date && deDate(x.date)].filter(Boolean).join(" · "))}</span><b>${esc(eurFmt(Number(x.amount)))}</b></div>${x.why === "new" ? `<button type="button" class="mark-btn self-start" data-l190-new="${esc(x.order_id)}">➕ ${esc(t("Kundenkarte anlegen"))}</button>` : `<span class="hint">${esc(t(x.why === "many" ? "Zu dieser Telefonnummer gibt es schon eine Kundenkarte. Bitte den Auftrag dort zuordnen." : "Im Auftrag fehlt die Telefonnummer."))}</span>`}</div>`).join("")}</details>` : ""}</div></section>`;
+  }
+  async function l190Win(id, opener, stub) {
+    if (!L190.adm) await l190AdmLoad(); const a = L190.adm; if (!a) return l190Bad(null);
+    let c = (a.clients || []).find(x => x.id === id) || (stub && { id, name: stub.full_name, phone: stub.phone, total: 0, items: [], claims: [], token: "" }); if (!c) return;
+    const due = Number(c.total) > 0;
+    if (due && !c.token) { let r = null; try { r = await l66Rpc("razom_debt_link", { p_client: id, p_new: false }); } catch (e) { r = null; } if (!r || !r.ok) return l190Bad(r); c.token = r.token; }
+    const lang = L190.lang, tel = l66Digits(c.phone || ""), txt = due ? l190Text(lang, c, a.cash_place) : "";
+    const m = ocMount(`<div class="modal modal-sm oc-modal l66-sheet" role="dialog" aria-modal="true" aria-labelledby="oc-title">${ocHead(c.name || t("Kunde"), due ? t("Offen: {0}", eurFmt(Number(c.total))) : t("Nichts offen"))}<div class="oc-body l66-sbody l190-w flex flex-col gap-4">
+      ${c.plan ? `<div class="ok-box"><p>📅 ${esc(l190PlanTxt(c.plan))}</p><button type="button" class="mark-btn" data-l190-w="plan">✓ ${esc(t("Erledigt"))}</button></div>` : ""}
+      ${due ? `<section class="flex flex-col gap-2"><label class="label" for="l190-url">${esc(t("Persönlicher Link"))}</label><input id="l190-url" class="input" readonly value="${esc(l190Url(c.token))}"><div class="l66-acts"><button type="button" class="btn-primary" data-l190-w="link">${esc(t("Link kopieren"))}</button><button type="button" class="mark-btn" data-l190-w="new">${esc(t("Neuer Link"))}</button></div>
+        <p class="hint">${esc(t("Der Link zeigt nur Nummer, Datum und Betrag. Nach „Neuer Link“ gilt der alte nicht mehr."))}</p></section>
+      <section class="flex flex-col gap-2"><label class="label" for="l190-tx">${esc(t("Freundliche Erinnerung"))}</label><div class="l66-chips" role="group" aria-label="${esc(t("Sprache"))}">${["ru", "uk", "de"].map(k => `<button type="button" class="l66-chip" style="min-height:44px" data-l190-l="${k}" aria-pressed="${k === lang}">${k.toUpperCase()}</button>`).join("")}</div>
+        <textarea id="l190-tx" class="textarea" rows="7">${esc(txt)}</textarea><div class="l66-acts"><button type="button" class="btn-primary" data-l190-w="text">${esc(t("Text kopieren"))}</button><button type="button" class="mark-btn" data-l190-w="wa">WhatsApp</button><button type="button" class="mark-btn" data-l190-w="tg">Telegram</button></div>
+        <p class="hint">${esc(t("Von selbst wird nichts verschickt. Das ist keine Mahnung."))}</p></section>` : ""}
+      <section><h3 class="city-h">${esc(t("Offene Rechnungen"))}</h3>${(c.items || []).map(x => `<div class="l190-row"><div><span>${esc([x.number ? "№ " + x.number : t("Rechnung"), x.due ? t("Zahlbar bis {0}", deDate(x.due)) : ""].filter(Boolean).join(" · "))}</span><b>${esc(eurFmt(Number(x.amount)))}</b></div>${x.src === "manual" ? `<div class="l66-acts" style="justify-content:flex-start"><button type="button" class="mark-btn" data-l190-paid="${esc(x.id)}">✓ ${esc(t("Bezahlt"))}</button><button type="button" class="mark-btn danger" data-l190-del="${esc(x.id)}">${esc(t("Entfernen"))}</button></div>` : ""}</div>`).join("") || `<p class="hint">${esc(t("Es ist nichts offen."))}</p>`}
+        <details class="l190-add"><summary>➕ ${esc(t("Rechnung aus Ihrer Tabelle eintragen"))}</summary><form id="l190-f" class="flex flex-col gap-3" style="padding-top:10px" novalidate>${fieldHTML("l190-nr", "Rechnungsnummer", `<input id="l190-nr" class="input" maxlength="40" autocomplete="off">`)}${fieldHTML("l190-am", "Betrag, €", `<input id="l190-am" class="input" inputmode="decimal" maxlength="10">`)}<div class="l190-two">${fieldHTML("l190-is", "Rechnungsdatum", `<input id="l190-is" class="input" type="date" max="${todayISO()}">`)}${fieldHTML("l190-du", "Zahlbar bis", `<input id="l190-du" class="input" type="date">`)}</div><button type="submit" class="btn-primary">${esc(t("Eintragen"))}</button></form></details></section>
+      ${(c.claims || []).length ? `<section class="flex flex-col gap-2"><h3 class="city-h">${esc(t("Verbundene Konten"))}</h3>${c.claims.map(k => `<div class="l190-row"><span>${esc(k.name || "–")} · ${esc(t(k.verified ? "Kontakt bestätigt" : "nur über den Link"))}</span><button type="button" class="mark-btn danger self-start" data-l190-un="${esc(k.id)}">${esc(t("Verbindung trennen"))}</button></div>`).join("")}</section>` : ""}</div></div>`, opener);
+    applyLang(m); L190.stub = stub || (due ? { full_name: c.name, phone: c.phone } : null);
+    const again = async () => { await l190AdmLoad(); l190AdmPaint(); if (document.contains(m)) { ocClose(); l190Win(id, null, L190.stub || { full_name: c.name, phone: c.phone }); } };
+    const rpc = async (b, fn, args, msg) => { b.disabled = true; let r = null; try { r = await l66Rpc(fn, args); } catch (e) { r = null; } if (!r || !r.ok) { b.disabled = false; return l190Bad(r); } toast(t(msg), "ok"); await again(); };
+    m.addEventListener("click", async e => {
+      const q = s => e.target.closest(s), w = q("[data-l190-w]"), l = q("[data-l190-l]"), pd = q("[data-l190-paid]"), dl = q("[data-l190-del]"), un = q("[data-l190-un]"), tx = m.querySelector("#l190-tx");
+      if (l) { L190.lang = l.dataset.l190L; tx.value = l190Text(L190.lang, c, a.cash_place); m.querySelectorAll("[data-l190-l]").forEach(x => x.setAttribute("aria-pressed", String(x === l))); return; }
+      if (pd) { if (l136Arm(pd)) await rpc(pd, "razom_debt_item_close", { p_id: pd.dataset.l190Paid, p_status: "paid" }, "Als bezahlt gespeichert."); return; }
+      if (dl) { if (l136Arm(dl)) await rpc(dl, "razom_debt_item_close", { p_id: dl.dataset.l190Del, p_status: "cancelled" }, "Entfernt."); return; }
+      if (un) { if (l136Arm(un)) await rpc(un, "razom_debt_unclaim", { p_client: id, p_profile: un.dataset.l190Un }, "Getrennt. Der alte Link gilt nicht mehr."); return; }
+      if (!w) return; const k = w.dataset.l190W;
+      if (k === "plan") return rpc(w, "razom_debt_plan_done", { p_id: c.plan.id }, "Gespeichert.");
+      if (k === "new") { if (l136Arm(w)) await rpc(w, "razom_debt_link", { p_client: id, p_new: true }, "Neuer Link erstellt. Der alte gilt nicht mehr."); return; }
+      if (k === "wa") return l95Open(`https://wa.me/${tel}?text=${encodeURIComponent(tx.value)}`);
+      if (k === "tg") return l95Open(`https://t.me/share/url?url=${encodeURIComponent(l190Url(c.token))}&text=${encodeURIComponent(tx.value)}`);
+      const ok = await copyText(k === "link" ? l190Url(c.token) : tx.value, m.querySelector(k === "link" ? "#l190-url" : "#l190-tx")); toast(t(ok ? "Kopiert." : "Kopieren nicht möglich – bitte Text markieren und kopieren."), ok ? "ok" : "err");
+    });
+    m.querySelector("#l190-f").addEventListener("submit", async e => {
+      e.preventDefault(); const v = x => m.querySelector("#l190-" + x).value.trim(), n = l43Num(v("am"));
+      await rpc(e.target.querySelector("[type=submit]"), "razom_debt_item_add", { p_client: id, p_number: v("nr"), p_issued: v("is"), p_due: v("du"), p_amount: Number.isFinite(n) ? round2(n) : null }, "Eingetragen.");
+    });
+  }
+  document.addEventListener("click", async e => {
+    const q = s => e.target.closest && e.target.closest(s); let x;
+    if ((x = q("[data-l190-c]"))) l190Win(x.dataset.l190C, x);
+    else if (q("[data-l190-all]")) { L190.all = true; l190AdmPaint(); }
+    else if ((x = q("[data-l190-card]"))) { const c = (L66.crm || []).find(y => y.id === x.dataset.l190Card); if (c) { await l190AdmLoad(); l190Win(c.id, x, c); } }
+    else if ((x = q("[data-l190-new]"))) { x.disabled = true; let r = null; try { r = await l66Rpc("razom_debt_card", { p_order: x.dataset.l190New }); } catch (y) { r = null; } if (!r || !r.ok) { x.disabled = false; return l190Bad(r); } await l190AdmLoad(); l190AdmPaint(); l190Win(r.id, null); }
+  });
+  {   // Kundenkarte → Rechnungen: derselbe Knopf
+    const bill0 = l125BillHTML; l125BillHTML = function (c) { return `<button type="button" class="mark-btn self-start" style="min-height:44px" data-l190-card="${esc(c.id)}">🔗 ${esc(t("Offene Rechnungen und Zahlungslink"))}</button>` + bill0.apply(this, arguments); };
+  }
+  /* Einstellungen → Plattform: Ort der Barübergabe */
+  document.addEventListener("razom:platform-form", e => {
+    const { box, settings: s } = e.detail || {}; if (!box || !s) return;
+    box.insertAdjacentHTML("beforeend", `<section class="card"><div class="card-body l136-set" id="l190-set"><h2 class="city-h">💶 ${esc(t("Barzahlung"))}</h2>${s.cash_place === undefined ? `<p class="warn-box">${esc(t(L139_ERR.sql))}</p>` : `
+      ${fieldHTML("l190-pl", "Üblicher Ort der Barübergabe", `<input id="l190-pl" class="input" maxlength="120" autocomplete="off" value="${esc(s.cash_place)}"><span class="hint">${esc(t("Steht als Vorschlag auf der Zahlseite und in der Erinnerung. Der Kunde kann einen anderen Ort eintragen."))}</span>`)}
+      <p class="status" id="l190-pls" role="status"></p><p class="hint">${esc(t("Dieser Abschnitt wird sofort gespeichert."))}</p>`}</div></section>`);
+    applyLang(document.getElementById("l190-set"));
+    const i = document.getElementById("l190-pl"), st = document.getElementById("l190-pls"); if (!i) return; const say = (m, k) => { st.textContent = t(m); st.dataset.state = k; };
+    i.addEventListener("keydown", x => { if (x.key === "Enter") { x.preventDefault(); i.blur(); } });
+    i.addEventListener("change", async x => {
+      x.stopPropagation(); const v = i.value.trim(); if (v.length < 2 || /[<>]/.test(v)) return say("Bitte einen Ort eintragen.", "err");
+      let r = null; try { r = await psUpsert({ cash_place: v, updated_at: new Date().toISOString() }); } catch (y) { r = { error: y }; }
+      if (r && r.error) return say("Speichern nicht möglich. Bitte später noch einmal.", "err"); s.cash_place = v; L190.adm = null; say("Gespeichert.", "ok"); try { auditAdd("platform_settings", "teil190", "cash_place"); } catch (y) { /* optional */ }
+    });
+  });
+  (o => Object.keys(o).forEach(k => { if (!translations[k]) translations[k] = { uk: o[k][0], ru: o[k][1] }; }))({
+    "Dieser Link ist nicht mehr gültig. Bitte fragen Sie uns nach einem neuen.": ["Це посилання більше не діє. Попросіть у нас нове.", "Эта ссылка больше не действует. Попросите у нас новую."],
+    "Bitte ein Datum in den nächsten 90 Tagen wählen.": ["Оберіть дату в межах найближчих 90 днів.", "Выберите дату в ближайшие 90 дней."],
+    "Bitte die Uhrzeit prüfen.": ["Перевірте час.", "Проверьте время."],
+    "Es ist nichts mehr offen. Vielen Dank!": ["Усе оплачено. Дякуємо!", "Всё оплачено. Спасибо!"],
+    "Heute wurde schon zu oft geändert. Bitte schreiben Sie uns.": ["Сьогодні вже забагато змін. Напишіть нам.", "Сегодня уже слишком много изменений. Напишите нам."],
+    "Online-Zahlung ist gerade nicht möglich. Bitte wählen Sie Überweisung oder Bargeld.": ["Онлайн-оплата зараз недоступна. Оберіть переказ або готівку.", "Онлайн-оплата сейчас недоступна. Выберите перевод или наличные."],
+    "Ihre Zahlung wird gerade verbucht. Bitte warten Sie einen Moment.": ["Ваша оплата обробляється. Зачекайте хвилинку.", "Ваша оплата обрабатывается. Подождите минуту."],
+    "Bitte tippen Sie noch einmal.": ["Натисніть ще раз.", "Нажмите ещё раз."],
+    "vom {0}": ["від {0}", "от {0}"], "Zahlbar war bis {0}": ["Термін минув {0}", "Срок истёк {0}"], "Zahlbar bis {0}": ["Оплатити до {0}", "Оплатить до {0}"], "Zahlbar bis": ["Оплатити до", "Оплатить до"],
+    "Barzahlung am {0}": ["Готівкою {0}", "Наличными {0}"], "Überweisung am {0}": ["Переказ {0}", "Перевод {0}"], "etwa {0} Uhr": ["приблизно о {0}", "примерно в {0}"],
+    "Die Barübergabe ist am einfachsten am Bahnhof Ludwigsburg. Bitte geben Sie an, wann Sie in der Nähe sind, damit wir die genaue Uhrzeit abstimmen können.": ["Зазвичай передати готівку зручно на вокзалі в Людвігсбурзі (Ludwigsburg Bahnhof). Вкажіть, коли ви будете поруч — домовимось про точний час.", "Обычно передача наличных удобна на вокзале в Людвигсбурге (Ludwigsburg Bahnhof). Укажите, когда вы будете рядом — договоримся о точном времени."],
+    "Die Barübergabe ist am einfachsten hier: {0}. Bitte geben Sie an, wann Sie in der Nähe sind, damit wir die genaue Uhrzeit abstimmen können.": ["Зазвичай передати готівку зручно тут: {0}. Вкажіть, коли ви будете поруч — домовимось про точний час.", "Обычно передача наличных удобна здесь: {0}. Укажите, когда вы будете рядом — договоримся о точном времени."],
+    "Kommentar (freiwillig)": ["Коментар (за бажанням)", "Комментарий (по желанию)"], "Treffpunkt": ["Місце зустрічі", "Место встречи"], "Datum": ["Дата", "Дата"], "Ungefähre Uhrzeit": ["Приблизний час", "Примерное время"], "Termin vorschlagen": ["Запропонувати зустріч", "Предложить встречу"],
+    "GiroCode für die Banking-App": ["GiroCode для банківського застосунку", "GiroCode для банковского приложения"], "Die Bankverbindung steht auf Ihrer Rechnung.": ["Банківські реквізити вказано у вашому рахунку.", "Банковские реквизиты указаны в вашем счёте."],
+    "Wann überweisen Sie?": ["Коли зробите переказ?", "Когда сделаете перевод?"], "Mitteilen": ["Повідомити", "Сообщить"],
+    "Offen insgesamt": ["Усього до сплати", "Всего к оплате"], "Ihre Mitteilung": ["Ви повідомили", "Вы сообщили"], "Sie können sie unten ändern.": ["Змінити можна нижче.", "Изменить можно ниже."],
+    "Online bezahlen (Stripe)": ["Оплатити онлайн (Stripe)", "Оплатить онлайн (Stripe)"], "Online-Zahlung ist noch nicht verfügbar.": ["Онлайн-оплата поки недоступна.", "Онлайн-оплата пока недоступна."],
+    "Ich überweise": ["Перекажу на рахунок", "Переведу на счёт"], "Ich zahle bar": ["Передам готівкою", "Передам наличными"],
+    "Bitte einen Treffpunkt eintragen.": ["Вкажіть місце зустрічі.", "Укажите место встречи."],
+    "Danke! Wir melden uns und bestätigen die genaue Uhrzeit.": ["Дякуємо! Ми напишемо вам і підтвердимо точний час.", "Спасибо! Мы напишем вам и подтвердим точное время."], "Danke! Wir haben Ihre Mitteilung bekommen.": ["Дякуємо! Ми отримали ваше повідомлення.", "Спасибо! Мы получили ваше сообщение."],
+    "Offene Rechnungen": ["Неоплачені рахунки", "Неоплаченные счета"], "Diese Rechnungen sind in Ihrem Konto.": ["Ці рахунки вже у вашому акаунті.", "Эти счета уже в вашем аккаунте."],
+    "Möchten Sie alle Rechnungen und Aufträge in Ihrem Konto sehen?": ["Хочете бачити всі рахунки й замовлення в особистому кабінеті?", "Хотите видеть все счета и заказы в личном кабинете?"],
+    "Einloggen mit Google, Telegram oder E-Mail. Ihre offenen Rechnungen erscheinen danach von selbst im Konto.": ["Вхід через Google, Telegram або e-mail. Неоплачені рахунки самі з’являться в акаунті.", "Вход через Google, Telegram или e-mail. Неоплаченные счета сами появятся в аккаунте."],
+    "Meine Rechnungen und Schulden": ["Мої рахунки та борги", "Мои счета и долги"], "In mein Konto aufnehmen": ["Додати до мого акаунта", "Добавить в мой аккаунт"], "Bei RAZOM einloggen / registrieren": ["Увійти / зареєструватися в RAZOM", "Войти / зарегистрироваться в RAZOM"],
+    "Rechnungen lassen sich nur einem Kundenkonto zuordnen.": ["Рахунки можна додати лише до акаунта клієнта.", "Счета можно добавить только в аккаунт клиента."],
+    "Dieser Link gehört schon zu einem anderen Konto. Bitte schreiben Sie uns im Chat.": ["Це посилання вже прив’язане до іншого акаунта. Напишіть нам у чаті.", "Эта ссылка уже привязана к другому аккаунту. Напишите нам в чате."],
+    "Ihre offenen Rechnungen sind jetzt in Ihrem Konto.": ["Ваші неоплачені рахунки тепер у вашому акаунті.", "Ваши неоплаченные счета теперь в вашем аккаунте."],
+    "Es ist nichts offen.": ["Неоплаченого немає.", "Неоплаченного нет."], "Nichts offen": ["Неоплаченого немає", "Неоплаченного нет"], "Meine Rechnungen und Schulden: {0}": ["Мої рахунки та борги: {0}", "Мои счета и долги: {0}"],
+    "Bitte die Daten prüfen: Die Rechnung darf nicht in der Zukunft liegen, die Frist nicht vor der Rechnung.": ["Перевірте дати: рахунок не може бути з майбутнього, а термін не може бути раніше рахунка.", "Проверьте даты: счёт не может быть из будущего, а срок не может быть раньше счёта."],
+    "Bitte einen Betrag über 0 € eintragen.": ["Вкажіть суму більше 0 €.", "Укажите сумму больше 0 €."], "Diese Rechnungsnummer ist schon erfasst.": ["Рахунок із таким номером уже є.", "Счёт с таким номером уже есть."],
+    "Ohne Telefonnummer lässt sich keine Kundenkarte anlegen.": ["Без номера телефону картку клієнта не створити.", "Без номера телефона карточку клиента не создать."],
+    "Zu dieser Telefonnummer gibt es schon eine Kundenkarte. Bitte den Auftrag dort zuordnen.": ["Для цього номера телефону вже є картка клієнта. Прив’яжіть замовлення до неї.", "Для этого номера телефона уже есть карточка клиента. Привяжите заказ к ней."],
+    "Kunden mit offenen Rechnungen: keine Verbindung.": ["Клієнти з боргами: немає зв’язку.", "Клиенты с долгами: нет связи."], "Kunden mit offenen Rechnungen": ["Клієнти з боргами", "Клиенты с долгами"], "Kunden: {0} · zusammen {1}": ["Клієнтів: {0} · разом {1}", "Клиентов: {0} · всего {1}"],
+    "Zurzeit schuldet niemand etwas.": ["Зараз ніхто нічого не винен.", "Сейчас никто ничего не должен."], "Doppelt bezahlt: {0} von {1}. Bitte in Stripe zurückzahlen.": ["Оплачено двічі: {0}, {1}. Поверніть у Stripe.", "Оплачено дважды: {0}, {1}. Верните в Stripe."],
+    "überfällig: {0} Tage": ["прострочено днів: {0}", "просрочено дней: {0}"], "Frist läuft noch": ["термін ще не минув", "срок ещё не вышел"], "Link geöffnet am {0}": ["посилання відкрито {0}", "ссылку открыли {0}"], "noch ohne App": ["ще без застосунку", "ещё без приложения"], "Alle anzeigen ({0})": ["Показати всіх ({0})", "Показать всех ({0})"],
+    "Offene Aufträge ohne Kundenkarte ({0})": ["Неоплачені замовлення без картки клієнта ({0})", "Неоплаченные заказы без карточки клиента ({0})"], "Ohne Kundenkarte gibt es noch keinen Link.": ["Без картки клієнта посилання ще немає.", "Без карточки клиента ссылки пока нет."], "Kundenkarte anlegen": ["Створити картку клієнта", "Создать карточку клиента"], "Im Auftrag fehlt die Telefonnummer.": ["У замовленні немає телефону.", "В заказе нет телефона."],
+    "Offen: {0}": ["Не оплачено: {0}", "Не оплачено: {0}"], "Persönlicher Link": ["Персональне посилання", "Персональная ссылка"], "Link kopieren": ["Скопіювати посилання", "Скопировать ссылку"], "Neuer Link": ["Нове посилання", "Новая ссылка"],
+    "Der Link zeigt nur Nummer, Datum und Betrag. Nach „Neuer Link“ gilt der alte nicht mehr.": ["За посиланням видно лише номер, дату й суму. Після «Нове посилання» старе не діє.", "По ссылке видны только номер, дата и сумма. После «Новая ссылка» старая не действует."],
+    "Freundliche Erinnerung": ["М’яке нагадування", "Мягкое напоминание"], "Text kopieren": ["Скопіювати текст", "Скопировать текст"], "Von selbst wird nichts verschickt. Das ist keine Mahnung.": ["Саме нічого не надсилається. Це не Mahnung.", "Само ничего не отправляется. Это не Mahnung."],
+    "Rechnung aus Ihrer Tabelle eintragen": ["Внести рахунок із вашої таблиці", "Внести счёт из вашей таблицы"], "Rechnungsnummer": ["Номер рахунка", "Номер счёта"], "Betrag, €": ["Сума, €", "Сумма, €"], "Rechnungsdatum": ["Дата рахунка", "Дата счёта"], "Eintragen": ["Внести", "Внести"], "Entfernen": ["Прибрати", "Убрать"], "Entfernt.": ["Прибрано.", "Убрано."],
+    "Verbundene Konten": ["Прив’язані акаунти", "Привязанные аккаунты"], "Kontakt bestätigt": ["контакт підтверджено", "контакт подтверждён"], "nur über den Link": ["лише за посиланням", "только по ссылке"], "Verbindung trennen": ["Відв’язати", "Отвязать"],
+    "Als bezahlt gespeichert.": ["Збережено як оплачений.", "Сохранено как оплаченный."], "Getrennt. Der alte Link gilt nicht mehr.": ["Відв’язано. Старе посилання не діє.", "Отвязано. Старая ссылка не действует."], "Neuer Link erstellt. Der alte gilt nicht mehr.": ["Нове посилання створено. Старе не діє.", "Новая ссылка создана. Старая не действует."], "Eingetragen.": ["Внесено.", "Внесено."],
+    "Offene Rechnungen und Zahlungslink": ["Борги та посилання на оплату", "Долги и ссылка на оплату"], "Barzahlung": ["Оплата готівкою", "Оплата наличными"], "Üblicher Ort der Barübergabe": ["Місце передачі готівки за замовчуванням", "Место передачи наличных по умолчанию"],
+    "Steht als Vorschlag auf der Zahlseite und in der Erinnerung. Der Kunde kann einen anderen Ort eintragen.": ["Підставляється на сторінці оплати та в нагадуванні. Клієнт може вказати інше місце.", "Подставляется на странице оплаты и в напоминании. Клиент может указать другое место."], "Bitte einen Ort eintragen.": ["Вкажіть місце.", "Укажите место."]
+  });
+  /* ---------- Datenschutz 10ae: Zahlungslink (Text von Nik freizugeben, vorher nicht einbauen) ---------- */
+  const L190_DS = { h: { de: "10ae. Offene Rechnungen über einen persönlichen Link", uk: "10ae. Неоплачені рахунки за персональним посиланням", ru: "10ae. Неоплаченные счета по персональной ссылке" }, p: [
+    { de: "Wenn eine Rechnung offen ist, können wir Ihnen einen persönlichen Link schicken. Er funktioniert ohne Konto und zeigt nur Rechnungsnummer, Datum, Zahlungsfrist und Betrag, nicht Ihren Namen und nicht die Leistung. Haben Sie dort etwas mitgeteilt, steht es ebenfalls auf der Seite. Wer den Link hat, kann diese Angaben sehen. Geben Sie ihn deshalb bitte nicht weiter. Auf Wunsch erstellen wir einen neuen Link, der alte gilt dann nicht mehr. Wir speichern, wann der Link zum ersten Mal geöffnet wurde.",
+      uk: "Якщо рахунок не оплачено, ми можемо надіслати вам персональне посилання. Воно працює без акаунта й показує лише номер рахунка, дату, термін оплати та суму, без вашого імені й без назви послуги. Якщо ви щось повідомили на сторінці, це теж там видно. Ці дані бачить кожен, хто має посилання, тому, будь ласка, не передавайте його іншим. На ваше прохання ми створимо нове посилання, старе тоді не діятиме. Ми зберігаємо, коли посилання відкрили вперше.",
+      ru: "Если счёт не оплачен, мы можем прислать вам персональную ссылку. Она работает без аккаунта и показывает только номер счёта, дату, срок оплаты и сумму, без вашего имени и без названия услуги. Если вы что-то сообщили на странице, это тоже там видно. Эти данные видит каждый, у кого есть ссылка, поэтому, пожалуйста, не передавайте её другим. По вашей просьбе мы создадим новую ссылку, старая тогда не действует. Мы сохраняем, когда ссылку открыли впервые." },
+    { de: "Auf der Seite können Sie mitteilen, wann Sie überweisen oder bar zahlen. Dafür speichern wir Datum, ungefähre Uhrzeit, Treffpunkt und Ihren Kommentar und melden sie RAZOM per Telegram. Diese Mitteilungen löschen wir 90 Tage nach dem genannten Datum.",
+      uk: "На цій сторінці ви можете повідомити, коли зробите переказ або передасте готівку. Для цього ми зберігаємо дату, приблизний час, місце зустрічі та ваш коментар і передаємо їх RAZOM через Telegram. Ці повідомлення видаляємо через 90 днів після вказаної дати.",
+      ru: "На этой странице вы можете сообщить, когда сделаете перевод или передадите наличные. Для этого мы сохраняем дату, примерное время, место встречи и ваш комментарий и передаём их RAZOM через Telegram. Эти сообщения удаляем через 90 дней после указанной даты." },
+    { de: "Melden Sie sich über den Link an, merkt sich Ihr Gerät ihn höchstens zwei Stunden. Danach ordnen wir die offenen Rechnungen Ihrem Konto zu, damit Sie sie dort sehen. Auch ohne Link erscheinen sie im Konto, wenn Ihre bestätigte Telefonnummer oder Ihre bestätigte Google-Adresse zu Ihrer Kundenkarte passt.",
+      uk: "Якщо ви входите через посилання, ваш пристрій пам’ятає його щонайбільше дві години. Після цього ми прив’язуємо неоплачені рахунки до вашого акаунта, щоб ви бачили їх там. Без посилання вони теж з’являться в акаунті, якщо ваш підтверджений номер телефону або підтверджена адреса Google збігається з вашою карткою клієнта.",
+      ru: "Если вы входите через ссылку, ваше устройство помнит её не больше двух часов. После этого мы привязываем неоплаченные счета к вашему аккаунту, чтобы вы видели их там. Без ссылки они тоже появятся в аккаунте, если ваш подтверждённый номер телефона или подтверждённый адрес Google совпадает с вашей карточкой клиента." },
+    { de: "Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (Abrechnung des Auftrags) und Art. 6 Abs. 1 lit. f DSGVO (Interesse, offene Beträge einfach und ohne Mahnung zu klären). Automatisch wird keine Mahnung verschickt. Für Rechnungen und Zahlungen gelten die gesetzlichen Aufbewahrungsfristen.",
+      uk: "Правова підстава: ст. 6 абз. 1 літ. b DSGVO (розрахунок за замовлення) і ст. 6 абз. 1 літ. f DSGVO (інтерес просто та без Mahnung урегулювати неоплачені суми). Автоматично жодна Mahnung не надсилається. Для рахунків і платежів діють встановлені законом строки зберігання.",
+      ru: "Правовое основание: ст. 6 абз. 1 лит. b DSGVO (расчёт по заказу) и ст. 6 абз. 1 лит. f DSGVO (интерес просто и без Mahnung урегулировать неоплаченные суммы). Автоматически никакая Mahnung не отправляется. Для счетов и платежей действуют установленные законом сроки хранения." }] };
+  { const ds = LEGAL_DOCS.datenschutz, j = ds.findIndex(x => /^11\./.test(x.h.de)); ds.splice(j < 0 ? ds.length - 1 : j, 0, L190_DS); }
+  /* Teil 190 Ende */
 
   /* =====================================================================================
      TEIL 174: Nach DSGVO gelöschte Konten – nur noch Archiv, keine Kontakt-, Sperr- oder Freigabe-Knöpfe

@@ -48,6 +48,7 @@ import { refundSweep } from "../_shared/prepay.ts";   // Teil 149
 import { type Busy, sheetBusy } from "../_shared/availability.ts";   // Teil 133
 import { REMINDER_TITLE, reminderMail } from "../_shared/reminder_mail.ts";   // Teil 150
 import { withdrawalAt, withdrawalMail } from "../_shared/withdrawal_mail.ts";   // Teil 172
+import { paidText, planText } from "../_shared/debt.ts";   // Teil 190
 import { APP_URL, appUrl } from "../_shared/app_url.ts";   // Teil 174
 
 const BOT = Deno.env.get("TELEGRAM_BOT_TOKEN") ?? "";
@@ -1059,6 +1060,21 @@ async function withdrawalSweep() {
     if (told) await admin.from("withdrawals").update({ admin_notified_at: new Date().toISOString() }).eq("id", w.id);
   }
   return { withdrawals_mailed: mailed };
+}
+
+// ---------- Teil 190: offene Rechnungen – „Ich zahle am …“ und Online-Zahlungen an den Admin melden (Kunden bekommen nichts) ----------
+async function debtSweep() {
+  let told = 0;
+  for (const [table, state, text] of [["pay_link_plans", "open", planText], ["debt_payments", "paid", paidText]] as [string, string, (x: any, n: string) => string][]) {
+    const { data, error } = await admin.from(table).select("*, clients(full_name)").eq("status", state).is("notified_at", null).order("created_at").limit(20);
+    if (error) return { debts: "off" };   // Migration Teil 190 fehlt
+    for (const x of (data ?? []) as any[]) {
+      let ok = false;
+      for (const c of await adminChats()) { const r = await tg("sendMessage", { chat_id: c, text: text(x, String(x.clients?.full_name ?? "Клиент")).slice(0, 2000), disable_web_page_preview: true }); if (r.ok) ok = true; }
+      if (ok) { told++; await admin.from(table).update({ notified_at: new Date().toISOString() }).eq("id", x.id); }
+    }
+  }
+  return { debts_told: told };
 }
 
 // ---------- Teil 95: Bewertung nach dem Termin + Einladung in die Kundengruppe ----------
@@ -2615,7 +2631,8 @@ Deno.serve(withCors(async (req) => {
     let ad = { asked: 0 }; try { ad = await addrSweep(); } catch (e) { console.error("addrSweep", e); }   // Teil 119
     let pp: any = {}; try { pp = await prepaySweep(); } catch (e) { console.error("prepaySweep", e); }   // Teil 149
     let wd: any = {}; try { wd = await withdrawalSweep(); } catch (e) { console.error("withdrawalSweep", e); }   // Teil 172
-    return json({ ...rs, ...pp, ...wd, group_posted: grp.posted, feedback_asked: fb.asked ?? 0, dm_taken: dm.taken, address_asked: ad.asked });
+    let dt: any = {}; try { if (BOT) dt = await debtSweep(); } catch (e) { console.error("debtSweep", e); }   // Teil 190
+    return json({ ...rs, ...pp, ...wd, ...dt, group_posted: grp.posted, feedback_asked: fb.asked ?? 0, dm_taken: dm.taken, address_asked: ad.asked });
   }
   // Teil 82: Aufbewahrung (Art. 5 Abs. 1 lit. e DSGVO) – pg_cron täglich 03:15 UTC. Löscht abgelaufene Protokolle (RPC
   // razom_retention_run) und alte bzw. verwaiste Anhänge im Storage (order-files, > 180 Tage oder Konto gelöscht).
