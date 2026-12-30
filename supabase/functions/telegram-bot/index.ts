@@ -227,11 +227,14 @@ async function keyboard(L: Record<string, string>, param: string) {
 }
 
 // ---------- Teil 65: Nachrichtengruppe moderieren, Anfragen an die Dolmetscher-Gruppe weitergeben ----------
-type GroupCfg = { news: string; tr: string; defTid: string; bot: string; contact: string; orders: string; auto: boolean; freeTake: boolean };
+type GroupCfg = { news: string; tr: string; defTid: string; bot: string; contact: string; orders: string; auto: boolean; freeTake: boolean; market: boolean };
 let grpCache: { at: number; v: GroupCfg } | null = null;
+// Teil 189: Betriebsart „Solo“ – der Inhaber arbeitet allein, nichts geht an Kollegen (weder automatisch noch per Knopf in alten Nachrichten)
+const SOLO_TEXT = "Режим «Работаю сам»: передача коллегам выключена. Включить: Настройки → Платформа → «Маркетплейс».";
+const isMarket = async () => (await groupCfg()).market;
 async function groupCfg(): Promise<GroupCfg> {
   if (grpCache && Date.now() - grpCache.at < 60_000) return grpCache.v;
-  const v: GroupCfg = { news: "", tr: "", defTid: "", bot: "", contact: "", orders: "", auto: true, freeTake: true };
+  const v: GroupCfg = { news: "", tr: "", defTid: "", bot: "", contact: "", orders: "", auto: true, freeTake: true, market: false };
   try {
     const { data, error } = await admin.from("platform_settings").select("*").limit(5);
     for (const r of (data ?? []) as Record<string, unknown>[]) {
@@ -239,8 +242,10 @@ async function groupCfg(): Promise<GroupCfg> {
       v.defTid ||= String(r.default_translator_id ?? "").trim(); v.bot ||= String(r.telegram_bot_username ?? "").replace(/^@/, "").trim();
       v.contact ||= String(r.group_contact ?? "").trim();   // Teil 67
       v.orders ||= String(r.orders_group_id ?? "").trim(); if (r.orders_group_auto === false) v.auto = false;   // Teil 73
+      if (r.marketplace_enabled !== false) v.market = true;   // Teil 189: Spalte fehlt noch = wie bisher
       if (r.unverified_link_take === false) v.freeTake = false;   // Teil 136: Plattform-Einstellungen im Admin-Bereich
     }
+    if (error) v.market = grpCache?.v.market ?? false;
     if (error) v.freeTake = grpCache?.v.freeTake ?? false;   // im Zweifel die strengere Seite
     v.contact ||= "@razom_hilfe";
   } catch { /* Migration fehlt */ }
@@ -396,6 +401,7 @@ const DE_CAT: Record<string, string> = { arzt: "Arzt / Krankenhaus", behoerde: "
 async function groupForward(uid: string, role: string, orderId: string, opt: { force?: boolean; auto?: boolean } = {}) {
   const cfg = await groupCfg();
   const target = cfg.orders || cfg.tr;
+  if (!cfg.market) return { ok: false, description: SOLO_TEXT };
   if (!target) return { ok: false, description: "Keine Telegram-Gruppe für Aufträge eingetragen (Admin → Einstellungen)." };
   const { data: o } = await admin.from("orders").select("*").eq("id", orderId).maybeSingle();
   if (!o) return { ok: false, description: "Auftrag nicht gefunden." };
@@ -437,7 +443,7 @@ async function waveHold(orderId: string): Promise<boolean> {
 }
 async function autoGroupPost(orderId: string) {
   const cfg = await groupCfg();
-  if (!cfg.orders || !cfg.auto) return { ok: true, result: { forwarded: false, reason: "off" } };
+  if (!cfg.market || !cfg.orders || !cfg.auto) return { ok: true, result: { forwarded: false, reason: "off" } };
   // Teil 144: persönliche Anfrage – nur der gewählte Dolmetscher, bis er sie weitergibt
   const { data: d } = await admin.from("orders").select("direct_request").eq("id", orderId).maybeSingle();
   if (d?.direct_request) return { ok: true, result: { forwarded: false, reason: "direct" } };
@@ -447,7 +453,7 @@ async function autoGroupPost(orderId: string) {
 // Nachhol-Lauf (Cron alle 10 Min.): neue offene Anfragen der letzten 6 Std., die noch nicht veröffentlicht sind
 async function autoGroupSweep() {
   const cfg = await groupCfg();
-  if (!cfg.orders || !cfg.auto) return { posted: 0 };
+  if (!cfg.market || !cfg.orders || !cfg.auto) return { posted: 0 };
   const since = new Date(Date.now() - 6 * 3600e3).toISOString();
   const { data } = await admin.from("orders").select("*").eq("status", "offen").is("group_forwarded_at", null).gte("created_at", since).order("created_at").limit(20);
   let posted = 0;
@@ -505,9 +511,10 @@ async function orderNotify(uid: string, role: string, orderId: string) {
   const app = await appTarget();                                                     // Teil 69: „Открыть в Админке“ (Warteschlange AppSheet)
   const open = app.web ? { text: "🛠 Открыть в Админке", web_app: { url: withParam(app.web, "startapp", "appsheet") } } : app.tme ? { text: "🛠 Открыть в Админке", url: withParam(app.tme, "startapp", "appsheet") } : null;
   if (o.web_request) return await webNotify(o, text, open);   // Teil 133
+  const market = await isMarket();
   const kb = { inline_keyboard: [
-    ...(o.is_volunteer ? [] : [[{ text: "👥 Переслать коллеге", callback_data: "ho:new:" + o.id }]]),
-    [{ text: "📤 Отправить в группу заказов", callback_data: "gfwd:" + o.id }], ...(open ? [[open]] : []),
+    ...(o.is_volunteer || !market ? [] : [[{ text: "👥 Переслать коллеге", callback_data: "ho:new:" + o.id }]]),
+    ...(market ? [[{ text: "📤 Отправить в группу заказов", callback_data: "gfwd:" + o.id }]] : []), ...(open ? [[open]] : []),
     [{ text: "🚫 Заблокировать", callback_data: "sb:ask:o:" + o.id }]] };   // Teil 111
   let sent = 0;
   for (const chat of await adminChats()) { const x = await tg("sendMessage", { chat_id: chat, text, reply_markup: kb, disable_web_page_preview: true }); if (x.ok) sent++; }
@@ -601,6 +608,7 @@ async function hoLoad(id: string): Promise<{ h: any; o: any }> {
 }
 // Schritt 1: Nachricht zum Weiterleiten in den Chat des Admins (chats leer = alle Admin-Chats)
 async function hoCreate(orderId: string, chats: number[]) {
+  if (!(await isMarket())) return { ok: false, description: SOLO_TEXT };
   const { data: o } = UUID36.test(orderId) ? await admin.from("orders").select("*").eq("id", orderId).maybeSingle() : { data: null };
   if (!hoLive(o)) return { ok: false, description: "Заявка закрыта, отменена или дата уже прошла." };
   const h = await hoLiveRow(orderId);
@@ -656,6 +664,7 @@ const webCanHandOver = (o: any) => { const v = String(o?.web_consent_version ?? 
 // Anonymer Aushang in der Dolmetscher-Gruppe; mehrfach aufrufbar (eine Anfrage = ein Aushang)
 async function hoGroupPost(orderId: string): Promise<{ ok: boolean; already?: boolean; description?: string }> {
   const cfg = await groupCfg(), target = chatIdOf(Deno.env.get("TRANSLATORS_CHAT_ID")) || cfg.tr || cfg.orders;
+  if (!cfg.market) return { ok: false, description: SOLO_TEXT };
   if (!target) return { ok: false, description: "группа переводчиков не настроена" };
   const { data: o } = await admin.from("orders").select("*").eq("id", orderId).maybeSingle();
   if (!hoLive(o)) return { ok: false, description: "заявка закрыта, отменена или дата уже прошла" };
@@ -676,8 +685,9 @@ async function hoGroupClose(h: any, o: any, mark: string) {
 // Meldung an den Inhaber; bei „belegt“ geht zuerst der Aushang in die Gruppe
 async function webNotify(o: any, text: string, open: any) {
   const id = String(o.id), row = (t: string, d: string) => [{ text: t, callback_data: d + id }];
-  let head: any[][] = [row("✅ Принять", "wr:ok:"), row("👥 Передать коллегам", "wr:team:")], note = "";
-  if (o.web_busy === "belegt" && webCanHandOver(o)) {
+  const market = await isMarket();
+  let head: any[][] = [row("✅ Принять", "wr:ok:"), ...(market ? [row("👥 Передать коллегам", "wr:team:")] : [])], note = "";
+  if (market && o.web_busy === "belegt" && webCanHandOver(o)) {
     const p = await hoGroupPost(id);
     note = p.ok ? "\n\n📤 Клиенту сказано, что вы заняты. Заявка отправлена в группу переводчиков." : `\n\n❗ Клиенту сказано, что вы заняты, но в группу заявка не попала: ${p.description}. Перешлите её коллеге сами.`;
     head = p.ok ? [row("✅ Всё-таки беру сам", "wr:ok:")] : [row("👥 Переслать коллеге", "ho:new:"), row("✅ Всё-таки беру сам", "wr:ok:")];
@@ -704,6 +714,7 @@ async function handleWebButton(cq: any) {
     await done("✅ Принято");
     return mark("✅ Вы приняли заявку. Свяжитесь с клиентом: сам он этого не увидит.", /^(wr|ho):/);
   }
+  if (!(await isMarket())) return done(SOLO_TEXT, true);
   const p = await hoGroupPost(id);
   if (p.ok) { await done(p.already ? "Уже отправлено в группу" : "📤 Отправлено в группу"); return p.already ? undefined : mark("📤 Отправлено в группу переводчиков", /^wr:team:/); }
   const r: any = await hoCreate(id, [msg.chat.id]);   // ohne Gruppe: Nachricht zum Weiterleiten
@@ -2583,12 +2594,12 @@ async function webRequest(req: Request) {
   const id = str(b.id, 36).toLowerCase();
   if (!data.id) {   // Wiederholung nach Netzfehler: gleiche Antwort wie beim ersten Mal
     const { data: o } = await admin.from("orders").select("web_busy,web_consent_version").eq("id", id).maybeSingle();
-    return json({ ok: true, busy: o?.web_busy === "belegt" && webCanHandOver(o) });
+    return json({ ok: true, busy: o?.web_busy === "belegt" && webCanHandOver(o) && await isMarket() });
   }
   const busy: Busy = await sheetBusy(Deno.env.get("GOOGLE_SHEET_CHECK_URL"), str(b.date, 10), str(b.time, 5));
   if (busy !== "aus") { const { error: be } = await admin.from("orders").update({ web_busy: busy }).eq("id", id); if (be) console.error("web_busy", be.message); }
   if (BOT) later(orderNotify("", "admin", id).catch((e) => console.error("webRequest notify", e)));
-  return json({ ok: true, busy: !!BOT && busy === "belegt" && webCanHandOver({ web_consent_version: str(b.consent_version, 20) }) });
+  return json({ ok: true, busy: !!BOT && busy === "belegt" && webCanHandOver({ web_consent_version: str(b.consent_version, 20) }) && await isMarket() });
 }
 
 // Teil 75: CORS nur für eigene Herkünfte (_shared/cors.ts), fremde Browser-Herkunft → 403

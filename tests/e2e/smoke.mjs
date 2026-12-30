@@ -386,6 +386,7 @@ const t103 = await page.evaluate(async () => {
   changeLanguage("ru");
   Store.mode = "remote"; Store.sb = Store.sb || {};
   const cid = "00000000-0000-4000-8000-0000000000d1";
+  const on0 = L178.on; L178.on = true;   // Teil 189: Weitergabe gibt es nur im Marktplatz
   const mk = (id, datum, status, total, x) => ({ id, created: "2026-12-21T20:00:00Z", clientId: cid, status, datum, zeit: "10:00", ort: "Musterweg 5, 71638 Ludwigsburg", sprache: "Russisch", kunde: "Olena Petrenko", contactPhone: "+491701234567", beschreibung: "Приём у стоматолога", serviceType: "oral_onsite", estimateBreakdown: total ? { src: "l67", svc: "vorort", items: [], list: total, total } : { src: "l67", pending: true, items: [] }, reminderOffsets: ["24h", "2h"], ...x });
   const list = [mk("t103-1", "2027-01-08", "angenommen", 0), mk("t103-2", "2026-11-12", "abgeschlossen", 300), mk("t103-3", "2026-10-02", "storniert", 40)];
   Store.orders = list;
@@ -409,6 +410,7 @@ const t103 = await page.evaluate(async () => {
   host.innerHTML = `<form>${l86BoxHTML("t103b", { needs_invoice: true })}</form>`; const f = host.firstChild; l86Init(f, "t103b", {});
   r.empty = l86Check(f, "t103b", l86Read(f, "t103b")) === null; f.querySelector("#t103b-plz").value = "71638"; const er = l86Check(f, "t103b", l86Read(f, "t103b")); r.half = !!er; r.star = /\*/.test(f.innerText);
   r.ds = LEGAL_DOCS.datenschutz.some((s) => /^10i\./.test(s.h.de));
+  L178.on = on0;
   host.remove(); L66.crm = crm0; Object.assign(Store, keep);
   window.__t103 = { a: r.adminHTML, c: r.clientHTML }; delete r.adminHTML; delete r.clientHTML;
   changeLanguage(lang0);

@@ -234,3 +234,16 @@ test("Teil 172: App-Auftrag – Straße, Einrichtung, Arzt und Beschreibung nie 
     assert.doesNotMatch(sent.find((x) => x.method === "editMessageText" && x.chat_id === "-400").text, SECRETS);
   }
 });
+
+test("Teil 189: Solo – nichts geht an Kollegen, auch nicht über alte Knöpfe; Solo-Einwilligung sperrt die Weitergabe auch später", async () => {
+  sheet = '{"ok":true,"busy":true}'; env.TRANSLATORS_CHAT_ID = GRP; const now = Date.now, cfg = db.platform_settings[0], old = { ...cfg }; let shift = 0; Date.now = () => now() + shift;
+  try {
+    shift += 61_000; Object.assign(cfg, { marketplace_enabled: false, orders_group_id: "-100889" });
+    assert.equal((await web("e")).busy, false); assert.equal(msgs(GRP).length, 0);
+    assert.ok(!btns(msgs(ADM)[0]).some((x) => /^(wr:team|ho:new|gfwd)/.test(x)));
+    for (const k of ["wr:team:", "ho:new:", "gfwd:"]) { const x = await press(ADM, k + WID + "e"); assert.match(text(x), /Работаю сам/); assert.ok(!x.some((y) => [GRP, "-100889"].includes(String(y.chat_id)))); }
+    shift += 61_000; cfg.marketplace_enabled = true;
+    assert.equal((await web("f", { consent_version: "2026-12-30-solo" })).busy, false); assert.equal(msgs(GRP).length, 0);
+    assert.equal((await web("0")).busy, true); assert.equal(msgs(GRP).length, 1);
+  } finally { Date.now = now; delete env.TRANSLATORS_CHAT_ID; delete cfg.marketplace_enabled; delete cfg.orders_group_id; Object.assign(cfg, old); }
+});
