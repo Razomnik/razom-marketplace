@@ -63,6 +63,9 @@ await step("Eingeloggt auf fremdem Link: nur auf Knopfdruck aufnehmen", async ()
 await setup({ role: "translator", hash: "#schulden", store: {} });
 await step("Dolmetscher: Seite für Kunden gibt es nicht", async () => (await ev(() => location.hash)) !== "#schulden");
 
+await client();
+await step("Aktualisieren durch Ziehen lädt auch die Rechnungen; auf der Zahlseite wird nicht gezogen", async () => { const a = (await T.calls("razom_my_debts")).length; await ev(() => l189Refresh()); const b = (await T.calls("razom_my_debts")).length; const v = []; for (const h of ["#pay/" + TK, "#schulden"]) { await T.go(h); v.push(await ev(() => l189View())); } return (b === a + 1 && v.join("") === "") || { a, b, v }; });
+
 const ADM = { ok: true, cash_place: "Ludwigsburg Bahnhof", refunds: [], loose: [{ order_id: "o9", name: "Без Карточки", amount: 30, date: "2026-12-01", number: "", why: "new" }],
   clients: [{ id: "k1", name: "Олена Приклад", phone: "+4915100000000", app: false, total: 170, late: 26, token: TK, opened_at: "2026-12-29T10:00:00Z", plan: { id: "p1", kind: "cash", planned_on: "2027-01-03", planned_time: "14:30", place: "Ludwigsburg Bahnhof", note: "" }, claims: [{ id: "c1", name: "Олена", verified: false }], items: INFO.items }] };
 await setup({ role: "admin", hash: "#l139task", rpc: { razom_debts_admin: ADM, razom_debt_link: { ok: true, token: TK2 }, razom_debt_item_add: { ok: true, id: "n" }, razom_debt_item_close: { ok: true }, razom_debt_card: { ok: true, id: "k1" }, razom_ws_overview: { tasks: [], accounts: {} } } }); await ev(() => { l136Set("work"); location.hash = "#l139task"; render(); }); await wait(600);

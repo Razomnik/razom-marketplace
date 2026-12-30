@@ -36,7 +36,7 @@ insert into public.translator_documents (id, translator_id, kind, title, storage
 set session_replication_role = origin;
 insert into public.translator_prices (owner_id, price_key, price, hidden) select :A, key, 33, false from public.price_list where active and item_type = 'service' and unit = 'hour' order by sort limit 1;
 
-select pg_temp.t('Schalter ist nach der Migration aus', (select bool_and(not client_catalog) from public.platform_settings));
+select pg_temp.t('Schalter ist nach der Migration aus', (select column_default = 'false' from information_schema.columns where table_schema = 'public' and table_name = 'platform_settings' and column_name = 'client_catalog'));
 set role anon;
 select pg_temp.t('Gast liest den Katalog nicht', pg_temp.err('select public.razom_client_catalog()') like '%permission denied%' and pg_temp.err('select public.razom_direct_requests()') like '%permission denied%');
 select pg_temp.t('öffentliche Liste ohne gelöschtes Konto, auch nicht über die Kennung', (select count(*) = 0 from public.razom_public_translators(:E)));

@@ -16,7 +16,7 @@ async function setup(role, { market = false, lang = "ru", hash = "" } = {}) {
   await p.goto("about:blank"); await p.goto(URL + "#start", { waitUntil: "load" }); await p.waitForFunction(() => typeof Store !== "undefined" && Store.ready); await p.addStyleTag({ content: CSS });
   await p.evaluate(([role, market, lang, hash]) => {
     const day = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return isoOf(d); }, A = "a0", C = "c1", T = "t1", D = "d1";   // D = Standard-Dolmetscher
-    const s = { id: 1, marketplace_public: market, default_translator_id: D, commission_basis_pct: 15, commission_pro_pct: 10, commission_business_pct: 5, start_free_orders: 5, orders_group_id: "-1", show_full_address: true, unverified_market_access: false, unverified_link_take: true,
+    const s = { id: 1, marketplace_public: market, marketplace_enabled: true, default_translator_id: D, commission_basis_pct: 15, commission_pro_pct: 10, commission_business_pct: 5, start_free_orders: 5, orders_group_id: "-1", show_full_address: true, unverified_market_access: false, unverified_link_take: true,
       market_languages: ["Ukrainisch", "Russisch"], market_cities: [], payment_methods: ["bar"], commission_flat_pct: 0, time_step_min: 15, support_telegram: "", support_whatsapp: "", support_phone: "", priority_waves: false, priority_window_min: 15 };
     window.__c = []; window.__b = []; window.__busy = "busy"; window.__fail = "";
     const q = (table) => { const x = new Proxy(function () {}, { get: (_, k) => k === "then" ? (f, g) => Promise.resolve({ data: table === "platform_settings" ? [s] : null, error: null }).then(f, g) : () => x }); return x; };
@@ -41,7 +41,7 @@ async function setup(role, { market = false, lang = "ru", hash = "" } = {}) {
       return null; };
     Store.sb = { rpc: async (n, a) => ({ data: rpc(n, a), error: null }), from: q, functions: { invoke: async (n, b) => { __b.push(b.body); return { data: { ok: true, result: { busy: [], sent: true } } }; } }, channel: () => q("x"), removeChannel() {}, auth: q("x") };
     pullNow = async () => {}; Store.mode = "remote"; Store.authEmailOk = true; Store.me = me; Store.catalog = cat; Store.profiles = role === "admin" ? [me, ...cat] : []; Store.offers = [];
-    l136Pull(s); l62Pull(s); L62.market = market; L62.defTid = D; l73Ps = async () => s;
+    l136Pull(s); l62Pull(s); L62.market = market; L178.on = true; L62.defTid = D; l73Ps = async () => s;
     if (role === "admin") { localStorage.setItem("razom.l136.mode", "work"); l136Set("work"); }
     changeLanguage(lang); location.hash = hash; render();
   }, [role, market, lang, hash]);

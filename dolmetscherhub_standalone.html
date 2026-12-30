@@ -1830,6 +1830,18 @@
   .l178-top { display: flex; align-items: center; gap: 12px; min-width: 0; } .l178-name { font-family: var(--font-display); font-size: 1.15rem; font-weight: 600; overflow-wrap: anywhere; }
   .l178-badges { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 0; } .l178-b { font-size: .8rem; font-weight: 600; border-radius: 999px; padding: 2px 9px; border: 1px solid var(--line); } .l178-b[data-k="sworn"] { background: var(--accent-soft); color: var(--accent-ink); border-color: var(--accent); }
   .l178-facts { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; } .l178-facts li { display: flex; gap: 8px; min-width: 0; } .l178-facts li > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+  .l178-top > .min-w-0 { flex: 1 1 0; } .l189-fav { flex: none; align-self: flex-start; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--line); color: var(--muted); cursor: pointer; }
+  .l189-fav svg { width: 22px; height: 22px; fill: none; } .l189-fav[aria-pressed="true"] { --hc: #C62A2F; color: var(--hc); border-color: var(--hc); } .l189-fav[aria-pressed="true"] svg { fill: var(--hc); }
+  .l178-card[data-fav] { box-shadow: inset 0 0 0 1.5px #C62A2F; background: color-mix(in srgb, #C62A2F 6%, var(--surface)); } .l178-b[data-k="fav"] { color: #A3191E; border-color: #C62A2F; }
+  :root[data-theme="dark"] .l189-fav[aria-pressed="true"] { --hc: #FF8A8D; } :root[data-theme="dark"] .l178-b[data-k="fav"] { color: #FFA3A5; border-color: #FF8A8D; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .l189-fav[aria-pressed="true"] { --hc: #FF8A8D; } :root:not([data-theme="light"]) .l178-b[data-k="fav"] { color: #FFA3A5; border-color: #FF8A8D; } }
+  .l189-only { align-self: flex-start; min-height: 44px; }
+  .l189-mode { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 10px; } .l189-mode label { display: flex; gap: 10px; align-items: flex-start; padding: 12px; min-height: 44px; border: 1px solid var(--line); border-radius: 12px; cursor: pointer; } .l189-mode label:has(input:checked) { background: var(--accent-soft); border-color: var(--accent); } .l189-mode input { margin-top: 4px; }
+  /* Teil 189: Aktualisieren durch Ziehen; oben kein Gummiband und keine dunkle Lücke über der Kopfzeile */
+  html, body { overscroll-behavior-y: none; } @media screen { :root:root { background: var(--surface) !important; } }
+  .l189-ptr { position: fixed; z-index: 45; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 10px); width: 40px; height: 40px; margin-left: -20px; display: grid; place-items: center; border-radius: 50%; background: var(--surface); color: var(--accent); border: 1px solid var(--line); box-shadow: 0 4px 14px rgba(0, 0, 0, .22); pointer-events: none; transform: translateY(var(--y, -80px)); opacity: var(--o, 0); }
+  .l189-ptr:not([data-on]) { transition: transform .2s ease, opacity .2s ease; visibility: hidden; } .l189-ptr svg { width: 20px; height: 20px; transform: rotate(var(--r, 0deg)); }
+  .l189-ptr[data-on="go"] svg { animation: l189Spin .8s linear infinite; } @keyframes l189Spin { to { transform: rotate(360deg); } } @media (prefers-reduced-motion: reduce) { .l189-ptr[data-on="go"] svg { animation-duration: 2.4s; } .l189-ptr { transition: none !important; } }
   .l178-acts { display: flex; flex-wrap: wrap; gap: 8px; } .l178-acts > * { min-height: 44px; } .l178-acts .btn-primary { flex: 1 1 200px; white-space: normal; }
   .l179-pr { list-style: none; margin: 0; padding: 0; } .l179-pr li { display: flex; gap: 14px; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--line); } .l179-pr li > span { min-width: 0; overflow-wrap: anywhere; } .l179-pr li > b { flex: none; max-width: 55%; text-align: right; } .l179-pr small { display: block; font-weight: 400; font-size: .82rem; color: var(--muted); }
   .l179-big { margin: 0; font-size: 1.45rem; font-weight: 800; } .l179-all > summary { min-height: 44px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-weight: 700; list-style: none; border: 1px solid var(--line); border-radius: 12px; margin-top: 10px; } .l179-all > summary::-webkit-details-marker { display: none; } .l179-all[open] .a, .l179-all:not([open]) .b { display: none; }
@@ -2881,7 +2893,6 @@
   :root[data-ui-bg="contrast"] { --bg: #FFFFFF; --surface: #FFFFFF; --line: #BAC4CC; --muted: #45525D; }
   @media (prefers-color-scheme: dark) { :root:not([data-theme="light"])[data-ui-bg="contrast"] { --bg: #000000; --surface: #0D0D0D; --line: #3C3C3C; --muted: #B8C1C9; } }
   :root[data-theme="dark"][data-ui-bg="contrast"] { --bg: #000000; --surface: #0D0D0D; --line: #3C3C3C; --muted: #B8C1C9; }
-  :root[data-ui-bg] { background: var(--bg) !important; }
   :root[data-ui-icon="blue"] { --icon: #0B5CAD; }
   @media (prefers-color-scheme: dark) { :root:not([data-theme="light"])[data-ui-icon="blue"] { --icon: #6DB9FF; } }
   :root[data-theme="dark"][data-ui-icon="blue"] { --icon: #6DB9FF; }
@@ -6791,29 +6802,33 @@
     try { radarRefresh(); } catch (e) { /* optional */ }
     if (Store.offersMissing !== d.offersMissing) { Store.offersMissing = d.offersMissing; renderBanner(); }
   }
-  async function pullNow(force) {
+  let pullSeq = 0, pullDone = 0;   // Teil 189: eine ältere Antwort überschreibt nie eine neuere
+  async function pullNow(force) {   // → false = keine Verbindung (Teil 189)
     if (Store.mode !== "remote" || !Store.me || (!force && Store.pending > 0)) return;
+    const seq = ++pullSeq, uid = Store.me.id;
     try { invPull(false); } catch (e) { /* Teil 44 optional */ }
     try {
       const d = await pullData();
-      if (!d.me || (!force && Store.pending > 0)) return;
+      if (!d.me || (!force && Store.pending > 0) || seq < pullDone || !Store.me || Store.me.id !== uid) return;
+      pullDone = seq; const setChanged = !!d.settings && Store.setSig !== undefined && Store.setSig !== sig(d.settings), mode0 = l189On(); if (d.settings) Store.setSig = sig(d.settings);
       const meChanged = sig([d.me.is_verified, d.me.has_tax_number, d.me.role, d.me.subscription_plan, d.me.pilot_access, d.me.tax_verified, d.me.translator_status]) !== sig([Store.me.is_verified, Store.me.has_tax_number, Store.me.role, Store.me.subscription_plan, Store.me.pilot_access, Store.me.tax_verified, Store.me.translator_status]);
       const changed = sig([d.orders, d.chats, d.profiles, d.offers]) !== sig([Store.orders, Store.chats, Store.profiles, Store.offers]);
-      if (!changed && !meChanged) return;
+      l189Me(d.me);
+      if (!changed && !meChanged && !setChanged) return;
       if (meChanged) Store.me = d.me;
       applyPull(d);
       renderBell();
+      if (!meChanged && mode0 !== l189On()) l189Flip();   // Betriebsart wurde umgeschaltet
       if (meChanged) { render(); return; }
       reconcileHistory();
       if (refreshCurrent) refreshCurrent();
       if (chatState) renderModal();
-    } catch (e) { /* nächster Versuch beim nächsten Takt */ }
+    } catch (e) { return false; /* nächster Versuch beim nächsten Takt */ }
   }
   let pollTimer = null;
   function startPolling() {
     if (pollTimer) return;
     pollTimer = setInterval(() => pullNow(false), 10000);
-    document.addEventListener("visibilitychange", () => { if (!document.hidden) pullNow(false); });
   }
 
   /* Admin: Dolmetscher freischalten (is_verified = true) */
@@ -22270,7 +22285,8 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     try { l67Pull(st); } catch (e) { /* Teil 67 optional */ }
     if (Array.isArray(st.intake_languages)) L181.langs = st.intake_languages.map(String);   // Teil 181
     if (typeof st.disputes_on === "boolean") { L183.on = st.disputes_on; try { l183Legal(); } catch (e) { /* vor dem Laden */ } }   // Teil 183
-    if (typeof st.client_catalog === "boolean") { L178.on = st.client_catalog; try { l178Legal(); } catch (e) { /* vor dem Laden */ } }   // Teil 178
+    const on189 = typeof st.marketplace_enabled === "boolean" ? st.marketplace_enabled : st.client_catalog;   // Teil 189: ein Schalter
+    if (typeof on189 === "boolean") { L178.on = on189; try { l178Legal(); } catch (e) { /* vor dem Laden */ } }   // Teil 178
   }
   function l62LocalLoad() {   // Demo-Modus ohne Datenbank
     try { const o = JSON.parse(lsGet("razom.l62.settings") || "{}") || {}; l62FromStatus({ market: o.market === true, rate_min: o.rateMin ?? 25, rate_max: o.rateMax ?? 35, default_tid: o.defTid || "" }); } catch (e) { l62SyncMarket(); }
@@ -22284,7 +22300,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   const L182 = { uid: "", c: null, t: null, all: false, used: false, open: false };   // Teil 182: Vorlieben
   const l182C = () => ({ detail: "standard", hints: true, bonus: true, ...(L182.c || {}) });
   function l182Quiet(m) { const q = L182.t && L182.t.quiet; if (!q || !q.on) return false; const a = m(q.from), b = m(q.to), [h, mi] = new Date().toLocaleTimeString("de-DE", { timeZone: "Europe/Berlin", hour: "2-digit", minute: "2-digit" }).split(":").map(Number), n = h * 60 + mi; return a !== b && (a < b ? n >= a && n < b : n >= a || n < b); }
-  const L178 = { on: false, list: null, at: 0, err: false, open: false, pick: null, f: { q: "", lang: "", fmt: "", place: "", cat: "", sworn: false } };   // Teil 178
+  const L178 = { on: false, list: null, at: 0, err: false, open: false, pick: null, f: { q: "", lang: "", fmt: "", place: "", cat: "", sworn: false, fav: false } };   // Teil 178
   function l62Nav(role, ids) {
     let out = ids.slice();
     if (role === "admin") return out.includes("hub") ? out : out.concat("hub");
@@ -22338,7 +22354,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       const r = await l62SaveSettings({ marketplace_public: on });
       mk.disabled = false;
       if (r && r.error) { mk.checked = !on; say(t("Speichern fehlgeschlagen: {0}", r.error), "err"); return; }
-      L62.market = on; l62SyncMarket(); renderNav(getRole());
+      L62.market = on; if (on) { L178.on = true; l178Legal(); } l62SyncMarket(); renderNav(getRole());   // Teil 189: der Server schaltet die Betriebsart mit ein
       say(t(on ? "Marktplatz ist für alle sichtbar." : "Marktplatz ist ausgeblendet – nur die Kunden-App ist sichtbar."), "ok");
       try { auditAdd("platform_settings", "marketplace_public", on ? "on" : "off"); } catch (e) { /* optional */ }
     });
@@ -22727,7 +22743,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
      Server: supabase/migrations/20261201190065_teil65_gruppen_moderation.sql, telegram-bot (handleNewsMessage, groupForward, handleTake) */
   const L65_ID_RE = /^(-?\d{5,20}|@[A-Za-z0-9_]{5,32})?$/;
   function l65FwdHTML(o) {
-    if (!o || o.preferredTranslatorId !== myUid() || Store.mode !== "remote") return "";
+    if (!o || !l189On() || o.preferredTranslatorId !== myUid() || Store.mode !== "remote") return "";
     return o.groupForwardedAt ? `<p class="hint ok-hint">${esc(t("An die Dolmetscher-Gruppe weitergegeben am {0}.", deDate(String(o.groupForwardedAt).slice(0, 10))))}</p>`
       : `<p><button type="button" class="mark-btn" data-l65-fwd="${esc(o.id)}">${esc(t("An die Dolmetscher-Gruppe weitergeben"))}</button></p>`;
   }
@@ -26037,8 +26053,8 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       <div class="l66-acts">
         ${o.status === "offen" ? `<button type="button" class="btn-primary" data-l66-take="${esc(o.id)}">🙋 ${esc(t("Selbst übernehmen"))}</button>` : ""}
         ${live ? `<button type="button" class="${l73Bd(o).pending ? "btn-primary" : "mark-btn"}" data-l78-price="${esc(o.id)}">💶 ${esc(t("Preis berechnen"))}</button>` : ""}
-        ${live && !o.isVolunteer ? `<button type="button" class="mark-btn" data-l103-ho="${esc(o.id)}">👥 ${esc(t("An Kollegen weitergeben"))}</button>` : ""}
-        ${live ? `<button type="button" class="mark-btn" data-l73-grp="${esc(o.id)}">📤 ${esc(t(o.groupForwardedAt ? "Erneut in die Gruppe senden" : "In die Gruppe senden"))}</button>` : ""}
+        ${live && l189On() && !o.isVolunteer ? `<button type="button" class="mark-btn" data-l103-ho="${esc(o.id)}">👥 ${esc(t("An Kollegen weitergeben"))}</button>` : ""}
+        ${live && l189On() ? `<button type="button" class="mark-btn" data-l73-grp="${esc(o.id)}">📤 ${esc(t(o.groupForwardedAt ? "Erneut in die Gruppe senden" : "In die Gruppe senden"))}</button>` : ""}
         <button type="button" class="mark-btn" data-l73-tsv="${esc(o.id)}">📋 ${esc(t("Für die Tabelle kopieren"))}</button>
         ${o.webRequest ? "" : chatBtn(o.id, "Chat lesen")}
         <button type="button" class="mark-btn" data-l111-o="${esc(o.id)}">🚫 ${esc(t("Absender sperren"))}</button>
@@ -30160,6 +30176,11 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
      Sendet an telegram-bot?web=request (ohne Anmeldung); gespeichert wird nur über die Server-RPC razom_web_request.
      Angemeldete Kundinnen und Kunden landen automatisch im normalen Formular (#gesuch). */
   const L99_CONSENT_VERSION = "2026-12-28";   // Teil 133: nennt die Weitergabe an Kollegen (telegram-bot: WEB_HANDOVER_CONSENT)
+  // Teil 189: Betriebsart „Solo“ – ohne Weitergabe. Die Endung „-solo“ sperrt jede Weitergabe auch später (Bot und Datenbank verlangen ein reines Datum).
+  const L189_SOLO_VERSION = "2026-12-30-solo";
+  const L189_CONSENT = "Ich willige ein, dass RAZOM (Razom, Inh. Mykola Fedorinskyi) meine Angaben verarbeitet, um meine Anfrage zu bearbeiten und mich zu kontaktieren. Hat RAZOM keine Zeit, darf die Anfrage mit der Adresse des Termins, aber ohne Name und Telefonnummer Kolleginnen und Kollegen angeboten werden; diese beiden erhält nur, wer den Termin übernimmt. Widerruf jederzeit an info@razomhilfe.de.";
+  const L189_CONSENT_SOLO = "Ich willige ein, dass RAZOM (Razom, Inh. Mykola Fedorinskyi) meine Angaben verarbeitet, um meine Anfrage zu bearbeiten und mich zu kontaktieren. Widerruf jederzeit an info@razomhilfe.de.";
+  const l189Consent = () => (l189On() ? L189_CONSENT : L189_CONSENT_SOLO);
   const L99 = { id: "", at: 0, done: false, busy: false };
   const l99Want = () => (location.hash || "") === "#anfrage";
   const l99Phone = raw => { const x = String(raw || "").trim().replace(/[\s\-().\/]/g, ""); return normPhone(/^0[1-9]/.test(x) ? "+49" + x.slice(1) : x); };
@@ -30211,7 +30232,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         ${fieldHTML("l99-desc", "Kurz: Wobei brauchen Sie Hilfe?", `<textarea id="l99-desc" class="textarea" rows="4" maxlength="1200" required data-i18n-placeholder="Behörde und Anlass, z. B. Jobcenter: Gespräch über den Antrag" placeholder="Behörde und Anlass, z. B. Jobcenter: Gespräch über den Antrag"></textarea>`)}
         <div class="l99-hp" aria-hidden="true"><label for="l99-hp">Bitte leer lassen</label><input id="l99-hp" type="text" tabindex="-1" autocomplete="off"></div>
         <div id="l99-health-f" hidden>${checkHTML("l99-health", HEALTH_TXT)}</div>
-        ${checkHTML("l99-consent", "Ich willige ein, dass RAZOM (Razom, Inh. Mykola Fedorinskyi) meine Angaben verarbeitet, um meine Anfrage zu bearbeiten und mich zu kontaktieren. Hat RAZOM keine Zeit, darf die Anfrage mit der Adresse des Termins, aber ohne Name und Telefonnummer Kolleginnen und Kollegen angeboten werden; diese beiden erhält nur, wer den Termin übernimmt. Widerruf jederzeit an info@razomhilfe.de.")}
+        ${checkHTML("l99-consent", l189Consent())}
         <p class="hint"><button type="button" class="linklike" data-legal="datenschutz" data-i18n="Datenschutzerklärung lesen">Datenschutzerklärung lesen</button></p>
         <p class="status" id="l99-st" role="alert"></p>
         <button type="submit" class="btn-primary l67-big" id="l99-go" data-i18n="Anfrage absenden">Anfrage absenden</button>
@@ -30236,7 +30257,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const el = id => document.getElementById(id);
     if (L99.done) { el("l99-new").addEventListener("click", () => { L99.done = L99.busy = false; L99.id = ""; render(); }); return; }
     const form = el("l99-form"); if (!form) return;
-    L99.at = Date.now(); if (!L99.id) L99.id = uuid();   // gleiche ID bei Wiederholung → kein doppelter Auftrag
+    l189Ask(); L99.at = Date.now(); if (!L99.id) L99.id = uuid();   // gleiche ID bei Wiederholung → kein doppelter Auftrag
     const say = (m, k) => { const s = el("l99-st"); if (s) { s.textContent = m; s.dataset.state = k || ""; } };
     const fail = why => {
       const [id, key] = L99_ERR[why] || L99_ERR.other, n = id && el(id);
@@ -30255,7 +30276,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       const go = el("l99-go"); if (go.disabled) return;
       const v = { id: L99.id, name: el("l99-name").value.trim(), phone: l99Phone(el("l99-phone").value), language: el("l99-lang").value, language_other: el("l99-lang").value === "Andere Sprache" ? el("l99-lang2").value.trim() : "", date: el("l99-date").value, time: el("l99-time").value.slice(0, 5), no_appointment: el("l99-nodate").checked,
         format: pick("l133-fmt"), contact_via: pick("l133-via"), contact_telegram: pick("l133-via") === "telegram" ? el("l99-tg").value.trim().replace(/^(https?:\/\/)?t\.me\//i, "").replace(/^@/, "") : "",
-        description: el("l99-desc").value.trim(), consent: el("l99-consent").checked, consent_version: L99_CONSENT_VERSION, hp: el("l99-hp").value, ms: Date.now() - L99.at };
+        description: el("l99-desc").value.trim(), consent: el("l99-consent").checked, consent_version: l189Shown() ? L99_CONSENT_VERSION : L189_SOLO_VERSION, hp: el("l99-hp").value, ms: Date.now() - L99.at };
       if (!/\p{L}{2,}[^\p{L}]+\p{L}{2,}/u.test(v.name)) return fail("name");
       if (v.format === "vorort") {
         const m = /^\s*(\d{5})?[\s,]*(\p{L}[\p{L} .()\/-]+)$/u.exec(el("l99-city").value.trim());
@@ -37833,8 +37854,8 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       <form class="oc-body flex flex-col gap-4" id="l144-f" novalidate>
         <div class="field"><label class="label" for="l144-msg">${esc(t("Nachricht an den Kunden"))}</label><div class="l66-chips" role="group" aria-label="${esc(t("Sprache der Nachricht"))}">${[["ru", "RU"], ["uk", "UA"], ["de", "DE"]].map(([k, l]) => `<button type="button" class="l66-chip" data-l144-l="${k}" aria-pressed="false">${l}</button>`).join("")}</div><textarea id="l144-msg" class="textarea" rows="4" maxlength="200"></textarea></div>
         <fieldset class="field"><legend class="label">${esc(t("Was passiert mit der Anfrage?"))}</legend><div class="flex flex-col gap-2">
-          ${opt("market", "An die Börse weitergeben", "Andere Dolmetscher können sie übernehmen. Name und Telefon des Kunden sehen sie erst danach.", true)}
-          ${opt("cancel", "Nur ablehnen", "Die Anfrage wird geschlossen. Der Kunde bekommt Ihre Nachricht.", false)}</div></fieldset>
+          ${l189On() ? opt("market", "An die Börse weitergeben", "Andere Dolmetscher können sie übernehmen. Name und Telefon des Kunden sehen sie erst danach.", true) : ""}
+          ${opt("cancel", "Nur ablehnen", "Die Anfrage wird geschlossen. Der Kunde bekommt Ihre Nachricht.", !l189On())}</div></fieldset>
         <p class="status" id="l144-st" role="status" aria-live="polite"></p>
       </form>
       <footer class="modal-foot"><button type="button" class="mark-btn" data-oc-close>${esc(t("Abbrechen"))}</button><button type="submit" form="l144-f" class="btn-primary" id="l144-go"></button></footer></div>`, opener);
@@ -40393,8 +40414,8 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   function l165Text(x) {   // [was ist los, was tun]
     const n = x.name || t("ohne Namen"), days = d => (Number(d) > 0 ? t("Tage: {0}", d) : t("heute"));
     switch (x.category + ":" + x.code) {
-      case "unmatched_order:open": return [t("{0}, {1}: noch kein Dolmetscher", n, l165When(x) || t("ohne Datum")), t("Selbst übernehmen oder an Kollegen weitergeben.")];
-      case "unmatched_order:written": return [t("{0}: Übersetzung noch nicht übernommen", n), t("Selbst übernehmen oder an Kollegen weitergeben.")];
+      case "unmatched_order:open": return [t("{0}, {1}: noch kein Dolmetscher", n, l165When(x) || t("ohne Datum")), t(l189On() ? "Selbst übernehmen oder an Kollegen weitergeben." : "Selbst übernehmen oder dem Kunden eine andere Zeit anbieten.")];
+      case "unmatched_order:written": return [t("{0}: Übersetzung noch nicht übernommen", n), t(l189On() ? "Selbst übernehmen oder an Kollegen weitergeben." : "Selbst übernehmen oder dem Kunden eine andere Zeit anbieten.")];
       case "unpaid_invoice:overdue": return [t("{0}, Rechnung {1}: offen {2}", n, x.number, eurFmt(Number(x.amount) || 0)), t("Überfällig, {0}. Zahlungseingang prüfen, dann freundlich erinnern.", days(x.days))];
       case "dispute:dispute": return [t("{0}: Streitfall offen", n), t("Beide Seiten anhören und den Streitfall entscheiden.")];
       case "dispute:rating": return [t("{0}: Bewertung {1} von 5", n, x.rating), t("Kunden anschreiben und nachfragen, was nicht gut war.")];
@@ -41488,7 +41509,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       s: [["Nachricht lesen und entscheiden, ob eine Antwort nötig ist.", "Прочитайте повідомлення й вирішіть, чи потрібна відповідь.", "Прочитайте сообщение и решите, нужен ли ответ."]],
       d: ["Danke für Ihre Nachricht. Bitte schreiben Sie uns kurz, wobei wir Ihnen helfen können.", "Дякуємо за повідомлення. Напишіть, будь ласка, коротко, чим ми можемо допомогти.", "Спасибо за сообщение. Напишите, пожалуйста, коротко, чем мы можем помочь."] },
     /* Zeilen aus dem Plan: Entwurf und Kurztext kommen aus Teil 165 */
-    p_open: { c: "client_issue", p: "medium", s: [["Freie Zeit prüfen: selbst übernehmen, zuweisen oder an Kollegen weitergeben.", "Перевірте вільний час: візьміть самі, призначте або передайте колегам.", "Проверьте свободное время: возьмите сами, назначьте или передайте коллегам."], ["Findet sich niemand, dem Kunden rechtzeitig eine andere Zeit anbieten.", "Якщо нікого немає, вчасно запропонуйте клієнту інший час.", "Если никого нет, вовремя предложите клиенту другое время."]] },
+    p_open: { c: "client_issue", p: "medium", get s() { return [l189On() ? ["Freie Zeit prüfen: selbst übernehmen, zuweisen oder an Kollegen weitergeben.", "Перевірте вільний час: візьміть самі, призначте або передайте колегам.", "Проверьте свободное время: возьмите сами, назначьте или передайте коллегам."] : ["Freie Zeit prüfen und selbst übernehmen.", "Перевірте вільний час і візьміть самі.", "Проверьте свободное время и возьмите сами."], ["Findet sich niemand, dem Kunden rechtzeitig eine andere Zeit anbieten.", "Якщо нікого немає, вчасно запропонуйте клієнту інший час.", "Если никого нет, вовремя предложите клиенту другое время."]]; } },
     p_rem: { c: "invoice_mahnung", p: "high", s: [["Zahlungseingang prüfen.", "Перевірте надходження оплати.", "Проверьте поступление оплаты."], ["Freundliche Erinnerung senden, sie ist kostenlos.", "Надішліть ввічливе нагадування, воно безкоштовне.", "Отправьте вежливое напоминание, оно бесплатное."]] },
     p_mah: { c: "invoice_mahnung", p: "high", s: [["Zahlungseingang prüfen und den Kunden kurz ansprechen.", "Перевірте надходження оплати й коротко зверніться до клієнта.", "Проверьте поступление оплаты и коротко свяжитесь с клиентом."], ["Nächste Mahnung vorbereiten und erst nach Ihrer Bestätigung senden.", "Підготуйте наступне нагадування (Mahnung) й надішліть лише після вашого підтвердження.", "Подготовьте следующее напоминание (Mahnung) и отправьте только после вашего подтверждения."]] },
     p_last: { c: "invoice_mahnung", p: "high", s: [["Zahlungseingang prüfen.", "Перевірте надходження оплати.", "Проверьте поступление оплаты."], ["Ratenzahlung anbieten oder mit einem Anwalt über das gerichtliche Mahnverfahren sprechen.", "Запропонуйте оплату частинами або порадьтеся з адвокатом про судове стягнення.", "Предложите оплату частями или посоветуйтесь с адвокатом о судебном взыскании."]] },
@@ -41760,18 +41781,16 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
 
   /* =====================================================================================
      Teil 178: Katalog der Dolmetscher für Kunden, neue Reihenfolge der Leiste, Einstellungen in „Meine Karte“
-     1) Reiter „Dolmetscher“ nur mit platform_settings.client_catalog (Admin → Einstellungen → Plattform), sonst nur in diesem
-        Tab mit ?katalog=1. Daten: razom_client_catalog() – der Server gibt nur die öffentlichen Felder heraus.
+     1) Reiter „Dolmetscher“ nur in der Betriebsart „Marktplatz“ (platform_settings.marketplace_enabled, Teil 189). Daten: razom_client_catalog() – der Server gibt nur die öffentlichen Felder heraus.
      2) Auswahl: L178.pick → Formular „Neue Anfrage“ mit Hinweis; gespeichert als preferredTranslatorId + directRequest (Teil 144).
         Rabatt und Gutschein laufen unverändert über den normalen Weg (Preis und Abzug nach der Anfrage).
      3) Beschreibung, Straße, Name und Telefon sieht der Gewählte erst nach der Übernahme (RLS, razom_direct_requests).
      ===================================================================================== */
-  try { if (new URLSearchParams(location.search).get("katalog") === "1") { ssSet("razom.l178.prev", "1"); if (!location.hash) history.replaceState(null, "", location.pathname + location.search + "#katalog"); } } catch (e) { /* optional */ }
   const L178_DOL = "Dolmetscher\u200B";   // unsichtbares Zeichen: eigener Schlüssel für die Mehrzahl (UK/RU), deutsch gleich geschrieben
   const L178_VIEW = { title: L178_DOL, eyebrow: "RAZOM", lead: "Wählen Sie selbst, wer Sie begleitet. Alle hier sind von RAZOM geprüft." };
   NAV_LABEL.katalog = NAV_SHORT.katalog = L178_DOL; NAV_SHORT.gesuch = "Neue";
   const L178_CATS = [["jobcenter", "Jobcenter"], ["auslaender", "Ausländerbehörde"], ["med", "Medizin"], ["court", "Gericht und Notar"], ["general", "Allgemein"]];
-  function l178On() { return L178.on || ssGet("razom.l178.prev") === "1"; }
+  function l178On() { return l189On(); }
   const l178Fmt = x => { const s = csvList(x.services).filter(v => SVC.includes(v)); return { onsite: !x.online_only && (!s.length || s.includes("oral_onsite")), remote: !!x.online_only || x.remote_available === true || !s.length || s.includes("oral_phone") || s.includes("oral_video") }; };
   const l178Langs = x => csvList(Array.isArray(x.languages) ? x.languages.join(",") : x.languages);
   const l178Cities = x => [...new Set([x.city, ...csvList(x.service_cities)].map(c => String(c || "").trim()).filter(Boolean))];
@@ -41789,6 +41808,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       if (f.place && !(f.place.startsWith("bl:") ? x.bundesland === f.place.slice(3) : c.some(y => cityNorm(y) === f.place))) return false;
       if (f.cat && f.cat !== "general" && !l178Specs(x).includes(f.cat)) return false;
       if (f.sworn && x.sworn !== true) return false;
+      if (f.fav && !isFav(x.id)) return false;   // Teil 189
       if (!w.length) return true;
       const hay = cityNorm([x.display_name, ...c, x.bundesland, ...l178Specs(x).map(k => l178All(L178_CATS.find(y => y[0] === k)[1])), ...l178Langs(x).map(l178All), x.sworn ? l178All("Beeidigt") : ""].join(" "));
       return w.every(y => hay.includes(y));
@@ -41802,10 +41822,10 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   }
   function l178CardHTML(x) {
     const id = esc(x.id), nm = x.display_name || t("Dolmetscher"), m = l178Fmt(x), away = l47Av({ availability: x.availability, away_until: x.away_until }) !== "available", n = Number(x.reviews) || 0;
-    const row = (ic, v) => `<li><span aria-hidden="true">${ic}</span><span>${v}</span></li>`, docs = (Array.isArray(x.docs) ? x.docs : []).slice(0, 6);
-    return `<article class="card l178-card" data-l178-id="${id}" aria-labelledby="l178-n-${id}">
+    const row = (ic, v) => `<li><span aria-hidden="true">${ic}</span><span>${v}</span></li>`, docs = (Array.isArray(x.docs) ? x.docs : []).slice(0, 6), fav = !l73Adm() && isFav(x.id);
+    return `<article class="card l178-card"${fav ? " data-fav" : ""} data-l178-id="${id}" aria-labelledby="l178-n-${id}">
       <div class="l178-top">${l41Avatar(x)}
-        <div class="min-w-0"><h2 class="l178-name" id="l178-n-${id}">${esc(nm)}</h2><p class="l178-badges"><span class="l178-b" data-k="ok">✓ ${esc(t("Von RAZOM geprüft"))}</span>${x.sworn === true ? `<span class="l178-b" data-k="sworn">⚖️ ${esc(t(l52KindShort({ is_sworn: true, sworn_kind: x.sworn_kind })))}</span>` : ""}${away ? l47AvBadge(x) : ""}</p></div></div>
+        <div class="min-w-0"><h2 class="l178-name" id="l178-n-${id}">${esc(nm)}</h2><p class="l178-badges"><span class="l178-b" data-k="ok">✓ ${esc(t("Von RAZOM geprüft"))}</span>${x.sworn === true ? `<span class="l178-b" data-k="sworn">⚖️ ${esc(t(l52KindShort({ is_sworn: true, sworn_kind: x.sworn_kind })))}</span>` : ""}${away ? l47AvBadge(x) : ""}${fav ? `<span class="l178-b" data-k="fav">♥ ${esc(t("In Favoriten"))}</span>` : ""}</p></div>${l73Adm() ? "" : `<button type="button" class="l189-fav" data-act="fav" data-tid="${id}" aria-pressed="${fav}" aria-label="${esc(t("Favorit"))}: ${esc(nm)}">${svgI(HEART, 22)}</button>`}</div>
       <ul class="l178-facts">
         ${row("🗣", l178Langs(x).filter(l => l !== "Deutsch").map(l => `${esc(t("Deutsch"))} ↔ ${esc(t(l))}`).join(", ") || esc(t("Deutsch")))}
         ${x.city || x.bundesland ? row("📍", esc([x.city, x.bundesland].filter(Boolean).join(", "))) : ""}
@@ -41824,6 +41844,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     return `<div class="l178 flex flex-col gap-3" id="l178">
       ${l73Adm() ? `<div class="card"><div class="card-body l178-adm" id="l178-adm"><p><b>👁 ${esc(t("So sehen Kunden den Katalog"))}</b></p><p class="hint">${esc(t(L178.on ? "Der Reiter „Dolmetscher“ ist für Kunden sichtbar." : "Kunden sehen den Reiter „Dolmetscher“ noch nicht."))}</p><p><a class="mark-btn" href="#l73set" data-l178-set>⚙️ ${esc(t("Schalter für Kunden"))}</a></p></div></div>` : ""}
       <div class="l178-find"><input id="l178-q" aria-label="${esc(t("Name, Stadt oder Fachgebiet"))}" class="input" type="search" maxlength="80" autocomplete="off" enterkeyhint="search" placeholder="${esc(t("Name, Stadt oder Fachgebiet"))}" value="${esc(L178.f.q)}"></div>
+      ${l73Adm() ? "" : `<button type="button" class="l66-chip l189-only" id="l189-only" aria-pressed="${!!L178.f.fav}">♥ ${esc(t("Nur Favoriten"))}</button>`}
       <details class="card l178-filt" id="l178-filt"${L178.open ? " open" : ""}><summary><span>⚙ ${esc(t("Filter"))}</span> <span class="l178-n" id="l178-fn" hidden></span></summary><div class="l178-grid" id="l178-grid"></div></details>
       <p class="hint" id="l178-cnt" role="status" aria-live="polite"></p>
       <div id="l178-list" class="flex flex-col gap-3"></div></div>`;
@@ -41846,13 +41867,14 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   }
   function l178Paint() {
     const box = document.getElementById("l178-list"), cnt = document.getElementById("l178-cnt"), fn = document.getElementById("l178-fn"); if (!box) return;
-    const act = ["lang", "fmt", "place", "cat", "sworn"].filter(k => L178.f[k]).length; fn.hidden = !act; fn.textContent = act || "";
+    const act = ["lang", "fmt", "place", "cat", "sworn"].filter(k => L178.f[k]).length + (L178.f.fav ? 1 : 0), n189 = act - (L178.f.fav ? 1 : 0); fn.hidden = !n189; fn.textContent = n189 || "";
+    const o189 = document.getElementById("l189-only"); if (o189) o189.setAttribute("aria-pressed", String(!!L178.f.fav));
     if (L178.err) { cnt.textContent = ""; box.innerHTML = `<div class="card empty"><p role="alert">${esc(t("Die Liste konnte nicht geladen werden."))}</p><p><button type="button" class="mark-btn" data-l178-retry>${esc(t("Erneut versuchen"))}</button></p></div>`; return; }
     if (!L178.list) { cnt.textContent = t("Wird geladen …"); box.innerHTML = ""; return; }
     if (!L178.list.length && l73Adm()) { cnt.textContent = ""; box.innerHTML = `<div class="card empty" id="l178-none"><p><b>${esc(t("Noch niemand im Katalog"))}</b></p><p>${esc(t("Hier erscheinen Dolmetscher, die freigegeben, nicht gesperrt und in ihrem Profil auf „sichtbar“ gestellt sind."))}</p><p><a class="mark-btn" href="#crm">👥 ${esc(t("Teilnehmer"))}</a></p></div>`; return; }
     const l = l182Sort(l178Filter(L178.list, L178.f)), hid = L178.list.length - l.length; cnt.textContent = l.length ? t("Gefunden: {0}", l.length) : "";
     if (hid && act && l.length) cnt.innerHTML = `${esc(cnt.textContent)} · ${esc(t("Durch Filter ausgeblendet: {0}", hid))} <button type="button" class="linklike" data-l178-reset>${esc(t("Alle zeigen"))}</button>`;
-    box.innerHTML = l.length ? l.map(l178CardHTML).join("") : `<div class="card empty l178-empty" id="l178-empty"><p><b>${esc(t("Niemand passt zu dieser Auswahl"))}</b></p><p>${esc(t("Beschreiben Sie kurz, was Sie brauchen. RAZOM findet jemanden für Sie."))}</p><p><button type="button" class="btn-primary" data-l92-go="">${esc(t("Allgemeine Anfrage stellen"))}</button></p></div>`;
+    box.innerHTML = l.length ? l.map(l178CardHTML).join("") : L178.f.fav && !L178.list.some(x => isFav(x.id)) ? `<div class="card empty" id="l189-nofav"><p><b>${esc(t("Noch keine Favoriten."))}</b></p><p>${esc(t("Tippen Sie auf das Herz in einer Karte, dann finden Sie die Person hier wieder."))}</p><p><button type="button" class="mark-btn" data-l178-reset>${esc(t("Alle zeigen"))}</button></p></div>` : `<div class="card empty l178-empty" id="l178-empty"><p><b>${esc(t("Niemand passt zu dieser Auswahl"))}</b></p><p>${esc(t("Beschreiben Sie kurz, was Sie brauchen. RAZOM findet jemanden für Sie."))}</p><p><button type="button" class="btn-primary" data-l92-go="">${esc(t("Allgemeine Anfrage stellen"))}</button></p></div>`;
   }
   async function l178Load(force) {
     if (!force && L178.list && Date.now() - L178.at < 120000) return;
@@ -41870,7 +41892,8 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     document.getElementById("l178-filt").addEventListener("toggle", e => { L178.open = e.target.open; });
     root.addEventListener("click", e => {
       const q = s => e.target.closest(s); let b;
-      if (q("[data-l178-reset]")) { L178.f = { q: L178.f.q, lang: "", fmt: "", place: "", cat: "", sworn: false }; l178GridPaint(); l178Paint(); }
+      if (q("[data-l178-reset]")) { L178.f = { q: L178.f.q, lang: "", fmt: "", place: "", cat: "", sworn: false, fav: false }; l178GridPaint(); l178Paint(); }
+      else if (q("#l189-only")) { L178.f.fav = !L178.f.fav; l178Paint(); }
       else if (q("[data-l178-retry]")) { L178.err = false; l178Paint(); l178Load(true); }
       else if ((b = q("[data-l178-more]"))) openTranslatorProfile(b.dataset.l178More, b);
       else if (q("[data-l178-set]")) L66.tab = "plat";
@@ -41919,7 +41942,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
 
   /* ---------- Karte der Anfrage: keine Antwort ---------- */
   const l178Late = o => { const h = hoursToStart(o), c = Date.parse(o.created || ""); return (Number.isFinite(c) && Date.now() - c > 864e5) || (h !== null && h < 24); };
-  const l178Rel = o => !!o && (o.preferredTranslatorId !== L62.defTid || l178On());
+  const l178Rel = o => !!o && l178On();   // Teil 189: in der Betriebsart „Solo“ geht nichts an andere
   {
     const c0 = l144ClientHTML;
     l144ClientHTML = function (o) {
@@ -41960,19 +41983,6 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   document.addEventListener("click", e => { if (e.target.closest && e.target.closest("[data-l178-work]")) document.getElementById("mode-switch").click(); });
   L76_ORDER.splice(L76_ORDER.indexOf("l168-card"), 1);
 
-  /* ---------- Admin: Schalter ---------- */
-  document.addEventListener("razom:platform-form", e => {
-    const { box, settings: s } = e.detail || {}; if (!box || !s || s.client_catalog === undefined) return;
-    box.insertAdjacentHTML("beforeend", `<section class="card"><div class="card-body l136-set"><h2 class="city-h">👥 ${esc(t("Katalog der Dolmetscher für Kunden"))}</h2>
-      <label class="check" for="l178-on"><input id="l178-on" type="checkbox"${s.client_catalog ? " checked" : ""}><span>${esc(t("Kunden sehen den Reiter „Dolmetscher“"))}<br><span class="hint">${esc(t("Im Katalog stehen nur geprüfte, aktive und sichtbare Dolmetscher. Die Börse bleibt davon unberührt."))}</span></span></label>
-      <p class="hint"><a href="#katalog">${esc(t("Ansicht aus Sicht der Kunden: Reiter „Dolmetscher“ unten im Admin-Bereich."))}</a></p><p class="status" id="l178-ost" role="status"></p><p class="hint">${esc(t("Dieser Abschnitt wird sofort gespeichert."))}</p></div></section>`);
-    const on = document.getElementById("l178-on"), st = document.getElementById("l178-ost");
-    on.addEventListener("change", async e2 => {
-      e2.stopPropagation(); let r = null; try { r = await psUpsert({ client_catalog: on.checked, updated_at: new Date().toISOString() }); } catch (x) { r = { error: x }; }
-      if (r && r.error) { on.checked = !on.checked; st.dataset.state = "err"; st.textContent = t("Speichern nicht möglich. Bitte später noch einmal."); return; }
-      s.client_catalog = L178.on = on.checked; l178Legal(); st.dataset.state = "ok"; st.textContent = t("Gespeichert."); try { auditAdd("platform_settings", "teil178", String(on.checked)); } catch (x) { /* optional */ }
-    });
-  });
   (o => Object.keys(o).forEach(k => { if (!translations[k]) translations[k] = { uk: o[k][0], ru: o[k][1] }; }))({
     [L178_DOL]: ["Перекладачі", "Переводчики"], "Neue": ["Нова", "Новый"],
     "Wählen Sie selbst, wer Sie begleitet. Alle hier sind von RAZOM geprüft.": ["Оберіть самі, хто вас супроводжуватиме. Усіх тут перевірив RAZOM.", "Выберите сами, кто вас сопроводит. Всех здесь проверил RAZOM."],
@@ -42023,9 +42033,9 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       const r = open0.apply(this, arguments);
       if (!Store.me && Store.mode === "remote" && Store.sb && !L178.asked) {
         L178.asked = true;
-        Promise.resolve(Store.sb.from("platform_settings").select("client_catalog").limit(1)).then(x => {
-          const v = x && x.data && x.data[0]; if (!v || typeof v.client_catalog !== "boolean") return;
-          L178.on = v.client_catalog; if (l178Legal() && legalState && legalState.id === "datenschutz") renderLegal("datenschutz");
+        Promise.resolve(Store.sb.from("platform_settings").select("marketplace_enabled").limit(1)).then(x => {
+          const v = x && x.data && x.data[0]; if (!v || typeof v.marketplace_enabled !== "boolean") return;
+          L178.on = v.marketplace_enabled; if (l178Legal() && legalState && legalState.id === "datenschutz") renderLegal("datenschutz");
         }).catch(() => { L178.asked = false; });
       }
       return r;
@@ -42773,7 +42783,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   function l184BoxHTML(o, x) {
     const id = esc(o.id), p = trRow((x && x.chosen_id) || o.preferredTranslatorId), nm = (p && p.full_name) || t("Der Dolmetscher"), no = l184Wait(o) || (x && x.reason === "declined");
     return `<section class="l184-box" role="group" aria-label="${esc(t("Wie soll es weitergehen?"))}"><p role="status"><b>${esc(t(no ? "{0} kann diese Anfrage leider nicht übernehmen." : "{0} hat noch nicht geantwortet.", nm))}</b> ${esc(t("Wie soll es weitergehen?"))}</p>
-      <button type="button" class="btn-primary" data-l184="all" data-order="${id}">👥 ${esc(t("Alle passenden Dolmetscher fragen"))}</button>${x && x.chosen_id ? `<button type="button" class="mark-btn" data-l184="change" data-order="${id}">🕒 ${esc(t(isOnsiteOrder(o) ? "Zeit oder Form ändern" : "Zeit ändern"))}</button>` : ""}<button type="button" class="mark-btn" data-l184="team" data-order="${id}">🤝 ${esc(t("RAZOM soll jemanden suchen"))}</button></section>`;
+      ${l189On() ? `<button type="button" class="btn-primary" data-l184="all" data-order="${id}">👥 ${esc(t("Alle passenden Dolmetscher fragen"))}</button>` : ""}${x && x.chosen_id ? `<button type="button" class="mark-btn" data-l184="change" data-order="${id}">🕒 ${esc(t(isOnsiteOrder(o) ? "Zeit oder Form ändern" : "Zeit ändern"))}</button>` : ""}<button type="button" class="mark-btn" data-l184="team" data-order="${id}">🤝 ${esc(t("RAZOM soll jemanden suchen"))}</button></section>`;
   }
   {
     const pers0 = l144Personal, box0 = l144ClientHTML, ord0 = l73OrdHTML, open0 = openChat, dec0 = l144DeclineOpen;
@@ -42965,6 +42975,145 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   /* Teil 185 Ende */
 
   /* =====================================================================================
+     Teil 189: Betriebsart „Solo / Marktplatz“, Favoriten im Katalog, Aktualisieren durch Ziehen und bei der Rückkehr
+     1) Ein Schalter für alles: platform_settings.marketplace_enabled (Einstellungen → Plattform, ganz oben). Aus = „Ich arbeite allein“:
+        3 Reiter beim Kunden, Einwilligung ohne Weitergabe, keine Knöpfe zum Weitergeben (App und Bot). client_catalog führt der Server nach;
+        marketplace_public (Börse und Registrierung für alle) bleibt ein eigener, späterer Schritt und schaltet die Betriebsart mit ein.
+     2) Favoriten: profiles.favorite_translators (wie bisher), Herz auf der Karte, „Nur Favoriten“ über den Filtern.
+     3) l189Refresh() holt die Daten der offenen Ansicht neu, ohne die Seite neu zu laden. Formulare und Einstellungen sind ausgenommen.
+     ===================================================================================== */
+  function l189On() { return L178.on || L62.market; }
+  function l189Me(d) {   // Felder, die sonst erst beim nächsten Start ankämen
+    const me = Store.me; if (!me || !d || Date.now() - L189.fav < 8000) return;
+    ["favorite_translators", "balance_eur"].forEach(k => { if (k in d && d[k] !== me[k]) me[k] = d[k]; });
+  }
+  function l189Flip() {   // Betriebsart gewechselt: Leiste und Texte sofort, ein offenes Formular bleibt stehen
+    if (!Store.me) return l189ConsentPaint();
+    renderNav(needsVerify() ? null : getRole());
+    if (["anfragen", "katalog"].includes((location.hash || "").slice(1)) && !document.querySelector(".modal-back")) render();
+  }
+
+  /* ---------- Einwilligung ohne Konto ---------- */
+  const l189Shown = () => { const x = document.querySelector('label[for="l99-consent"] [data-i18n]'); return !!x && x.dataset.i18n === L189_CONSENT; };   // es zählt der Text, der wirklich dastand
+  function l189ConsentPaint() {
+    const x = document.querySelector('label[for="l99-consent"] [data-i18n]'), c = document.getElementById("l99-consent"), k = l189Consent(); if (!x || x.dataset.i18n === k) return;
+    x.dataset.i18n = k; x.textContent = t(k); c.checked = false;   // anderer Text: neu ankreuzen
+  }
+  function l189Ask() {   // Besucher ohne Konto haben die Einstellungen noch nicht geladen; bis dahin gilt „Solo“
+    if (Store.me || Store.mode !== "remote" || !Store.sb) return;
+    Promise.resolve(Store.sb.from("platform_settings").select("marketplace_enabled").limit(1)).then(x => {
+      const v = x && x.data && x.data[0]; if (!v || typeof v.marketplace_enabled !== "boolean") return;
+      L178.on = v.marketplace_enabled; l178Legal(); l189ConsentPaint();
+    }).catch(() => { /* Solo-Text bleibt */ });
+  }
+
+  /* ---------- Admin: Schalter ganz oben unter „Plattform“ ---------- */
+  document.addEventListener("razom:platform-form", e => {
+    const { box, settings: s } = e.detail || {}, form = box && box.closest("form"); if (!form || !s || s.marketplace_enabled === undefined) return;
+    const op = (v, h, x) => `<label for="l189-${v}"><input type="radio" name="l189-mode" id="l189-${v}" value="${v}"${(v === "market") === s.marketplace_enabled ? " checked" : ""}><span><b>${esc(t(h))}</b><br><span class="hint">${esc(t(x))}</span></span></label>`;
+    form.insertAdjacentHTML("afterbegin", `<section class="card" id="l189-set"><div class="card-body l136-set"><h2 class="city-h" id="l189-h">🔀 ${esc(t("Betriebsart"))}</h2>
+      <div class="l189-mode" role="radiogroup" aria-labelledby="l189-h">${op("solo", "Ich arbeite allein", "Kunden sehen 3 Reiter. Anfragen gehen nur an Sie, Knöpfe zum Weitergeben sind ausgeblendet.")}${op("market", "Marktplatz", "Kunden sehen auch den Reiter „Dolmetscher“. Wenn Sie keine Zeit haben, können Anfragen an Kollegen gehen.")}</div>
+      <p class="status" id="l189-st" role="status" aria-live="polite"></p>
+      <p class="hint">${esc(t("Gilt sofort für alle Kunden, auch für den Text der Einwilligung unter der Anfrage. Die Börse und die Registrierung neuer Dolmetscher bleiben davon unberührt."))} <a href="#katalog">${esc(t("So sehen Kunden den Katalog"))}</a></p></div></section>`);
+    const set = document.getElementById("l189-set"), st = document.getElementById("l189-st"), put = on => { document.getElementById(on ? "l189-market" : "l189-solo").checked = true; };
+    set.addEventListener("change", async e2 => {
+      e2.stopPropagation(); if (e2.target.name !== "l189-mode") return;
+      const on = e2.target.value === "market", all = set.querySelectorAll("input"); all.forEach(x => { x.disabled = true; }); st.dataset.state = ""; st.textContent = t("Wird gespeichert …");
+      let r = null; try { r = await psUpsert({ marketplace_enabled: on, updated_at: new Date().toISOString() }); } catch (x) { r = { error: x }; }
+      all.forEach(x => { x.disabled = false; });
+      if (r && r.error) { put(!on); st.dataset.state = "err"; st.textContent = t("Speichern nicht möglich. Bitte später noch einmal."); return; }
+      s.marketplace_enabled = s.client_catalog = L178.on = on; if (!on) { s.marketplace_public = L62.market = false; l62SyncMarket(); }
+      l178Legal(); st.dataset.state = "ok"; st.textContent = "✓ " + t(on ? "Betriebsart: Marktplatz" : "Betriebsart: Ich arbeite allein"); try { auditAdd("platform_settings", "marketplace_enabled", on ? "on" : "off"); } catch (x) { /* optional */ }
+    });
+  });
+
+  /* ---------- Favoriten ---------- */
+  document.addEventListener("click", e => {
+    const b = e.target.closest && e.target.closest('[data-act="fav"]'); if (!b) return;
+    L189.fav = Date.now(); if (!document.getElementById("l178-list")) return;
+    if (L178.f.fav) return l178Paint();   // Karte verschwindet aus der gefilterten Liste
+    const id = b.dataset.tid, card = document.querySelector(`.l178-card[data-l178-id="${id}"]`), x = (L178.list || []).find(y => y.id === id); if (!card || !x) return;
+    const had = card.contains(document.activeElement); card.outerHTML = l178CardHTML(x);
+    if (had) { const n = document.querySelector(`.l189-fav[data-tid="${id}"]`); if (n) n.focus({ preventScroll: true }); }
+  });
+
+  /* ---------- Daten der offenen Ansicht neu holen ---------- */
+  const L189 = { fav: 0, at: 0, busy: null, g: null };
+  const L189_V = { kunde: ["anfragen", "katalog"], dolmetscher: ["dashboard", "meine", "boerse", "termine", "l139task", "l147fin"], admin: ["l73ord", "crm", "katalog", "l136ord", "l136cal", "l139task", "l139cli", "l144mkt", "l147fin"] };
+  function l189View() {   // "" = Formular, Einstellungen, Startseite: dort nicht ziehen
+    if (!Store.me || Store.mode !== "remote" || needsVerify()) return "";
+    const role = getRole(), k = (location.hash || "").slice(1), v = navFor(role).includes(k) ? k : homeFor(role); return (L189_V[role] || []).includes(v) ? v : "";
+  }
+  function l189Loads(v) {
+    const role = getRole(), L = [];
+    if (role === "kunde" && v === "anfragen") L.push(l87LoadMine(true), l71Load(true), l66LoadCard(true), l184Load(true), l66Rpc("razom_my_reminders").then(r => { if (Array.isArray(r)) L150.mine = r; }));
+    if (v === "katalog") L.push(l178Load(true));
+    if (role === "admin" && v !== "katalog") { L.push(l66LoadCrm(true)); if (v === "l73ord") L.push(l165Load(true), l184Adm(true)); }
+    if (role !== "kunde" && v !== "katalog") L.push(v === "l147fin" ? l147FinLoad(true) : l139Load(true));
+    return L;
+  }
+  function l189Paint(v) {
+    const a = document.activeElement; if (a && a.closest && a.closest("#app") && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;   // niemandem den Text unter den Fingern wegnehmen
+    [() => refreshCurrent && refreshCurrent(), () => document.getElementById("l66-pane") && !L124.open && l66Paint(), () => v === "anfragen" && l162Paint(), () => document.getElementById("l43-mine") && l43MeinePaint()].forEach(f => { try { f(); } catch (e) { /* Ansicht ohne diesen Teil */ } });
+  }
+  function l189Refresh() {   // → true / false (keine Verbindung)
+    if (L189.busy) return L189.busy;
+    const v = l189View(); L189.at = Date.now();
+    const run = async () => {
+      const ok = await withTimeout(Store.q.then(() => pullNow(true)), 15000).catch(() => false);
+      if (v && ok !== false) { await withTimeout(Promise.allSettled(l189Loads(v)), 15000).catch(() => {}); if (l189View() === v) l189Paint(v); }
+      return ok !== false;
+    };
+    return (L189.busy = run().finally(() => { L189.busy = null; }));
+  }
+  function l189Back() {   // Rückkehr in die App; mehrere Ereignisse auf einmal zählen als eines
+    if (document.hidden || !Store.me || Store.mode !== "remote" || Store.pending > 0 || Date.now() - L189.at < 4000) return;
+    l189Refresh();
+  }
+  document.addEventListener("visibilitychange", l189Back); window.addEventListener("focus", l189Back); window.addEventListener("online", l189Back);
+  window.addEventListener("pageshow", e => { if (e.persisted) l189Back(); });
+
+  /* ---------- Ziehen von oben ---------- */
+  {
+    const GO = 56, MAX = 84, el = document.createElement("div"), say = document.createElement("p"); el.className = "l189-ptr"; el.id = "l189-ptr"; el.setAttribute("aria-hidden", "true");
+    el.innerHTML = svgI('<path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 3v5h-5"/>', 20); say.className = "sr-only"; say.id = "l189-say"; say.setAttribute("role", "status"); document.body.append(el, say);
+    const put = y => { el.style.setProperty("--y", `${y - 50}px`); el.style.setProperty("--o", String(Math.min(1, y / 30))); el.style.setProperty("--r", `${Math.round(y * 4)}deg`); };
+    const off = () => { delete el.dataset.on; el.style.removeProperty("--y"); el.style.removeProperty("--o"); };
+    document.addEventListener("touchstart", e => {
+      if (L189.g) { L189.g = null; if (!L189.busy) off(); return; }   // zweiter Finger
+      const x = e.target; if (e.touches.length !== 1 || L189.busy || window.scrollY > 0 || !x.closest || !x.closest("main, .app-header") || x.closest("input, textarea, select") || document.querySelector(".modal-back:not([hidden])") || !l189View()) return;
+      for (let n = x; n && n !== document.body; n = n.parentElement) if (n.scrollTop > 0) return;   // eigene Liste ist gerade gescrollt
+      L189.g = { x: e.touches[0].clientX, y: e.touches[0].clientY, on: false, d: 0 };
+    }, { passive: true });
+    document.addEventListener("touchmove", e => {
+      const g = L189.g; if (!g) return; const dx = e.touches[0].clientX - g.x, dy = e.touches[0].clientY - g.y;
+      if (!g.on) { if (!dx && !dy) return; if (dy <= 0 || Math.abs(dx) >= dy || window.scrollY > 0) { L189.g = null; return; } g.on = true; }   // iOS entscheidet bei der ersten Bewegung
+      if (g.d < 12 && Math.abs(dx) > 12 && Math.abs(dx) > dy) { L189.g = null; off(); return; }   // doch seitlich gewischt
+      if (e.cancelable) e.preventDefault();
+      g.d = Math.min(MAX, Math.max(0, dy * .5)); if (g.d < 6) { off(); return; } el.dataset.on = g.d >= GO ? "ok" : "pull"; put(g.d);
+    }, { passive: false });
+    const end = async e => {
+      const g = L189.g; L189.g = null; if (!g || !g.on) return;
+      if (e.type === "touchcancel" || g.d < GO) return off();
+      el.dataset.on = "go"; put(GO); say.textContent = t("Wird aktualisiert …"); const t0 = Date.now(), ok = await l189Refresh();
+      setTimeout(() => { off(); say.textContent = t(ok ? "Aktualisiert" : "Keine Verbindung. Bitte später erneut versuchen."); if (!ok) toast(t("Keine Verbindung. Bitte später erneut versuchen."), "err"); }, Math.max(0, 500 - (Date.now() - t0)));
+    };
+    document.addEventListener("touchend", end); document.addEventListener("touchcancel", end);
+  }
+  (o => Object.keys(o).forEach(k => { if (!translations[k]) translations[k] = { uk: o[k][0], ru: o[k][1] }; }))({
+    [L189_CONSENT_SOLO]: ["Я погоджуюся, щоб RAZOM (Razom, Inh. Mykola Fedorinskyi) обробляв мої дані для опрацювання заявки та зв’язку зі мною. Відкликати згоду можна будь-коли: info@razomhilfe.de.", "Я соглашаюсь, чтобы RAZOM (Razom, Inh. Mykola Fedorinskyi) обрабатывал мои данные для обработки заявки и связи со мной. Отозвать согласие можно в любой момент: info@razomhilfe.de."],
+    "Betriebsart": ["Режим роботи", "Режим работы"], "Ich arbeite allein": ["Працюю сам", "Работаю сам"], "Marktplatz": ["Маркетплейс", "Маркетплейс"],
+    "Kunden sehen 3 Reiter. Anfragen gehen nur an Sie, Knöpfe zum Weitergeben sind ausgeblendet.": ["Клієнти бачать 3 вкладки. Заявки йдуть лише вам, кнопки передачі колегам приховано.", "Клиенты видят 3 вкладки. Заявки идут только вам, кнопки передачи коллегам скрыты."],
+    "Kunden sehen auch den Reiter „Dolmetscher“. Wenn Sie keine Zeit haben, können Anfragen an Kollegen gehen.": ["Клієнти бачать і вкладку «Перекладачі». Коли ви зайняті, заявки можна передати колегам.", "Клиенты видят и вкладку «Переводчики». Когда вы заняты, заявки можно передать коллегам."],
+    "Gilt sofort für alle Kunden, auch für den Text der Einwilligung unter der Anfrage. Die Börse und die Registrierung neuer Dolmetscher bleiben davon unberührt.": ["Діє одразу для всіх клієнтів, зокрема для тексту згоди під заявкою. Біржі та реєстрації нових перекладачів це не стосується.", "Действует сразу для всех клиентов, в том числе для текста согласия под заявкой. Биржи и регистрации новых переводчиков это не касается."],
+    "Betriebsart: Marktplatz": ["Режим: маркетплейс", "Режим: маркетплейс"], "Betriebsart: Ich arbeite allein": ["Режим: працюю сам", "Режим: работаю сам"],
+    "Selbst übernehmen oder dem Kunden eine andere Zeit anbieten.": ["Візьміть самі або запропонуйте клієнту інший час.", "Возьмите сами или предложите клиенту другое время."],
+    "Favorit": ["Обране", "Избранное"], "Tippen Sie auf das Herz in einer Karte, dann finden Sie die Person hier wieder.": ["Натисніть сердечко на картці, і перекладач з’явиться тут.", "Нажмите сердечко на карточке, и переводчик появится здесь."],
+    "Wird aktualisiert …": ["Оновлюємо …", "Обновляем …"], "Aktualisiert": ["Оновлено", "Обновлено"], "Keine Verbindung. Bitte später erneut versuchen.": ["Немає з’єднання. Спробуйте пізніше.", "Нет соединения. Попробуйте позже."]
+  });
+  /* Teil 189 Ende */
+
+  /* =====================================================================================
      Teil 190: Offene Rechnungen – persönlicher Link /pay/<token>, „Meine Rechnungen und Schulden“, Liste für den Admin
      (Server: 20270101100195_teil190_offene_rechnungen.sql, create-checkout-session kind debt_*)
      1) /pay/<token> (l62PathInit macht daraus #pay/<token>): Liste und Summe ohne Anmeldung, drei Wege zu zahlen. Der Server gibt nur Nummer, Datum,
@@ -43113,7 +43262,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   }
   document.addEventListener("click", e => { if (e.target.closest && e.target.closest("[data-l190-back]")) go("#anfragen"); else if (e.target.closest && e.target.closest("[data-l190-open]")) go("#schulden"); });
   {
-    const render0 = render, st0 = l162State, mine0 = l150Mine;
+    const render0 = render, st0 = l162State, mine0 = l150Mine, view0 = l189View, loads0 = l189Loads;
     render = function () {
       const r = render0.apply(this, arguments); if (!Store.ready || !Store.me) return r;
       if (l190Token() === null && l190Kept()) setTimeout(l190Claim, 0);
@@ -43122,6 +43271,8 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       return r;
     };
     l162State = function () { const s = st0.apply(this, arguments), m = L190.my; if (l190Client() && L190.uid === myUid() && m && Number(m.total) > 0) Object.assign(s, { due: Math.max(1, (m.groups || []).reduce((n, g) => n + Number(g.count || 0), 0)), dueSum: round2(Number(m.total)), letter: "", debt: true }); return s; };
+    l189View = function () { return l190Token() !== null || location.hash === "#schulden" ? "" : view0.apply(this, arguments); };   // Teil 189: Zahlseite und #schulden haben Formulare, dort nicht ziehen
+    l189Loads = function (v) { const L = loads0.apply(this, arguments); if (v === "anfragen" && l190Client()) L.push(l190My(true)); if (v === "l139task" && Store.me.role === "admin") L.push(l190AdmLoad().then(l190AdmPaint)); return L; };
     l150Mine = async function () { const r = await mine0.apply(this, arguments); l190Kab(); return r; };
   }
 
