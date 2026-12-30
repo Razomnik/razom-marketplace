@@ -30,7 +30,7 @@ export async function open(name, shotEnv) {
     step: async (title, f, screen = "") => {
       let ok = false, why = ""; const t0 = Date.now();
       try { const r = await f(); ok = r === true; if (!ok) why = JSON.stringify(r); } catch (e) { why = String(e.message).split("\n")[0]; }
-      const row = { title, screen, ok, why: ok ? "" : String(why).slice(0, 600), ms: Date.now() - t0 };
+      const row = { title, screen: typeof screen === "function" ? screen() : screen, ok, why: ok ? "" : String(why).slice(0, 600), ms: Date.now() - t0 };
       if (!ok) { failed++; try { mkdirSync(REPORT, { recursive: true }); row.shot = `${name}-${rows.length + 1}.png`; await p.screenshot({ path: join(REPORT, row.shot) }); } catch { /* Foto ist nur eine Hilfe */ } }
       rows.push(row); console.log(`${ok ? "ok  " : "FAIL"} ${title}${ok ? "" : " " + row.why}`);
     },
