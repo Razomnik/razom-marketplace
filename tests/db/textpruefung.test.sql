@@ -11,6 +11,7 @@ begin
 end $$;
 grant execute on all functions in schema pg_temp to anon, authenticated;
 reset role; reset request.jwt.claim.sub;
+update public.platform_settings set leak_flags_on = false;   -- Teil 188 schaltet die Markierung ein; hier die Regeln aus Teil 160
 
 -- Regeln
 do $$ declare s text; begin

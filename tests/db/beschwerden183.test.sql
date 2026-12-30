@@ -24,6 +24,7 @@ insert into public.orders (id, client_id, translator_id, status, client_name, la
 update public.orders set preferred_translator_id = :T, direct_request = true where id = 'k183-2';
 set session_replication_role = origin;
 
+update public.platform_settings set disputes_on = false;   -- Teil 188 schaltet den Bereich ein; hier zuerst der ausgeschaltete Zustand
 select pg_temp.t('Start: ausgeschaltet', (select not bool_or(disputes_on) from public.platform_settings));
 set role anon;
 select pg_temp.t('Gast: kein Zugriff', pg_temp.err('select * from public.disputes') like '%permission denied%' and pg_temp.err('select public.razom_my_disputes()') like '%permission denied%');
