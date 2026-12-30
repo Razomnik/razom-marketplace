@@ -16,7 +16,7 @@ async function setup(role, { lang = "ru", hash = "", mode = "work", market = fal
   await p.goto("about:blank"); await p.goto(URL + "#start", { waitUntil: "load" }); await p.waitForFunction(() => typeof Store !== "undefined" && Store.ready); await p.addStyleTag({ content: CSS });
   await p.evaluate(([role, lang, hash, mode, market]) => {
     const day = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return isoOf(d); }, C = "c1", D = "d1", T = "t1", tr = role === "translator" ? T : D;
-    const s = { id: 1, marketplace_public: market, default_translator_id: D, orders_group_id: "-1", show_full_address: true, unverified_market_access: false, unverified_link_take: true, market_languages: [], market_cities: [], payment_methods: ["stripe"], commission_flat_pct: 0, time_step_min: 15, support_telegram: "", support_whatsapp: "", support_phone: "" };
+    const s = { id: 1, marketplace_public: market, marketplace_enabled: true, default_translator_id: D, orders_group_id: "-1", show_full_address: true, unverified_market_access: false, unverified_link_take: true, market_languages: [], market_cities: [], payment_methods: ["stripe"], commission_flat_pct: 0, time_step_min: 15, support_telegram: "", support_whatsapp: "", support_phone: "" };
     window.__c = []; window.__b = []; window.__take = null; window.__edge = null; window.__home = ""; window.__rev = []; window.__hints = {
       g1: { way: { from: "prev", km: 12, min: 20 }, place: { n: 4, avg: 75 } }, g2: { way: { from: "home", km: 8, min: 15 } }, a1: { place: { n: 4, avg: 75 } } };
     const rows = (t) => t === "platform_settings" ? [s] : t === "order_prepayments" ? __rev : t === "translator_start" ? (__home ? { home_address: __home } : null) : null;
@@ -46,7 +46,7 @@ async function setup(role, { lang = "ru", hash = "", mode = "work", market = fal
     Store.sb = { rpc: async (n, a) => ({ data: rpc(n, a), error: null }), from, functions: { invoke: async (n, b) => { __b.push(b.body); return { data: { ok: true, result: { busy: [], sent: true } } }; } }, channel: () => from("x"), removeChannel() {}, auth: from("x") };
     pullNow = async () => {}; edgeCall = async (n, b) => { __c.push([n, b]); return __edge || { ok: true, status: 200, data: { url: "https://checkout.stripe.com/c/x" } }; }; window.__razomRedirect = (u) => { window.__go = u; };
     Store.mode = "remote"; Store.authEmailOk = true; Store.me = me; Store.catalog = cat; Store.profiles = role === "admin" ? [me, ...cat] : []; Store.offers = [];
-    l136Pull(s); l62Pull(s); L62.market = market; L62.defTid = D; l73Ps = async () => s;
+    l136Pull(s); l62Pull(s); L62.market = market; L178.on = true; L62.defTid = D; l73Ps = async () => s;
     if (role === "admin") { localStorage.setItem("razom.l136.mode", mode); l136Set(mode); }
     changeLanguage(lang); location.hash = hash; render();
   }, [role, lang, hash, mode, market]);
