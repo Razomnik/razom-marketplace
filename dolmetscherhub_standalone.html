@@ -2960,6 +2960,12 @@
   }
   @media (max-width: 359px) { body[data-mrole="admin"] #main-nav[data-count="5"] { padding-inline: 2px; } body[data-mrole="admin"] #main-nav[data-count="5"] .tab { min-width: 50px; font-size: .6rem; padding-inline: 1px; } }
   /* Teil 155 Ende */
+  /* Teil 185 CSS */
+  .l185-sub { display: flex; flex-wrap: wrap; gap: 8px; } .l185-sub a { flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 6px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--fg); font-weight: 600; text-align: center; text-decoration: none; }
+  .l185-sub a[aria-current] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); }
+  #main-nav .mt-badge { background: #C62828; } #main-nav .tab:has(.l144-nb) .mt-badge { display: none; }
+  @media (max-width: 768px) { body[data-mrole="dolmetscher"] #main-nav[data-count="4"] .tab { white-space: nowrap; } }
+  /* Teil 185 CSS Ende */
 </style>
 </head>
 <body>
@@ -11649,7 +11655,6 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     if (!tid || (Store.me && Store.me.id === tid)) return false;
     try { if (sessionStorage.getItem("razom.qrs." + tid)) return false; sessionStorage.setItem("razom.qrs." + tid, "1"); } catch (e) { /* ohne Sitzungsspeicher: zählen */ }
     const m = qrScanMap(); m[tid] = (Number(m[tid]) || 0) + 1; lsSet(QS_KEY, JSON.stringify(m));
-    if (Store.mode === "remote" && Store.sb) { try { Promise.resolve(Store.sb.rpc("qr_scan_increment", { p_translator: tid })).then(() => {}, () => {}); } catch (e) { /* optional */ } }
     return true;
   }
 
@@ -17063,7 +17068,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     if (!o || !o.urgent || l144Personal(o) || o.status !== "offen" || isCert(o) || isEvent(o)) return 0;
     o.dispatchPrevIds = exclude ? [exclude] : []; o.dispatchWave = 0;
     if (Store.mode === "remote") {
-      radarPoolLoad().then(() => { const l2 = loadOrders(), o2 = l2.find(x => x.id === id); if (!o2 || o2.status !== "offen") return; o2.dispatchPrevIds = o.dispatchPrevIds; radarAssign(o2, 1); saveOrders(l2); try { Store.sb.rpc("dispatch_urgent_order", { p_order: id }); } catch (e) { /* optional */ } try { refreshOrderViews(); } catch (e) { /* optional */ } });
+      radarPoolLoad().then(() => { const l2 = loadOrders(), o2 = l2.find(x => x.id === id); if (!o2 || o2.status !== "offen") return; o2.dispatchPrevIds = o.dispatchPrevIds; radarAssign(o2, 1); saveOrders(l2); try { refreshOrderViews(); } catch (e) { /* optional */ } });
       return -1;
     }
     const n = radarAssign(o, 1);
@@ -17334,14 +17339,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     if (sw && String(p.sworn_court || "").trim().length >= 4 && hay.includes(normTxt(p.sworn_court).replace(/\s+/g, " ").split(" ").filter(x => x.length >= 4)[0] || "\u0000")) notes.push("Gericht oder Behörde im Dokument erkannt.");
     return aiRes(bad ? "needs_review" : "verified_by_ai", notes);
   }
-  async function aiDocRemote(d, p) {                     // Produktivbetrieb: Edge Function „ai-doc-check“ (OpenAI Vision)
-    if (Store.mode !== "remote" || !Store.sb || !Store.sb.functions) return null;
-    try {
-      const r = await Store.sb.functions.invoke("ai-doc-check", { body: { kind: d.kind, doc: d.data, full_name: p.full_name, court: p.sworn_court || "", reg: p.sworn_reg_number || "" } });
-      if (r && r.data && ["verified_by_ai", "needs_review", "rejected_by_ai"].includes(r.data.status)) return aiRes(r.data.status, (r.data.notes || []).map(String).slice(0, 8), "vision");
-    } catch (e) { /* nicht bereitgestellt: lokaler Prüfer */ }
-    return null;
-  }
+  const aiDocRemote = async () => null;   // Teil 185: die Edge Function „ai-doc-check“ gibt es nicht (404); geprüft wird auf dem Gerät und durch den Admin
   async function aiDocOne(d, p) {
     const rem = await aiDocRemote(d, p); if (rem) return rem;
     const mime = docMime(d.data);
@@ -39333,7 +39331,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   const l152On = () => getRole() === "dolmetscher" || (l73Adm() && l136Work());
   function l152Gear() {
     const b = document.getElementById("l152-gear"); if (!b) return;
-    let on = false; try { on = !!Store.me && !needsVerify() && l152On() && !document.querySelector('#main-nav .tab[data-view="einstellungen"]'); } catch (e) { on = false; }
+    let on = false; try { on = !!Store.me && !needsVerify() && l152On() && getRole() !== "dolmetscher" && !document.querySelector('#main-nav .tab[data-view="einstellungen"]'); } catch (e) { on = false; }
     b.hidden = !on; if ((location.hash || "") === "#einstellungen") b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
   }
   document.getElementById("l152-gear").addEventListener("click", () => { L140.from = false; l140Open(""); });
@@ -42885,6 +42883,70 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     "Datum": ["Дата", "Дата"]
   });
   /* Teil 184 Ende */
+
+  /* =====================================================================================
+     TEIL 185: Menü der Dolmetscher in 4 Reitern – Übersicht, Aufträge, Rechnungen, Profil (mit Einstellungen)
+     Alle bisherigen Adressen (#boerse, #termine, #l147fin, #einstellungen …) gelten weiter; was zu einem Reiter gehört, steht als Zeile über dem Titel.
+     Admin: #pruefung-<user_id> öffnet genau dieses Konto. */
+  const L185 = [   // [Reiter, Beschriftung, [[Ansicht, Name]]]
+    ["dashboard", "Übersicht", [["einstieg", "Start"], ["dashboard", "Übersicht"]]],
+    ["meine", "Aufträge", [["meine", "Meine Aufträge"], ["boerse", "Börse"], ["termine", "Kalender"]]],
+    ["l139task", "Rechnungen", [["l139task", "Zahlungen"], ["l147fin", "Einnahmen"]]],
+    ["profil", "Profil", [["profil", "Profil"], ["einstellungen", "Einstellungen"]]]
+  ];
+  const L185_ICON = { meine: NAV_ICON.termine, l139task: NAV_ICON.buchhaltung };
+  const l185On = () => { try { return !!Store.me && !needsVerify() && getRole() === "dolmetscher"; } catch (e) { return false; } };
+  const l185Subs = g => { const all = navFor("dolmetscher"); return g[2].filter(x => all.includes(x[0])); };
+  const l185Group = view => L185.find(g => g[2].some(x => x[0] === view));
+  {
+    const post0 = l67NavPost, after0 = l131After;
+    l67NavPost = function (role, nav) {
+      post0.apply(this, arguments); if (role !== "dolmetscher" || !nav) return;
+      nav.innerHTML = L185.map(g => {
+        const subs = l185Subs(g).map(x => x[0]); if (!subs.length) return "";
+        const id = subs.includes(g[0]) && !(g[0] === "dashboard" && subs.includes("einstieg")) ? g[0] : subs[0], l = t(id === "einstieg" ? "Start" : g[1]);
+        return `<a class="tab flex-1 md:flex-none" href="#${id}" data-view="${id}">${svgI(L185_ICON[id] || NAV_ICON[id])}<span class="tl-long">${esc(l)}</span><span class="tl-short" aria-hidden="true">${esc(l)}</span>${id === "meine" ? `<span class="mt-badge" data-for="boerse" hidden>0</span><span class="mt-dot" data-for="termine" hidden></span>` : ""}</a>`;
+      }).join("");
+      nav.dataset.count = String(nav.querySelectorAll(".tab").length);
+      setTimeout(l150Badge, 0);
+      if (!L150.asked && l66Remote() && !L139.ov && nav.querySelector('.tab[data-view="l139task"]')) { L150.asked = true; setTimeout(() => l139Load(), 0); }
+    };
+    l131After = function (view) {
+      const r = after0.apply(this, arguments); if (!l185On()) return r;
+      const g = l185Group(view), head = document.querySelector("#app .view > header"); if (!g || !head) return r;
+      const subs = l185Subs(g), ids = subs.map(x => x[0]);
+      document.querySelectorAll("#main-nav .tab").forEach(x => { if (ids.includes(x.dataset.view)) x.setAttribute("aria-current", "page"); else x.removeAttribute("aria-current"); });
+      document.querySelectorAll("#l144-back, #l140-link").forEach(x => x.remove());   // die Zeile führt überall hin
+      if (subs.length > 1 && !document.getElementById("l185-sub")) document.querySelector("#app .view").insertAdjacentHTML("afterbegin", `<nav class="l185-sub" id="l185-sub" aria-label="${esc(t(g[1]))}">${subs.map(x => `<a href="#${x[0]}"${x[0] === view ? ' aria-current="page"' : ""}>${esc(t(x[1]))}</a>`).join("")}</nav>`);
+      return r;
+    };
+  }
+  document.getElementById("app").addEventListener("click", e => {   // aus einem Bereich der Einstellungen zurück zur Liste
+    if (e.target.closest('#l185-sub a[href="#einstellungen"]') && (location.hash || "") === "#einstellungen") { e.preventDefault(); L140.from = false; l140Open(""); }
+  });
+
+  /* ---------- Admin: Konto prüfen, immer genau diese Person ---------- */
+  {
+    const mem0 = l136MemOpen;
+    l136MemOpen = function (id) {
+      const a = arguments, has = () => l136Members().some(x => x.id === id);
+      if (has()) return mem0.apply(this, a);
+      Promise.resolve(pullNow(true)).catch(() => {}).then(() => { if (has()) mem0.apply(this, a); else toast(t("Dieses Konto wurde nicht gefunden."), "err"); });
+    };
+  }
+  function l185Link() {
+    const m = /^#pruefung-([0-9a-z-]{1,64})$/i.exec(location.hash || ""); if (!m || !Store.ready || !Store.me) return;
+    if (!l73Adm()) { go("#" + homeFor(getRole())); return; }
+    if (l136Work()) { l136Set("admin"); lsSet(L136_MODE, "admin"); }
+    L66.tab = "all"; history.replaceState(null, "", location.pathname + location.search + "#crm"); render(); l136MemOpen(m[1]);
+  }
+  window.addEventListener("hashchange", l185Link);
+  { const render0 = render; render = function () { const r = render0.apply(this, arguments); if (/^#pruefung-/.test(location.hash || "")) setTimeout(l185Link, 0); return r; }; }
+  (o => Object.keys(o).forEach(k => { if (!translations[k]) translations[k] = { uk: o[k][0], ru: o[k][1] }; }))({
+    "Kalender": ["Календар", "Календарь"],
+    "Dieses Konto wurde nicht gefunden.": ["Цей акаунт не знайдено.", "Этот аккаунт не найден."]
+  });
+  /* Teil 185 Ende */
 
   /* =====================================================================================
      TEIL 174: Nach DSGVO gelöschte Konten – nur noch Archiv, keine Kontakt-, Sperr- oder Freigabe-Knöpfe
