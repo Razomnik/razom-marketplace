@@ -63,11 +63,17 @@ await step("Kunde: andere Uhrzeit mit Hinweis, auch über den Link aus Telegram"
   const hm = await ev((x) => l195HM(x), new Date(Date.parse(askT.actual_ended_at) - 15 * 6e4).toISOString()); await p.fill("#l195-ot", hm); await p.fill("#l195-on", "Раньше"); await p.click("#l195-of [type=submit]"); await wait(400); const c = (await T.calls("razom_time_answer"))[0][1];
   return (/Во сколько/.test(s) && h === "#anfragen" && c.p_yes === false && (await ev((x) => l195HM(x), c.p_ended)) === hm && c.p_note === "Раньше" && (await n("#oc-modal")) === 0) || { s, h, c };
 });
-await step("Admin: Abweichung mit zwei Tipps entscheiden; ohne Ortsabgleich in der Datenschutzerklärung", async () => {
+await step("Admin: Abweichung mit zwei Tipps entscheiden", async () => {
   const x = { order_id: "a1", date: await T.day(0), client: "Олена", translator: "Іван", started: askT.actual_started_at, ended: askT.actual_ended_at, client_ended: new Date(Date.now() - 45 * 6e4).toISOString(), note: "Раньше", hold: true };
   await setup({ role: "admin", hash: "#l73ord", rpc: { razom_time_reviews: [x], razom_time_decide: { ok: true } } }); await ev(() => { L195.aAt = 0; lsSet("razom.l136.mode", "admin"); return l195Adm(true); }); await wait(300); const s = await txt("#l195-adm"); await shot("7-admin", "#l195-adm");
   await p.locator("[data-l195-dec]").first().click(); const v = (await T.calls("razom_time_decide")).length; await p.locator("[data-l195-dec]").first().click(); await wait(300); const c = (await T.calls("razom_time_decide"))[0][1];
-  const d = await ev(() => !LEGAL_DOCS.datenschutz.some((x) => /^10ag/.test(x.h.de)));
-  return (/Проверить время окончания \(1\)/.test(s) && v === 0 && c.p_end === x.client_ended && d) || { s, v, c, d };
+  return (/Проверить время окончания \(1\)/.test(s) && v === 0 && c.p_end === x.client_ended) || { s, v, c };
+});
+await step("Rechtstexte: 10ag und AGB § 4 Abs. 3 in drei Sprachen, eigener Stand der Widerrufsbelehrung", async () => {
+  await setup({ hash: "#anfragen" }); const r = {}, W = { de: [/10ag\. Zeiterfassung/, /\(3\) Beginn und Ende des Termins/, /\(5\) Rechnung oder Quittung/], uk: [/10ag\. Облік часу/, /\(3\) Початок і завершення терміну/, /\(5\) Рахунок або квитанцію/], ru: [/10ag\. Учёт времени/, /\(3\) Начало и конец термина/, /\(5\) Счёт или квитанцию/] };
+  const doc = async (id) => { await ev((x) => openLegal(x), id); await wait(250); const t = await ev(() => document.body.innerText); await p.keyboard.press("Escape"); await wait(100); return t; };
+  for (const l of ["de", "uk", "ru"]) { await ev((x) => changeLanguage(x), l); const d = await doc("datenschutz"), a = await doc("agb"); r[l] = [W[l][0].test(d), W[l][1].test(a), W[l][2].test(a), /Stand: 31\.12\.2026/.test(a)]; }
+  const w = await doc("widerruf"); r.w = [/Stand: 27\.12\.2026/.test(w)];
+  return Object.values(r).flat().every(Boolean) || r;
 });
 await T.done(); process.exit(T.rows.some((r) => !r.ok) ? 1 : 0);
