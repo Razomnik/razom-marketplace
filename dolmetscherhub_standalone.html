@@ -2217,6 +2217,10 @@
   .l43-ds[data-st="wait"] { background: rgba(229, 160, 0, .16); color: #8A5A00; }
   [data-theme="dark"] .l43-ds[data-st="wait"] { color: #F2C14E; }
   .l43-wiz { max-width: 640px; }
+  .l203-row { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 8px; }
+  .l203-row[data-n] { grid-template-columns: 92px minmax(0, 1fr) 72px; }
+  .l203-row > * { min-width: 0; }
+  .l203-row .select { text-overflow: ellipsis; }
   .l43-prog { grid-template-columns: repeat(6, 1fr); padding-top: 4px; padding-bottom: 4px; }
   .l43-fs { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
   .l43-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 8px; }
@@ -3691,9 +3695,6 @@
     "Entfernen": { uk: "Видалити", ru: "Удалить" },
     "Datei wird verarbeitet …": { uk: "Файл обробляється …", ru: "Файл обрабатывается …" },
     "Nachweis gespeichert: {0}": { uk: "Підтвердження збережено: {0}", ru: "Подтверждение сохранено: {0}" },
-    "Nur für die Prüfung durch den Administrator. Bilder werden automatisch verkleinert, PDFs bis 600 KB.": { uk: "Лише для перевірки адміністратором. Зображення автоматично зменшуються, PDF — до 600 КБ.", ru: "Только для проверки администратором. Изображения автоматически уменьшаются, PDF — до 600 КБ." },
-    "Nur PDF, JPG oder PNG sind erlaubt.": { uk: "Дозволені лише PDF, JPG або PNG.", ru: "Разрешены только PDF, JPG или PNG." },
-    "Die PDF-Datei ist zu groß (max. 600 KB). Bitte als JPG/PNG fotografieren oder die PDF verkleinern.": { uk: "PDF завеликий (макс. 600 КБ). Сфотографуйте як JPG/PNG або зменште PDF.", ru: "PDF слишком большой (макс. 600 КБ). Сфотографируйте как JPG/PNG или уменьшите PDF." },
     "Die Datei konnte nicht gelesen werden.": { uk: "Не вдалося прочитати файл.", ru: "Не удалось прочитать файл." },
     "Bitte die Registrierungsnummer oder Beschlussnummer angeben.": { uk: "Вкажіть реєстраційний номер або номер рішення.", ru: "Укажите регистрационный номер или номер решения." },
     "Bitte den Nachweis (Beeidigungsurkunde) hochladen.": { uk: "Завантажте підтвердження (Beeidigungsurkunde).", ru: "Загрузите подтверждение (Beeidigungsurkunde)." },
@@ -6219,16 +6220,62 @@
   });
 
   const DOC_TYPES = ["application/pdf", "image/jpeg", "image/png"];
-  const DOC_PDF_MAX = 600 * 1024, DOC_B64_MAX = 900000;
+  const DOC_PDF_MAX = 600 * 1024, DOC_B64_MAX = 900000;   // Grenze nur für PDFs, die als Text in der Datenbank bzw. im Browser liegen
+  /* Teil 203: PDFs liegen im privaten Speicher „translator-docs“ (nur Eigentümer und Admin, höchstens 5 MB wie im Bucket). Im Profil steht nur der
+     Verweis „storage:<uid>/nw-<id>.pdf#<Bytes>“. Ältere Nachweise (data:…) bleiben, wie sie sind. */
+  const DOC_REF = /^storage:([0-9A-Za-z-]+\/nw-[0-9A-Za-z-]+\.pdf)#(\d+)$/;
+  const docRef = d => { const m = DOC_REF.exec(String(d || "")); return m ? { path: m[1], size: Number(m[2]) } : null; };
+  const docType = f => { if (f.type && f.type !== "application/octet-stream") return f.type === "image/jpg" ? "image/jpeg" : f.type; const e = (/\.([a-z]+)$/i.exec(f.name || "") || [])[1]; return { pdf: "application/pdf", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png" }[String(e || "").toLowerCase()] || ""; };   // manche Handys nennen keinen Typ
+  const docSz = n => { const x = l47Size(n); return currentLang === "ru" || currentLang === "uk" ? x.replace("MB", "МБ").replace("KB", "КБ") : x; };
+  const docE = (key, f, max) => ({ err: t(key, docSz(f.size), max ? docSz(max).replace(/[.,]0(?=\s)/, "") : ""), raw: true });
+  const docBig = (f, max) => docE("Die Datei ist zu groß: {0}. Erlaubt sind höchstens {1}. Bitte die Datei verkleinern und erneut versuchen.", f, max);
+  const docFmt = f => docE("Dieses Format geht nicht. Erlaubt sind PDF, JPG und PNG. Ihre Datei: {0}.", f);
+  const docBad = f => docE("Die Datei ist beschädigt oder leer und kann nicht gelesen werden. Ihre Datei: {0}.", f);
+  function docUpErr(e, f) {
+    const m = String((e && (e.message || e.error)) || e || "") + " " + String((e && (e.statusCode || e.status)) || "");
+    try { console.warn("[RAZOM] Upload: " + m); } catch (x) { /* optional */ }
+    if (/maximum allowed size|too large|\b413\b/i.test(m)) return docBig(f, L47_MAX_BYTES);
+    if (/mime|\b415\b/i.test(m)) return docFmt(f);
+    if (/jwt|unauthor|row-level security|\b40[13]\b/i.test(m)) return docE("Die Anmeldung ist abgelaufen: Die Datei ({0}) wurde nicht hochgeladen. Bitte neu anmelden und erneut versuchen.", f);
+    if ((typeof navigator !== "undefined" && navigator.onLine === false) || /fetch|network|load failed|timeout|abort/i.test(m)) return docE("Keine Verbindung: Die Datei ({0}) wurde nicht hochgeladen. Bitte Internet prüfen und erneut versuchen.", f);
+    return docE("Die Datei ({0}) konnte nicht hochgeladen werden. Bitte später erneut versuchen.", f);
+  }
+  const docSt = () => Store.sb.storage.from(L47_BUCKET);
+  const docIsPdf = async f => { try { return /%PDF-/.test(await f.slice(0, 1024).text()); } catch (e) { return false; } };
+  /* Teil 203: eine Prüfung für alle Nachweis-Formulare (Fachprofil, Profil, Dokumentenliste, Bewerbung): PDF, JPG, PNG bis 5 MB */
+  const docCheck = f => (!DOC_TYPES.includes(docType(f)) ? docFmt(f) : f.size > L47_MAX_BYTES ? docBig(f, L47_MAX_BYTES) : !f.size ? docBad(f) : null);
+  async function docTake(file) {
+    const no = file && docCheck(file); if (no) return no;
+    if (!file || docType(file) !== "application/pdf" || Store.mode !== "remote" || !Store.sb || !Store.me) return prepareDoc(file);
+    if (!(await docIsPdf(file))) return docBad(file);
+    const path = `${Store.me.id}/nw-${uuid()}.pdf`;
+    const up = await docSt().upload(path, file.slice(0, file.size, "application/pdf"), { contentType: "application/pdf", upsert: false, cacheControl: "0" }).then(x => x, e => ({ error: e }));
+    return up && up.error ? docUpErr(up.error, file) : { data: `storage:${path}#${file.size}` };
+  }
+  async function docDrop(d) { const x = docRef(d); if (x && Store.mode === "remote" && Store.sb) { try { await docSt().remove([x.path]); } catch (e) { /* docSweep räumt später auf */ } } }
+  async function docBlob(d) { const x = docRef(d); if (!x) return null; const r = await docSt().download(x.path).then(y => y, e => ({ error: e })); return r && !r.error && r.data ? r.data : null; }
+  async function docData(d) { if (!docRef(d)) return d; const b = await docBlob(d); return b ? readAsDataURL(b) : ""; }
+  /* Hochgeladen, aber nie gespeichert: nach einem Tag löschen. Maßgeblich ist der frische Stand der Datenbank, im Zweifel bleibt die Datei. */
+  let docSwept = "";
+  async function docSweep() {
+    const uid = Store.mode === "remote" && Store.sb && Store.me ? Store.me.id : ""; if (!uid || docSwept === uid) return; docSwept = uid;
+    try {
+      const l = await docSt().list(uid, { limit: 100, search: "nw-" }), old = (Array.isArray(l && l.data) ? l.data : []).filter(x => /^nw-/.test(x.name || "") && Date.now() - Date.parse(x.created_at || "") > 864e5); if (!old.length) return;
+      const r = await Store.sb.from("profiles").select("id,sworn_doc_base64,diploma_doc_base64").eq("id", uid); if (!r || r.error || !Array.isArray(r.data) || r.data.length !== 1 || r.data[0].id !== uid) return;
+      const keep = [r.data[0].sworn_doc_base64, r.data[0].diploma_doc_base64].map(d => (docRef(d) || {}).path), rm = old.map(x => `${uid}/${x.name}`).filter(p => !keep.includes(p));
+      if (rm.length) await docSt().remove(rm);
+    } catch (e) { /* beim nächsten Mal */ }
+  }
   const readAsDataURL = f => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(new Error("read")); r.readAsDataURL(f); });
-  /* Bilder werden verkleinert und als JPEG komprimiert (max. 1600 px), PDFs bis 600 KB unverändert übernommen */
+  /* Bilder werden verkleinert und als JPEG komprimiert (max. 1600 px); PDFs unverändert, nur wo kein Speicher da ist (Demo, Auftragsdokument) */
   async function prepareDoc(file) {
     if (!file) return { err: "Die Datei konnte nicht gelesen werden." };
-    if (!DOC_TYPES.includes(file.type)) return { err: "Nur PDF, JPG oder PNG sind erlaubt." };
+    const ty = docType(file);
+    if (!DOC_TYPES.includes(ty)) return docFmt(file);
     try {
-      if (file.type === "application/pdf") {
-        if (file.size > DOC_PDF_MAX) return { err: "Die PDF-Datei ist zu groß (max. 600 KB). Bitte als JPG/PNG fotografieren oder die PDF verkleinern." };
-        return { data: await readAsDataURL(file) };
+      if (ty === "application/pdf") {
+        if (file.size > DOC_PDF_MAX) return docBig(file, DOC_PDF_MAX);
+        return { data: (await readAsDataURL(file)).replace(/^data:[^;,]*/, "data:application/pdf") };
       }
       const src = await readAsDataURL(file);
       const img = new Image();
@@ -6242,11 +6289,11 @@
         if (out.length <= DOC_B64_MAX) break;
         scale *= 0.75; q = Math.max(0.5, q - 0.06);
       }
-      return out.length <= DOC_B64_MAX ? { data: out } : { err: "Die Datei konnte nicht gelesen werden." };
-    } catch (e) { return { err: "Die Datei konnte nicht gelesen werden." }; }
+      return out.length <= DOC_B64_MAX ? { data: out } : docBad(file);
+    } catch (e) { return docBad(file); }
   }
-  const docMime = d => { const m = /^data:([^;,]+)[;,]/.exec(d || ""); return m ? m[1] : ""; };
-  const docInfo = d => `${docMime(d) === "application/pdf" ? "PDF" : "JPG"}, ${Math.max(1, Math.round(String(d).length * 0.75 / 1024))} KB`;
+  const docMime = d => { if (docRef(d)) return "application/pdf"; const m = /^data:([^;,]+)[;,]/.exec(d || ""); return m ? m[1] : ""; };
+  const docInfo = d => docRef(d) ? `PDF, ${l47Size(docRef(d).size)}` : `${docMime(d) === "application/pdf" ? "PDF" : "JPG"}, ${Math.max(1, Math.round(String(d).length * 0.75 / 1024))} KB`;
   const docPickerHTML = (p, lk = "Nachweis / Beeidigungsurkunde") => `<div class="field" id="${p}-docbox">
       <span class="label" id="${p}-doc-label" data-i18n="${esc(lk)}">${esc(lk)}</span>
       <div class="doc-pick">
@@ -6255,7 +6302,7 @@
         <input id="${p}-doc" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" hidden>
       </div>
       <span class="hint" id="${p}-doc-name" role="status" aria-live="polite"></span>
-      <span class="hint" data-i18n="Nur für die Prüfung durch den Administrator. Bilder werden automatisch verkleinert, PDFs bis 600 KB.">Nur für die Prüfung durch den Administrator. Bilder werden automatisch verkleinert, PDFs bis 600 KB.</span>
+      <span class="hint" data-i18n="Nur für die Prüfung durch den Administrator. PDF, JPG oder PNG bis 5 MB. Bilder werden automatisch verkleinert.">Nur für die Prüfung durch den Administrator. PDF, JPG oder PNG bis 5 MB. Bilder werden automatisch verkleinert.</span>
     </div>`;
   /* verbindet Datei-Auswahl, Anzeige und Entfernen; onError(key) meldet Fehler im Formular */
   function bindDocPicker(p, initial, onError, dip) {
@@ -6267,25 +6314,29 @@
       del.hidden = !st.data;
     };
     btn.addEventListener("click", () => inp.click());
-    del.addEventListener("click", () => { st.data = ""; inp.value = ""; show(); onError(null); });
+    const drop = () => { if (st.data && st.data !== initial) docDrop(st.data); };   // Teil 203: noch nicht gespeicherte Datei gleich löschen, die gespeicherte erst nach dem Speichern (saveMe)
+    docSweep();
+    del.addEventListener("click", () => { drop(); st.data = ""; inp.value = ""; show(); onError(null); });
     inp.addEventListener("change", async () => {
-      const f = inp.files && inp.files[0]; if (!f) return;
+      const f = inp.files && inp.files[0]; if (!f || st.busy) return;
       st.busy = true; show();
-      const r = await prepareDoc(f);
+      onError(null);
+      const r = await docTake(f);
       st.busy = false; inp.value = "";
       if (r.err) { show(); onError(r.err); return; }
-      st.data = r.data; show(); onError(null);
+      drop(); st.data = r.data; show(); onError(null);
     });
     show();
     return { get: () => st.data, set: d => { st.data = d || ""; show(); }, show, busy: () => st.busy };
   }
-  function openDoc(profileId, opener, kind) {
+  async function openDoc(profileId, opener, kind) {
     const p = listProfiles().find(x => x.id === profileId);
     const d = p && (kind === "dip" ? p.diploma_doc_base64 : p.sworn_doc_base64);
     if (!d) return;
     const mime = docMime(d), isPdf = mime === "application/pdf";
     let url = d;
-    try { const bin = atob(d.split(",")[1] || ""); const u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); url = URL.createObjectURL(new Blob([u8], { type: mime })); } catch (e) { url = d; }
+    if (docRef(d)) { const b = await docBlob(d); if (!b) { toast(t("Datei konnte nicht geladen werden."), "err"); return; } url = URL.createObjectURL(b); }   // Teil 203
+    else try { const bin = atob(d.split(",")[1] || ""); const u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); url = URL.createObjectURL(new Blob([u8], { type: mime })); } catch (e) { url = d; }
     const ext = isPdf ? "pdf" : "jpg";
     const back = mountModal(`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="chat-title">
       <header class="modal-head">
@@ -6529,6 +6580,7 @@
       const r = await dbUpdateProfile(old.id, diff);
       if (r.error) { Store.error = r.error.message; renderBanner(); return { error: r.error.message }; }
       Store.error = ""; renderBanner();
+      ["sworn_doc_base64", "diploma_doc_base64"].forEach(k => { if (k in diff && docRef(old[k])) docDrop(old[k]); });   // Teil 203: ersetzter oder entfernter Nachweis
       return {};
     }
     const users = localUsers(), i = users.findIndex(u => u.id === old.id);
@@ -7083,6 +7135,7 @@
     minute:       { c: "1 Minute", g: "time", name: "Pro Minute", per: "€ / Min.", q: "Minuten", short: "Min.", step: "1", int: true, def: 30 },
     interval_15:  { c: "15 Minuten", g: "time", name: "Pro 15-Minuten-Intervall", per: "€ / 15 Min.", q: "15-Minuten-Intervalle", short: "Intervalle", step: "1", int: true, def: 4 },
     interval_30:  { c: "30 Minuten", g: "time", name: "Pro 30-Minuten-Intervall", per: "€ / 30 Min.", q: "30-Minuten-Intervalle", short: "30-Min.-Intervalle", step: "1", int: true, def: 2 },
+    interval_n:   { c: "Eigener Zeitschritt", g: "time", name: "Eigener Zeitschritt", per: "€ / Zeitschritt", q: "Zeitschritte", short: "Zeitschritte", step: "1", int: true, def: 1, hid: true },   // Teil 203: ul = Minuten
     hour:         { c: "Stunde", g: "time", name: "Pro Stunde", per: "€ / Std.", q: "Stunden", short: "Std.", step: "0.25", int: false, def: 1 },
     period:       { c: "Schicht / Tag", g: "time", name: "Pro Zeitraum / Schicht (z. B. halber Tag / Tag)", per: "€ / Zeitraum", q: "Zeiträume", short: "Zeitr.", step: "0.5", int: false, def: 1 },
     word:         { c: "Wort", g: "text", name: "Pro Wort", per: "€ / Wort", q: "Wörter", short: "Wörter", step: "1", int: true, def: 100 },
@@ -7097,7 +7150,7 @@
     other:        { c: "Eigene Einheit", g: "own", name: "Sonstiges (eigene Einheit)", per: "€ / Einheit", q: "Einheiten", short: "Einh.", step: "1", int: false, def: 1 }
   };
   const TUNIT_GROUPS = [["time", "Zeit"], ["text", "Text und Dokumente"], ["fix", "Pauschale und Abo"], ["travel", "Fahrt"], ["own", "Eigene Einheit"]];
-  const tunitOptionsHTML = () => TUNIT_GROUPS.map(([g, gl]) => `<optgroup label="${esc(t(gl))}" data-i18n-label="${gl}">${Object.keys(TUNITS).filter(k => TUNITS[k].g === g).map(k => `<option value="${k}" data-i18n="${TUNITS[k].name}">${esc(t(TUNITS[k].name))}</option>`).join("")}</optgroup>`).join("");
+  const tunitOptionsHTML = () => TUNIT_GROUPS.map(([g, gl]) => `<optgroup label="${esc(t(gl))}" data-i18n-label="${gl}">${Object.keys(TUNITS).filter(k => TUNITS[k].g === g && !TUNITS[k].hid).map(k => `<option value="${k}" data-i18n="${TUNITS[k].name}">${esc(t(TUNITS[k].name))}</option>`).join("")}</optgroup>`).join("");
   const lcU = x => (typeof currentLang !== "undefined" && currentLang !== "de" ? String(x).toLowerCase() : x);
   const round3 = n => Math.round((n + Number.EPSILON) * 1000) / 1000;
   const fmtPrice = n => new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR", minimumFractionDigits: 2, maximumFractionDigits: 3 }).format(n);
@@ -7105,10 +7158,51 @@
   function normTariffs(x) {
     if (typeof x === "string") { try { x = JSON.parse(x); } catch (e) { x = []; } }
     if (!Array.isArray(x)) return [];
-    return x.filter(r => r && typeof r === "object" && TUNITS[r.unit] && String(r.name || "").trim() && Number(r.price) > 0).slice(0, 200)
+    return x.filter(r => r && typeof r === "object" && TUNITS[r.unit] && String(r.name || "").trim() && Number(r.price) > 0 && (r.unit !== "interval_n" || l203N(r.ul))).slice(0, 200)
       .map(r => ({ id: String(r.id || "").slice(0, 40) || ("t" + Math.random().toString(36).slice(2, 10)), name: String(r.name).trim().slice(0, 80), unit: r.unit, price: round3(Number(r.price)), min: Number(r.min) > 0 ? Number(r.min) : 0,
-        ...(r.unit === "other" ? { ul: String(r.ul || "").trim().slice(0, 30) || "Einheit" } : {}), ...(r.fixed || TUNITS[r.unit].fixed ? { fixed: true } : {}), ...(Number(r.minAmt) > 0 ? { minAmt: round2(Number(r.minAmt)) } : {}) }));
+        ...(r.unit === "other" ? { ul: String(r.ul || "").trim().slice(0, 30) || "Einheit" } : {}), ...(r.unit === "interval_n" ? { ul: String(l203N(r.ul)) } : {}), ...(r.fixed || TUNITS[r.unit].fixed ? { fixed: true } : {}), ...(Number(r.minAmt) > 0 ? { minAmt: round2(Number(r.minAmt)) } : {}) }));
   }
+  /* Teil 203: freier Abrechnungsschritt für Dolmetschen (l43_hour) und Telefonanruf (l43_call), gespeichert in profiles.custom_tariffs.
+     price gilt je Schritt (unit, bei „interval_n“ steht die Minutenzahl in ul). profiles.hourly_rate bleibt der umgerechnete Stundensatz (Sortierung,
+     Filter, ältere Rechnungen). Passt beides nicht mehr zusammen, gilt der Stundensatz. Ohne Schritt wie bisher: 60 Min. bzw. pauschal bis 30 Min. */
+  const L203_MIN = 0.1, L203_MAX = 9999, L203_MAXH = L203_MAX * 60, L203_STEPS = ["60", "30", "15", "5", "1", "n"];
+  const l203N = v => { const n = Number(v); return Number.isInteger(n) && n >= 1 && n <= 240 ? n : 0; };
+  const l203Min = (u, ul) => ({ minute: 1, interval_15: 15, interval_30: 30, hour: 60 })[u] || (u === "interval_n" ? l203N(ul) : 0);
+  const l203Unit = m => (m === 60 ? { unit: "hour" } : m === 30 ? { unit: "interval_30" } : m === 15 ? { unit: "interval_15" } : m === 1 ? { unit: "minute" } : { unit: "interval_n", ul: String(m) });
+  const l203Eq = (price, m) => round2(price * 60 / m);
+  const l203Money = n => (Number.isInteger(n) ? new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR", minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(n) : fmtPrice(n));
+  function l203Txt(price, unit, ul, flat) {
+    const e = l203Money(Number(price)), m = l203Min(unit, ul);
+    return flat || !m ? t("{0} / Anruf bis 30 Min.", e) : m === 60 ? t("{0} / Stunde", e) : m === 1 ? t("{0} / Minute", e) : t("{0} / {1} Min.", e, m);
+  }
+  const l203Of = x => l203Txt(x.price, x.unit, x.ul, x.fixed);
+  const l203Hour = (list, rate) => { const x = (list || []).find(y => y.id === "l43_hour"), m = x ? l203Min(x.unit, x.ul) : 0; return x && m && m !== 60 && !x.fixed && (!(rate > 0) || Math.abs(l203Eq(x.price, m) - rate) < 0.011) ? x : null; };
+  const l203Call = list => (list || []).find(y => y.id === "l43_call") || null;
+  const l203Own = x => x.id === "l43_hour" || x.id === "l43_call";
+  /* „1.500“ ist ein deutscher Tausenderpunkt, „1.5“ und „1,5“ sind Dezimalzahlen */
+  const l203Num = v => { let x = String(v || "").replace(/[\s€]/g, ""); if (/^[1-9]\d{0,2}(\.\d{3})+(,\d+)?$/.test(x)) x = x.replace(/\./g, ""); x = x.replace(",", "."); return x ? Number(x) : 0; };
+  (o => Object.keys(o).forEach(k => { if (!translations[k]) translations[k] = { uk: o[k][0], ru: o[k][1], ...(o[k][2] ? { en: o[k][2] } : {}) }; }))({
+    "{0} / Anruf bis 30 Min.": ["{0} / дзвінок до 30 хв", "{0} / звонок до 30 мин", "{0} / call up to 30 min"], "{0} / Stunde": ["{0} / год", "{0} / час", "{0} / hour"], "{0} / Minute": ["{0} / хв", "{0} / мин", "{0} / min"], "{0} / {1} Min.": ["{0} / {1} хв", "{0} / {1} мин", "{0} / {1} min"],
+    "Eigener Zeitschritt": ["Власний крок часу", "Свой шаг времени"], "Zeitschritte": ["Кроки", "Шаги"], "{0} Min.": ["{0} хв", "{0} мин"], "Zeitschritte à {0} Min.": ["кроків по {0} хв", "шагов по {0} мин"], "Pro {0} Minuten": ["За кожні {0} хв", "За каждые {0} мин"],
+    "Dolmetschen vor Ort / online (€)": ["Усний переклад на місці / онлайн (€)", "Устный перевод на месте / онлайн (€)"], "Telefonanruf (€)": ["Телефонний дзвінок (€)", "Телефонный звонок (€)"], "Telefonanruf": ["Телефонний дзвінок", "Телефонный звонок"],
+    "Abrechnungsschritt": ["Крок тарифікації", "Шаг тарификации"], "Minuten je Schritt": ["Хвилин у кроці", "Минут в шаге"], "pro 60 Min.": ["за 60 хв", "за 60 мин"], "pro 30 Min.": ["за 30 хв", "за 30 мин"], "pro 15 Min.": ["за 15 хв", "за 15 мин"], "pro 5 Min.": ["за 5 хв", "за 5 мин"], "pro 1 Min.": ["за 1 хв", "за 1 мин"],
+    "alle N Min.": ["кожні N хв", "каждые N мин"], "fest pro Anruf bis 30 Min.": ["фіксовано за дзвінок до 30 хв", "фиксированно за звонок до 30 мин"], "Kunden sehen: {0}": ["Клієнти бачать: {0}", "Клиенты видят: {0}"], "Leer lassen, wenn Sie das nicht anbieten.": ["Залиште порожнім, якщо не пропонуєте.", "Оставьте пустым, если не предлагаете."],
+    "Bitte einen Preis zwischen 0,10 und 9.999 € eintragen oder das Feld leer lassen.": ["Вкажіть ціну від 0,10 до 9 999 € або залиште поле порожнім.", "Укажите цену от 0,10 до 9 999 € или оставьте поле пустым."],
+    "Bitte mindestens einen Preis eintragen: Dolmetschen oder Telefonanruf.": ["Вкажіть хоча б одну ціну: усний переклад або телефонний дзвінок.", "Укажите хотя бы одну цену: устный перевод или телефонный звонок."],
+    "Bitte die Minuten je Schritt eintragen: ganze Zahl von 1 bis 240.": ["Вкажіть хвилини в кроці: ціле число від 1 до 240.", "Укажите минуты в шаге: целое число от 1 до 240."],
+    "Laut Fachprofil: {0}. Wenn Sie den Satz hier ändern, gilt er pro Stunde.": ["За фаховим профілем: {0}. Якщо змінити ставку тут, вона діятиме за годину.", "По профилю специалиста: {0}. Если изменить ставку здесь, она будет за час."],
+    "Preis für Telefon / Video (€)": ["Ціна за телефон / відео (€)", "Цена за телефон / видео (€)", "Price for phone / video (€)"],
+    "Pauschal pro Anruf bis 30 Min. Den Preis legen Sie selbst fest.": ["Фіксовано за дзвінок до 30 хв. Ціну визначаєте ви самі.", "Фиксированно за звонок до 30 мин. Цену вы назначаете сами.", "Flat rate per call up to 30 min. You set the price yourself."],
+    "Sie rechnen ab: {0}. Den Schritt ändern Sie im Fachprofil, Schritt 5.": ["Ваш розрахунок: {0}. Крок змінюється у фаховому профілі, крок 5.", "Ваш расчёт: {0}. Шаг меняется в профиле специалиста, шаг 5.", "You charge: {0}. Change the unit in your professional profile, step 5."],
+    "Bitte einen Preis zwischen 0,10 und 9.999 € eintragen.": ["Вкажіть ціну від 0,10 до 9 999 €.", "Укажите цену от 0,10 до 9 999 €.", "Please enter a price between €0.10 and €9,999."],
+    "Nur für die Prüfung durch den Administrator. PDF, JPG oder PNG bis 5 MB. Bilder werden automatisch verkleinert.": ["Лише для перевірки адміністратором. PDF, JPG або PNG до 5 МБ. Зображення стискаються автоматично.", "Только для проверки администратором. PDF, JPG или PNG до 5 МБ. Изображения сжимаются автоматически."],
+    "Die Datei ist zu groß: {0}. Erlaubt sind höchstens {1}. Bitte die Datei verkleinern und erneut versuchen.": ["Файл завеликий: {0}. Дозволено щонайбільше {1}. Зменште файл і спробуйте ще раз.", "Файл слишком большой: {0}. Разрешено не больше {1}. Уменьшите файл и попробуйте ещё раз.", "The file is too large: {0}. The maximum is {1}. Please reduce the file size and try again."],
+    "Dieses Format geht nicht. Erlaubt sind PDF, JPG und PNG. Ihre Datei: {0}.": ["Цей формат не підходить. Дозволені PDF, JPG і PNG. Ваш файл: {0}.", "Этот формат не подходит. Разрешены PDF, JPG и PNG. Ваш файл: {0}."],
+    "Die Datei ist beschädigt oder leer und kann nicht gelesen werden. Ihre Datei: {0}.": ["Файл пошкоджений або порожній, його не вдалося прочитати. Ваш файл: {0}.", "Файл повреждён или пуст, его не удалось прочитать. Ваш файл: {0}."],
+    "Keine Verbindung: Die Datei ({0}) wurde nicht hochgeladen. Bitte Internet prüfen und erneut versuchen.": ["Немає з’єднання: файл ({0}) не завантажено. Перевірте інтернет і спробуйте ще раз.", "Нет соединения: файл ({0}) не загружен. Проверьте интернет и попробуйте ещё раз."],
+    "Die Anmeldung ist abgelaufen: Die Datei ({0}) wurde nicht hochgeladen. Bitte neu anmelden und erneut versuchen.": ["Сеанс входу завершився: файл ({0}) не завантажено. Увійдіть знову й повторіть.", "Сеанс входа истёк: файл ({0}) не загружен. Войдите снова и повторите."],
+    "Die Datei ({0}) konnte nicht hochgeladen werden. Bitte später erneut versuchen.": ["Не вдалося завантажити файл ({0}). Спробуйте пізніше.", "Не удалось загрузить файл ({0}). Попробуйте позже."]
+  });
   function persistTariffs(list) {
     const me = Store.me;
     if (!me) return false;
@@ -7120,18 +7214,21 @@
   }
   function tariffCatalog(o) {
     const p = loadProfile(), out = [], rate = parseFloat(p.rate) || 0, pg = parseFloat(p.page) || 0, takt = parseInt(p.takt, 10) || 15;
-    if (rate > 0) out.push({ ref: "base_hour", name: "Basissatz (Stunde)", unit: "hour", price: rate, min: 0, takt });
+    const st = l203Hour(p.tariffs, rate);   // Teil 203: Preis je Schritt statt je Stunde
+    if (st) out.push({ ref: st.id, name: st.name, unit: st.unit, price: st.price, min: 0, ul: st.ul });
+    else if (rate > 0) out.push({ ref: "base_hour", name: "Basissatz (Stunde)", unit: "hour", price: rate, min: 0, takt });
     if (pg > 0) { const it = { ref: "base_page", name: "Basis-Seitenpreis", unit: "page", price: pg, min: 0 }; if (o && isCert(o)) out.unshift(it); else out.push(it); }
-    (p.tariffs || []).filter(x => !(x.id === "l43_hour" && rate > 0)).forEach(x => out.push({ ref: x.id, name: x.name, unit: x.unit, price: x.price, min: x.min, ul: x.ul, fixed: !!x.fixed, minAmt: x.minAmt || 0 }));
+    (p.tariffs || []).filter(x => !(x.id === "l43_hour" && (rate > 0 || st))).forEach(x => out.push({ ref: x.id, name: x.name, unit: x.unit, price: x.price, min: x.min, ul: x.ul, fixed: !!x.fixed, minAmt: x.minAmt || 0 }));
     return out;
   }
   const tariffAvail = o => tariffCatalog(o).length > 0;
-  const perTxt = (u, ul) => (u === "other" && ul) ? ul : t(TUNITS[u].per).replace(/^€\s*\/\s*/, "");
-  const catLabel = c => c.fixed ? `${t(c.name)} · ${fmtPrice(c.price)} (${t("Pauschale")})` : `${t(c.name)} · ${fmtPrice(c.price)} / ${perTxt(c.unit, c.ul)}`;
+  const perTxt = (u, ul) => (u === "other" && ul) ? ul : u === "interval_n" ? t("{0} Min.", ul) : t(TUNITS[u].per).replace(/^€\s*\/\s*/, "");
+  const catLabel = c => c.ref === "l43_hour" || c.ref === "l43_call" ? `${t(c.name)} · ${l203Of(c)}` : c.fixed ? `${t(c.name)} · ${fmtPrice(c.price)} (${t("Pauschale")})` : `${t(c.name)} · ${fmtPrice(c.price)} / ${perTxt(c.unit, c.ul)}`;
   function defQty(it, o) {
     const u = TUNITS[it.unit];
     if (it.unit === "line" && o && isCert(o) && Number(o.estNormzeilen) >= 1) return Math.round(Number(o.estNormzeilen));
     if (it.unit === "page" && o && isCert(o) && Number(o.umfang) >= 1) return Math.round(Number(o.umfang));
+    { const m = l203Min(it.unit, it.ul); if (m && m !== 60) { const d = Number(o && o.durationMin) || 0; if (d > 0) return Math.max(Math.ceil(d / m - 1e-9), it.min || 0); if (it.ref === "l43_hour" || it.ref === "l43_call") return Math.ceil((it.ref === "l43_call" ? 30 : 60) / m); } }   // Teil 203: Schritte aus der Dauer des Termins
     return Math.max(u.def, it.min || 0);
   }
   function lineCalc(it, q) {
@@ -7146,7 +7243,7 @@
     let amount = round2(it.price * billed), minA = 0;
     if (it.minAmt > 0 && amount < it.minAmt) { amount = it.minAmt; minA = it.minAmt; }
     return { ref: it.ref, name: it.name, unit: it.unit, price: it.price, qty: it.fixed ? 1 : q, billed, min: it.min || 0, takt: it.ref === "base_hour" ? it.takt : 0, amount,
-      ...(it.unit === "other" ? { ul: it.ul || "Einheit" } : {}), ...(it.fixed ? { fixed: true } : {}), ...(minA ? { minA } : {}), ...(it.minAmt > 0 ? { minAmt: it.minAmt } : {}) };
+      ...(it.unit === "other" ? { ul: it.ul || "Einheit" } : it.unit === "interval_n" ? { ul: it.ul } : {}), ...(it.fixed ? { fixed: true } : {}), ...(minA ? { minA } : {}), ...(it.minAmt > 0 ? { minAmt: it.minAmt } : {}) };
   }
   function offerCalc(o, rows, kmRaw, mode, x56) {
     const cat = tariffCatalog(o);
@@ -7171,7 +7268,7 @@
   /* Darstellung einer Position: ui = true → in der Sprache der App, sonst Deutsch (PDF) */
   function lineParts(l, ui) {
     const T = ui ? t : (x => x), loc = ui ? undefined : "de-DE";
-    const short = l.unit === "km" ? (ui ? t("km") : "km") : l.fixed ? (ui ? t("Pauschale") : "Pauschale") : (l.unit === "other" && l.ul) ? l.ul : (ui ? lcU(t(TUNITS[l.unit].short)) : TUNITS[l.unit].short), nm = ui ? t(l.name) : l.name;
+    const short = l.unit === "km" ? (ui ? t("km") : "km") : l.fixed ? (ui ? t("Pauschale") : "Pauschale") : (l.unit === "other" && l.ul) ? l.ul : l.unit === "interval_n" ? (ui ? t("Zeitschritte à {0} Min.", l.ul) : `Zeitschritte à ${l.ul} Min.`) : (ui ? lcU(t(TUNITS[l.unit].short)) : TUNITS[l.unit].short), nm = ui ? t(l.name) : l.name;
     const notes = [];
     if (l.minA) notes.push(ui ? t("Mindestbetrag {0}", fmtPrice(l.minA)) : `Mindestbetrag ${fmtPrice(l.minA)}`);
     if (l.takt && l.billed !== l.qty) notes.push(ui ? taktPhrase(l.takt) : `Abrechnung je angefangene ${l.takt} Min.`);
@@ -7196,6 +7293,7 @@
     if (!me) return false;
     const { services, languages, name, addr, tax, kleinu, avatar_base64, street, house_number, postal_code, city, is_sworn, sworn_kind, sworn_court, sworn_reg_number, sworn_doc_base64, diploma_doc_base64, tariffs: tarIn, ...rest } = data;
     const tarList = normTariffs(tarIn === undefined ? loadProfile().tariffs : tarIn);
+    { const hr = round2(parseFloat(String(rest.rate || "").replace(",", "."))), i = tarList.findIndex(x => x.id === "l43_hour"); if (i >= 0 && hr > 0 && !l203Hour(tarList, hr)) tarList[i] = { id: "l43_hour", name: "Dolmetschen (pro Stunde)", unit: "hour", price: hr, min: 0 }; }   // Teil 203: Satz hier geändert → pro Stunde
     { const old = loadProfile(); if (String(old.iban || "").replace(/\s+/g, "") !== String(rest.iban || "").replace(/\s+/g, "") || (me.has_tax_number && String(old.tax || "") !== String(tax || ""))) auditAdd("bank_changed", me.id, "IBAN / Steuernummer geändert"); }
     const ok = lsSet(STORE_KEY + ":" + me.id, JSON.stringify({ ...rest, tariffs: tarList }));
     saveMe({
@@ -7266,6 +7364,7 @@
                 <input id="f-rate" class="input" type="number" inputmode="decimal" min="0" step="0.5" placeholder="65,00">
                 <span class="suffix" data-i18n="€ / Std.">€ / Std.</span>
               </div>
+              <span class="hint" id="f-rate-step" hidden></span>
             </div>
             <div class="field">
               <label class="label" for="f-takt" data-i18n="Abrechnungstakt">Abrechnungstakt</label>
@@ -7302,7 +7401,7 @@
                   <p class="hint" data-i18n="Eigene Tarife pro Minute, 15 oder 30 Minuten, Stunde, Wort, Zeichen, Normzeile, Absatz, Seite, als Festpreis-Paket, Abonnement, pro Kilometer oder mit einer eigenen Einheit. Sie können sie im Angebot einzeln oder kombiniert verwenden.">Eigene Tarife pro Minute, 15 oder 30 Minuten, Stunde, Wort, Zeichen, Normzeile, Absatz, Seite, als Festpreis-Paket, Abonnement, pro Kilometer oder mit einer eigenen Einheit. Sie können sie im Angebot einzeln oder kombiniert verwenden.</p></div>
                 <button type="button" class="mark-btn" id="tar-add" data-i18n="+ Tarif hinzufügen">+ Tarif hinzufügen</button>
               </div>
-              <div class="tar-quick" id="tar-quick"><span class="hint" data-i18n="Schnell hinzufügen:">Schnell hinzufügen:</span> ${Object.keys(TUNITS).map(k => `<button type="button" class="chip-btn" data-tquick="${k}" data-i18n="${TUNITS[k].c}">${esc(t(TUNITS[k].c))}</button>`).join("")}</div>
+              <div class="tar-quick" id="tar-quick"><span class="hint" data-i18n="Schnell hinzufügen:">Schnell hinzufügen:</span> ${Object.keys(TUNITS).filter(k => !TUNITS[k].hid).map(k => `<button type="button" class="chip-btn" data-tquick="${k}" data-i18n="${TUNITS[k].c}">${esc(t(TUNITS[k].c))}</button>`).join("")}</div>
               <ul class="tariff-list" id="tar-list"></ul>
               <div class="tariff-edit" id="tar-edit" hidden>
                 <div class="field"><label class="label" for="tar-name" data-i18n="Name der Leistung">Name der Leistung</label>
@@ -7523,12 +7622,13 @@
       el("tar-ul-box").hidden = !oth;
     }
     function tarRender() {
-      el("tar-list").innerHTML = tariffs.length ? tariffs.map(x => `<li class="tar-item"><div class="min-w-0"><b>${esc(x.name)}</b><span class="hint">${x.fixed ? esc(fmtPrice(x.price)) + " (" + esc(t("Pauschale")) + ")" : esc(fmtPrice(x.price)) + " / " + esc(perTxt(x.unit, x.ul))}${x.minAmt > 0 ? " · " + esc(t("Mindestbetrag {0}", fmtPrice(x.minAmt))) : ""}${!x.fixed && x.min > 0 ? " · " + esc(t("ab {0} {1}", fmtQty(x.min), lcU(t(TUNITS[x.unit].short)))) : ""}</span></div>
+      el("tar-list").innerHTML = tariffs.length ? tariffs.map(x => `<li class="tar-item"><div class="min-w-0"><b>${esc(l203Own(x) ? t(x.name) : x.name)}</b><span class="hint">${l203Own(x) ? esc(l203Of(x)) : x.fixed ? esc(fmtPrice(x.price)) + " (" + esc(t("Pauschale")) + ")" : esc(fmtPrice(x.price)) + " / " + esc(perTxt(x.unit, x.ul))}${x.minAmt > 0 ? " · " + esc(t("Mindestbetrag {0}", fmtPrice(x.minAmt))) : ""}${!x.fixed && x.min > 0 ? " · " + esc(t("ab {0} {1}", fmtQty(x.min), lcU(t(TUNITS[x.unit].short)))) : ""}</span></div>
           <div class="tar-act"><button type="button" class="mark-btn" data-tedit="${esc(x.id)}">${esc(t("Bearbeiten"))}</button><button type="button" class="mark-btn danger" data-tdel="${esc(x.id)}">${esc(tarDel === x.id ? t("Wirklich löschen?") : t("Löschen"))}</button></div></li>`).join("")
         : `<li class="hint">${esc(t("Noch keine eigenen Tarife. Fügen Sie z. B. einen Preis pro Wort oder pro Seite hinzu."))}</li>`;
       tarUnitMeta();
     }
     function tarOpen(id, unit) {
+      if (/^l43_/.test(id) && Store.me && Store.me.role === "translator") return l43OpenWizard(5, document.activeElement);   // Teil 203: Preis und Schritt im Fachprofil
       tarEdit = id; tarDel = ""; tarSt("");
       const x = tariffs.find(r => r.id === id) || { name: unit && TUNITS[unit] && unit !== "other" ? t(TUNITS[unit].name) : "", unit: unit && TUNITS[unit] ? unit : "hour", price: "", min: "" };
       el("tar-name").value = x.name; el("tar-unit").value = x.unit; el("tar-ul").value = x.ul || ""; el("tar-fixed").checked = !!x.fixed;
@@ -7577,6 +7677,7 @@
     el("bio-tabs").addEventListener("click", e => { const b = e.target.closest("[data-biotab]"); if (!b) return; bioTab(b.dataset.biotab); });
     el("f-public").checked = !!data.public;
     el("f-rate").value = data.rate;
+    if (![...el("f-takt").options].some(x => x.value === data.takt)) el("f-takt").add(new Option(t("{0} Min.", data.takt), data.takt));   // Teil 203: Schritt aus dem Fachprofil
     el("f-takt").value = data.takt;
     el("f-km").value = data.km;
     el("f-page").value = data.page || "";
@@ -7647,6 +7748,7 @@
       el("vis-text").textContent = t(pub ? "Ihr Profil erscheint in der Suche." : "Nur Personen mit Ihrem Direktlink finden Sie.");
       stFns.forEach((fn, n) => { n.textContent = fn(); });
       el("takt-hint").textContent = taktPhrase(el("f-takt").value);
+      { const x = l203Hour(loadProfile().tariffs, parseFloat(data.rate)), h = el("f-rate-step"); h.hidden = !x; h.textContent = x ? t("Laut Fachprofil: {0}. Wenn Sie den Satz hier ändern, gilt er pro Stunde.", l203Of(x)) : ""; }   // Teil 203
 
       const rate = parseFloat(el("f-rate").value);
       const perKm = parseFloat(el("f-km").value) || 0;
@@ -7738,7 +7840,7 @@
      Die Rechnung selbst ist ein deutsches Dokument (§ 14 UStG) und bleibt in jeder Oberflächensprache deutsch. */
   let timerInt = null;
   const taktPhrase = n => { n = parseInt(n, 10) || 1; return n === 1 ? t("Minutengenaue Abrechnung") : t("Abrechnung für jeweils {0} Minuten (angefangene {0} Min. werden aufgerundet)", n); };
-  const TAKT = { 1: "minutengenau", 15: "alle 15 Minuten", 30: "alle 30 Minuten", 60: "stündlich" };
+  const TAKT = { 1: "minutengenau", 15: "alle 15 Minuten", 30: "alle 30 Minuten", 60: "stündlich" }, taktDe = n => TAKT[n] || `alle ${n} Minuten`;
   const SEQ_PREFIX = "razom.invoice.seq.";
   const VAT_RATE = 0.19;
 
@@ -7763,9 +7865,10 @@
     const takt = parseInt(p.takt, 10) || 15;
     const actual = h * 60 + m;
     const billed = actual > 0 ? Math.ceil(actual / takt) * takt : 0;
-    const fee = round2((rateOk ? rate : 0) * billed / 60);
+    const sT = l203Hour(p.tariffs, rate), sM = sT ? l203Min(sT.unit, sT.ul) : 0, cost = n => sT && n % sM === 0 ? round2(sT.price * n / sM) : round2((rateOk ? rate : 0) * n / 60);   // Teil 203: ohne Rundungsfehler aus dem umgerechneten Stundensatz
+    const fee = cost(billed);
     const waitActual = Math.max(0, Math.round(Number(wait) || 0)), waitBilled = waitActual > 0 ? Math.ceil(waitActual / takt) * takt : 0;   // Teil 56: Wartezeit
-    const waitFee = round2((rateOk ? rate : 0) * waitBilled / 60);
+    const waitFee = cost(waitBilled);
     const travel = round2(perKm * dist);
     const net = round2(fee + waitFee + travel);
     const vat = p.kleinu ? 0 : round2(net * VAT_RATE);
@@ -7943,7 +8046,7 @@
         <td class="r">${esc(q.price)} / ${esc(l.unit === "km" ? "km" : q.unitShort)}</td>
         <td class="r">${esc(q.amount)}</td></tr>`; }) : [`<tr>
         <td class="n">1</td>
-        <td><b>${esc(j.desc)}</b><br><span class="sub">Einsatz am ${deDate(j.datum)} · tatsächliche Dauer ${durText(c.actual, false)}, berechnet ${durText(c.billed, false)} (Takt: ${TAKT[c.takt]})</span></td>
+        <td><b>${esc(j.desc)}</b><br><span class="sub">Einsatz am ${deDate(j.datum)} · tatsächliche Dauer ${durText(c.actual, false)}, berechnet ${durText(c.billed, false)} (Takt: ${taktDe(c.takt)})</span></td>
         <td class="r">${durText(c.billed, false)}</td>
         <td class="r">${eurFmt(c.rate)} / Std.</td>
         <td class="r">${eurFmt(c.fee)}</td></tr>`];
@@ -10908,10 +11011,10 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     if (!o || o.clientId !== myClientId()) return;
     const sp = specialistInfo(o, tid);
     const prices = sp ? [
-      sp.rate > 0 ? `${eurFmt(sp.rate)} / ${t("Std.")} · ${taktPhrase(sp.takt)}` : "",
+      l203Hour(sp.tar, sp.rate) ? l203Of(l203Hour(sp.tar, sp.rate)) : sp.rate > 0 ? `${eurFmt(sp.rate)} / ${t("Std.")} · ${taktPhrase(sp.takt)}` : "",
       sp.page > 0 ? `${eurFmt(sp.page)} / ${t("Seite")}` : "",
       sp.km > 0 && !isCert(o) ? `${t("Anfahrt {0} pro km", eurFmt(sp.km))}` : "",
-      ...sp.tar.map(x => x.fixed ? `${x.name} · ${fmtPrice(x.price)} (${t("Pauschale")})` : `${x.name} · ${fmtPrice(x.price)} / ${perTxt(x.unit, x.ul)}`)
+      ...sp.tar.filter(x => !(x.id === "l43_hour" && sp.rate > 0)).map(x => l203Own(x) ? `${t(x.name)} · ${l203Of(x)}` : x.fixed ? `${x.name} · ${fmtPrice(x.price)} (${t("Pauschale")})` : `${x.name} · ${fmtPrice(x.price)} / ${perTxt(x.unit, x.ul)}`)
     ].filter(Boolean) : [];
     const canEst = estimateSources(o).some(x => x.tid === tid);
     const back = mountModal(`<div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="chat-title">
@@ -11770,7 +11873,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     const v = prefPending(); if (!v) return "";
     return `<div class="card pref-banner" role="status"><div class="card-body"><p><b>${esc(t("Ihre Auswahl: {0}", v.name || "–"))}</b><br><span class="hint">${esc(t("Nach Anmeldung oder Registrierung geht es direkt mit der Buchung dieses Dolmetschers weiter."))}</span></p></div></div>`;
   }
-  const pubTarHTML = ex => (ex.tariffs.length || ex.rate ? `<section class="who"><h3>${esc(t("Tarife"))}</h3><ul class="pub-tar">${ex.rate ? `<li><span>${esc(t("Stundensatz"))}</span><b>${esc(fmtPrice(ex.rate))} / ${esc(t("Std."))}</b></li>` : ""}${ex.tariffs.slice(0, 12).map(r => `<li><span>${esc(r.name)}</span><b>${esc(fmtPrice(r.price))} / ${esc(perTxt(r.unit, r.ul))}</b></li>`).join("")}</ul></section>` : "");
+  const pubTarHTML = ex => (ex.tariffs.length || ex.rate ? `<section class="who"><h3>${esc(t("Tarife"))}</h3><ul class="pub-tar">${ex.rate && !l203Hour(ex.tariffs, ex.rate) ? `<li><span>${esc(t("Stundensatz"))}</span><b>${esc(fmtPrice(ex.rate))} / ${esc(t("Std."))}</b></li>` : ""}${ex.tariffs.filter(r => !(r.id === "l43_hour" && ex.rate && !l203Hour(ex.tariffs, ex.rate))).slice(0, 12).map(r => `<li><span>${esc(l203Own(r) ? t(r.name) : r.name)}</span><b>${esc(l203Own(r) ? l203Of(r) : `${fmtPrice(r.price)} / ${perTxt(r.unit, r.ul)}`)}</b></li>`).join("")}</ul></section>` : "");
   function pubPageHTML(p) {
     const ex = pubExtra(p), langs = csvList(p.languages), svc = csvList(p.services).filter(v => SVC.includes(v)), tag = promoGet(p) || t(TAG_DEF), z = zoneOf(p);
     const av = /^data:image\//.test(p.avatar_base64 || "") ? `<img class="pub-av" alt="" src="${esc(p.avatar_base64)}">` : `<span class="pub-av l129-av" aria-hidden="true">${esc(l129Letter(p.full_name))}</span>`;
@@ -12474,7 +12577,8 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
   }
   function tariffSummary(o) {
     const p = loadProfile(), f = n => eurFmt(parseFloat(n) || 0), parts = [];
-    if (parseFloat(p.rate) > 0) parts.push(t("{0} pro Stunde · {1}", f(p.rate), taktPhrase(parseInt(p.takt, 10) || 15)));
+    if (l203Hour(p.tariffs, parseFloat(p.rate))) parts.push(l203Of(l203Hour(p.tariffs, parseFloat(p.rate))));   // Teil 203
+    else if (parseFloat(p.rate) > 0) parts.push(t("{0} pro Stunde · {1}", f(p.rate), taktPhrase(parseInt(p.takt, 10) || 15)));
     if (parseFloat(p.page) > 0 && (isCert(o) || !parts.length)) parts.push(t("{0} pro Seite", f(p.page)));
     if (!isCert(o) && !isRemote(o) && parseFloat(p.km) > 0) parts.push(t("Anfahrt {0} pro km", f(p.km)));
     if ((p.tariffs || []).length) parts.push(t("{0} eigene Tarife", p.tariffs.length));
@@ -12491,10 +12595,10 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     let mode = "fixed", rows = [], km = 0;
     if (avail && Array.isArray(pb.lines)) {
       mode = pb.mode === "combo" ? "combo" : "list";
-      rows = pb.lines.filter(l => l.ref !== "km" && l.ref !== "wait").map(l => ({ ref: catItem(l.ref).ref, qty: l.qty }));
+      rows = pb.lines.filter(l => l.ref !== "km" && l.ref !== "wait").map(l => { const it = catItem(l.ref); return it.ref === l.ref && it.unit === l.unit && (it.ul || "") === (l.ul || "") ? { ref: it.ref, qty: l.qty } : defRow(it.ref); });   // Teil 203: anderer Schritt → Menge neu
       const kl = pb.lines.find(l => l.ref === "km"); km = kl ? kl.qty : 0;
     } else if (avail && pb.mode === "list") {
-      rows = [pb.kind === "pages" ? { ref: "base_page", qty: pb.pages } : { ref: "base_hour", qty: pb.hours }]; rows[0].ref = catItem(rows[0].ref).ref; km = pb.km || 0; mode = "list";
+      rows = [pb.kind === "pages" ? { ref: "base_page", qty: pb.pages } : { ref: "base_hour", qty: pb.hours }]; { const it = catItem(rows[0].ref); if (it.ref !== rows[0].ref) rows = [defRow(it.ref)]; } km = pb.km || 0; mode = "list";
     } else if (avail && !mine) mode = "list";
     if (avail && !rows.length) rows = [defRow(cat[0].ref)];
     if (mode === "list") rows = rows.slice(0, 1);
@@ -12553,7 +12657,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
         const it = catItem(r.ref), u = TUNITS[it.unit], sfx = i ? "-" + i : "";
         return `<div class="o-row" data-row="${i}">
           <div class="field"><label class="label" for="o-tariff${sfx}">${esc(t("Tarif"))}</label><div class="select-wrap"><select id="o-tariff${sfx}" class="select" data-rsel="${i}">${cat.map(c => `<option value="${esc(c.ref)}"${c.ref === it.ref ? " selected" : ""}>${esc(catLabel(c))}</option>`).join("")}</select>${chev}</div></div>
-          <div class="field"><label class="label" for="o-qty${sfx}">${esc(t("Menge ({0})", it.unit === "other" && it.ul ? it.ul : lcU(t(u.q))))}</label><input id="o-qty${sfx}" class="input" type="number" min="0" step="${u.step}" inputmode="decimal" value="${esc(it.fixed ? 1 : r.qty)}" data-rqty="${i}"${it.fixed ? " readonly" : ""}>${it.min > 0 ? `<span class="hint">${esc(t("Mindestmenge {0}", fmtQty(it.min)))}</span>` : ""}</div>
+          <div class="field"><label class="label" for="o-qty${sfx}">${esc(t("Menge ({0})", it.unit === "other" && it.ul ? it.ul : it.unit === "interval_n" ? t("Zeitschritte à {0} Min.", it.ul) : lcU(t(u.q))))}</label><input id="o-qty${sfx}" class="input" type="number" min="0" step="${u.step}" inputmode="decimal" value="${esc(it.fixed ? 1 : r.qty)}" data-rqty="${i}"${it.fixed ? " readonly" : ""}>${it.min > 0 ? `<span class="hint">${esc(t("Mindestmenge {0}", fmtQty(it.min)))}</span>` : ""}</div>
           ${i > 0 ? `<button type="button" class="mark-btn o-del" data-rdel="${i}" aria-label="${esc(t("Position entfernen"))}">✕</button>` : ""}</div>`;
       }).join("");
       q1("#o-addrow").hidden = !(mode === "combo" && rows.length < 5);
@@ -13901,7 +14005,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
   const tmClock = iso => { const d = new Date(iso); return isNaN(d) ? "–" : `${tmPad(d.getHours())}:${tmPad(d.getMinutes())}`; };
   function tmStopInto(o, iso) {
     const ms = l195Net(o, tsOf(iso)), actual = Math.max(1, Math.round(ms / 60000));
-    const takt = [1, 15, 30, 60].includes(parseInt(loadProfile().takt, 10)) ? parseInt(loadProfile().takt, 10) : 15;
+    const takt = l203N(parseInt(loadProfile().takt, 10)) || 15;
     const step = Math.max(takt, l136Cfg("step") || 1);   // Teil 136: kleinster Zeittakt der Plattform
     o.timerStoppedAt = iso; o.actualDurationMinutes = actual; o.timerTakt = step; o.billedMinutes = Math.ceil(actual / step) * step;
   }
@@ -17289,12 +17393,13 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     if (p.is_sworn && p.sworn_doc_base64) docs.push({ kind: "sworn", data: p.sworn_doc_base64, h: "Beeidigungsurkunde:" });
     if (p.diploma_doc_base64) docs.push({ kind: "dip", data: p.diploma_doc_base64, h: "Diplom:" });
     if (!docs.length) return { status: "", notes: "", engine: "" };
-    const rs = []; for (const d of docs) rs.push(await aiDocOne(d, p));
+    const rs = []; for (const d of docs) { d.data = await docData(d.data); rs.push(d.data ? await aiDocOne(d, p) : aiRes("needs_review", ["Datei konnte nicht geladen werden."])); }   // Teil 203
     let status = "verified_by_ai"; rs.forEach(r => { if (AI_RANK[r.status] > AI_RANK[status]) status = r.status; });
     const lines = []; rs.forEach((r, i) => { if (docs.length > 1) lines.push(docs[i].h); r.notes.forEach(x => lines.push(x)); });
     return { status, notes: lines.join("\n"), engine: rs.some(r => r.engine === "vision") ? "vision" : "local" };
   }
-  const aiSig = p => String((p.sworn_doc_base64 || "").length) + ":" + String((p.diploma_doc_base64 || "").length) + ":" + String(p.is_sworn);
+  const aiSigD = d => (docRef(d) ? d : String((d || "").length));   // Teil 203: Verweise sind gleich lang
+  const aiSig = p => aiSigD(p.sworn_doc_base64) + ":" + aiSigD(p.diploma_doc_base64) + ":" + String(p.is_sworn);
   const aiRunning = new Set();
   async function aiDocRunFor(id) {
     if (aiRunning.has(id)) return;
@@ -17516,8 +17621,8 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     const rows = [], ex = c.extra || [];
     if (c.lines) c.lines.forEach(l => { const q = lineParts(l, false); rows.push({ name: q.name, sub: `${j.desc} · Einsatz am ${deDate(j.datum)}${q.note ? " · " + q.note : ""}`, qty: q.qty, price: `${q.price} / ${l.unit === "km" ? "km" : q.unitShort}`, amount: Number(l.amount) || 0 }); });
     else {
-      if (c.actual > 0 || !ex.length) rows.push({ name: j.desc, sub: `Einsatz am ${deDate(j.datum)} · tatsächliche Dauer ${durText(c.actual, false)}, berechnet ${durText(c.billed, false)} (Takt: ${TAKT[c.takt]})`, qty: durText(c.billed, false), price: `${eurFmt(c.rate)} / Std.`, amount: c.fee });
-      if (c.waitFee > 0) rows.push({ name: "Wartezeit", sub: `Wartezeit beim Einsatz am ${deDate(j.datum)} · tatsächlich ${durText(c.waitActual, false)}, berechnet ${durText(c.waitBilled, false)} (Takt: ${TAKT[c.takt]})`, qty: durText(c.waitBilled, false), price: `${eurFmt(c.rate)} / Std.`, amount: c.waitFee });   // Teil 56
+      if (c.actual > 0 || !ex.length) rows.push({ name: j.desc, sub: `Einsatz am ${deDate(j.datum)} · tatsächliche Dauer ${durText(c.actual, false)}, berechnet ${durText(c.billed, false)} (Takt: ${taktDe(c.takt)})`, qty: durText(c.billed, false), price: `${eurFmt(c.rate)} / Std.`, amount: c.fee });
+      if (c.waitFee > 0) rows.push({ name: "Wartezeit", sub: `Wartezeit beim Einsatz am ${deDate(j.datum)} · tatsächlich ${durText(c.waitActual, false)}, berechnet ${durText(c.waitBilled, false)} (Takt: ${taktDe(c.takt)})`, qty: durText(c.waitBilled, false), price: `${eurFmt(c.rate)} / Std.`, amount: c.waitFee });   // Teil 56
       if (c.dist > 0) rows.push({ name: "Fahrtkosten", sub: `Fahrtstrecke zum Einsatz am ${deDate(j.datum)}`, qty: `${kmFmt(c.dist)} km`, price: `${eurFmt(c.perKm)} / km`, amount: c.travel });
     }
     ex.forEach(x => rows.push({ name: x.name, sub: "", qty: `${fmtQty(x.qty, "de-DE")} ${x.unit}`, price: `${fmtPrice(x.price)} / ${x.unit}`, amount: x.amount }));
@@ -17831,12 +17936,13 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     try { ex = pubExtra(p); } catch (e) { /* ohne Tarifdaten */ }
     const hours = ex.tariffs.filter(r => r.unit === "hour").map(r => r.price);
     if (ex.rate > 0) hours.push(ex.rate);
-    if (hours.length) return { kind: "hour", v: Math.min(...hours) };
+    if (hours.length) { const v = Math.min(...hours), x = ex.rate > 0 && v === ex.rate ? l203Hour(ex.tariffs, ex.rate) : null; return { kind: "hour", v, ...(x ? { f: l203Of(x) } : {}) }; }   // Teil 203
+    const cT = l203Call(ex.tariffs); if (cT) return { kind: "call", v: cT.price, f: l203Of(cT) };
     const call = ex.tariffs.filter(r => (r.unit === "piece" || r.unit === "period" || r.fixed) && /anruf|telefon|call|звон|дзвін/iu.test(r.name)).map(r => r.price);
     if (call.length) return { kind: "call", v: Math.min(...call) };
     return null;
   }
-  const l41PriceTxt = pr => !pr ? t("Preis auf Anfrage") : pr.kind === "hour" ? t("ab {0} / Std.", eurFmt(pr.v)) : t("{0} pro Anruf", eurFmt(pr.v));
+  const l41PriceTxt = pr => !pr ? t("Preis auf Anfrage") : pr.f ? pr.f : pr.kind === "hour" ? t("ab {0} / Std.", eurFmt(pr.v)) : t("{0} pro Anruf", eurFmt(pr.v));
   function l41AvatarHTML(p, cls) {
     return /^data:image\//.test((p && p.avatar_base64) || "") ? `<img class="${cls}" alt="" src="${esc(p.avatar_base64)}">` : `<span class="${cls} l41-ini" aria-hidden="true">${esc(l41Initials(p && p.full_name))}</span>`;
   }
@@ -18068,8 +18174,11 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
   function l46Quote(o) {
     const remote = o.svc !== "oral_onsite", minMin = remote ? 30 : 60, h = Math.max(o.dur || 60, minMin) / 60;
     const pt = o.pt || null, pr = pt ? l41Price(pt) : null, lines = [], notes = [];
-    let lo, hi, src = "ref", n = 0, call = false;
-    if (o.direct && pt && pr && pr.kind === "call" && o.svc === "oral_phone" && (o.dur || 60) <= 30) { lo = hi = pr.v; src = "tr"; call = true; }
+    let lo, hi, src = "ref", n = 0, call = false, st = null;
+    if (o.direct && pt) { let ex = null; try { ex = pubExtra(pt); } catch (e) { /* ohne Tarifdaten */ } const c = ex && o.svc === "oral_phone" ? l203Call(ex.tariffs) : null; st = c && !c.fixed ? c : c && (o.dur || 60) <= 30 ? null : ex && l203Hour(ex.tariffs, ex.rate); if (c && c.fixed && (o.dur || 60) <= 30) { lo = hi = c.price; src = "tr"; call = true; } }   // Teil 203: Preis je Schritt
+    if (call) { /* Pauschale */ }
+    else if (st) { lo = hi = l203Eq(st.price, l203Min(st.unit, st.ul)); src = "tr"; }
+    else if (o.direct && pt && pr && pr.kind === "call" && o.svc === "oral_phone" && (o.dur || 60) <= 30) { lo = hi = pr.v; src = "tr"; call = true; }
     else if (o.direct && pt && pr && pr.kind === "hour") { lo = hi = pr.v; src = "tr"; }
     else {
       const m = l62Market() ? l46Market(o) : null;
@@ -18082,9 +18191,11 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       }
       if (o.sworn) { const l0 = lo, h0 = hi; lo = Math.max(lo, 60); hi = Math.max(hi, 95); if (lo !== l0 || hi !== h0) notes.push(t("Beeidigte Dolmetscher: höherer Richtwert.")); }
     }
-    const honMin = call ? lo : round2(lo * h), honMax = call ? hi : round2(hi * h);
+    const sN = st ? Math.ceil(h * 60 / l203Min(st.unit, st.ul) - 1e-9) : 0;
+    const honMin = call ? lo : st ? round2(sN * st.price) : round2(lo * h), honMax = call ? hi : st ? honMin : round2(hi * h);
     const rangeTxt = (a, b) => (a === b ? eurFmt(a) : `${eurFmt(a)} – ${eurFmt(b)}`);
     if (call) lines.push({ k: t("Telefonanruf (Pauschale)"), f: "1 × " + eurFmt(lo), a: eurFmt(honMin) });
+    else if (st) lines.push({ k: t(st.id === "l43_call" ? "Telefonanruf" : "Dolmetschen"), f: `${sN} × ${l203Of(st)}`, a: eurFmt(honMin) });
     else lines.push({ k: t("Dolmetschen"), f: t("{0} Std. × {1}", fmtQty(h), lo === hi ? eurFmt(lo) : `${eurFmt(lo)}–${eurFmt(hi)}`), a: rangeTxt(honMin, honMax) });
     if (!call && (o.dur || 60) < minMin) notes.push(t("Mindestens {0} – kürzere Termine werden als {0} berechnet.", durText(minMin)));
     let km = null, kmCost = 0;
@@ -18587,9 +18698,6 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     "Behörden, Ausländerbehörde, Anhörung": { uk: "Відомства, Ausländerbehörde, слухання", ru: "Ведомства, Ausländerbehörde, слушание" },
     "Verhandlung, Beurkundung, Polizei": { uk: "Засідання, нотаріальне засвідчення, поліція", ru: "Заседание, нотариальное заверение, полиция" },
     "Auftraggeber filtern im Katalog nach diesen Fachgebieten. Für Gericht und Notar ist meist eine Beeidigung nötig (§ 189 GVG).": { uk: "Замовники фільтрують каталог за цими спеціалізаціями. Для суду та нотаріуса зазвичай потрібна присяга (§ 189 GVG).", ru: "Заказчики фильтруют каталог по этим специализациям. Для суда и нотариуса обычно нужна присяга (§ 189 GVG)." },
-    "Stundensatz (€ / Std.)": { uk: "Погодинна ставка (€ / год)", ru: "Ставка в час (€ / час)" },
-    "Telefonanruf pauschal (€ / Anruf bis 30 Min.)": { uk: "Телефонний дзвінок, фіксовано (€ / дзвінок до 30 хв)", ru: "Телефонный звонок, фиксированно (€ / звонок до 30 мин)" },
-    "Bitte einen Stundensatz oder einen Preis pro Anruf eintragen (1–999 €).": { uk: "Вкажіть погодинну ставку або ціну за дзвінок (1–999 €).", ru: "Укажите ставку в час или цену за звонок (1–999 €)." },
     "Kleinunternehmer (§ 19 UStG): Ihre Preise sind Endpreise, auf der Rechnung wird keine Umsatzsteuer ausgewiesen.": { uk: "Kleinunternehmer (§ 19 UStG): ваші ціни кінцеві, ПДВ у рахунку не зазначається.", ru: "Kleinunternehmer (§ 19 UStG): ваши цены окончательные, НДС в счёте не указывается." },
     "Regelbesteuerung: Die Umsatzsteuer wird auf der Rechnung nach § 14 UStG gesondert ausgewiesen.": { uk: "Загальне оподаткування: ПДВ окремо зазначається в рахунку згідно з § 14 UStG.", ru: "Общее налогообложение: НДС отдельно указывается в счёте согласно § 14 UStG." },
     "Diese Preise werden als Vorschlag für Ihre Angebote genutzt und im Katalog angezeigt.": { uk: "Ці ціни використовуються як підказка для ваших пропозицій і показуються в каталозі.", ru: "Эти цены используются как подсказка для ваших откликов и показываются в каталоге." },
@@ -18672,7 +18780,8 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
   }
   function l43Rates() {
     const p = loadProfile(), tl = p.tariffs || [], hT = tl.find(x => x.id === L43_HOUR_ID), cT = tl.find(x => x.id === L43_CALL_ID);
-    return { hour: numOr(p.rate, 0) || (hT ? hT.price : 0), call: cT ? cT.price : 0, km: numOr(String(p.km || "").replace(",", "."), 0) };
+    const st = l203Hour(tl, numOr(p.rate, 0));   // Teil 203: hour = Stundensatz (umgerechnet), st / cT = Tarif mit Schritt
+    return { hour: numOr(p.rate, 0) || (hT ? l203Eq(hT.price, l203Min(hT.unit, hT.ul) || 60) : 0), st, call: cT ? cT.price : 0, cT, km: numOr(String(p.km || "").replace(",", "."), 0) };
   }
   function l43Steps(me) {
     me = me || Store.me || {};
@@ -18729,6 +18838,33 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
 
   /* --- Assistent (6 Schritte) --- */
   let l43W = null;
+  /* Teil 203: Preis + Abrechnungsschritt, bei „alle N Min.“ ein Feld für N */
+  function l203Init(r, n2) {
+    const st = (x, def) => { const m = x && !x.fixed ? l203Min(x.unit, x.ul) : 0; return !m ? { s: def, n: "" } : L203_STEPS.includes(String(m)) ? { s: String(m), n: "" } : { s: "n", n: String(m) }; };
+    const h = st(r.st, "60"), c = st(r.cT, "flat");
+    return { hour: n2(r.st ? r.st.price : r.hour), hourStep: h.s, hourN: h.n, call: n2(r.call), callStep: c.s, callN: c.n };
+  }
+  const l203Mins = (s, n) => (s === "n" ? l203N(n) : Number(s) || 0);   // „flat“ → 0
+  const l203Label = s => (s === "flat" ? "fest pro Anruf bis 30 Min." : s === "n" ? "alle N Min." : `pro ${s} Min.`);
+  function l203FieldHTML(k, label, W, ph) {
+    const id = "w43-" + k, s = W[k + "Step"], lab = t(label).replace(/\s*\(€\)$/, "");
+    return `<div class="field l203" id="${id}-box">
+      <label class="label" for="${id}" data-i18n="${esc(label)}">${esc(t(label))}</label>
+      <div class="l203-row"${s === "n" ? " data-n" : ""}><input id="${id}" class="input" type="text" inputmode="decimal" maxlength="9" autocomplete="off" value="${esc(W[k])}" placeholder="${ph}">
+        <select id="${id}-step" class="select" aria-label="${esc(lab)}: ${esc(t("Abrechnungsschritt"))}">${(k === "call" ? ["flat", ...L203_STEPS] : L203_STEPS).map(x => `<option value="${x}"${x === s ? " selected" : ""}>${esc(t(l203Label(x)))}</option>`).join("")}</select>
+        <input id="${id}-n" class="input l203-n" type="text" inputmode="numeric" maxlength="3" autocomplete="off" value="${esc(W[k + "N"])}" placeholder="20" aria-label="${esc(lab)}: ${esc(t("Minuten je Schritt"))}"${s === "n" ? "" : " hidden"}></div>
+      <span class="hint" id="${id}-p" aria-live="polite"></span></div>`;
+  }
+  function l203Paint(form) {
+    l43Collect(form); const W = l43W;
+    ["hour", "call"].forEach(k => {
+      const id = "#w43-" + k, own = W[k + "Step"] === "n", nf = form.querySelector(id + "-n"), v = l203Num(W[k]), m = l203Mins(W[k + "Step"], W[k + "N"]);
+      if (!nf) return;
+      nf.hidden = !own; nf.closest(".l203-row").toggleAttribute("data-n", own);
+      const u = m ? l203Unit(m) : {};
+      form.querySelector(id + "-p").textContent = !W[k] ? t("Leer lassen, wenn Sie das nicht anbieten.") : v >= L203_MIN && v <= L203_MAX && (m || W[k + "Step"] === "flat") ? t("Kunden sehen: {0}", l203Txt(round2(v), u.unit, u.ul, !m)) : "";
+    });
+  }
   function l43OpenWizard(step, opener) {
     const me = Store.me; if (!me || me.role !== "translator") return;
     const x = l43Get(me), r = l43Rates(), z = myZone(), sv = prefServices(me), lg = prefLangs(me);
@@ -18738,7 +18874,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       langs: lg.filter(l => REQ_LANGS.includes(l)), extraLangs: lg.filter(l => !REQ_LANGS.includes(l)),
       plz: z.plz || "", city: me.city || "", cities: x.cities.join(", "), maxKm: String(z.max), freeKm: String(z.free),
       fmts: sv.length ? sv.filter(v => v !== "written_doc") : (z.online ? ["oral_phone", "oral_video"] : ["oral_onsite", "oral_phone", "oral_video"]), written: sv.includes("written_doc"),
-      specs: x.specs.slice(), hour: n2(r.hour), call: n2(r.call), km: n2(r.km),
+      specs: x.specs.slice(), ...l203Init(r, n2), km: n2(r.km),
       bdue: !!me.bdue_member, bdueNr: me.bdue_number || "",
       sworn: !!me.is_sworn, court: me.sworn_court || "", regnr: me.sworn_reg_number || "", swornDoc: me.sworn_doc_base64 || "", dipDoc: me.diploma_doc_base64 || "", pk: null, dk: null
     };
@@ -18757,6 +18893,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       back.querySelector("#l43-w-back").hidden = n === 1;
       back.querySelector("#l43-w-next").textContent = t(n === 6 ? "Fachprofil speichern" : "Weiter");
       form.innerHTML = l43StepHTML(n);
+      if (n === 5) l203Paint(form);
       if (n === 6) {
         const onErr = k => say(k || "", k ? "err" : "");
         l43W.pk = bindDocPicker("w43s", l43W.swornDoc, onErr);
@@ -18772,14 +18909,15 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       const f = form.querySelector("input, select, textarea"); if (f) setTimeout(() => { try { f.focus({ preventScroll: true }); } catch (e) { /* optional */ } }, 0);
     };
     back.querySelector("#l43-w-back").addEventListener("click", () => { l43Collect(form); say(""); l43W.step = Math.max(1, l43W.step - 1); paint(); });
-    form.addEventListener("input", () => { say(""); form.querySelectorAll("[aria-invalid]").forEach(i => i.removeAttribute("aria-invalid")); });
+    form.addEventListener("input", () => { say(""); form.querySelectorAll("[aria-invalid]").forEach(i => i.removeAttribute("aria-invalid")); if (l43W.step === 5) l203Paint(form); });
+    form.addEventListener("change", e => { if (l43W.step === 5 && /-step$/.test(e.target.id)) { l203Paint(form); const nf = form.querySelector("#" + e.target.id.replace(/step$/, "n")); if (nf && !nf.hidden && !nf.value) nf.focus(); } });   // Teil 203
     form.addEventListener("submit", async e => {
       e.preventDefault();
       l43Collect(form);
       const v = l43Validate(l43W.step);
       if (v) { say(v.err, "err"); if (v.step && v.step !== l43W.step) { l43W.step = v.step; paint(); say(v.err, "err"); } const fi = v.field && form.querySelector(v.field); if (fi) { fi.setAttribute("aria-invalid", "true"); fi.focus(); } return; }
       if (l43W.step < 6) { l43W.step++; paint(); return; }
-      if (l43W.pk && l43W.pk.busy() || l43W.dk && l43W.dk.busy()) return;
+      if (l43W.pk && l43W.pk.busy() || l43W.dk && l43W.dk.busy()) { say("Datei wird verarbeitet …"); return; }
       const btn = back.querySelector("#l43-w-next"); btn.disabled = true;
       const res = await l43Save();
       btn.disabled = false;
@@ -18808,8 +18946,8 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
         <div class="l43-grid">${L43_SPECS.map(([k, lab, sub]) => opt("spec", k, W.specs.includes(k), esc(t(lab)), sub)).join("")}</div></fieldset>
         <p class="hint">${esc(t("Auftraggeber filtern im Katalog nach diesen Fachgebieten. Für Gericht und Notar ist meist eine Beeidigung nötig (§ 189 GVG)."))}</p>`;
     if (n === 5) return `<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        ${fieldHTML("w43-hour", "Stundensatz (€ / Std.)", `<input id="w43-hour" class="input" type="text" inputmode="decimal" maxlength="7" autocomplete="off" value="${esc(W.hour)}" placeholder="55,00">`)}
-        ${fieldHTML("w43-call", "Telefonanruf pauschal (€ / Anruf bis 30 Min.)", `<input id="w43-call" class="input" type="text" inputmode="decimal" maxlength="7" autocomplete="off" value="${esc(W.call)}" placeholder="25,00">`)}
+        ${l203FieldHTML("hour", "Dolmetschen vor Ort / online (€)", W, "55,00")}
+        ${l203FieldHTML("call", "Telefonanruf (€)", W, "15,00")}
         ${fieldHTML("w43-km", "Anfahrt (€ pro gefahrenem km)", `<input id="w43-km" class="input" type="text" inputmode="decimal" maxlength="5" autocomplete="off" value="${esc(W.km)}" placeholder="0,42"><span class="hint">${esc(t("Wird im Katalog angezeigt und im Preisrechner für Einsätze vor Ort genutzt. Richtwert nach JVEG: 0,42 € pro km."))}</span>`)}
       </div>
       <p class="hint">${esc(t("Diese Preise werden als Vorschlag für Ihre Angebote genutzt und im Katalog angezeigt."))}</p>
@@ -18848,7 +18986,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     if (n === 2) { W.plz = val("#w43-plz"); W.city = val("#w43-city"); W.cities = val("#w43-cities"); W.maxKm = val("#w43-max"); W.freeKm = val("#w43-free"); }
     if (n === 3) W.fmts = checked("fmt");
     if (n === 4) W.specs = checked("spec");
-    if (n === 5) { W.hour = val("#w43-hour"); W.call = val("#w43-call"); W.km = val("#w43-km"); }
+    if (n === 5) { W.hour = val("#w43-hour"); W.call = val("#w43-call"); W.km = val("#w43-km"); ["hour", "call"].forEach(k => { W[k + "Step"] = val(`#w43-${k}-step`); W[k + "N"] = val(`#w43-${k}-n`); }); }   // Teil 203: mit Schritt
     if (n === 6) {
       W.sworn = !!(q("#w43-sworn") && q("#w43-sworn").checked); W.court = val("#w43-court"); W.regnr = val("#w43-regnr");
       W.bdue = !!(q("#w43-bdue") && q("#w43-bdue").checked); W.bdueNr = val("#w43-bduenr");
@@ -18870,13 +19008,15 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       if (W.fmts.includes("oral_onsite") && !/^\d{5}$/.test(W.plz)) return { err: "Für Einsätze vor Ort bitte zuerst Ihre PLZ angeben (Schritt 2).", step: 2, field: "#w43-plz" };
     }
     if (n === 5) {
-      const h = l43Num(W.hour), c = l43Num(W.call), bad = x => Number.isNaN(x) || x < 0 || x > 999 || (x > 0 && x < 1);
-      if (bad(h)) return { err: "Bitte einen Stundensatz oder einen Preis pro Anruf eintragen (1–999 €).", field: "#w43-hour" };
-      if (bad(c)) return { err: "Bitte einen Stundensatz oder einen Preis pro Anruf eintragen (1–999 €).", field: "#w43-call" };
-      if (!(h > 0) && !(c > 0)) return { err: "Bitte einen Stundensatz oder einen Preis pro Anruf eintragen (1–999 €).", field: "#w43-hour" };
+      const h = l203Num(W.hour), c = l203Num(W.call), bad = x => Number.isNaN(x) || (x !== 0 && !(x >= L203_MIN && x <= L203_MAX));   // Teil 203: kein künstlicher Mindestpreis
+      for (const [k, x] of [["hour", h], ["call", c]]) {
+        if (bad(x)) return { err: "Bitte einen Preis zwischen 0,10 und 9.999 € eintragen oder das Feld leer lassen.", field: "#w43-" + k };
+        if (x > 0 && W[k + "Step"] === "n" && !l203N(W[k + "N"])) return { err: "Bitte die Minuten je Schritt eintragen: ganze Zahl von 1 bis 240.", field: `#w43-${k}-n` };
+      }
+      if (!(h > 0) && !(c > 0)) return { err: "Bitte mindestens einen Preis eintragen: Dolmetschen oder Telefonanruf.", field: "#w43-hour" };
       const k = l43Num(W.km); if (Number.isNaN(k) || k < 0 || k > 5) return { err: "Bitte einen Preis pro km zwischen 0 und 5 € eintragen.", field: "#w43-km" };   // Teil 47
     }
-    if (n === 5 && l43Num(W.call) > 0 && l43Num(W.call) < L129.min && l129Wizard(W.fmts, 1).remote_available) return { err: l129PriceErr(), field: "#w43-call" };   // Teil 129
+    if (n === 5 && W.callStep === "flat" && l203Num(W.call) > 0 && l203Num(W.call) < L129.min && l129Wizard(W.fmts, 1).remote_available) return { err: l129PriceErr(), field: "#w43-call" };   // Teil 129
     if (n === 6 && W.bdue && W.bdueNr.length < 2) return { err: "Bitte die BDÜ-Mitgliedsnummer oder den Landesverband angeben.", field: "#w43-bduenr" };
     if (n === 6 && W.sworn) {
       if (!W.court) return { err: "Bitte das Gericht der Beeidigung angeben.", field: "#w43-court" };
@@ -18886,19 +19026,20 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
   }
   async function l43Save() {
     const W = l43W, me = Store.me; if (!me) return { error: "Nicht angemeldet." };
-    const hour = round2(Math.max(0, l43Num(W.hour) || 0)), call = round2(Math.max(0, l43Num(W.call) || 0));
+    const hour = round2(Math.max(0, l203Num(W.hour) || 0)), call = round2(Math.max(0, l203Num(W.call) || 0));
+    const hM = l203Mins(W.hourStep, W.hourN) || 60, cM = l203Mins(W.callStep, W.callN), rate = hour > 0 ? l203Eq(hour, hM) : 0;   // Teil 203: rate = umgerechneter Stundensatz
     const onsite = W.fmts.includes("oral_onsite");
     const services = [...L43_FMTS.map(f => f[0]).filter(k => W.fmts.includes(k)), ...(W.written ? ["written_doc"] : [])].join(",");
     const cities = csvList(W.cities.replace(/;/g, ",")).map(c => c.slice(0, 40)).slice(0, 12).join(", ");
     const specs = L43_SPECS.map(s => s[0]).filter(k => W.specs.includes(k)).join(",");
     const tl = (loadProfile().tariffs || []).filter(x => x.id !== L43_HOUR_ID && x.id !== L43_CALL_ID);
-    if (hour > 0) tl.push({ id: L43_HOUR_ID, name: "Dolmetschen (pro Stunde)", unit: "hour", price: hour });
-    if (call > 0) tl.push({ id: L43_CALL_ID, name: "Telefonanruf (Pauschale)", unit: "piece", price: call, fixed: true });
+    if (hour > 0) tl.push(hM === 60 ? { id: L43_HOUR_ID, name: "Dolmetschen (pro Stunde)", unit: "hour", price: hour } : { id: L43_HOUR_ID, name: "Dolmetschen", ...l203Unit(hM), price: hour });
+    if (call > 0) tl.push(cM ? { id: L43_CALL_ID, name: "Telefonanruf", ...l203Unit(cM), price: call } : { id: L43_CALL_ID, name: "Telefonanruf (Pauschale)", unit: "piece", price: call, fixed: true });
     const tariffs = normTariffs(tl);
     const maxKm = numOr(String(W.maxKm).replace(",", "."), DEF_MAX_KM), freeKm = Math.min(numOr(String(W.freeKm).replace(",", "."), DEF_FREE_KM), maxKm);
     let local = {}; try { local = JSON.parse(lsGet(STORE_KEY + ":" + me.id) || "{}") || {}; } catch (e) { local = {}; }
     const kmRate = round2(Math.min(5, Math.max(0, l43Num(W.km) || 0)));   // Teil 47
-    Object.assign(local, { rate: hour > 0 ? String(hour) : "", km: kmRate > 0 ? String(kmRate) : "", tariffs, maxKm: String(maxKm), freeKm: String(freeKm), onlineOnly: !onsite });
+    Object.assign(local, { rate: rate > 0 ? String(rate) : "", ...(rate > 0 && hM !== 60 ? { takt: String(hM) } : {}), km: kmRate > 0 ? String(kmRate) : "", tariffs, maxKm: String(maxKm), freeKm: String(freeKm), onlineOnly: !onsite });
     if (blOf(W.plz)) local.bundesland = blOf(W.plz);
     lsSet(STORE_KEY + ":" + me.id, JSON.stringify(local));
     lsSet(L43_KEY(me.id), JSON.stringify({ service_cities: cities, specializations: specs }));
@@ -18907,7 +19048,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       languages: [...W.langs, ...W.extraLangs].join(","), services, postal_code: W.plz, city: W.city,
       service_cities: cities, specializations: specs,
       max_travel_km: maxKm, free_travel_km: freeKm, online_only: !onsite, custom_tariffs: tariffs,
-      hourly_rate: hour > 0 ? hour : null, km_rate: kmRate > 0 ? kmRate : null,   // Teil 47: öffentlich im Katalog
+      hourly_rate: rate > 0 ? rate : null, ...(rate > 0 && hM !== 60 ? { billing_takt: hM } : {}), km_rate: kmRate > 0 ? kmRate : null,   // Teil 47: öffentlich im Katalog
       ...l129Wizard(W.fmts, call),   // Teil 129
       is_sworn: W.sworn, offers_doc_translation: W.sworn,
       bdue_member: !!W.bdue, bdue_number: W.bdue ? W.bdueNr.slice(0, 60) : "",
@@ -18949,7 +19090,10 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
   }
   function l43Suggest(o) {
     const r = l43Rates(), sv = svcOf(o), dm = Number(o.durationMin) || 0;
+    const steps = (x, min) => round2(Math.ceil(min / l203Min(x.unit, x.ul) - 1e-9) * x.price);   // Teil 203: angefangene Schritte
+    if (sv === "oral_phone" && r.cT && !r.cT.fixed && l203Min(r.cT.unit, r.cT.ul)) return steps(r.cT, dm || 30);
     if (sv === "oral_phone" && r.call > 0 && (!dm || dm <= 30)) return r.call;
+    if (r.st && sv !== "written_doc") return steps(r.st, Math.max(dm || 60, sv === "oral_onsite" ? 60 : 30));
     if (r.hour > 0 && sv !== "written_doc") return round2(r.hour * Math.max(dm || 60, sv === "oral_onsite" ? 60 : 30) / 60);
     return 0;
   }
@@ -19222,7 +19366,6 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     "Wird hochgeladen …": { uk: "Завантаження …", ru: "Загрузка …" },
     "Dokument hochgeladen. RAZOM prüft es in der Regel innerhalb von 2 Werktagen.": { uk: "Документ завантажено. RAZOM зазвичай перевіряє його протягом 2 робочих днів.", ru: "Документ загружен. RAZOM обычно проверяет его в течение 2 рабочих дней." },
     "Bitte zuerst eine Datei wählen.": { uk: "Спочатку виберіть файл.", ru: "Сначала выберите файл." },
-    "Die Datei ist zu groß (max. 5 MB).": { uk: "Файл завеликий (макс. 5 МБ).", ru: "Файл слишком большой (макс. 5 МБ)." },
     "Höchstens {0} Dokumente. Bitte zuerst ein altes löschen.": { uk: "Не більше {0} документів. Спершу видаліть старий.", ru: "Не более {0} документов. Сначала удалите старый." },
     "Noch keine zusätzlichen Nachweise hochgeladen.": { uk: "Додаткових документів ще не завантажено.", ru: "Дополнительные документы ещё не загружены." },
     "Dokumentenablage noch nicht eingerichtet (SQL Teil 47). Bitte später erneut versuchen.": { uk: "Сховище документів ще не налаштовано (SQL Teil 47). Спробуйте пізніше.", ru: "Хранилище документов ещё не настроено (SQL Teil 47). Попробуйте позже." },
@@ -19275,13 +19418,13 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     me = me || {}; local = local || {};
     const pick = (col, lk) => l47Has(me[col]) ? (Number(me[col]) > 0 ? String(Number(me[col])) : "") : (local[lk] !== undefined ? String(local[lk]) : "");
     const out = { rate: pick("hourly_rate", "rate"), km: pick("km_rate", "km"), page: pick("page_rate", "page") };
-    out.takt = l47Has(me.billing_takt) && L47_TAKTS.includes(Number(me.billing_takt)) ? String(Number(me.billing_takt)) : String(local.takt || "15");
+    out.takt = l47Has(me.billing_takt) && l203N(me.billing_takt) ? String(Number(me.billing_takt)) : String(local.takt || "15");
     return out;
   }
   function l47PricePatch(rest) {
     const n = (v, max) => { const x = round2(parseFloat(String(v === undefined || v === null ? "" : v).replace(",", "."))); return Number.isFinite(x) && x > 0 ? Math.min(x, max) : null; };
     const tk = parseInt(rest && rest.takt, 10);
-    return { hourly_rate: n(rest && rest.rate, 999), km_rate: n(rest && rest.km, 5), page_rate: n(rest && rest.page, 999), billing_takt: L47_TAKTS.includes(tk) ? tk : null };
+    return { hourly_rate: n(rest && rest.rate, L203_MAXH), km_rate: n(rest && rest.km, 5), page_rate: n(rest && rest.page, 999), billing_takt: l203N(tk) || null };
   }
   function l47KmRate(p) {
     if (!p) return 0;
@@ -19376,12 +19519,12 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
   const dataUrlBlob = d => { const [h, b] = String(d).split(","); const m = /^data:([^;,]+)/.exec(h || ""); const bin = atob(b || ""); const u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); return new Blob([u8], { type: m ? m[1] : "application/octet-stream" }); };
   async function l47Prepare(file) {
     if (!file) return { err: "Bitte zuerst eine Datei wählen." };
-    if (!DOC_TYPES.includes(file.type)) return { err: "Nur PDF, JPG oder PNG sind erlaubt." };
-    if (file.type === "application/pdf") {
-      if (file.size > L47_MAX_BYTES) return { err: "Die Datei ist zu groß (max. 5 MB)." };
-      if (Store.mode === "remote") return { blob: file, mime: file.type, size: file.size };
+    const ty = docType(file), no = docCheck(file); if (no) return no;
+    if (ty === "application/pdf") {
+      if (!(await docIsPdf(file))) return docBad(file);
+      if (Store.mode === "remote") return { blob: file.slice(0, file.size, ty), mime: ty, size: file.size };
       const r = await prepareDoc(file); if (r.err) return r;              // Demo: lokal höchstens 600 KB
-      return { data: r.data, mime: file.type, size: file.size };
+      return { data: r.data, mime: ty, size: file.size };
     }
     const r = await prepareDoc(file); if (r.err) return r;                 // Bilder: verkleinert (1600 px, JPEG)
     const blob = dataUrlBlob(r.data);
@@ -19397,10 +19540,10 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     if (Store.mode === "remote" && Store.sb) {
       const st = Store.sb.storage.from(L47_BUCKET);
       const up = await st.upload(path, f.blob, { contentType: f.mime, upsert: false, cacheControl: "0" }).then(x => x, e => ({ error: e }));
-      if (up.error) return l47Missing(up.error) ? { err: "Dokumentenablage noch nicht eingerichtet (SQL Teil 47). Bitte später erneut versuchen." } : { err: t("Hochladen fehlgeschlagen: {0}", up.error.message || String(up.error)), raw: true };
+      if (up.error) return l47Missing(up.error) ? { err: "Dokumentenablage noch nicht eingerichtet (SQL Teil 47). Bitte später erneut versuchen." } : docUpErr(up.error, file);
       let ins = await Promise.resolve(Store.sb.from("translator_documents").insert(row).select()).then(x => x, e => ({ error: e }));
       if (ins.error && /visibility/i.test(String(ins.error.message || ""))) { const r2 = { ...row }; delete r2.visibility; ins = await Promise.resolve(Store.sb.from("translator_documents").insert(r2).select()).then(x => x, e => ({ error: e })); }   // ohne Datenbank-Update Teil 52
-      if (ins.error) { try { await st.remove([path]); } catch (e) { /* aufräumen */ } return l47Missing(ins.error) ? { err: "Dokumentenablage noch nicht eingerichtet (SQL Teil 47). Bitte später erneut versuchen." } : { err: t("Hochladen fehlgeschlagen: {0}", ins.error.message), raw: true }; }
+      if (ins.error) { try { await st.remove([path]); } catch (e) { /* aufräumen */ } return l47Missing(ins.error) ? { err: "Dokumentenablage noch nicht eingerichtet (SQL Teil 47). Bitte später erneut versuchen." } : docUpErr(ins.error, file); }
     } else {
       const all = l47LocalDocs(me.id); all.push({ ...row, data: f.data, created_at: new Date().toISOString() });
       if (!lsSet(L47_LKEY(me.id), JSON.stringify(all))) return { err: "Speichern nicht möglich: Der Browser blockiert den lokalen Speicher." };
@@ -19486,7 +19629,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     const me = Store.me; L47D.file = null; L47D.msg = ""; L47D.del = "";
     const inp = card.querySelector("#l47-file");
     card.querySelector("#l47-pick").addEventListener("click", () => inp.click());
-    inp.addEventListener("change", () => { const f = inp.files && inp.files[0]; L47D.file = f || null; L47D.msg = f && f.size > L47_MAX_BYTES ? "Die Datei ist zu groß (max. 5 MB)." : ""; L47D.st = L47D.msg ? "err" : ""; inp.value = ""; l47DocsPaint(); });
+    inp.addEventListener("change", () => { const f = inp.files && inp.files[0]; L47D.file = f || null; L47D.msg = ((f && docCheck(f)) || {}).err || ""; L47D.st = L47D.msg ? "err" : ""; inp.value = ""; l47DocsPaint(); });
     card.querySelector("#l47-up").addEventListener("submit", async e => {
       e.preventDefault(); if (L47D.busy) return;
       if (!L47D.file) { L47D.msg = "Bitte zuerst eine Datei wählen."; L47D.st = "err"; l47DocsPaint(); return; }
@@ -34054,7 +34197,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   /* ===================== Teil 129: Anfrage-Optionen und Bedingungen für Dolmetscher (/partner-terms) =====================
      1) Seite #dolmetscher = Schritt 1 von 2: Pflicht sind nur Name, Stadt, eine Sprache, Zugang (E-Mail, Passwort) und der Haken
         für die Bedingungen; freiwillig „Eilaufträge (heute / morgen)“ und „Telefon / Video deutschlandweit“ mit Festpreis.
-        Mindestpreis: platform_settings.remote_min_price (Hub). Schritt 2 (Foto, Telefon, Anschrift, Steuer, IBAN, Stripe) steht
+        Mindestpreis: platform_settings.remote_min_price (Hub, seit Teil 203: 0 = keiner, gilt nur für die Pauschale pro Anruf). Schritt 2 (Foto, Telefon, Anschrift, Steuer, IBAN, Stripe) steht
         als Karte im Kabinett und blockiert nur das Annehmen von Aufträgen.
      2) Seite #partner-terms (Pfad /partner-terms über 404.html) in DE / EN / UK / RU. Bindend ist nur die deutsche Fassung.
         Provision, USt und Betreiberangaben kommen aus FEE und LEGAL, nicht aus dem Text.
@@ -34064,7 +34207,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
      TODO (Nik): vor Gewerbeummeldung und Freischaltung § 3–9 und § 11 von Steuerberater und Jurist prüfen lassen; die Prüfliste liegt als privates Dokument im Projekt.
      ================================================================================================================ */
   const L129_VERSION = "2026-12-28", L129_HASH = /^#\/?partner-terms\b/, L129_REG = /^#\/?dolmetscher\b/;
-  const L129 = { min: 25, back: "" };
+  const L129 = { min: 0, back: "" };   // Teil 203: kein Mindestpreis, solange die Verwaltung keinen einträgt
   /* UI-Texte: gleiche Schlüssel wie im Wörterbuch (deutscher Text), zusätzlich mit Englisch für die Seite */
   const L129_T = {
     "Bedingungen für Dolmetscher": { en: "Interpreter Terms", uk: "Умови для перекладачів", ru: "Условия для переводчиков" },
@@ -34106,9 +34249,8 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     "Ich nehme Eilaufträge an (heute / morgen)": { en: "I take urgent jobs (today / tomorrow)", uk: "Беру термінові замовлення (сьогодні / завтра)", ru: "Беру срочные заказы (сегодня / завтра)" },
     "Auftraggeber finden Sie dann über den Filter „Eilauftrag“. Das verpflichtet Sie zu nichts: Jeden Auftrag nehmen Sie frei an oder lehnen ihn ab.": { en: "Clients can then find you with the “Urgent” filter. There is no obligation: you decide freely about every job.", uk: "Клієнти зможуть знайти вас за фільтром «Терміново». Це ні до чого не зобов’язує: ви самі вирішуєте, чи брати кожне замовлення.", ru: "Клиенты смогут найти вас по фильтру «Срочно». Это ни к чему не обязывает: вы сами решаете, брать ли каждый заказ." },
     "Ich arbeite auch per Telefon / Video (deutschlandweit)": { en: "I also work by phone / video (all over Germany)", uk: "Також працюю телефоном / відео (по всій Німеччині)", ru: "Также работаю по телефону / видео (по всей Германии)" },
-    "Festpreis pro Anruf / Video (€)": { en: "Fixed price per phone / video call (€)", uk: "Фіксована ціна за дзвінок / відео (€)", ru: "Фиксированная цена за звонок / видео (€)" },
     "Mindestens {0}. Den Preis legen Sie selbst fest.": { en: "At least {0}. You set the price yourself.", uk: "Щонайменше {0}. Ціну визначаєте ви самі.", ru: "Не меньше {0}. Цену вы назначаете сами." },
-    "Bitte einen Festpreis von mindestens {0} eintragen (höchstens 999 €).": { en: "Please enter a fixed price of at least {0} (999 € at most).", uk: "Вкажіть фіксовану ціну від {0} (не більше 999 €).", ru: "Укажите фиксированную цену от {0} (не больше 999 €)." },
+    "Bitte einen Festpreis von mindestens {0} eintragen (höchstens 9.999 €).": { en: "Please enter a fixed price of at least {0} (€9,999 at most).", uk: "Вкажіть фіксовану ціну від {0} (не більше 9 999 €).", ru: "Укажите фиксированную цену от {0} (не больше 9 999 €)." },
     "Keine Rechtsberatung": { en: "No legal advice", uk: "Без юридичних консультацій", ru: "Без юридических консультаций" },
     "Begleiter dolmetschen mündlich und helfen bei Organisation und Formularen. Sie beurteilen keine Rechtsfragen und schreiben keinen Widerspruch.": { en: "Companions interpret orally and help with organisation and forms. They do not assess legal questions and do not write objections (Widerspruch).", uk: "Супровідники усно перекладають і допомагають з організацією та бланками. Вони не дають правових оцінок і не пишуть заперечень (Widerspruch).", ru: "Сопровождающие устно переводят и помогают с организацией и бланками. Они не дают юридических оценок и не пишут возражения (Widerspruch)." },
     "Ich akzeptiere die Bedingungen für Dolmetscher und arbeite als selbstständiger Unternehmer.": { en: "I accept the Interpreter Terms and work as an independent contractor.", uk: "Я приймаю Умови для перекладачів і працюю як самостійний виконавець.", ru: "Я принимаю Условия для переводчиков и работаю как самостоятельный исполнитель." },
@@ -34348,7 +34490,10 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   /* --- Mindestpreis aus platform_settings --- */
   function l129Pull(st) { const n = Number(st && st.remote_min_price); if (st && st.remote_min_price !== undefined && st.remote_min_price !== null && Number.isFinite(n) && n >= 0) L129.min = n; }
   const l129Price = v => { const n = l43Num(v); return Number.isFinite(n) ? round2(n) : NaN; };
-  const l129PriceOk = v => { const n = l129Price(v); return n > 0 && n >= L129.min && n <= 999; };
+  const l129PriceOk = (v, step) => { const n = l129Price(v); return n >= L203_MIN && (step || n >= L129.min) && n <= L203_MAX; };
+  /* Teil 203: Rechnet der Dolmetscher Anrufe nach Zeit, bleibt der Schritt aus dem Fachprofil */
+  const l203Step = me => { const c = l203Call(normTariffs(me && me.custom_tariffs)); return c && !c.fixed && l203Min(c.unit, c.ul) ? c : null; };
+  const l203Hint = me => { const c = l203Step(me); return c ? t("Sie rechnen ab: {0}. Den Schritt ändern Sie im Fachprofil, Schritt 5.", l203Of(c)) : L129.min > 0 ? t("Mindestens {0}. Den Preis legen Sie selbst fest.", l129Eur(L129.min)) : t("Pauschal pro Anruf bis 30 Min. Den Preis legen Sie selbst fest."); };
 
   /* --- Formularblock (Registrierung „a“ und Profil „p“) --- */
   const l129WarnHTML = () => `<div class="l129-warn" role="note"><b data-i18n="Keine Rechtsberatung">${esc(t("Keine Rechtsberatung"))}</b><p data-i18n="Begleiter dolmetschen mündlich und helfen bei Organisation und Formularen. Sie beurteilen keine Rechtsfragen und schreiben keinen Widerspruch.">${esc(t("Begleiter dolmetschen mündlich und helfen bei Organisation und Formularen. Sie beurteilen keine Rechtsfragen und schreiben keinen Widerspruch."))}</p></div>`;
@@ -34360,7 +34505,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       ${checkHTML(p + "-urgent", "Ich nehme Eilaufträge an (heute / morgen)")}
       <p class="hint" data-i18n="Auftraggeber finden Sie dann über den Filter „Eilauftrag“. Das verpflichtet Sie zu nichts: Jeden Auftrag nehmen Sie frei an oder lehnen ihn ab.">${esc(t("Auftraggeber finden Sie dann über den Filter „Eilauftrag“. Das verpflichtet Sie zu nichts: Jeden Auftrag nehmen Sie frei an oder lehnen ihn ab."))}</p>
       ${checkHTML(p + "-remote", "Ich arbeite auch per Telefon / Video (deutschlandweit)")}
-      <div id="${p}-remote-box"${on ? "" : " hidden"}>${fieldHTML(p + "-rprice", "Festpreis pro Anruf / Video (€)", `<input id="${p}-rprice" class="input" type="text" inputmode="decimal" maxlength="7" autocomplete="off" value="${esc(Number(me.remote_price) > 0 ? l129Num(me.remote_price) : "")}" placeholder="${esc(l129Num(L129.min))}"><span class="hint" id="${p}-rhint">${esc(t("Mindestens {0}. Den Preis legen Sie selbst fest.", l129Eur(L129.min)))}</span>`)}</div>
+      <div id="${p}-remote-box"${on ? "" : " hidden"}>${fieldHTML(p + "-rprice", "Preis für Telefon / Video (€)", `<input id="${p}-rprice" class="input" type="text" inputmode="decimal" maxlength="7" autocomplete="off" value="${esc(Number(me.remote_price) > 0 ? l129Num(me.remote_price) : "")}" placeholder="${esc(l129Num(L129.min || 15))}"><span class="hint" id="${p}-rhint">${esc(l203Hint(me))}</span>`)}</div>
     </div>`;
   }
   const l129AcceptHTML = p => `${checkHTML(p + "-pterms", "Ich akzeptiere die Bedingungen für Dolmetscher und arbeite als selbstständiger Unternehmer.")}
@@ -34370,12 +34515,12 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     me = me || {}; el("urgent").checked = !!me.accepts_urgent; el("remote").checked = !!me.remote_available;
     el("remote").addEventListener("change", () => { el("remote-box").hidden = !el("remote").checked; if (el("remote").checked) el("rprice").focus(); });
   }
-  const l129Repaint = p => { const h = document.getElementById(p + "-rhint"); if (h) h.textContent = t("Mindestens {0}. Den Preis legen Sie selbst fest.", l129Eur(L129.min)); };
+  const l129Repaint = p => { const h = document.getElementById(p + "-rhint"); if (h) h.textContent = l203Hint(p === "p" ? Store.me : null); };
   function l129Read(p) {
     const el = id => document.getElementById(p + "-" + id), on = !!(el("remote") && el("remote").checked);
     return { accepts_urgent: !!(el("urgent") && el("urgent").checked), remote_available: on, remote_price: on ? el("rprice").value.trim() : "" };
   }
-  const l129PriceErr = () => t("Bitte einen Festpreis von mindestens {0} eintragen (höchstens 999 €).", l129Eur(L129.min));
+  const l129PriceErr = step => (step || !(L129.min > 0) ? t("Bitte einen Preis zwischen 0,10 und 9.999 € eintragen.") : t("Bitte einen Festpreis von mindestens {0} eintragen (höchstens 9.999 €).", l129Eur(L129.min)));
   /* Spalten der Profilzeile (Registrierung); auch die Leistungsarten und der Katalogpreis folgen der Angabe */
   function l129Row(f, tr) {
     const pr = l129Price(f.remote_price), on = tr && !!f.remote_available && l129PriceOk(f.remote_price), ok = tr && !!f.partner_terms_version;
@@ -34385,8 +34530,8 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     return out;
   }
   function l129Tariffs(list, price) {
-    const tl = (list || []).filter(x => x.id !== L43_CALL_ID);
-    if (price > 0) tl.push({ id: L43_CALL_ID, name: "Telefonanruf (Pauschale)", unit: "piece", price, fixed: true });
+    const tl = (list || []).filter(x => x.id !== L43_CALL_ID), c = l203Call(list);
+    if (price > 0) tl.push(c && !c.fixed && l203Min(c.unit, c.ul) ? { ...c, price } : { id: L43_CALL_ID, name: "Telefonanruf (Pauschale)", unit: "piece", price, fixed: true });
     return normTariffs(tl);
   }
   /* Assistent „Fachprofil“ (Teil 43): gleicher Preis, gleiche Mindesthöhe */
@@ -34552,7 +34697,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     document.getElementById("l129-form").addEventListener("submit", async e => {
       e.preventDefault();
       const v = l129Read("p"), me = Store.me, box = document.getElementById("p-pterms"), out = [];
-      if (v.remote_available && !l129PriceOk(v.remote_price)) out.push(["p-rprice", l129PriceErr()]);
+      if (v.remote_available && !l129PriceOk(v.remote_price, l203Step(me))) out.push(["p-rprice", l129PriceErr(l203Step(me))]);
       if (box && !box.checked) out.push(["p-pterms", t("Bitte akzeptieren Sie die Bedingungen für Dolmetscher.")]);
       if (!l129Errs("l129-perr", out)) return;
       const price = v.remote_available ? l129Price(v.remote_price) : null, sv = prefServices(me);
@@ -34570,7 +34715,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   }
 
   /* --- Katalog: Abzeichen --- */
-  const l129Badges = p => `${p && p.accepts_urgent ? `<span class="l41-b l129-b">⚡ ${esc(t("Eilauftrag (heute / morgen)"))}</span>` : ""}${p && p.remote_available && Number(p.remote_price) > 0 ? `<span class="l41-b">📞 ${esc(t("Telefon / Video: {0}", l129Eur(p.remote_price)))}</span>` : ""}`;
+  const l129Badges = p => `${p && p.accepts_urgent ? `<span class="l41-b l129-b">⚡ ${esc(t("Eilauftrag (heute / morgen)"))}</span>` : ""}${p && p.remote_available && Number(p.remote_price) > 0 ? `<span class="l41-b">📞 ${esc(t("Telefon / Video: {0}", (c => (c && c.price === Number(p.remote_price) ? l203Of(c) : l129Eur(p.remote_price)))(l203Call(normTariffs(p.custom_tariffs)))))}</span>` : ""}`;
 
   /* --- Hub: Mindestpreis --- */
   function l129HubInit() {
@@ -34770,7 +34915,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const b = parseSnap(f.data).bd || {}, all = (Array.isArray(b.lines) ? b.lines : []).filter(l => l && TUNITS[l.unit]);
     let extra = all.filter(l => l.unit === "km" || l.ref === "wait"), main = all.filter(l => !extra.includes(l));
     if (!main.length) { main = extra; extra = []; }
-    const m = main[0] || null, one = main.length === 1, um = one ? L137_MIN[m.unit] || 0 : 0, n = v => Number(v) || 0;
+    const m = main[0] || null, one = main.length === 1, um = one ? l203Min(m.unit, m.ul) : 0, n = v => Number(v) || 0;
     const pay = l137Pay(o || {});
     const line = l => ({ ref: l.ref || "", name: l.name || "", unit: l.unit, ul: l.ul || "", price: n(l.price), qty: n(l.qty), billed: n(l.billed), min: n(l.min), amount: n(l.amount) });
     return { v: 1, offer_id: String(f.id), translator_id: String(f.translatorId || ""), mode: !m ? "fixed" : !one ? "combined" : m.fixed ? "fixed" : L137_MODE[m.unit] || "per_" + m.unit,
@@ -34783,8 +34928,8 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     else if (s.mode === "fixed" || !m) H.push(row("Tarif", t("Festpreis")));
     else {
       const q = lineParts(m, true), own = m.name && m.name !== TUNITS[m.unit].name && m.ref !== "base_hour" && m.ref !== "base_page" ? t(m.name) + " · " : "";
-      H.push(row("Tarif", `${own}${m.unit === "other" ? m.ul : t(TUNITS[m.unit].name)} · ${q.price}`), row("Berechneter Umfang", q.qty));
-      if (L137_MIN[m.unit]) H.push(row("Mindestzeit", s.min_minutes > 0 ? durText(s.min_minutes) : t("keine")));
+      H.push(row("Tarif", `${own}${m.unit === "other" ? m.ul : m.unit === "interval_n" ? t("Pro {0} Minuten", m.ul) : t(TUNITS[m.unit].name)} · ${q.price}`), row("Berechneter Umfang", q.qty));
+      if (l203Min(m.unit, m.ul)) H.push(row("Mindestzeit", s.min_minutes > 0 ? durText(s.min_minutes) : t("keine")));
       else if (m.min > 0) H.push(row("Mindestmenge", fmtQty(m.min)));
       if (s.step_minutes > 1) H.push(row("Abrechnungsschritt", durText(s.step_minutes)));
       if (s.min_amount > 0) H.push(row("Mindestbetrag", eurFmt(s.min_amount)));
@@ -38247,7 +38392,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   }
 
   /* ---------- Auswahl im Auftrag ---------- */
-  const l147Pickable = () => (L147.cat || []).filter(p => p.on).concat(l73Adm() ? [] : normTariffs(loadProfile().tariffs).map((p, i) => ({ id: "own:" + i, de: p.name, type: "service", cat: "own", unit: L139_UNIT[p.unit] ? p.unit : "fixed", price: round2(p.price) })));
+  const l147Pickable = () => (L147.cat || []).filter(p => p.on).concat(l73Adm() ? [] : normTariffs(loadProfile().tariffs).map((p, i) => ({ id: "own:" + i, de: p.name + (l203Own(p) && !p.fixed && !L139_UNIT[p.unit] ? ` (${l203Min(p.unit, p.ul)} Min.)` : ""), type: "service", cat: "own", unit: L139_UNIT[p.unit] ? p.unit : "fixed", price: round2(p.price) })));
   function l147PickHTML(fresh) {
     if (!l147Pickable().length) return "";
     return `<details class="l147-pick is-w"${fresh ? " open" : ""}><summary>${esc(t("Leistung aus der Preisliste"))}</summary>
@@ -41783,6 +41928,8 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   }
   function l178Price(p) {
     if (!p || typeof p !== "object") return t("Preis auf Anfrage");
+    const f = x => (x && Number(x.price) > 0 && (x.unit === "piece" || l203Min(x.unit, x.ul)) ? l203Txt(x.price, x.unit, x.ul, x.unit === "piece") : ""), st = f(p.step), cl = f(p.call);   // Teil 203: Preis je Schritt, Telefonanruf
+    if (st || cl) { const { step, call, ...rest } = p, a = st || (Number(rest.hour ?? rest.from) > 0 ? l178Price(rest) : ""); return [a, cl && `📞 ${cl}`].filter(Boolean).join(" · "); }
     const a = Number(p.hour ?? p.from), b = Number(p.hour_to ?? p.to); if (!(a > 0)) return t("Preis auf Anfrage");
     const v = b > a ? `${eurFmt(a)} – ${eurFmt(b)}` : eurFmt(a);
     return p.hour != null ? t("{0} / Std.", v) : v;
@@ -42022,16 +42169,18 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   function l179Rows(p, prices) {
     const ex = pubExtra(p), key = s => String(s || "").trim().toLowerCase(), num = x => Number(x) || 0;
     const L = (Array.isArray(prices) ? prices : []).map(x => ({ n: x[currentLang] || x.de, de: x.de, v: num(x.price), from: !!x.from_price, u: x.unit, k: x.kind, ul: "", s: x["note_" + currentLang] || x.note_de || "" }));
-    if (ex.rate && !L.some(x => x.u === "hour" && x.k === "service")) L.unshift({ n: t("Stundensatz"), de: "Stundensatz", v: ex.rate, from: true, u: "hour", k: "service", s: "" });
-    ex.tariffs.forEach(r => { if (!L.some(x => key(x.de) === key(r.name) || (x.u === "hour" && r.unit === "hour" && x.v === num(r.price)))) L.push({ n: r.name, de: r.name, v: num(r.price), u: r.unit, ul: r.ul, k: "service", s: "" }); });
+    const st = ex.rate ? l203Hour(ex.tariffs, ex.rate) : null, own = x => ({ n: t(x.name), de: x.name, v: num(x.price), u: x.unit, ul: x.ul, k: "service", s: "", f: l203Of(x) });   // Teil 203
+    if (st && !L.some(x => x.u === "hour" && x.k === "service")) L.unshift({ ...own(st), top: true });
+    else if (ex.rate && !L.some(x => x.u === "hour" && x.k === "service")) L.unshift({ n: t("Stundensatz"), de: "Stundensatz", v: ex.rate, from: true, u: "hour", k: "service", s: "" });
+    ex.tariffs.forEach(r => { if (r.id === "l43_hour" && ex.rate) return; if (r.id === "l43_call") { L.push(own(r)); return; } if (!L.some(x => key(x.de) === key(r.name) || (x.u === "hour" && r.unit === "hour" && x.v === num(r.price)))) L.push({ n: r.name, de: r.name, v: num(r.price), u: r.unit, ul: r.ul, k: "service", s: "" }); });
     if (ex.km && !L.some(x => x.u === "km")) L.push({ n: t("Anfahrt"), de: "Anfahrt", v: ex.km, u: "km", k: "surcharge", s: "" });
-    const rank = x => (x.k === "surcharge" ? 2 : x.u === "hour" ? 0 : 1);
+    const rank = x => (x.k === "surcharge" ? 2 : x.u === "hour" || x.top ? 0 : 1);
     return L.map((x, i) => [x, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(x => x[0]);
   }
   function l179ListHTML(L) {
     if (!L.length) return `<p class="hint">${esc(t("Preis auf Anfrage"))}</p>`;
     if (L.length === 1 && L[0].u === "hour") return `<p class="l179-big">${esc(t("ab {0} / Stunde", fmtPrice(L[0].v)))}</p>`;
-    const li = x => `<li><span>${esc(x.n)}${x.s ? `<small>${esc(x.s)}</small>` : ""}</span><b>${x.from ? esc(t("ab")) + " " : ""}${esc(fmtPrice(x.v))}<small>${esc(l179Unit(x.u, x.ul, x.de + " " + x.n))}</small></b></li>`;
+    const li = x => `<li><span>${esc(x.n)}${x.s ? `<small>${esc(x.s)}</small>` : ""}</span><b>${x.f ? esc(x.f) : `${x.from ? esc(t("ab")) + " " : ""}${esc(fmtPrice(x.v))}<small>${esc(l179Unit(x.u, x.ul, x.de + " " + x.n))}</small>`}</b></li>`;
     return `<ul class="l179-pr">${L.slice(0, 3).map(li).join("")}</ul>${L.length > 3 ? `<details class="l179-all"><summary><span class="a">${esc(t("Alle Tarife anzeigen ({0})", L.length))}</span><span class="b">${esc(t("Einklappen"))}</span></summary><ul class="l179-pr">${L.slice(3).map(li).join("")}</ul></details>` : ""}`;
   }
   function l179TarHTML(p, prices) { return `<section class="who" id="l179-tar"><h3>${esc(t("Tarife"))}</h3>${l179ListHTML(l179Rows(p, prices || L179.prices[p.id]))}</section>`; }
@@ -43318,7 +43467,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       if (q.act === "finish") { o.timerStoppedAt = new Date(q.at).toISOString(); o.actualDurationMinutes = q.min; o.timerTakt = q.takt; o.billedMinutes = Math.ceil(q.min / q.takt) * q.takt; }
     });
   }
-  const l195Takt = () => { const n = parseInt(loadProfile().takt, 10); return Math.max([1, 15, 30, 60].includes(n) ? n : 15, l136Cfg("step") || 1); };
+  const l195Takt = () => { const n = parseInt(loadProfile().takt, 10); return Math.max(l203N(n) || 15, l136Cfg("step") || 1); };
   function l195Act(id, act, at) {
     at = Math.min(at || Date.now(), Date.now()); const x = L195.t[id] = l195Local(L195.t[id] || l195Row(id), act, at), q = l195Get("q", []);
     q.push({ o: id, act, at, takt: l195Takt(), min: x.duration_minutes || 0 }); l195Put("q", q); l195Overlay(); l195Paint(); l177Paint();
