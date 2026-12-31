@@ -25,8 +25,8 @@ import { withCors } from "../_shared/cors.ts";
 import { ipRateOk, rateOk, securityLog, tooMany } from "../_shared/security.ts";
 import { prepaidCents, restAmountCents } from "../_shared/prepay.ts";
 import { cleanJsonBody, isOrderId, oneOf, orderAmountCents, str } from "../_shared/validate.ts";
-import { appUrl } from "../_shared/app_url.ts";   // Teil 174
 import { DEBT_TOKEN_RE, debtOnline } from "../_shared/debt.ts";
+import { siteUrl } from "../_shared/app_url.ts";   // Teil 174, 193
 
 const KEY = Deno.env.get("STRIPE_SECRET_KEY")!;
 const stripe = new Stripe(KEY, { apiVersion: "2024-06-20", httpClient: Stripe.createFetchHttpClient() });
@@ -135,7 +135,7 @@ Deno.serve(withCors(async (req) => {
     const orderId = isOrderId(b.order_id) ? b.order_id : "";
     const planKey = typeof b.plan === "string" && PLAN_RE.test(b.plan) ? b.plan : "";
     const { data: ps } = await admin.from("platform_settings").select("*").limit(1).maybeSingle();
-    const site = appUrl(Deno.env.get("SITE_URL")).replace(/[?#].*$/, "");
+    const site = siteUrl(Deno.env.get("SITE_URL")).replace(/[?#].*$/, "");
 
     // ---------- Teil 55: Zahlungslink (ohne Anmeldung, nur mit Token) ----------
     if (kind === "paylink_info") {
@@ -283,7 +283,7 @@ Deno.serve(withCors(async (req) => {
     if (kind === "client_portal") {
       const { data: c } = await admin.from("clients").select("stripe_customer_id").eq("profile_id", user.id).maybeSingle();
       if (!c?.stripe_customer_id) return json({ error: "Kein Stripe-Abo vorhanden" }, 400);
-      const site1 = appUrl(Deno.env.get("SITE_URL"));
+      const site1 = siteUrl(Deno.env.get("SITE_URL"));
       const ret = sameSite(b.return_url, site1) ? String(b.return_url) : site1;
       const s = await stripe.billingPortal.sessions.create({ customer: c.stripe_customer_id, return_url: ret });
       return json({ url: s.url });
@@ -293,7 +293,7 @@ Deno.serve(withCors(async (req) => {
     if (ps?.pilot_mode) return json({ error: "Geschlossener Pilot: keine Online-Zahlung" }, 403);
     // Live-Schlüssel nur im Produktionsmodus (Schutz vor echten Abbuchungen im Testbetrieb)
     if (KEY.startsWith("sk_live_") && ps && ps.production_mode !== true) return json({ error: "Live-Zahlungen sind erst im Produktionsmodus freigeschaltet" }, 403);
-    const site0 = appUrl(Deno.env.get("SITE_URL"));
+    const site0 = siteUrl(Deno.env.get("SITE_URL"));
     const success = sameSite(b.success_url, site0) ? String(b.success_url) : site0;
     const cancel = sameSite(b.cancel_url, site0) ? String(b.cancel_url) : site0;
 
