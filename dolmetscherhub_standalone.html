@@ -4455,7 +4455,7 @@
     "Text kopiert.": { uk: "Текст скопійовано.", ru: "Текст скопирован." },
     "Der Token hat ein ungültiges Format (erwartet: 123456789:AA…).": { uk: "Токен має недійсний формат (очікується: 123456789:AA…).", ru: "Токен имеет неверный формат (ожидается: 123456789:AA…)." },
     "Bitte eine Chat-ID (z. B. -1001234567890) oder @Kanalname eingeben.": { uk: "Введіть ID чату (напр. -1001234567890) або @назву каналу.", ru: "Введите ID чата (напр. -1001234567890) или @имя канала." },
-    "Bitte einen Benutzernamen mit @ eingeben (z. B. @razom_support_bot).": { uk: "Введіть ім'я користувача з @ (напр. @razom_support_bot).", ru: "Введите имя пользователя с @ (напр. @razom_support_bot)." },
+    "Bitte einen Benutzernamen mit @ eingeben (z. B. @RazomApp).": { uk: "Введіть ім'я користувача з @ (напр. @RazomApp).", ru: "Введите имя пользователя с @ (напр. @RazomApp)." },
     "Bitte zuerst den Bot-Token speichern.": { uk: "Спершу збережіть токен бота.", ru: "Сначала сохраните токен бота." },
     "Bitte zuerst die ID der Kundengruppe speichern.": { uk: "Спершу збережіть ID клієнтської групи.", ru: "Сначала сохраните ID клиентской группы." },
     "Bitte Token und ID der Kundengruppe unter „Verbindung“ speichern.": { uk: "Збережіть токен і ID клієнтської групи в розділі «Підключення».", ru: "Сохраните токен и ID клиентской группы в разделе «Подключение»." },
@@ -5456,7 +5456,7 @@
       "Code {0} erzeugt, Einladungslink kopiert.": { uk: "Код {0} створено, посилання-запрошення скопійовано.", ru: "Код {0} создан, ссылка-приглашение скопирована." },
       "Code {0} erzeugt.": { uk: "Код {0} створено.", ru: "Код {0} создан." },
       "Code {0} widerrufen.": { uk: "Код {0} відкликано.", ru: "Код {0} отозван." },
-      "Der Bot-Benutzername endet auf „bot“ (z. B. razom_bot).": { uk: "Ім’я бота закінчується на «bot» (напр. razom_bot).", ru: "Имя бота заканчивается на «bot» (напр. razom_bot)." },
+      "Der Bot-Benutzername ist ungültig (z. B. RazomApp).": { uk: "Неправильне ім’я бота (напр. RazomApp).", ru: "Неверное имя бота (напр. RazomApp)." },
       "Der Bot-Token liegt nur noch als Secret TELEGRAM_BOT_TOKEN in Supabase (Edge Function telegram-bot) und wird nicht mehr im Browser gespeichert.": { uk: "Токен бота зберігається лише як секрет TELEGRAM_BOT_TOKEN у Supabase (Edge Function telegram-bot) і більше не зберігається в браузері.", ru: "Токен бота хранится только как секрет TELEGRAM_BOT_TOKEN в Supabase (Edge Function telegram-bot) и больше не сохраняется в браузере." },
       "Der Einladungscode hat das Format PILOT-XXXX-XXXX.": { uk: "Код запрошення має формат PILOT-XXXX-XXXX.", ru: "Код приглашения имеет формат PILOT-XXXX-XXXX." },
       "Der Kurzname besteht aus 3 bis 30 Buchstaben, Ziffern oder _.": { uk: "Коротка назва — від 3 до 30 літер, цифр або _.", ru: "Короткое имя — от 3 до 30 букв, цифр или _." },
@@ -6042,6 +6042,7 @@
 
   const memKV = {};
   const lsGet = k => { try { const v = localStorage.getItem(k); return v === null ? (memKV[k] ?? null) : v; } catch (e) { return memKV[k] ?? null; } };
+  const APP_BASE_URL = "https://app.razomhilfe.de/";   // Teil 193: einzige Adresse für Links, die jemand kopiert, teilt oder scannt; siteBase() nur für dieses Gerät (Manifest, Rückkehr von Stripe)
   const PUBLIC_URL = "";   // optional: feste Produktiv-Adresse, falls die App lokal (file://) geöffnet wird
   const siteBase = () => /^https?:$/.test(location.protocol) ? location.origin + location.pathname.replace(/index\.html?$/i, "") : (PUBLIC_URL || location.href.split("#")[0].split("?")[0]);
   const lsSet = (k, v) => { memKV[k] = v; try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -6313,7 +6314,7 @@
       is_kleinunternehmer: hasTax && !!f.is_kleinunternehmer,
       is_verified: !tr,                                   // Dolmetscher werden erst nach Prüfung durch den Admin freigeschaltet
       phone: normPhone(f.phone), phone_verified: false, email_verified: false,
-      referral_code: genRefCode(), bonus_credits: 0, referred_by_code: /^RAZOM-\d{4}$/.test(String(f.referred_by_code || "")) ? String(f.referred_by_code) : "",
+      referral_code: genRefCode(), bonus_credits: 0, referred_by_code: /^RAZOM-\d{4,5}$/.test(String(f.referred_by_code || "")) ? String(f.referred_by_code) : "",
       verified_diploma: false,
       invited_by: role === "client" ? String(f.invited_by || "").slice(0, 64) : "",   // Teil 56
       is_b2b_client: false, b2b_verified: false, company_name: "", company_ust_id: "", billing_email: "", cost_center: "",
@@ -9098,7 +9099,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
             ${l154PwHTML("a-pass", "Passwort", "sm:col-span-2")}
             ${fieldHTML("a-phone", "Mobilnummer (mit Ländervorwahl)", `<input id="a-phone" class="input" type="tel" inputmode="tel" autocomplete="tel" maxlength="24" placeholder="+49 151 23456789"><span class="hint" data-i18n="Format: +49, +380, +7, +685 … Die Nummer wird per SMS-Code bestätigt.">Format: +49, +380, +7, +685 … Die Nummer wird per SMS-Code bestätigt.</span>`, "sm:col-span-2")}
           </div>
-          ${fieldHTML("a-ref", "Promocode / Einladungscode (optional)", `<input id="a-ref" class="input" type="text" maxlength="10" autocomplete="off" spellcheck="false" data-i18n-placeholder="z. B. RAZOM-7492" placeholder="z. B. RAZOM-7492"><span class="hint" data-i18n="Haben Sie eine Einladung? Dann erhält Ihr Einlader einen Bonus, sobald Sie als Dolmetscher Ihren ersten Auftrag abschließen.">Haben Sie eine Einladung? Dann erhält Ihr Einlader einen Bonus, sobald Sie als Dolmetscher Ihren ersten Auftrag abschließen.</span>`)}
+          ${fieldHTML("a-ref", "Promocode / Einladungscode (optional)", `<input id="a-ref" class="input" type="text" maxlength="11" autocomplete="off" spellcheck="false" data-i18n-placeholder="z. B. RAZOM-7492" placeholder="z. B. RAZOM-7492"><span class="hint" data-i18n="Haben Sie eine Einladung? Dann erhält Ihr Einlader einen Bonus, sobald Sie als Dolmetscher Ihren ersten Auftrag abschließen.">Haben Sie eine Einladung? Dann erhält Ihr Einlader einen Bonus, sobald Sie als Dolmetscher Ihren ersten Auftrag abschließen.</span>`)}
           <div id="consent-box">${checkHTML("a-consent", "Ich akzeptiere die AGB und die Datenschutzerklärung und bestätige, dass meine Angaben wahrheitsgemäß und vollständig sind (Verantwortung für die Richtigkeit der Daten, PStTG).")}
             <p class="legal-links"><button type="button" class="linklike" data-legal="agb" data-i18n="AGB lesen">AGB lesen</button><button type="button" class="linklike" data-legal="datenschutz" data-i18n="Datenschutzerklärung lesen">Datenschutzerklärung lesen</button><button type="button" class="linklike" data-legal="impressum">Impressum</button></p>
             <button type="button" class="trust-badge" data-trust><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg><span data-i18n="DSGVO-konform · Serverstandort: Frankfurt (EU)">DSGVO-konform · Serverstandort: Frankfurt (EU)</span></button></div>
@@ -9177,7 +9178,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
 
     try {
       const rc = new URLSearchParams(location.search).get("ref");
-      if (rc && /^RAZOM-\d{4}$/i.test(rc)) { el("a-ref").value = rc.toUpperCase(); const tb = el("tab-register"); if (tb) tb.click(); }
+      if (rc && /^RAZOM-\d{4,5}$/i.test(rc)) { el("a-ref").value = rc.toUpperCase(); const tb = el("tab-register"); if (tb) tb.click(); }
     } catch (e) { /* ohne Vorbelegung */ }
     try { const wt = ssGet(TAB_KEY); if (wt) { ssSet(TAB_KEY, null); const tb = el("tab-" + wt); if (tb) tb.click(); if (wt === "register") { const rb = rf.querySelector('[data-role="client"]'); if (rb) rb.click(); } } } catch (e) { /* ohne Vorauswahl */ }
     cityAnonPaint();
@@ -9198,7 +9199,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
         if (!f.full_name) return fail("a-name", "Bitte Namen oder Organisation eintragen.");
       }
       if (f.referred_by_code && !admin) {
-        if (!/^RAZOM-\d{4}$/.test(f.referred_by_code)) return fail("a-ref", "Der Einladungscode hat das Format RAZOM-1234.");
+        if (!/^RAZOM-\d{4,5}$/.test(f.referred_by_code)) return fail("a-ref", "Der Einladungscode hat das Format RAZOM-1234.");
         if (Store.mode !== "remote" && !localUsers().some(u => u.referral_code === f.referred_by_code)) return fail("a-ref", "Dieser Einladungscode ist unbekannt.");
       }
       if (!el("a-consent").checked) return fail("a-consent", "Bitte AGB, Datenschutzerklärung und die Richtigkeit Ihrer Angaben bestätigen.");
@@ -9910,7 +9911,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
   const isHealthOrder = o => !!o && (!!o.healthConsentAt || o.l41Cat === "arzt" || HEALTH_RE.test(String(o.beschreibung || "")));
   const AI_EXAMPLE = "Нужен украинский переводчик 25.11.2026 в 14:30, Stuttgart, Königstraße 10, 70173, сопровождение у врача";
   const composeOrt2 = (place, a) => [place, `${a.street} ${a.house_number}`.trim(), `${a.postal_code} ${a.city}`.trim()].filter(Boolean).join(", ");
-  const orderLink = o => siteBase() + "?order=" + encodeURIComponent(o.id) + "#boerse";
+  const orderLink = o => APP_BASE_URL + "?order=" + encodeURIComponent(o.id) + "#boerse";
   function announceText(o) {
     const cert = isCert(o), L = [];
     L.push((o.urgent ? "🚨 " + t("DRINGEND") + " · " : "🆕 ") + t("Neuer Auftrag auf RAZOM"));
@@ -11675,7 +11676,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     const base = String(p.full_name || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ß/g, "ss").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 36);
     return (base || "dolmetscher") + "-" + String(p.id || "").replace(/-/g, "").slice(0, 4).toLowerCase();
   };
-  const trLink = (p, utm) => siteBase() + "?translator=" + encodeURIComponent(trSlug(p)) + (utm ? "&utm=" + utm : "");
+  const trLink = (p, utm) => APP_BASE_URL + "?translator=" + encodeURIComponent(p.is_visible_in_catalog === false ? p.id : trSlug(p))   /* im Katalog verborgen: nur die lange Adresse findet das Profil */ + (utm ? "&utm=" + utm : "");
   const qrScanMap = () => jget(QS_KEY);
   const qrScans = p => Math.max(Number(qrScanMap()[p && p.id]) || 0, Number(p && p.qr_scans_count) || 0);
   function qrScanCount(tid) {
@@ -11955,7 +11956,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
 
   /* ----- Partnerprogramm ----- */
   const REF_BONUS = 5;
-  const APP_HOME = "https://app.razomhilfe.de/";   // Teil 175: feste Adresse für Links, die Kunden weitergeben (siteBase() wäre in Telegram die Adresse der Mini App)
+  const APP_HOME = APP_BASE_URL;   // Teil 175: feste Adresse für Links, die Kunden weitergeben (siteBase() wäre in Telegram die Adresse der Mini App)
   const refLink = code => APP_HOME + "?ref=" + encodeURIComponent(code);
   const refShareText = code => t("Hallo! Ich nutze RAZOM für Dolmetscher und Übersetzer in Deutschland. Registriere dich mit meinem Einladungscode {0}: {1}", code, refLink(code));
   function referralReward() {
@@ -11997,7 +11998,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     let inv = [];
     if (Store.mode === "local") inv = localUsers().filter(u => u.referred_by_code && u.referred_by_code === code);
     else inv = listProfiles().filter(u => u.referred_by_code && u.referred_by_code === code);
-    el("p-invited").textContent = Store.mode === "remote" && !inv.length ? "–" : String(inv.length);
+    el("p-invited").textContent = String(Store.mode === "remote" ? Math.max(inv.length, Number(me.referrals_count) || 0) : inv.length);   // Teil 193: Zähler vom Server (claim_referral)
     el("p-rewarded").textContent = Store.mode === "remote" && !inv.length ? "–" : String(inv.filter(u => u.referral_rewarded).length);
     el("p-list").innerHTML = inv.length ? `<ul class="reviews">${inv.map(u => `<li><b>${esc(u.full_name || "–")}</b> <span class="hint">${esc(t(u.referral_rewarded ? "Erster Auftrag erledigt – Bonus gutgeschrieben" : "Registriert – wartet auf den ersten Auftrag"))}</span></li>`).join("")}</ul>` : "";
   }
@@ -12171,7 +12172,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
   /* ---------- E-Mail-Benachrichtigungen (EmailJS) ---------- */
   const Mailer = { outbox: [] };
   const mailEnabled = () => !!(EMAILJS_PUBLIC_KEY && EMAILJS_SERVICE_ID && EMAILJS_TEMPLATE_ID);
-  const appLink = hash => siteBase() + (hash || "");
+  const appLink = hash => APP_BASE_URL + (hash || "");
   async function sendMail(p) {
     const entry = { ...p, at: Date.now(), sent: false };
     Mailer.outbox.push(entry); if (Mailer.outbox.length > 60) Mailer.outbox.shift();
@@ -13289,7 +13290,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     return p.join(", ");
   }
   function tgbReply(log, l) {
-    const d = log.draft, cfg = tgbCfg(), i = ["de", "uk", "ru"].indexOf(l), link = siteBase() + "#gesuch", bot = cfg.supportBot || "";
+    const d = log.draft, cfg = tgbCfg(), i = ["de", "uk", "ru"].indexOf(l), link = APP_BASE_URL + "#gesuch", bot = cfg.supportBot || "";
     const miss = tgbMissing(d).map(k => TGB_MISS[k][i]), sum = tgbSummary(d, l);
     const T = [
       `Guten Tag! Danke für Ihre Anfrage: ${sum}.\nDamit wir den Auftrag an unsere Dolmetscher weitergeben können, bestätigen Sie bitte kurz die Details – entweder direkt in RAZOM: ${link}${bot ? ` – oder per Antwort „JA“ bzw. über ${bot}` : " – oder per Antwort „JA“"}.${miss.length ? `\nNoch offen: ${miss.join(", ")}.` : ""}\nIhre Kontaktdaten geben wir erst nach Annahme des Auftrags an den Dolmetscher weiter.`,
@@ -13300,7 +13301,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
   }
   function tgbAnnounce(log) {
     const d = log.draft, o = log.order_id ? loadOrders().find(x => x.id === log.order_id) : null, cert = d.svc === "written_doc";
-    const link = o ? orderLink(o) : siteBase() + "#boerse";
+    const link = o ? orderLink(o) : APP_BASE_URL + "#boerse";
     const L = [(d.urgent ? "🚨 " + t("DRINGEND") + " · " : "🆕 ") + t("Neuer Auftrag auf RAZOM")];
     L.push("🗣 " + (d.lang ? t(d.lang) : "–") + " · " + t(SVC_CHIP[d.svc]));
     L.push("📅 " + (cert ? t("Abgabefrist: {0}", dateOrDash(d.datum)) : dateOrDash(d.datum) + (d.zeit ? " " + d.zeit : "")));
@@ -13376,7 +13377,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
           <p class="hint" data-i18n="Der Bot-Token liegt nur noch als Secret TELEGRAM_BOT_TOKEN in Supabase (Edge Function telegram-bot) und wird nicht mehr im Browser gespeichert.">Der Bot-Token liegt nur noch als Secret TELEGRAM_BOT_TOKEN in Supabase (Edge Function telegram-bot) und wird nicht mehr im Browser gespeichert.</p></div>
         ${fld("tgb-cg", "ID der Kundengruppe (Quelle der Anfragen)", `<input id="tgb-cg" class="input" type="text" inputmode="text" autocomplete="off" maxlength="40" placeholder="-1001234567890">`, "")}
         ${fld("tgb-tg", "ID der geschlossenen Dolmetscher-Gruppe (Anzeigen ohne Kundenkontakte)", `<input id="tgb-tg" class="input" type="text" inputmode="text" autocomplete="off" maxlength="40" placeholder="-1009876543210">`, "")}
-        <div class="field sm:col-span-2">${fld("tgb-sb", "Arbeitskonto / Bot für Rückfragen", `<input id="tgb-sb" class="input" type="text" autocomplete="off" maxlength="40" placeholder="@razom_support_bot">`, "")}</div>
+        <div class="field sm:col-span-2">${fld("tgb-sb", "Arbeitskonto / Bot für Rückfragen", `<input id="tgb-sb" class="input" type="text" autocomplete="off" maxlength="40" placeholder="@RazomApp">`, "")}</div>
         <fieldset class="field sm:col-span-2 tgb-modes"><legend class="label" data-i18n="Betriebsmodus der Brücke">Betriebsmodus der Brücke</legend>
           <label class="check"><input type="radio" name="tgb-mode" value="auto"> <span><b data-i18n="Automatische Veröffentlichung nach Zustimmung des Kunden">Automatische Veröffentlichung nach Zustimmung des Kunden</b><br><small class="hint" data-i18n="Sobald der Kunde im Chat zustimmt und alle Pflichtangaben vorliegen, wird der Auftrag sofort veröffentlicht und (bei verbundenem Bot) in der Dolmetscher-Gruppe angekündigt.">Sobald der Kunde im Chat zustimmt und alle Pflichtangaben vorliegen, wird der Auftrag sofort veröffentlicht und (bei verbundenem Bot) in der Dolmetscher-Gruppe angekündigt.</small></span></label>
           <label class="check"><input type="radio" name="tgb-mode" value="manual"> <span><b data-i18n="Manuelle Bestätigung durch den Disponenten">Manuelle Bestätigung durch den Disponenten</b><br><small class="hint" data-i18n="Jede Anfrage wird im Journal geprüft; veröffentlicht wird erst auf Knopfdruck.">Jede Anfrage wird im Journal geprüft; veröffentlicht wird erst auf Knopfdruck.</small></span></label>
@@ -13425,7 +13426,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     const readCfg = () => ({ ...tgbCfg(), clientGroup: el("tgb-cg").value.trim(), transGroup: el("tgb-tg").value.trim(), supportBot: el("tgb-sb").value.trim(), mode: (document.querySelector('input[name="tgb-mode"]:checked') || {}).value || "manual" });
     function validCfg(c) {
       for (const [id, k] of [["tgb-cg", c.clientGroup], ["tgb-tg", c.transGroup]]) if (k && !/^(-?\d{5,20}|@[A-Za-z][A-Za-z0-9_]{4,31})$/.test(k)) return [id, "Bitte eine Chat-ID (z. B. -1001234567890) oder @Kanalname eingeben."];
-      if (c.supportBot && !/^@[A-Za-z][A-Za-z0-9_]{4,31}$/.test(c.supportBot)) return ["tgb-sb", "Bitte einen Benutzernamen mit @ eingeben (z. B. @razom_support_bot)."];
+      if (c.supportBot && !/^@[A-Za-z][A-Za-z0-9_]{4,31}$/.test(c.supportBot)) return ["tgb-sb", "Bitte einen Benutzernamen mit @ eingeben (z. B. @RazomApp)."];
       return null;
     }
     el("tgb-form").addEventListener("submit", e => {
@@ -15208,8 +15209,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     else if (a === "invite") { const b = callModal.querySelector("#call-invite"); b.hidden = !b.hidden; if (!b.hidden) callModal.querySelector("#call-link").select(); }
     else if (a === "copy") {
       const inp = callModal.querySelector("#call-link"), done = () => { callModal.querySelector("#call-copied").textContent = t("Link kopiert. Senden Sie ihn dem Arzt bzw. der Behörde."); };
-      inp.select();
-      try { Promise.resolve(navigator.clipboard.writeText(inp.value)).then(done, () => { try { document.execCommand("copy"); } catch (x) {} done(); }); } catch (x) { try { document.execCommand("copy"); } catch (y) {} done(); }
+      copyText(inp.value, inp).then(ok => { if (ok) done(); else callModal.querySelector("#call-copied").textContent = t("Kopieren nicht möglich – bitte den Text markieren und selbst kopieren."); });
     }
     else if (a === "side") { const sd = callModal.querySelector("#call-side"); sd.dataset.open = sd.dataset.open === "1" ? "0" : "1"; }
     else if (a === "end") {
@@ -19812,7 +19812,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
   }
   const l48SignupInvite = () => { try { return L48.invite || ssGet(L48_INVITE_SS) || ""; } catch (e) { return ""; } };
   const l48InviteLinks = code => {
-    const web = siteBase().split("#")[0].split("?")[0] + "?invite=" + encodeURIComponent(code);
+    const web = APP_BASE_URL + "?invite=" + encodeURIComponent(code);
     const tg = l70TgStart(code, true);   // Teil 70: Bot-Name immer aus den Einstellungen
     return { web, tg };
   };
@@ -20034,7 +20034,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
         </form>
         <div class="tgb-wrap" id="l48-inv-list"></div>
         <form id="l48-tg-form" class="grid grid-cols-1 sm:grid-cols-2 gap-4" novalidate>
-          ${fieldHTML("l48-bot", "Bot-Benutzername (ohne @)", `<input id="l48-bot" class="input" type="text" maxlength="40" autocomplete="off" spellcheck="false" placeholder="razom_bot" value="${esc(L48.bot)}">`)}
+          ${fieldHTML("l48-bot", "Bot-Benutzername (ohne @)", `<input id="l48-bot" class="input" type="text" maxlength="40" autocomplete="off" spellcheck="false" placeholder="RazomApp" value="${esc(L48.bot)}">`)}
           ${fieldHTML("l48-app", "Kurzname der Mini App (optional)", `<input id="l48-app" class="input" type="text" maxlength="40" autocomplete="off" spellcheck="false" placeholder="app" value="${esc(L48.app)}">`)}
           ${l54AdmFieldsHTML()}
           <div class="action-bar sm:col-span-2"><span class="status" id="l48-tg-cst" role="status" aria-live="polite"></span>
@@ -20045,7 +20045,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
         </form>
         <details class="l48-howto"><summary>${esc(t("Einrichtung der Mini App (einmalig)"))}</summary>
           <ol class="hint">
-            <li>${esc(t("In Telegram bei @BotFather: /newbot (falls noch kein Bot), dann /newapp oder Bot Settings → Configure Mini App → URL: {0}", siteBase().split("#")[0].split("?")[0]))}</li>
+            <li>${esc(t("In Telegram bei @BotFather: /newbot (falls noch kein Bot), dann /newapp oder Bot Settings → Configure Mini App → URL: {0}", APP_BASE_URL))}</li>
             <li>${esc(t("Supabase → Edge Functions → Secrets: TELEGRAM_BOT_TOKEN = Token von @BotFather (nie in den Browser oder ins Repository)."))}</li>
             <li>${esc(t("Funktionen bereitstellen: supabase functions deploy telegram-auth --no-verify-jwt und supabase functions deploy telegram-bot --no-verify-jwt (Code im Repository unter supabase/functions/)."))}</li>
             <li>${esc(t("Bot-Benutzername oben eintragen, speichern und „Verbindung prüfen“."))}</li>
@@ -20101,13 +20101,13 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       } else { const list = l48LocalInvites(); list.push(row); lsSet(L48_INV_KEY, JSON.stringify(list.slice(-300))); }
       try { auditAdd("pilot_invite_created", row.code, row.role + " ×" + row.max_uses); } catch (err) { /* optional */ }
       el("l48-inv-note").value = "";
-      const ok = await copyText(l48InviteLinks(row.code).tg || l48InviteLinks(row.code).web);
+      const ok = await copyText(l48InviteLinks(row.code).web);
       say("l48-inv-st", ok ? "Code {0} erzeugt, Einladungslink kopiert." : "Code {0} erzeugt.", "ok", row.code);
       await l48InvLoad(); l48InvPaint();
     });
     el("l48-inv-list").addEventListener("click", async e => {
       const c = e.target.closest("[data-l48-copy]"), rv = e.target.closest("[data-l48-revoke]");
-      if (c) { const L = l48InviteLinks(c.dataset.l48Copy), txt = L.tg ? L.tg + "\n" + L.web : L.web; const ok = await copyText(txt); say("l48-inv-st", ok ? "Einladungslink kopiert." : "Kopieren nicht möglich – bitte den Text markieren und selbst kopieren.", ok ? "ok" : "err"); return; }
+      if (c) { const ok = await copyText(l48InviteLinks(c.dataset.l48Copy).web); say("l48-inv-st", ok ? "Einladungslink kopiert." : "Kopieren nicht möglich – bitte den Text markieren und selbst kopieren.", ok ? "ok" : "err"); return; }
       if (rv) {
         const code = rv.dataset.l48Revoke, now = new Date().toISOString(); rv.disabled = true;
         if (Store.mode === "remote") { try { const r = await Store.sb.from("pilot_invites").update({ revoked_at: now }).eq("code", code); if (r.error) { rv.disabled = false; return say("l48-inv-st", "Speichern fehlgeschlagen: {0}", "err", r.error.message); } } catch (err) { rv.disabled = false; return; } }
@@ -20119,7 +20119,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     el("l48-tg-form").addEventListener("submit", async e => {
       e.preventDefault();
       const bot = el("l48-bot").value.trim().replace(/^@/, ""), appn = el("l48-app").value.trim();
-      if (bot && !/^[A-Za-z][A-Za-z0-9_]{3,31}[Bb][Oo][Tt]$/.test(bot)) { el("l48-bot").setAttribute("aria-invalid", "true"); return say("l48-tg-cst", "Der Bot-Benutzername endet auf „bot“ (z. B. razom_bot).", "err"); }
+      if (bot && !/^[A-Za-z][A-Za-z0-9_]{4,31}$/.test(bot)) { el("l48-bot").setAttribute("aria-invalid", "true"); return say("l48-tg-cst", "Der Bot-Benutzername ist ungültig (z. B. RazomApp).", "err"); }
       if (appn && !/^[A-Za-z0-9_]{3,30}$/.test(appn)) { el("l48-app").setAttribute("aria-invalid", "true"); return say("l48-tg-cst", "Der Kurzname besteht aus 3 bis 30 Buchstaben, Ziffern oder _.", "err"); }
       ["l48-bot", "l48-app"].forEach(id => el(id).removeAttribute("aria-invalid"));
       const x54 = l54AdmRead(); if (x54.err) { el("l54-webapp").setAttribute("aria-invalid", "true"); return say("l48-tg-cst", x54.err, "err"); }   // Teil 54
@@ -20135,8 +20135,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     });
     el("l48-tg-menu").addEventListener("click", async () => {
       if (Store.mode !== "remote") return say("l48-tg-cst", "Im Demo-Modus nicht verfügbar – die Verknüpfung braucht die Cloud (Supabase Frankfurt).", "err");
-      const url = siteBase().split("#")[0].split("?")[0];
-      if (!/^https:\/\//.test(url)) return say("l48-tg-cst", "Die Mini App braucht eine HTTPS-Adresse.", "err");
+      const url = APP_BASE_URL;
       try { await tgbApi("setChatMenuButton", { menu_button: { type: "web_app", text: "RAZOM", web_app: { url } } }); say("l48-tg-cst", "Menü-Button gesetzt: {0}", "ok", url); }
       catch (err) { say("l48-tg-cst", "Verbindung fehlgeschlagen: {0}", "err", err.message); }
     });
@@ -21076,7 +21075,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
   }
 
   /* --- Administration: Adresse der Mini App, Gast-Anfragen, Webhook --- */
-  const l54Base = () => { try { return siteBase().split("#")[0].split("?")[0]; } catch (e) { return ""; } };
+  const l54Base = () => APP_BASE_URL;
   function l54AdmFieldsHTML() {
     const cur = L48.webapp || (/^https:\/\//.test(l54Base()) ? l54Base() : "");
     return `${fieldHTML("l54-webapp", "Adresse der Mini App (HTTPS, für den Bot)", `<input id="l54-webapp" class="input" type="url" maxlength="500" autocomplete="off" spellcheck="false" placeholder="https://…" value="${esc(cur)}">`)}
@@ -21232,7 +21231,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
   }
   const L55 = { info: null, busy: false, token: "" };
   const l55PayParam = () => { try { const v = new URLSearchParams(location.search).get("pay") || ""; return /^[A-Za-z0-9_-]{20,64}$/.test(v) ? v : ""; } catch (e) { return ""; } };
-  const l55Url = token => siteBase().split("#")[0].split("?")[0] + "?pay=" + encodeURIComponent(token);
+  const l55Url = token => APP_BASE_URL + "?pay=" + encodeURIComponent(token);
   const l55Token = () => { const b = new Uint8Array(18); crypto.getRandomValues(b); return btoa(String.fromCharCode(...b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
   const l55Payable = o => !!o && Number(o.price) > 0 && ["angenommen", "abgeschlossen", "bezahlt"].includes(o.status) && (isInvoice(o) || (needsPayment(o) && payState(o) === "unpaid"));
   const l55Mine = o => !!(o && Store.me && (o.clientId === myClientId() || o.translatorId === myUid() || Store.me.role === "admin"));
@@ -21286,7 +21285,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       </div><footer class="modal-foot"><button type="button" class="mark-btn" data-oc-close>${esc(t("Schließen"))}</button></footer></div>`, opener);
     const st = m.querySelector("#l55-st");
     m.querySelector("#l55-copy").addEventListener("click", async () => { const ok = await copyText(url, m.querySelector("#l55-url")); st.dataset.state = ok ? "ok" : "err"; st.textContent = t(ok ? "Link kopiert." : "Kopieren nicht möglich – bitte den Text markieren und selbst kopieren."); });
-    const sh = m.querySelector("#l55-share"); if (sh) sh.addEventListener("click", () => { navigator.share({ title: "RAZOM", text: msg.replace(url, "").trim(), url }).catch(() => {}); });
+    const sh = m.querySelector("#l55-share"); if (sh) sh.addEventListener("click", () => { l76Share(url, msg.replace(url, "").trim()); });
     try { auditAdd("paylink_shared", o.id, inv ? "invoice" : "prepay"); } catch (e) { /* optional */ }
   }
   document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-l55-link]"); if (b) { e.preventDefault(); l55Share(b.dataset.l55Link, b); } });
@@ -21531,21 +21530,33 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
   document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-l56-ab]"); if (b) { e.preventDefault(); l56AbPdf(b.dataset.l56Ab, b); } });
 
   /* --- Persönlicher Einladungslink für Stammkunden --- */
-  function l56InviteRemember(tid) { try { if (tid && !(Store.me && Store.me.id === tid)) ssSet(L56_INV_SS, JSON.stringify({ tid, at: Date.now() })); } catch (e) { /* optional */ } }
-  function l56InviteTid() { try { const v = JSON.parse(ssGet(L56_INV_SS) || "null"); return v && v.tid && Date.now() - (v.at || 0) < 7 * 864e5 ? String(v.tid) : ""; } catch (e) { return ""; } }
+  function l56InviteRemember(tid) { try { if (tid && !(Store.me && Store.me.id === tid)) lsSet(L56_INV_SS, JSON.stringify({ tid, at: Date.now() })); } catch (e) { /* optional */ } }
+  function l193Inv() { try { const v = JSON.parse(lsGet(L56_INV_SS) || "null"); if (v && v.tid && Date.now() - (v.at || 0) < 7 * 864e5) return v; if (v) lsDel(L56_INV_SS); } catch (e) { /* optional */ } return null; }
+  const l56InviteTid = () => { const v = l193Inv(); return v ? String(v.tid) : ""; };
+  /* Teil 193: Google, Telegram und E-Mail-Code geben beim Anlegen keine Angaben mit, ein neuer Tab verlor den Link. Darum nach der ersten
+     Anmeldung nachtragen: nur neue Kundenkonten (nach dem Öffnen des Links angelegt), einmal; geprüft wird in profiles_teil56_guard. */
+  let l193Busy = false, l193Next = 0;
+  function l193Claim() {
+    const v = l193Inv(), me = Store.me; if (!v || !me || Store.mode !== "remote" || !Store.sb || l193Busy || Date.now() < l193Next) return;
+    const at = Date.parse(me.created_at || "");
+    if (me.role !== "client" || me.invited_by || (at && at < v.at - 6e5)) { lsDel(L56_INV_SS); return; }
+    if (!at) return;
+    l193Busy = true;
+    Promise.resolve(Store.sb.from("profiles").update({ invited_by: String(v.tid) }).eq("id", me.id)).then(r => { if (!r || r.error) { l193Next = Date.now() + 60000; return; } lsDel(L56_INV_SS); me.invited_by = String(v.tid); }, () => { l193Next = Date.now() + 60000; }).finally(() => { l193Busy = false; });
+  }
   const l56TgInvite = me => l70TgStart("tr-" + trSlug(me), false);   // Teil 70
   function l56InviteCardHTML() {
     const me = Store.me; if (!me) return "";
     const web = trLink(me, "invite"), tg = l56TgInvite(me);
-    let qr = ""; try { qr = qrSvg(tg || web, 168); } catch (e) { qr = ""; }
+    let qr = ""; try { qr = qrSvg(web, 168); } catch (e) { qr = ""; }
     return `<section class="card" id="l56-inv" aria-labelledby="l56-inv-h"><header class="card-head"><span class="card-icon" aria-hidden="true">${svgI('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M19 8v6M16 11h6"/>')}</span>
       <div class="min-w-0"><h2 id="l56-inv-h">${esc(t("Stammkunden einladen"))}</h2><p class="hint">${esc(t("Ihr persönlicher Link: Kunden sehen direkt Ihr Profil, buchen Sie mit einem Klick und werden Ihnen als Stammkunden zugeordnet."))}</p></div></header>
       <div class="card-body flex flex-col gap-3">
         ${hasAccess() ? "" : `<p class="warn-box">${esc(t("Der Link wird aktiv, sobald RAZOM Ihr Profil freigeschaltet hat."))}</p>`}
         <label class="label" for="l56-inv-web">${esc(t("Link für Web und E-Mail"))}</label><input id="l56-inv-web" class="input" type="text" readonly value="${esc(web)}">
         ${tg ? `<label class="label" for="l56-inv-tg">${esc(t("Link für Telegram"))}</label><input id="l56-inv-tg" class="input" type="text" readonly value="${esc(tg)}">` : ""}
-        <div class="l55-acts"><button type="button" class="btn-primary" data-l56-copy="${esc(tg || web)}">${esc(t("Link kopieren"))}</button>
-          ${navigator.share ? `<button type="button" class="mark-btn" data-l56-share="${esc(tg || web)}">${esc(t("Teilen …"))}</button>` : ""}
+        <div class="l55-acts"><button type="button" class="btn-primary" data-l56-copy="${esc(web)}">${esc(t("Link kopieren"))}</button>
+          <button type="button" class="mark-btn" data-l56-share="${esc(web)}">${esc(t("Teilen …"))}</button>
           <a class="mark-btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(t("Sie können mich jetzt direkt über RAZOM buchen: {0}", web))}">WhatsApp</a></div>
         ${qr ? `<figure class="l55-qr">${qr}<figcaption class="hint">${esc(t("QR-Code für Visitenkarte oder Termin vor Ort"))}</figcaption></figure>` : ""}
         <p class="hint" id="l56-inv-n" role="status"></p>
@@ -21561,7 +21572,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
   document.addEventListener("click", async e => {
     const c = e.target.closest && e.target.closest("[data-l56-copy]"), s = e.target.closest && e.target.closest("[data-l56-share]");
     if (c) { const ok = await copyText(c.dataset.l56Copy); toast(t(ok ? "Link kopiert." : "Kopieren nicht möglich – bitte den Text markieren und selbst kopieren."), ok ? "ok" : "err"); }
-    if (s) navigator.share({ title: "RAZOM", url: s.dataset.l56Share }).catch(() => {});
+    if (s) l76Share(s.dataset.l56Share, t("Dolmetscher für Arzt, Behörde und Schule – über RAZOM schnell gefunden."));
   });
 
   /* --- Admin: Erinnerungen prüfen --- */
@@ -22322,6 +22333,8 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       if (/\/hub\/?$/i.test(location.pathname)) history.replaceState(null, "", location.pathname.replace(/hub\/?$/i, "") + location.search + "#/hub");
       const q = new URLSearchParams(location.search), r = String(q.get("ref") || "").toUpperCase();
       if (/^RAZOM-\d{4,5}$/.test(r)) l175Keep(r);
+      const gift = q.get("gift");   // Teil 193: Geburtstagsgeschenk; der Code bleibt nicht in der Adresse stehen
+      if (gift !== null) { if (/^[0-9a-f]{32}$/.test(gift)) lsSet("razom.l122.gift", gift + "|" + Date.now()); q.delete("gift"); const x = q.toString(); history.replaceState(null, "", location.pathname + (x ? "?" + x : "") + location.hash); }
     } catch (e) { /* optional */ }
   })();
   function l62Route() {   // true = render() bricht ab (Weiterleitung)
@@ -22596,7 +22609,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   }
   let l62Claiming = false, l175Next = 0;
   function l62After(view) {
-    l62SyncMarket();
+    l62SyncMarket(); l193Claim();
     const me = Store.me;
     if (me && me.role === "admin" && ssGet(L62_WANT_HUB) === "1") { ssSet(L62_WANT_HUB, null); if (view !== "hub") { go("#hub"); return; } }
     if (view === "telegram" && me && me.role === "admin" && !document.getElementById("l65-adm")) {   // Teil 65
@@ -26659,8 +26672,10 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     if (l76InTg() && w && typeof w.openTelegramLink === "function") {
       try { w.openTelegramLink("https://t.me/share/url?url=" + encodeURIComponent(url) + "&text=" + encodeURIComponent(text)); return; } catch (e) { /* weiter */ }
     }
-    if (navigator.share) { navigator.share({ title: "RAZOM", text, url }).catch(() => { /* abgebrochen */ }); return; }
-    copyText(url).then(ok => toast(t(ok ? "Link kopiert." : "Kopieren nicht möglich – bitte den Link manuell markieren."), ok ? "ok" : "err"));
+    const copy = () => copyText(url).then(ok => toast(t(ok ? "Link kopiert." : "Kopieren nicht möglich – bitte den Link manuell markieren."), ok ? "ok" : "err"));
+    if (!navigator.share) { copy(); return; }
+    let r; try { r = navigator.share({ title: "RAZOM", text, url }); } catch (e) { copy(); return; }
+    Promise.resolve(r).catch(e => { if (!e || e.name !== "AbortError") copy(); });   // Teil 193: Teilen gescheitert (nicht abgebrochen) → kopieren
   }
   /* Reihenfolge in „Meine Karte“: Daten → Guthaben/Gutscheine/Rabatt → Abo (kompakt) → Extras → Freunde einladen (ganz unten) */
   const L76_ORDER = ["l62-me", "l62-tiles", "l66-bon", "l62-disc", "l62-hist", "l71-sub", "*", "l67-kab", "l62-ref"];
@@ -26939,7 +26954,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   /* ===================== Teil 79: Installierte App (razomhilfe.de) – Anmeldung über @RazomApp mit Einmal-Token =====================
      Ablauf: App → telegram-auth web_start (id + Geheimnis, 5 Min.) → Zahl anzeigen → Knopf → t.me/<bot>?start=wl_<id> → Nutzer bestätigt im Bot
      („Ja, anmelden“) → App fragt mit web_poll nach → Einmal-Token → supabase.auth.verifyOtp → Sitzung bleibt gespeichert. */
-  const L79_HOME = "https://app.razomhilfe.de/";   // Teil 174: die App, nicht die Website
+  const L79_HOME = APP_BASE_URL;   // Teil 174: die App, nicht die Website
   const L79_KEY = "razom.l79.wl";
   const L79 = { timer: 0, busy: 0 };
   (o => Object.keys(o).forEach(k => { if (!translations[k]) translations[k] = o[k]; }))({
@@ -26998,6 +27013,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       <div class="l79-logo" aria-hidden="true"><img src="${esc(PWA_PNG[192])}" alt="" width="72" height="72"></div>
       <h1 class="l79-h">RAZOM</h1>
       <p class="l79-sub">${esc(t("Dolmetscher und Übersetzer in Stuttgart und im Landkreis Ludwigsburg: Deutsch ↔ Ukrainisch / Russisch."))}</p>
+      ${l122Token() ? `<p class="l122-note">🎁 ${esc(t("Auf Sie wartet ein Geschenk zum Geburtstag. Melden Sie sich an, dann steht es auf Ihrem Konto."))}</p>` : ""}
       ${l158HTML()}
       <div class="l128-oauth">
         <button type="button" class="l128-prov" data-l128-oauth="google">${L128_G}${l128Tr("Mit Google fortfahren")}</button>
@@ -29454,7 +29470,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   })();
   const L95 = { marks: null, marksLoading: null, mine: null, mineLoading: null, fbAdm: null, fbAdmLoading: null, lang: "ru", grpArm: 0 };
   const l95Stars = n => "⭐".repeat(Math.max(0, Math.min(5, Number(n) || 0)));
-  const l95AppLink = () => `https://t.me/${l70Bot()}?start=kabinett`;
+  const l95AppLink = () => APP_BASE_URL;   // Teil 193: Web-Adresse, Telegram ist dort ein Knopf
 
   /* ---------- 1) Einladen ---------- */
   function l95LoadMarks(force) {
@@ -29474,9 +29490,9 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const extra = { ru: [], uk: [], de: [] };
     if (pct > 0) { extra.ru.push(`ваша скидка ${pct} %`); extra.uk.push(`ваша знижка ${pct} %`); extra.de.push(`Ihr Rabatt von ${pct} %`); }
     if (bal > 0) { const b = eurFmt(bal); extra.ru.push(`баланс ${b}`); extra.uk.push(`баланс ${b}`); extra.de.push(`Ihr Guthaben von ${b}`); }
-    if (lang === "de") return `Guten Tag${first ? " " + first : ""}! Hier ist RAZOM 👋\nAnfragen für Dolmetscher können Sie jetzt ganz einfach in unserer App in Telegram stellen: ${link}\n\nMelden Sie sich mit Ihrer Telefonnummer an – Ihre Kundenkarte${extra.de.length ? " (" + extra.de.join(", ") + ")" : ""} ist schon da. Dort sehen Sie Ihre Anfragen, Termine und Erinnerungen.\n\nBei Fragen antworten Sie einfach auf diese Nachricht.`;
-    if (lang === "uk") return `Добрий день${first ? ", " + first : ""}! Це RAZOM 👋\nТепер заявку на перекладача можна залишити в нашому застосунку в Telegram: ${link}\n\nУвійдіть за своїм номером телефону – ваша картка${extra.uk.length ? " (" + extra.uk.join(", ") + ")" : ""} вже там. Там же ваші заявки, терміни й нагадування.\n\nЯкщо є питання – просто відповідайте на це повідомлення.`;
-    return `Здравствуйте${first ? ", " + first : ""}! Это RAZOM 👋\nТеперь заявку на переводчика можно оставить в нашем приложении в Telegram: ${link}\n\nВойдите по своему номеру телефона – ваша карточка${extra.ru.length ? " (" + extra.ru.join(", ") + ")" : ""} уже там. Там же ваши заявки, термины и напоминания.\n\nЕсли есть вопросы – просто ответьте на это сообщение.`;
+    if (lang === "de") return `Guten Tag${first ? " " + first : ""}! Hier ist RAZOM 👋\nAnfragen für Dolmetscher können Sie jetzt ganz einfach in unserer App stellen: ${link}\n\nMelden Sie sich über Telegram mit derselben Telefonnummer an – Ihre Kundenkarte${extra.de.length ? " (" + extra.de.join(", ") + ")" : ""} ist schon da. Dort sehen Sie Ihre Anfragen, Termine und Erinnerungen.\n\nBei Fragen antworten Sie einfach auf diese Nachricht.`;
+    if (lang === "uk") return `Добрий день${first ? ", " + first : ""}! Це RAZOM 👋\nТепер заявку на перекладача можна залишити в нашому застосунку: ${link}\n\nУвійдіть через Telegram з тим самим номером телефону – ваша картка${extra.uk.length ? " (" + extra.uk.join(", ") + ")" : ""} вже там. Там же ваші заявки, терміни й нагадування.\n\nЯкщо є питання – просто відповідайте на це повідомлення.`;
+    return `Здравствуйте${first ? ", " + first : ""}! Это RAZOM 👋\nТеперь заявку на переводчика можно оставить в нашем приложении: ${link}\n\nВойдите через Telegram с тем же номером телефона – ваша карточка${extra.ru.length ? " (" + extra.ru.join(", ") + ")" : ""} уже там. Там же ваши заявки, термины и напоминания.\n\nЕсли есть вопросы – просто ответьте на это сообщение.`;
   }
   function l95InfoLine(c) {
     if (c.profile_id) return t("Nutzt die App schon.");
@@ -29497,10 +29513,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       </div>
       <p class="status" id="l95-st" role="status" aria-live="polite"></p>`;
   }
-  async function l95Copy(txt) {
-    try { await navigator.clipboard.writeText(txt); return true; } catch (e) { /* Fallback */ }
-    try { const ta = document.createElement("textarea"); ta.value = txt; ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select(); const ok = document.execCommand("copy"); ta.remove(); return ok; } catch (e) { return false; }
-  }
+  const l95Copy = txt => copyText(txt);   // Teil 193: zuerst execCommand noch im Antippen (Safari), dann Zwischenablage
   function l95Open(url) {
     const w = window.Telegram && window.Telegram.WebApp;
     try { if (w && w.initData) { if (/^https:\/\/t\.me\//.test(url) && w.openTelegramLink) w.openTelegramLink(url); else w.openLink(url); return; } } catch (e) { /* weiter */ }
@@ -29515,7 +29528,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     else if (via === "tg") {
       if (tgu) { await l95Copy(txt); say(t("Kopiert – jetzt im Chat einfügen."), "ok"); l95Open(`https://t.me/${tgu}`); }
       else l95Open(`https://t.me/share/url?url=${encodeURIComponent(l95AppLink())}&text=${encodeURIComponent(txt.replace(l95AppLink(), "").trim())}`);
-    } else { const ok = await l95Copy(txt); say(ok ? t("Kopiert – jetzt im Chat einfügen.") : txt, ok ? "ok" : ""); }
+    } else { const ok = await l95Copy(txt); say(t(ok ? "Kopiert – jetzt im Chat einfügen." : "Kopieren nicht möglich – bitte den Text markieren und selbst kopieren."), ok ? "ok" : "err"); }
     try {
       const r = await l66Rpc("crm_client_invited", { p_client: c.id });
       if (r && r.ok) { L95.marks = L95.marks || {}; L95.marks[c.id] = { at: r.at, n: Number(r.count) || 1 }; const i = m.querySelector("#l95-info"); if (i) i.textContent = l95InfoLine(c); }
@@ -32657,7 +32670,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       if (via === "wa") l95Open(`https://wa.me/${l66Digits(x.phone)}?text=${encodeURIComponent(txt)}`);
       else if (via === "sms") location.href = `sms:${x.phone}?&body=${encodeURIComponent(txt)}`;
       else if (via === "mail") location.href = `mailto:${encodeURIComponent(x.email || "")}?subject=${encodeURIComponent("RAZOM: Anschrift für Ihre Rechnung / Адрес для счёта")}&body=${encodeURIComponent(txt)}`;
-      else if (via === "copy") say(await l95Copy(txt) ? t("Kopiert – jetzt im Chat einfügen.") : txt, "ok");
+      else if (via === "copy") { const ok = await l95Copy(txt); say(ok ? t("Kopiert – jetzt im Chat einfügen.") : t("Kopieren nicht möglich – bitte den Text markieren und selbst kopieren."), ok ? "ok" : "err"); }
       else {
         b.disabled = true;
         try {
@@ -33071,13 +33084,13 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   const l122Alt = x => [(L122_T[x.lang] || L122_T.de).h, x.name, l122Eur(x.amount)].filter(Boolean).join(", ");
 
   /* ---------- 2. Fenster mit Karte ---------- */
-  const l122Link = tok => `https://t.me/${l70Bot()}?start=gift_${tok}`;
+  const l122Link = tok => APP_BASE_URL + "?gift=" + tok;   // Teil 193: im Browser; alte Links t.me/<Bot>?start=gift_… gelten weiter
   /* Begleittext, den der Admin selbst verschickt. Bedingungen stehen dabei (§ 6 Abs. 1 Nr. 3 DDG). */
   function l122Text(x) {
     const a = l122Eur(x.amount), n = x.name ? ", " + x.name : "", mn = l153Min(l122Eur), url = x.token ? l122Link(x.token) : x.app ? l95AppLink() : "", d = v => deDate(String(v).slice(0, 10));
-    if (x.lang === "de") return `Alles Gute zum Geburtstag${n}! 🎂\nRAZOM schenkt Ihnen ${a} für unsere Leistungen.${url ? `\n\n${x.token ? "Geschenk abholen" : "Zur App"}: ${url}\nMelden Sie sich mit Ihrer Telefonnummer an, dann steht es auf Ihrem Konto.` : ""}\n\n${x.token ? `Der Link gilt bis ${d(x.pick)}, nur einmal. Danach ist das Geschenk ${x.days || 30} Tage gültig.` : x.until ? `Gültig bis ${d(x.until)}.` : ""} Mindestauftrag ${mn}, das Geschenk wird vom Preis abgezogen, keine Barauszahlung. Sie müssen nichts bestellen und können sich in Ruhe umsehen.`;
-    if (x.lang === "uk") return `З днем народження${n}! 🎂\nRAZOM дарує вам ${a} на наші послуги.${url ? `\n\n${x.token ? "Забрати подарунок" : "Відкрити застосунок"}: ${url}\nУвійдіть за номером телефону, і він з’явиться на вашому балансі.` : ""}\n\n${x.token ? `Посилання діє до ${d(x.pick)}, один раз. Після цього подарунок діє ${x.days || 30} днів.` : x.until ? `Діє до ${d(x.until)}.` : ""} Мінімальне замовлення ${mn}, подарунок віднімається від ціни, готівкою не виплачується. Замовляти нічого не потрібно, можна просто роздивитися.`;
-    return `С днём рождения${n}! 🎂\nRAZOM дарит вам ${a} на наши услуги.${url ? `\n\n${x.token ? "Забрать подарок" : "Открыть приложение"}: ${url}\nВойдите по номеру телефона, и он появится на вашем балансе.` : ""}\n\n${x.token ? `Ссылка действует до ${d(x.pick)}, один раз. После этого подарок действует ${x.days || 30} дней.` : x.until ? `Действует до ${d(x.until)}.` : ""} Минимальный заказ ${mn}, подарок вычитается из цены, деньгами не выплачивается. Заказывать ничего не нужно, можно просто осмотреться.`;
+    if (x.lang === "de") return `Alles Gute zum Geburtstag${n}! 🎂\nRAZOM schenkt Ihnen ${a} für unsere Leistungen.${url ? `\n\n${x.token ? "Geschenk abholen" : "Zur App"}: ${url}\nMelden Sie sich an, dann steht es auf Ihrem Konto.` : ""}\n\n${x.token ? `Der Link gilt bis ${d(x.pick)}, nur einmal. Danach ist das Geschenk ${x.days || 30} Tage gültig.` : x.until ? `Gültig bis ${d(x.until)}.` : ""} Mindestauftrag ${mn}, das Geschenk wird vom Preis abgezogen, keine Barauszahlung. Sie müssen nichts bestellen und können sich in Ruhe umsehen.`;
+    if (x.lang === "uk") return `З днем народження${n}! 🎂\nRAZOM дарує вам ${a} на наші послуги.${url ? `\n\n${x.token ? "Забрати подарунок" : "Відкрити застосунок"}: ${url}\nУвійдіть, і він з’явиться на вашому балансі.` : ""}\n\n${x.token ? `Посилання діє до ${d(x.pick)}, один раз. Після цього подарунок діє ${x.days || 30} днів.` : x.until ? `Діє до ${d(x.until)}.` : ""} Мінімальне замовлення ${mn}, подарунок віднімається від ціни, готівкою не виплачується. Замовляти нічого не потрібно, можна просто роздивитися.`;
+    return `С днём рождения${n}! 🎂\nRAZOM дарит вам ${a} на наши услуги.${url ? `\n\n${x.token ? "Забрать подарок" : "Открыть приложение"}: ${url}\nВойдите, и он появится на вашем балансе.` : ""}\n\n${x.token ? `Ссылка действует до ${d(x.pick)}, один раз. После этого подарок действует ${x.days || 30} дней.` : x.until ? `Действует до ${d(x.until)}.` : ""} Минимальный заказ ${mn}, подарок вычитается из цены, деньгами не выплачивается. Заказывать ничего не нужно, можно просто осмотреться.`;
   }
   const l122Chips = lang => `<div class="l66-chips" role="group" aria-label="${esc(t("Sprache"))}">${[["ru", "RU"], ["uk", "UA"], ["de", "DE"]].map(([k, l]) => `<button type="button" class="l66-chip" data-l122-lang="${k}" aria-pressed="${lang === k}">${l}</button>`).join("")}</div>`;
   const l122File = src => { const b = atob(src.split(",")[1]), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return new File([a], "razom-geburtstag.jpg", { type: "image/jpeg" }); };
@@ -35459,7 +35472,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         ${tr ? l136Act("role_client", "👤", "Rolle ändern: Kunde") : l168Is(p) ? "" : l136Act("role_translator", "🗣", "Rolle ändern: Dolmetscher")}
         ${bl ? l136Act("unblock", "🔓", "Sperre aufheben") : l136Act("block", "🚫", "Sperren", "mark-btn danger")}</div>
         ${bl ? "" : `<p class="hint">${esc(t(tr ? "Gesperrt: kein Zugang zu Aufträgen. Offene Termine weisen Sie unter „Alle Aufträge“ neu zu." : "Gesperrt: keine neuen Anfragen und kein Chat. Offene Anfragen werden storniert."))}</p>`}`}
-      <div class="l66-acts">${tr ? `<button type="button" class="mark-btn" data-l125-tr="${esc(id)}">📄 ${esc(t("Konto öffnen"))}</button>` : ""}${x.card ? `<button type="button" class="mark-btn" data-l66-open="${esc(x.card.id)}">👤 ${esc(t("Kundenkarte"))}</button>` : ""}</div>`), opener);
+      <div class="l66-acts">${tr ? `<button type="button" class="mark-btn" data-l125-tr="${esc(id)}">📄 ${esc(t("Konto öffnen"))}</button>` : ""}${x.card ? `<button type="button" class="mark-btn" data-l66-open="${esc(x.card.id)}">👤 ${esc(t("Kundenkarte"))}</button>` : ""}<button type="button" class="mark-btn" data-l193-link="${esc(id)}">🔗 ${esc(t("Link kopieren"))}</button></div>`), opener);
     applyLang(m);
     if (l168Is(p)) l168AdmLoad(p, m);   // Teil 168: Angaben der Bewerbung
     l136Wire(m, async act => {
@@ -40322,7 +40335,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       if (k === "go") return l140Open(b.dataset.to);
       if (k === "view") return l164View(b);
       if (k === "link") {
-        const p = l140Acc(), url = p.is_visible_in_catalog === false ? siteBase() + "?translator=" + encodeURIComponent(p.id) : trLink(p);   // im Katalog verborgen: nur die lange Adresse findet die Karte
+        const url = trLink(l140Acc());
         return toast(await copyText(url) ? t(L164.d && L164.d.published ? "Link kopiert." : "Link kopiert. Die neue Seite sehen Kunden erst, wenn Sie sie einschalten und speichern.") : t("Kopieren nicht möglich."));
       }
       if (k === "faq") { l164FaqAdd(b.dataset.l).querySelector("input").focus(); return; }
@@ -42966,14 +42979,23 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       Promise.resolve(pullNow(true)).catch(() => {}).then(() => { if (has()) mem0.apply(this, a); else toast(t("Dieses Konto wurde nicht gefunden."), "err"); });
     };
   }
+  const l193CheckLink = id => APP_BASE_URL + "#pruefung-" + encodeURIComponent(id);
+  document.addEventListener("click", async e => {   // Teil 193
+    const b = e.target.closest && e.target.closest("[data-l193-link]"); if (!b) return;
+    const ok = await copyText(l193CheckLink(b.dataset.l193Link)); toast(t(ok ? "Link kopiert." : "Kopieren nicht möglich – bitte den Link manuell markieren."), ok ? "ok" : "err");
+  });
+  const L193_CHECK = "razom.l193.check";
+  if (/^#pruefung-[0-9a-z-]{1,64}$/i.test(location.hash || "")) ssSet(L193_CHECK, location.hash);   // Anmeldung nötig: Ziel in diesem Tab merken
   function l185Link() {
-    const m = /^#pruefung-([0-9a-z-]{1,64})$/i.exec(location.hash || ""); if (!m || !Store.ready || !Store.me) return;
+    if (!Store.ready || !Store.me) return;
+    const kept = ssGet(L193_CHECK) || ""; if (kept) ssSet(L193_CHECK, null);
+    const m = /^#pruefung-([0-9a-z-]{1,64})$/i.exec(location.hash || "") || (l73Adm() ? /^#pruefung-([0-9a-z-]{1,64})$/i.exec(kept) : null); if (!m) return;
     if (!l73Adm()) { go("#" + homeFor(getRole())); return; }
     if (l136Work()) { l136Set("admin"); lsSet(L136_MODE, "admin"); }
     L66.tab = "all"; history.replaceState(null, "", location.pathname + location.search + "#crm"); render(); l136MemOpen(m[1]);
   }
   window.addEventListener("hashchange", l185Link);
-  { const render0 = render; render = function () { const r = render0.apply(this, arguments); if (/^#pruefung-/.test(location.hash || "")) setTimeout(l185Link, 0); return r; }; }
+  { const render0 = render; render = function () { const r = render0.apply(this, arguments); if (/^#pruefung-/.test(location.hash || "") || (Store.me && ssGet(L193_CHECK))) setTimeout(l185Link, 0); return r; }; }
   (o => Object.keys(o).forEach(k => { if (!translations[k]) translations[k] = { uk: o[k][0], ru: o[k][1] }; }))({
     "Kalender": ["Календар", "Календарь"],
     "Dieses Konto wurde nicht gefunden.": ["Цей акаунт не знайдено.", "Этот аккаунт не найден."]
