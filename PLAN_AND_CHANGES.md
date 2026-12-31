@@ -59,6 +59,7 @@
 - Другое время от клиента попадает админу: «Заказы» → «Проверить время окончания»; вычетов и блокировок нет, решает человек
 - Исправлено: конец таймера не сохранялся на сервере, потому что столбцов `timer_stopped_at`, `billed_minutes`, `timer_takt` не было в базе
 - «Новости платформы»: анонс будущего таймера по геолокации с меткой «В разработке» (RU / UK / DE). Самой геолокации в приложении нет: ни переключателя, ни запроса положения, ни координат в базе (решение Nik 31.12.2026)
+- Legal Sync: затронуты `Datenschutz` и `AGB`, тексты не изменены, черновик у владельца
 - База: `order_times`, функции `razom_time_act` / `_answer` / `_reviews` / `_decide`, `razom_my_times`; бот: событие `time_ask`
 - Файлы: `dolmetscherhub_standalone.html` (блок «TEIL 195»), `supabase/migrations/20270101100196_teil195_termin_zeit.sql`, `supabase/functions/telegram-bot/index.ts`, `tests/db/zeit195.test.sql`, `tests/e2e/zeit195.mjs`
 

@@ -1,4 +1,6 @@
 -- Teil 195: Zeiterfassung mit Pause, Bestätigung durch den Kunden
+-- rettung184.test.sql spielt Teil 184 erneut ein (alte Liste der Nachrichten), deshalb hier noch einmal Teil 195:
+\ir ../../supabase/migrations/20270101100196_teil195_termin_zeit.sql
 create or replace function pg_temp.t(n text, ok boolean) returns void language plpgsql as $$ begin if ok is distinct from true then raise exception 'FAIL 195 %', n; end if; raise notice 'ok   195 %', n; end $$;
 \set K '''19500000-0000-0000-0000-000000000001'''
 \set U '''19500000-0000-0000-0000-000000000002'''

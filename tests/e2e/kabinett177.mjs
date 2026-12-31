@@ -79,7 +79,7 @@ await p.click("#l177-stop"); await wait(600); all.stopp = (await ev(() => locati
 
 // Timer eines Auftrags: Name, Stopp von einem anderen Reiter
 await setup({ at: "#profil", after: 'Object.assign(Store.orders.find(x=>x.id==="p1"),{timerStartedAt:new Date(Date.now()-20*6e4).toISOString()})' });
-all.auftrag = (await txt("#l177-n")) === "Plan A" && /^00:20/.test(await txt("#l177-t")); await p.click("#l177-stop"); await wait(600);
+all.auftrag = (await txt("#l177-n")) === "Plan A" && /^00:20/.test(await txt("#l177-t")); await p.click("#l177-stop"); await p.click("#l195-f [type=submit]"); await wait(600);   // Teil 195: zuerst die Uhrzeit
 all.auftragStopp = (await ev(() => { const o = loadOrders().find((x) => x.id === "p1"); return !!o.timerStoppedAt && o.actualDurationMinutes === 20; })) && !(await p.locator("#l177-bar").isVisible());
 
 // Schnellstart: Schritt 3

@@ -39,7 +39,7 @@ await step("„Der Termin läuft noch“ lässt den Timer laufen; Zukunft wird a
   return (c <= 2 && /ещё не наступило/.test(e) && (await acts()) === "" && (await T.vis("#l177-bar"))) || { c, e, x: await acts() };
 });
 await step("Neuigkeiten: Ankündigung mit Marke „В разработке“", async () => {
-  await tr({ hash: "#dashboard" }); const s = await txt(".l191-news li"); await shot("8-novosti", ".l191-news"); const all = await ev(() => ["de", "uk", "ru"].map((l) => { changeLanguage(l); return t(NEWS_ITEMS[0].h) + "|" + t(NEWS_ITEMS[0].p).length + "|" + t(NEWS_ITEMS[0].tag); }));
+  await tr({ hash: "#dashboard" }); const s = await txt(".l191-news li"); await ev(() => document.querySelectorAll(".modal-back:not(#job-modal)").forEach((m) => m.remove())); await shot("8-novosti", ".l191-news"); const all = await ev(() => ["de", "uk", "ru"].map((l) => { changeLanguage(l); return t(NEWS_ITEMS[0].h) + "|" + t(NEWS_ITEMS[0].p).length + "|" + t(NEWS_ITEMS[0].tag); }));
   return (/В планах: умный таймер по геолокации \(GPS\)/.test(s) && /В РАЗРАБОТКЕ/i.test(s) && new Set(all).size === 3) || { s, all };
 });
 await step("Ohne Netz: Zeit bleibt auf dem Telefon und geht später mit der richtigen Uhrzeit hinaus", async () => {
