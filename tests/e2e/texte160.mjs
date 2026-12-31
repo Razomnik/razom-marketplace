@@ -41,7 +41,7 @@ async function setup(role, { lang = "ru", hash = "", mode = "work", market = fal
       if (n === "razom_take_plain") { Object.assign(y, { status: "angenommen", translatorId: tr }); return { ok: true }; }
       if (n === "razom_prepay_withdraw") { Object.assign(y, a.p_mode === "accept" ? { status: "angenommen", translatorId: tr } : { status: "offen", prepayTranslatorId: "" }); return { ok: true }; }
       if (n === "razom_prepay_decline") { Object.assign(y, { status: "offen", passedOnAt: "x" }); return { ok: true }; }
-      if (n === "razom_order_return") { Object.assign(y, { status: "offen", translatorId: "", prepaidEur: 0, preferredTranslatorId: "", directRequest: false }); return { ok: true, refund: true, client: true }; }
+      if (n === "razom_order_giveback") { Object.assign(y, { status: "offen", translatorId: "", prepaidEur: 0, preferredTranslatorId: "", directRequest: false }); return { ok: true, refund: true, client: true }; }
       if (n === "razom_prepay_review") { __rev = []; return { ok: true }; }
       if (n === "razom_prepay_set") return { ok: true, ready: true }; if (n === "razom_home_set") { if (a.p_address && !/\d{5}/.test(a.p_address)) return { ok: false, reason: "plz" }; __home = a.p_address; return { ok: true, known: true }; }
       if (n === "razom_text_reviews") return a.p_done ? __done : __open;

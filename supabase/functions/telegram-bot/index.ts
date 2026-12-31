@@ -447,6 +447,7 @@ async function autoGroupPost(orderId: string) {
   // Teil 144: persönliche Anfrage – nur der gewählte Dolmetscher, bis er sie weitergibt
   const { data: d } = await admin.from("orders").select("direct_request").eq("id", orderId).maybeSingle();
   if (d?.direct_request) return { ok: true, result: { forwarded: false, reason: "direct" } };
+  if ((await admin.rpc("razom_replace_held", { p_order: orderId })).data === true) return { ok: true, result: { forwarded: false, reason: "held" } };   // Teil 198: Ersatz sucht nur RAZOM
   if (await waveHold(orderId)) return { ok: true, result: { forwarded: false, reason: "wave" } };   // Teil 138
   return groupForward("", "admin", orderId, { auto: true });
 }
@@ -841,15 +842,16 @@ async function orderClientNotify(orderId: string, event: string, note: string) {
 // ---------- Teil 149: Anzahlung und Rückgabe an die Börse ----------
 // Die Datenbank legt Nachrichten in order_notices ab, hier werden sie zugestellt: Telegram, sonst E-Mail. Sprache = Sprache des Termins
 // (Ukrainisch, Russisch), dahinter immer Deutsch. Nie behaupten, ein neuer Dolmetscher sei schon gefunden.
-type PpD = { amount: string; total: string; until: string; refund: boolean; late: boolean };
+type PpD = { amount: string; total: string; until: string; refund: boolean; late: boolean; options: boolean };
 const PP: Record<Lang, { pay: string; no: string; sure: string; yes: string; keep: string; gone: string; done: string; open: string; T: Record<string, (d: PpD) => string> }> = {
   ru: { pay: "💳 Согласен – оплатить предоплату", no: "Отказаться", sure: "Отказаться от этого переводчика? Заявка останется, мы поищем другого.", yes: "Да, отказаться", keep: "← Назад", gone: "Предложение уже неактуально.", done: "Вы отказались от предоплаты. Заявка остаётся в силе, ищем другого переводчика.", open: "📱 Открыть заявку", T: {
     prepay_ask: (d) => `✅ Переводчик готов взять ваш термин. Он работает по предоплате.\n\n💶 Общая цена: ${d.total}\n💳 Предоплата: ${d.amount} (входит в общую цену)\n⏳ Ответьте, пожалуйста, до ${d.until}\n\nЕсли переводчик не сможет прийти, предоплата вернётся полностью.`,
     prepay_ok: (d) => (d.amount ? `✅ Предоплата ${d.amount} получена, термин подтверждён.` : "✅ Термин подтверждён, предоплата не нужна.") + " Мы напомним о нём заранее.",
     prepay_late: () => "⏳ Время для предоплаты истекло. Заявка остаётся в силе, ищем другого переводчика. Ничего делать не нужно.",
     prepay_refund: (d) => `💶 Предоплата ${d.amount} возвращена тем же способом, которым вы платили. Деньги обычно приходят за 5–10 дней.`,
-    returned: (d) => "🔄 Мы передаём ваш термин другому переводчику. Заявка остаётся в силе, ничего делать не нужно. Сообщим, как только новый переводчик подтвердит термин." + (d.refund ? " Предоплату возвращаем полностью." : ""),
+    returned: (d) => d.options ? "🔄 Переводчик, к сожалению, не сможет провести ваш термин. Заявка остаётся в силе, мы ищем замену.\n\nВ приложении можно выбрать:\n• подождать нового переводчика\n• перейти на звонок по телефону\n• перенести время\n• отменить бесплатно\n\nСообщим, как только новый переводчик подтвердит термин." + (d.refund ? " Оплату возвращаем полностью." : "") : "🔄 Мы передаём ваш термин другому переводчику. Заявка остаётся в силе, ничего делать не нужно. Сообщим, как только новый переводчик подтвердит термин." + (d.refund ? " Предоплату возвращаем полностью." : ""),
     rescue_ask: () => "⏳ Выбранный переводчик пока не взял вашу заявку. Откройте приложение и выберите: спросить всех подходящих переводчиков, сменить время или попросить RAZOM подобрать. Заявка остаётся в силе.",   // Teil 184
+    replaced: () => "✅ Новый переводчик подтвердил ваш термин. Ничего делать не нужно.",   // Teil 198
     prepay_paid: (d) => `💳 Клиент внёс предоплату ${d.amount}. Заказ ваш, контакты – в «Моих заказах».`,
     prepay_no: (d) => d.late ? "⏳ Клиент не внёс предоплату вовремя. Заказ снова на Бирже." : "ℹ️ Клиент отказался от предоплаты. Заказ снова на Бирже." } },
   uk: { pay: "💳 Згоден – сплатити передоплату", no: "Відмовитися", sure: "Відмовитися від цього перекладача? Заявка залишиться, ми пошукаємо іншого.", yes: "Так, відмовитися", keep: "← Назад", gone: "Пропозиція вже неактуальна.", done: "Ви відмовилися від передоплати. Заявка лишається чинною, шукаємо іншого перекладача.", open: "📱 Відкрити заявку", T: {
@@ -857,8 +859,9 @@ const PP: Record<Lang, { pay: string; no: string; sure: string; yes: string; kee
     prepay_ok: (d) => (d.amount ? `✅ Передоплату ${d.amount} отримано, термін підтверджено.` : "✅ Термін підтверджено, передоплата не потрібна.") + " Ми нагадаємо про нього заздалегідь.",
     prepay_late: () => "⏳ Час для передоплати минув. Заявка лишається чинною, шукаємо іншого перекладача. Нічого робити не потрібно.",
     prepay_refund: (d) => `💶 Передоплату ${d.amount} повернуто тим самим способом, яким ви платили. Гроші зазвичай надходять за 5–10 днів.`,
-    returned: (d) => "🔄 Ми передаємо ваш термін іншому перекладачеві. Заявка лишається чинною, нічого робити не потрібно. Повідомимо, щойно новий перекладач підтвердить термін." + (d.refund ? " Передоплату повертаємо повністю." : ""),
+    returned: (d) => d.options ? "🔄 Перекладач, на жаль, не зможе провести ваш термін. Заявка лишається чинною, ми шукаємо заміну.\n\nУ застосунку можна вибрати:\n• зачекати на нового перекладача\n• перейти на дзвінок телефоном\n• перенести час\n• скасувати безкоштовно\n\nПовідомимо, щойно новий перекладач підтвердить термін." + (d.refund ? " Оплату повертаємо повністю." : "") : "🔄 Ми передаємо ваш термін іншому перекладачеві. Заявка лишається чинною, нічого робити не потрібно. Повідомимо, щойно новий перекладач підтвердить термін." + (d.refund ? " Передоплату повертаємо повністю." : ""),
     rescue_ask: () => "⏳ Обраний перекладач поки не взяв вашу заявку. Відкрийте застосунок і виберіть: запитати всіх відповідних перекладачів, змінити час або попросити RAZOM підібрати. Заявка залишається чинною.",   // Teil 184
+    replaced: () => "✅ Новий перекладач підтвердив ваш термін. Нічого робити не потрібно.",   // Teil 198
     prepay_paid: (d) => `💳 Клієнт вніс передоплату ${d.amount}. Замовлення ваше, контакти – у «Моїх замовленнях».`,
     prepay_no: (d) => d.late ? "⏳ Клієнт не вніс передоплату вчасно. Замовлення знову на Біржі." : "ℹ️ Клієнт відмовився від передоплати. Замовлення знову на Біржі." } },
   de: { pay: "💳 Einverstanden – Anzahlung zahlen", no: "Ablehnen", sure: "Diesen Dolmetscher ablehnen? Ihre Anfrage bleibt bestehen, wir suchen weiter.", yes: "Ja, ablehnen", keep: "← Zurück", gone: "Das Angebot ist nicht mehr aktuell.", done: "Sie haben die Anzahlung abgelehnt. Ihre Anfrage bleibt bestehen, wir suchen einen anderen Dolmetscher.", open: "📱 Anfrage öffnen", T: {
@@ -866,8 +869,9 @@ const PP: Record<Lang, { pay: string; no: string; sure: string; yes: string; kee
     prepay_ok: (d) => (d.amount ? `✅ Anzahlung ${d.amount} erhalten, Ihr Termin ist bestätigt.` : "✅ Ihr Termin ist bestätigt, eine Anzahlung ist nicht nötig.") + " Wir erinnern Sie rechtzeitig.",
     prepay_late: () => "⏳ Die Frist für die Anzahlung ist abgelaufen. Ihre Anfrage bleibt bestehen, wir suchen einen anderen Dolmetscher. Sie müssen nichts tun.",
     prepay_refund: (d) => `💶 Die Anzahlung ${d.amount} wurde auf demselben Zahlungsweg erstattet. Die Gutschrift dauert meist 5–10 Tage.`,
-    returned: (d) => "🔄 Wir geben Ihren Termin an einen anderen Dolmetscher weiter. Ihre Anfrage bleibt bestehen, Sie müssen nichts tun. Wir melden uns, sobald ein neuer Dolmetscher bestätigt." + (d.refund ? " Ihre Anzahlung erhalten Sie vollständig zurück." : ""),
+    returned: (d) => d.options ? "🔄 Der Dolmetscher kann Ihren Termin leider nicht wahrnehmen. Ihre Anfrage bleibt bestehen, wir suchen Ersatz.\n\nIn der App können Sie wählen:\n• auf einen neuen Dolmetscher warten\n• am Telefon dolmetschen lassen\n• den Termin verschieben\n• kostenlos stornieren\n\nWir melden uns, sobald ein neuer Dolmetscher bestätigt." + (d.refund ? " Ihre Zahlung erhalten Sie vollständig zurück." : "") : "🔄 Wir geben Ihren Termin an einen anderen Dolmetscher weiter. Ihre Anfrage bleibt bestehen, Sie müssen nichts tun. Wir melden uns, sobald ein neuer Dolmetscher bestätigt." + (d.refund ? " Ihre Anzahlung erhalten Sie vollständig zurück." : ""),
     rescue_ask: () => "⏳ Der gewählte Dolmetscher hat Ihre Anfrage bisher nicht übernommen. Bitte öffnen Sie die App und wählen Sie: alle passenden Dolmetscher fragen, die Zeit ändern oder RAZOM suchen lassen. Ihre Anfrage bleibt bestehen.",   // Teil 184
+    replaced: () => "✅ Ein neuer Dolmetscher hat Ihren Termin bestätigt. Sie müssen nichts tun.",   // Teil 198
     prepay_paid: (d) => `💳 Der Kunde hat ${d.amount} angezahlt. Der Auftrag gehört Ihnen, die Kontaktdaten stehen unter „Meine Aufträge“.`,
     prepay_no: (d) => d.late ? "⏳ Der Kunde hat nicht rechtzeitig angezahlt. Der Auftrag ist wieder in der Börse." : "ℹ️ Der Kunde hat die Anzahlung abgelehnt. Der Auftrag ist wieder in der Börse." } },
 };
@@ -1001,12 +1005,43 @@ async function handleTimeButton(cq: any) {
 }
 // Teil 182: Ruhezeit des Dolmetschers – zugestellt wird trotzdem, nur ohne Ton
 const quiet = async (uid: string) => { try { return (await admin.rpc("razom_quiet_now", { p_uid: uid })).data === true ? { disable_notification: true } : {}; } catch { return {}; } };
+// ---------- Teil 198: dringender Ersatz ----------
+// An passende Dolmetscher: nur Ort, Zeit und Sprache wie in der Gruppe. An den Admin: was zu tun ist; der Grund der Rückgabe steht nur in der App.
+const RA: Record<string, string> = { task: "🚨 Нужна срочная замена: переводчик вернул заказ, нового пока нет.", cancel: "ℹ️ Клиент отменил заказ бесплатно, замена больше не нужна.", phone: "📞 Клиент согласен на звонок по телефону. Замена всё ещё нужна.", reschedule: "📅 Клиент перенёс время. Замена всё ещё нужна." };
+async function replaceNotice(n: any, o: any, d0: any): Promise<"ok" | "skip" | "retry"> {
+  const uid = String(n.user_id), call = n.event === "replace_call", open = o.status === "offen" && !o.translator_id;
+  let text = "", kb: any, subject = "";
+  if (call) {
+    const key = [o.order_date, String(o.event_time ?? "").slice(0, 5), o.service_type].map((x) => String(x ?? "")).join("|");
+    if (!open || String(d0.key ?? "") !== key || (await admin.rpc("razom_replace_held", { p_order: String(o.id) })).data === true) return "skip";   // vergeben, abgesagt oder inzwischen geändert
+    text = `🚨 Срочная замена: нужен переводчик\n🚨 Термінова заміна: потрібен перекладач\n\n${razomGroupText(o, (await groupCfg()).contact)}\n\nВзять заказ можно на Бирже в приложении.`;
+    kb = await appKb("📋 Открыть Биржу", "boerse"); subject = "RAZOM: Dringender Ersatz gesucht";
+  } else {
+    const kind = String(d0.kind ?? "task"); if (!RA[kind] || (kind !== "cancel" && !open)) return "skip";
+    const when = [o.order_date ? deDay(String(o.order_date)) : "", o.event_time ? String(o.event_time).slice(0, 5) : ""].filter(Boolean).join(" ");
+    text = [RA[kind], "", when && `📅 ${when}`, o.language && `🗣 ${LANG_RU[String(o.language)] ?? o.language}`, o.client_name && `👤 ${String(o.client_name).slice(0, 80)}`, !o.client_id && kind === "task" ? "⚠️ У клиента нет аккаунта: сообщите ему сами." : "",
+      kind === "cancel" ? "" : "\nСписок: Заказы → «Срочные замены и отмены»."].filter((x, i) => x || i === 1).join("\n");
+    kb = await appKb("📱 Открыть заказы", "auftraege"); subject = "RAZOM: Dringender Ersatz nötig";
+  }
+  const { data: link } = await admin.from("telegram_links").select("telegram_id").eq("user_id", uid).maybeSingle();
+  let tid = Number(link?.telegram_id) || 0;
+  if (!tid && !call) { const { data: a } = await admin.from("admin_telegram").select("telegram_id").eq("profile_id", uid).maybeSingle(); tid = Number(a?.telegram_id) || 0; }
+  if (BOT && tid) {
+    const x = await tg("sendMessage", { chat_id: tid, text: text.slice(0, 3900), disable_web_page_preview: true, ...(call ? await quiet(uid) : {}), ...(kb ? { reply_markup: kb } : {}) });
+    if (x.ok) return "ok";
+    if (![400, 403].includes(Number((x as any).error_code))) return "retry";
+  }
+  const { data: p } = await admin.from("profiles").select("email").eq("id", uid).maybeSingle(), web = (await appTarget()).web.split(/[?#]/)[0];
+  return p?.email && await sendMail(String(p.email), subject, text + (web ? `\n\n${web}${call ? "#boerse" : ""}` : "")) ? "ok" : "skip";
+}
 async function noticeSend(n: any): Promise<"ok" | "skip" | "retry"> {
   const { data: o } = await admin.from("orders").select("*").eq("id", String(n.order_id)).maybeSingle();
   if (!o) return "skip";
   const d0 = n.data && typeof n.data === "object" ? n.data : {}, ask = n.event === "prepay_ask", own = PP_OWN.has(n.event);
   if (String(n.event).startsWith("price_")) return await priceNotice(n, o, d0);   // Teil 156
   if (n.event === "time_ask") return await timeNotice(n, o);   // Teil 195
+  if (n.event === "replace_call" || n.event === "replace_admin") return await replaceNotice(n, o, d0);   // Teil 198
+  if (n.event === "replaced" && !o.translator_id) return "skip";
   if (ask) {
     const { data: q } = await admin.from("order_prepayments").select("status").eq("id", String(d0.prepay ?? "")).maybeSingle();
     if (q?.status !== "requested") return "skip";
@@ -1016,7 +1051,7 @@ async function noticeSend(n: any): Promise<"ok" | "skip" | "retry"> {
     if (!r || r.choice || r.closed_at || o.status !== "offen" || o.translator_id) return "skip";
   }
   const until = d0.until ? new Date(d0.until).toLocaleString("de-DE", { timeZone: "Europe/Berlin", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).replace(",", "") : "";
-  const d: PpD = { amount: d0.amount ? eur(d0.amount) : "", total: d0.total ? eur(d0.total) : "", until, refund: d0.refund === true, late: d0.late === true };
+  const d: PpD = { amount: d0.amount ? eur(d0.amount) : "", total: d0.total ? eur(d0.total) : "", until, refund: d0.refund === true, late: d0.late === true, options: d0.options === true };
   const L = own ? "ru" : ppLang(o), first = PP[L].T[n.event], de = PP.de.T[n.event];
   if (!first) return "skip";
   const where = String(o.event_address ?? "").slice(0, 160), when = [o.order_date ? deDay(String(o.order_date)) : "", o.event_time ? String(o.event_time).slice(0, 5) : ""].filter(Boolean).join(" ");
@@ -1036,7 +1071,7 @@ async function noticeSend(n: any): Promise<"ok" | "skip" | "retry"> {
   const web = (await appTarget()).web.split(/[?#]/)[0];
   return await sendMail(String(p.email), ask ? "RAZOM: Anzahlung für Ihren Termin" : "RAZOM: Ihr Termin", text + (web ? `\n\n${web}${ask ? "#anzahlung=" + encodeURIComponent(String(o.id)) : ""}` : "")) ? "ok" : "skip";
 }
-async function noticeSweep(limit = 30) {
+async function noticeSweep(limit = 60) {
   const { data } = await admin.from("order_notices").select("id,order_id,user_id,event,data,tries").is("sent_at", null).lt("tries", 5).order("id").limit(limit);
   let sent = 0;
   for (const n of (data ?? []) as any[]) {

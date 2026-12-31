@@ -1,7 +1,9 @@
 -- RAZOM · Teil 184: persönliche Anfragen retten (keine Antwort, Absage, Wahl des Kunden, Aufgabe für den Admin), Ausgeblendetes melden
 \set ON_ERROR_STOP on
 reset role; reset request.jwt.claim.sub;
+delete from public.order_notices where event in ('replace_call', 'replace_admin', 'replaced');   -- Teil 184 kennt diese Ereignisse noch nicht
 \ir ../../supabase/migrations/20270101100189_teil184_rettung.sql
+\ir ../../supabase/migrations/20270101100198_teil198_rueckgabe_ersatz.sql
 create function pg_temp.t(label text, cond boolean) returns void language plpgsql as $$
 begin if cond is true then raise notice 'ok   184 %', label; else raise exception 'FAIL 184 %', label; end if; end $$;
 create function pg_temp.o(p text) returns public.orders language sql security definer as $$ select x from public.orders x where x.id::text = p $$;
