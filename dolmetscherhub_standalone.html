@@ -1835,6 +1835,11 @@
   .l178-card[data-fav] { box-shadow: inset 0 0 0 1.5px #C62A2F; background: color-mix(in srgb, #C62A2F 6%, var(--surface)); } .l178-b[data-k="fav"] { color: #A3191E; border-color: #C62A2F; }
   :root[data-theme="dark"] .l189-fav[aria-pressed="true"] { --hc: #FF8A8D; } :root[data-theme="dark"] .l178-b[data-k="fav"] { color: #FFA3A5; border-color: #FF8A8D; }
   @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .l189-fav[aria-pressed="true"] { --hc: #FF8A8D; } :root:not([data-theme="light"]) .l178-b[data-k="fav"] { color: #FFA3A5; border-color: #FF8A8D; } }
+  .l192 { max-width: 560px; margin: 0 auto; width: 100%; padding-top: 12px; } .l192-logo { display: flex; align-items: center; gap: 12px; font-size: 1.6rem; font-weight: 800; letter-spacing: .02em; } .l192-logo .brand-mark { width: 48px; height: 48px; border-radius: 13px; } .l192-logo svg { width: 27px; height: 27px; }
+  .l192 .title { font-size: 1.45rem; } .l192-box { padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); line-height: 1.5; } .l192-box:has(input:checked) { border-color: var(--accent); } .l192-box input { width: 24px; height: 24px; margin-top: 0; } .l192-box .linklike { display: inline; padding: 4px 0; font: inherit; font-weight: 700; text-align: left; } .l192-req { color: var(--danger); font-weight: 700; }
+  body:has(#l192) .ai-fab, body:has(#l192) .app-header .brand { visibility: hidden; } body:has(#l192) .app-header .lang { display: inline-flex; }
+  .l192-log { margin: 8px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: .88rem; overflow-wrap: anywhere; }
+  .l192 .btn-primary { width: 100%; } .l192 .btn-primary[disabled] { cursor: not-allowed; } .l192 .status:empty { display: none; }
   .l189-only { align-self: flex-start; min-height: 44px; }
   .l189-mode { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 10px; } .l189-mode label { display: flex; gap: 10px; align-items: flex-start; padding: 12px; min-height: 44px; border: 1px solid var(--line); border-radius: 12px; cursor: pointer; } .l189-mode label:has(input:checked) { background: var(--accent-soft); border-color: var(--accent); } .l189-mode input { margin-top: 4px; }
   /* Teil 189: Aktualisieren durch Ziehen; oben kein Gummiband und keine dunkle Lücke über der Kopfzeile */
@@ -3121,7 +3126,9 @@
       supervisor: "Regierungspräsidium Stuttgart",         // zuständige Aufsichtsbehörde (Impressum, § 5 Abs. 1 Nr. 3 DDG)
       auth: "Der Landesbeauftragte für den Datenschutz und die Informationsfreiheit Baden-Württemberg (LfDI BW), Lautenschlagerstraße 20, 70173 Stuttgart",   // Datenschutz-Aufsichtsbehörde (Art. 77 DSGVO)
       stand: "27.12.2026",                                 // Stand von AGB und Widerrufsbelehrung (steht auch in den Zustimmungen)
-      standDs: "30.12.2026"                                // Stand der Datenschutzerklärung (Teil 188)
+      standDs: "31.12.2026",                               // Stand der Datenschutzerklärung (Teil 190)
+      /* Teil 192: älteste Fassung, deren Zustimmung noch gilt. Nur anheben, wenn alle den Bildschirm „Aktivierung“ noch einmal sehen sollen. */
+      confirmFrom: { agb: "27.12.2026", datenschutz: "30.12.2026" }
     }
   };
 
@@ -7004,6 +7011,7 @@
       app.innerHTML = l48GateHTML(); l48InitGate(); applyLang(document); l48TgBackSync();
       return;
     }
+    if (l192Page()) return;   // Teil 192: Aktivierung des Online-Services (Zustimmung)
     if (l168Page()) return;   // Teil 168: Bewerbung als Dolmetscher und ihr Stand
     if (l190MinePage()) return;   // Teil 190: „Meine Rechnungen und Schulden“
     try { if (prefConsume()) return; } catch (e) { /* optional */ }
@@ -18827,7 +18835,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       const me = Store.me;
       if (view === "dashboard" && me && l43Steps(me).filter(Boolean).length < 3 && !lsGet(L43_AUTO_KEY(me.id))) {
         lsSet(L43_AUTO_KEY(me.id), "1");
-        setTimeout(() => { if (!document.querySelector(".modal-back")) l43OpenWizard(l43Steps(me).findIndex(x => !x) + 1); }, 400);
+        setTimeout(() => { if (!document.querySelector(".modal-back, #l192")) l43OpenWizard(l43Steps(me).findIndex(x => !x) + 1); }, 400);
       }
     } catch (e) { /* optional */ }
   }
@@ -24832,7 +24840,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   /* ---------- 3. Erstregistrierung: Name in lateinischer Schrift + DSGVO (nur wenn noch nicht erfolgt) ---------- */
   function l69GateNeeded(c) { return !!(c && !c.onboarded_at && (!c.gdpr_consent || !l69Latin(c.full_name))); }
   function l69Gate() {
-    if (L69.gateOpen || !l67Mode() || !l66Remote() || !L66.cardLoaded) return;
+    if (L69.gateOpen || !l67Mode() || !l66Remote() || !L66.cardLoaded || document.getElementById("l192")) return;
     const c = L66.card; if (!l69GateNeeded(c)) return;
     L69.gateOpen = true;
     const wrap = document.createElement("div");
@@ -43220,6 +43228,116 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     "Neuigkeiten der Plattform": ["Новини платформи", "Новости платформы"], "Alle Neuigkeiten ({0})": ["Усі новини ({0})", "Все новости ({0})"], "Weniger anzeigen": ["Згорнути", "Свернуть"], "Support von RAZOM": ["Підтримка RAZOM", "Поддержка RAZOM"]
   });
   /* Teil 191 Ende */
+
+  /* =====================================================================================
+     TEIL 192: Aktivierung des Online-Services – Zustimmung mit Protokoll
+     - l192Page() zeichnet den Bildschirm vor allen Ansichten (Kunde und Dolmetscher, nie Admin). Ob gefragt wird, entscheidet der Server:
+       razom_consent_state() → asked (platform_settings.activation_mode off | new | all) und die bisherigen Zustimmungen.
+     - Geschrieben wird nur über razom_activate() in user_consents: Konto, Rolle und Zeit setzt der Server.
+     - Erneut fragen: RAZOM_CONFIG.legal.confirmFrom anheben. Ein neuer Stand der Texte allein fragt niemanden.
+       Wechselt der Vertragspartner in den AGB (Teil 109: direct / market), gilt die alte Zustimmung nicht für die andere Fassung.
+     - Text des Bildschirms geändert → L192_VERSION anheben. Ohne Verbindung blockiert nichts, die Frage kommt beim nächsten Öffnen. */
+  const L192_VERSION = "2026-12-31", L192 = { uid: "", st: null, busy: false, at: 0, wait: false };
+  const L192_INTRO = "Als Nutzer des Online-Services erhalten Sie von RAZOM Dokumente zu Ihren Aufträgen und Verträgen (Terminbestätigungen, Rechnungen, Leistungsnachweise, Mitteilungen). Über neue Dokumente informieren wir Sie per E-Mail und/oder in Telegram (sofern verbunden).";
+  const L192_AGREE = "Ich akzeptiere die Nutzungsbedingungen ({AGB}) und bestätige, dass ich die {DS} zur Kenntnis genommen habe. Außerdem bin ich damit einverstanden, Dokumente und Mitteilungen elektronisch über den Online-Service von RAZOM (Razom, Inh. Mykola Fedorinskyi) zu erhalten.";
+  const l192Iso = d => String(d || "").split(".").reverse().join("-");
+  const l192Docs = () => ({ screen: L192_VERSION, agb: l192Iso(LEGAL.stand), privacy: l192Iso(LEGAL.standDs), variant: l109Doc("agb") === LEGAL_DOCS.agb ? "market" : "direct" });
+  function l192Need(st) {
+    if (!st || !st.ok || !st.asked) return false;
+    const d = l192Docs(), from = LEGAL.confirmFrom, has = (type, v, variant) => (st.accepted || []).some(x => x.type === type && x.version >= v && (!variant || x.variant === variant));
+    return !(has("agb", l192Iso(from.agb), d.variant) && has("datenschutz", l192Iso(from.datenschutz)) && has("electronic_documents", L192_VERSION) && has("online_service_activation", L192_VERSION));
+  }
+  function l192Load() {
+    const uid = Store.me.id; L192.busy = true; L192.at = Date.now();
+    withTimeout(l66Rpc("razom_consent_state"), 6000).then(r => r && r.ok ? r : { ok: false }, () => null).then(st => {
+      if (L192.uid !== uid || !Store.me || Store.me.id !== uid) return;
+      L192.busy = false; L192.st = st; const w = L192.wait; L192.wait = false;
+      if (w || l192Need(st)) { ocClose(); render(); }
+    });
+  }
+  function l192Page() {   // true = Seite gezeichnet, render() bricht ab
+    const me = Store.me; if (Store.mode !== "remote" || !Store.sb || !me || me.role === "admin") return false;
+    if (L192.uid !== me.id) Object.assign(L192, { uid: me.id, st: null, busy: false, at: 0, wait: false });
+    if (!L192.st && !L192.busy && Date.now() - L192.at > 30000) l192Load();
+    const load = !L192.st && L192.busy && l168Fresh(me);   // ganz neues Konto: erst fragen, dann die App zeigen
+    if (!load && !l192Need(L192.st)) return false;
+    renderNav(null); document.getElementById("logout-btn").hidden = false;
+    if (load) { L192.wait = true; app.innerHTML = `<p class="hint" role="status" data-i18n="Wird geladen …">Wird geladen …</p>`; applyLang(document); return true; }
+    let lang = currentLang; const old = document.getElementById("l192");
+    if (!old || old.dataset.lang !== lang) l192Paint();   // ein erneutes Zeichnen (Abgleich im Hintergrund) lässt den Haken stehen
+    refreshCurrent = () => { if (lang !== currentLang) { lang = currentLang; l192Paint(); } };
+    applyLang(document); try { l48TgBackSync(); } catch (e) { /* nur in Telegram */ }
+    return true;
+  }
+  function l192Paint() {
+    const a = (id, key) => `<button type="button" class="linklike" data-legal="${id}">${esc(t(key))}</button>`, again = ((L192.st || {}).accepted || []).length > 0;
+    app.innerHTML = `<section class="view l192 flex flex-col gap-4" id="l192" data-lang="${esc(currentLang)}" aria-labelledby="view-title">
+      <div class="l192-logo">${document.querySelector("#brand .brand-mark").outerHTML}<span>RAZOM</span></div>
+      <h1 class="title" id="view-title">${esc(t(again ? "Neue Fassung unserer Bedingungen" : "Online-Service aktivieren"))}</h1>
+      ${again ? `<p>${esc(t("Wir haben unsere Dokumente aktualisiert. Bitte bestätigen Sie die neue Fassung."))}</p>` : ""}<p>${esc(t(L192_INTRO))}</p>
+      <form id="l192-form" class="flex flex-col gap-3" novalidate>
+        <label class="check l192-box" for="l192-ok"><input id="l192-ok" type="checkbox" required autocomplete="off"><span>${esc(t(L192_AGREE)).replace("{AGB}", a("agb", "AGB")).replace("{DS}", `<button type="button" class="linklike" lang="de" data-legal="datenschutz">Datenschutzerklärung</button>`)} <span class="l192-req" aria-hidden="true">*</span></span></label>
+        <p class="hint">* ${esc(t("Pflichtfeld"))}</p>${getRole() === "kunde" && consumerMe() ? `<p class="hint">${esc(t("Ihr Widerrufsrecht als Verbraucher:"))} ${a("widerruf", "Widerrufsbelehrung")}</p>` : ""}
+        <p class="status" id="l192-st" role="status" aria-live="polite"></p>
+        <button type="submit" class="btn-primary l67-big" id="l192-go" disabled>${esc(t("Jetzt aktivieren"))}</button>
+      </form></section>`;
+    const f = document.getElementById("l192-form"), cb = document.getElementById("l192-ok"), go1 = document.getElementById("l192-go"), st = document.getElementById("l192-st");
+    cb.checked = false; cb.addEventListener("change", () => { go1.disabled = !cb.checked; st.textContent = ""; });
+    f.addEventListener("submit", async e => {
+      e.preventDefault(); if (!cb.checked || go1.disabled) return;
+      const uid = L192.uid, p = { accepted: true, ...l192Docs(), language: currentLang }; cb.disabled = go1.disabled = true; st.dataset.state = ""; st.textContent = t("Wird gespeichert …");
+      let r = null; try { r = await withTimeout(l66Rpc("razom_activate", { p }), 15000); } catch (x) { /* siehe unten */ }
+      if (L192.uid !== uid || !Store.me) return;
+      if (!r || !r.ok) { cb.disabled = go1.disabled = false; if (st.isConnected) { st.dataset.state = "err"; st.textContent = t("Speichern nicht möglich. Bitte später noch einmal."); } return; }
+      L192.st = { ok: true, asked: true, accepted: r.accepted || [] };
+      render(); window.scrollTo({ top: 0 }); toast(t("Online-Service ist aktiviert."), "ok");
+    });
+  }
+
+  /* ---------- Admin: Stand im Fenster des Teilnehmers, Schalter unter „Plattform“ ---------- */
+  function l192AdmHTML(rows) {
+    if (!rows) return `<p class="warn-box">${esc(t("Das hat nicht geklappt. Bitte versuchen Sie es später erneut."))}</p>`;
+    if (!rows.length) return `<p class="hint">${esc(t("Noch keine Bestätigung im Protokoll."))}</p>`;
+    const nm = { online_service_activation: "Online-Service", agb: "AGB", datenschutz: "Datenschutzerklärung", electronic_documents: "Elektronische Dokumente" }, last = rows.reduce((a, b) => (a.accepted_at > b.accepted_at ? a : b)), z = dtFmt(last.accepted_at), var1 = { direct: "RAZOM als Vertragspartner", market: "Marktplatz" };
+    return `<p>✅ ${esc(t("Bestätigt am {0} um {1}", z.d, z.t.slice(0, 5)))} · ${esc(String(last.language).toUpperCase())}</p><details><summary>${esc(t("Protokoll"))} (${rows.length})</summary><ul class="l192-log">${rows.map(x => `<li><b>${esc(t(nm[x.consent_type] || x.consent_type))}</b>${var1[x.document_variant] ? ` (${esc(t(var1[x.document_variant]))})` : ""}: ${esc(t("Fassung {0}", deDate(x.document_version)))}, ${esc([dtFmt(x.accepted_at).d, dtFmt(x.accepted_at).t].join(" "))}, ${esc(String(x.language).toUpperCase())}</li>`).join("")}</ul></details>`;
+  }
+  {
+    const mem0 = l136MemOpen;
+    l136MemOpen = function (id) {
+      mem0.apply(this, arguments);
+      const p = (Store.profiles || []).find(x => x.id === id), body = document.querySelector("#oc-modal .oc-body"); if (!p || p.role === "admin" || !body || Store.mode !== "remote" || !Store.sb) return;
+      const box = document.createElement("section"); box.className = "who"; box.id = "l192-mem"; box.innerHTML = `<h3>${esc(t("Aktivierung und Zustimmungen"))}</h3><div><p class="hint">${esc(t("Wird geladen …"))}</p></div>`; body.append(box);
+      Promise.resolve(Store.sb.from("user_consents").select("*").eq("user_id", id).order("id")).then(r => (r && !r.error ? r.data || [] : null), () => null).then(rows => { if (box.isConnected) box.lastElementChild.innerHTML = l192AdmHTML(rows); });
+    };
+  }
+  document.addEventListener("razom:platform-form", e => {
+    const { box, settings: s } = e.detail || {}; if (!box || !s || s.activation_mode === undefined) return;
+    const op = (v, h, x) => `<label for="l192-${v}"><input type="radio" name="l192-mode" id="l192-${v}" value="${v}"${s.activation_mode === v ? " checked" : ""}><span><b>${esc(t(h))}</b><br><span class="hint">${esc(t(x))}</span></span></label>`;
+    box.insertAdjacentHTML("beforeend", `<section class="card"><div class="card-body l136-set" id="l192-set"><h2 class="city-h" id="l192-h">📝 ${esc(t("Bildschirm „Online-Service aktivieren“"))}</h2>
+      <div class="l189-mode" role="radiogroup" aria-labelledby="l192-h">${op("new", "Nur neue Konten", "Kunden und Dolmetscher, die ab jetzt dazukommen.")}${op("all", "Alle", "Auch frühere Konten bestätigen einmal beim nächsten Öffnen.")}${op("off", "Aus", "Niemand wird gefragt. Das Protokoll bleibt erhalten.")}</div>
+      <p class="status" id="l192-sst" role="status" aria-live="polite"></p><p class="hint">${esc(t("Dieser Abschnitt wird sofort gespeichert."))}</p></div></section>`);
+    document.getElementById("l192-set").addEventListener("change", async e2 => {
+      e2.stopPropagation(); if (e2.target.name !== "l192-mode") return;
+      const v = e2.target.value, st = document.getElementById("l192-sst"); let r = null; try { r = await psUpsert({ activation_mode: v, updated_at: new Date().toISOString() }); } catch (x) { r = { error: x }; }
+      if (r && r.error) { document.getElementById("l192-" + s.activation_mode).checked = true; st.dataset.state = "err"; st.textContent = t("Speichern nicht möglich. Bitte später noch einmal."); return; }
+      s.activation_mode = v; st.dataset.state = "ok"; st.textContent = t("Gespeichert."); try { auditAdd("platform_settings", "activation_mode", v); } catch (x) { /* optional */ }
+    });
+  });
+  (o => Object.keys(o).forEach(k => { if (!translations[k]) translations[k] = { uk: o[k][0], ru: o[k][1] }; }))({
+    [L192_INTRO]: ["Як користувач онлайн-сервісу ви отримуватимете від RAZOM документи, пов’язані із замовленнями та договорами (підтвердження термінів, рахунки-фактури, звіти про послуги, сповіщення). Ми повідомлятимемо вас про нові документи електронною поштою та/або в Telegram (якщо підключено).",
+      "Как пользователь онлайн-сервиса, вы будете получать от RAZOM документы, связанные с заказами и договорами (подтверждения терминов, счета-фактуры, отчёты об услугах, уведомления). Мы будем информировать вас о новых документах по электронной почте и/или в Telegram (при подключении)."],
+    [L192_AGREE]: ["Я приймаю Умови користування ({AGB}) і підтверджую ознайомлення з Політикою конфіденційності ({DS}), а також погоджуюся отримувати документи та сповіщення в електронному вигляді через онлайн-сервіс RAZOM (Razom, Inh. Mykola Fedorinskyi).",
+      "Я принимаю Условия использования ({AGB}) и подтверждаю ознакомление с Политикой конфиденциальности ({DS}), а также согласен(на) на получение документов и уведомлений в электронном виде через онлайн-сервис RAZOM (Razom, Inh. Mykola Fedorinskyi)."],
+    "Online-Service aktivieren": ["Активація онлайн-сервісу", "Активация онлайн-сервиса"], "Neue Fassung unserer Bedingungen": ["Нова редакція наших умов", "Новая редакция наших условий"],
+    "Wir haben unsere Dokumente aktualisiert. Bitte bestätigen Sie die neue Fassung.": ["Ми оновили наші документи. Будь ласка, підтвердьте нову редакцію.", "Мы обновили наши документы. Пожалуйста, подтвердите новую редакцию."],
+    "Pflichtfeld": ["Обов’язкове поле", "Обязательное поле"], "Ihr Widerrufsrecht als Verbraucher:": ["Ваше право на відмову від договору як споживача:", "Ваше право на отказ от договора как потребителя:"],
+    "Jetzt aktivieren": ["Активувати зараз", "Активировать сейчас"], "Online-Service ist aktiviert.": ["Онлайн-сервіс активовано.", "Онлайн-сервис активирован."],
+    "Noch keine Bestätigung im Protokoll.": ["У протоколі ще немає підтвердження.", "В протоколе ещё нет подтверждения."], "Elektronische Dokumente": ["Електронні документи", "Электронные документы"], "Online-Service": ["Онлайн-сервіс", "Онлайн-сервис"], "RAZOM als Vertragspartner": ["договір з RAZOM", "договор с RAZOM"],
+    "Bestätigt am {0} um {1}": ["Підтверджено {0} о {1}", "Подтверждено {0} в {1}"], "Protokoll": ["Протокол", "Протокол"], "Fassung {0}": ["редакція {0}", "редакция {0}"], "Aktivierung und Zustimmungen": ["Активація і згоди", "Активация и согласия"],
+    "Bildschirm „Online-Service aktivieren“": ["Екран «Активація онлайн-сервісу»", "Экран «Активация онлайн-сервиса»"], "Nur neue Konten": ["Лише нові акаунти", "Только новые аккаунты"], "Kunden und Dolmetscher, die ab jetzt dazukommen.": ["Клієнти й перекладачі, які з’являться відтепер.", "Клиенты и переводчики, которые появятся с этого момента."],
+    "Alle": ["Усі", "Все"], "Auch frühere Konten bestätigen einmal beim nächsten Öffnen.": ["І попередні акаунти підтвердять один раз під час наступного відкриття.", "И прежние аккаунты подтвердят один раз при следующем открытии."], "Aus": ["Вимкнено", "Выключено"], "Niemand wird gefragt. Das Protokoll bleibt erhalten.": ["Нікого не питаємо. Протокол зберігається.", "Никого не спрашиваем. Протокол сохраняется."]
+  });
+  /* Teil 192 Ende */
 
   /* =====================================================================================
      Teil 190: Offene Rechnungen – persönlicher Link /pay/<token>, „Meine Rechnungen und Schulden“, Liste für den Admin

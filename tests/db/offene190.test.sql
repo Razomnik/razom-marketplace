@@ -130,7 +130,7 @@ set role authenticated; set request.jwt.claim.sub = '00000000-0000-0000-0000-000
 select pg_temp.t('Neuer Link: der alte gilt nicht mehr', (public.razom_debt_link('00000000-0000-0000-0000-0000001900a1', true) ->> 'token') <> current_setting('t.k'));
 reset role; select pg_temp.t('… Seite zu', (public.razom_pay_info(current_setting('t.k')) ->> 'reason') = 'link');
 set role authenticated; set request.jwt.claim.sub = '00000000-0000-0000-0000-000000190005';
-select pg_temp.t('Auskunft enthält Zahlungen und Pläne', (select (x ->> 'ok')::boolean and jsonb_array_length(x #> '{data,online_payments}') = 1 and x #> '{data,payment_plans}' = '[]' from public.razom_my_data_export() x));
+select pg_temp.t('Auskunft enthält Zahlungen und Pläne, die Zustimmungen aus Teil 192 bleiben drin', (select (x ->> 'ok')::boolean and (x -> 'data') ? 'consents' and jsonb_array_length(x #> '{data,online_payments}') = 1 and x #> '{data,payment_plans}' = '[]' from public.razom_my_data_export() x));
 reset role; update public.clients set erased_at = now() where id = '00000000-0000-0000-0000-0000001900a3';
 select pg_temp.t('Gelöschte Karte: Link und Pläne weg', not exists (select 1 from public.pay_links where client_id = '00000000-0000-0000-0000-0000001900a3') and (public.razom_pay_info(current_setting('t.o')) ->> 'reason') = 'link');
 delete from auth.identities;
