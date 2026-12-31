@@ -1,4 +1,4 @@
--- Teil 195: Zeiterfassung mit Pause, Bestätigung durch den Kunden, Koordinaten der Terminadresse
+-- Teil 195: Zeiterfassung mit Pause, Bestätigung durch den Kunden
 create or replace function pg_temp.t(n text, ok boolean) returns void language plpgsql as $$ begin if ok is distinct from true then raise exception 'FAIL 195 %', n; end if; raise notice 'ok   195 %', n; end $$;
 \set K '''19500000-0000-0000-0000-000000000001'''
 \set U '''19500000-0000-0000-0000-000000000002'''
@@ -15,16 +15,11 @@ insert into public.orders (id, client_id, client_name, status, translator_id, se
 create temp table m195 as select date_trunc('second', now()) as j; grant select on m195 to authenticated;
 
 set role authenticated; set request.jwt.claim.sub = :K;
-select pg_temp.t('Koordinaten bei ausgeschaltetem Schalter abgelehnt', public.razom_geo_set('z195-a', 48.9, 9.19) ->> 'reason' = 'off');
-set request.jwt.claim.sub = :N; update public.platform_settings set geo_timer_on = true;
 set role authenticated; set request.jwt.claim.sub = :K;
-select pg_temp.t('Kunde speichert den Punkt seiner Adresse', (public.razom_geo_set('z195-a', 48.9, 9.19) ->> 'ok')::boolean and (public.razom_geo_set('z195-b', 48.9, 9.19) ->> 'ok')::boolean);
-select pg_temp.t('Punkt außerhalb Deutschlands abgelehnt', public.razom_geo_set('z195-a', 10, 9) ->> 'reason' = 'input');
-select pg_temp.t('Kunde sieht keine Dolmetscher-Punkte und startet keinen Timer', public.razom_timer_geo() = '{}' and public.razom_time_act('z195-a', 'start') ->> 'reason' = 'access');
+select pg_temp.t('Kunde startet keinen Timer', public.razom_time_act('z195-a', 'start') ->> 'reason' = 'access');
 set request.jwt.claim.sub = :V;
-select pg_temp.t('Fremder Dolmetscher: kein Punkt, kein Schreiben, kein Start', public.razom_timer_geo() = '{}' and public.razom_geo_set('z195-a', 48.9, 9.19) ->> 'reason' = 'access' and public.razom_time_act('z195-a', 'start') ->> 'reason' = 'access');
+select pg_temp.t('Fremder Dolmetscher startet nicht', public.razom_time_act('z195-a', 'start') ->> 'reason' = 'access');
 set request.jwt.claim.sub = :U;
-select pg_temp.t('Dolmetscher des Termins bekommt den Punkt', public.razom_timer_geo() -> 'z195-a' = '[48.9, 9.19]');
 select pg_temp.t('Start vor zwei Stunden (nachgereicht)', (public.razom_time_act('z195-a', 'start', (select j - interval '2 hours' from m195)) ->> 'ok')::boolean);
 select pg_temp.t('Doppelter Start ist kein Fehler und ändert nichts', (r ->> 'ok')::boolean and (r -> 'time' ->> 'actual_started_at')::timestamptz = (select j - interval '2 hours' from m195)) from (select public.razom_time_act('z195-a', 'start') r) q;
 select pg_temp.t('Zukunft abgelehnt', public.razom_time_act('z195-a', 'finish', now() + interval '1 hour') ->> 'reason' = 'future');
@@ -32,10 +27,8 @@ select pg_temp.t('Pause und weiter', (public.razom_time_act('z195-a', 'pause', (
 select pg_temp.t('Ende vor dem Beginn abgelehnt', public.razom_time_act('z195-a', 'finish', (select j - interval '3 hours' from m195)) ->> 'reason' = 'before_start');
 select pg_temp.t('Ende: 110 Minuten minus 15 Minuten Pause', (r ->> 'ok')::boolean and (r -> 'time' ->> 'duration_minutes')::int = 95 and r -> 'time' ->> 'client_state' = 'asked') from (select public.razom_time_act('z195-a', 'finish', (select j - interval '10 minutes' from m195), 15) r) q;
 do $$ begin insert into public.order_times (order_id, actual_started_at) values ('z195-x', now()); raise exception 'FAIL direktes Schreiben'; exception when insufficient_privilege then null; end $$;
-do $$ begin perform 1 from public.order_geo; raise exception 'FAIL direktes Lesen der Punkte'; exception when insufficient_privilege then null; end $$;
 reset role; reset request.jwt.claim.sub;
 select pg_temp.t('Auftrag: Beginn, Ende, Dauer und Takt übernommen', actual_duration_minutes = 95 and billed_minutes >= 95 and billed_minutes % 15 = 0 and timer_stopped_at = (select j - interval '10 minutes' from m195)) from public.orders where id = 'z195-a';
-select pg_temp.t('Punkt nach dem Termin gelöscht, der andere bleibt', (select array_agg(order_id) = '{z195-b}' from public.order_geo));
 select pg_temp.t('Eine Nachricht an den Kunden', (select count(*) = 1 and bool_and(user_id = :K) from public.order_notices where event = 'time_ask' and order_id = 'z195-a'));
 
 set role authenticated; set request.jwt.claim.sub = :U;
@@ -77,12 +70,8 @@ update public.orders set status = 'storniert' where id = 'z195-c'; update public
 select pg_temp.t('Abgesagt: laufende Messung weg; alter Weg: Messung beendet', not exists (select 1 from public.order_times where order_id = 'z195-c') and (select actual_ended_at is not null and duration_minutes = 60 from public.order_times where order_id = 'z195-d'));
 select pg_temp.t('Bot bestätigt für das verknüpfte Konto', public.razom_time_answer('z195-e', (select j from m195), true, p_client => :K) -> 'time' ->> 'client_state' = 'confirmed');
 
--- Adresse geändert, Aufbewahrung, Auskunft
-insert into public.order_geo values ('z195-d', 48.9, 9.2, now()), ('weg-195', 48.9, 9.2, now() - interval '3 days') on conflict (order_id) do nothing; update public.orders set event_address = 'Neuer Weg 9, 70173 Stuttgart' where id = 'z195-d';
-select pg_temp.t('Neue Adresse löscht den alten Punkt', not exists (select 1 from public.order_geo where order_id = 'z195-d'));
+-- Auskunft
 set role authenticated; set request.jwt.claim.sub = :N; select public.razom_retention_run(); 
 set request.jwt.claim.sub = :K; select pg_temp.t('Auskunft enthält die Zeiten', (select jsonb_array_length(public.razom_my_data_export() #> '{data,order_times}') = 4));
 reset role; reset request.jwt.claim.sub;
-select pg_temp.t('Alte Punkte werden aufgeräumt', not exists (select 1 from public.order_geo where order_id = 'weg-195'));
 set role anon; do $$ begin perform public.razom_time_answer('z195-e', now(), true, null, '', '19500000-0000-0000-0000-000000000001'); raise exception 'FAIL Gast'; exception when insufficient_privilege then null; end $$; reset role;
-set role authenticated; set request.jwt.claim.sub = :N; update public.platform_settings set geo_timer_on = false; reset role; reset request.jwt.claim.sub;

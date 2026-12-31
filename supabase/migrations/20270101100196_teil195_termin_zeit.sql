@@ -1,13 +1,10 @@
 -- =====================================================================================
--- RAZOM · Teil 195: Zeiterfassung mit Pause, Bestätigung der Endzeit durch den Kunden, Ortsabgleich auf dem Gerät
+-- RAZOM · Teil 195: Zeiterfassung mit Pause, Bestätigung der Endzeit durch den Kunden (ohne Standort)
 --   1. orders: fehlende Spalten der Zeiterfassung aus Teil 22 (timer_stopped_at, billed_minutes, timer_takt). Ohne sie ging jedes „Stop“ verloren.
 --   2. order_times: actual_started_at, Pausen, actual_ended_at, duration_minutes und die Antwort des Kunden. Schreiben nur über Funktionen:
 --      razom_time_act (Dolmetscher), razom_time_answer (Kunde, auch über den Bot), razom_time_decide (Admin).
 --      Weicht die Zeit des Kunden ab, wird nur markiert: keine Abzüge, keine Sperre. Bei hinterlegter Zahlung hält der vorhandene
 --      Streitfall-Vermerk (orders.dispute_status) die Auszahlung an, bis RAZOM entschieden hat.
---   3. order_geo: Koordinaten der TERMINADRESSE (kommen aus dem Adressvorschlag, den der Kunde ohnehin auswählt). Der Standort des Dolmetschers
---      wird nie übertragen: Der Abgleich läuft auf seinem Gerät. Gelöscht beim Ende des Termins, spätestens zwei Tage danach.
---   4. platform_settings.geo_timer_on (Start: aus): erst nach Freigabe des Datenschutztextes 10ag einschalten.
 -- Es werden keine Daten gelöscht. Mehrfach ausführbar.
 -- =====================================================================================
 alter table public.orders add column if not exists timer_started_at timestamptz;
@@ -15,8 +12,6 @@ alter table public.orders add column if not exists timer_stopped_at timestamptz;
 alter table public.orders add column if not exists actual_duration_minutes numeric;
 alter table public.orders add column if not exists billed_minutes numeric;
 alter table public.orders add column if not exists timer_takt numeric;
-alter table public.platform_settings add column if not exists geo_timer_on boolean not null default false;
-comment on column public.platform_settings.geo_timer_on is 'Teil 195: Timer mit Ortsabgleich und Koordinaten der Terminadresse; Abschnitt 10ag der Datenschutzerklärung erscheint nur, wenn eingeschaltet';
 
 create table if not exists public.order_times (
   order_id          text primary key,
@@ -41,16 +36,6 @@ create index if not exists order_times_t195_differs on public.order_times (answe
 alter table public.order_times enable row level security;   -- keine Policy: gelesen wird über razom_my_times
 revoke all on public.order_times from public, anon, authenticated;
 grant all on public.order_times to service_role;
-
-create table if not exists public.order_geo (
-  order_id   text primary key,
-  lat        double precision not null check (lat between 47 and 56),
-  lon        double precision not null check (lon between 5 and 16),
-  created_at timestamptz not null default now()
-);
-alter table public.order_geo enable row level security;   -- keine Policy: nur über die Funktionen unten
-revoke all on public.order_geo from public, anon, authenticated;
-grant all on public.order_geo to service_role;
 
 -- ---------- Rechnen ----------
 -- Minuten zwischen Beginn und Ende ohne Pausen; Pausen nach dem Ende zählen nicht
@@ -130,7 +115,6 @@ begin
   update public.order_times set pauses = ps, paused_at = null, actual_ended_at = at, duration_minutes = public.razom_time_minutes(actual_started_at, at, ps), updated_at = now(),
          client_state = case when cl is null then 'none' else 'asked' end, asked_at = case when cl is null then null else now() end where order_id = p_order returning * into x;
   perform public.razom_time_sync(x, p_takt);
-  delete from public.order_geo where order_id = p_order;
   if cl is not null then
     delete from public.order_notices where order_id = p_order and event = 'time_ask' and sent_at is null;
     perform public.razom_notice(p_order, cl, 'time_ask', jsonb_build_object('ended', x.actual_ended_at));
@@ -193,38 +177,17 @@ begin
   return jsonb_build_object('ok', true, 'time', public.razom_time_json(x));
 end $$;
 
--- ---------- Adresse → Koordinaten ----------
-create or replace function public.razom_geo_set(p_order text, p_lat double precision, p_lon double precision) returns jsonb language plpgsql security definer set search_path = public as $$
-declare o jsonb;
-begin
-  if not exists (select 1 from public.platform_settings where geo_timer_on) then return jsonb_build_object('ok', false, 'reason', 'off'); end if;
-  select to_jsonb(y) into o from public.orders y where y.id::text = p_order;
-  if auth.uid() is null or o is null or not (o ->> 'client_id' = auth.uid()::text or public.razom_is_admin()) then return jsonb_build_object('ok', false, 'reason', 'access'); end if;
-  if o ->> 'status' not in ('offen', 'awaiting_prepayment', 'angenommen') or coalesce(o ->> 'event_address', '') = '' or p_lat is null or p_lon is null or p_lat not between 47 and 56 or p_lon not between 5 and 16 then
-    return jsonb_build_object('ok', false, 'reason', 'input'); end if;
-  insert into public.order_geo (order_id, lat, lon) values (p_order, p_lat, p_lon) on conflict (order_id) do update set lat = excluded.lat, lon = excluded.lon, created_at = now();
-  return jsonb_build_object('ok', true);
-end $$;
-
--- Dolmetscher: Punkte nur zu eigenen angenommenen Terminen von gestern bis morgen
-create or replace function public.razom_timer_geo() returns jsonb language sql stable security definer set search_path = public as $$
-  select coalesce(jsonb_object_agg(g.order_id, jsonb_build_array(g.lat, g.lon)), '{}'::jsonb) from public.order_geo g join public.orders o on o.id::text = g.order_id
-   where exists (select 1 from public.platform_settings where geo_timer_on) and o.status = 'angenommen' and o.translator_id is not null
-     and (o.translator_id::text = auth.uid()::text or (public.razom_is_admin() and public.razom_own_tr(o.translator_id::text::uuid)))
-     and abs(extract(epoch from public.razom_order_start(to_jsonb(o)) - now())) < 172800 $$;
-
 revoke all on function public.razom_time_act(text, text, timestamptz, integer), public.razom_time_answer(text, timestamptz, boolean, timestamptz, text, uuid), public.razom_time_reviews(), public.razom_my_times(),
-  public.razom_time_decide(text, timestamptz), public.razom_geo_set(text, double precision, double precision), public.razom_timer_geo() from public, anon;
+  public.razom_time_decide(text, timestamptz) from public, anon;
 grant execute on function public.razom_time_act(text, text, timestamptz, integer), public.razom_time_answer(text, timestamptz, boolean, timestamptz, text, uuid), public.razom_time_reviews(), public.razom_my_times(),
-  public.razom_time_decide(text, timestamptz), public.razom_geo_set(text, double precision, double precision), public.razom_timer_geo() to authenticated, service_role;
+  public.razom_time_decide(text, timestamptz) to authenticated, service_role;
 
 -- ---------- Folgen am Auftrag ----------
 create or replace function public.orders_zz195_time() returns trigger language plpgsql security definer set search_path = public as $$
 begin
   if tg_op = 'DELETE' then
-    delete from public.order_geo where order_id = old.id::text; delete from public.order_times where order_id = old.id::text; return null;
+    delete from public.order_times where order_id = old.id::text; return null;
   end if;
-  if new.event_address is distinct from old.event_address or new.status not in ('offen', 'awaiting_prepayment', 'angenommen') then delete from public.order_geo where order_id = new.id::text; end if;
   if new.status in ('offen', 'awaiting_prepayment', 'storniert') or new.translator_id is distinct from old.translator_id then   -- zurückgegeben oder abgesagt
     delete from public.order_times where order_id = new.id::text and actual_ended_at is null;
   elsif not public.razom_trusted() and ((new.timer_stopped_at is not null and old.timer_stopped_at is null) or new.status is distinct from old.status) then   -- über den alten Weg beendet (Abschlusscode, Leistung erbracht)
@@ -241,20 +204,13 @@ create trigger orders_zz195_time after update or delete on public.orders for eac
 
 -- ---------- Nachricht, Auskunft, Löschung ----------
 do $$
-declare d text; a text;
+declare d text;
 begin
   select pg_get_constraintdef(oid) into d from pg_constraint where conname = 'order_notices_event_check' and conrelid = 'public.order_notices'::regclass;
   if d is null or position('ARRAY[' in d) = 0 then raise exception 'Teil 195: order_notices_event_check unerwartet'; end if;
   if position('time_ask' in d) = 0 then
     alter table public.order_notices drop constraint order_notices_event_check;
     execute 'alter table public.order_notices add constraint order_notices_event_check ' || regexp_replace(d, 'ARRAY\[', 'ARRAY[''time_ask''::text, ');
-  end if;
-  d := pg_get_functiondef('public.razom_retention_run()'::regprocedure);
-  if position('order_geo' in d) = 0 then
-    a := 'return jsonb_set(r, ''{deleted}''';
-    if position(a in d) = 0 then raise exception 'Teil 195: razom_retention_run unerwartet'; end if;
-    execute replace(d, a, 'delete from public.order_geo g where g.created_at < now() - interval ''1 day'' and not exists (select 1 from public.orders o where o.id::text = g.order_id'
-      || ' and o.status in (''offen'', ''awaiting_prepayment'', ''angenommen'') and public.razom_order_start(to_jsonb(o)) > now() - interval ''1 day'');   -- Teil 195' || E'\n  ' || a);
   end if;
 end $$;
 
