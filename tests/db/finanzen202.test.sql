@@ -2,6 +2,7 @@
 \set ON_ERROR_STOP on
 -- frühere Tests spielen ältere Migrationen erneut ein: hier wieder der Stand dieses Teils
 \ir ../../supabase/migrations/20270101100202_teil202_einnahmen_ausgaben.sql
+\ir ../../supabase/migrations/20270101100203_teil202_ohne_belege.sql
 reset role; reset request.jwt.claim.sub;
 create function pg_temp.t(label text, cond boolean) returns void language plpgsql as $$
 begin if cond is true then raise notice 'ok   202 %', label; else raise exception 'FAIL 202 %', label; end if; end $$;
@@ -55,6 +56,9 @@ select pg_temp.t('Tag nach Berliner Zeit', (select (x -> 'totals' ->> 'income'):
 select pg_temp.t('Einzelposten ergeben die Summe', (select sum((x ->> 'income')::numeric) = 175 and sum((x ->> 'fee')::numeric) = 10 and count(*) = pg_temp.n('n') from jsonb_array_elements(pg_temp.f(true) -> 'rows') x));
 select pg_temp.t('Leistung und Kunde stehen dabei', exists (select 1 from jsonb_array_elements(pg_temp.f(true) -> 'rows') x where x ->> 'title' = 'Begleitung' and x ->> 'who' = 'Karla Kundin' and x ->> 'method' = 'Barzahlung'));
 select pg_temp.t('ohne Einzelposten nichts Persönliches', pg_temp.f() -> 'rows' = 'null');
+select pg_temp.t('Dolmetscher trägt vorerst nichts selbst ein', pg_temp.f() ->> 'edit' = 'false' and pg_temp.save('{}') ->> 'reason' = 'access');
+reset role; reset request.jwt.claim.sub; update public.platform_settings set translator_expenses_on = true;
+set role authenticated; set request.jwt.claim.sub = :T;
 select set_config('t.x', pg_temp.save('{}') ->> 'id', false);
 select pg_temp.t('Ausgabe zählt', pg_temp.n('expense') = 12.5 and pg_temp.n('net') = 152.5 and pg_temp.n('no_receipt') = 1 and (select scope = 'translator' and user_id = auth.uid() from public.expenses where id = current_setting('t.x')::uuid));
 select pg_temp.t('falsche Angaben abgelehnt', pg_temp.save('{"amount":0}') ->> 'reason' = 'amount' and pg_temp.save('{"amount":"abc"}') ->> 'reason' = 'input' and pg_temp.save('{"date":"2999-01-01"}') ->> 'reason' = 'date' and pg_temp.save('{"category":"x"}') ->> 'reason' = 'input' and pg_temp.save('{"payment_method":"x"}') ->> 'reason' = 'input' and pg_temp.save('{"id":"zz"}') ->> 'reason' = 'input');
@@ -101,6 +105,16 @@ select pg_temp.t('Auskunft enthält die eigenen Ausgaben', (select jsonb_array_l
 select pg_temp.t('frisch gelöscht: ganz weg', (public.razom_expense_delete(current_setting('t.y')::uuid) ->> 'ok')::boolean);
 select pg_temp.t('und kommt nicht wieder', not exists (select 1 from public.expenses where id = current_setting('t.y')::uuid));
 
+-- Schalter wieder aus: eigene Einträge bleiben, zählen nicht; Zusatzfunktion zählt einmal als Ausgabe, nicht als Provision
+reset role; reset request.jwt.claim.sub; update public.platform_settings set expense_receipts_on = false, translator_expenses_on = false;
+select set_config('t.a', gen_random_uuid()::text, false), set_config('t.n', (select count(*) from public.expenses where user_id = :T)::text, false);
+insert into public.expenses (id, user_id, scope, date, amount, category, description, origin) values (current_setting('t.a')::uuid, :T, 'translator', '2019-04-01', 7, 'software', 'Zusatz', 'addon');
+set role authenticated; set request.jwt.claim.sub = :T;
+select pg_temp.t('nur Zusatzfunktionen zählen', current_setting('t.n')::int > 0 and pg_temp.n('expense') = 7 and pg_temp.n('fee') = 10 and pg_temp.n('net') = pg_temp.n('income') - 17 and pg_temp.f() #>> '{expenses,0,addon}' = 'true' and jsonb_array_length(pg_temp.f() -> 'expenses') = 1);
+select pg_temp.t('Zusatzfunktion nicht änderbar und nicht selbst setzbar', public.razom_expense_delete(current_setting('t.a')::uuid) ->> 'reason' = 'missing' and pg_temp.save(jsonb_build_object('id', current_setting('t.a'))) ->> 'reason' = 'access');
+set request.jwt.claim.sub = :A;
+select pg_temp.t('Admin: Ausgaben ja, Belege aus', pg_temp.f() ->> 'edit' = 'true' and pg_temp.f() ->> 'files' = 'false' and pg_temp.save('{"receipt":"00000000-0000-0000-0000-0000000000ad/x.jpg"}') ->> 'reason' = 'files_off' and (select count(*) = 1 from storage.objects where bucket_id = 'expense-receipts'));
+
 -- Kundin gelöscht: kein Name; Konto des Dolmetschers gelöscht: seine Ausgaben weg, Dateien zur Löschung gemeldet
 reset role; reset request.jwt.claim.sub;
 select public.razom_erase_profile(:K, 'test');
@@ -111,4 +125,4 @@ select public.razom_erase_profile(:T, 'test');
 update storage.objects set created_at = now() - interval '2 days' where bucket_id = 'expense-receipts';
 select pg_temp.t('Ausgaben des Dolmetschers gelöscht, Ausgabe der Plattform bleibt', not exists (select 1 from public.expenses where user_id = :T) and exists (select 1 from public.expenses where user_id = :A) and (select array_agg(x) = array['00000000-0000-0000-0000-000000202002/a.pdf'] from public.razom_expense_orphans() x));
 delete from public.expenses where user_id = :A; delete from storage.objects where bucket_id = 'expense-receipts'; delete from public.stripe_fees;
-update public.platform_settings set expense_receipts_on = false;
+update public.platform_settings set expense_receipts_on = false, translator_expenses_on = false;
