@@ -2993,6 +2993,13 @@
   .l191-bs { display: flex; gap: 10px; } .l191-b { flex: 1 1 0; min-width: 0; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--fg); font: inherit; font-size: .9rem; cursor: pointer; } .l191-b::after { content: "▾"; color: var(--muted); font-size: .8rem; } .l191-b[aria-expanded="true"]::after { content: "▴"; } .l191-b[aria-expanded="true"] { border-color: var(--accent); }
   .l191-b[hidden], .l191-pan[hidden], .l191-bs:not(:has(> .l191-b:not([hidden]))) { display: none; } .l191-pan > .card > .card-body { padding: 14px; gap: 10px; } #l191-p-rate { padding: 12px 14px; }
   .l191-act { display: flex; flex-direction: column; gap: 8px; } .l191-act:not(:has(> :not([hidden], :empty))) { display: none; } .l191-act > * { margin: 0; }
+  /* Teil 199: Bewertungen, interne Kundenbewertung, Nutzen-Index */
+  .l199-re { margin: 6px 0 0; padding: 8px 12px; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 10px 10px 0; font-size: .92rem; } .l199-re b { font-size: .82rem; color: var(--accent-ink); } .l199-re p { overflow-wrap: anywhere; }
+  .l199-a { display: flex; flex-wrap: wrap; gap: 4px 16px; } .l199-a:empty { display: none; } .l199-a .linklike, .l199-t .linklike { min-height: 44px; } .l199-rule { margin-top: 8px; } .l199-my { display: flex; flex-direction: column; gap: 6px; } .l199-my:empty { display: none; } .l199-my .mark-btn { min-height: 44px; } #l199-w p + p { margin-top: 6px; }
+  .l199-cat > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--accent-ink); font-weight: 600; } .l199-cat .who { border: 0; padding: 0; margin: 0; }
+  .l199-vp { display: flex; flex-direction: column; gap: 10px; } .l199-vp li { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; font-size: .92rem; } .l199-vp li > i { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; } .l199-vp li > i > i { display: block; height: 100%; background: var(--accent); }
+  .l199-t { width: 100%; border-collapse: collapse; font-size: .9rem; font-variant-numeric: tabular-nums; } .l199-t th, .l199-t td { padding: 4px; text-align: right; } .l199-t th:first-child { text-align: left; overflow-wrap: anywhere; } .l199-t td { white-space: nowrap; } .l199-t thead button { min-height: 44px; font-weight: 700; color: inherit; cursor: pointer; } .l199-t [aria-sort="descending"] button { color: var(--accent-ink); } .l199-t .l199-tf td { text-align: left; white-space: normal; padding-bottom: 10px; font-size: .82rem; color: var(--muted); border-bottom: 1px solid var(--line); }
+  .l199-a .linklike, .l199-t .linklike { padding-left: 0; padding-right: 0; } .l199-t .l199-tn th { text-align: left; padding-bottom: 0; } .mark-btn[data-w] { white-space: normal; text-align: left; max-width: 100%; }
   .l191-ln { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; padding: 6px 14px; color: var(--fg); text-decoration: none; font-size: .92rem; cursor: pointer; } .l191-ln[hidden] { display: none; } .l191-ln > b { flex: none; color: var(--accent-ink); } summary.l191-ln { list-style: none; } summary.l191-ln::-webkit-details-marker { display: none; } summary.l191-ln > b::after { content: " ▾"; } details[open] > summary.l191-ln > b::after { content: " ▴"; }
   .l191-d > :not(summary) { margin: 0 14px 14px; } .l191-d #l129-s2 { border: 0; background: none; } .l191-d #l129-s2 > .card-body { padding: 0; gap: 12px; }
   .l191-d:has(> #l146[hidden]), .l191-d:has(> #onb-box:empty), .l191-d:not(:has(> :not(summary))) { display: none; }
@@ -36061,8 +36068,10 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         p[k] = v; try { auditAdd("member_admin", id, k + ":" + v); } catch (x) { /* optional */ } toast(t("Gespeichert."), "ok");
       });
       box.addEventListener("click", async e => {
-        const b = e.target.closest("[data-l138-hide]"); if (!b || b.disabled) return; b.disabled = true;
-        try { await l66Rpc("razom_review_hide", { p_id: b.dataset.l138Hide, p_hide: b.dataset.on === "1", p_reason: "Admin" }); auditAdd("review_admin", b.dataset.l138Hide, b.dataset.on === "1" ? "hide" : "show"); } catch (x) { toast(t("Speichern nicht möglich. Bitte später noch einmal."), "err"); }
+        const b = e.target.closest("[data-l138-hide]"); if (!b || b.disabled) return; const w = b.dataset.w || "";
+        if (b.dataset.on === "1" && !w) { const li = b.closest("li"); b.disabled = true; li.insertAdjacentHTML("beforeend", `<p class="label">${esc(t("Ausblenden, Grund:"))}</p><div class="l139-row">${L199_WHY.map(([k, l]) => `<button type="button" class="mark-btn danger" data-l138-hide="${esc(b.dataset.l138Hide)}" data-on="1" data-w="${k}">${esc(t(l))}</button>`).join("")}</div>`); return; }   // Teil 199: gleiche Regeln, immer mit Grund
+        b.disabled = true;
+        try { const r = await l66Rpc("razom_review_decide", { p_id: b.dataset.l138Hide, p_action: b.dataset.on === "1" ? "hide" : "keep", p_reason: w }); if (!r || !r.ok) throw 0; auditAdd("review_admin", b.dataset.l138Hide, b.dataset.on === "1" ? "hide" : "show"); } catch (x) { toast(t("Speichern nicht möglich. Bitte später noch einmal."), "err"); }
         load();
       });
       load();
@@ -43659,6 +43668,288 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     "Dolmetscher ausgefallen, kostenlos storniert": ["Перекладач не зміг, скасовано безкоштовно", "Переводчик не смог, отменено бесплатно"]
   });
   /* Teil 198 Ende */
+
+  /* =====================================================================================
+     TEIL 199: Bewertungen mit Antwort und Meldung, interne Kundenbewertung, Nutzen-Index
+     1) Öffentliche Bewertungen: eine Ansicht für Katalog, Profil, eigene Seite und Übersicht (l199BlockHTML), Hinweis nach § 5b Abs. 3 UWG steht immer darunter.
+        Schreiben kann nur der Kunde eines erledigten Auftrags. Kunden-App: nur bei einem Dolmetscher aus dem Katalog; führt RAZOM selbst aus, bleibt die private Bewertung (Teil 95).
+        Vor dem Senden prüft razom_review_issues den Text (Telefon, Adresse, Gesundheit). Wer trotzdem sendet: Sterne sofort, Text erst nach der Prüfung.
+     2) Kundenbewertung: nur bei platform_settings.client_ratings_on; für andere Dolmetscher nur ein neutraler Hinweis ohne Zahl.
+     3) Nutzen-Index: rechnet allein der Server (razom_value_eval). Er ist nicht öffentlich, hat nichts mit den Sternen der Kunden zu tun und ändert keine Reihenfolge.
+     Server: supabase/migrations/20270101100199_teil199_bewertungen_nutzen.sql */
+  const L199 = { cr: false, mine: null, mineUid: "", mineAt: 0, busy: false, rated: null, ratedUid: "", sig: {}, sigAt: {}, sigT: 0, val: null, valUid: "", valAt: 0, sort: "score", q: undefined, tab: null };
+  const L199_RULE = "Bewertungen können nur Kunden mit einem tatsächlich abgeschlossenen und bestätigten Auftrag bei RAZOM abgeben. Positive und negative Bewertungen prüfen wir nach denselben Regeln (Entfernung nur bei Spam, Beleidigung oder Rechtsverstoß).";
+  const L199_WHY = [["spam", "Spam oder Werbung"], ["insult", "Beleidigung"], ["illegal", "Rechtsverstoß (z. B. falsche Tatsachen, persönliche Daten)"]];
+  const L199_ISS = { contact: "Telefonnummer oder Kontakt", address: "Adresse", health: "Angaben zur Gesundheit", spam: "Werbung" };
+  const L199_SAVE = "Speichern nicht möglich. Bitte später noch einmal.";
+  const l199Why = k => t((L199_WHY.find(x => x[0] === k) || ["", "Rechtsverstoß (z. B. falsche Tatsachen, persönliche Daten)"])[1]);
+  const l199Iss = a => (Array.isArray(a) ? a : []).map(k => t(L199_ISS[k] || k)).join(", ");
+  const l199Remote = () => Store.mode === "remote" && !!Store.sb;
+  const l199Tr = () => l199Remote() && !!Store.me && Store.me.role === "translator";
+  async function l199Rpc(fn, args) { try { return (await l66Rpc(fn, args)) || {}; } catch (e) { return { ok: false, reason: /RAZOM_RATE/.test(String(e && e.message)) ? "rate" : "net" }; } }
+
+  /* ---------- 1. Öffentliche Bewertungen ---------- */
+  l138Stat = function (tid) {   // auch in der Kunden-App: Zahlen aus allen Bewertungen
+    try { if (!tid || !l199Remote()) return null; const p = (L178.list || []).find(x => x.id === tid); if (p) return { reviews_count: p.reviews, avg_rating: p.rating, completed_orders_count: (trRow(tid) || {}).completed_orders_count, id_checked: (trRow(tid) || {}).id_checked, b2_checked: (trRow(tid) || {}).b2_checked };
+      const q = pubPool().find(x => x.id === tid) || trRow(tid); return q && q.reviews_count !== undefined && q.reviews_count !== null ? q : null; } catch (e) { return null; }
+  };
+  l138RevListHTML = function (list, tid) {
+    if (!list.length) return `<p class="hint">${esc(t("Neu (noch keine Bewertung)"))}</p>`;
+    const own = l199Tr() && tid === myUid();
+    return `<ul class="reviews">${list.map(x => { const id = esc(x.id), rep = x.reply_text || "";
+      return `<li data-l199-id="${id}">${starRow(Number(x.rating))} <span class="hint">${esc(l138Date(x.created_at))} · ✓ ${esc(t("Bestätigter Auftrag"))}</span>${x.comment ? `<p>${escBr(x.comment)}</p>` : ""}
+        ${rep ? `<blockquote class="l199-re"><b>${esc(t("Antwort des Dolmetschers"))}</b><p>${escBr(rep)}</p></blockquote>` : ""}
+        <p class="l199-a">${own ? `<button type="button" class="linklike" data-l199-re="${id}">${esc(t(rep ? "Antwort ändern" : "Antworten"))}</button>` : ""}${Store.me ? `<button type="button" class="linklike" data-l199-flag="${id}">${esc(t("Bewertung melden"))}</button>` : ""}</p></li>`; }).join("")}</ul>`;
+  };
+  l138RevBlockHTML = function (tid) {
+    const c = L138.revs.get(tid); if (!c || Date.now() - c.at > L138_REV_TTL) l138RevLoad(tid);
+    const r = ratingOf(tid);
+    return `<section class="who l199"><h3>${esc(t("Bewertungen"))}</h3>${r.n ? `<p>${starsHTML(tid)}</p>` : ""}<div data-l138-rev="${esc(tid)}">${c && c.done ? l138RevListHTML(c.list, tid) : `<p class="hint">${esc(t("Wird geladen …"))}</p>`}</div><p class="hint l199-rule">${esc(t(L199_RULE))}</p></section>`;
+  };
+  l138RevLoad = async function (tid) {
+    const was = L138.revs.get(tid) || { list: [] }; L138.revs.set(tid, { ...was, at: Date.now() }); let list = was.list;
+    try { const r = await Store.sb.from("reviews").select("id,rating,comment,created_at,reply_text").eq("translator_id", tid).order("created_at", { ascending: false }).limit(50); if (r && !r.error && Array.isArray(r.data)) list = r.data; } catch (e) { /* offline */ }
+    L138.revs.set(tid, { at: Date.now(), list, done: true });
+    document.querySelectorAll("[data-l138-rev]").forEach(n => { if (n.dataset.l138Rev === tid && !n.querySelector("form")) n.innerHTML = l138RevListHTML(list, tid); });
+  };
+  {
+    const block0 = reviewsBlockHTML, card0 = l178CardHTML, my0 = l77CardHTML, open0 = openReview;
+    reviewsBlockHTML = function (tid) { return l199Remote() ? l138RevBlockHTML(tid) : block0.apply(this, arguments); };
+    l178CardHTML = function (x) {   // Katalogkarte: Liste zum Aufklappen, geladen erst beim Öffnen
+      return card0.apply(this, arguments).replace('<div class="l178-acts">', () => `<details class="l199-cat" data-l199-cat="${esc(x.id)}"><summary>⭐ ${esc(Number(x.reviews) > 0 ? t("Bewertungen lesen ({0})", Number(x.reviews)) : t("So entstehen Bewertungen"))}</summary><div></div></details><div class="l178-acts">`);
+    };
+    /* Kunden-App: Auftrag mit einem Dolmetscher aus dem Katalog → öffentliche Bewertung statt der privaten Frage aus Teil 95 */
+    l77CardHTML = function (o) {
+      const h = my0.apply(this, arguments);
+      try {
+        if (!l199Can(o)) return h;
+        const d = document.createElement("template"); d.innerHTML = h; const a = d.content.querySelector("article"), old = a && a.querySelector(".l95-fb"); if (!a) return h;
+        const box = document.createElement("div"); box.className = "l199-my"; box.dataset.l199My = o.id; box.innerHTML = l199MyHTML(o.id); if (!L199.mine) l199Mine();
+        if (old) old.replaceWith(box); else { const y = a.querySelector(".l77-acts"); if (y) y.before(box); else a.append(box); }
+        return a.outerHTML;
+      } catch (e) { return h; }
+    };
+    openReview = function (id, opener) { return l199Remote() ? l199Open(id, opener) : open0.apply(this, arguments); };
+  }
+  const l199Can = o => l199Remote() && l189On() && l138Done(o) && !!o.translatorId && o.clientId === myClientId() && o.translatorId !== L62.defTid;
+  function l199MyHTML(id) {
+    const r = L199.mineUid === myUid() && L199.mine && L199.mine[id];
+    if (!L199.mine) return "";
+    if (!r) return `<button type="button" class="mark-btn" data-l199-new="${esc(id)}">⭐ ${esc(t("Dolmetscher bewerten"))}</button>`;
+    return `<p>${esc(t("Ihre Bewertung"))}: ${starRow(Number(r.rating))}</p>${r.status === "hidden" ? `<p class="hint">${esc(t("Ausgeblendet. Grund: {0}. Nicht einverstanden? Schreiben Sie uns im Chat.", l199Why(r.reason)))}</p>` : r.pending ? `<p class="hint">${esc(t("Ihre Sterne sind sichtbar, den Text prüft RAZOM noch."))}</p>` : ""}${r.reply_text ? `<blockquote class="l199-re"><b>${esc(t("Antwort des Dolmetschers"))}</b><p>${escBr(r.reply_text)}</p></blockquote>` : ""}`;
+  }
+  async function l199Mine() {
+    if (L199.busy) return; L199.busy = true; const uid = myUid(), r = await l199Rpc("razom_my_reviews"); L199.busy = false;
+    if (Array.isArray(r)) { L199.mine = Object.fromEntries(r.map(x => [String(x.order_id), x])); L199.mineUid = uid; } else return;
+    document.querySelectorAll("[data-l199-my]").forEach(n => { n.innerHTML = l199MyHTML(n.dataset.l199My); });
+  }
+  const l199StarsHTML = (k, lab) => `<div class="rate-row l138-stars" role="group" data-l199-k="${k}" aria-label="${esc(t(lab))}">${[1, 2, 3, 4, 5].map(n => `<button type="button" class="rate-btn" data-star="${n}" aria-pressed="false" aria-label="${esc(t("{0} von 5 Sternen", n))}">★</button>`).join("")}</div>`;
+  const l199Star = (e, set) => { const b = e.target.closest("[data-star]"); if (!b) return; const g = b.closest("[data-l199-k]"), v = Number(b.dataset.star); set[g.dataset.l199K] = v; g.querySelectorAll("[data-star]").forEach(x => x.setAttribute("aria-pressed", String(Number(x.dataset.star) <= v))); };
+  function l199Open(orderId, opener) {
+    const o = loadOrders().find(x => x.id === orderId); if (!canReview(o) || (L199.mine && L199.mine[orderId])) return;
+    const v = {}; let seen = "";
+    const m = ocMount(`<div class="modal oc-modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="oc-title">${ocHead(t("Bewertung hinterlassen"), [o.dolmetscher, whenLine(o)].filter(Boolean).join(" · "))}
+      <form class="oc-body flex flex-col gap-3" id="l199-f" novalidate>${l199StarsHTML("r", "Ihre Bewertung")}
+        <div class="field"><label class="label" for="l199-c">${esc(t("Kurzer Kommentar (freiwillig)"))}</label><textarea id="l199-c" class="textarea" rows="4" maxlength="500"></textarea>
+          <span class="hint">${esc(t("Sterne, Kommentar und Datum sind öffentlich, Ihr Name nicht. Bitte keine Namen, Telefonnummern oder Angaben zur Gesundheit. Später ändern geht nicht."))}</span></div>
+        <div class="warn-box" id="l199-w" role="alert" hidden></div><p class="status" id="l199-s" role="alert"></p>
+        <button type="submit" class="btn-primary" id="l199-go">${esc(t("Bewertung senden"))}</button><p class="hint l199-rule">${esc(t(L199_RULE))}</p></form></div>`, opener);
+    const q = s => m.querySelector(s), w = q("#l199-w"), st = q("#l199-s"), go = q("#l199-go"), err = x => { st.textContent = t(x); st.dataset.state = "err"; go.disabled = false; };
+    m.addEventListener("click", e => { l199Star(e, v); if (v.r) st.textContent = ""; });
+    q("#l199-c").addEventListener("input", () => { seen = ""; w.hidden = true; go.textContent = t("Bewertung senden"); });
+    q("#l199-f").addEventListener("submit", async e => {
+      e.preventDefault(); if (go.disabled) return; if (!v.r) return err("Bitte Sterne von 1 bis 5 wählen.");
+      const c = q("#l199-c").value.trim().slice(0, 500); go.disabled = true; st.textContent = "";
+      if (c && seen !== c) {
+        const r = await l199Rpc("razom_review_issues", { p_text: c }), iss = Array.isArray(r) ? r : l48DiagHit(c) ? ["health"] : [];
+        if (iss.length) { seen = c; w.hidden = false; w.innerHTML = `<p><b>${esc(t("Bitte prüfen: {0}", l199Iss(iss)))}</b></p><p>${esc(t("Der Text ist öffentlich. Bitte nehmen Sie diese Angaben heraus. Senden Sie ihn so ab, sind nur die Sterne sofort sichtbar, den Text prüft zuerst RAZOM."))}</p>`; go.textContent = t("Trotzdem senden"); go.disabled = false; q("#l199-c").focus(); return; }
+      }
+      let r = null; try { r = await Store.sb.from("reviews").insert({ order_id: String(o.id), translator_id: o.translatorId, rating: v.r, comment: c }); } catch (x) { r = { error: { message: String(x && x.message || x) } }; }
+      const dup = r && r.error && /duplicate|23505/i.test((r.error.code || "") + r.error.message);
+      if (r && r.error && !dup) return err(/RATE/i.test(r.error.message) ? "Zu viele Versuche. Bitte später noch einmal." : "Die Bewertung wurde nicht gespeichert. Sie ist erst nach dem abgeschlossenen Termin möglich.");
+      L138.mineAt = 0; L138.revs.delete(o.translatorId); L138.latestAt = 0; Store.pubCatAt = 0; L178.at = 0; ocClose();
+      toast(t(dup ? "Diesen Auftrag haben Sie schon bewertet." : seen === c && c ? "Danke! Die Sterne sind sichtbar, den Text prüft RAZOM." : "Danke! Ihre Bewertung ist gespeichert."), "ok"); await l199Mine(); await pullNow(true);
+    });
+  }
+  function l199Flag(id, opener) {
+    let k = "";
+    const m = ocMount(`<div class="modal oc-modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="oc-title">${ocHead(t("Bewertung melden"), "")}<form class="oc-body flex flex-col gap-3" id="l199-ff" novalidate>
+      <fieldset class="flex flex-col gap-2"><legend class="label">${esc(t("Was stimmt nicht?"))}</legend>${L199_WHY.map(([v, l]) => `<label class="check"><input type="radio" name="l199-why" value="${v}"><span>${esc(t(l))}</span></label>`).join("")}</fieldset>
+      <div class="field"><label class="label" for="l199-fn">${esc(t("Kurz erklären (freiwillig)"))}</label><textarea id="l199-fn" class="textarea" rows="3" maxlength="500"></textarea></div>
+      <p class="hint">${esc(t("Ein Mensch bei RAZOM prüft die Meldung. Bis dahin bleibt die Bewertung sichtbar. Kritik allein ist kein Grund zum Entfernen."))}</p><p class="status" id="l199-s" role="alert"></p><button type="submit" class="btn-primary">${esc(t("Melden"))}</button></form></div>`, opener);
+    m.addEventListener("change", e => { if (e.target.name === "l199-why") { k = e.target.value; m.querySelector("#l199-s").textContent = ""; } });
+    m.querySelector("#l199-ff").addEventListener("submit", async e => {
+      e.preventDefault(); const st = m.querySelector("#l199-s"), b = m.querySelector("[type=submit]"), say = x => { st.textContent = t(x); st.dataset.state = "err"; b.disabled = false; }; if (!k) return say("Bitte einen Grund wählen."); b.disabled = true;
+      const r = await l199Rpc("razom_review_flag", { p_id: id, p_reason: k, p_note: m.querySelector("#l199-fn").value.trim() });
+      if (!r.ok && r.reason !== "exists") return say(r.reason === "rate" ? "Zu viele Versuche. Bitte später noch einmal." : L199_SAVE);
+      ocClose(); toast(t(r.ok ? "Danke. RAZOM prüft die Bewertung." : "Sie haben diese Bewertung schon gemeldet."), "ok");
+    });
+  }
+  function l199ReplyForm(b) {
+    const li = b.closest("li"), id = b.dataset.l199Re, x = ((L138.revs.get(myUid()) || {}).list || []).find(y => y.id === id); if (!x || li.querySelector("form")) return;
+    li.insertAdjacentHTML("beforeend", `<form class="flex flex-col gap-2 l199-rf" novalidate><label class="label" for="l199-r-${esc(id)}">${esc(t("Ihre öffentliche Antwort"))}</label><textarea id="l199-r-${esc(id)}" class="textarea" rows="3" maxlength="500">${esc(x.reply_text || "")}</textarea>
+      <span class="hint">${esc(t("Bitte sachlich und ohne Angaben zum Kunden: kein Name, kein Anlass, nichts zur Gesundheit."))}</span><p class="status" role="alert"></p><div class="l139-row"><button type="submit" class="btn-primary">${esc(t("Antwort veröffentlichen"))}</button><button type="button" class="mark-btn" data-l199-rx>${esc(t("Abbrechen"))}</button></div></form>`);
+    const f = li.querySelector("form"), st = f.querySelector(".status"), ta = f.querySelector("textarea"); ta.focus();
+    f.addEventListener("submit", async e => {
+      e.preventDefault(); const go = f.querySelector("[type=submit]"); go.disabled = true; const r = await l199Rpc("razom_review_reply", { p_id: id, p_text: ta.value.trim() }); go.disabled = false;
+      if (!r.ok) { st.dataset.state = "err"; st.textContent = r.reason === "issues" ? t("Bitte herausnehmen: {0}", l199Iss(r.issues)) : t(L199_SAVE); return; }
+      f.remove(); toast(t("Gespeichert."), "ok"); l138RevLoad(myUid());
+    });
+  }
+
+  /* ---------- 2. Interne Kundenbewertung ---------- */
+  const L199_CK = [["punctuality", "Pünktlichkeit"], ["communication", "Kommunikation"], ["payment", "Zahlung"]];
+  const L199_SIG = { good: "Zusammenarbeit bisher ohne Hinweise", clarify: "Tipp: Zeit und Zahlung vorab klären" };
+  async function l199Rated() {
+    if (L199.ratedBusy) return; L199.ratedBusy = true; const uid = myUid(), r = await l199Rpc("razom_my_client_ratings"); L199.ratedBusy = false;
+    if (!Array.isArray(r)) return; L199.rated = Object.fromEntries(r.map(x => [String(x.order_id), x])); L199.ratedUid = uid; document.querySelectorAll("[data-l199-cl]").forEach(n => { n.innerHTML = l199ClHTML(n.dataset.l199Cl); });
+  }
+  function l199ClHTML(id) {
+    if (!L199.rated || L199.ratedUid !== myUid()) return ""; const r = L199.rated[id];
+    return r && !r.open ? `<p class="hint">${esc(t("Interne Bewertung gespeichert."))}</p>` : `<button type="button" class="mark-btn" data-l199-crate="${esc(id)}">${esc(t(r ? "Interne Bewertung ändern" : "Kunden intern bewerten"))}</button>`;
+  }
+  function l199ClOpen(id, opener) {
+    const o = loadOrders().find(x => x.id === id); if (!o) return; const c = (L199.rated && L199.rated[id]) || {}, v = {};
+    const m = ocMount(`<div class="modal oc-modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="oc-title">${ocHead(t("Kunden intern bewerten"), whenLine(o))}<form class="oc-body flex flex-col gap-3" id="l199-cf" novalidate>
+      ${L199_CK.map(([k, l]) => `<div><p class="label">${esc(t(l))}</p>${l199StarsHTML(k, l)}</div>`).join("")}
+      <div class="field"><label class="label" for="l199-cn">${esc(t("Kurze Notiz (freiwillig)"))}</label><textarea id="l199-cn" class="textarea" rows="2" maxlength="300">${esc(c.note || "")}</textarea></div>
+      <p class="hint">${esc(t("Nicht öffentlich: Sterne und Notiz sieht nur RAZOM. Andere Dolmetscher sehen höchstens einen neutralen Hinweis. Bitte sachlich schreiben und nichts zur Gesundheit: Der Kunde kann Auskunft über diese Angaben verlangen."))}</p><p class="status" id="l199-s" role="alert"></p><button type="submit" class="btn-primary">${esc(t("Speichern"))}</button></form></div>`, opener);
+    m.addEventListener("click", e => { l199Star(e, v); if (e.target.closest("[data-star]")) m.querySelector("#l199-s").textContent = ""; }); L199_CK.forEach(([k]) => { if (c[k]) m.querySelector(`[data-l199-k="${k}"] [data-star="${c[k]}"]`).click(); });
+    m.querySelector("#l199-cf").addEventListener("submit", async e => {
+      e.preventDefault(); const st = m.querySelector("#l199-s"), b = m.querySelector("[type=submit]"), say = x => { st.textContent = x; st.dataset.state = "err"; b.disabled = false; };
+      if (L199_CK.some(([k]) => !v[k])) return say(t("Bitte alle drei Punkte bewerten.")); b.disabled = true;
+      const r = await l199Rpc("razom_client_rate", { p_order: id, p_punctuality: v.punctuality, p_communication: v.communication, p_payment: v.payment, p_note: m.querySelector("#l199-cn").value.trim() });
+      if (!r.ok) return say(r.reason === "issues" ? t("Bitte herausnehmen: {0}", l199Iss(r.issues)) : t(r.reason === "locked" ? "Ändern geht nur in den ersten 14 Tagen." : L199_SAVE));
+      ocClose(); toast(t("Gespeichert."), "ok"); l199Rated();
+    });
+  }
+  function l199Ask(id) {   // Hinweise gesammelt abfragen
+    if (L199.sigAt[id] && Date.now() - L199.sigAt[id] < 300000) return; L199.sigAt[id] = Date.now(); (L199.want = L199.want || new Set()).add(id); clearTimeout(L199.sigT);
+    L199.sigT = setTimeout(async () => { const ids = [...L199.want].slice(0, 100); L199.want.clear(); const r = await l199Rpc("razom_client_signals", { p_orders: ids }); ids.forEach(x => { L199.sig[x] = L199_SIG[r[x]] ? r[x] : ""; }); document.querySelectorAll("[data-l199-sig]").forEach(n => { n.innerHTML = l199SigHTML(n.dataset.l199Sig); }); }, 50);
+  }
+  const l199SigHTML = id => (L199.sig[id] ? `<span class="l156-t">${L199.sig[id] === "good" ? "🤝" : "💬"} ${esc(t(L199_SIG[L199.sig[id]]))}</span>` : "");
+  {
+    const pull0 = l62Pull, appt0 = l43ApptHTML, row0 = l156Row, mem0 = l136MemOpen;
+    l62Pull = function (st) { const r = pull0.apply(this, arguments); if (st && typeof st.client_ratings_on === "boolean") L199.cr = st.client_ratings_on; return r; };
+    l43ApptHTML = function (o) {
+      const h = appt0.apply(this, arguments); if (!L199.cr || !l199Tr() || !l138Done(o) || !o.clientId || o.clientId === myUid()) return h;
+      if (!L199.rated || L199.ratedUid !== myUid()) setTimeout(l199Rated, 0);
+      return h.replace(/<\/div>\s*<\/article>\s*$/, () => `<div data-l199-cl="${esc(o.id)}">${l199ClHTML(o.id)}</div></div></article>`);
+    };
+    l156Row = function (o) { const h = row0.apply(this, arguments); if (!L199.cr || !l199Tr()) return h; l199Ask(o.id); return h.replace(/<\/span><\/button>$/, () => `<span data-l199-sig="${esc(o.id)}">${l199SigHTML(o.id)}</span></span></button>`); };
+    l136MemOpen = function (id) {
+      mem0.apply(this, arguments); const p = (Store.profiles || []).find(x => x.id === id), body = document.querySelector("#oc-modal .oc-body"); if (!L199.cr || !p || p.role !== "client" || !body || !l199Remote()) return;
+      body.insertAdjacentHTML("beforeend", `<section class="who" id="l199-cm"></section>`); const box = body.querySelector("#l199-cm");
+      const load = async () => {
+        const r = await l199Rpc("razom_client_ratings_admin", { p_client: id }), n = Number(r.n) || 0, f = x => String(Number(x).toFixed(1)).replace(".", ",");
+        box.innerHTML = `<h3>${esc(t("Interne Bewertung durch Dolmetscher"))}</h3>${!r.ok ? `<p class="hint">${esc(t(L199_SAVE))}</p>` : !n ? `<p class="hint">${esc(t("Noch keine Bewertungen."))}</p>` : `<p><b>★ ${f(r.avg)}</b> (${n}) · ${L199_CK.map(([k, l]) => `${esc(t(l))} ${f(r[k])}`).join(" · ")}</p>
+          <ul class="reviews">${r.items.map(x => `<li><b>★ ${f(x.rating)}</b> <span class="hint">${esc(l138Date(x.created_at))} · ${esc(x.by || "–")}</span>${x.note ? `<p>${escBr(x.note)}</p>` : ""}<button type="button" class="linklike danger" data-l199-cd="${esc(x.order_id)}">${esc(t("Löschen"))}</button></li>`).join("")}</ul>`}<p class="hint">${esc(t("Nur zur Information. Keine automatische Folge für den Kunden."))}</p>`;
+      };
+      box.addEventListener("click", async e => { const b = e.target.closest("[data-l199-cd]"); if (!b || !l136Arm(b)) return; b.disabled = true; const r = await l199Rpc("razom_client_rating_delete", { p_order: b.dataset.l199Cd }); if (!r.ok) toast(t(L199_SAVE), "err"); load(); });
+      load();
+    };
+  }
+
+  /* ---------- 3. Nutzen-Index ---------- */
+  const L199_VP = [["orders", "Erledigte Aufträge"], ["commission", "Provision für RAZOM"], ["rating", "Bewertung der Kunden"], ["discipline", "Zuverlässigkeit"]];
+  function l199Tip(v) {
+    if (v.complaints > 0) return t("Bestätigte Beschwerden kosten am meisten Punkte. Klären Sie Probleme früh im Chat zum Auftrag.");
+    if (v.late_returns > 0) return t("Geben Sie Termine nicht kurzfristig zurück, jede Rückgabe unter 24 Stunden kostet 4 Punkte.");
+    if (v.checked > v.on_time) return t("Schließen Sie Aufträge innerhalb von 24 Stunden nach dem Termin in der App ab.");
+    if (v.returns > 0) return t("Nehmen Sie nur Termine an, die Sie sicher schaffen. Jede Rückgabe kostet 2 Punkte.");
+    if (v.reviews < 3) return t("Bitten Sie Kunden nach dem Termin um eine ehrliche Bewertung. Ab 3 Bewertungen zählt Ihr Durchschnitt.");
+    if (v.orders < 30) return t("Jeder erledigte Auftrag bringt einen Punkt, bis zu 30. Halten Sie Verfügbarkeit und Sprachen aktuell.");
+    return t("Sehr gut. Bleiben Sie so zuverlässig.");
+  }
+  const l199Facts = v => [Number(v.reviews) ? `★ ${String(Number(v.rating).toFixed(1)).replace(".", ",")} (${v.reviews})` : t("ohne Bewertungen"), t("rechtzeitig {0} von {1}", v.on_time, v.checked), t("Rückgaben: {0}", v.returns), t("Beschwerden: {0}", v.complaints)].join(" · ");
+  function l199ValHTML(v) {
+    return `<details class="card l191-d" id="l199-val"${L199.open ? " open" : ""}><summary class="l191-ln"><span>${esc(t("Nutzen für die Plattform"))}</span><b>${esc(v.score)}/100</b></summary><div class="flex flex-col gap-3">
+      <ul class="l199-vp">${L199_VP.map(([k, l]) => { const a = Number(v.points[k]) || 0, m = Number(v.max[k]) || 1; return `<li><span>${esc(t(l))}</span><b>${esc(t("{0} von {1}", a, m))}</b><i aria-hidden="true"><i style="width:${Math.round(a / m * 100)}%"></i></i></li>`; }).join("")}</ul>
+      <p class="l199-tip">💡 ${esc(l199Tip(v))}</p><p class="hint">${esc(l199Facts(v))}</p>${v.fee_zero ? `<p class="hint">${esc(t("Die Provision ist zurzeit 0 %, deshalb gibt es dafür bei allen noch keine Punkte."))}</p>` : ""}
+      <p class="hint">${esc(t("Letzte 12 Monate. Das sehen nur Sie und RAZOM. Der Wert ist nicht die Bewertung der Kunden und ändert nicht, welche Aufträge Sie sehen."))}</p></div></details>`;
+  }
+  async function l199Val(force) {
+    if (!l199Tr() || !document.getElementById("l191")) return;
+    if (force || !L199.val || L199.valUid !== myUid() || Date.now() - L199.valAt > 120000) { const uid = myUid(), r = await l199Rpc("razom_my_value"); if (!r.ok || !r.points || !r.max) return; L199.val = r; L199.valUid = uid; L199.valAt = Date.now(); }
+    const act = document.getElementById("l191-act"), old = document.getElementById("l199-val"); if (!act) return; if (old) old.remove(); act.insertAdjacentHTML("afterend", l199ValHTML(L199.val));
+    document.getElementById("l199-val").addEventListener("toggle", e => { L199.open = e.target.open; });
+  }
+  { const after0 = l191After; l191After = function (view) { const r = after0.apply(this, arguments); if (view === "dashboard") l199Val(); return r; }; const loads0 = l189Loads; l189Loads = function (v) { const L = loads0.apply(this, arguments); if (v === "dashboard" && l199Tr()) L.push(l199Val(true)); if (v === "anfragen") L.push(l199Mine()); return L; }; }
+
+  /* ---------- Admin: „Wert der Dolmetscher“ (Teilnehmer) und „Bewertungen prüfen“ (Aufträge) ---------- */
+  L73_TABSETS.crm.push(["value", "📊 Wert der Dolmetscher"]); L73_TABSETS.l73ord.push(["reviews", "⭐ Bewertungen prüfen"]);
+  function l199TabHTML() {
+    const r = L199.tab, s = L199.sort, L = [...(r.items || [])].sort((a, b) => (Number(b[s]) || 0) - (Number(a[s]) || 0) || a.name.localeCompare(b.name));
+    const th = (k, l) => `<th scope="col" aria-sort="${s === k ? "descending" : "none"}"><button type="button" data-l199-sort="${k}">${esc(t(l))}${s === k ? " ▾" : ""}</button></th>`;
+    return `<div class="card"><div class="card-body flex flex-col gap-3"><p class="hint">${esc(t("Letzte 12 Monate. Nur für Sie: Der Index hat nichts mit den Sternen der Kunden zu tun und ändert weder Reihenfolge noch Zugang."))}${r.fee_zero ? " " + esc(t("Die Provision ist zurzeit 0 %, deshalb gibt es dafür bei allen noch keine Punkte.")) : ""}</p>
+      ${L.length ? `<table class="l199-t"><thead><tr><th scope="col"><span class="sr-only">${esc(t("Dolmetscher"))}</span></th>${th("orders", "Aufträge")}${th("commission", "Provision")}${th("score", "Index")}</tr></thead><tbody>${L.map(v => `<tr class="l199-tn"><th scope="rowgroup" colspan="4"><button type="button" class="linklike" data-l136-mem="${esc(v.id)}">${esc(v.name || "–")}</button></th></tr><tr><td></td><td>${esc(v.orders)}</td><td>${esc(eurFmt(Number(v.commission) || 0))}</td><td><b>${esc(v.score)}</b></td></tr><tr class="l199-tf"><td colspan="4">${esc(l199Facts(v))}<br>${L199_VP.map(([k, l]) => `${esc(t(l))} ${esc(v.points[k])}/${esc(v.max[k])}`).join(" · ")}</td></tr>`).join("")}</tbody></table>` : `<p>${esc(t("Noch keine freigeschalteten Dolmetscher."))}</p>`}</div></div>`;
+  }
+  function l199QHTML(x) {
+    const id = esc(x.id), btn = (k, l, c, w) => `<button type="button" class="${c || "mark-btn"}" data-l199-do="${k}"${w ? ` data-w="${w}"` : ""}>${esc(t(l))}</button>`;
+    return `<article class="card" data-l199-q="${id}"><div class="card-body flex flex-col gap-2"><div class="l139-th"><b>${esc(x.translator || "–")}</b><span class="hint">${esc(l138Date(x.created_at))}</span></div><p>${starRow(Number(x.rating))}</p>
+      ${x.pending ? `<p class="l138-quote">${escBr(x.pending)}</p><div class="l139-row">${(x.issues || []).map(k => `<span class="l139-pill" data-c="warn">${esc(t(L199_ISS[k] || k))}</span>`).join("")}</div><div class="l139-row">${btn("publish", "Text veröffentlichen", "btn-primary")}${btn("drop", "Nur Sterne lassen")}</div>` : x.comment ? `<p class="l138-quote">${escBr(x.comment)}</p>` : ""}
+      ${x.reply_text ? `<p class="hint">${esc(t("Antwort des Dolmetschers"))}: ${esc(x.reply_text)}</p>` : ""}
+      ${(x.flags || []).map(f => `<p>🚩 ${esc(l199Why(f.reason))} · ${esc(t(f.by === "translator" ? "gemeldet vom Dolmetscher" : "gemeldet von einem Nutzer"))}${f.note ? `<br><span class="hint">„${esc(f.note)}“</span>` : ""}</p>`).join("")}
+      ${(x.flags || []).length ? `<div class="l139-row">${btn("keep", "Bleibt sichtbar", "btn-primary")}</div>` : ""}<p class="label">${esc(t("Ausblenden, Grund:"))}</p><div class="l139-row">${L199_WHY.map(([k, l]) => btn("hide", l, "mark-btn danger", k)).join("")}</div></div></article>`;
+  }
+  async function l199Paint(pane, tab) {
+    pane.innerHTML = `<p class="hint">${esc(t("Wird geladen …"))}</p>`; const r = await l199Rpc(tab === "value" ? "razom_value_table" : "razom_review_queue"); if (!document.contains(pane) || L66.tab !== tab) return;
+    if (tab === "value" ? !r.ok : !Array.isArray(r)) { pane.innerHTML = `<p class="warn-box">${esc(t("Die Liste konnte nicht geladen werden."))}</p>`; return; }
+    if (tab === "value") { L199.tab = r; pane.innerHTML = l199TabHTML(); return; }
+    L199.q = r.length; pane.innerHTML = `<p class="hint">${esc(t("Gleiche Regeln für gute und schlechte Bewertungen: Ausblenden nur bei Spam, Beleidigung oder Rechtsverstoß. Kritik allein ist kein Grund."))}</p>${r.map(l199QHTML).join("") || `<p class="hint">${esc(t("Hier ist nichts."))}</p>`}`; l66Counts();
+  }
+  {
+    const paint0 = l66Paint, counts0 = l66Counts;
+    l66Paint = function () { const pane = document.getElementById("l66-pane"); if (pane && !L66.err && ["value", "reviews"].includes(L66.tab) && l73Adm() && l66Remote()) { l199Paint(pane, L66.tab); return; } return paint0.apply(this, arguments); };
+    l66Counts = function () {
+      counts0.apply(this, arguments); const x = document.querySelector('[data-l66-cnt="reviews"]'); if (!x) return;
+      if (L199.q === undefined && l73Adm() && l66Remote()) { L199.q = 0; l199Rpc("razom_review_queue").then(r => { L199.q = Array.isArray(r) ? r.length : 0; l66Counts(); }); }
+      x.textContent = L199.q ? " " + L199.q : "";
+    };
+  }
+  document.addEventListener("click", async e => {
+    const q = s => e.target.closest && e.target.closest(s); let b;
+    if ((b = q("[data-l199-new]"))) return l199Open(b.dataset.l199New, b);
+    if ((b = q("[data-l199-flag]"))) return l199Flag(b.dataset.l199Flag, b);
+    if ((b = q("[data-l199-re]"))) return l199ReplyForm(b);
+    if ((b = q("[data-l199-rx]"))) return b.closest("form").remove();
+    if ((b = q("[data-l199-crate]"))) return l199ClOpen(b.dataset.l199Crate, b);
+    if ((b = q("[data-l199-sort]"))) { L199.sort = b.dataset.l199Sort; const p = document.getElementById("l66-pane"); p.innerHTML = l199TabHTML(); p.querySelector(`[data-l199-sort="${L199.sort}"]`).focus(); return; }
+    if ((b = q("[data-l199-do]")) && !b.disabled) {
+      const k = b.dataset.l199Do; if (k === "hide" && !l136Arm(b)) return; b.disabled = true; const id = b.closest("[data-l199-q]").dataset.l199Q;
+      const r = await l199Rpc("razom_review_decide", { p_id: id, p_action: k, p_reason: b.dataset.w || "" }); if (!r.ok) { b.disabled = false; toast(t(L199_SAVE), "err"); return; }
+      try { auditAdd("review_admin", id, k + (b.dataset.w ? ":" + b.dataset.w : "")); } catch (x) { /* optional */ } toast(t("Gespeichert."), "ok"); const p = document.getElementById("l66-pane"); if (p && L66.tab === "reviews") l199Paint(p, "reviews");
+    }
+  });
+  document.addEventListener("toggle", e => { const d = e.target; if (d.dataset && d.dataset.l199Cat && d.open) d.querySelector("div").innerHTML = l138RevBlockHTML(d.dataset.l199Cat); }, true);
+  (o => Object.keys(o).forEach(k => { if (!translations[k]) translations[k] = { uk: o[k][0], ru: o[k][1] }; }))({
+    [L199_RULE]: ["Відгуки можуть залишати лише клієнти з реально завершеним і підтвердженим замовленням у RAZOM. Позитивні й негативні відгуки перевіряються за однаковими правилами (видаляються лише за спам, образи або порушення закону).", "Отзывы могут оставлять только клиенты с реально завершённым и подтверждённым заказом в RAZOM. Положительные и отрицательные отзывы проверяются по одинаковым правилам (удаляются только при спаме, оскорблениях или нарушении закона)."],
+    "Spam oder Werbung": ["Спам або реклама", "Спам или реклама"], "Beleidigung": ["Образа", "Оскорбление"], "Rechtsverstoß (z. B. falsche Tatsachen, persönliche Daten)": ["Порушення закону (напр., неправдиві факти, особисті дані)", "Нарушение закона (напр., ложные факты, личные данные)"],
+    "Telefonnummer oder Kontakt": ["телефон або контакт", "телефон или контакт"], "Adresse": ["Адреса", "Адрес"], "Angaben zur Gesundheit": ["дані про здоров’я", "данные о здоровье"], "Werbung": ["реклама", "реклама"],
+    "Bestätigter Auftrag": ["Підтверджене замовлення", "Подтверждённый заказ"], "Antwort des Dolmetschers": ["Відповідь перекладача", "Ответ переводчика"], "Antwort ändern": ["Змінити відповідь", "Изменить ответ"], "Antworten": ["Відповісти", "Ответить"], "Bewertung melden": ["Поскаржитися", "Пожаловаться"],
+    "Bewertungen lesen ({0})": ["Читати відгуки ({0})", "Читать отзывы ({0})"], "So entstehen Bewertungen": ["Як з’являються відгуки", "Как появляются отзывы"], "Dolmetscher bewerten": ["Оцінити перекладача", "Оценить переводчика"],
+    "Ausgeblendet. Grund: {0}. Nicht einverstanden? Schreiben Sie uns im Chat.": ["Приховано. Причина: {0}. Не згодні? Напишіть нам у чат.", "Скрыто. Причина: {0}. Не согласны? Напишите нам в чат."], "Ihre Sterne sind sichtbar, den Text prüft RAZOM noch.": ["Ваші зірки видно, текст RAZOM ще перевіряє.", "Ваши звёзды видны, текст RAZOM ещё проверяет."],
+    "Bitte prüfen: {0}": ["Перевірте, будь ласка: {0}", "Проверьте, пожалуйста: {0}"], "Der Text ist öffentlich. Bitte nehmen Sie diese Angaben heraus. Senden Sie ihn so ab, sind nur die Sterne sofort sichtbar, den Text prüft zuerst RAZOM.": ["Текст публічний. Будь ласка, приберіть ці дані. Якщо надіслати так, одразу буде видно лише зірки, а текст спершу перевірить RAZOM.", "Текст публичный. Пожалуйста, уберите эти данные. Если отправить так, сразу будут видны только звёзды, а текст сначала проверит RAZOM."],
+    "Trotzdem senden": ["Усе одно надіслати", "Всё равно отправить"], "Danke! Die Sterne sind sichtbar, den Text prüft RAZOM.": ["Дякуємо! Зірки видно, текст перевірить RAZOM.", "Спасибо! Звёзды видны, текст проверит RAZOM."],
+    "Was stimmt nicht?": ["Що не так?", "Что не так?"], "Kurz erklären (freiwillig)": ["Коротке пояснення (за бажанням)", "Короткое пояснение (по желанию)"], "Ein Mensch bei RAZOM prüft die Meldung. Bis dahin bleibt die Bewertung sichtbar. Kritik allein ist kein Grund zum Entfernen.": ["Скаргу перевірить людина в RAZOM. До того відгук видно. Сама лише критика не є підставою для видалення.", "Жалобу проверит человек в RAZOM. До этого отзыв виден. Одна только критика не повод для удаления."],
+    "Melden": ["Надіслати скаргу", "Отправить жалобу"], "Bitte einen Grund wählen.": ["Виберіть причину.", "Выберите причину."], "Danke. RAZOM prüft die Bewertung.": ["Дякуємо. RAZOM перевірить відгук.", "Спасибо. RAZOM проверит отзыв."], "Sie haben diese Bewertung schon gemeldet.": ["Ви вже поскаржилися на цей відгук.", "Вы уже пожаловались на этот отзыв."],
+    "Ihre öffentliche Antwort": ["Ваша публічна відповідь", "Ваш публичный ответ"], "Bitte sachlich und ohne Angaben zum Kunden: kein Name, kein Anlass, nichts zur Gesundheit.": ["По суті й без даних про клієнта: без імені, без приводу зустрічі, без даних про здоров’я.", "По делу и без данных о клиенте: без имени, без повода встречи, без данных о здоровье."], "Antwort veröffentlichen": ["Опублікувати відповідь", "Опубликовать ответ"], "Bitte herausnehmen: {0}": ["Приберіть, будь ласка: {0}", "Уберите, пожалуйста: {0}"],
+    "Kommunikation": ["Спілкування", "Общение"], "Zusammenarbeit bisher ohne Hinweise": ["Співпраця досі без зауважень", "Сотрудничество пока без замечаний"], "Tipp: Zeit und Zahlung vorab klären": ["Порада: заздалегідь уточніть час і оплату", "Совет: заранее уточните время и оплату"],
+    "Interne Bewertung gespeichert.": ["Внутрішню оцінку збережено.", "Внутренняя оценка сохранена."], "Interne Bewertung ändern": ["Змінити внутрішню оцінку", "Изменить внутреннюю оценку"], "Kunden intern bewerten": ["Внутрішня оцінка клієнта", "Внутренняя оценка клиента"], "Kurze Notiz (freiwillig)": ["Коротка нотатка (за бажанням)", "Короткая заметка (по желанию)"],
+    "Nicht öffentlich: Sterne und Notiz sieht nur RAZOM. Andere Dolmetscher sehen höchstens einen neutralen Hinweis. Bitte sachlich schreiben und nichts zur Gesundheit: Der Kunde kann Auskunft über diese Angaben verlangen.": ["Не публікується: зірки й нотатку бачить лише RAZOM. Інші перекладачі бачать щонайбільше нейтральну підказку. Пишіть по суті й нічого про здоров’я: клієнт може запросити ці дані.", "Не публикуется: звёзды и заметку видит только RAZOM. Другие переводчики видят максимум нейтральную подсказку. Пишите по делу и ничего о здоровье: клиент может запросить эти данные."],
+    "Bitte alle drei Punkte bewerten.": ["Оцініть усі три пункти.", "Оцените все три пункта."], "Ändern geht nur in den ersten 14 Tagen.": ["Змінити можна лише протягом 14 днів.", "Изменить можно только в первые 14 дней."], "Interne Bewertung durch Dolmetscher": ["Внутрішня оцінка від перекладачів", "Внутренняя оценка от переводчиков"], "Nur zur Information. Keine automatische Folge für den Kunden.": ["Лише для інформації. Автоматичних наслідків для клієнта немає.", "Только для информации. Автоматических последствий для клиента нет."],
+    "Erledigte Aufträge": ["Виконані замовлення", "Выполненные заказы"], "Provision für RAZOM": ["Комісія для RAZOM", "Комиссия для RAZOM"], "Bewertung der Kunden": ["Оцінка клієнтів", "Оценка клиентов"], "Zuverlässigkeit": ["Дисципліна", "Дисциплина"],
+    "Bestätigte Beschwerden kosten am meisten Punkte. Klären Sie Probleme früh im Chat zum Auftrag.": ["Найбільше балів забирають підтверджені скарги. Вирішуйте проблеми одразу в чаті замовлення.", "Больше всего баллов забирают подтверждённые жалобы. Решайте проблемы сразу в чате заказа."], "Geben Sie Termine nicht kurzfristig zurück, jede Rückgabe unter 24 Stunden kostet 4 Punkte.": ["Не повертайте терміни в останній момент: кожне повернення менш ніж за 24 години коштує 4 бали.", "Не возвращайте термины в последний момент: каждый возврат менее чем за 24 часа стоит 4 балла."],
+    "Schließen Sie Aufträge innerhalb von 24 Stunden nach dem Termin in der App ab.": ["Завершуйте замовлення в застосунку протягом 24 годин після терміну.", "Завершайте заказы в приложении в течение 24 часов после термина."], "Nehmen Sie nur Termine an, die Sie sicher schaffen. Jede Rückgabe kostet 2 Punkte.": ["Беріть лише ті терміни, які точно виконаєте. Кожне повернення коштує 2 бали.", "Берите только те термины, которые точно выполните. Каждый возврат стоит 2 балла."],
+    "Bitten Sie Kunden nach dem Termin um eine ehrliche Bewertung. Ab 3 Bewertungen zählt Ihr Durchschnitt.": ["Після терміну попросіть клієнта про чесний відгук. Від 3 відгуків враховується ваш середній бал.", "После термина попросите клиента о честном отзыве. С 3 отзывов учитывается ваш средний балл."], "Jeder erledigte Auftrag bringt einen Punkt, bis zu 30. Halten Sie Verfügbarkeit und Sprachen aktuell.": ["Кожне виконане замовлення дає 1 бал, до 30. Тримайте доступність і мови актуальними.", "Каждый выполненный заказ даёт 1 балл, до 30. Держите доступность и языки актуальными."], "Sehr gut. Bleiben Sie so zuverlässig.": ["Чудово. Так тримати.", "Отлично. Так держать."],
+    "ohne Bewertungen": ["без відгуків", "без отзывов"], "rechtzeitig {0} von {1}": ["вчасно {0} з {1}", "вовремя {0} из {1}"], "Rückgaben: {0}": ["Повернення: {0}", "Возвраты: {0}"], "Beschwerden: {0}": ["Скарги: {0}", "Жалобы: {0}"], "Nutzen für die Plattform": ["Користь для платформи", "Польза для платформы"],
+    "Die Provision ist zurzeit 0 %, deshalb gibt es dafür bei allen noch keine Punkte.": ["Комісія зараз 0 %, тому балів за неї поки немає ні в кого.", "Комиссия сейчас 0 %, поэтому баллов за неё пока нет ни у кого."], "Letzte 12 Monate. Das sehen nur Sie und RAZOM. Der Wert ist nicht die Bewertung der Kunden und ändert nicht, welche Aufträge Sie sehen.": ["Останні 12 місяців. Це бачите лише ви та RAZOM. Це не оцінка клієнтів, і вона не змінює, які замовлення ви бачите.", "Последние 12 месяцев. Это видите только вы и RAZOM. Это не оценка клиентов, и она не меняет, какие заказы вы видите."],
+    "📊 Wert der Dolmetscher": ["📊 Цінність перекладачів", "📊 Ценность переводчиков"], "⭐ Bewertungen prüfen": ["⭐ Перевірка відгуків", "⭐ Проверка отзывов"], "Provision": ["Комісія", "Комиссия"], "Index": ["Індекс", "Индекс"], "Aufträge": ["Замовлення", "Заказы"],
+    "Letzte 12 Monate. Nur für Sie: Der Index hat nichts mit den Sternen der Kunden zu tun und ändert weder Reihenfolge noch Zugang.": ["Останні 12 місяців. Лише для вас: індекс не є зірками клієнтів і не змінює ні порядок показу, ні доступ.", "Последние 12 месяцев. Только для вас: индекс не звёзды клиентов и не меняет ни порядок показа, ни доступ."], "Noch keine freigeschalteten Dolmetscher.": ["Активованих перекладачів ще немає.", "Активированных переводчиков пока нет."],
+    "Text veröffentlichen": ["Опублікувати текст", "Опубликовать текст"], "Nur Sterne lassen": ["Залишити лише зірки", "Оставить только звёзды"], "gemeldet vom Dolmetscher": ["скарга від перекладача", "жалоба от переводчика"], "gemeldet von einem Nutzer": ["скарга від користувача", "жалоба от пользователя"], "Bleibt sichtbar": ["Залишити", "Оставить"], "Ausblenden, Grund:": ["Приховати, причина:", "Скрыть, причина:"],
+    "Gleiche Regeln für gute und schlechte Bewertungen: Ausblenden nur bei Spam, Beleidigung oder Rechtsverstoß. Kritik allein ist kein Grund.": ["Однакові правила для добрих і поганих відгуків: приховувати лише за спам, образи або порушення закону. Сама критика не є причиною.", "Одинаковые правила для хороших и плохих отзывов: скрывать только за спам, оскорбления или нарушение закона. Одна критика не причина."]
+  });
+  /* Teil 199 Ende */
 
   /* =====================================================================================
      TEIL 174: Nach DSGVO gelöschte Konten – nur noch Archiv, keine Kontakt-, Sperr- oder Freigabe-Knöpfe
