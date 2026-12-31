@@ -29,7 +29,7 @@
 - Каталог отдаёт только поля из `razom_client_catalog()`.
 
 **Файлы**
-- Бакеты `client-docs`, `translator-docs`, `order-files`, `dispute-files` закрыты; новый бакет – тоже `public = false`, с лимитом размера и типов.
+- Бакеты `client-docs`, `translator-docs`, `order-files`, `dispute-files`, `expense-receipts` закрыты; новый бакет – тоже `public = false`, с лимитом размера и типов.
 - Путь начинается с владельца, чужим файл виден только через проверенную функцию (`razom_shared_docs` для документов переводчика).
 
 **Токены и ссылки**
