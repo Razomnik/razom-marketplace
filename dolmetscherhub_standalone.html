@@ -2996,6 +2996,11 @@
   /* Teil 155 Ende */
   /* Teil 185 CSS */
   .l185-sub { display: flex; flex-wrap: wrap; gap: 8px; } .l185-sub a { flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 6px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--fg); font-weight: 600; text-align: center; text-decoration: none; }
+  /* Teil 204: Verfügbarkeit als eine Zeile in „Meine Aufträge“, Schritte im Fachprofil-Assistenten */
+  .l47-av.l204-c { border: 0; padding: 0; } .l204-c .l47-av-top > b, .l204-c > p.hint { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .l204-c .seg { flex: 1; flex-wrap: nowrap; } .l204-c .seg button { flex: 1 1 auto; min-height: 44px; padding: 4px; font-size: .88rem; white-space: nowrap; } .l204-c small { font-size: .78rem; } @media (max-width: 359px) { .l204-c small { display: none; } }
+  .l204-st { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; padding: 4px 16px; } .l204-st button { min-height: 44px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--fg); font: inherit; font-weight: 700; cursor: pointer; }
+  .l204-st button[data-done="true"] { color: var(--accent-ink); background: var(--accent-soft); } .l204-st button[aria-current] { border: 2px solid var(--accent); } .l204-st button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   /* Teil 191: Übersicht der Dolmetscher, kompakt */
   .l191 { display: flex; flex-direction: column; gap: 12px; } .l191 p, .l191 h2 { margin: 0; } .l191-h { font-size: .95rem; font-weight: 700; }
   .view:has(> .l191) { gap: 12px; } .view:has(> .l191) > header { flex-direction: row; align-items: baseline; justify-content: space-between; gap: 12px; } .view:has(> .l191) > header .lead { display: none; }
@@ -7125,7 +7130,8 @@
     const me = Store.me || {};
     let local = {};
     try { local = JSON.parse(lsGet(STORE_KEY + ":" + (me.id || "")) || "{}"); } catch (e) {}
-    return { ...DEFAULTS, ...local, bio: me.bio_de || local.bio || "", bioUa: me.bio_ua || local.bioUa || "", bioRu: me.bio_ru || local.bioRu || "", name: me.full_name || "", addr: me.address || "", tax: me.tax_number || "", kleinu: !!me.is_kleinunternehmer,
+    local = l204Local(me, local);
+    return { ...DEFAULTS, ...local, public: Store.mode === "remote" ? me.is_visible_in_catalog !== false : local.public !== false, bio: me.bio_de || local.bio || "", bioUa: me.bio_ua || local.bioUa || "", bioRu: me.bio_ru || local.bioRu || "", name: me.full_name || "", addr: me.address || "", tax: me.tax_number || "", kleinu: !!me.is_kleinunternehmer,
       bundesland: me.bundesland || local.bundesland || "", freeKm: String(me.free_travel_km !== undefined && me.free_travel_km !== null && me.free_travel_km !== "" ? me.free_travel_km : (local.freeKm !== undefined && local.freeKm !== "" ? local.freeKm : DEFAULTS.freeKm)), maxKm: String(me.max_travel_km !== undefined && me.max_travel_km !== null && me.max_travel_km !== "" ? me.max_travel_km : (local.maxKm !== undefined && local.maxKm !== "" ? local.maxKm : DEFAULTS.maxKm)), onlineOnly: me.online_only !== undefined && me.online_only !== null ? !!me.online_only : !!local.onlineOnly,
       tariffs: normTariffs(me.custom_tariffs !== undefined && me.custom_tariffs !== null ? me.custom_tariffs : local.tariffs), ...l47PriceCols(me, local) };
   }
@@ -7209,7 +7215,7 @@
     let local = {}; try { local = JSON.parse(lsGet(STORE_KEY + ":" + me.id) || "{}"); } catch (e) {}
     local.tariffs = list;
     const ok = lsSet(STORE_KEY + ":" + me.id, JSON.stringify(local));
-    saveMe({ custom_tariffs: list });
+    l204Save({ custom_tariffs: list }).then(r => { if (r.error) toast(t("Speichern fehlgeschlagen: {0}", r.error), "err"); });
     return ok;
   }
   function tariffCatalog(o) {
@@ -7288,15 +7294,16 @@
     return `<li>${esc(t("Stundensatz {0} · {1} · {2} Std. = {3}", eurFmt(b.rate), taktPhrase(b.takt), num(b.billed), eurFmt(b.hoursCost)))}</li>`
       + (b.km > 0 ? `<li>${esc(t("Anfahrt {0} pro km × {1} km = {2}", eurFmt(b.kmRate), num(b.km, 0 + (b.km % 1 ? 1 : 0)), eurFmt(b.kmCost)))}</li>` : "");
   }
-  function saveProfile(data) {
+  async function saveProfile(data) {   // Teil 204: wartet auf den Server, Ergebnis {} oder {error}
     const me = Store.me;
-    if (!me) return false;
+    if (!me) return { error: "Nicht angemeldet." };
     const { services, languages, name, addr, tax, kleinu, avatar_base64, street, house_number, postal_code, city, is_sworn, sworn_kind, sworn_court, sworn_reg_number, sworn_doc_base64, diploma_doc_base64, tariffs: tarIn, ...rest } = data;
     const tarList = normTariffs(tarIn === undefined ? loadProfile().tariffs : tarIn);
     { const hr = round2(parseFloat(String(rest.rate || "").replace(",", "."))), i = tarList.findIndex(x => x.id === "l43_hour"); if (i >= 0 && hr > 0 && !l203Hour(tarList, hr)) tarList[i] = { id: "l43_hour", name: "Dolmetschen (pro Stunde)", unit: "hour", price: hr, min: 0 }; }   // Teil 203: Satz hier geändert → pro Stunde
     { const old = loadProfile(); if (String(old.iban || "").replace(/\s+/g, "") !== String(rest.iban || "").replace(/\s+/g, "") || (me.has_tax_number && String(old.tax || "") !== String(tax || ""))) auditAdd("bank_changed", me.id, "IBAN / Steuernummer geändert"); }
-    const ok = lsSet(STORE_KEY + ":" + me.id, JSON.stringify({ ...rest, tariffs: tarList }));
-    saveMe({
+    lsSet(STORE_KEY + ":" + me.id, JSON.stringify({ ...rest, tariffs: tarList }));
+    return l204Save({
+      is_visible_in_catalog: rest.public !== false,
       ...l47PricePatch(rest), custom_tariffs: tarList, bio_de: String(rest.bio || ""), bio_ua: String(rest.bioUa || ""), bio_ru: String(rest.bioRu || ""),
       services: (services || ""), languages: (languages || ""),
       bundesland: String(rest.bundesland || ""), free_travel_km: numOr(rest.freeKm, DEF_FREE_KM), max_travel_km: numOr(rest.maxKm, DEF_MAX_KM), online_only: !!rest.onlineOnly,
@@ -7307,7 +7314,6 @@
       ...(sworn_kind !== undefined ? { sworn_kind: is_sworn ? l52KindOk(sworn_kind) : null } : {}),   // Teil 52
       ...(diploma_doc_base64 !== undefined ? { diploma_doc_base64 } : {})
     });
-    return ok;
   }
 
   function profilHTML() {
@@ -7593,7 +7599,7 @@
       page: el("f-page").value,
       avatar_base64: av.get(),
       services: SVC.filter(v => el("f-svc-" + v) && el("f-svc-" + v).checked && !el("f-svc-" + v).disabled).join(","),
-      languages: REQ_LANGS.filter((l, i) => el("f-lang-" + i).checked).join(","),
+      languages: [...REQ_LANGS.filter((l, i) => el("f-lang-" + i).checked), ...prefLangs(Store.me).filter(l => !REQ_LANGS.includes(l))].join(","),   // Teil 204: nicht angebotene Sprachen bleiben
       name: el("f-name").value.trim(),
       ...readAddr(el, "f"),
       addr: composeAddress(el("f-street").value, el("f-hno").value, el("f-plz").value, el("f-city").value),
@@ -7777,8 +7783,8 @@
     });
     form.addEventListener("change", () => { syncSworn(); refresh(); });
 
-    form.addEventListener("submit", e => {
-      e.preventDefault();
+    form.addEventListener("submit", async e => {
+      e.preventDefault(); if (form.dataset.busy) return;
       status = secNode(e.submitter || document.activeElement);
       stFns.forEach((fn, n) => { if (n !== status && n.dataset.state === "err") setStatus(null, "", n); });
       if (doc.busy() || dipDoc.busy()) return;
@@ -7812,14 +7818,16 @@
         return;
       }
       const ibanRaw = el("f-iban").value.replace(/\s+/g, "").toUpperCase();
-      if (ibanRaw && !/^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/.test(ibanRaw)) {
+      if (ibanRaw && !ibanValid(ibanRaw)) {
         el("f-iban").setAttribute("aria-invalid", "true");
         setStatus(() => t("Die IBAN scheint ungültig zu sein."), "err");
         return;
       }
       if (!/^[A-Za-z0-9-]{0,8}$/.test(el("f-invprefix").value.trim())) { el("f-invprefix").setAttribute("aria-invalid", "true"); setStatus(() => t("Das Präfix darf nur Buchstaben, Ziffern und Bindestriche enthalten (max. 8 Zeichen)."), "err"); return; }
       if (!el("f-invnext").disabled) { const nv = parseInt(el("f-invnext").value, 10); if (!(nv >= 1 && nv <= 9999)) { el("f-invnext").setAttribute("aria-invalid", "true"); setStatus(() => t("Bitte eine Startnummer zwischen 1 und 9999 eingeben."), "err"); return; } setSeq(invY, nv - 1); invSeriesSet(invY, el("f-invprefix").value.trim(), nv); }
-      const ok = saveProfile(read());
+      form.dataset.busy = "1"; const res = await saveProfile(read()); delete form.dataset.busy;
+      if (!document.contains(form)) return;
+      const ok = !res.error;
       if (ok) { try { aiDocAfterSave(); } catch (e) { /* KI optional */ } }
       if (ok) {
         dipState(); el("d-badges").innerHTML = trustBadgesHTML(Store.me, Store.me.id) || `<span class="hint">${esc(t("Noch keine Abzeichen."))}</span>`;
@@ -7827,7 +7835,7 @@
         setStatus(() => t("Gespeichert ✓ {0} Uhr", time), "ok");
         form.querySelectorAll(".sec-status").forEach(n => { if (n !== status && n.dataset.state !== "err" && stFns.has(n)) setStatus(null, "", n); });
       } else {
-        setStatus(() => t("Speichern nicht möglich: Der Browser blockiert den lokalen Speicher."), "err");
+        setStatus(() => t("Speichern fehlgeschlagen: {0}", res.error), "err");
       }
     });
 
@@ -18775,7 +18783,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
   function l43Get(p) {
     p = p || Store.me || {};
     const loc = p.id && p.id === myUid() ? l43Local(p.id) : {};
-    const pick = k => (p[k] !== undefined && p[k] !== null && String(p[k]).trim() !== "") ? p[k] : (loc[k] || "");
+    const pick = k => (p[k] !== undefined && p[k] !== null ? p[k] : loc[k] || "");   // Teil 204: leer auf dem Server heißt leer
     return { cities: csvList(pick("service_cities")), specs: csvList(pick("specializations")).filter(k => L43_SPECS.some(s => s[0] === k)) };
   }
   function l43Rates() {
@@ -18870,8 +18878,8 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     const x = l43Get(me), r = l43Rates(), z = myZone(), sv = prefServices(me), lg = prefLangs(me);
     const n2 = v => (v ? String(v).replace(".", ",") : "");
     l43W = {
-      step: Math.min(Math.max(Number(step) || 1, 1), 6),
-      langs: lg.filter(l => REQ_LANGS.includes(l)), extraLangs: lg.filter(l => !REQ_LANGS.includes(l)),
+      step: Math.min(Math.max(Number(step) || 1, 1), 6), seen: new Set(),
+      langs: lg.slice(), extraLangs: [],   // Teil 204: alle gespeicherten Sprachen sind sichtbar
       plz: z.plz || "", city: me.city || "", cities: x.cities.join(", "), maxKm: String(z.max), freeKm: String(z.free),
       fmts: sv.length ? sv.filter(v => v !== "written_doc") : (z.online ? ["oral_phone", "oral_video"] : ["oral_onsite", "oral_phone", "oral_video"]), written: sv.includes("written_doc"),
       specs: x.specs.slice(), ...l203Init(r, n2), km: n2(r.km),
@@ -18880,18 +18888,18 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     };
     const back = mountModal(`<div class="modal l43-wiz" role="dialog" aria-modal="true" aria-labelledby="chat-title">
       <header class="modal-head"><div class="min-w-0"><h2 id="chat-title">${esc(t("Fachprofil-Assistent"))}</h2><p class="hint" id="l43-w-step"></p></div>${closeBtnHTML}</header>
-      <div class="l41-prog l43-prog" aria-hidden="true">${[1, 2, 3, 4, 5, 6].map(i => `<span data-wp="${i}"></span>`).join("")}</div>
+      <nav class="l204-st" aria-label="${esc(t("Schritte"))}">${[1, 2, 3, 4, 5, 6].map(i => `<button type="button" data-wp="${i}"></button>`).join("")}</nav>
       <form id="l43-w-form" class="detail flex flex-col gap-4" novalidate></form>
       <footer class="modal-foot"><span class="status" id="l43-w-status" role="alert"></span><button type="button" class="mark-btn" id="l43-w-back">${esc(t("Zurück"))}</button><button type="submit" form="l43-w-form" class="btn-primary" id="l43-w-next"></button></footer>
     </div>`, { kind: "doc", orderId: "", role: getRole(), opener: opener || document.activeElement });
+    if (!Number(step)) l43W.step = l204Next(0) || 1;   // Teil 204: ohne Vorgabe der erste offene Schritt
     const form = back.querySelector("#l43-w-form"), status = back.querySelector("#l43-w-status");
     const say = (k, st) => { status.textContent = k ? t(k) : ""; status.dataset.state = st || ""; };
     const paint = () => {
       const n = l43W.step;
       back.querySelector("#l43-w-step").textContent = t("Schritt {0} von {1}: {2}", n, 6, t(L43_STEP_T[n - 1]));
-      back.querySelectorAll("[data-wp]").forEach(s => { s.dataset.on = String(Number(s.dataset.wp) <= n); });
+      l43W.seen.add(n); l204WizNav(back);
       back.querySelector("#l43-w-back").hidden = n === 1;
-      back.querySelector("#l43-w-next").textContent = t(n === 6 ? "Fachprofil speichern" : "Weiter");
       form.innerHTML = l43StepHTML(n);
       if (n === 5) l203Paint(form);
       if (n === 6) {
@@ -18909,6 +18917,11 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       const f = form.querySelector("input, select, textarea"); if (f) setTimeout(() => { try { f.focus({ preventScroll: true }); } catch (e) { /* optional */ } }, 0);
     };
     back.querySelector("#l43-w-back").addEventListener("click", () => { l43Collect(form); say(""); l43W.step = Math.max(1, l43W.step - 1); paint(); });
+    back.querySelector(".l204-st").addEventListener("click", e => {   // Teil 204: jeder Schritt direkt erreichbar
+      const b = e.target.closest("[data-wp]"); if (!b || (l43W.pk && l43W.pk.busy()) || (l43W.dk && l43W.dk.busy())) return;
+      l43Collect(form); say(""); l43W.step = Number(b.dataset.wp); paint();
+    });
+    form.addEventListener("input", () => { l43Collect(form); l204WizNav(back); });
     form.addEventListener("input", () => { say(""); form.querySelectorAll("[aria-invalid]").forEach(i => i.removeAttribute("aria-invalid")); if (l43W.step === 5) l203Paint(form); });
     form.addEventListener("change", e => { if (l43W.step === 5 && /-step$/.test(e.target.id)) { l203Paint(form); const nf = form.querySelector("#" + e.target.id.replace(/step$/, "n")); if (nf && !nf.hidden && !nf.value) nf.focus(); } });   // Teil 203
     form.addEventListener("submit", async e => {
@@ -18916,7 +18929,8 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       l43Collect(form);
       const v = l43Validate(l43W.step);
       if (v) { say(v.err, "err"); if (v.step && v.step !== l43W.step) { l43W.step = v.step; paint(); say(v.err, "err"); } const fi = v.field && form.querySelector(v.field); if (fi) { fi.setAttribute("aria-invalid", "true"); fi.focus(); } return; }
-      if (l43W.step < 6) { l43W.step++; paint(); return; }
+      { const nx = l204Next(l43W.step); if (nx) { l43W.step = nx; paint(); return; } }
+      for (let i = 1; i <= 6; i++) { const b = l43Validate(i); if (b) { l43W.step = b.step || i; paint(); say(b.err, "err"); const fi = b.field && form.querySelector(b.field); if (fi) { fi.setAttribute("aria-invalid", "true"); fi.focus(); } return; } }   // Teil 204: übersprungene Schritte mitprüfen
       if (l43W.pk && l43W.pk.busy() || l43W.dk && l43W.dk.busy()) { say("Datei wird verarbeitet …"); return; }
       const btn = back.querySelector("#l43-w-next"); btn.disabled = true;
       const res = await l43Save();
@@ -18930,7 +18944,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     const W = l43W;
     const opt = (name, v, on, lab, sub) => `<label class="l43-opt"><input type="checkbox" name="${name}" value="${esc(v)}"${on ? " checked" : ""}><span><b>${lab}</b>${sub ? `<span class="hint">${esc(t(sub))}</span>` : ""}</span></label>`;
     if (n === 1) return `<fieldset class="l43-fs"><legend class="label">${esc(t("Mit welchen Sprachen arbeiten Sie? (jeweils ↔ Deutsch)"))}</legend>
-        <div class="l43-grid">${REQ_LANGS.map(l => opt("lang", l, W.langs.includes(l), `${esc(t(l))} ↔ ${esc(t("Deutsch"))}`, "")).join("")}</div></fieldset>
+        <div class="l43-grid">${[...new Set([...REQ_LANGS, ...W.langs])].map(l => opt("lang", l, W.langs.includes(l), `${esc(t(l))} ↔ ${esc(t("Deutsch"))}`, "")).join("")}</div></fieldset>
         <p class="hint">${esc(t("In der Auftragsbörse sehen Sie zuerst Anfragen in diesen Sprachpaaren."))}</p>`;
     if (n === 2) return `<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         ${fieldHTML("w43-plz", "PLZ Ihres Standorts", `<input id="w43-plz" class="input" type="text" inputmode="numeric" maxlength="5" autocomplete="postal-code" value="${esc(W.plz)}" placeholder="70173"><span class="hint">${esc(t("Von hier aus wird der Radius für Einsätze vor Ort berechnet."))}</span>`)}
@@ -19056,7 +19070,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     };
     if (blOf(W.plz)) patch.bundesland = blOf(W.plz);
     if ((me.diploma_doc_base64 || "") !== (W.dipDoc || "")) patch.diploma_doc_base64 = W.dipDoc || "";
-    const r = await saveMe(patch);
+    const r = await l204Save(patch);
     if (r.error) return r;
     try { auditAdd("profile_wizard", me.id, "Fachprofil-Assistent gespeichert"); } catch (e) { /* optional */ }
     try { const m2 = Store.me, after = (m2.sworn_doc_base64 || "") + "|" + (m2.diploma_doc_base64 || "") + "|" + !!m2.is_sworn; if (after !== docsBefore) aiDocAfterSave(); } catch (e) { /* optional */ }
@@ -19213,7 +19227,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
   }
   function l43MeineHTML(view) {   // Teil 194: „Meine Aufträge“ und „Verlauf“ zeichnet dieselbe Ansicht, sichtbar ist nur ein Teil
     const hist = view === "verlauf";
-    return `<div class="flex flex-col gap-4" id="l43-mine"><div class="flex flex-col gap-4" id="l194-plan"${hist ? " hidden" : ""}>
+    return `<div class="flex flex-col gap-4" id="l43-mine"><div class="flex flex-col gap-4" id="l194-plan"${hist ? " hidden" : ""}>${hist ? "" : l47AvHTML(true)}
       <div class="l194-new"><button type="button" class="btn-primary" data-l194-job="new">${esc(t("+ Neuer Auftrag"))}</button><button type="button" class="mark-btn" data-l194-job="quick">⚡ ${esc(t("Schnellauftrag"))}</button></div>
       ${topTimerHTML()}
       <div id="remind" class="remind" data-kind="soon" role="status" hidden></div>
@@ -19231,6 +19245,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
   }
   function l43MeinePaint() {
     const root = document.getElementById("l43-mine"); if (!root) return;
+    l204AvSync();
     const me = myUid(), all = loadOrders(), today = todayISO();
     const wk = new Date(today + "T00:00:00"); wk.setDate(wk.getDate() + 7); const wkIso = isoOf(wk);
     const up = all.filter(o => o.translatorId === me && o.status === "angenommen").concat(loadHistory().filter(h => !h.orderId && h.status === "geplant").map(h => ({ ...h, l194: true }))).sort((a, b) => String(a.datum || "9").localeCompare(String(b.datum || "9")) || String(a.zeit || "").localeCompare(String(b.zeit || "")));
@@ -19447,14 +19462,14 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     return `<span class="l41-b l47-avb" data-av="${a}"${p.availability_note ? ` title="${esc(p.availability_note)}"` : ""}>${esc(lab)}</span>`;
   }
   let l47AvOpen = false;
-  function l47AvHTML() {
+  function l47AvHTML(c) {   // c = eine Zeile für „Meine Aufträge“ (Teil 204), sonst Übersicht; gleicher Status, gleiches Speichern
     const me = Store.me; if (!me || me.role !== "translator") return "";
-    const a = l47Av(me), showAway = a === "away" || l47AvOpen;
+    const a = l47Av(me), showAway = (!c && a === "away") || l47AvOpen;
     const tomorrow = (() => { const d = new Date(todayISO() + "T00:00:00"); d.setDate(d.getDate() + 1); return isoOf(d); })();
     const info = a === "available" ? "Sie erhalten neue Anfragen und erscheinen im Katalog als verfügbar." : a === "busy" ? "Im Katalog steht „Zurzeit ausgebucht“. Dringende Radar-Anfragen sind pausiert." : "Im Katalog steht „Abwesend“. Dringende Radar-Anfragen sind pausiert.";
-    return `<div class="l47-av" id="l47-av" data-av="${a}">
+    return `<div class="l47-av${c ? " l204-c" : ""}" id="l47-av" data-av="${a}">
       <div class="l47-av-top"><b>${esc(t("Verfügbarkeit"))}</b>
-        <div class="seg" role="radiogroup" aria-label="${esc(t("Verfügbarkeit"))}">${Object.keys(L47_AV).map(k => `<button type="button" role="radio" data-l47-av="${k}" aria-checked="${(showAway ? "away" : a) === k}">${esc(t(L47_AV[k][0]))}</button>`).join("")}</div></div>
+        <div class="seg" role="radiogroup" aria-label="${esc(t("Verfügbarkeit"))}">${Object.keys(L47_AV).map(k => `<button type="button" role="radio" data-l47-av="${k}" aria-checked="${(showAway ? "away" : a) === k}"${c && k === "away" ? ` aria-expanded="${showAway}" aria-controls="l47-away"` : ""}>${esc(t(L47_AV[k][0]))}${c && k === "away" && a === k && me.away_until ? ` <small>${esc(dateOrDash(String(me.away_until).slice(0, 10)).slice(0, 6))}</small>` : ""}</button>`).join("")}</div></div>
       <p class="hint" role="status">${esc(t(info))}${a === "away" && me.away_until ? " " + esc(t("Abwesend bis {0}", dateOrDash(String(me.away_until).slice(0, 10)))) : ""}</p>
       ${showAway ? `<form class="l47-away" id="l47-away" novalidate>
         ${fieldHTML("l47-until", "Abwesend bis (optional)", `<input id="l47-until" class="input" type="date" min="${tomorrow}" value="${esc(String(me.away_until || "").slice(0, 10))}">`)}
@@ -19467,15 +19482,16 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     const me = Store.me; if (!me || !L47_AV[a]) return { error: "Nicht angemeldet." };
     const patch = { availability: a, away_until: a === "away" && until ? until : null, availability_note: a === "available" ? "" : String(note || "").trim().slice(0, 140) };
     if (a !== "available" && me.is_online_radar) { patch.is_online_radar = false; patch.radar_since = null; }
-    const r = await saveMe(patch);
+    const r = await l204Save(patch);
     if (!r.error) { try { auditAdd("availability", me.id, a + (patch.away_until ? " bis " + patch.away_until : "")); } catch (e) { /* optional */ } }
     return r;
   }
-  function l47AvPaint() { const box = document.getElementById("l47-av"); if (box) { box.outerHTML = l47AvHTML(); applyLang(document.getElementById("l47-av") || document); } }
+  function l47AvPaint() { const box = document.getElementById("l47-av"); if (box) { box.outerHTML = l47AvHTML(box.classList.contains("l204-c")); applyLang(document.getElementById("l47-av") || document); } }
   document.addEventListener("click", async e => {
     const b = e.target.closest && e.target.closest("[data-l47-av]"); if (!b) return;
     e.preventDefault();
     const a = b.dataset.l47Av;
+    if (a === "away" && l47AvOpen && b.closest(".l204-c")) { l47AvOpen = false; l47AvPaint(); return; }   // Teil 204: zweiter Tipp klappt zu
     if (a === "away") { l47AvOpen = true; l47AvPaint(); const i = document.getElementById("l47-until"); if (i) i.focus(); return; }
     l47AvOpen = false;
     const r = await l47SetAv(a);
@@ -34669,7 +34685,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       if (tax) { put("tax_number", tax); if (!cur.has_tax_number) patch.has_tax_number = true; }
       if (!!cur.is_kleinunternehmer !== el("s2-kleinu").checked) patch.is_kleinunternehmer = el("s2-kleinu").checked;
       const btn = form.querySelector("button[type=submit]"); btn.disabled = true;
-      const r = Object.keys(patch).length ? await saveMe(patch) : {}; btn.disabled = false;
+      const r = Object.keys(patch).length ? await l204Save(patch) : {}; btn.disabled = false;
       if (r.error) return l129Errs("l129-s2-err", [["", t("Speichern fehlgeschlagen: {0}", r.error)]]);
       try { const k = STORE_KEY + ":" + cur.id, o = JSON.parse(lsGet(k) || "{}") || {}; if ((o.iban || "").replace(/\s+/g, "") !== iban) { o.iban = iban; lsSet(k, JSON.stringify(o)); auditAdd("bank_changed", cur.id, "IBAN geändert"); l140IbanSync(iban); } } catch (er) { /* optional */ }
       toast(t("Gespeichert."), "ok"); render();
@@ -34707,7 +34723,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       else if (me.remote_available) patch.services = (sv.length ? sv : SVC).filter(k => !oral.includes(k)).join(",") || "oral_onsite";
       if (box) { patch.partner_terms_version = L129_VERSION; patch.partner_terms_accepted_at = new Date().toISOString(); }
       const btn = e.target.querySelector("button[type=submit]"); btn.disabled = true;
-      const r = await saveMe(patch); btn.disabled = false;
+      const r = await l204Save(patch); btn.disabled = false;
       if (r.error) return l129Errs("l129-perr", [["", t("Speichern fehlgeschlagen: {0}", r.error)]]);
       try { const k = STORE_KEY + ":" + me.id, o = JSON.parse(lsGet(k) || "{}") || {}; o.tariffs = patch.custom_tariffs; lsSet(k, JSON.stringify(o)); } catch (er) { /* optional */ }
       toast(t("Gespeichert."), "ok"); render();
@@ -36373,14 +36389,14 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
      ===================================================================================================== */
   const L140 = { sec: "", bill: null, uid: "", busy: false, exp: null, expAt: 0 };
   const L140_LOC = { de: "de", uk: "ua", ru: "ru" }, L140_LANG = { de: "de", ua: "uk", ru: "ru" };
-  const L140_BILL = { business_name: "", address: "", phone: "", email: "", iban: "", bic: "", bank_name: "", paypal_email: "", is_small_business_19_ustg: true, tax_number: "", vat_id: "", invoice_prefix: "RE-", payment_due_days: 14 };
+  const L140_BILL = { business_name: "", address: "", phone: "", email: "", iban: "", bic: "", bank_name: "", paypal_email: "", is_small_business_19_ustg: true, tax_number: "", vat_id: "", invoice_prefix: "RE-", payment_due_days: 14, tax_office: "" };
   const L140_TYPES = [["standard", "Dolmetscher"], ["sworn", "Beeidigt"], ["volunteer", "Ehrenamtlich"]];
   const l140Tr = () => getRole() === "dolmetscher";
   const l140Pays = () => l140Tr() || l73Adm();
   /* Teil 152: Karte und Urlaub gelten im Arbeitsbereich für das Standard-Dolmetscher-Konto, sonst für das eigene */
   const l140Acc = () => { const me = Store.me; if (!me || !l73Adm() || !L62.defTid || L62.defTid === me.id) return me; return (Store.profiles || []).find(x => x.id === L62.defTid) || me; };
   async function l140AccSave(id, patch) {
-    if (id === myUid()) return saveMe(patch);
+    if (id === myUid()) return l204Save(patch);
     if (!l73Adm()) return { error: t("Nicht angemeldet.") };
     const r = await dbUpdateProfile(id, patch); if (r && r.error) return { error: r.error.message || String(r.error) };
     [Store.profiles, Store.catalog].forEach(l => (l || []).forEach(x => { if (x.id === id) Object.assign(x, patch); })); L144_C.clear(); return {};
@@ -36428,7 +36444,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const me = Store.me || {}; let loc = {}; try { loc = JSON.parse(lsGet(STORE_KEY + ":" + (me.id || "")) || "{}") || {}; } catch (e) { loc = {}; }
     const tax = String(me.tax_number || "").trim(), vat = l140VatRe.test(tax.replace(/\s+/g, "").toUpperCase());
     return { ...L140_BILL, business_name: me.company_name || me.full_name || "", address: String(me.address || "").trim().replace(/\s*\n\s*/g, ", "), phone: me.phone || "", email: me.email || "",
-      iban: String(loc.iban || "").replace(/\s+/g, "").toUpperCase(), bic: String(loc.bic || "").trim(), is_small_business_19_ustg: tax && l140Tr() ? !!me.is_kleinunternehmer : true, tax_number: vat ? "" : tax, vat_id: vat ? tax.replace(/\s+/g, "").toUpperCase() : "" };
+      iban: String(loc.iban || "").replace(/\s+/g, "").toUpperCase(), bic: String(loc.bic || "").trim(), is_small_business_19_ustg: tax && l140Tr() ? !!me.is_kleinunternehmer : true, tax_number: vat ? "" : tax, vat_id: vat ? tax.replace(/\s+/g, "").toUpperCase() : "", tax_office: String(loc.finanzamt || "").trim().slice(0, 80) };
   }
   function l140Billing() {
     const d = l140Defaults(), b = L140.uid === myUid() ? L140.bill : null; if (!b) return d;
@@ -36451,6 +36467,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   async function l140BillSave(row) {
     const me = Store.me, uid = me.id, full = { ...l140Billing(), ...row };
     if (Store.mode === "remote") {
+      if (!full.tax_office && !(L140.bill && L140.bill.tax_office)) delete full.tax_office;
       let r; try { r = await Store.sb.from("translator_billing_profiles").upsert({ user_id: uid, ...full }, { onConflict: "user_id" }); } catch (x) { r = { error: x }; }
       if (r && r.error) return { error: r.error.message || String(r.error) };
     } else lsSet("razom.l140.bill:" + uid, JSON.stringify(full));
@@ -36460,7 +36477,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     if (tax && tax !== (me.tax_number || "")) patch.tax_number = tax;
     if (tax && !me.has_tax_number) patch.has_tax_number = true;
     if (!!me.is_kleinunternehmer !== !!full.is_small_business_19_ustg) patch.is_kleinunternehmer = !!full.is_small_business_19_ustg;
-    return Object.keys(patch).length ? saveMe(patch) : {};
+    return Object.keys(patch).length ? l204Save(patch) : {};
   }
   /* Ältere Formulare (Profil, Schritt 2, Rechnung) ändern die IBAN: Zahlungsdaten ziehen nach */
   function l140IbanSync(iban) {
@@ -36474,9 +36491,10 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     loadProfile = function () {
       const p = load0.apply(this, arguments), b = L140.uid === myUid() ? L140.bill : null;
       if (b && b.iban) { p.iban = b.iban; p.bic = b.bic || ""; }
+      if (b && b.tax_office) p.finanzamt = b.tax_office;   // Teil 204
       return p;
     };
-    saveProfile = function (data) { const r = save0.apply(this, arguments); if (r && data) l140IbanSync(data.iban); return r; };
+    saveProfile = async function (data) { const r = await save0.apply(this, arguments); return r.error ? r : await l204Bill(data); };
   }
 
   /* ---------- Seite ---------- */
@@ -38444,13 +38462,13 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     applyLang(m);
     const save = async price => {
       const st = m.querySelector("#l147-st"), on = m.querySelector("#l147-so").checked, say = (x, k) => { st.textContent = x; st.dataset.state = k || ""; };
-      if (price !== null && !(price >= 0 && price <= (p.unit === "percent" ? 100 : 10000))) { m.querySelector("#l147-sp").focus(); return say(t("Bitte gültige Beträge eingeben."), "err"); }
+      if (price !== null && !(price >= 0 && price <= (p.unit === "percent" ? 100 : l204Linked(p.id) && p.id === "fahrt_km" ? 5 : 10000))) { m.querySelector("#l147-sp").focus(); return say(t("Bitte gültige Beträge eingeben."), "err"); }
       const own = price !== null && price !== p.base ? price : null; m.querySelectorAll("button").forEach(b => { b.disabled = true; }); say(t("Wird gespeichert …"));
       try {
-        const tb = Store.sb.from("translator_prices"), r = own === null && on ? await tb.delete().eq("owner_id", myUid()).eq("price_key", p.id) : await tb.upsert({ owner_id: myUid(), price_key: p.id, price: own, hidden: !on, updated_at: new Date().toISOString() }, { onConflict: "owner_id,price_key" });
+        const tb = Store.sb.from("translator_prices"), r = own === null && on && !l204Linked(p.id) ? await tb.delete().eq("owner_id", myUid()).eq("price_key", p.id) : await tb.upsert({ owner_id: myUid(), price_key: p.id, price: own, hidden: !on, updated_at: new Date().toISOString() }, { onConflict: "owner_id,price_key" });
         if (r && r.error) throw new Error(r.error.message);
       } catch (x) { m.querySelectorAll("button").forEach(b => { b.disabled = false; }); return say(t("Speichern fehlgeschlagen: {0}", (x && x.message) || ""), "err"); }
-      await l147Load(true); if (document.contains(m)) ocClose(); L147.sopen[p.cat] = true; l147SvcPaint();
+      await l147Load(true); await l204Rates(); if (document.contains(m)) ocClose(); L147.sopen[p.cat] = true; l147SvcPaint();
       const b = document.querySelector(`[data-l147-s="${CSS.escape(p.id)}"]`); if (b) b.focus({ preventScroll: true }); toast(t("Gespeichert: {0}", l147Name(p)), "ok");
     };
     m.querySelector("#l147-sf").addEventListener("submit", e => { e.preventDefault(); const v = m.querySelector("#l147-sp").value.trim(); save(/^\s*\d+([.,]\d{1,2})?\s*€?\s*$/.test(v) ? round2(l139Num(v)) : NaN); });
@@ -38827,7 +38845,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     if (p.defaults) Object.assign(Store.me, { ...(p.defaults.hourly_rate !== undefined ? { hourly_rate: p.defaults.hourly_rate } : {}), ...(p.defaults.takt ? { billing_takt: p.defaults.takt } : {}), ...(p.defaults.min_amount !== undefined ? { billing_min_amount: p.defaults.min_amount } : {}) });
     if (p.schedule) { Store.me.schedule_prefs = { ...l144Prefs(), ...p.schedule }; L144_C.clear(); }
     if (p.billing) { await l140Load(true); const r = await l140BillSave({}); if (r && r.error) toast(t("Speichern fehlgeschlagen: {0}", r.error), "err"); }
-    if (p.services) await l147Load(true);
+    if (p.services || p.defaults) { await l147Load(true); await l204Rates(); }
     if (p.numbering) { L143.draft = {}; await l143Load(); invPeekRefresh(); await l146Load(true); }
     const nx = (p.numbering || []).map(x => `${t(L139_TYPE[x.type])}: ${((L143.rows || []).find(r => r.type === x.type) || {}).next || ""}`);
     L.done = [p.services ? t("Leistungen und Preise: {0}", p.services.length) : "", p.defaults ? t("Grundtarif") : "", nx.length ? t("Nächste Nummern: {0}", nx.join(", ")) : "", p.billing ? t("Zahlungsdaten") : "", p.schedule ? t("Zeitplan und Belegung") : ""].filter(Boolean);
@@ -43268,7 +43286,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     el("l191-next").textContent = String(up.length); el("l191-next-sub").textContent = next ? [dayLabel(next.datum), next.zeit].filter(Boolean).join(", ") : t("Noch keine Termine.");
     const st = l43Steps(Store.me), n = st.filter(Boolean).length, l = el("l191-prof"); l.hidden = n === st.length;
     l.innerHTML = `<span>${esc(t("Profil ausgefüllt: {0} von {1}", n, st.length))}</span><b>${esc(t("Ergänzen"))} →</b>`;
-    const av = el("l47-av"); if (av && !av.querySelector("form") && av.dataset.av !== l47Av(Store.me)) l47AvPaint();
+    l204AvSync();
   }
   function l191After(view) {
     const el = id => document.getElementById(id), act = el("l191-act"); if (view !== "dashboard" || !act) return;
@@ -44460,6 +44478,78 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   });
   /* Teil 202 Ende */
 
+  /* =====================================================================================
+     TEIL 204: Dolmetscher-Angaben aus einer Quelle, Verfügbarkeit auch in „Meine Aufträge“
+     - Jedes Formular (Fachprofil-Assistent, Profil, Einstellungen, Schritt 2, Status) speichert über l204Save(). Neue Formulare auch.
+     - Quelle sind die Spalten in profiles (IBAN, Finanzamt: translator_billing_profiles). Mit Server ist das Gerät keine zweite Quelle:
+       l204Local() lässt alte Kopien weg, sobald der Server die Preise kennt.
+     - Zahlungsdaten, die noch dem Profil entsprechen (Name, Anschrift, Telefon, E-Mail), zieht der Server nach (Migration Teil 204).
+     - Status: l47AvHTML(true) ist die Zeile in „Meine Aufträge“, l47AvHTML() die Übersicht; gespeichert wird beides in l47SetAv(). */
+  const L204_LOC = ["iban", "bic", "finanzamt", "invPrefix"];   // nur diese dürfen vom Gerät kommen, solange der Server sie nicht hat
+  function l204Local(me, loc) {
+    if (Store.mode !== "remote" || !["hourly_rate", "km_rate", "page_rate", "billing_takt"].some(k => l47Has(me[k]))) return loc;
+    return Object.fromEntries(L204_LOC.filter(k => loc[k] !== undefined).map(k => [k, loc[k]]));
+  }
+  /* Felder, die zusammengehören, immer gemeinsam ändern */
+  const l204HourRow = v => ({ id: L43_HOUR_ID, name: "Dolmetschen (pro Stunde)", unit: "hour", price: v, min: 0 });
+  function l204Norm(me, patch) {
+    const p = { ...patch }, get = k => (p[k] !== undefined ? p[k] : me[k]);
+    if (p.languages !== undefined) p.languages = [...new Set(csvList(p.languages))].join(",");
+    if (p.services !== undefined || p.online_only !== undefined) {   // „vor Ort“ und „nur online“ schließen sich aus
+      let sv = csvList(get("services"));
+      if (p.online_only && sv.includes("oral_onsite")) { sv = sv.filter(x => x !== "oral_onsite"); p.services = sv.join(","); }
+      else if (sv.some(x => /^oral_/.test(x))) p.online_only = !sv.includes("oral_onsite");
+    }
+    if (p.custom_tariffs === undefined && Number(p.hourly_rate) > 0) { const tl = normTariffs(me.custom_tariffs), i = tl.findIndex(x => x.id === L43_HOUR_ID); if (i >= 0 && !l203Hour(tl, p.hourly_rate) && !(tl[i].unit === "hour" && tl[i].price === p.hourly_rate)) { tl[i] = l204HourRow(p.hourly_rate); p.custom_tariffs = tl; } }   // neuer Satz pro Stunde: kein alter Preis je Schritt daneben
+    if (p.address === undefined && ["street", "house_number", "postal_code", "city"].some(k => p[k] !== undefined && (p[k] || "") !== (me[k] || "")) && get("street") && get("house_number"))
+      p.address = composeAddress(get("street"), get("house_number"), get("postal_code"), get("city"));
+    return p;
+  }
+  async function l204Save(patch) {
+    const me = Store.me; if (!me) return { error: t("Nicht angemeldet.") };
+    const p = me.role === "translator" ? l204Norm(me, patch) : patch, run = saveMe(p), now = Store.me;
+    const r = (await run) || {};
+    if (r.error) { if (Store.me === now) Store.me = me; return r; }   // nichts anzeigen, was nicht gespeichert ist
+    if (["full_name", "address", "phone", "email", "tax_number", "is_kleinunternehmer"].some(k => k in p) && L140.uid === me.id && Store.mode === "remote") await l140Load(true);
+    if ("hourly_rate" in p || "km_rate" in p) L147.cat = null;   // „Leistungen und Preise“ zeigt denselben Betrag
+    return r;
+  }
+  /* Stundensatz und Kilometer: führend ist das Profil, der Server hält die zwei Positionen der Preisliste gleich (Migration Teil 204) */
+  const L204_LINK = { begleitung: "hourly_rate", fahrt_km: "km_rate" };
+  const l204Linked = id => !!L204_LINK[id] && Store.me && Store.me.role === "translator" && Store.me.id !== L62.defTid;
+  async function l204Rates() {
+    const cat = L147.cat, p = {}, r2 = x => Number(x) || 0;
+    Object.keys(L204_LINK).forEach(k => { const x = (cat || []).find(c => c.id === k), f = L204_LINK[k]; if (x && x.own && l204Linked(k) && x.price > 0 && r2(Store.me[f]) !== x.price) p[f] = x.price; });
+    if (Object.keys(p).length) { await l204Save(p); L147.cat = cat; }   // auf dem Server steht der Betrag schon; hier folgt der Preis je Schritt (l43_hour)
+  }
+  /* IBAN und Finanzamt aus dem Profil-Formular: gleiche Zeile wie Einstellungen → Zahlungsdaten */
+  async function l204Bill(data) {
+    if (!data || !l140Pays()) return {};
+    const cur = l140Billing(), iban = String(data.iban || "").replace(/\s+/g, "").toUpperCase(), tax = String(data.finanzamt || "").trim().slice(0, 80), b = L140.bill || {}, row = {};
+    if (iban !== (b.iban || "") && (!iban || ibanValid(iban))) Object.assign(row, { iban }, b.iban ? { bic: "", bank_name: "" } : {});
+    if (tax !== (b.tax_office || "")) row.tax_office = tax;
+    return Object.keys(row).length && (iban || tax || cur.iban) ? await l140BillSave(row) : {};
+  }
+  /* ---------- Status ---------- */
+  function l204AvSync() { const av = document.getElementById("l47-av"); if (av && Store.me && !av.querySelector("form") && av.dataset.av !== l47Av(Store.me)) l47AvPaint(); }
+  window.addEventListener("hashchange", () => { l47AvOpen = false; });   // nicht gespeicherte Abwesenheit wandert nicht mit
+  /* ---------- Fachprofil-Assistent: fertige Schritte ---------- */
+  function l204Ready() {
+    const W = l43W, on = x => l203Num(x) > 0, me = Store.me || {};
+    return [W.langs.length > 0, /^\d{5}$/.test(W.plz) || !W.fmts.includes("oral_onsite"), W.fmts.length > 0 && (W.seen.has(3) || prefServices(me).some(v => v !== "written_doc")), W.specs.length > 0, on(W.hour) || on(W.call), !!((W.sworn && W.swornDoc) || W.dipDoc)];
+  }
+  const l204Next = n => { const ok = l204Ready(); for (let i = n + 1; i <= 6; i++) if (!ok[i - 1]) return i; return 0; };   // nächster offener Schritt, 0 = keiner mehr
+  function l204WizNav(back) {
+    const ok = l204Ready(), n = l43W.step;
+    back.querySelectorAll("[data-wp]").forEach(b => {
+      const i = Number(b.dataset.wp), d = ok[i - 1]; b.dataset.done = String(d); b.textContent = d ? "✓" : String(i);
+      b.setAttribute("aria-label", `${i}. ${t(L43_STEP_T[i - 1])}: ${t(d ? "Ausgefüllt" : "Noch nicht ausgefüllt")}`); b.title = t(L43_STEP_T[i - 1]);
+      if (i === n) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current");
+    });
+    back.querySelector("#l43-w-next").textContent = t(l204Next(n) ? "Weiter" : "Speichern");
+  }
+  (o => Object.keys(o).forEach(k => { if (!translations[k]) translations[k] = { uk: o[k][0], ru: o[k][1] }; }))({ "Schritte": ["Кроки", "Шаги"], "Ausgefüllt": ["Заповнено", "Заполнено"], "Noch nicht ausgefüllt": ["Ще не заповнено", "Ещё не заполнено"] });
+  /* Teil 204 Ende */
 
   /* =====================================================================================
      TEIL 174: Nach DSGVO gelöschte Konten – nur noch Archiv, keine Kontakt-, Sperr- oder Freigabe-Knöpfe
