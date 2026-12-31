@@ -83,9 +83,10 @@ all.auftragStopp = (await ev(() => { const o = loadOrders().find((x) => x.id ===
 
 // Schnellstart: Schritt 3
 const onb = { onboarding_completed: false };
-await setup({ at: "#dashboard", me: onb, orders: false }); let s = await txt("#onb-box"); all.schritt3 = /чем хотите поделиться/.test(s) && /волонтёрского/.test(s) && !/присяг/.test(s); await shot("5-shag3", ".onb");
+const auf = () => ev(() => { document.getElementById("l191-onb").open = true; });   // Teil 191: Zeile zum Aufklappen
+await setup({ at: "#dashboard", me: onb, orders: false }); await auf(); let s = await txt("#onb-box"); all.schritt3 = /чем хотите поделиться/.test(s) && /волонтёрского/.test(s) && !/присяг/.test(s); await shot("5-shag3", ".onb");
 await p.click("[data-onb-skip]"); await wait(100); all.uebersprungen = await ev(() => !/чем хотите/.test(document.querySelector("#onb-box").innerText) && onbSteps(Store.me)[2].done);
-await setup({ at: "#dashboard", me: { ...onb, is_sworn: true, avatar_base64: "x" }, orders: false }); await ev(() => { localStorage.removeItem(onbKey("share", Store.me.id)); localStorage.removeItem(onbKey("done", Store.me.id)); onbPaint(); });
+await setup({ at: "#dashboard", me: { ...onb, is_sworn: true, avatar_base64: "x" }, orders: false }); await ev(() => { localStorage.removeItem(onbKey("share", Store.me.id)); localStorage.removeItem(onbKey("done", Store.me.id)); onbPaint(); }); await auf();
 all.beeidigt = /документ о присяге/.test(await txt("#onb-box .is-sworn")); all.fotoReicht = await ev(() => onbSteps({ ...Store.me, is_sworn: false })[2].done && !onbSteps(Store.me)[2].done);
 all.arten = await ev(() => { const k = (s) => l177Kinds({ is_sworn: s }).map((x) => x[0]).join(); return k(false) === "certificate,bdue,diploma,thanks,volunteer,other" && k(true).includes("sworn"); });
 // Kunde sieht nichts davon
