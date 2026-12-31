@@ -2996,6 +2996,29 @@
   /* Teil 155 Ende */
   /* Teil 185 CSS */
   .l185-sub { display: flex; flex-wrap: wrap; gap: 8px; } .l185-sub a { flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 6px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--fg); font-weight: 600; text-align: center; text-decoration: none; }
+  /* Teil 205: „Profil“ in vier Bereichen, eine Leiste für ungespeicherte Änderungen */
+  #prof-main { display: flex; flex-direction: column; gap: 16px; }
+  #prof-main > #profile-form { display: contents; }
+  #prof-main[data-tab-on="profil"] [data-tab]:not([data-tab="profil"]), #prof-main[data-tab-on="preise"] [data-tab]:not([data-tab="preise"]), #prof-main[data-tab-on="docs"] [data-tab]:not([data-tab="docs"]), #prof-main[data-tab-on="promo"] [data-tab]:not([data-tab="promo"]) { display: none; }
+  .view:has(#prof-main:not([data-tab-on="profil"])) > #l197-old { display: none; }
+  #prof-main > [data-tab="docs"], #prof-main #profile-form > [data-tab="docs"] { order: 1; }
+  #prof-main #profile-form > [data-sec="stamm"][data-tab], #prof-main #profile-form > #l205-terms { order: 2; }
+  #prof-main > [data-tab="preise"] { order: 1; }
+  #l205-promo { display: flex; flex-direction: column; gap: 16px; } #l205-promo .qr-prof-b { display: flex; flex-direction: column; align-items: stretch; gap: 12px; } #l205-promo .qr-prof-b > * { flex: 0 0 auto; }
+  #bio-count { white-space: nowrap; }
+  .l205-tabs { display: flex; overflow-x: auto; scrollbar-width: none; gap: 2px; padding: 4px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+  .l205-tabs button { flex: 1 0 auto; min-height: 44px; padding: 4px 9px; border: 0; border-radius: 10px; background: transparent; color: var(--muted); font: inherit; font-size: .8125rem; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  .l205-tabs button[aria-selected="true"] { background: var(--accent-soft); color: var(--accent-ink); }
+  .l205-tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .l205-strip { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; padding: 10px 14px; }
+  .l205-strip > div { flex: 1 1 100px; } .l205-strip .onb-bar { margin-top: 6px; } .l205-strip button { flex: 0 1 auto; min-height: 44px; }
+  .l205-bar { position: fixed; z-index: 30; left: 0; right: 0; bottom: var(--l205-b, 0px); display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 16px; background: var(--surface); border-top: 1px solid var(--line); box-shadow: 0 -6px 18px rgba(0, 0, 0, .18); }
+  .l205-bar[hidden] { display: none; }
+  .l205-bar p { flex: 1 1 100%; margin: 0; font-size: .9rem; font-weight: 600; } .l205-bar p[data-state="err"] { color: var(--err, #E5484D); }
+  .l205-bar button { flex: 1 1 0; min-height: 44px; }
+  #prof-main[data-dirty] { padding-bottom: 120px; }
+  @media (min-width: 769px) { .l205-bar { justify-content: center; } .l205-bar p { flex: 0 1 auto; } .l205-bar button { flex: 0 0 auto; } }
+
   /* Teil 204: Verfügbarkeit als eine Zeile in „Meine Aufträge“, Schritte im Fachprofil-Assistenten */
   .l47-av.l204-c { border: 0; padding: 0; } .l204-c .l47-av-top > b, .l204-c > p.hint { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .l204-c .seg { flex: 1; flex-wrap: nowrap; } .l204-c .seg button { flex: 1 1 auto; min-height: 44px; padding: 4px; font-size: .88rem; white-space: nowrap; } .l204-c small { font-size: .78rem; } @media (max-width: 359px) { .l204-c small { display: none; } }
@@ -7297,7 +7320,7 @@
   async function saveProfile(data) {   // Teil 204: wartet auf den Server, Ergebnis {} oder {error}
     const me = Store.me;
     if (!me) return { error: "Nicht angemeldet." };
-    const { services, languages, name, addr, tax, kleinu, avatar_base64, street, house_number, postal_code, city, is_sworn, sworn_kind, sworn_court, sworn_reg_number, sworn_doc_base64, diploma_doc_base64, tariffs: tarIn, ...rest } = data;
+    const { services, languages, name, addr, tax, kleinu, avatar_base64, street, house_number, postal_code, city, is_sworn, sworn_kind, sworn_court, sworn_reg_number, sworn_doc_base64, diploma_doc_base64, tariffs: tarIn, accepts_urgent, remote_available, remote_price, bdue_member, bdue_number, terms, ...rest } = data;
     const tarList = normTariffs(tarIn === undefined ? loadProfile().tariffs : tarIn);
     { const hr = round2(parseFloat(String(rest.rate || "").replace(",", "."))), i = tarList.findIndex(x => x.id === "l43_hour"); if (i >= 0 && hr > 0 && !l203Hour(tarList, hr)) tarList[i] = { id: "l43_hour", name: "Dolmetschen (pro Stunde)", unit: "hour", price: hr, min: 0 }; }   // Teil 203: Satz hier geändert → pro Stunde
     { const old = loadProfile(); if (String(old.iban || "").replace(/\s+/g, "") !== String(rest.iban || "").replace(/\s+/g, "") || (me.has_tax_number && String(old.tax || "") !== String(tax || ""))) auditAdd("bank_changed", me.id, "IBAN / Steuernummer geändert"); }
@@ -7312,15 +7335,25 @@
       is_sworn: !!is_sworn, offers_doc_translation: !!is_sworn,
       sworn_court: is_sworn ? sworn_court : "", sworn_reg_number: is_sworn ? sworn_reg_number : "", sworn_doc_base64: is_sworn ? sworn_doc_base64 : "",
       ...(sworn_kind !== undefined ? { sworn_kind: is_sworn ? l52KindOk(sworn_kind) : null } : {}),   // Teil 52
-      ...(diploma_doc_base64 !== undefined ? { diploma_doc_base64 } : {})
+      ...(diploma_doc_base64 !== undefined ? { diploma_doc_base64 } : {}),
+      accepts_urgent: !!accepts_urgent, remote_available: !!remote_available && remote_price > 0, remote_price: remote_available && remote_price > 0 ? remote_price : null,   // Teil 205
+      bdue_member: !!bdue_member, bdue_number: bdue_number || "",
+      ...(terms ? { partner_terms_version: L129_VERSION, partner_terms_accepted_at: new Date().toISOString() } : {})
     });
   }
 
-  function profilHTML() {
-    return `<div id="prof-main">${tipsCardHTML()}${planCardHTML(true)}${Store.me && Store.me.role === "translator" ? qrProfCardHTML() : ""}<form id="profile-form" class="flex flex-col gap-4" novalidate>
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+  function profilHTML() {   // Teil 205: vier Bereiche, ein Formular; sichtbar ist nur der gewählte Bereich ([data-tab])
+    const W = l203Init(l43Rates(), v => (v ? String(v).replace(".", ",") : ""));
+    return `<div id="prof-main">${l205TabsHTML()}<div id="l205-sum" data-tab="profil"></div><form id="profile-form" class="flex flex-col gap-4" novalidate>
+      <section data-tab="profil" data-sec="photo" class="card" aria-labelledby="c-avatar">
+        <header class="card-head">
+          <span class="card-icon" aria-hidden="true">${svgI('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>')}</span>
+          <div><h2 id="c-avatar" data-i18n="Foto / Avatar">Foto / Avatar</h2><p class="hint" data-i18n="Ein professionelles Foto schafft Vertrauen bei Auftraggebern.">Ein professionelles Foto schafft Vertrauen bei Auftraggebern.</p></div>
+        </header>
+        <div class="card-body">${avatarPickerHTML()}</div>
+        </section>
 
-        <section data-sec="about" class="card" aria-labelledby="c-profil">
+      <section data-tab="profil" data-sec="about" class="card" aria-labelledby="c-profil">
           <header class="card-head">
             <span class="card-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>
             <div><h2 id="c-profil" data-i18n="Mein Profil">Mein Profil</h2><p class="hint" data-i18n="So sehen Auftraggeber Sie auf RAZOM.">So sehen Auftraggeber Sie auf RAZOM.</p></div>
@@ -7355,36 +7388,85 @@
               <input id="f-public" class="toggle" type="checkbox" role="switch">
             </div>
           </div>
-        <footer class="sec-save"><span class="status sec-status" id="save-status" data-sec="about" role="status" aria-live="polite"></span><button type="submit" class="btn-primary btn-compact" data-sec="about"><span data-i18n="Speichern">Speichern</span></button></footer>
         </section>
 
-        <section data-sec="prices" class="card" aria-labelledby="c-preise">
+      <section data-tab="profil" data-sec="langs" class="card" aria-labelledby="c-svc" id="svc-card">
+        <header class="card-head">
+          <span class="card-icon" aria-hidden="true">${svgI('<path d="M4 6h16M4 12h16M4 18h10"/>')}</span>
+          <div><h2 id="c-svc" data-i18n="Meine Leistungen &amp; Sprachen">Meine Leistungen &amp; Sprachen</h2><p class="hint" data-i18n="Danach richten sich die Auftragsbörse und die Hinweise zu neuen Aufträgen.">Danach richten sich die Auftragsbörse und die Hinweise zu neuen Aufträgen.</p></div>
+        </header>
+        <div class="card-body">
+          <div class="field"><span class="label" data-i18n="Leistungen">Leistungen</span>
+            <div class="chip-grid">${SVC.map(v => `<label class="chip-check"><input id="f-svc-${v}" type="checkbox"><span data-i18n="${esc(SVC_CHIP[v])}">${esc(SVC_CHIP[v])}</span></label>`).join("")}</div>
+            <p class="hint" id="svc-sworn-hint" data-i18n="Beglaubigte Übersetzungen sind nur für beeidigte Dolmetscher möglich (siehe Dokumente).">Beglaubigte Übersetzungen sind nur für beeidigte Dolmetscher möglich (siehe Dokumente).</p></div>
+          <div class="field"><span class="label" data-i18n="Sprachen">Sprachen</span>
+            <div class="chip-grid">${REQ_LANGS.map((l, i) => `<label class="chip-check"><input id="f-lang-${i}" type="checkbox"><span data-i18n="${l}">${l}</span></label>`).join("")}</div>
+            <p class="hint" data-i18n="Keine Auswahl bedeutet: Aufträge in allen Sprachen.">Keine Auswahl bedeutet: Aufträge in allen Sprachen.</p></div>
+          <div class="toggle-row"><div class="min-w-0 flex flex-col gap-1"><label class="label" for="f-urgent" data-i18n="Ich nehme Eilaufträge an (heute / morgen)">Ich nehme Eilaufträge an (heute / morgen)</label></div><input id="f-urgent" class="toggle" type="checkbox" role="switch"></div>
+          <div class="toggle-row"><div class="min-w-0 flex flex-col gap-1"><label class="label" for="f-remote" data-i18n="Ich arbeite per Telefon / Video">Ich arbeite per Telefon / Video</label></div><input id="f-remote" class="toggle" type="checkbox" role="switch"></div>
+          <p class="hint" id="f-remote-hint" hidden><span data-i18n="Noch ohne Preis: Kunden finden Sie erst, wenn der Telefonanruf einen Preis hat.">Noch ohne Preis: Kunden finden Sie erst, wenn der Telefonanruf einen Preis hat.</span> <button type="button" class="linklike" data-goto-profile="f-call" data-i18n="Preis eintragen">Preis eintragen</button></p>
+        </div>
+        </section>
+
+      <section data-tab="profil" data-sec="zone" class="card" aria-labelledby="c-zone" id="zone-card">
+        <header class="card-head">
+          <span class="card-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg></span>
+          <div><h2 id="c-zone" data-i18n="Adresse und Einsatzgebiet">Adresse und Einsatzgebiet</h2><p class="hint" data-i18n="Ihre PLZ dient zur Berechnung der Entfernung. Die Anschrift steht auch auf Ihren Rechnungen.">Ihre PLZ dient zur Berechnung der Entfernung. Die Anschrift steht auch auf Ihren Rechnungen.</p></div>
+        </header>
+        <div class="card-body">
+          <div class="md:col-span-2">
+              <span class="label" data-i18n="Anschrift">Anschrift</span>
+              ${addrFieldsHTML("f")}
+            </div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <div class="field">
+              <label class="label" for="f-bl" data-i18n="Bundesland">Bundesland</label>
+              <div class="select-wrap"><select id="f-bl" class="select">${blOptionsHTML("–", "")}</select></div>
+              <span class="hint" id="f-bl-hint" role="status"></span>
+            </div>
+            <div class="field">
+              <label class="label" for="f-free" data-i18n="Kostenloser Anfahrtsweg bis (km)">Kostenloser Anfahrtsweg bis (km)</label>
+              <input id="f-free" class="input" type="number" inputmode="numeric" min="0" max="500" step="1" placeholder="15">
+              <span class="hint" data-i18n="Innerhalb dieses Radius berechnen Sie keine Anfahrt.">Innerhalb dieses Radius berechnen Sie keine Anfahrt.</span>
+            </div>
+            <div class="field">
+              <label class="label" for="f-max" data-i18n="Maximaler Einsatzradius (km)">Maximaler Einsatzradius (km)</label>
+              <input id="f-max" class="input" type="number" inputmode="numeric" min="0" max="1000" step="1" placeholder="60">
+              <span class="hint" data-i18n="Weiter entfernte Vor-Ort-Aufträge zeigt die Börse mit dem Filter „Nur in meinem Radius“ nicht an.">Weiter entfernte Vor-Ort-Aufträge zeigt die Börse mit dem Filter „Nur in meinem Radius“ nicht an.</span>
+            </div>
+          </div>
+          <div class="toggle-row">
+            <div class="min-w-0 flex flex-col gap-1">
+              <label class="label" for="f-online" data-i18n="Ich arbeite nur online / telefonisch">Ich arbeite nur online / telefonisch</label>
+              <p class="hint" data-i18n="Wenn Anfahrten nicht möglich sind: Vor-Ort-Aufträge werden in der Börse ausgeblendet.">Wenn Anfahrten nicht möglich sind: Vor-Ort-Aufträge werden in der Börse ausgeblendet.</p>
+            </div>
+            <input id="f-online" class="toggle" type="checkbox" role="switch">
+          </div>
+          <p class="field-err" id="zone-err" role="alert" hidden></p>
+        </div>
+      </section>
+
+      <section data-tab="preise" data-sec="prices" class="card" aria-labelledby="c-preise">
           <header class="card-head">
             <span class="card-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 7a7 7 0 1 0 0 10"/><path d="M4 10h10M4 14h10"/></svg></span>
             <div><h2 id="c-preise" data-i18n="Preise &amp; Leistungen">Preise &amp; Leistungen</h2><p class="hint" data-i18n="Ihr Preisrahmen für Anfragen.">Ihr Preisrahmen für Anfragen.</p></div>
           </header>
           <div class="card-body">
-            <div class="field">
-              <label class="label" for="f-rate" data-i18n="Basissatz">Basissatz</label>
-              <div class="affix">
-                <input id="f-rate" class="input" type="number" inputmode="decimal" min="0" step="0.5" placeholder="65,00">
-                <span class="suffix" data-i18n="€ / Std.">€ / Std.</span>
-              </div>
-              <span class="hint" id="f-rate-step" hidden></span>
-            </div>
-            <div class="field">
-              <label class="label" for="f-takt" data-i18n="Abrechnungstakt">Abrechnungstakt</label>
+            ${l203FieldHTML("hour", "Basissatz (€)", W, "55,00", "f-rate")}
+            <div class="field" id="f-takt-box">
+              <label class="label" for="f-takt" data-i18n="Angefangene Zeit aufrunden">Angefangene Zeit aufrunden</label>
               <div class="select-wrap">
                 <select id="f-takt" class="select">
                   <option value="1" data-i18n="Minutengenau">Minutengenau</option>
+                  <option value="5" data-i18n="Alle 5 Minuten">Alle 5 Minuten</option>
                   <option value="15" data-i18n="Alle 15 Minuten">Alle 15 Minuten</option>
                   <option value="30" data-i18n="Alle 30 Minuten">Alle 30 Minuten</option>
                   <option value="60" data-i18n="Stündlich">Stündlich</option>
                 </select>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
               </div>
               <span class="hint" id="takt-hint"></span>
             </div>
+            ${l203FieldHTML("call", "Telefonanruf (€)", W, "15,00", "f-call")}
             <div class="field">
               <label class="label" for="f-km" data-i18n="Fahrtkosten">Fahrtkosten</label>
               <div class="affix">
@@ -7433,30 +7515,43 @@
               <div id="preview-body"></div>
             </div>
           </div>
-        <footer class="sec-save"><span class="status sec-status" data-sec="prices" role="status" aria-live="polite"></span><button type="submit" class="btn-primary btn-compact" data-sec="prices"><span data-i18n="Speichern">Speichern</span></button></footer>
         </section>
-      </div>
 
-      <section data-sec="langs" class="card" aria-labelledby="c-svc" id="svc-card">
+      <section data-tab="docs" data-sec="sworn" class="card" aria-labelledby="c-sworn">
         <header class="card-head">
-          <span class="card-icon" aria-hidden="true">${svgI('<path d="M4 6h16M4 12h16M4 18h10"/>')}</span>
-          <div><h2 id="c-svc" data-i18n="Meine Leistungen &amp; Sprachen">Meine Leistungen &amp; Sprachen</h2><p class="hint" data-i18n="Danach richten sich die Auftragsbörse und die Hinweise zu neuen Aufträgen.">Danach richten sich die Auftragsbörse und die Hinweise zu neuen Aufträgen.</p></div>
+          <span class="card-icon" aria-hidden="true">${svgI('<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/>')}</span>
+          <div><h2 id="c-sworn" data-i18n="Beeidigung / Ermächtigung">Beeidigung / Ermächtigung</h2><p class="hint" data-i18n="Nachweis für den Administrator. Änderungen an diesen Angaben oder an der Steuernummer werden erneut geprüft.">Nachweis für den Administrator. Änderungen an diesen Angaben oder an der Steuernummer werden erneut geprüft.</p></div>
         </header>
         <div class="card-body">
-          <div class="field"><span class="label" data-i18n="Leistungen">Leistungen</span>
-            <div class="chip-grid">${SVC.map(v => `<label class="chip-check"><input id="f-svc-${v}" type="checkbox"><span data-i18n="${esc(SVC_CHIP[v])}">${esc(SVC_CHIP[v])}</span></label>`).join("")}</div>
-            <p class="hint" id="svc-sworn-hint" data-i18n="Beglaubigte Übersetzungen sind nur für beeidigte Dolmetscher möglich (siehe Stammdaten).">Beglaubigte Übersetzungen sind nur für beeidigte Dolmetscher möglich (siehe Stammdaten).</p></div>
-          <div class="field"><span class="label" data-i18n="Sprachen">Sprachen</span>
-            <div class="chip-grid">${REQ_LANGS.map((l, i) => `<label class="chip-check"><input id="f-lang-${i}" type="checkbox"><span data-i18n="${l}">${l}</span></label>`).join("")}</div>
-            <p class="hint" data-i18n="Keine Auswahl bedeutet: Aufträge in allen Sprachen.">Keine Auswahl bedeutet: Aufträge in allen Sprachen.</p></div>
+          ${checkHTML("f-sworn", "Beeidigter Dolmetscher / Ermächtigter Übersetzer")}
+          <div id="f-sworn-extra" class="flex flex-col gap-4" hidden>
+            <div id="f-sworn-st">${l52SwornStateHTML(Store.me)}</div>
+            ${fieldHTML("f-swkind", "Art der Beeidigung", `<div class="select-wrap"><select id="f-swkind" class="select">${L52_KINDS.map(([k, l]) => `<option value="${k}" data-i18n="${esc(l)}">${esc(t(l))}</option>`).join("")}</select></div>`)}
+            ${fieldHTML("f-court", "Landgericht / Behörde der Beeidigung", `<input id="f-court" class="input" type="text" autocomplete="off" list="l52-lg" maxlength="200" data-i18n-placeholder="z. B. Landgericht Berlin" placeholder="z. B. Landgericht Berlin">${l52LgDatalist()}`)}
+            ${fieldHTML("f-regnr", "Registrierungsnummer im Register (Justiz-Dolmetscher) oder Beschlussnummer", `<input id="f-regnr" class="input" type="text" autocomplete="off" maxlength="100">`)}
+            ${docPickerHTML("f")}${aiBoxHTML()}
+          </div>
+          ${checkHTML("f-bdue", "Ich bin Mitglied im BDÜ")}
+          <div id="f-bdue-box" hidden>${fieldHTML("f-bduenr", "BDÜ-Mitgliedsnummer oder Landesverband", `<input id="f-bduenr" class="input" type="text" autocomplete="off" maxlength="60">`)}</div>
         </div>
-      <footer class="sec-save"><span class="status sec-status" data-sec="langs" role="status" aria-live="polite"></span><button type="submit" class="btn-primary btn-compact" data-sec="langs"><span data-i18n="Speichern">Speichern</span></button></footer>
         </section>
 
-      <section data-sec="stamm" class="card" aria-labelledby="c-stamm">
+      <section data-tab="docs" data-sec="diploma" class="card" aria-labelledby="c-dip">
+        <header class="card-head">
+          <span class="card-icon" aria-hidden="true">${svgI('<path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/>')}</span>
+          <div><h2 id="c-dip" data-i18n="Diplom / Ausbildungsnachweis">Diplom / Ausbildungsnachweis</h2><p class="hint" data-i18n="Optional: Nach der Prüfung durch den Administrator erscheint das Abzeichen „Diplom bestätigt“ in Ihrem Profil und im Katalog.">Optional: Nach der Prüfung durch den Administrator erscheint das Abzeichen „Diplom bestätigt“ in Ihrem Profil und im Katalog.</p></div>
+        </header>
+        <div class="card-body">
+          ${docPickerHTML("d", "Diplom / Abschlusszeugnis")}${aiBoxHTML()}
+          <p class="hint" id="d-state" role="status"></p>
+          <div class="field"><span class="label" data-i18n="Ihre Vertrauensabzeichen">Ihre Vertrauensabzeichen</span><div id="d-badges"></div></div>
+        </div>
+      </section>
+
+      <section data-tab="docs" data-sec="stamm" class="card" aria-labelledby="c-stamm">
         <header class="card-head">
           <span class="card-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M6 16c.6-1.5 1.8-2 3-2s2.4.5 3 2M14 10h4M14 14h3"/></svg></span>
-          <div><h2 id="c-stamm" data-i18n="Stammdaten">Stammdaten</h2><p class="hint" data-i18n="Diese Angaben erscheinen auf Ihren Rechnungen (§ 14 UStG).">Diese Angaben erscheinen auf Ihren Rechnungen (§ 14 UStG).</p></div>
+          <div><h2 id="c-stamm" data-i18n="Rechnungsdaten">Rechnungsdaten</h2><p class="hint" data-i18n="Diese Angaben erscheinen auf Ihren Rechnungen (§ 14 UStG).">Diese Angaben erscheinen auf Ihren Rechnungen (§ 14 UStG).</p></div>
         </header>
         <div class="card-body">
           <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -7467,10 +7562,6 @@
             <div class="field">
               <label class="label" for="f-tax" data-i18n="Steuernummer">Steuernummer</label>
               <input id="f-tax" class="input" type="text" maxlength="14" autocomplete="off" spellcheck="false" data-i18n-placeholder="z. B. 12345/67890" placeholder="z. B. 12345/67890"><span class="hint" id="tax-hint" hidden data-i18n="Noch keine Steuernummer? Tragen Sie sie im Bereich „Start“ ein.">Noch keine Steuernummer? Tragen Sie sie im Bereich „Start“ ein.</span>
-            </div>
-            <div class="md:col-span-2">
-              <span class="label" data-i18n="Anschrift">Anschrift</span>
-              ${addrFieldsHTML("f")}
             </div>
             <div class="field">
               <label class="label" for="f-iban">IBAN</label>
@@ -7500,84 +7591,16 @@
             </div>
           </div>
         </div>
-      <footer class="sec-save"><span class="status sec-status" data-sec="stamm" role="status" aria-live="polite"></span><button type="submit" class="btn-primary btn-compact" data-sec="stamm"><span data-i18n="Speichern">Speichern</span></button></footer>
         </section>
 
-      <section data-sec="zone" class="card" aria-labelledby="c-zone" id="zone-card">
-        <header class="card-head">
-          <span class="card-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg></span>
-          <div><h2 id="c-zone" data-i18n="Adresse und Einsatzgebiet">Adresse und Einsatzgebiet</h2><p class="hint" data-i18n="Auf Basis Ihrer PLZ (oben unter Stammdaten) berechnen wir Entfernungen zu Aufträgen und zeigen Auftraggebern Ihr Einsatzgebiet.">Auf Basis Ihrer PLZ (oben unter Stammdaten) berechnen wir Entfernungen zu Aufträgen und zeigen Auftraggebern Ihr Einsatzgebiet.</p></div>
-        </header>
-        <div class="card-body">
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
-            <div class="field">
-              <label class="label" for="f-bl" data-i18n="Bundesland">Bundesland</label>
-              <div class="select-wrap"><select id="f-bl" class="select">${blOptionsHTML("–", "")}</select></div>
-              <span class="hint" id="f-bl-hint" role="status"></span>
-            </div>
-            <div class="field">
-              <label class="label" for="f-free" data-i18n="Kostenloser Anfahrtsweg bis (km)">Kostenloser Anfahrtsweg bis (km)</label>
-              <input id="f-free" class="input" type="number" inputmode="numeric" min="0" max="500" step="1" placeholder="15">
-              <span class="hint" data-i18n="Innerhalb dieses Radius berechnen Sie keine Anfahrt.">Innerhalb dieses Radius berechnen Sie keine Anfahrt.</span>
-            </div>
-            <div class="field">
-              <label class="label" for="f-max" data-i18n="Maximaler Einsatzradius (km)">Maximaler Einsatzradius (km)</label>
-              <input id="f-max" class="input" type="number" inputmode="numeric" min="0" max="1000" step="1" placeholder="60">
-              <span class="hint" data-i18n="Weiter entfernte Vor-Ort-Aufträge zeigt die Börse mit dem Filter „Nur in meinem Radius“ nicht an.">Weiter entfernte Vor-Ort-Aufträge zeigt die Börse mit dem Filter „Nur in meinem Radius“ nicht an.</span>
-            </div>
-          </div>
-          <div class="toggle-row">
-            <div class="min-w-0 flex flex-col gap-1">
-              <label class="label" for="f-online" data-i18n="Ich arbeite nur online / telefonisch">Ich arbeite nur online / telefonisch</label>
-              <p class="hint" data-i18n="Wenn Anfahrten nicht möglich sind: Vor-Ort-Aufträge werden in der Börse ausgeblendet.">Wenn Anfahrten nicht möglich sind: Vor-Ort-Aufträge werden in der Börse ausgeblendet.</p>
-            </div>
-            <input id="f-online" class="toggle" type="checkbox" role="switch">
-          </div>
-          <p class="field-err" id="zone-err" role="alert" hidden></p>
-        </div>
-      <footer class="sec-save"><span class="status sec-status" data-sec="zone" role="status" aria-live="polite"></span><button type="submit" class="btn-primary btn-compact" data-sec="zone"><span data-i18n="Speichern">Speichern</span></button></footer>
-      </section>
-
-      <section data-sec="photo" class="card" aria-labelledby="c-avatar">
-        <header class="card-head">
-          <span class="card-icon" aria-hidden="true">${svgI('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>')}</span>
-          <div><h2 id="c-avatar" data-i18n="Foto / Avatar">Foto / Avatar</h2><p class="hint" data-i18n="Ein professionelles Foto schafft Vertrauen bei Auftraggebern.">Ein professionelles Foto schafft Vertrauen bei Auftraggebern.</p></div>
-        </header>
-        <div class="card-body">${avatarPickerHTML()}</div>
-      <footer class="sec-save"><span class="status sec-status" data-sec="photo" role="status" aria-live="polite"></span><button type="submit" class="btn-primary btn-compact" data-sec="photo"><span data-i18n="Speichern">Speichern</span></button></footer>
-        </section>
-
-      <section data-sec="sworn" class="card" aria-labelledby="c-sworn">
-        <header class="card-head">
-          <span class="card-icon" aria-hidden="true">${svgI('<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/>')}</span>
-          <div><h2 id="c-sworn" data-i18n="Beeidigung / Ermächtigung">Beeidigung / Ermächtigung</h2><p class="hint" data-i18n="Nachweis für den Administrator. Änderungen an diesen Angaben oder an der Steuernummer werden erneut geprüft.">Nachweis für den Administrator. Änderungen an diesen Angaben oder an der Steuernummer werden erneut geprüft.</p></div>
-        </header>
-        <div class="card-body">
-          ${checkHTML("f-sworn", "Beeidigter Dolmetscher / Ermächtigter Übersetzer")}
-          <div id="f-sworn-extra" class="flex flex-col gap-4" hidden>
-            <div id="f-sworn-st">${l52SwornStateHTML(Store.me)}</div>
-            ${fieldHTML("f-swkind", "Art der Beeidigung", `<div class="select-wrap"><select id="f-swkind" class="select">${L52_KINDS.map(([k, l]) => `<option value="${k}" data-i18n="${esc(l)}">${esc(t(l))}</option>`).join("")}</select></div>`)}
-            ${fieldHTML("f-court", "Landgericht / Behörde der Beeidigung", `<input id="f-court" class="input" type="text" autocomplete="off" list="l52-lg" maxlength="200" data-i18n-placeholder="z. B. Landgericht Berlin" placeholder="z. B. Landgericht Berlin">${l52LgDatalist()}`)}
-            ${fieldHTML("f-regnr", "Registrierungsnummer im Register (Justiz-Dolmetscher) oder Beschlussnummer", `<input id="f-regnr" class="input" type="text" autocomplete="off" maxlength="100">`)}
-            ${docPickerHTML("f")}${aiBoxHTML()}
-          </div>
-        </div>
-      <footer class="sec-save"><span class="status sec-status" data-sec="sworn" role="status" aria-live="polite"></span><button type="submit" class="btn-primary btn-compact" data-sec="sworn"><span data-i18n="Speichern">Speichern</span></button></footer>
-        </section>
-      <section data-sec="diploma" class="card" aria-labelledby="c-dip">
-        <header class="card-head">
-          <span class="card-icon" aria-hidden="true">${svgI('<path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/>')}</span>
-          <div><h2 id="c-dip" data-i18n="Diplom / Ausbildungsnachweis">Diplom / Ausbildungsnachweis</h2><p class="hint" data-i18n="Optional: Nach der Prüfung durch den Administrator erscheint das Abzeichen „Diplom bestätigt“ in Ihrem Profil und im Katalog.">Optional: Nach der Prüfung durch den Administrator erscheint das Abzeichen „Diplom bestätigt“ in Ihrem Profil und im Katalog.</p></div>
-        </header>
-        <div class="card-body">
-          ${docPickerHTML("d", "Diplom / Abschlusszeugnis")}${aiBoxHTML()}
-          <p class="hint" id="d-state" role="status"></p>
-          <div class="field"><span class="label" data-i18n="Ihre Vertrauensabzeichen">Ihre Vertrauensabzeichen</span><div id="d-badges"></div></div>
-        </div>
-      <footer class="sec-save"><span class="status sec-status" data-sec="diploma" role="status" aria-live="polite"></span><button type="submit" class="btn-primary btn-compact" data-sec="diploma"><span data-i18n="Speichern">Speichern</span></button></footer>
-      </section>
-
-    </form></div>`;
+      <section data-tab="docs" class="card" aria-labelledby="l205-terms-h" id="l205-terms"><div class="card-body">
+        <h2 id="l205-terms-h" class="city-h" data-i18n="Bedingungen für Dolmetscher">Bedingungen für Dolmetscher</h2>
+        ${l205TermsHTML()}${l129WarnHTML()}</div></section>
+    </form>
+    <div data-tab="preise">${planCardHTML("c")}</div>
+    <div id="l205-docs" data-tab="docs"></div>
+    <div id="l205-promo" data-tab="promo">${Store.me && Store.me.role === "translator" ? qrProfCardHTML() : ""}<div id="l205-tips">${tipsCardHTML()}</div></div>
+    ${l205BarHTML()}</div>`;
   }
 
   function initProfil() {
@@ -7592,8 +7615,8 @@
     const read = () => ({
       bio: el("f-bio").value, bioUa: el("f-bio-ua").value, bioRu: el("f-bio-ru").value,
       public: el("f-public").checked,
-      rate: el("f-rate").value,
-      takt: el("f-takt").value,
+      ...l205ReadPrices(tariffs), accepts_urgent: el("f-urgent").checked, remote_available: el("f-remote").checked,
+      bdue_member: el("f-bdue").checked, bdue_number: el("f-bdue").checked ? el("f-bduenr").value.trim() : "", terms: !!(el("f-pterms") && el("f-pterms").checked),
       km: el("f-km").value,
       bundesland: el("f-bl").value, freeKm: el("f-free").value.trim(), maxKm: el("f-max").value.trim(), onlineOnly: el("f-online").checked,
       page: el("f-page").value,
@@ -7608,8 +7631,7 @@
       iban: el("f-iban").value.trim(),
       finanzamt: el("f-finanzamt").value.trim(),
       invPrefix: el("f-invprefix").value.trim(),
-      kleinu: el("f-kleinu").checked,
-      tariffs
+      kleinu: el("f-kleinu").checked
     });
 
     const data = loadProfile();
@@ -7628,7 +7650,8 @@
       el("tar-ul-box").hidden = !oth;
     }
     function tarRender() {
-      el("tar-list").innerHTML = tariffs.length ? tariffs.map(x => `<li class="tar-item"><div class="min-w-0"><b>${esc(l203Own(x) ? t(x.name) : x.name)}</b><span class="hint">${l203Own(x) ? esc(l203Of(x)) : x.fixed ? esc(fmtPrice(x.price)) + " (" + esc(t("Pauschale")) + ")" : esc(fmtPrice(x.price)) + " / " + esc(perTxt(x.unit, x.ul))}${x.minAmt > 0 ? " · " + esc(t("Mindestbetrag {0}", fmtPrice(x.minAmt))) : ""}${!x.fixed && x.min > 0 ? " · " + esc(t("ab {0} {1}", fmtQty(x.min), lcU(t(TUNITS[x.unit].short)))) : ""}</span></div>
+      const mine = tariffs.filter(x => !l203Own(x));   // Teil 205: Basissatz und Telefonanruf stehen in den Feldern darüber
+      el("tar-list").innerHTML = mine.length ? mine.map(x => `<li class="tar-item"><div class="min-w-0"><b>${esc(l203Own(x) ? t(x.name) : x.name)}</b><span class="hint">${l203Own(x) ? esc(l203Of(x)) : x.fixed ? esc(fmtPrice(x.price)) + " (" + esc(t("Pauschale")) + ")" : esc(fmtPrice(x.price)) + " / " + esc(perTxt(x.unit, x.ul))}${x.minAmt > 0 ? " · " + esc(t("Mindestbetrag {0}", fmtPrice(x.minAmt))) : ""}${!x.fixed && x.min > 0 ? " · " + esc(t("ab {0} {1}", fmtQty(x.min), lcU(t(TUNITS[x.unit].short)))) : ""}</span></div>
           <div class="tar-act"><button type="button" class="mark-btn" data-tedit="${esc(x.id)}">${esc(t("Bearbeiten"))}</button><button type="button" class="mark-btn danger" data-tdel="${esc(x.id)}">${esc(tarDel === x.id ? t("Wirklich löschen?") : t("Löschen"))}</button></div></li>`).join("")
         : `<li class="hint">${esc(t("Noch keine eigenen Tarife. Fügen Sie z. B. einen Preis pro Wort oder pro Seite hinzu."))}</li>`;
       tarUnitMeta();
@@ -7682,12 +7705,11 @@
     el("f-bio").value = data.bio; el("f-bio-ua").value = data.bioUa || ""; el("f-bio-ru").value = data.bioRu || "";
     el("bio-tabs").addEventListener("click", e => { const b = e.target.closest("[data-biotab]"); if (!b) return; bioTab(b.dataset.biotab); });
     el("f-public").checked = !!data.public;
-    el("f-rate").value = data.rate;
     if (![...el("f-takt").options].some(x => x.value === data.takt)) el("f-takt").add(new Option(t("{0} Min.", data.takt), data.takt));   // Teil 203: Schritt aus dem Fachprofil
     el("f-takt").value = data.takt;
     el("f-km").value = data.km;
     el("f-page").value = data.page || "";
-    av = bindAvatar(Store.me.avatar_base64 || "", (key, changed) => { if (key) setStatus(() => t(key), "err"); else if (changed) setStatus(() => t("Ungespeicherte Änderungen"), ""); });
+    av = bindAvatar(Store.me.avatar_base64 || "", (key, changed) => { if (key) setStatus(() => t(key), "err"); else if (changed) L205.check(); });
     el("f-name").value = data.name;
     fillAddr(el, "f", addrParts(Store.me));
     {
@@ -7703,8 +7725,8 @@
     el("f-court").value = Store.me.sworn_court || "";
     el("f-swkind").value = l52KindOk(Store.me.sworn_kind) || "beeidigt";   // Teil 52
     el("f-regnr").value = Store.me.sworn_reg_number || "";
-    doc = bindDocPicker("f", Store.me.sworn_doc_base64 || "", key => { if (key) setStatus(() => t(key), "err"); else setStatus(null); });
-    dipDoc = bindDocPicker("d", Store.me.diploma_doc_base64 || "", key => { if (key) setStatus(() => t(key), "err"); else setStatus(null); }, true);
+    doc = bindDocPicker("f", Store.me.sworn_doc_base64 || "", key => { if (key) setStatus(() => t(key), "err"); else { setStatus(null); L205.check(); } });
+    dipDoc = bindDocPicker("d", Store.me.diploma_doc_base64 || "", key => { if (key) setStatus(() => t(key), "err"); else { setStatus(null); L205.check(); } }, true);
     const dipState = () => { el("d-state").textContent = Store.me.verified_diploma ? t("Status: Diplom vom Administrator bestätigt ✓") : (dipDoc.get() ? t("Status: wartet auf Prüfung durch den Administrator.") : ""); };
     dipState(); el("d-badges").innerHTML = trustBadgesHTML(Store.me, Store.me.id) || `<span class="hint">${esc(t("Noch keine Abzeichen."))}</span>`;
     const prefS = prefServices(Store.me);
@@ -7717,7 +7739,19 @@
       w.disabled = !ok; if (!ok) w.checked = false;
       el("svc-sworn-hint").hidden = ok;
     };
-    syncSworn();
+    /* Teil 205: „vor Ort“ und „nur online“ sowie Telefon / Video und ihr Schalter sind je eine Angabe */
+    const svcOn = v => el("f-svc-" + v).checked, svcSync = id => {
+      if (id === "f-online") el("f-svc-oral_onsite").checked = !el("f-online").checked;
+      else if (id === "f-svc-oral_onsite") el("f-online").checked = !svcOn("oral_onsite") && (svcOn("oral_phone") || svcOn("oral_video"));
+      if (id === "f-remote") ["oral_phone", "oral_video"].forEach(v => { el("f-svc-" + v).checked = el("f-remote").checked; });
+      else el("f-remote").checked = svcOn("oral_phone") || svcOn("oral_video");
+      if (el("f-online").checked && !el("f-remote").checked) { if (id === "f-remote" || /^f-svc/.test(id)) { el("f-online").checked = false; if (id === "f-remote") el("f-svc-oral_onsite").checked = true; } else { el("f-remote").checked = true; ["oral_phone", "oral_video"].forEach(v => { el("f-svc-" + v).checked = true; }); } }
+      el("f-remote-hint").hidden = !el("f-remote").checked || l203Num(el("f-call").value) > 0;
+      el("f-bdue-box").hidden = !el("f-bdue").checked;
+    };
+    el("f-urgent").checked = !!Store.me.accepts_urgent; el("f-bdue").checked = !!Store.me.bdue_member; el("f-bduenr").value = Store.me.bdue_number || "";
+    if (el("f-online").checked) el("f-svc-oral_onsite").checked = false;
+    syncSworn(); svcSync("");
     el("f-tax").value = data.tax;
     el("f-iban").value = fmtIban(data.iban);
     el("f-finanzamt").value = data.finanzamt || "";
@@ -7736,7 +7770,6 @@
       node.textContent = fn ? fn() : "";
       node.dataset.state = state || "";
     }
-    const secNode = n => { const sc = n && n.closest && n.closest("section[data-sec]"); return (sc && sc.querySelector(".sec-status")) || el("save-status"); };
 
     const bioEl = () => document.querySelector("textarea[data-bio]:not([hidden])") || el("f-bio");
     function bioTab(k) {
@@ -7754,19 +7787,16 @@
       el("vis-text").textContent = t(pub ? "Ihr Profil erscheint in der Suche." : "Nur Personen mit Ihrem Direktlink finden Sie.");
       stFns.forEach((fn, n) => { n.textContent = fn(); });
       el("takt-hint").textContent = taktPhrase(el("f-takt").value);
-      { const x = l203Hour(loadProfile().tariffs, parseFloat(data.rate)), h = el("f-rate-step"); h.hidden = !x; h.textContent = x ? t("Laut Fachprofil: {0}. Wenn Sie den Satz hier ändern, gilt er pro Stunde.", l203Of(x)) : ""; }   // Teil 203
 
-      const rate = parseFloat(el("f-rate").value);
-      const perKm = parseFloat(el("f-km").value) || 0;
-      const takt = parseInt(el("f-takt").value, 10);
+      const pr = l205PricePaint(), rate = pr.hour, perKm = parseFloat(el("f-km").value) || 0, takt = pr.hM === 60 ? parseInt(el("f-takt").value, 10) || 60 : pr.hM;
       const minutes = 130, km = 30;
       const body = el("preview-body");
-      if (!(rate >= 0)) {
+      if (!(rate > 0)) {
         body.innerHTML = `<p class="hint">${esc(t("Basissatz eingeben, um eine Beispielrechnung zu sehen."))}</p>`;
         return;
       }
       const billed = Math.ceil(minutes / takt) * takt;
-      const fee = rate * billed / 60;
+      const fee = round2(rate * billed / pr.hM);
       const travel = perKm * km;
       body.innerHTML = `<dl>
         <dt>${esc(t("Einsatz {0}, berechnet als {1}", durText(minutes), durText(billed)))}</dt><dd>${eurFmt(fee)}</dd>
@@ -7776,30 +7806,29 @@
     }
 
     form.addEventListener("input", () => {
-      ["f-rate", "f-km", "f-page", "f-iban", "f-invprefix", "f-invnext", "f-street", "f-hno", "f-plz", "f-city", "f-court", "f-regnr", "f-tax"].forEach(id => el(id).removeAttribute("aria-invalid"));
-      const sn = secNode(document.activeElement);
-      if (sn.dataset.state === "ok" || !sn.textContent || sn.dataset.state === "") setStatus(() => t("Ungespeicherte Änderungen"), "", sn);
-      refresh();
+      ["f-rate", "f-rate-n", "f-call", "f-call-n", "f-bduenr", "f-km", "f-page", "f-iban", "f-invprefix", "f-invnext", "f-street", "f-hno", "f-plz", "f-city", "f-court", "f-regnr", "f-tax"].forEach(id => el(id).removeAttribute("aria-invalid"));
+      setStatus(null); refresh(); L205.check();
     });
-    form.addEventListener("change", () => { syncSworn(); refresh(); });
+    form.addEventListener("change", e => { syncSworn(); svcSync(e.target.id); refresh(); L205.check(); });
 
-    form.addEventListener("submit", async e => {
-      e.preventDefault(); if (form.dataset.busy) return;
-      status = secNode(e.submitter || document.activeElement);
-      stFns.forEach((fn, n) => { if (n !== status && n.dataset.state === "err") setStatus(null, "", n); });
-      if (doc.busy() || dipDoc.busy()) return;
-      const ae = addrError(readAddr(el, "f"));
+    const save = async () => {
+      if (form.dataset.busy) return;
+      setStatus(null);
+      if (doc.busy() || dipDoc.busy()) return setStatus(() => t("Datei wird verarbeitet …"), "err");
+      const ae = l205Diff().some(x => /^f-(street|hno|plz|city)$/.test(x[0])) ? addrError(readAddr(el, "f")) : null;   // Teil 205: alte, unvollständige Anschrift sperrt die anderen Bereiche nicht
       if (ae) { el("f-" + ae.field).setAttribute("aria-invalid", "true"); el("f-" + ae.field).focus(); setStatus(() => t(ae.key), "err"); return; }
       if (el("f-sworn").checked) {
         if (!el("f-court").value.trim()) { el("f-court").setAttribute("aria-invalid", "true"); el("f-court").focus(); setStatus(() => t("Bitte Gericht oder Behörde der Beeidigung angeben."), "err"); return; }
         if (!el("f-regnr").value.trim()) { el("f-regnr").setAttribute("aria-invalid", "true"); el("f-regnr").focus(); setStatus(() => t("Bitte die Registrierungsnummer oder Beschlussnummer angeben."), "err"); return; }
         if (!doc.get()) { el("f-doc-btn").focus(); setStatus(() => t("Bitte den Nachweis (Beeidigungsurkunde) hochladen."), "err"); return; }
       }
-      const bad = ["f-rate", "f-km", "f-page"].filter(id => {
+      if (el("f-bdue").checked && el("f-bduenr").value.trim().length < 2) { el("f-bduenr").setAttribute("aria-invalid", "true"); setStatus(() => t("Bitte die BDÜ-Mitgliedsnummer oder den Landesverband angeben."), "err"); return; }
+      { const pe = l205PriceErr(); if (pe) { el(pe.field).setAttribute("aria-invalid", "true"); setStatus(() => pe.text, "err"); return; } }
+      const bad = ["f-km", "f-page"].filter(id => {
         const v = el(id).value;
         return v !== "" && !(parseFloat(v) >= 0);
       });
-      ["f-rate", "f-km", "f-page"].forEach(id => {
+      ["f-km", "f-page"].forEach(id => {
         if (bad.includes(id)) el(id).setAttribute("aria-invalid", "true");
         else el(id).removeAttribute("aria-invalid");
       });
@@ -7831,17 +7860,18 @@
       if (ok) { try { aiDocAfterSave(); } catch (e) { /* KI optional */ } }
       if (ok) {
         dipState(); el("d-badges").innerHTML = trustBadgesHTML(Store.me, Store.me.id) || `<span class="hint">${esc(t("Noch keine Abzeichen."))}</span>`;
-        const time = new Date().toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
-        setStatus(() => t("Gespeichert ✓ {0} Uhr", time), "ok");
-        form.querySelectorAll(".sec-status").forEach(n => { if (n !== status && n.dataset.state !== "err" && stFns.has(n)) setStatus(null, "", n); });
+        tariffs = normTariffs(loadProfile().tariffs); tarRender();
+        l205Saved(); return true;
       } else {
         setStatus(() => t("Speichern fehlgeschlagen: {0}", res.error), "err");
       }
-    });
+    };
+    form.addEventListener("submit", e => { e.preventDefault(); L205.save(); });
 
-    refreshCurrent = () => { refresh(); doc.show(); av.show(); };
+    refreshCurrent = () => { refresh(); doc.show(); av.show(); L205.check(); };
     refresh();
-    if (profileFocus) { const n = el(profileFocus); profileFocus = ""; if (n && !n.disabled) { n.scrollIntoView({ block: "center" }); n.focus(); } }
+    l205Init({ form, save, doc, dip: dipDoc, av, uid: Store.me.id, sync: () => { syncSworn(); refresh(); svcSync(""); } });
+    if (profileFocus) { const n = el(profileFocus); profileFocus = ""; if (n && !n.disabled) { l205Show(l205TabOf(n)); n.scrollIntoView({ block: "center" }); n.focus(); } }
   }
 
   /* ---------- Termine: Einsatz erfassen + PDF-Rechnung ----------
@@ -12330,7 +12360,6 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
   function tipsCardHTML() {
     if (!Store.me || Store.me.role !== "translator") return "";
     const steps = tipsState(), done = steps.filter(s => s.done).length;
-    if (done === steps.length) return "";
     return `<section class="card tips-card" aria-labelledby="c-tips" data-tips="${done}">
       <header class="card-head">
         <span class="card-icon" aria-hidden="true">${svgI('<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>')}</span>
@@ -12386,7 +12415,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       st.data = r.data; show(); onError(null, true);
     });
     show();
-    return { get: () => st.data, show };
+    return { get: () => st.data, set: d => { st.data = d || ""; show(); }, show };
   }
 
   /* ---------- Tarife / Monetarisierung – Teil 50: Start · Pro · Business ----------
@@ -18814,6 +18843,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
   function l43CardHTML() {
     const me = Store.me; if (!me || me.role !== "translator") return "";
     const st = l43Steps(me), n = st.filter(Boolean).length, all = n === st.length;
+    if (document.getElementById("l205-sum")) return `<section class="card l205-strip" id="l43-sum" aria-label="${esc(t("Mein Fachprofil"))}"><div class="min-w-0"><b>${esc(t("Fachprofil: {0} von {1}", n, st.length))}</b><div class="onb-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${st.length}" aria-valuenow="${n}"><i style="width:${Math.round(n / st.length * 100)}%"></i></div></div><button type="button" class="${all ? "mark-btn" : "btn-primary"}" data-l43-wiz="${all ? 1 : st.findIndex(x => !x) + 1}">${esc(t(all ? "Assistent öffnen" : "Weiter ausfüllen"))}</button></section>`;
     return `<section class="card l43-sum" id="l43-sum" aria-labelledby="l43-sum-h"><div class="card-body flex flex-col gap-3">
       <div class="l43-sum-top"><div class="min-w-0"><h2 id="l43-sum-h" class="city-h">${esc(t("Mein Fachprofil"))}</h2><p class="hint">${esc(all ? t("Ihr Fachprofil ist vollständig – Sie erhalten passende Anfragen.") : t("{0} von {1} Schritten erledigt – vollständige Profile erhalten mehr passende Anfragen.", n, st.length))}</p></div>
         <button type="button" class="${all ? "mark-btn" : "btn-primary"}" data-l43-wiz="${all ? 1 : st.findIndex(x => !x) + 1}">${esc(t(all ? "Fachprofil bearbeiten" : "Fachprofil vervollständigen"))}</button></div>
@@ -18824,6 +18854,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
   }
   function l43InjectCard() {
     const head = document.querySelector("#app .view > header"); if (!head || document.getElementById("l43-sum") || document.getElementById("l191")) return;   // Teil 191: auf der Übersicht nur eine Zeile
+    const box = document.getElementById("l205-sum"); if (box) { box.innerHTML = l43CardHTML(); return; }   // Teil 205
     head.insertAdjacentHTML("afterend", l43CardHTML());
   }
   function l43After(view) {
@@ -18854,8 +18885,8 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
   }
   const l203Mins = (s, n) => (s === "n" ? l203N(n) : Number(s) || 0);   // „flat“ → 0
   const l203Label = s => (s === "flat" ? "fest pro Anruf bis 30 Min." : s === "n" ? "alle N Min." : `pro ${s} Min.`);
-  function l203FieldHTML(k, label, W, ph) {
-    const id = "w43-" + k, s = W[k + "Step"], lab = t(label).replace(/\s*\(€\)$/, "");
+  function l203FieldHTML(k, label, W, ph, fid) {
+    const id = fid || "w43-" + k, s = W[k + "Step"], lab = t(label).replace(/\s*\(€\)$/, "");
     return `<div class="field l203" id="${id}-box">
       <label class="label" for="${id}" data-i18n="${esc(label)}">${esc(t(label))}</label>
       <div class="l203-row"${s === "n" ? " data-n" : ""}><input id="${id}" class="input" type="text" inputmode="decimal" maxlength="9" autocomplete="off" value="${esc(W[k])}" placeholder="${ph}">
@@ -18863,15 +18894,22 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
         <input id="${id}-n" class="input l203-n" type="text" inputmode="numeric" maxlength="3" autocomplete="off" value="${esc(W[k + "N"])}" placeholder="20" aria-label="${esc(lab)}: ${esc(t("Minuten je Schritt"))}"${s === "n" ? "" : " hidden"}></div>
       <span class="hint" id="${id}-p" aria-live="polite"></span></div>`;
   }
+  function l203Show(root, id, val, step, n) {   // Feld für N, Vorschau „Kunden sehen: …“
+    const own = step === "n", nf = root.querySelector(`#${id}-n`), v = l203Num(val), m = l203Mins(step, n); if (!nf) return;
+    nf.hidden = !own; nf.closest(".l203-row").toggleAttribute("data-n", own);
+    const u = m ? l203Unit(m) : {};
+    root.querySelector(`#${id}-p`).textContent = !val ? t("Leer lassen, wenn Sie das nicht anbieten.") : v >= L203_MIN && v <= L203_MAX && (m || step === "flat") ? t("Kunden sehen: {0}", l203Txt(round2(v), u.unit, u.ul, !m)) : "";
+  }
   function l203Paint(form) {
     l43Collect(form); const W = l43W;
-    ["hour", "call"].forEach(k => {
-      const id = "#w43-" + k, own = W[k + "Step"] === "n", nf = form.querySelector(id + "-n"), v = l203Num(W[k]), m = l203Mins(W[k + "Step"], W[k + "N"]);
-      if (!nf) return;
-      nf.hidden = !own; nf.closest(".l203-row").toggleAttribute("data-n", own);
-      const u = m ? l203Unit(m) : {};
-      form.querySelector(id + "-p").textContent = !W[k] ? t("Leer lassen, wenn Sie das nicht anbieten.") : v >= L203_MIN && v <= L203_MAX && (m || W[k + "Step"] === "flat") ? t("Kunden sehen: {0}", l203Txt(round2(v), u.unit, u.ul, !m)) : "";
-    });
+    ["hour", "call"].forEach(k => l203Show(form, "w43-" + k, W[k], W[k + "Step"], W[k + "N"]));
+  }
+  /* Zeilen in custom_tariffs für Basissatz und Telefonanruf (Assistent und Bereich „Preise“) */
+  function l203Rows(list, hour, hM, call, cM) {
+    const tl = (list || []).filter(x => !l203Own(x));
+    if (hour > 0) tl.push(hM === 60 ? { id: L43_HOUR_ID, name: "Dolmetschen (pro Stunde)", unit: "hour", price: hour } : { id: L43_HOUR_ID, name: "Dolmetschen", ...l203Unit(hM), price: hour });
+    if (call > 0) tl.push(cM ? { id: L43_CALL_ID, name: "Telefonanruf", ...l203Unit(cM), price: call } : { id: L43_CALL_ID, name: "Telefonanruf (Pauschale)", unit: "piece", price: call, fixed: true });
+    return normTariffs(tl);
   }
   function l43OpenWizard(step, opener) {
     const me = Store.me; if (!me || me.role !== "translator") return;
@@ -19046,10 +19084,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     const services = [...L43_FMTS.map(f => f[0]).filter(k => W.fmts.includes(k)), ...(W.written ? ["written_doc"] : [])].join(",");
     const cities = csvList(W.cities.replace(/;/g, ",")).map(c => c.slice(0, 40)).slice(0, 12).join(", ");
     const specs = L43_SPECS.map(s => s[0]).filter(k => W.specs.includes(k)).join(",");
-    const tl = (loadProfile().tariffs || []).filter(x => x.id !== L43_HOUR_ID && x.id !== L43_CALL_ID);
-    if (hour > 0) tl.push(hM === 60 ? { id: L43_HOUR_ID, name: "Dolmetschen (pro Stunde)", unit: "hour", price: hour } : { id: L43_HOUR_ID, name: "Dolmetschen", ...l203Unit(hM), price: hour });
-    if (call > 0) tl.push(cM ? { id: L43_CALL_ID, name: "Telefonanruf", ...l203Unit(cM), price: call } : { id: L43_CALL_ID, name: "Telefonanruf (Pauschale)", unit: "piece", price: call, fixed: true });
-    const tariffs = normTariffs(tl);
+    const tariffs = l203Rows(loadProfile().tariffs, hour, hM, call, cM);
     const maxKm = numOr(String(W.maxKm).replace(",", "."), DEF_MAX_KM), freeKm = Math.min(numOr(String(W.freeKm).replace(",", "."), DEF_FREE_KM), maxKm);
     let local = {}; try { local = JSON.parse(lsGet(STORE_KEY + ":" + me.id) || "{}") || {}; } catch (e) { local = {}; }
     const kmRate = round2(Math.min(5, Math.max(0, l43Num(W.km) || 0)));   // Teil 47
@@ -19611,11 +19646,11 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
   function l47DocsCardHTML() {
     const me = Store.me; if (!me || (me.role !== "translator" && !l168App())) return "";
     return `<section class="card" id="l47-docs" aria-labelledby="l47-docs-h"><div class="card-body flex flex-col gap-3">
-      <div><h2 id="l47-docs-h" class="city-h">${esc(t("Nachweise & Zertifikate"))}</h2><p class="hint">${esc(t("Zertifikate, Diplome, BDÜ-Ausweis, Fortbildungen. Die Dateien liegen in einem privaten Speicher in Frankfurt am Main (DSGVO). Standardmäßig sehen nur Sie und die Prüfer von RAZOM sie – pro Dokument können Sie wählen, ob es allen in der Vitrine oder nur dem Auftraggeber nach Ihrem Angebot gezeigt wird."))}</p></div>
+      <div><h2 id="l47-docs-h" class="city-h">${esc(t(document.getElementById("l205-docs") ? "Weitere Nachweise" : "Nachweise & Zertifikate"))}</h2><p class="hint">${esc(t("Zertifikate, Diplome, BDÜ-Ausweis, Fortbildungen. Die Dateien liegen in einem privaten Speicher in Frankfurt am Main (DSGVO). Standardmäßig sehen nur Sie und die Prüfer von RAZOM sie – pro Dokument können Sie wählen, ob es allen in der Vitrine oder nur dem Auftraggeber nach Ihrem Angebot gezeigt wird."))}</p></div>
       <div id="l47-docs-list"><p class="hint" role="status">${esc(t("Wird geladen …"))}</p></div>
       <form class="l47-up" id="l47-up" novalidate>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          ${fieldHTML("l47-kind", "Art des Dokuments", `<div class="select-wrap"><select id="l47-kind" class="select">${l177Kinds(me).map(([k, l]) => `<option value="${k}">${esc(t(l))}</option>`).join("")}</select></div>`)}
+          ${fieldHTML("l47-kind", "Art des Dokuments", `<div class="select-wrap"><select id="l47-kind" class="select">${l177Kinds(me).filter(k => l168App() || !["sworn", "diploma"].includes(k[0])).map(([k, l]) => `<option value="${k}">${esc(t(l))}</option>`).join("")}</select></div>`)}
           ${fieldHTML("l47-title", "Bezeichnung", `<input id="l47-title" class="input" type="text" maxlength="120" placeholder="${esc(t("z. B. Zertifikat Medizinisches Dolmetschen 2025"))}">`)}
           ${fieldHTML("l47-valid", "Gültig bis (optional)", `<input id="l47-valid" class="input" type="date">`)}
         </div>
@@ -19784,8 +19819,8 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       const sum = document.getElementById("l43-sum");
       if (view === "einstieg" && sum && !document.getElementById("l47-av")) sum.querySelector(".card-body").insertAdjacentHTML("beforeend", l47AvHTML());
       if (view === "profil" && !document.getElementById("l47-docs")) {
-        const anchor = sum || document.querySelector("#app .view > header");
-        if (anchor) { anchor.insertAdjacentHTML("afterend", l47DocsCardHTML()); l47InitDocs(); }
+        const box = document.getElementById("l205-docs");
+        if (box) { box.innerHTML = l47DocsCardHTML(); l47InitDocs(); }
       }
       const prev = refreshCurrent;
       refreshCurrent = () => { if (prev) prev(); const s = view === "einstieg" && document.getElementById("l43-sum"); if (s && !s.querySelector("#l47-av")) s.querySelector(".card-body").insertAdjacentHTML("beforeend", l47AvHTML()); };
@@ -21687,8 +21722,8 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
   }
   function l56After(view) {
     if (view === "profil" && getRole() === "dolmetscher" && Store.me && Store.me.role === "translator" && !document.getElementById("l56-inv")) {
-      const anchor = document.getElementById("l47-docs") || document.getElementById("l43-sum") || document.querySelector("#app .view > header");
-      if (anchor) { anchor.insertAdjacentHTML("afterend", l56InviteCardHTML()); applyLang(document); l56InvitePaint(); }
+      const anchor = document.getElementById("l205-promo");
+      if (anchor) { anchor.insertAdjacentHTML("afterbegin", l56InviteCardHTML()); applyLang(document); l56InvitePaint(); }
     }
     if (view === "plattform" && Store.me && Store.me.role === "admin" && !document.getElementById("l56-adm")) {
       const a = document.getElementById("l48-adm"); if (!a) return;
@@ -34531,7 +34566,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     me = me || {}; el("urgent").checked = !!me.accepts_urgent; el("remote").checked = !!me.remote_available;
     el("remote").addEventListener("change", () => { el("remote-box").hidden = !el("remote").checked; if (el("remote").checked) el("rprice").focus(); });
   }
-  const l129Repaint = p => { const h = document.getElementById(p + "-rhint"); if (h) h.textContent = l203Hint(p === "p" ? Store.me : null); };
+  const l129Repaint = p => { const h = document.getElementById(p + "-rhint"); if (h) h.textContent = l203Hint(null); };
   function l129Read(p) {
     const el = id => document.getElementById(p + "-" + id), on = !!(el("remote") && el("remote").checked);
     return { accepts_urgent: !!(el("urgent") && el("urgent").checked), remote_available: on, remote_price: on ? el("rprice").value.trim() : "" };
@@ -34693,41 +34728,9 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   }
 
   /* --- Profil des Dolmetschers --- */
-  function l129CardHTML() {
-    const me = Store.me, acc = me.partner_terms_version === L129_VERSION;
-    return `<section class="card" id="l129-card" aria-labelledby="l129-h"><header class="card-head"><h2 id="l129-h" data-i18n="Dringende Aufträge und Telefon / Video">${esc(t("Dringende Aufträge und Telefon / Video"))}</h2></header>
-      <form class="card-body" id="l129-form" novalidate>${l129OptsHTML("p", me)}${l129WarnHTML()}
-        ${acc ? `<p class="hint">${esc(t("Bedingungen für Dolmetscher"))}: ${esc(t("Akzeptiert am {0} (Fassung {1}).", dateOrDash(String(me.partner_terms_accepted_at || "").slice(0, 10)), dateOrDash(L129_VERSION)))} <a class="linklike" href="#partner-terms">${esc(t("Bedingungen für Dolmetscher lesen"))}</a></p>` : l129AcceptHTML("p")}
-        <div class="l129-err" id="l129-perr" role="alert" hidden></div>
-        <div class="action-bar"><button type="submit" class="btn-primary" data-i18n="Speichern">${esc(t("Speichern"))}</button></div>
-      </form></section>`;
-  }
   function l129After(view) {
     if (view === "hub") { l129HubInit(); return; }
     l129S2Mount(view);
-    if (view !== "profil" || getRole() !== "dolmetscher" || document.getElementById("l129-card")) return;
-    const anchor = document.getElementById("l47-docs") || document.getElementById("l43-sum") || document.querySelector("#app .view > header"); if (!anchor) return;
-    anchor.insertAdjacentHTML("afterend", l129CardHTML());
-    l129Bind("p", Store.me); l129Clear(document.getElementById("l129-form"), "l129-perr"); applyLang(document.getElementById("l129-card"));
-    const prev = refreshCurrent; refreshCurrent = () => { if (prev) prev(); l129Repaint("p"); };
-    document.getElementById("l129-form").addEventListener("submit", async e => {
-      e.preventDefault();
-      const v = l129Read("p"), me = Store.me, box = document.getElementById("p-pterms"), out = [];
-      if (v.remote_available && !l129PriceOk(v.remote_price, l203Step(me))) out.push(["p-rprice", l129PriceErr(l203Step(me))]);
-      if (box && !box.checked) out.push(["p-pterms", t("Bitte akzeptieren Sie die Bedingungen für Dolmetscher.")]);
-      if (!l129Errs("l129-perr", out)) return;
-      const price = v.remote_available ? l129Price(v.remote_price) : null, sv = prefServices(me);
-      const patch = { accepts_urgent: v.accepts_urgent, remote_available: v.remote_available, remote_price: price, custom_tariffs: l129Tariffs(loadProfile().tariffs, price) };
-      const oral = ["oral_phone", "oral_video"];
-      if (v.remote_available) { if (sv.length) patch.services = [...sv.filter(k => !oral.includes(k)), ...oral].join(","); }
-      else if (me.remote_available) patch.services = (sv.length ? sv : SVC).filter(k => !oral.includes(k)).join(",") || "oral_onsite";
-      if (box) { patch.partner_terms_version = L129_VERSION; patch.partner_terms_accepted_at = new Date().toISOString(); }
-      const btn = e.target.querySelector("button[type=submit]"); btn.disabled = true;
-      const r = await l204Save(patch); btn.disabled = false;
-      if (r.error) return l129Errs("l129-perr", [["", t("Speichern fehlgeschlagen: {0}", r.error)]]);
-      try { const k = STORE_KEY + ":" + me.id, o = JSON.parse(lsGet(k) || "{}") || {}; o.tariffs = patch.custom_tariffs; lsSet(k, JSON.stringify(o)); } catch (er) { /* optional */ }
-      toast(t("Gespeichert."), "ok"); render();
-    });
   }
 
   /* --- Katalog: Abzeichen --- */
@@ -36663,7 +36666,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         if (b.dataset.l140Type === "sworn" && !l140Proved()) { l140Say(form, () => t("„Beeidigt“ gibt es nur mit geprüftem Nachweis."), "err"); return; }
         l140Type = b.dataset.l140Type; l140TypePaint(); l140Say(form, () => t("Ungespeicherte Änderungen"), "");
       }
-      if ("l140Proof" in b.dataset) { go("#profil"); setTimeout(() => { const c = document.getElementById("c-sworn"); if (c) c.scrollIntoView({ block: "start" }); }, 400); }
+      if ("l140Proof" in b.dataset) { L205.tab = "docs"; go("#profil"); setTimeout(() => { const c = document.getElementById("c-sworn"); if (c) c.scrollIntoView({ block: "start" }); }, 400); }
       if ("l140Pv" in b.dataset) l140Preview(b);
     });
     l140Form(form, () => {
@@ -40218,7 +40221,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const up = Object.keys(L163_T).indexOf(r.recommended_tier) > Object.keys(L163_T).indexOf(r.tier), docs = (r.missing_requirements || []).some(k => k === "sworn_certificate" || k === "b2_certificate");
     return `<p><b>${esc(t(L163_T[r.tier]))}</b> ${l163Badges(r.badges)}</p>
       ${up ? `<p>${esc(t("Ihre Angaben reichen für „{0}“. RAZOM prüft und bestätigt die Stufe.", t(L163_T[r.recommended_tier])))}</p>` : ""}
-      ${(r.missing || []).length ? `<p class="label">${esc(t("Für die nächste Stufe fehlt:"))}</p>${l163Miss(r)}${docs ? `<p><a class="linklike" href="#profil">${esc(t("Nachweise hochladen"))}</a></p>` : ""}` : up ? "" : `<p class="hint">${esc(t("Alles ist da."))}</p>`}
+      ${(r.missing || []).length ? `<p class="label">${esc(t("Für die nächste Stufe fehlt:"))}</p>${l163Miss(r)}${docs ? `<p><a class="linklike" href="#profil" data-l205="docs">${esc(t("Nachweise hochladen"))}</a></p>` : ""}` : up ? "" : `<p class="hint">${esc(t("Alles ist da."))}</p>`}
       <p class="hint">${esc(t("Die Stufe hat keinen Einfluss auf Aufträge und Reihenfolge."))}</p>`;
   }
   async function l163MyLoad() {
@@ -44550,6 +44553,121 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   }
   (o => Object.keys(o).forEach(k => { if (!translations[k]) translations[k] = { uk: o[k][0], ru: o[k][1] }; }))({ "Schritte": ["Кроки", "Шаги"], "Ausgefüllt": ["Заповнено", "Заполнено"], "Noch nicht ausgefüllt": ["Ще не заповнено", "Ещё не заполнено"] });
   /* Teil 204 Ende */
+
+  /* =====================================================================================================
+     TEIL 205: „Profil“ in vier Bereichen (Profil, Preise, Dokumente, Promotion), eine Leiste „Ungespeicherte Änderungen“
+     - Ein Formular für alle Bereiche: der Wechsel verliert nichts, gespeichert wird immer alles zusammen (saveProfile → l204Save).
+     - Neue Karte im Profil: data-tab setzen; Felder mit id im Formular zählen von selbst als Änderung.
+     - Verlassen der Seite mit Änderungen fragt nach; Neuzeichnen (z. B. nach dem Assistenten) behält die Eingaben.
+     ===================================================================================================== */
+  const L205_TABS = [["profil", "Profil"], ["preise", "Preise"], ["docs", "Dokumente"], ["promo", "Promotion"]];
+  const L205 = { tab: "profil", x: null, base: null, draft: null, check: () => {}, save: async () => {} };
+  const l205TabsHTML = () => `<div class="l205-tabs" role="tablist" aria-label="${esc(t("Bereiche im Profil"))}">${L205_TABS.map(([k, l]) => `<button type="button" role="tab" id="l205-t-${k}" data-l205="${k}" aria-selected="${L205.tab === k}" data-i18n="${l}">${esc(t(l))}</button>`).join("")}</div>`;
+  const l205BarHTML = () => `<div class="l205-bar" id="l205-bar" role="region" aria-label="${esc(t("Ungespeicherte Änderungen"))}" hidden><p id="save-status" class="sec-status" role="status" aria-live="polite"></p><p id="l205-msg" data-i18n="Ungespeicherte Änderungen">${esc(t("Ungespeicherte Änderungen"))}</p><button type="button" class="mark-btn" id="l205-no" data-i18n="Verwerfen">${esc(t("Verwerfen"))}</button><button type="submit" form="profile-form" class="btn-primary" id="l205-go" data-i18n="Speichern">${esc(t("Speichern"))}</button></div>`;
+  function l205TermsHTML() {
+    const me = Store.me || {}, acc = me.partner_terms_version === L129_VERSION;
+    return acc ? `<p class="hint">✓ ${esc(t("Akzeptiert am {0} (Fassung {1}).", dateOrDash(String(me.partner_terms_accepted_at || "").slice(0, 10)), dateOrDash(L129_VERSION)))} <a class="linklike" href="#partner-terms">${esc(t("Bedingungen für Dolmetscher lesen"))}</a></p>` : l129AcceptHTML("f");
+  }
+  const l205TabOf = n => { const x = n && n.closest("[data-tab]"); return x ? x.dataset.tab : "profil"; };
+  function l205Show(k) {
+    const m = document.getElementById("prof-main"); if (!m || !L205_TABS.some(x => x[0] === k)) return;
+    L205.tab = k; m.dataset.tabOn = k; m.querySelectorAll("[role=tab][data-l205]").forEach(b => { const on = b.dataset.l205 === k; b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1; if (on && b.parentNode.scrollWidth > b.parentNode.clientWidth) b.scrollIntoView({ block: "nearest", inline: "center" }); });
+  }
+  /* --- Preise: gleiche Felder wie im Assistenten (l203FieldHTML) --- */
+  function l205Prices() {
+    const v = id => (document.getElementById(id) || { value: "" }).value.trim(), hS = v("f-rate-step"), cS = v("f-call-step");
+    return { h: v("f-rate"), hS, hN: v("f-rate-n"), c: v("f-call"), cS, cN: v("f-call-n"), hour: round2(l203Num(v("f-rate")) || 0), hM: l203Mins(hS, v("f-rate-n")) || 60, call: round2(l203Num(v("f-call")) || 0), cM: l203Mins(cS, v("f-call-n")) };
+  }
+  function l205PricePaint() {
+    const x = l205Prices(), f = document.getElementById("profile-form");
+    l203Show(f, "f-rate", x.h, x.hS, x.hN); l203Show(f, "f-call", x.c, x.cS, x.cN);
+    document.getElementById("f-takt-box").hidden = x.hS !== "60";   // bei einem Preis je Schritt ist der Schritt der Takt
+    return x;
+  }
+  function l205PriceErr() {
+    const x = l205Prices(), num = [["f-rate", x.h, x.hS, x.hN], ["f-call", x.c, x.cS, x.cN]];
+    for (const [id, raw, st, n] of num) {
+      const v = l203Num(raw);
+      if (raw && !(v === 0 || (v >= L203_MIN && v <= L203_MAX))) return { field: id, text: t("Bitte einen Preis zwischen 0,10 und 9.999 € eintragen.") };
+      if (v > 0 && st === "n" && !l203N(n)) return { field: id + "-n", text: t("Bitte die Minuten je Schritt eintragen: ganze Zahl von 1 bis 240.") };
+    }
+    return x.call > 0 && x.cS === "flat" && x.call < L129.min && document.getElementById("f-remote").checked ? { field: "f-call", text: l129PriceErr() } : null;
+  }
+  function l205ReadPrices(list) {
+    const x = l205Prices(), rate = x.hour > 0 ? l203Eq(x.hour, x.hM) : 0;
+    return { rate: rate > 0 ? String(rate) : "", takt: x.hM !== 60 ? String(x.hM) : document.getElementById("f-takt").value, tariffs: l203Rows(list, x.hour, x.hM, x.call, x.cM), remote_price: x.call };
+  }
+  /* --- Änderungen erkennen, verwerfen, behalten --- */
+  const l205Els = f => [...f.elements].filter(n => n.id && !/^tar-|^f-years$|^w43/.test(n.id) && !["file", "submit", "button"].includes(n.type));
+  function l205Vals() {
+    const x = L205.x, o = {}; l205Els(x.form).forEach(n => { o[n.id] = n.type === "checkbox" ? n.checked : n.value; });
+    return Object.assign(o, { "@av": x.av.get(), "@doc": x.doc.get(), "@dip": x.dip.get() });
+  }
+  const l205Diff = () => { if (!L205.x || !document.contains(L205.x.form)) return []; const v = l205Vals(); return Object.keys(v).filter(k => v[k] !== L205.base[k]).map(k => [k, v[k]]); };
+  function l205Bar() {
+    const b = document.getElementById("l205-bar"), m = document.getElementById("prof-main"), st = document.getElementById("save-status"), nav = document.getElementById("main-nav"); if (!b) return;
+    const d = l205Diff().length > 0, e = st.dataset.state === "err" && !!st.textContent;
+    b.hidden = !d && !e; m.toggleAttribute("data-dirty", d || e); st.hidden = !e; document.getElementById("l205-msg").hidden = e; document.getElementById("l205-no").disabled = !d && !e;
+    const n = nav && getComputedStyle(nav).position === "fixed" ? nav.getBoundingClientRect() : null; b.style.setProperty("--l205-b", (n && n.height ? Math.max(0, Math.round(innerHeight - n.top)) : 0) + "px");
+  }
+  function l205Init(x) {
+    L205.x = x; L205.base = l205Vals(); l205Show(L205.tab);
+    if (L205.draft) {
+      L205.draft.forEach(([k, v]) => { if (k[0] === "@") { ({ "@av": x.av, "@doc": x.doc, "@dip": x.dip })[k].set(v); return; } const n = document.getElementById(k); if (!n) return; if (n.type === "checkbox") n.checked = v; else n.value = v; });
+      L205.draft = null; x.sync();
+    }
+    L205.check = l205Bar;
+    L205.save = async () => {
+      const ok = await x.save(); if (ok) return true;
+      const bad = x.form.querySelector('[aria-invalid="true"]') || (/Beeidigungsurkunde|Nachweis|присяг|присяж/i.test(document.getElementById("save-status").textContent) ? document.getElementById("f-doc-btn") : null);   // Fehler in einem anderen Bereich zeigen
+      if (bad && document.contains(x.form)) { l205Show(l205TabOf(bad)); bad.scrollIntoView({ block: "center" }); bad.focus({ preventScroll: true }); }
+      l205Bar(); return false;
+    };
+    l205Bar();
+  }
+  function l205Saved() {
+    L205.base = l205Vals(); const tm = document.getElementById("l205-terms"), box = document.getElementById("f-pterms"); if (tm && box && box.checked) { render(); }
+    const tp = document.getElementById("l205-tips"); if (tp) tp.innerHTML = tipsCardHTML();
+    if (refreshCurrent) refreshCurrent();
+    applyLang(document); l205Bar(); toast(t("Gespeichert."), "ok");
+  }
+  function l205Discard() {   // eben gewählte, nicht gespeicherte Dateien verschwinden auch aus dem Speicher
+    [["@doc", L205.x.doc], ["@dip", L205.x.dip]].forEach(([k, d]) => { if (d.get() && d.get() !== L205.base[k]) docDrop(d.get()); });
+    L205.x = null; L205.draft = null;
+  }
+  function l205Ask(to) {
+    const m = ocMount(`<div class="modal oc-modal modal-sm" role="alertdialog" aria-modal="true" aria-labelledby="oc-title">${ocHead(t("Ungespeicherte Änderungen"), t("Möchten Sie die Änderungen im Profil speichern?"))}<footer class="modal-foot" style="flex-wrap:wrap"><button type="button" class="mark-btn" id="l205-a-no">${esc(t("Nicht speichern"))}</button><button type="button" class="btn-primary" id="l205-a-go">${esc(t("Speichern"))}</button></footer></div>`);
+    m.querySelector("#l205-a-no").addEventListener("click", () => { ocClose(); l205Discard(); location.hash = to; });
+    m.querySelector("#l205-a-go").addEventListener("click", async () => { ocClose(); if (await L205.save()) location.hash = to; });
+  }
+  {
+    const render0 = render;
+    render = function () {
+      const d = Store.me ? l205Diff() : [], h = location.hash || "";
+      if (d.length && h === "#profil") L205.draft = d;
+      else if (d.length && L205.x.uid === Store.me.id) { history.replaceState(null, "", "#profil"); if (!document.getElementById("l205-a-go")) l205Ask(h || "#dashboard"); return; }
+      if (h !== "#profil" && !L205.next) L205.tab = "profil";
+      L205.next = false; return render0.apply(this, arguments);
+    };
+  }
+  window.addEventListener("beforeunload", e => { if (Store.me && l205Diff().length) { e.preventDefault(); e.returnValue = ""; } });
+  window.addEventListener("resize", () => { if (document.getElementById("l205-bar")) l205Bar(); });
+  document.addEventListener("click", e => {
+    const b = e.target.closest && e.target.closest("[data-l205]");
+    if (b) { L205.tab = b.dataset.l205; if (b.getAttribute("role") === "tab") { l205Show(L205.tab); window.scrollTo({ top: 0 }); } return; }
+    if (e.target.closest && e.target.closest("#l205-no")) { l205Discard(); render(); }
+  });
+  document.addEventListener("keydown", e => { const b = e.target.closest && e.target.closest(".l205-tabs [role=tab]"); if (!b || !/^Arrow(Left|Right)$/.test(e.key)) return; const i = L205_TABS.findIndex(x => x[0] === b.dataset.l205), n = L205_TABS[(i + (e.key === "ArrowRight" ? 1 : 3)) % 4][0]; l205Show(n); document.getElementById("l205-t-" + n).focus(); });
+  (o => Object.keys(o).forEach(k => { if (!translations[k]) translations[k] = { uk: o[k][0], ru: o[k][1] }; }))({
+    "Dokumente": ["Документи", "Документы"], "Promotion": ["Просування", "Продвижение"], "Preise": ["Ціни", "Цены"], "Bereiche im Profil": ["Розділи профілю", "Разделы профиля"], "Verwerfen": ["Скасувати", "Отменить"], "Nicht speichern": ["Не зберігати", "Не сохранять"],
+    "Möchten Sie die Änderungen im Profil speichern?": ["Зберегти зміни в профілі?", "Сохранить изменения в профиле?"], "Fachprofil: {0} von {1}": ["Профіль: {0}/{1}", "Профиль: {0}/{1}"], "Weiter ausfüllen": ["Заповнити далі", "Заполнить дальше"], "Assistent öffnen": ["Відкрити майстер", "Открыть мастер"],
+    "Weitere Nachweise": ["Інші документи", "Другие документы"], "Rechnungsdaten": ["Дані для рахунків", "Данные для счетов"], "Basissatz (€)": ["Базова ставка (€)", "Базовая ставка (€)"], "Angefangene Zeit aufrunden": ["Округлення початого часу", "Округление начатого времени"], "Alle 5 Minuten": ["Кожні 5 хвилин", "Каждые 5 минут"],
+    "Ihre PLZ dient zur Berechnung der Entfernung. Die Anschrift steht auch auf Ihren Rechnungen.": ["За індексом рахуємо відстань. Адреса також стоїть у ваших рахунках.", "По индексу считаем расстояние. Адрес также стоит в ваших счетах."],
+    "Beglaubigte Übersetzungen sind nur für beeidigte Dolmetscher möglich (siehe Dokumente).": ["Засвідчені переклади доступні лише присяжним перекладачам (див. «Документи»).", "Заверенные переводы доступны только присяжным переводчикам (см. «Документы»)."],
+    "Ich nehme Eilaufträge an (heute / morgen)": ["Беру термінові замовлення (сьогодні / завтра)", "Беру срочные заказы (сегодня / завтра)"], "Ich arbeite per Telefon / Video": ["Працюю телефоном / відео", "Работаю по телефону / видео"],
+    "Noch ohne Preis: Kunden finden Sie erst, wenn der Telefonanruf einen Preis hat.": ["Ще без ціни: клієнти знайдуть вас, коли для дзвінка буде ціна.", "Пока без цены: клиенты найдут вас, когда у звонка будет цена."], "Preis eintragen": ["Вказати ціну", "Указать цену"],
+    "Ich bin Mitglied im BDÜ": ["Я член BDÜ", "Я член BDÜ"], "BDÜ-Mitgliedsnummer oder Landesverband": ["Номер члена BDÜ або земельне об’єднання", "Номер члена BDÜ или земельное объединение"] });
+  /* Teil 205 Ende */
 
   /* =====================================================================================
      TEIL 174: Nach DSGVO gelöschte Konten – nur noch Archiv, keine Kontakt-, Sperr- oder Freigabe-Knöpfe
