@@ -1349,7 +1349,7 @@ for (const tg of [false, true]) {
   all.regLangs = bl.length === 0; if (bl.length) console.log(JSON.stringify(bl));
   await p.fill("#a-name", "fedor K"); all.letter = (await txt("#l129-av")) === "F";
   await p.fill("#a-city", "Ludwigsburg"); await p.check("#a-lang-0"); await p.check("#a-remote"); await p.fill("#a-rprice", "10"); await p.check("#a-urgent");
-  await p.fill("#a-email", "Fedor@Example.org"); await p.fill("#a-pass", "Geheim-123"); await p.fill("#a-pass2", "Geheim-123"); await p.check("#a-pterms"); await p.click("#l129-reg-form button[type=submit]"); await wait(100);
+  await p.fill("#a-email", "Fedor@Example.org"); await p.fill("#a-pass", "Geheim-123"); await p.fill("#a-pass2", "Geheim-123"); await p.check("#a-pterms"); await ev(() => l129Pull({ remote_min_price: 25 })); await p.click("#l129-reg-form button[type=submit]"); await wait(100);
   all.minPrice = /25/.test(await txt("#l129-err")) && (await p.locator("#l129-err li").count()) === 1 && (await ev(() => __c.length)) === 0;
   await ev(() => { l129Pull({ remote_min_price: 8 }); }); await p.fill("#a-rprice", "10"); all.errGone = !(await p.locator("#l129-err").isVisible()); await shot("2-shag1");
   await p.click("#l129-reg-form button[type=submit]"); await p.waitForSelector("#l131-code"); await shot("4-pochta");
@@ -1364,7 +1364,7 @@ for (const tg of [false, true]) {
   all.partial = await ev(() => Store.me.phone === "+4915123456789" && !Store.me.has_tax_number && !!document.querySelector('#l129-s2 .l129-done li:nth-child(3)[data-done="true"]') && /DE89/.test(loadProfile().iban.replace(/\s/g, "")));
   all.ruStep2 = !/[ÄÖÜäöüß]/.test((await txt("#l129-s2")).replace(/Kleinunternehmer|Straße/g, "")); if (!all.ruStep2) console.log(await txt("#l129-s2"));
   await ev(() => { location.hash = "#profil"; render(); }); await wait(300);
-  all.profile = await p.locator("#l129-form").isVisible() && (await p.locator("#l129-s2").count()) === 0; await p.locator("#p-remote").check(); await p.fill("#p-rprice", "3"); await p.click("#l129-form button[type=submit]"); all.profErr = (await p.locator("#l129-perr li").count()) === 2;
+  all.profile = await p.locator("#l129-form").isVisible() && (await p.locator("#l129-s2").count()) === 0; await p.locator("#p-remote").check(); await p.fill("#p-rprice", "0"); await p.click("#l129-form button[type=submit]"); all.profErr = (await p.locator("#l129-perr li").count()) === 2;
   await p.fill("#p-rprice", "30"); await p.check("#p-pterms"); await p.click("#l129-form button[type=submit]"); await wait(300); all.profSave = await ev(() => Store.me.remote_price === 30 && Store.me.custom_tariffs.some((x) => x.id === L43_CALL_ID && x.price === 30));
   // Angebote: der Tarif ändert die Reihenfolge nicht; Filter „Eilauftrag“
   all.noPaidRank = await ev(() => !/\(b\.pro \? 1 : 0\)/.test(document.documentElement.innerHTML) && !/Vorrang bei der Reihenfolge der Angebote/.test(document.documentElement.innerHTML));
