@@ -45,6 +45,7 @@ import { nameVerdict } from "../_shared/pcr_rules.ts";   // Teil 118
 import { cleanJsonBody, str } from "../_shared/validate.ts";   // Teil 99
 import { addrToken, addrTokenClient } from "../_shared/address_link.ts";   // Teil 119
 import { refundSweep } from "../_shared/prepay.ts";   // Teil 149
+import { feeSweep } from "../_shared/stripe_fee.ts";   // Teil 202
 import { type Busy, sheetBusy } from "../_shared/availability.ts";   // Teil 133
 import { REMINDER_TITLE, reminderMail } from "../_shared/reminder_mail.ts";   // Teil 150
 import { withdrawalAt, withdrawalMail } from "../_shared/withdrawal_mail.ts";   // Teil 172
@@ -2639,6 +2640,14 @@ async function retentionSweep() {
     const { data: rm, error: re } = await admin.storage.from("dispute-files").remove(old.slice(i, i + 100));
     if (re) { failed += Math.min(100, old.length - i); console.error("retention dispute-files", re.message); } else removed += Array.isArray(rm) ? rm.length : 0;
   }
+  // Teil 202: Belege ohne Ausgabe (gelöscht, ersetzt oder nie gespeichert)
+  const { data: ef, error: ee } = await admin.rpc("razom_expense_orphans");
+  if (ee) console.error("retention expense-receipts", ee.message);
+  const gone = (Array.isArray(ef) ? ef : []).filter((x: unknown): x is string => typeof x === "string" && !!x);
+  for (let i = 0; i < gone.length; i += 100) {
+    const { data: rm, error: re } = await admin.storage.from("expense-receipts").remove(gone.slice(i, i + 100));
+    if (re) { failed += Math.min(100, gone.length - i); console.error("retention expense-receipts", re.message); } else removed += Array.isArray(rm) ? rm.length : 0;
+  }
   const { data: web, error: we } = await admin.rpc("razom_web_request_cleanup");   // Teil 99: Web-Anfragen ohne Auftrag nach 180 Tagen
   if (we) console.error("retention web_request", we.message);
   return { ok: true, deleted: data?.deleted ?? {}, storage_removed: removed, storage_failed: failed, web_requests: web ?? 0 };
@@ -2704,6 +2713,7 @@ Deno.serve(withCors(async (req) => {
     let dm: any = { taken: 0 }; try { dm = await dmSweep(); } catch (e) { console.error("dmSweep", e); }   // Teil 101
     let ad = { asked: 0 }; try { ad = await addrSweep(); } catch (e) { console.error("addrSweep", e); }   // Teil 119
     let pp: any = {}; try { pp = await prepaySweep(); } catch (e) { console.error("prepaySweep", e); }   // Teil 149
+    try { pp.stripe_fees = await feeSweep(admin, Deno.env.get("STRIPE_SECRET_KEY") ?? ""); } catch (e) { console.error("feeSweep", e); }   // Teil 202
     let wd: any = {}; try { wd = await withdrawalSweep(); } catch (e) { console.error("withdrawalSweep", e); }   // Teil 172
     return json({ ...rs, ...pp, ...wd, group_posted: grp.posted, feedback_asked: fb.asked ?? 0, dm_taken: dm.taken, address_asked: ad.asked });
   }

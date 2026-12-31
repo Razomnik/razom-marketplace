@@ -1909,6 +1909,10 @@
   .l201-t { display: grid; grid-template-columns: 44px minmax(0, 1fr); border-top: 1px solid var(--line); } .l201-t:first-child { border-top: 0; } .l201-ck { width: 44px; min-height: 48px; display: grid; place-items: center; color: var(--fg); } .l201-ck > span { width: 24px; height: 24px; border: 2px solid var(--muted); border-radius: 7px; display: grid; place-items: center; font-weight: 700; line-height: 1; } .l201-ck[aria-checked="true"] > span { background: var(--accent); border-color: var(--accent); color: var(--bg); }
   .l201-m { min-height: 48px; padding: 10px 0; display: grid; gap: 4px; text-align: left; color: var(--fg); font: inherit; min-width: 0; } .l201-m > b { font-weight: 600; overflow-wrap: anywhere; } .l201-t.is-done .l201-m > b { color: var(--muted); } .l201-m > small { color: var(--muted); overflow-wrap: anywhere; } .l201-g { display: flex; flex-wrap: wrap; gap: 4px 6px; } .l201-g > i { font-style: normal; font-size: .78rem; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); color: var(--muted); } .l201-g > i[data-c="late"] { background: var(--err-bg); color: var(--err-fg); border-color: transparent; }
   .l201-u { grid-column: 2; min-height: 44px; display: inline-flex; align-items: center; justify-self: start; } .l201-ck:focus-visible, .l201-m:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; } .l201 .mark-btn, .l201 .btn-primary, .l201-f .mark-btn { min-height: 44px; white-space: normal; } .l201-f .input, .l201-f .select, .l201-f .textarea { font-size: 16px; }
+  .l202 p { margin: 0; } .l202-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .l202-two .input, .l202-f .input, .l202-f .select { font-size: 16px; min-width: 0; width: 100%; } .l202-k { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; } .l202-k[aria-busy="true"] { opacity: .55; }
+  .l202-k > div { padding: 10px 12px; border-radius: 12px; background: var(--bg); border: 1px solid var(--line); min-width: 0; } .l202-k > .is-net { background: var(--accent-soft); border-color: var(--accent); } .l202-k dt { font-size: .85rem; font-weight: 600; } .l202-k dt small { display: block; font-weight: 400; color: var(--muted); font-size: .75rem; } .l202-k dd { margin: 4px 0 0; font-size: 1.2rem; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .l202-act { display: grid; gap: 8px; } .l202-act > button, .l202-f button, .l202-x button { min-height: 48px; white-space: normal; } .l202-l { list-style: none; margin: 0; padding: 0; } .l202-l button { width: 100%; min-height: 52px; padding: 8px 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; text-align: left; color: var(--fg); font: inherit; border-top: 1px solid var(--line); } .l202-l button > span { min-width: 0; overflow-wrap: anywhere; } .l202-l small { display: block; color: var(--muted); } .l202-l b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .l202-l button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; } .l202-x { display: grid; gap: 12px; } .l201-st > .l202-goal { grid-column: 1 / -1; background: var(--accent-soft); } .l201-st > .l202-goal dd { font-size: 1.35rem; }
   .l201-file { cursor: pointer; display: inline-flex; align-items: center; } .l201-file:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; } .l201-file input { position: absolute; width: 1px; height: 1px; opacity: 0; }
   /* Teil 37: Native Mobile Experience */
   .mtab-ai, .mt-plus, .mt-badge, .mt-dot, .tl-short, .qa-card { display: none; }
@@ -38308,24 +38312,25 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   }
 
   /* ---------- Einnahmen nach Kategorien ---------- */
-  const L147_PER = [["month", "Monat"], ["quarter", "Quartal"], ["year", "Jahr"]];
+  const L147_PER = [["month", "Monat"], ["quarter", "Quartal"], ["year", "Jahr"], ["custom", "Eigene Daten"]];
   const L147_ROWS = [["service", "Hauptleistungen", 1], ["translation", "", 2], ["forms_docs", "", 2], ["appointments", "", 2], ["surcharge", "Zuschläge und Auslagen", 1], ["fee", "Gebühren", 1], ["discount", "Gewährte Rabatte", 1], ["other", "Zahlungen ohne Positionen", 3], ["revenue", "Umsatz", 0], ["tips", "Trinkgeld", 1], ["total", "Umsatz mit Trinkgeld", 0]];
   const l147RowName = r => t(r[1] || L147_CAT[r[0]][1]);
   function l147Span() {   // gewählter Zeitraum; at = erster Tag
+    if (L147.per === "custom") { const { from, to } = L147; return { from, to, n: 0, y: Number(from.slice(0, 4)), m0: Number(from.slice(5, 7)) - 1, label: `${l53De(from)} – ${l53De(to)}`, last: true }; }   // Teil 202
     const today = berlinToday(), g = L147.per, a = L147.at || today, y = Number(a.slice(0, 4)), m = Number(a.slice(5, 7)) - 1, m0 = g === "year" ? 0 : g === "quarter" ? Math.floor(m / 3) * 3 : m, n = { month: 1, quarter: 3, year: 12 }[g];
     const from = isoOf(new Date(y, m0, 1, 12)), to = isoOf(new Date(y, m0 + n, 0, 12)); return { from, to, n, y, m0, label: l53PeriodLabel(l53PeriodOf(from, g)), last: to >= today };
   }
   function l147FinHTML() {
     const tr = !l73Adm();   // Teil 194: Verlauf der Einnahmen (früher Übersicht) und Auswertungen (früher Profil)
-    return `<div class="flex flex-col gap-4">${tr ? incomeChartHTML() : ""}<section class="card" id="l147-fin"><div class="card-body flex flex-col gap-3"><div id="l147-ctl" class="flex flex-col gap-3"></div><div id="l147-body" aria-live="polite"></div>
-      <button type="button" class="btn-primary" data-l147="csv" style="min-height:48px">⬇️ ${esc(t("CSV für Excel und Steuerberater"))}</button><button type="button" class="mark-btn self-start" style="min-height:44px" data-l145-inc>💶 ${esc(t("Geldeingang und Vorauszahlungen"))}</button><p class="status" id="l147-fst" role="status" aria-live="polite"></p></div></section>${l53HTML("self")}${tr ? `<details class="card l194-acc"><summary>${esc(t("Weitere Auswertungen und Dokumente"))}</summary><div class="flex flex-col gap-4">${accountingHTML()}</div></details>` : ""}</div>`;
+    return `<div class="flex flex-col gap-4">${l202HTML()}${tr ? incomeChartHTML() : ""}<details class="card l194-acc" id="l147-fin"><summary>${esc(t("Einnahmen nach Leistungen"))}</summary><div class="flex flex-col gap-3">${l139Sel("l147-basis", "Zählen nach", [["ist", t("Zahlungseingang")], ["soll", t("Rechnungsdatum")]], L147.basis)}<div id="l147-body" aria-live="polite"></div>
+      <button type="button" class="mark-btn self-start" data-l147="csv" style="min-height:44px">⬇️ ${esc(t("Leistungen als CSV"))}</button><button type="button" class="mark-btn self-start" style="min-height:44px" data-l145-inc>💶 ${esc(t("Geldeingang und Vorauszahlungen"))}</button><p class="status" id="l147-fst" role="status" aria-live="polite"></p></div></details>${l53HTML("self")}${tr ? `<details class="card l194-acc"><summary>${esc(t("Weitere Auswertungen und Dokumente"))}</summary><div class="flex flex-col gap-4">${accountingHTML()}</div></details>` : ""}</div>`;
   }
   function l147FinPaint() {
     const ctl = document.getElementById("l147-ctl"), body = document.getElementById("l147-body"); if (!ctl) return;
-    const s = l147Span(), ae = document.activeElement, fk = ae && ctl.contains(ae) ? ae.id : "";
-    ctl.innerHTML = `<div class="l66-chips" role="group" aria-label="${esc(t("Zeitraum"))}">${L147_PER.map(([k, l]) => `<button type="button" id="l147-per-${k}" class="l66-chip" style="min-height:44px" data-l147="per" data-v="${k}" aria-pressed="${L147.per === k}">${esc(t(l))}</button>`).join("")}</div>
-      <div class="l147-nav"><button type="button" id="l147-prev" class="mark-btn" data-l147="step" data-v="-1" aria-label="${esc(t("Früher"))}">‹</button><b>${esc(s.label)}</b><button type="button" id="l147-next" class="mark-btn" data-l147="step" data-v="1" aria-label="${esc(t("Später"))}"${s.last ? " disabled" : ""}>›</button></div>
-      ${l139Sel("l147-basis", "Zählen nach", [["ist", t("Zahlungseingang")], ["soll", t("Rechnungsdatum")]], L147.basis)}`;
+    const s = l147Span(), ae = document.activeElement, fk = ae && ctl.contains(ae) ? ae.id : "", cu = L147.per === "custom", day = (id, l, v) => `<div class="field"><label class="label" for="${id}">${esc(t(l))}</label><input id="${id}" class="input" type="date" min="2015-01-01" max="${berlinToday()}" value="${v}" data-l202-d></div>`;
+    if (!cu || ctl.dataset.k !== "custom" + currentLang) ctl.innerHTML = `<div class="l66-chips" role="group" aria-label="${esc(t("Zeitraum"))}">${L147_PER.map(([k, l]) => `<button type="button" id="l147-per-${k}" class="l66-chip" style="min-height:44px" data-l147="per" data-v="${k}" aria-pressed="${L147.per === k}">${esc(t(l))}</button>`).join("")}</div>
+      ${cu ? `<div class="l202-two">${day("l202-from", "Von", s.from)}${day("l202-to", "Bis", s.to)}</div>` : `<div class="l147-nav"><button type="button" id="l147-prev" class="mark-btn" data-l147="step" data-v="-1" aria-label="${esc(t("Früher"))}">‹</button><b>${esc(s.label)}</b><button type="button" id="l147-next" class="mark-btn" data-l147="step" data-v="1" aria-label="${esc(t("Später"))}"${s.last ? " disabled" : ""}>›</button></div>`}`;
+    ctl.dataset.k = cu ? "custom" + currentLang : "";
     if (fk && document.getElementById(fk)) document.getElementById(fk).focus({ preventScroll: true });
     const st = document.getElementById("l147-fst"); st.textContent = L147.msg ? L147.msg.text : ""; st.dataset.state = L147.msg ? L147.msg.k : "";
     document.querySelector('[data-l147="csv"]').disabled = !L147.data || L147.busy;
@@ -38342,6 +38347,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   }
   const l147Args = detail => { const s = l147Span(); return { p_from: s.from, p_to: s.to, p_group: "month", p_basis: L147.basis, p_owner: null, p_detail: !!detail }; };
   async function l147FinLoad(force) {
+    l202Load(force);
     const key = JSON.stringify([myUid(), l147Args()]); if (!force && L147.key === key && L147.data) return l147FinPaint();
     const seq = ++L147.seq; if (L147.key.split(",")[0] !== key.split(",")[0]) L147.data = null; L147.busy = true; L147.ferr = ""; l147FinPaint();
     const r = Store.mode === "remote" ? await l139Rpc("razom_income_cat", l147Args()) : { ok: false, msg: t("Die Einnahmen sind nur mit der Datenbank verfügbar.") };
@@ -38367,7 +38373,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     L147.busy = true; say(t("Export wird erstellt …"), "");
     const s = l147Span(), r = await l139Rpc("razom_income_cat", l147Args(true)); L147.busy = false;
     if (!r.ok || !r.v) return say(r.msg || t("Fehler: {0}", "–"), "err");
-    const name = `RAZOM_Einnahmen_${l53PeriodOf(s.from, L147.per)}_${L147.basis === "soll" ? "Rechnungsdatum" : "Zahlungseingang"}.csv`;
+    const name = `RAZOM_Einnahmen_${l202Per()}_${L147.basis === "soll" ? "Rechnungsdatum" : "Zahlungseingang"}.csv`;
     try { const x = await deliverFile(new Blob([l147CSV(r.v)], { type: "text/csv;charset=utf-8" }), name); say(x === "declined" ? t("Speichern abgebrochen. Sie können es erneut versuchen.") : t("Export erstellt: {0}", name), x === "declined" ? "" : "ok"); }
     catch (e) { say(t("Export fehlgeschlagen: {0}", (e && e.message) || ""), "err"); }
   }
@@ -38382,7 +38388,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     if (sv) return l147SvcOpen(sv.dataset.l147S, sv);
     if (!b) return; const k = b.dataset.l147; L147.msg = null;
     if (k === "csv") return l147Csv();
-    if (k === "per") { L147.per = b.dataset.v; return l147FinLoad(); }
+    if (k === "per") { if (b.dataset.v === "custom" && L147.per !== "custom") { const s = l147Span(), today = berlinToday(); L147.from = s.from; L147.to = s.to > today ? today : s.to; } L147.per = b.dataset.v; return l147FinLoad(); }
     if (k === "step") { const s = l147Span(); L147.at = isoOf(new Date(s.y, s.m0 + s.n * Number(b.dataset.v), 1, 12)); return l147FinLoad(); }
     if (k === "go") { if (document.getElementById("oc-modal")) ocClose(); if (l73Adm()) { l136Set("work"); lsSet(L136_MODE, "work"); } go("#l147fin"); }
   });
@@ -38390,7 +38396,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   /* ---------- Einbau ---------- */
   Object.assign(NAV_LABEL, { l147fin: "Einnahmen" }); Object.assign(NAV_SHORT, { l147fin: "Einnahmen" });
   Object.assign(NAV_ICON, { l147fin: '<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>' });
-  Object.assign(views, { l147fin: { title: "Einnahmen", eyebrow: "Arbeitsbereich", lead: "Umsatz nach Leistungen, Zuschlägen, Gebühren und Rabatten. Trinkgeld steht getrennt." } });
+  Object.assign(views, { l147fin: { title: "Einnahmen", eyebrow: "Arbeitsbereich", lead: "Einnahmen, Provision, Ausgaben und was davon übrig bleibt." } });
   L136_SUB.work.push("l147fin");
   {
     const nav0 = l62Nav, post0 = l67NavPost, secs0 = l140Secs, open0 = l140Open, html0 = einstellungenHTML, init0 = initEinstellungen, a83 = l83Paint;
@@ -43985,7 +43991,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     return `<section class="card l201-top" id="l201-top"><div class="l201-h"><div class="min-w-0"><h2>${esc(t("Etappe {0} von {1}: {2}", c.order_index, S.length, c.title))}</h2>${last.target_metric_value ? `<p class="hint">🎯 ${esc([last.target_metric_label, last.target_metric_value].filter(Boolean).join(": "))}</p>` : ""}</div>
         <p class="l201-pct" id="l201-pct" title="${esc(t("Gesamter Fortschritt"))}"><span class="sr-only">${esc(t("Gesamter Fortschritt"))}: </span>${l201Pct(all)} %</p></div>
       ${l201Bar(l201Pct(c.tasks), t("Fortschritt der Etappe"))}<p class="hint">${esc(t("In dieser Etappe erledigt: {0} von {1}", n, c.tasks.length))}</p>
-      <dl class="l201-st" id="l201-st">${cell("Aktive Dolmetscher", v(m && m.translators, l83Nf))}${cell("Aufträge im Monat", v(m && m.orders, l83Nf), m ? t("ohne stornierte") : "")}${cell("Umsatz im Monat", v(m && m.revenue, l83Eur), m ? t("Preise der Aufträge") : "")}${cell("Offene Rechnungen", v(m && m.open_eur, eurFmt), m ? t("Rechnungen: {0}", m.open_n) : "")}</dl></section>`;
+      <dl class="l201-st" id="l201-st">${cell("Aktive Dolmetscher", v(m && m.translators, l83Nf))}${cell("Aufträge im Monat", v(m && m.orders, l83Nf), m ? t("ohne stornierte") : "")}${cell("Umsatz im Monat (GMV)", v(m && (m.gmv ?? m.revenue), l83Eur), m ? t(m.gmv == null ? "Preise der Aufträge" : "alle bezahlten Aufträge") : "")}${cell("Offene Rechnungen", v(m && m.open_eur, eurFmt), m ? t("Rechnungen: {0}", m.open_n) : "")}${m && m.net != null ? `<div class="l202-goal" data-neg="${Number(m.net) < 0}"><dt>${esc(t("Ergebnis im Monat"))}</dt><dd>${esc(eurFmt(m.net))}<small>${esc(t("Einnahmen {0} − Provision {1} − Ausgaben {2}, vor Steuern", eurFmt(m.income), eurFmt(m.fee), eurFmt(m.expense)))}</small></dd></div>` : ""}</dl>${m && m.net != null ? `<button type="button" class="mark-btn self-start" data-l147="go">💶 ${esc(t("Einnahmen und Ausgaben öffnen"))}</button>` : ""}</section>`;
   }
   function l201TaskHTML(k) {
     const late = !k.is_done && k.due_date && k.due_date < L201.d.today, tag = (x, c) => `<i${c ? ` data-c="${c}"` : ""}>${esc(x)}</i>`;
@@ -44111,6 +44117,197 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     "Erledigt": ["Виконано", "Выполнено"], "Speichern": ["Зберегти", "Сохранить"], "Aufgabe löschen": ["Видалити завдання", "Удалить задачу"], "Gespeichert.": ["Збережено.", "Сохранено."], "Gelöscht.": ["Видалено.", "Удалено."]
   });
   /* Teil 201 Ende */
+
+  /* =====================================================================================
+     TEIL 202: Einnahmen, Provision, Ausgaben, Ergebnis – oberer Teil von #l147fin (Dolmetscher und Inhaber)
+     Alle Zahlen kommen aus razom_finance (Tag des Geldeingangs), hier wird nichts nachgerechnet; der Zeitraum gilt auch für „Einnahmen nach Leistungen“.
+     Export: CSV (UTF-8 mit BOM, Semikolon, Dezimalkomma) oder XLSX; beides entsteht auf dem Gerät, ohne Bibliothek.
+     Server: supabase/migrations/20270101100202_teil202_einnahmen_ausgaben.sql */
+  const L202 = { d: null, key: "", err: "", seq: 0, busy: false, all: false, x: null };
+  const L202_CAT = { software: "Software und Dienste", advertising: "Werbung", travel: "Fahrtkosten", office: "Büro und Material", accounting: "Steuerberater und Buchhaltung", fees: "Bank und Gebühren", other: "Sonstiges" };
+  const L202_PAY = { cash: "Barzahlung", bank_transfer: "Banküberweisung", card: "Kartenzahlung", paypal: "PayPal", stripe: "Stripe (online)", other: "Andere Zahlungsart" };
+  const L202_ERR = { access: "Kein Zugriff.", missing: "Dieser Eintrag wurde schon geändert oder gelöscht.", rate: "Heute sind keine weiteren Einträge möglich.", date: "Bitte ein gültiges Datum wählen, nicht in der Zukunft.", amount: "Bitte gültige Beträge eingeben.", input: "Bitte die Angaben prüfen.", files_off: "Belege lassen sich hier noch nicht hochladen.", file: "Der Beleg wurde nicht gespeichert. Bitte noch einmal wählen.", sql: "Diese Funktion wird gerade eingerichtet. Bitte in ein paar Minuten noch einmal versuchen." };
+  const l202Err = r => t(L202_ERR[r && r.reason] || "Speichern hat nicht geklappt. Bitte erneut versuchen.");
+  const l202Per = () => { const s = l147Span(); return L147.per === "custom" ? `${s.from}_${s.to}` : l53PeriodOf(s.from, L147.per); };
+  const l202Key = () => { const s = l147Span(); return [myUid(), s.from, s.to].join(); };
+
+  const l202HTML = () => `<section class="card l202" id="l202"><div class="card-body flex flex-col gap-3"><div id="l147-ctl" class="flex flex-col gap-3"></div><div id="l202-body" class="flex flex-col gap-3" aria-live="polite">${l202Inner()}</div></div></section>`;
+  function l202Inner() {
+    if (L202.err) return `<p class="warn-box">${esc(L202.err)}</p><button type="button" class="mark-btn self-start" style="min-height:44px" data-l202="again">↻ ${esc(t("Erneut versuchen"))}</button>`;
+    const d = L202.d; if (!d) return `<p class="hint">${esc(t("Wird geladen …"))}</p>`;
+    const T = d.totals, N = k => Number(T[k]) || 0, E = n => eurFmt(Number(n) || 0), de = currentLang === "de", sm = x => (de ? "" : `<small lang="de">${x}</small>`);
+    const cell = (de1, one, v, c) => `<div${c ? ` class="${c}"` : ""}><dt>${esc(de ? de1 : t(one))}${sm(de1)}</dt><dd>${esc(E(v))}</dd></div>`;
+    const notes = [N("refunds") < 0 && t("Rückzahlungen sind schon abgezogen: {0}", E(-N("refunds"))), N("tips") > 0 && t("Davon Trinkgeld: {0}", E(N("tips"))), N("used") > 0 && t("Mit Guthaben bezahlt: {0}. Dieses Geld kam schon früher herein.", E(N("used"))),
+      N("stripe") > 0 && t("Davon Stripe-Gebühren: {0}", E(N("stripe"))), N("undated") > 0 && t("Zahlungen ohne genauen Tag: {0}. Sie zählen am Tag des Auftrags.", N("undated")), N("no_receipt") > 0 && t("Ausgaben ohne Beleg: {0}", N("no_receipt"))].filter(Boolean);
+    const X = d.expenses, show = L202.all ? X : X.slice(0, 3);
+    return `${d.market || (d.gmv != null && N("commission")) ? `<dl class="l202-k" id="l202-mk"><div><dt>${esc(t("Umsatz aller Aufträge"))}${sm("GMV")}</dt><dd>${esc(E(d.gmv))}</dd></div><div><dt>${esc(t("Verdiente Provision"))}<small>${esc(t("in den Einnahmen enthalten"))}</small></dt><dd>${esc(E(N("commission")))}</dd></div></dl>` : ""}
+      <dl class="l202-k" id="l202-k"${L202.busy ? ' aria-busy="true"' : ""}>${cell("Einnahmen", "Einnahme", T.income)}${cell("Provision / Gebühren", "Provision", T.fee)}${cell("Ausgaben", "Ausgaben", T.expense)}${cell("Gewinn / EÜR", "Ergebnis", T.net, "is-net")}</dl>
+      <p class="hint" id="l202-pre">${esc(t("Vorläufig, vor Steuern. Für Ihre Unterlagen und den Steuerberater."))}</p>${notes.length ? `<ul class="l53-notes" id="l202-n">${notes.map(n => `<li>${esc(n)}</li>`).join("")}</ul>` : ""}
+      <div class="l202-act"><button type="button" class="btn-primary" data-l202="add">＋ ${esc(t("Ausgabe hinzufügen"))}</button><button type="button" class="mark-btn" data-l202="export">⬇️ ${esc(t("Tabelle herunterladen"))}</button></div>
+      <h2 class="city-h">${esc(t("Ausgaben"))}</h2>${X.length ? `<ul class="l202-l" id="l202-l">${show.map(e => `<li><button type="button" data-l202="edit" data-id="${esc(e.id)}"><span>${esc(e.description || t(L202_CAT[e.category]))}<small>${esc([l53De(e.date), e.description ? t(L202_CAT[e.category]) : "", e.receipt ? "📎 " + t("mit Beleg") : t("ohne Beleg")].filter(Boolean).join(" · "))}</small></span><b>${esc(E(e.amount))}</b></button></li>`).join("")}</ul>${X.length > 3 ? `<button type="button" class="mark-btn self-start" style="min-height:44px" data-l202="all" aria-expanded="${L202.all}">${esc(L202.all ? t("Weniger anzeigen") : t("Alle anzeigen ({0})", X.length))}</button>` : ""}` : `<p class="hint">${esc(t("In diesem Zeitraum sind keine Ausgaben eingetragen."))}</p>`}`;
+  }
+  function l202Paint() { const b = document.getElementById("l202-body"); if (b) b.innerHTML = l202Inner(); }
+  async function l202Rpc(fn, args) {   // Fehler des Servers (Zeitraum, Zugriff) kommen als Meldung zurück
+    if (!l66Remote()) return { ok: false, msg: t("Die Einnahmen sind nur mit der Datenbank verfügbar.") };
+    const r = await l139Rpc(fn, args); return r.ok ? (r.v || { ok: false }) : { ok: false, reason: r.k, msg: r.k === "sql" ? t(L202_ERR.sql) : r.msg };
+  }
+  async function l202Load(force) {
+    const s = l147Span(), key = l202Key(); if (!force && L202.key === key && L202.d) return;
+    if (L202.key.split(",")[0] !== key.split(",")[0]) L202.d = null;
+    const seq = ++L202.seq; L202.busy = true; L202.err = ""; l202Paint();
+    const r = await l202Rpc("razom_finance", { p_from: s.from, p_to: s.to, p_detail: false });
+    if (seq !== L202.seq) return; L202.busy = false;
+    if (r.ok) { if (L202.key !== key) L202.all = false; L202.d = r; L202.key = key; } else { L202.d = null; L202.key = ""; L202.err = r.msg || t("Fehler: {0}", "–"); }
+    l202Paint();
+  }
+
+  /* ---------- Ausgabe eintragen, ändern, löschen ---------- */
+  function l202Edit(e, opener) {
+    const x = e || { date: berlinToday(), amount: "", category: "", description: "", payment_method: "", receipt: "" }, files = !!(L202.d && L202.d.files); let rec = x.receipt || "", file = null;
+    const opts = (o, v, first) => `<option value="">${esc(t(first))}</option>` + Object.keys(o).map(k => `<option value="${k}"${k === v ? " selected" : ""}>${esc(t(o[k]))}</option>`).join("");
+    const m = ocMount(l136Sheet(t(e ? "Ausgabe bearbeiten" : "Neue Ausgabe"), "", `<form id="l202-form" class="flex flex-col gap-4 l202-f" novalidate>
+      <div class="l202-two">${fieldHTML("l202-date", "Datum", `<input id="l202-date" class="input" type="date" min="2015-01-01" max="${berlinToday()}" value="${esc(x.date)}">`)}${fieldHTML("l202-amt", "Betrag, €", `<input id="l202-amt" class="input" inputmode="decimal" autocomplete="off" maxlength="12" placeholder="0,00" value="${x.amount === "" ? "" : esc(numCsv(x.amount))}">`)}</div>
+      ${fieldHTML("l202-cat", "Kategorie", `<div class="select-wrap"><select id="l202-cat" class="select">${opts(L202_CAT, x.category, "Bitte wählen")}</select></div>`)}
+      ${fieldHTML("l202-desc", "Kurze Beschreibung", `<input id="l202-desc" class="input" maxlength="200" autocomplete="off" value="${esc(x.description)}">`)}
+      ${fieldHTML("l202-pay", "Zahlungsart", `<div class="select-wrap"><select id="l202-pay" class="select">${opts(L202_PAY, x.payment_method === "other" ? "" : x.payment_method, "Keine Angabe")}</select></div>`)}
+      <div id="l202-rec" class="flex flex-col gap-2"></div>
+      <button type="submit" class="btn-primary">${esc(t("Speichern"))}</button>${e ? `<button type="button" class="mark-btn self-start" id="l202-del">🗑 ${esc(t("Ausgabe löschen"))}</button>` : ""}</form>`), opener);
+    applyLang(m); const $ = i => m.querySelector("#l202-" + i), st = m.querySelector("#l136-st"), say = (v, k) => { st.textContent = v; st.dataset.state = k || ""; if (v) st.scrollIntoView({ block: "nearest" }); };
+    const paint = () => { $("rec").innerHTML = `<span class="label">${esc(t("Beleg (freiwillig)"))}</span>${rec && !file ? `<button type="button" class="mark-btn self-start" data-l202-file="${esc(rec)}">📎 ${esc(t("Beleg öffnen"))}</button><button type="button" class="mark-btn self-start" id="l202-rm">✕ ${esc(t("Beleg entfernen"))}</button>` : ""}${files ? `<label class="mark-btn self-start l201-file">📷 ${esc(file ? file.name || t("Foto") : t("Foto oder PDF, bis 4 MB"))}<input type="file" id="l202-file" accept="image/*,application/pdf"></label>` : ""}<p class="hint">${esc(t(files ? "Bitte bewahren Sie das Original trotzdem auf." : "Belege lassen sich hier noch nicht hochladen. Bitte bewahren Sie den Beleg selbst auf."))}</p>`; };
+    paint();
+    $("rec").addEventListener("change", ev => { if (ev.target.id === "l202-file" && ev.target.files[0]) { const f = ev.target.files[0]; if (l179IsPdf(f) && f.size > 4e6) return say(t("Datei zu groß (max. 4 MB)."), "err"); file = f; say(""); paint(); } });
+    $("rec").addEventListener("click", ev => { if (ev.target.closest("#l202-rm")) { rec = ""; paint(); } });
+    const lock = v => m.querySelectorAll("#l202-form button, #l202-form input").forEach(b => { b.disabled = v; });
+    const done = msg => { if (document.contains(m)) ocClose(); toast(t(msg)); L202.key = ""; return l202Load(true); };
+    $("form").addEventListener("submit", async ev => {
+      ev.preventDefault(); const raw = $("amt").value.replace(/[\s€\u00a0]/g, ""), amount = /^\d{1,7}([.,]\d{1,2})?$/.test(raw) ? Number(raw.replace(",", ".")) : /^\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(raw) ? Number(raw.replace(/\./g, "").replace(",", ".")) : 0;
+      if (!$("date").value || $("date").value > berlinToday()) { $("date").focus(); return say(t(L202_ERR.date), "err"); }
+      if (!(amount > 0)) { $("amt").focus(); return say(t(L202_ERR.amount), "err"); }
+      if (!$("cat").value) { $("cat").focus(); return say(t("Bitte eine Kategorie wählen."), "err"); }
+      const p = { date: $("date").value, amount, category: $("cat").value, description: $("desc").value.trim(), payment_method: $("pay").value }; if (e) p.id = e.id; if (rec !== (x.receipt || "")) p.receipt = rec;
+      lock(true); say(t("Wird gespeichert …"));
+      if (file) {
+        const pdf = l179IsPdf(file), path = `${myUid()}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${pdf ? "pdf" : "jpg"}`;
+        try { const b = pdf ? new Blob([file], { type: "application/pdf" }) : await l80Shrink(file), r = await Store.sb.storage.from("expense-receipts").upload(path, b, { contentType: pdf ? "application/pdf" : "image/jpeg", upsert: false }); if (r && r.error) throw new Error("up"); p.receipt = path; }
+        catch (y) { lock(false); return say(t(/type|img|blob/.test(y && y.message) ? "Das Foto konnte nicht gelesen werden." : L202_ERR.file), "err"); }
+      }
+      const r = await l202Rpc("razom_expense_save", { p }); if (!r.ok) { lock(false); return say(r.reason ? l202Err(r) : r.msg || l202Err(r), "err"); }
+      const s = l147Span(); await done(p.date < s.from || p.date > s.to ? "Gespeichert. Der Eintrag liegt außerhalb des gewählten Zeitraums." : "Gespeichert.");
+    });
+    if ($("del")) $("del").addEventListener("click", async ev => { if (!l136Arm(ev.currentTarget)) return; lock(true); const r = await l202Rpc("razom_expense_delete", { p_id: e.id }); if (r.ok) return done("Gelöscht."); lock(false); say(l202Err(r), "err"); });
+  }
+
+  /* ---------- Tabelle: eine Zeile je Geldbewegung, am Ende die Summe. In RU und UA steht das deutsche Wort daneben, damit auch der Steuerberater sie liest. ---------- */
+  const L202_HEAD = ["Datum", "Art des Vorgangs", "Auftrag / Beleg Nr.", "Beschreibung", "Kunde / Gegenseite", "Zahlungsart", "Status", "Einnahme (€)", "Provision (€)", "Ausgabe (€)", "Netto (€)", "Beleg vorhanden"];
+  const L202_KIND = { income: "Einnahme", refund: "Rückzahlung", fee: "Provision", expense: "Ausgabe" };
+  const L202_ST = { paid: "bezahlt", credit: "mit Guthaben verrechnet", undated: "bezahlt, Tag nicht erfasst", refund_due: "Rückzahlung offen", refunded: "zurückgezahlt", withheld: "einbehalten", storno: "storniert" };
+  const L202_SRC = { order: "Auftrag", tip: "Trinkgeld", topup: "Vorauszahlung (Guthaben)", package: "Stundenpaket", sub: "Abo", usage: "Gesammelte Leistungen", commission: "Provision RAZOM", stripe: "Stripe-Gebühr" };
+  const l202Bi = k => { const x = t(k); return !k || x === k ? k : x.includes(k) ? x : `${x} / ${k}`; };
+  const l202Pay = m => { const x = String(m || "").toLowerCase(), k = /^stripe/.test(x) ? "stripe" : /^(bar|cash)/.test(x) ? "cash" : /überweisung|ueberweisung|bank|sepa/.test(x) ? "bank_transfer" : /karte|card/.test(x) ? "card" : /paypal/.test(x) ? "paypal" : ""; return k ? l202Bi(L202_PAY[k]) : x === "guthaben" ? l202Bi("Guthaben") : x === "other" ? "" : String(m || ""); };
+  function l202Table(d) {   // → { head, rows, sum }; Beträge als Zahl, leer = null
+    const c = n => Math.round((Number(n) || 0) * 100), sum = [0, 0, 0, 0];
+    const rows = d.rows.map(r => {
+      const i = c(r.income), f = c(r.fee), e = c(r.expense), v = [i, f, e, i - f - e]; v.forEach((n, k) => { sum[k] += n; });
+      const what = r.kind === "expense" ? [l202Bi(L202_CAT[r.category]), r.title].filter(Boolean).join(": ") : r.src === "order" ? r.title || l202Bi("Auftrag") : [l202Bi(L202_SRC[r.src] || r.src), r.title].filter(Boolean).join(": ");
+      const own = r.kind === "expense" ? 2 : r.kind === "fee" ? 1 : 0;
+      return [r.d, l202Bi(L202_KIND[r.kind]), r.number || r.order_id || "", what + (Number(r.used) ? ` (${eurFmt(r.used)})` : ""), r.who || "", l202Pay(r.method), l202Bi(L202_ST[r.status] || r.status), ...v.map((n, k) => (n || k === own || k === 3 ? n / 100 : null)), r.kind === "expense" ? l202Bi(r.receipt ? "ja" : "nein") : ""];
+    });
+    return { head: L202_HEAD.map(l202Bi), rows, sum: [l202Bi("SUMME"), "", "", "", "", "", "", ...sum.map(n => n / 100), ""] };
+  }
+  function l202CSV(tb) {
+    const row = a => a.map((v, i) => (v === null ? "" : typeof v === "number" ? numCsv(v) : i === 0 && /^\d{4}-\d{2}-\d{2}$/.test(v) ? l53De(v) : csvCell(v))).join(";");
+    return "\ufeff" + [tb.head, ...tb.rows, tb.sum].map(row).join("\r\n") + "\r\n";
+  }
+  /* kleinster gültiger ZIP-Behälter: unkomprimiert, mit CRC-32 */
+  function l202Zip(files) {
+    const tab = l202Zip.t || (l202Zip.t = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; })), enc = new TextEncoder(), out = [], dir = []; let pos = 0;
+    const le = (...a) => { const b = new Uint8Array(a.reduce((s, x) => s + x[1], 0)); let i = 0; a.forEach(([v, n]) => { for (let k = 0; k < n; k++) b[i++] = (v >>> (8 * k)) & 255; }); return b; };
+    files.forEach(([name, text]) => {
+      const nm = enc.encode(name), b = enc.encode(text); let c = 0xffffffff; for (let i = 0; i < b.length; i++) c = tab[(c ^ b[i]) & 255] ^ (c >>> 8); c = (c ^ 0xffffffff) >>> 0;
+      const meta = [[20, 2], [0x0800, 2], [0, 2], [0, 2], [0x21, 2], [c, 4], [b.length, 4], [b.length, 4], [nm.length, 2], [0, 2]];
+      out.push(le([0x04034b50, 4], ...meta), nm, b); dir.push(le([0x02014b50, 4], [20, 2], ...meta, [0, 2], [0, 2], [0, 2], [0, 4], [pos, 4]), nm); pos += 30 + nm.length + b.length;
+    });
+    const n = dir.reduce((s, x) => s + x.length, 0);
+    return new Blob([...out, ...dir, le([0x06054b50, 4], [0, 2], [0, 2], [files.length, 2], [files.length, 2], [n, 4], [pos, 4], [0, 2])], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+  }
+  function l202XLSX(tb) {
+    const X = v => String(v).replace(/[^\t\n\r\u0020-\ud7ff\ue000-\ufffd]/g, "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"), H = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n', NS = "http://schemas.openxmlformats.org/", last = tb.rows.length + 1;
+    const cell = (v, r, i, b) => { const at = "ABCDEFGHIJKL"[i] + r; if (v === null || v === "") return b ? `<c r="${at}" s="3"/>` : ""; if (typeof v === "number") return `<c r="${at}" s="${b ? 4 : 2}">${b ? `<f>SUM(${at[0]}2:${at[0]}${last})</f>` : ""}<v>${v}</v></c>`; if (i === 0 && !b && /^\d{4}-\d{2}-\d{2}$/.test(v)) return `<c r="${at}" s="1"><v>${Math.round(Date.parse(v + "T00:00:00Z") / 864e5) + 25569}</v></c>`; return `<c r="${at}" t="inlineStr"${b ? ' s="3"' : ""}><is><t xml:space="preserve">${X(v)}</t></is></c>`; };
+    const row = (a, r, b) => `<row r="${r}">${a.map((v, i) => cell(v, r, i, b)).join("")}</row>`, w = [12, 24, 22, 44, 26, 26, 28, 16, 16, 16, 16, 20];
+    const sheet = `${H}<worksheet xmlns="${NS}spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${w.map((n, i) => `<col min="${i + 1}" max="${i + 1}" width="${n}" customWidth="1"/>`).join("")}</cols><sheetData>${row(tb.head, 1, true)}${tb.rows.map((a, i) => row(a, i + 2)).join("")}${tb.rows.length ? row(tb.sum, last + 1, true) : row(tb.sum, 2, true).replace(/<f>[^<]*<\/f>/g, "")}</sheetData>${tb.rows.length ? `<autoFilter ref="A1:L${last}"/>` : ""}</worksheet>`;
+    const font = b => `<font>${b ? "<b/>" : ""}<sz val="11"/><name val="Calibri"/></font>`, xf = (n, f) => `<xf numFmtId="${n}" fontId="${f}" fillId="0" borderId="0" xfId="0"${n ? ' applyNumberFormat="1"' : ""}${f ? ' applyFont="1"' : ""}/>`;
+    return l202Zip([["[Content_Types].xml", `${H}<Types xmlns="${NS}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`],
+      ["_rels/.rels", `${H}<Relationships xmlns="${NS}package/2006/relationships"><Relationship Id="rId1" Type="${NS}officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+      ["xl/workbook.xml", `${H}<workbook xmlns="${NS}spreadsheetml/2006/main" xmlns:r="${NS}officeDocument/2006/relationships"><sheets><sheet name="RAZOM" sheetId="1" r:id="rId1"/></sheets>${tb.rows.length ? `<definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">RAZOM!$A$1:$L$${last}</definedName></definedNames>` : ""}</workbook>`],
+      ["xl/_rels/workbook.xml.rels", `${H}<Relationships xmlns="${NS}package/2006/relationships"><Relationship Id="rId1" Type="${NS}officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${NS}officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+      ["xl/styles.xml", `${H}<styleSheet xmlns="${NS}spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="dd\\.mm\\.yyyy"/></numFmts><fonts count="2">${font()}${font(true)}</fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="5">${xf(0, 0)}${xf(164, 0)}${xf(4, 0)}${xf(0, 1)}${xf(4, 1)}</cellXfs><cellStyles count="1"><cellStyle name="Standard" xfId="0" builtinId="0"/></cellStyles></styleSheet>`],
+      ["xl/worksheets/sheet1.xml", sheet]]);
+  }
+  /* Erst laden, dann tippen: das Teilen-Menü öffnet sich am iPhone nur direkt nach dem Tippen */
+  async function l202Export(opener) {
+    const s = l147Span(), name = `RAZOM_${l202Per()}`; L202.x = null;
+    const m = ocMount(l136Sheet(t("Tabelle herunterladen"), s.label, `<div class="l202-x" id="l202-x"><p>${esc(t("Alle Einnahmen, Provisionen, Rückzahlungen und Ausgaben in einer Tabelle, unten die Summe."))}</p><button type="button" class="btn-primary" data-l202="xlsx" disabled>${esc(t("Excel-Datei (XLSX)"))}</button><button type="button" class="mark-btn" data-l202="csv" disabled>${esc(t("CSV für Excel und Steuerberater"))}</button><p class="hint">${esc(t("Am Handy öffnet sich das Teilen-Menü: „In Dateien sichern“, Excel, Numbers oder Mail wählen."))}</p><p class="hint">${esc(t("Die Datei enthält Namen von Kunden. Geben Sie sie nur an Ihren Steuerberater weiter."))}</p></div>`), opener), st = m.querySelector("#l136-st");
+    st.textContent = t("Export wird erstellt …");
+    const r = await l202Rpc("razom_finance", { p_from: s.from, p_to: s.to, p_detail: true }); if (!document.contains(m)) return;
+    if (!r.ok || !Array.isArray(r.rows)) { st.dataset.state = "err"; st.textContent = r.msg || t("Fehler: {0}", "–"); return; }
+    const tb = l202Table(r), T = r.totals;
+    if (r.rows.length !== Number(T.n) || Math.abs(tb.sum[10] - Number(T.net)) > 0.005) { st.dataset.state = "err"; st.textContent = t("Zu viele Einträge. Bitte einen kürzeren Zeitraum wählen."); return; }   // lieber keine Datei als eine unvollständige
+    L202.x = { tb, name }; st.textContent = t("Einträge: {0}", r.rows.length); m.querySelectorAll("[data-l202]").forEach(b => { b.disabled = false; });
+  }
+  async function l202Give(k) {
+    const x = L202.x, st = document.getElementById("l136-st"); if (!x) return;
+    const xl = k === "xlsx", type = xl ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" : "text/csv", name = `${x.name}.${k}`, blob = xl ? l202XLSX(x.tb) : new Blob([l202CSV(x.tb)], { type: "text/csv;charset=utf-8" });
+    try {
+      if (matchMedia("(pointer: coarse)").matches && await l104ShareFile(blob, name, type)) return;
+      if (l84InTg()) { st.dataset.state = "err"; st.textContent = t("Telegram erlaubt hier kein Speichern. Bitte öffnen Sie app.razomhilfe.de im Browser."); return; }
+      const v = await deliverFile(blob, name); st.dataset.state = v === "declined" ? "" : "ok"; st.textContent = v === "declined" ? t("Speichern abgebrochen. Sie können es erneut versuchen.") : t("Export erstellt: {0}", name);
+    } catch (e) { st.dataset.state = "err"; st.textContent = t("Export fehlgeschlagen: {0}", (e && e.message) || ""); }
+  }
+
+  document.addEventListener("click", async e => {
+    const q = s => e.target.closest && e.target.closest(s), f = q("[data-l202-file]"), b = q("[data-l202]");
+    if (f) {
+      const w = window.open("about:blank", "_blank");
+      try { const r = await Store.sb.storage.from("expense-receipts").createSignedUrl(f.dataset.l202File, 300); if (r.error || !r.data) throw new Error("url"); if (w) w.location.href = r.data.signedUrl; else location.href = r.data.signedUrl; }
+      catch (x) { if (w) w.close(); toast(t("Datei nicht gefunden."), "err"); }
+      return;
+    }
+    if (!b || b.disabled) return; const k = b.dataset.l202;
+    if (k === "again") return l202Load(true);
+    if (k === "add") return l202Edit(null, b);
+    if (k === "edit") { const x = L202.d && L202.d.expenses.find(y => y.id === b.dataset.id); return x && l202Edit(x, b); }
+    if (k === "all") { L202.all = !L202.all; l202Paint(); const n = document.querySelector('[data-l202="all"]'); if (n) n.focus({ preventScroll: true }); return; }
+    if (k === "export") return l202Export(b);
+    if (k === "csv" || k === "xlsx") return l202Give(k);
+  });
+  document.addEventListener("change", e => {
+    if (!e.target.matches || !e.target.matches("[data-l202-d]")) return;
+    const a = document.getElementById("l202-from").value, b = document.getElementById("l202-to").value, ok = x => /^20\d\d-\d\d-\d\d$/.test(x) && x >= "2015-01-01"; if (!ok(a) || !ok(b)) return;
+    if (a > b) { L202.seq++; L202.busy = false; L202.d = null; L202.key = ""; L202.err = t("Das Anfangsdatum liegt nach dem Enddatum."); return l202Paint(); }
+    L147.from = a; L147.to = b; L202.err = ""; l147FinLoad();
+  });
+
+  (o => Object.keys(o).forEach(k => { if (!translations[k]) translations[k] = { uk: o[k][0], ru: o[k][1] }; }))({
+    "Eigene Daten": ["Свої дати", "Свои даты"], "Von": ["Від", "С"], "Bis": ["До", "По"], "Einnahmen nach Leistungen": ["Доходи за послугами", "Доходы по услугам"], "Leistungen als CSV": ["Послуги у CSV", "Услуги в CSV"], "Einnahmen, Provision, Ausgaben und was davon übrig bleibt.": ["Дохід, комісія, витрати й те, що лишається.", "Доход, комиссия, расходы и то, что остаётся."],
+    "Umsatz im Monat (GMV)": ["Оборот за місяць (GMV)", "Оборот за месяц (GMV)"], "alle bezahlten Aufträge": ["усі оплачені замовлення", "все оплаченные заказы"], "Ergebnis im Monat": ["Чистий дохід за місяць", "Чистый доход за месяц"], "Einnahmen {0} − Provision {1} − Ausgaben {2}, vor Steuern": ["Дохід {0} − комісія {1} − витрати {2}, до податків", "Доход {0} − комиссия {1} − расходы {2}, до налогов"], "Einnahmen und Ausgaben öffnen": ["Відкрити доходи й витрати", "Открыть доходы и расходы"],
+    "Einnahme": ["Дохід", "Доход"], "Provision": ["Комісія", "Комиссия"], "Ausgaben": ["Витрати", "Расходы"], "Ausgabe": ["Витрата", "Расход"], "Ergebnis": ["Чистий дохід", "Чистый доход"], "Rückzahlung": ["Повернення", "Возврат"], "Umsatz aller Aufträge": ["Загальний оборот", "Общий оборот"], "Verdiente Provision": ["Зароблена комісія", "Заработанная комиссия"], "in den Einnahmen enthalten": ["входить у дохід", "входит в доход"],
+    "Vorläufig, vor Steuern. Für Ihre Unterlagen und den Steuerberater.": ["Попередньо, до податків, для звітності та Steuerberater.", "Предварительно, до налогов, для отчётности и Steuerberater."], "Rückzahlungen sind schon abgezogen: {0}": ["Повернення вже віднято: {0}", "Возвраты уже вычтены: {0}"], "Davon Trinkgeld: {0}": ["З них чайові: {0}", "Из них чаевые: {0}"], "Mit Guthaben bezahlt: {0}. Dieses Geld kam schon früher herein.": ["Оплачено з балансу: {0}. Ці гроші надійшли раніше.", "Оплачено с баланса: {0}. Эти деньги пришли раньше."],
+    "Davon Stripe-Gebühren: {0}": ["З них комісія Stripe: {0}", "Из них комиссия Stripe: {0}"], "Zahlungen ohne genauen Tag: {0}. Sie zählen am Tag des Auftrags.": ["Оплат без точної дати: {0}. Їх враховано датою замовлення.", "Оплат без точной даты: {0}. Они учтены датой заказа."], "Ausgaben ohne Beleg: {0}": ["Витрат без чека: {0}", "Расходов без чека: {0}"],
+    "Ausgabe hinzufügen": ["Додати витрату", "Добавить расход"], "Tabelle herunterladen": ["Вивантажити таблицю", "Выгрузить таблицу"], "mit Beleg": ["з чеком", "с чеком"], "ohne Beleg": ["без чека", "без чека"], "Weniger anzeigen": ["Згорнути", "Свернуть"], "Alle anzeigen ({0})": ["Показати всі ({0})", "Показать все ({0})"], "In diesem Zeitraum sind keine Ausgaben eingetragen.": ["За цей період витрат не внесено.", "За этот период расходов не внесено."],
+    "Software und Dienste": ["Програми та сервіси", "Программы и сервисы"], "Werbung": ["Реклама", "Реклама"], "Fahrtkosten": ["Проїзд", "Проезд"], "Büro und Material": ["Офіс і матеріали", "Офис и материалы"], "Steuerberater und Buchhaltung": ["Steuerberater і бухгалтерія", "Steuerberater и бухгалтерия"], "Bank und Gebühren": ["Банк і збори", "Банк и сборы"], "Sonstiges": ["Інше", "Другое"],
+    "Stripe (online)": ["Stripe (онлайн)", "Stripe (онлайн)"], "Andere Zahlungsart": ["Інший спосіб", "Другой способ"], "Keine Angabe": ["Не вказано", "Не указано"], "Kein Zugriff.": ["Немає доступу.", "Нет доступа."], "Dieser Eintrag wurde schon geändert oder gelöscht.": ["Цей запис уже змінено або видалено.", "Эта запись уже изменена или удалена."], "Heute sind keine weiteren Einträge möglich.": ["Сьогодні більше записів додати не можна.", "Сегодня больше записей добавить нельзя."],
+    "Bitte ein gültiges Datum wählen, nicht in der Zukunft.": ["Виберіть правильну дату, не в майбутньому.", "Выберите правильную дату, не в будущем."], "Belege lassen sich hier noch nicht hochladen.": ["Завантажувати чеки тут поки не можна.", "Загружать чеки здесь пока нельзя."], "Der Beleg wurde nicht gespeichert. Bitte noch einmal wählen.": ["Чек не збережено. Виберіть його ще раз.", "Чек не сохранён. Выберите его ещё раз."], "Diese Funktion wird gerade eingerichtet. Bitte in ein paar Minuten noch einmal versuchen.": ["Функція саме налаштовується. Спробуйте за кілька хвилин.", "Функция сейчас настраивается. Попробуйте через пару минут."],
+    "Ausgabe bearbeiten": ["Редагувати витрату", "Изменить расход"], "Neue Ausgabe": ["Нова витрата", "Новый расход"], "Kurze Beschreibung": ["Короткий опис", "Короткое описание"], "Ausgabe löschen": ["Видалити витрату", "Удалить расход"], "Beleg (freiwillig)": ["Чек (необов’язково)", "Чек (необязательно)"], "Beleg öffnen": ["Відкрити чек", "Открыть чек"], "Beleg entfernen": ["Прибрати чек", "Убрать чек"], "Foto oder PDF, bis 4 MB": ["Фото або PDF, до 4 МБ", "Фото или PDF, до 4 МБ"],
+    "Bitte bewahren Sie das Original trotzdem auf.": ["Оригінал усе одно зберігайте.", "Оригинал всё равно сохраняйте."], "Belege lassen sich hier noch nicht hochladen. Bitte bewahren Sie den Beleg selbst auf.": ["Завантажувати чеки тут поки не можна. Зберігайте чек у себе.", "Загружать чеки здесь пока нельзя. Сохраните чек у себя."], "Bitte eine Kategorie wählen.": ["Виберіть категорію.", "Выберите категорию."], "Gespeichert. Der Eintrag liegt außerhalb des gewählten Zeitraums.": ["Збережено. Запис поза вибраним періодом.", "Сохранено. Запись вне выбранного периода."],
+    "Art des Vorgangs": ["Тип операції", "Тип операции"], "Auftrag / Beleg Nr.": ["№ замовлення / рахунка", "№ заказа / счёта"], "Kunde / Gegenseite": ["Клієнт / контрагент", "Клиент / контрагент"], "Einnahme (€)": ["Дохід (€)", "Доход (€)"], "Provision (€)": ["Комісія (€)", "Комиссия (€)"], "Ausgabe (€)": ["Витрата (€)", "Расход (€)"], "Netto (€)": ["Разом чистими (€)", "Итого чистыми (€)"], "Beleg vorhanden": ["Є чек", "Есть чек"], "SUMME": ["РАЗОМ", "ИТОГО"],
+    "bezahlt": ["оплачено", "оплачено"], "mit Guthaben verrechnet": ["зараховано з балансу", "списано с баланса"], "bezahlt, Tag nicht erfasst": ["оплачено, день не вказано", "оплачено, день не указан"], "Rückzahlung offen": ["чекає повернення", "ждёт возврата"], "zurückgezahlt": ["повернено", "возвращено"], "einbehalten": ["утримано", "удержано"], "storniert": ["скасовано", "отменено"], "ja": ["так", "да"], "nein": ["ні", "нет"],
+    "Stundenpaket": ["Пакет годин", "Пакет часов"], "Abo": ["Підписка", "Подписка"], "Gesammelte Leistungen": ["Накопичені послуги", "Накопленные услуги"], "Provision RAZOM": ["Комісія RAZOM", "Комиссия RAZOM"], "Stripe-Gebühr": ["Комісія Stripe", "Комиссия Stripe"], "Guthaben": ["Баланс", "Баланс"],
+    "Alle Einnahmen, Provisionen, Rückzahlungen und Ausgaben in einer Tabelle, unten die Summe.": ["Усі доходи, комісії, повернення й витрати в одній таблиці, внизу підсумок.", "Все доходы, комиссии, возвраты и расходы в одной таблице, внизу итог."], "Excel-Datei (XLSX)": ["Файл Excel (XLSX)", "Файл Excel (XLSX)"], "Am Handy öffnet sich das Teilen-Menü: „In Dateien sichern“, Excel, Numbers oder Mail wählen.": ["На телефоні відкриється меню «Поділитися»: виберіть «Зберегти у Файли», Excel, Numbers або пошту.", "На телефоне откроется меню «Поделиться»: выберите «Сохранить в Файлы», Excel, Numbers или почту."],
+    "Die Datei enthält Namen von Kunden. Geben Sie sie nur an Ihren Steuerberater weiter.": ["У файлі є імена клієнтів. Передавайте його лише своєму Steuerberater.", "В файле есть имена клиентов. Передавайте его только своему Steuerberater."], "Zu viele Einträge. Bitte einen kürzeren Zeitraum wählen.": ["Забагато записів. Виберіть коротший період.", "Слишком много записей. Выберите период покороче."], "Einträge: {0}": ["Записів: {0}", "Записей: {0}"],
+    "Telegram erlaubt hier kein Speichern. Bitte öffnen Sie app.razomhilfe.de im Browser.": ["Telegram не дає зберегти файл. Відкрийте app.razomhilfe.de у браузері.", "Telegram не даёт сохранить файл. Откройте app.razomhilfe.de в браузере."], "Das Anfangsdatum liegt nach dem Enddatum.": ["Початкова дата пізніша за кінцеву.", "Начальная дата позже конечной."]
+  });
+  /* Teil 202 Ende */
+
 
   /* =====================================================================================
      TEIL 174: Nach DSGVO gelöschte Konten – nur noch Archiv, keine Kontakt-, Sperr- oder Freigabe-Knöpfe
