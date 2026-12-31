@@ -43369,6 +43369,8 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     de: { hi: n => n ? `Guten Tag, ${n}!` : "Guten Tag!", at: p => p === L190_DEF ? "zum Beispiel am Bahnhof Ludwigsburg" : `zum Beispiel: ${p}`, tx: (hi, s, at, l) => `${hi} Bei RAZOM sind noch Rechnungen über insgesamt ${s} € offen. Über diesen Link können Sie die Details ansehen, sich in Ihr Konto einloggen, online bezahlen oder angeben, wann Sie überweisen / bar zahlen können (${at}): ${l}. Falls Sie schon bezahlt haben, ignorieren Sie diese Nachricht bitte einfach. Vielen Dank!` }
   };
   const l190Text = (lang, c, place) => { const x = L190_TXT[lang] || L190_TXT.de; return x.tx(x.hi(String(c.name || "").trim()), (Number(c.total) || 0).toFixed(2).replace(".", ","), x.at(place || L190_DEF), l190Url(c.token)); };
+  // Telegram setzt den Link selbst über den Text: im Text steht er dann nicht noch einmal
+  const l190TgText = (lang, x, l) => x.replace(": " + l, { ru: " выше", uk: " вище" }[lang] || "").replace(l, "").trim();
   const l190Bad = r => toast(r && r.reason === "date" ? t("Bitte die Daten prüfen: Die Rechnung darf nicht in der Zukunft liegen, die Frist nicht vor der Rechnung.") : r && r.reason === "amount" ? t("Bitte einen Betrag über 0 € eintragen.") : r && r.reason === "number" ? t("Diese Rechnungsnummer ist schon erfasst.") : r && r.reason === "phone" ? t("Ohne Telefonnummer lässt sich keine Kundenkarte anlegen.") : r && r.reason === "many" ? t("Zu dieser Telefonnummer gibt es schon eine Kundenkarte. Bitte den Auftrag dort zuordnen.") : l190Err(""), "err");
   async function l190AdmLoad() { let r = null; try { r = await l66Rpc("razom_debts_admin", {}); } catch (e) { r = null; } if (r && r.ok) { L190.adm = r; L190.admErr = false; } else L190.admErr = true; return L190.adm; }
   function l190Adm() {
@@ -43416,7 +43418,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       if (k === "plan") return rpc(w, "razom_debt_plan_done", { p_id: c.plan.id }, "Gespeichert.");
       if (k === "new") { if (l136Arm(w)) await rpc(w, "razom_debt_link", { p_client: id, p_new: true }, "Neuer Link erstellt. Der alte gilt nicht mehr."); return; }
       if (k === "wa") return l95Open(`https://wa.me/${tel}?text=${encodeURIComponent(tx.value)}`);
-      if (k === "tg") return l95Open(`https://t.me/share/url?url=${encodeURIComponent(l190Url(c.token))}&text=${encodeURIComponent(tx.value)}`);
+      if (k === "tg") return l95Open(`https://t.me/share/url?url=${encodeURIComponent(l190Url(c.token))}&text=${encodeURIComponent(l190TgText(L190.lang, tx.value, l190Url(c.token)))}`);
       const ok = await copyText(k === "link" ? l190Url(c.token) : tx.value, m.querySelector(k === "link" ? "#l190-url" : "#l190-tx")); toast(t(ok ? "Kopiert." : "Kopieren nicht möglich – bitte Text markieren und kopieren."), ok ? "ok" : "err");
     });
     m.querySelector("#l190-f").addEventListener("submit", async e => {
