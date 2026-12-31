@@ -1326,7 +1326,6 @@
   .plan-req-tag { margin-top: 4px; }
 
   .mode-btn { font: inherit; font-size: 0.8rem; font-weight: 600; color: var(--accent-ink); background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); border-radius: 999px; padding: 5px 12px; cursor: pointer; white-space: nowrap; }
-  .mode-btn[data-mode="client"] { background: var(--accent); color: #062B2B; }
   .mode-btn:hover { filter: brightness(1.1); }
   .mode-btn[hidden] { display: none; }
 
@@ -2961,9 +2960,7 @@
     .l152-gear, .l152-gear ~ .logout { flex: none; } .logout.l152-gear { width: 44px; }
     body[data-mrole="admin"] .l152-gear ~ .l66-adm-btn { flex: none; width: 40px; height: 40px; padding: 0 10px; overflow: hidden; text-align: left; letter-spacing: 14px; }
   }
-  @media (max-width: 379px) { body[data-mrole="dolmetscher"] .app-header .wrap:has(#mode-switch:not([hidden])) .brand { display: none; } }
   @media (max-width: 379px) { body:is([data-mrole="dolmetscher"], [data-mrole="admin"]) .app-header .lang-btn { padding: 0 6px; } }
-  @media (max-width: 339px) { body[data-mrole="dolmetscher"] .app-header .wrap:has(#mode-switch:not([hidden])) :is(.lang-btn, #mode-switch) { padding-inline: 3px; } }
   /* Teil 152 Ende */
   /* Teil 155: grüne Bestätigung, Startpunkt als Zeile, fünf Reiter */
   #toast[data-kind="saved"] { background: #1B7A3D; border-color: #1B7A3D; color: #fff; font-weight: 700; }
@@ -3030,7 +3027,6 @@
     </a>
     <nav class="tabs order-last w-full md:order-none md:w-auto" id="main-nav" aria-label="Hauptnavigation" data-i18n-aria-label="Hauptnavigation" hidden></nav>
     <div class="head-right">
-      <button type="button" class="mode-btn" id="mode-switch" hidden></button>
       <button type="button" class="mode-btn radar-pill" id="radar-pill" data-radar-toggle hidden></button>
       <span class="role-pill" id="role-pill" hidden></span>
       <button type="button" class="pkg-chip" id="pkg-chip" data-pkg-open aria-label="Stundenpakete" data-i18n-aria-label="Stundenpakete" hidden>
@@ -3683,10 +3679,6 @@
     "Nachweis ansehen": { uk: "Переглянути підтвердження", ru: "Посмотреть подтверждение" },
     "Nachweis herunterladen": { uk: "Завантажити підтвердження", ru: "Скачать подтверждение" },
     "Kein Nachweis hochgeladen": { uk: "Підтвердження не завантажено", ru: "Подтверждение не загружено" },
-    "Auftraggeber-Modus": { uk: "Режим замовника", ru: "Режим заказчика" },
-    "Dolmetscher-Modus": { uk: "Режим перекладача", ru: "Режим переводчика" },
-    "Mit demselben Konto als Auftraggeber Anfragen stellen und Dolmetscher beauftragen.": { uk: "З цим самим акаунтом створюйте заявки як замовник і наймайте перекладачів.", ru: "С тем же аккаунтом создавайте заявки как заказчик и нанимайте переводчиков." },
-    "Zurück zur Ansicht als Dolmetscher.": { uk: "Повернутися до вигляду перекладача.", ru: "Вернуться к виду переводчика." },
     "Eigene Anfragen können Sie nicht selbst annehmen.": { uk: "Власні заявки не можна приймати самому.", ru: "Собственные заявки нельзя принимать самому." },
     "RAZOM hilft Ihnen, anstehende Aufträge, unbezahlte Rechnungen und Ihre Einnahmen im laufenden Monat im Blick zu behalten.": { uk: "RAZOM допомагає контролювати майбутні замовлення, неоплачені рахунки та ваш дохід за поточний місяць.", ru: "RAZOM помогает контролировать предстоящие заказы, неоплаченные счета и ваши доходы за текущий месяц." },
     "In der Start-Phase (voraussichtlich bis {0}) beträgt die Abo-Gebühr 0,00 €/Monat. Alle Werkzeuge (Buchführung, Kalender, Rechnungserstellung nach § 14 / § 19 UStG und EKS-Export) nutzen Sie ohne Abo.": { uk: "У стартовий період (орієнтовно до {0}) абонентська плата становить 0,00 €/міс. Усі інструменти (облік, календар, створення рахунків за § 14 / § 19 UStG та експорт EKS) доступні без підписки.", ru: "В период старт-фазы (ориентировочно до {0}) абонентская плата составляет 0,00 €/мес. Все инструменты (учёт, календарь, генерация счетов по § 14 / § 19 UStG и экспорт EKS) доступны без подписки." },
@@ -5942,7 +5934,6 @@
     try { if (en) lsSet(L128_EN, "1"); else { lsDel(L128_EN); localStorage.setItem("appLang", lang); } } catch (e) {}
     document.documentElement.lang = lang;
     updateLangButtons();
-    updateModeBtn();
     document.querySelectorAll("[data-plan-card]").forEach(c => { c.outerHTML = planCardHTML(c.dataset.planFull === "c" ? "c" : c.dataset.planFull === "1"); });
     applyLang(document);
     updateEyebrow();
@@ -6886,27 +6877,10 @@
     return true;
   }
 
-  /* Ein freigegebenes Dolmetscher-Konto kann mit derselben E-Mail als Auftraggeber auftreten (Umschalter in der Kopfzeile).
-     Teil 168: Die Ansicht gilt nur für diese Sitzung (sessionStorage) und nur für freigegebene Dolmetscher; role = client ist immer Kunde. */
-  const modeKey = () => "razom.mode:" + (Store.me ? Store.me.id : "");
-  const clientMode = () => !!(Store.me && Store.me.role === "translator" && (!l168Ok(Store.me) || ssGet(modeKey()) === "client"));
-  function getRole() { if (!Store.me) return null; if (clientMode()) return "kunde"; return APP_ROLE[Store.me.role] || null; }
-  function updateModeBtn() {
-    const sw = document.getElementById("mode-switch");
-    if (!sw) return;
-    const can = !!(l168Ok(Store.me) && !needsVerify());
-    sw.hidden = !can;
-    if (!can) return;
-    const cm = clientMode();
-    sw.textContent = t(cm ? "Dolmetscher-Modus" : "Auftraggeber-Modus"); sw.dataset.short = t(cm ? "Dolmetscher" : "Auftraggeber");
-    sw.title = t(cm ? "Zurück zur Ansicht als Dolmetscher." : "Mit demselben Konto als Auftraggeber Anfragen stellen und Dolmetscher beauftragen.");
-    sw.dataset.mode = cm ? "client" : "translator";
-  }
-  document.getElementById("mode-switch").addEventListener("click", () => {
-    if (!l168Ok(Store.me)) return;
-    ssSet(modeKey(), clientMode() ? null : "client");
-    go("#" + homeFor(getRole()));
-  });
+  /* Teil 197: ein Konto = eine Rolle. Die Ansicht folgt nur profiles.role, es gibt keinen Umschalter und keine gespeicherte Ansicht.
+     Ein Dolmetscher-Konto ohne Freigabe kennt der Server nicht (Teil 168); käme es doch vor, sieht es nur die Kundenansicht. */
+  const l197Held = () => !!(Store.me && Store.me.role === "translator" && !l168Ok(Store.me));
+  function getRole() { if (!Store.me) return null; if (l197Held()) return "kunde"; return APP_ROLE[Store.me.role] || null; }
   const navFor = role => l62Nav(role, (role === "dolmetscher" && !hasAccess() ? (accessState() === "suspended" ? ["einstieg", "profil", "einstellungen"] : ["einstieg", ...ROLES.dolmetscher.nav]) : (role === "kunde" && Store.me && Store.me.is_b2b_client ? ROLES.kunde.nav.flatMap(k => k === "katalog" ? ["katalog", "buchhaltung"] : [k]) : ROLES[role].nav)));   // Teil 54: eigene CRM ohne Steuernummer
   const homeFor = role => (role === "dolmetscher" && !hasAccess() ? "einstieg" : ROLES[role].home);
   function go(hash) { if (location.hash === hash) render(); else location.hash = hash; }
@@ -6929,7 +6903,6 @@
     document.body.classList.toggle("has-mtab", !!cfg); document.body.dataset.mrole = role || "";
     try { mtabPaint(); } catch (e) { /* optional */ }
     if (cfg) { pill.setAttribute("data-i18n", cfg.label); pill.textContent = cfg.label; }
-    updateModeBtn();
   }
 
   const app = document.getElementById("app");
@@ -11339,9 +11312,9 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     if (!e) return renderBell();
     const me = Store.me, ord = loadOrders().find(o => o.id === e.orderId);
     if (e.id.startsWith("r:")) { renderBell(); return l101Open(document.getElementById("notif-btn")); }   // Teil 123
-    if (e.id.startsWith("s:")) { ssSet(modeKey(), "client"); go("#anfragen"); return renderBell(); }
-    if (e.type === "order") { if (clientMode()) ssSet(modeKey(), null); go("#boerse"); return renderBell(); }
-    if (me.role === "translator") { const mineAsClient = ord && ord.clientId === me.id; ssSet(modeKey(), mineAsClient ? "client" : null); }
+    if (e.id.startsWith("s:")) { go("#anfragen"); return renderBell(); }
+    if (e.type === "order") { go("#boerse"); return renderBell(); }
+    if (getRole() === "dolmetscher" && ord && ord.clientId === me.id) { go("#profil"); return renderBell(); }   // Teil 197: frühere Anfrage als Kunde
     go("#" + homeFor(getRole()) === location.hash ? location.hash : (getRole() === "kunde" ? "#anfragen" : "#" + (navFor(getRole()).includes("auftraege") ? "auftraege" : homeFor(getRole()))));
     renderBell();
     if (e.type === "chat" || e.type === "offer") setTimeout(() => openChat(e.orderId), 60);
@@ -27547,7 +27520,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     payout_data_change: "Auszahlungsdaten geändert", admin_binding_change: "Admin-Bindung geändert", settings_change: "Einstellungen geändert",
     price_change: "Preis geändert", tariff_change: "Tarif geändert", coupon_change: "Gutschein geändert", gdpr_export: "DSGVO-Datenkopie",
     gdpr_erase: "DSGVO-Löschung", backup_export: "Sicherung exportiert", auth_failed: "Anmeldung fehlgeschlagen", rate_limited: "Zu viele Anfragen",
-    webhook_bad_signature: "Webhook mit falscher Signatur", payment_amount_mismatch: "Zahlbetrag weicht ab", retention_run: "Aufbewahrungs-Lauf", forbidden: "Zugriff verweigert"
+    webhook_bad_signature: "Webhook mit falscher Signatur", payment_amount_mismatch: "Zahlbetrag weicht ab", retention_run: "Aufbewahrungs-Lauf", forbidden: "Zugriff verweigert", konten_pruefung_197: "Konten mit Aufträgen in beiden Rollen"
   };
   const l84InTg = () => { const w = window.Telegram && window.Telegram.WebApp; return !!(w && w.initData); };
   const l84Day = () => { try { return berlinToday(); } catch (e) { return new Date().toISOString().slice(0, 10); } };
@@ -31799,7 +31772,8 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     RAZOM_LIMIT: "Zu viele Anfragen in kurzer Zeit. Bitte versuchen Sie es später noch einmal oder rufen Sie uns an: {0}",
     RAZOM_OPEN: "Sie haben schon 8 offene Anfragen. Wir melden uns dazu. Wenn es eilt, rufen Sie uns bitte an: {0}",
     RAZOM_DUP: "Diese Anfrage haben Sie schon gesendet. Sie steht unter „Anfragen“.",
-    RAZOM_JUNK: "Bitte beschreiben Sie in Worten, wobei Sie Hilfe brauchen."
+    RAZOM_JUNK: "Bitte beschreiben Sie in Worten, wobei Sie Hilfe brauchen.",
+    "RAZOM_ROLE:client": "Mit einem Dolmetscher-Konto sind keine eigenen Anfragen möglich.", "RAZOM_ROLE:translator": "Aufträge übernehmen nur freigegebene Dolmetscher."   // Teil 197
   };
   const L111_CHAT = {
     blocked: "Nicht gesendet: Der Chat ist für dieses Konto gesperrt. Bitte rufen Sie uns an: {0}",
@@ -35409,7 +35383,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const p = x.p, tr = p.role === "translator", adm = p.role === "admin", bl = x.st === "blocked";
     const m = ocMount(l136Sheet(x.name, [t(L136_ROLE[x.role]), t(L136_ST[x.st])].join(" · "), `<p>${esc([x.sub, x.mail].filter(Boolean).join(" · ") || "–")}</p>
       ${tr ? `<p class="hint">${esc(t(p.has_tax_number ? "Steuernummer ist eingetragen." : "Steuernummer fehlt noch."))}</p>` : ""}
-      ${l168Is(p) ? `<div id="l168-adm"><p class="hint" role="status">${esc(t("Wird geladen …"))}</p></div>` : ""}
+      ${l197WarnHTML(p)}${l168Is(p) ? `<div id="l168-adm"><p class="hint" role="status">${esc(t("Wird geladen …"))}</p></div>` : ""}
       ${adm ? `<p class="hint">${esc(t("Admin-Konten lassen sich hier nicht ändern."))}</p>` : `<div class="l136-acts">
         ${tr && !p.is_verified ? l136Act("approve", "✅", "Dolmetscher freischalten", "btn-primary") : ""}${tr && p.is_verified ? l136Act("unapprove", "⏳", "Freischaltung zurücknehmen") : ""}
         ${tr ? l136Act("role_client", "👤", "Rolle ändern: Kunde") : l168Is(p) ? "" : l136Act("role_translator", "🗣", "Rolle ändern: Dolmetscher")}
@@ -40893,26 +40867,25 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
        profiles.translator_status: none | pending | approved | rejected.
      - role = client sieht nie eine Ansicht für Dolmetscher. l168Guard() läuft vor jedem Rendern und leitet um:
        pending → #bewerbung, sonst → #anfragen.
-     - Die Wahl beim Anmelden (Teil 158) gilt nur für diese Anmeldung: „Kunde“ → immer Anfragen, „Dolmetscher“ → Arbeitsbereich,
-       wenn freigegeben, sonst Bewerbung (nur neues Konto oder laufende Bewerbung). Nichts davon bleibt in localStorage.
+     - Die Wahl beim Anmelden (Teil 158) öffnet nur die Bewerbung (neues Konto oder laufende Bewerbung). Sie ändert nie die Rolle
+       und bei Dolmetschern auch nicht die Ansicht (Teil 197). Nichts davon bleibt in localStorage.
      - #bewerbung: Formular oder Stand der Bewerbung; Schreiben nur über razom_application_*; Nachweise wie Teil 47. */
   const L168 = { open: false, app: null, uid: "", edit: false, tries: 0 };
   function l168Ok(me) { return !!me && me.role === "translator" && (me.translator_status == null || me.translator_status === "approved"); }   // ohne Spalte (Demo): wie bisher
   function l168App() { return Store.mode === "remote" && !!Store.sb && !!Store.me && Store.me.role === "client" && Store.me.is_tg_guest !== true; }
-  function l168Client() { return !!Store.me && (Store.me.role === "client" || clientMode()); }
+  function l168Client() { return !!Store.me && (Store.me.role === "client" || l197Held()); }
   function l168Is(p) { return !!p && p.role === "client" && p.translator_status === "pending"; }
   const l168Fresh = me => Date.now() - Date.parse(me.created_at || 0) < 10 * 60e3;
   function l168Wants(me) { return l168Is(me) || (l168Fresh(me) && (Store.authMeta || {}).role === "translator"); }
   function l168Pick() { const x = { hard: L158.role || l158Pending(), soft: L158.seen ? l158Role() : "" }; l158Clear(); return x; }
   function l168Login(pick) {
     const me = Store.me; L168.open = false; if (!me) return;
-    const p = pick.hard || pick.soft;
-    if (me.role === "translator") { if (p) ssSet(modeKey(), p === "client" ? "client" : null); return; }
-    if (!l168App()) return;
+    if (!l168App()) return;   // Teil 197: Dolmetscher und Admin landen immer im eigenen Bereich, gleich was gewählt war
     const fresh = l168Fresh(me), want = pick.hard || (fresh && (Store.authMeta || {}).role) || pick.soft;
     L168.open = want === "translator" && (fresh || l168Is(me));
   }
   try { Object.keys(localStorage).filter(k => k === "razom.l158" || k.startsWith("razom.mode:")).forEach(k => localStorage.removeItem(k)); } catch (e) { /* gespeicherte Ansicht aus älteren Fassungen */ }
+  try { Object.keys(sessionStorage).filter(k => k.startsWith("razom.mode:")).forEach(k => sessionStorage.removeItem(k)); } catch (e) { /* Umschalter bis Teil 197 */ }
 
   const l168To = h => history.replaceState(history.state, "", location.pathname + location.search + "#" + h);
   function l168Guard() {
@@ -40921,6 +40894,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     if (L168.open) { L168.open = false; if (app0) return l168To("bewerbung"); }
     if (h === "bewerbung") { if (!app0) l168To(homeFor(getRole())); return; }
     if (app0 && (L129_REG.test(location.hash) || L132_HASH.test(location.hash))) return l168To("bewerbung");
+    if (getRole() === "dolmetscher") { if (h === "anfrage" || (h in BODY() && !l185Group(h))) l168To(homeFor("dolmetscher")); return; }   // Teil 197: Seiten der Kunden und der Verwaltung
     if (getRole() !== "kunde" || !h || !(h === "termine" || h in BODY()) || navFor("kunde").includes(h)) return;
     l168To(l168Is(me) && !["katalog", "buchhaltung"].includes(h) ? "bewerbung" : "anfragen");
   }
@@ -40929,7 +40903,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   function l168CardPaint() {
     const kab = document.getElementById("l62-kab"), old = document.getElementById("l168-card"); if (old) old.remove();
     if (!kab) return;
-    if (!l168App()) { l178TrPaint(); return; }
+    if (!l168App()) return;
     const st = Store.me.translator_status, on = st === "pending" || st === "rejected";
     (document.getElementById("l178-tr") || kab).insertAdjacentHTML("beforeend", `<section class="card l168-soft" id="l168-card"><div class="card-body flex flex-col gap-2">
       <p class="hint">${esc(t(st === "pending" ? "Ihre Bewerbung als Dolmetscher wird von RAZOM geprüft." : st === "rejected" ? "Über Ihre Bewerbung als Dolmetscher wurde entschieden." : "Sie dolmetschen selbst und möchten Aufträge von RAZOM bekommen?"))}</p>
@@ -41936,11 +41910,6 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const tg = document.getElementById("l178-tgs");
     l48LinkState().then(x => { if (!x || !document.contains(tg)) return; tg.innerHTML = x.linked ? "✓ " + esc(t("verbunden")) : `${esc(t("nicht verbunden"))} · <a href="#einstellungen">${esc(t("Verbinden"))}</a>`; }, () => {});
   }
-  function l178TrPaint() {   // freigegebene Dolmetscher in der Kundenansicht
-    const b = document.getElementById("l178-tr"), me = Store.me; if (!b || !me || me.role !== "translator" || !l168Ok(me)) return;
-    b.innerHTML = `<section id="l168-card"><p class="hint">✓ ${esc(t("Ihre Bewerbung ist freigegeben. Sie arbeiten als Dolmetscher bei RAZOM."))}</p><button type="button" class="mark-btn" data-l178-work>🗣 ${esc(t("Dolmetscher-Modus"))}</button></section>`;
-  }
-  document.addEventListener("click", e => { if (e.target.closest && e.target.closest("[data-l178-work]")) document.getElementById("mode-switch").click(); });
   L76_ORDER.splice(L76_ORDER.indexOf("l168-card"), 1);
 
   (o => Object.keys(o).forEach(k => { if (!translations[k]) translations[k] = { uk: o[k][0], ru: o[k][1] }; }))({
@@ -41961,7 +41930,6 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     "Noch keine Antwort. Am besten öffnen Sie die Anfrage jetzt für alle.": ["Відповіді ще немає. Радимо відкрити заявку для всіх.", "Ответа пока нет. Советуем открыть заявку для всех."],
     "Datenschutz": ["Конфіденційність", "Конфиденциальность"], "Benachrichtigungen": ["Сповіщення", "Уведомления"], "Erinnerungen an Termine an Ihre E-Mail-Adresse.": ["Нагадування про зустрічі на вашу адресу.", "Напоминания о встречах на вашу почту."],
     "verbunden": ["підключено", "подключён"], "nicht verbunden": ["не підключено", "не подключён"], "Verbinden": ["Підключити", "Подключить"],
-    "Ihre Bewerbung ist freigegeben. Sie arbeiten als Dolmetscher bei RAZOM.": ["Вашу заявку схвалено. Ви працюєте перекладачем у RAZOM.", "Ваша заявка одобрена. Вы работаете переводчиком в RAZOM."],
     "Weitere Einstellungen": ["Інші налаштування", "Другие настройки"],
     "So sehen Kunden den Katalog": ["Так каталог бачать клієнти", "Так каталог видят клиенты"], "Der Reiter „Dolmetscher“ ist für Kunden sichtbar.": ["Вкладка «Перекладачі» відкрита для клієнтів.", "Вкладка «Переводчики» открыта для клиентов."],
     "Kunden sehen den Reiter „Dolmetscher“ noch nicht.": ["Клієнти вкладку «Перекладачі» поки не бачать.", "Клиенты вкладку «Переводчики» пока не видят."], "Schalter für Kunden": ["Перемикач для клієнтів", "Переключатель для клиентов"],
@@ -43496,6 +43464,42 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
    
   });
   /* Teil 195 Ende */
+
+  /* =====================================================================================
+     TEIL 197: Ein Konto = eine Rolle. Kein Umschalter mehr (getRole, l168Guard); hier nur, was von früher übrig ist:
+     - Dolmetscher, die früher als Kunde angefragt haben, finden diese Anfragen unten im „Profil“ (ansehen, stornieren, widerrufen).
+     - Der Admin sieht vor dem Rollenwechsel, wie viele Anfragen als Kunde noch laufen. */
+  const l197Mine = uid => loadOrders().filter(o => uid && o.clientId === uid && o.translatorId !== uid && !o.teamParentId).sort((a, b) => isActive(b) - isActive(a) || String(b.datum || b.created).localeCompare(String(a.datum || a.created)));
+  function l197WarnHTML(p) {
+    const n = p.role === "client" ? l197Mine(p.id).filter(isActive).length : 0;
+    return n ? `<p class="warn-box" id="l197-warn">${esc(t("Laufende Anfragen als Kunde: {0}. Wird die Person Dolmetscher, sieht sie diese nur noch unten im „Profil“. Am besten schließen Sie sie vorher ab.", n))}</p>` : "";
+  }
+  function l197Paint() {
+    const old = document.getElementById("l197-old"), view = document.querySelector("#app .view"), list = getRole() === "dolmetscher" && (location.hash || "") === "#profil" ? l197Mine(myUid()) : [];
+    if (!list.length || !view) { if (old) old.remove(); return; }
+    const row = o => `<li><button type="button" class="tk-item" data-l197="${esc(o.id)}"><span class="tk-item-h"><b>${esc([dateOrDash(o.datum), t(o.sprache || "")].filter(Boolean).join(" · "))}</b>${orderState(o)}</span></button></li>`, rest = list.slice(3);
+    const h = `<section class="card" id="l197-old" aria-labelledby="l197-h"><div class="card-body flex flex-col gap-3"><h2 class="city-h" id="l197-h" data-i18n="Frühere Anfragen als Kunde">${esc(t("Frühere Anfragen als Kunde"))}</h2>
+      <p class="hint" data-i18n="Ihr Konto ist ein Dolmetscher-Konto, neue Anfragen sind damit nicht möglich. Die bisherigen bleiben hier: ansehen oder stornieren. Bei Fragen schreiben Sie an RAZOM.">${esc(t("Ihr Konto ist ein Dolmetscher-Konto, neue Anfragen sind damit nicht möglich. Die bisherigen bleiben hier: ansehen oder stornieren. Bei Fragen schreiben Sie an RAZOM."))}</p>
+      <ul class="tk-list">${list.slice(0, 3).map(row).join("")}</ul>${rest.length ? `<details><summary>${esc(t("Weitere: {0}", rest.length))}</summary><ul class="tk-list">${rest.map(row).join("")}</ul></details>` : ""}</div></section>`;
+    if (old) old.outerHTML = h; else view.insertAdjacentHTML("beforeend", h);
+  }
+  {
+    const after0 = l131After;
+    l131After = function (view) { const r = after0.apply(this, arguments); if (view === "profil") l197Paint(); return r; };
+  }
+  document.addEventListener("click", e => {
+    const b = e.target.closest && e.target.closest('[data-l197], .modal-back [data-act="cancel-yes"]'); if (!b) return;
+    if (b.dataset.l197) openRequest(b.dataset.l197, false, "detail"); else setTimeout(l197Paint, 0);
+  }, true);   // vor dem Neuzeichnen des Fensters
+  (o => Object.keys(o).forEach(k => { if (!translations[k]) translations[k] = { uk: o[k][0], ru: o[k][1] }; }))({
+    "Laufende Anfragen als Kunde: {0}. Wird die Person Dolmetscher, sieht sie diese nur noch unten im „Profil“. Am besten schließen Sie sie vorher ab.": ["Активних заявок як клієнта: {0}. Після зміни ролі на перекладача людина бачитиме їх лише внизу «Профілю». Краще спершу завершити їх.", "Активных заявок как клиента: {0}. После смены роли на переводчика человек увидит их только внизу «Профиля». Лучше сначала завершить их."],
+    "Frühere Anfragen als Kunde": ["Попередні заявки як клієнта", "Прежние заявки как клиента"], "Weitere: {0}": ["Ще: {0}", "Ещё: {0}"],
+    "Ihr Konto ist ein Dolmetscher-Konto, neue Anfragen sind damit nicht möglich. Die bisherigen bleiben hier: ansehen oder stornieren. Bei Fragen schreiben Sie an RAZOM.": ["Ваш акаунт – акаунт перекладача, нові заявки з нього створити не можна. Попередні залишаються тут: їх можна переглянути або скасувати. Якщо є питання, напишіть RAZOM.", "Ваш аккаунт – аккаунт переводчика, новые заявки с него создать нельзя. Прежние остаются здесь: их можно посмотреть или отменить. Если есть вопросы, напишите RAZOM."],
+    "Mit einem Dolmetscher-Konto sind keine eigenen Anfragen möglich.": ["З акаунта перекладача не можна створювати власні заявки.", "С аккаунта переводчика нельзя создавать свои заявки."],
+    "Aufträge übernehmen nur freigegebene Dolmetscher.": ["Замовлення беруть лише схвалені перекладачі.", "Заказы берут только одобренные переводчики."],
+    "Konten mit Aufträgen in beiden Rollen": ["Акаунти із замовленнями в обох ролях", "Аккаунты с заказами в обеих ролях"]
+  });
+  /* Teil 197 Ende */
 
   /* =====================================================================================
      TEIL 174: Nach DSGVO gelöschte Konten – nur noch Archiv, keine Kontakt-, Sperr- oder Freigabe-Knöpfe
