@@ -957,6 +957,48 @@ async function handlePriceButton(cq: any) {
   await tg("sendMessage", { chat_id: chat, text: r.state === "kept" ? S.kept(eur(r.total)) : S.done });
   await noticeSweep();
 }
+// ---------- Teil 195: „Ihr Termin endete um HH:MM – stimmt das?“ ----------
+// „Ja“ geht direkt im Chat, „Andere Uhrzeit“ öffnet die App. Keine Antwort hat keine Folgen.
+const berlinHM = (x: unknown) => new Date(String(x)).toLocaleTimeString("de-DE", { timeZone: "Europe/Berlin", hour: "2-digit", minute: "2-digit" });
+const TA: Record<Lang, { ask: (h: string, m: number) => string; yes: string; other: string; done: string; gone: string; changed: (h: string) => string }> = {
+  ru: { ask: (h, m) => `🕒 Ваш термин завершился в ${h} (длительность ${m} мин). Всё верно?`, yes: "✅ Да, подтверждаю", other: "Указать другое время", done: "Спасибо, время подтверждено.", gone: "Ответ уже получен.", changed: (h) => `Время исправлено: ${h}. Проверьте, пожалуйста, ещё раз.` },
+  uk: { ask: (h, m) => `🕒 Ваш термін завершився о ${h} (тривалість ${m} хв). Усе правильно?`, yes: "✅ Так, підтверджую", other: "Вказати інший час", done: "Дякуємо, час підтверджено.", gone: "Відповідь уже отримано.", changed: (h) => `Час виправлено: ${h}. Перевірте, будь ласка, ще раз.` },
+  de: { ask: (h, m) => `🕒 Ihr Termin endete um ${h} Uhr (Dauer ${m} Min.). Stimmt das?`, yes: "✅ Ja, bestätigen", other: "Andere Uhrzeit angeben", done: "Danke, die Zeit ist bestätigt.", gone: "Die Antwort liegt schon vor.", changed: (h) => `Die Uhrzeit wurde korrigiert: ${h} Uhr. Bitte prüfen Sie noch einmal.` },
+};
+const timeText = (L: Lang, x: any) => (L === "de" ? ["de"] : [L, "de"]).map((l) => TA[l as Lang].ask(berlinHM(x.actual_ended_at), Number(x.duration_minutes) || 0)).join("\n\n———\n");
+const timeKeys = async (L: Lang, orderId: string, ended: string) => {
+  const safe = /^[A-Za-z0-9-]{1,40}$/.test(orderId), sec = Math.round(Date.parse(ended) / 1000);
+  return [...(safe ? [[{ text: TA[L].yes, callback_data: `ti:${orderId}:${sec}` }]] : []), ...((await appKb(safe ? TA[L].other : PP[L].open, safe ? "ti_" + orderId : "anfragen"))?.inline_keyboard ?? [])];
+};
+async function timeNotice(n: any, o: any): Promise<"ok" | "skip" | "retry"> {
+  const { data: x } = await admin.from("order_times").select("client_id,client_state,actual_ended_at,duration_minutes").eq("order_id", String(n.order_id)).maybeSingle();
+  if (!x || x.client_state !== "asked" || String(x.client_id) !== String(n.user_id)) return "skip";
+  const L = ppLang(o), when = o.order_date ? "📅 " + deDay(String(o.order_date)) + "\n\n" : "", text = when + timeText(L, x);
+  const { data: link } = await admin.from("telegram_links").select("telegram_id").eq("user_id", String(n.user_id)).maybeSingle();
+  if (BOT && Number(link?.telegram_id)) {
+    const r = await tg("sendMessage", { chat_id: Number(link!.telegram_id), text, reply_markup: { inline_keyboard: await timeKeys(L, String(n.order_id), x.actual_ended_at) } });
+    if (r.ok) return "ok";
+    if (![400, 403].includes(Number((r as any).error_code))) return "retry";
+  }
+  const { data: p } = await admin.from("profiles").select("email").eq("id", String(n.user_id)).maybeSingle();
+  if (!p?.email) return "skip";
+  const web = (await appTarget()).web.split(/[?#]/)[0];
+  return await sendMail(String(p.email), "RAZOM: Stimmt die Endzeit Ihres Termins?", text + (web ? `\n\n${web}#zeit=${encodeURIComponent(String(n.order_id))}` : "")) ? "ok" : "skip";
+}
+async function handleTimeButton(cq: any) {
+  const [, id, sec] = String(cq.data ?? "").split(":"), chat = cq.message?.chat?.id, mid = cq.message?.message_id;
+  const say = (text = "") => tg("answerCallbackQuery", { callback_query_id: cq.id, ...(text ? { text: text.slice(0, 190), show_alert: true } : {}) });
+  const { data: me } = await admin.from("telegram_links").select("user_id").eq("telegram_id", cq.from.id).maybeSingle();
+  if (!chat || !me?.user_id) return say(TA[langOf(cq.from?.language_code)].gone);
+  const { data: o } = await admin.from("orders").select("language").eq("id", id).maybeSingle(), L = ppLang(o);
+  const { data: r } = await admin.rpc("razom_time_answer", { p_order: id, p_seen: new Date(Number(sec) * 1000).toISOString(), p_yes: true, p_client: me.user_id });
+  if (r?.reason === "changed" && r.time?.actual_ended_at) {
+    await tg("editMessageText", { chat_id: chat, message_id: mid, text: timeText(L, r.time), reply_markup: { inline_keyboard: await timeKeys(L, id, r.time.actual_ended_at) } });
+    return say(TA[L].changed(berlinHM(r.time.actual_ended_at)));
+  }
+  if (r?.ok || r?.reason === "answered" || r?.reason === "access") await tg("editMessageReplyMarkup", { chat_id: chat, message_id: mid, reply_markup: { inline_keyboard: [] } });
+  return say(r?.ok ? TA[L].done : TA[L].gone);
+}
 // Teil 182: Ruhezeit des Dolmetschers – zugestellt wird trotzdem, nur ohne Ton
 const quiet = async (uid: string) => { try { return (await admin.rpc("razom_quiet_now", { p_uid: uid })).data === true ? { disable_notification: true } : {}; } catch { return {}; } };
 async function noticeSend(n: any): Promise<"ok" | "skip" | "retry"> {
@@ -964,6 +1006,7 @@ async function noticeSend(n: any): Promise<"ok" | "skip" | "retry"> {
   if (!o) return "skip";
   const d0 = n.data && typeof n.data === "object" ? n.data : {}, ask = n.event === "prepay_ask", own = PP_OWN.has(n.event);
   if (String(n.event).startsWith("price_")) return await priceNotice(n, o, d0);   // Teil 156
+  if (n.event === "time_ask") return await timeNotice(n, o);   // Teil 195
   if (ask) {
     const { data: q } = await admin.from("order_prepayments").select("status").eq("id", String(d0.prepay ?? "")).maybeSingle();
     if (q?.status !== "requested") return "skip";
@@ -1682,6 +1725,7 @@ async function handleUpdate(u: any) {
   if (u?.callback_query && /^sb:(?:no$|(?:ask|on|off):)/.test(String(u.callback_query.data ?? ""))) { await handleSpamButton(u.callback_query); return; }   // Teil 111
   if (u?.callback_query && /^ho:(new|take|ok|no):/.test(String(u.callback_query.data ?? ""))) { await handleHoButton(u.callback_query); return; }   // Teil 103
   if (u?.callback_query && /^wr:(ok|team):/.test(String(u.callback_query.data ?? ""))) { await handleWebButton(u.callback_query); return; }   // Teil 133
+  if (u?.callback_query && /^ti:[A-Za-z0-9-]{1,40}:\d{9,11}$/.test(String(u.callback_query.data ?? ""))) { await handleTimeButton(u.callback_query); return; }   // Teil 195
   if (u?.callback_query && /^po:(?:no|sure|keep):/.test(String(u.callback_query.data ?? ""))) { await handlePriceButton(u.callback_query); return; }   // Teil 156
   if (u?.callback_query && /^pp:(?:no|yes|keep):/.test(String(u.callback_query.data ?? ""))) { await handlePrepayButton(u.callback_query); return; }   // Teil 149
   if (await handleGroupUpdate(u)) return;
