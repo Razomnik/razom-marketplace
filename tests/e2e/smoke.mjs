@@ -1364,8 +1364,8 @@ for (const tg of [false, true]) {
   all.partial = await ev(() => Store.me.phone === "+4915123456789" && !Store.me.has_tax_number && !!document.querySelector('#l129-s2 .l129-done li:nth-child(3)[data-done="true"]') && /DE89/.test(loadProfile().iban.replace(/\s/g, "")));
   all.ruStep2 = !/[ÄÖÜäöüß]/.test((await txt("#l129-s2")).replace(/Kleinunternehmer|Straße/g, "")); if (!all.ruStep2) console.log(await txt("#l129-s2"));
   await ev(() => { location.hash = "#profil"; render(); }); await wait(300);
-  all.profile = await p.locator("#l129-form").isVisible() && (await p.locator("#l129-s2").count()) === 0; await p.locator("#p-remote").check(); await p.fill("#p-rprice", "0"); await p.click("#l129-form button[type=submit]"); all.profErr = (await p.locator("#l129-perr li").count()) === 2;
-  await p.fill("#p-rprice", "30"); await p.check("#p-pterms"); await p.click("#l129-form button[type=submit]"); await wait(300); all.profSave = await ev(() => Store.me.remote_price === 30 && Store.me.custom_tariffs.some((x) => x.id === L43_CALL_ID && x.price === 30));
+  all.profile = await p.locator("#f-remote").isVisible() && (await p.locator("#l129-s2").count()) === 0; await p.locator("#f-remote").check(); await p.click("#l205-t-preise"); await p.fill("#f-call", "0,05"); await p.click("#l205-go"); all.profErr = (await p.locator("#f-call").getAttribute("aria-invalid")) === "true";   // Teil 205
+  await p.fill("#f-call", "30"); await p.click("#l205-t-docs"); await p.check("#f-pterms"); await p.click("#l205-go"); await wait(300); all.profSave = await ev(() => Store.me.remote_price === 30 && !!Store.me.partner_terms_version && Store.me.custom_tariffs.some((x) => x.id === L43_CALL_ID && x.price === 30));
   // Angebote: der Tarif ändert die Reihenfolge nicht; Filter „Eilauftrag“
   all.noPaidRank = await ev(() => !/\(b\.pro \? 1 : 0\)/.test(document.documentElement.innerHTML) && !/Vorrang bei der Reihenfolge der Angebote/.test(document.documentElement.innerHTML));
   // Verwaltung: Vorschau ohne Absenden, Mindestpreis
