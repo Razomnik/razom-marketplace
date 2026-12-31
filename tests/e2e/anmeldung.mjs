@@ -90,7 +90,7 @@ async function email(role, tg) {
   all.ziel = await p.ev((r) => location.hash === (r === "client" ? "#anfragen" : "#dashboard") && getRole() === (r === "client" ? "kunde" : "dolmetscher"), role);
   if (role === "translator") {
     await p.ev(() => document.querySelectorAll(".modal-back, [role=dialog][aria-modal=true]").forEach((m) => m.remove()));
-    all.kabinett = await p.ev(() => { const c = document.getElementById("l131-cab"); return !!c && c.querySelectorAll(".l131-row").length === 3 && /Активирован[\s\S]*Доступные заказы[\s\S]*Принятые встречи/.test(c.innerText); });
+    all.kabinett = await p.ev(() => { const c = document.getElementById("l191"); return !!c && c.querySelectorAll(".l191-k").length === 4 && /Активирован[\s\S]*Доступные заказы[\s\S]*Принятые встречи/.test(c.innerText); });
     if (SHOT) await p.locator("#l131-cab").screenshot({ path: `${SHOT}/teil131-5-kabinet.png` });
     all.status = await p.ev(() => { Store.me.is_verified = false; go("#einstieg"); render(); return /На проверке/.test(document.getElementById("l131-cab").innerText); });
   } else all.keinKabinett = !(await p.locator("#l131-cab").count());
