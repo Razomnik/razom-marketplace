@@ -38319,10 +38319,10 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       if (price !== null && !(price >= 0 && price <= (p.unit === "percent" ? 100 : 10000))) { m.querySelector("#l147-sp").focus(); return say(t("Bitte gültige Beträge eingeben."), "err"); }
       const own = price !== null && price !== p.base ? price : null; m.querySelectorAll("button").forEach(b => { b.disabled = true; }); say(t("Wird gespeichert …"));
       try {
-        const tb = Store.sb.from("translator_prices"), r = own === null && on ? await tb.delete().eq("owner_id", myUid()).eq("price_key", p.id) : await tb.upsert({ owner_id: myUid(), price_key: p.id, price: own, hidden: !on, updated_at: new Date().toISOString() }, { onConflict: "owner_id,price_key" });
+        const tb = Store.sb.from("translator_prices"), r = own === null && on && !l204Linked(p.id) ? await tb.delete().eq("owner_id", myUid()).eq("price_key", p.id) : await tb.upsert({ owner_id: myUid(), price_key: p.id, price: own, hidden: !on, updated_at: new Date().toISOString() }, { onConflict: "owner_id,price_key" });
         if (r && r.error) throw new Error(r.error.message);
       } catch (x) { m.querySelectorAll("button").forEach(b => { b.disabled = false; }); return say(t("Speichern fehlgeschlagen: {0}", (x && x.message) || ""), "err"); }
-      await l147Load(true); if (document.contains(m)) ocClose(); L147.sopen[p.cat] = true; l147SvcPaint();
+      await l147Load(true); l204Rates(); if (document.contains(m)) ocClose(); L147.sopen[p.cat] = true; l147SvcPaint();
       const b = document.querySelector(`[data-l147-s="${CSS.escape(p.id)}"]`); if (b) b.focus({ preventScroll: true }); toast(t("Gespeichert: {0}", l147Name(p)), "ok");
     };
     m.querySelector("#l147-sf").addEventListener("submit", e => { e.preventDefault(); const v = m.querySelector("#l147-sp").value.trim(); save(/^\s*\d+([.,]\d{1,2})?\s*€?\s*$/.test(v) ? round2(l139Num(v)) : NaN); });
@@ -38699,7 +38699,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     if (p.defaults) Object.assign(Store.me, { ...(p.defaults.hourly_rate !== undefined ? { hourly_rate: p.defaults.hourly_rate } : {}), ...(p.defaults.takt ? { billing_takt: p.defaults.takt } : {}), ...(p.defaults.min_amount !== undefined ? { billing_min_amount: p.defaults.min_amount } : {}) });
     if (p.schedule) { Store.me.schedule_prefs = { ...l144Prefs(), ...p.schedule }; L144_C.clear(); }
     if (p.billing) { await l140Load(true); const r = await l140BillSave({}); if (r && r.error) toast(t("Speichern fehlgeschlagen: {0}", r.error), "err"); }
-    if (p.services) await l147Load(true);
+    if (p.services || p.defaults) { await l147Load(true); l204Rates(); }
     if (p.numbering) { L143.draft = {}; await l143Load(); invPeekRefresh(); await l146Load(true); }
     const nx = (p.numbering || []).map(x => `${t(L139_TYPE[x.type])}: ${((L143.rows || []).find(r => r.type === x.type) || {}).next || ""}`);
     L.done = [p.services ? t("Leistungen und Preise: {0}", p.services.length) : "", p.defaults ? t("Grundtarif") : "", nx.length ? t("Nächste Nummern: {0}", nx.join(", ")) : "", p.billing ? t("Zahlungsdaten") : "", p.schedule ? t("Zeitplan und Belegung") : ""].filter(Boolean);
@@ -44357,8 +44357,13 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const r = (await run) || {};
     if (r.error) { if (Store.me === now) Store.me = me; return r; }   // nichts anzeigen, was nicht gespeichert ist
     if (["full_name", "address", "phone", "email", "tax_number", "is_kleinunternehmer"].some(k => k in p) && L140.uid === me.id && Store.mode === "remote") await l140Load(true);
+    if ("hourly_rate" in p || "km_rate" in p) L147.cat = null;   // „Leistungen und Preise“ zeigt denselben Betrag
     return r;
   }
+  /* Stundensatz und Kilometer: führend ist das Profil, der Server hält die zwei Positionen der Preisliste gleich (Migration Teil 204) */
+  const L204_LINK = { begleitung: "hourly_rate", fahrt_km: "km_rate" };
+  const l204Linked = id => !!L204_LINK[id] && Store.me && Store.me.role === "translator" && Store.me.id !== L62.defTid;
+  function l204Rates() { Object.keys(L204_LINK).forEach(k => { const x = (L147.cat || []).find(c => c.id === k); if (x && x.own && l204Linked(k) && x.price > 0) Store.me[L204_LINK[k]] = x.price; }); }
   /* IBAN und Finanzamt aus dem Profil-Formular: gleiche Zeile wie Einstellungen → Zahlungsdaten */
   async function l204Bill(data) {
     if (!data || !l140Pays()) return {};
