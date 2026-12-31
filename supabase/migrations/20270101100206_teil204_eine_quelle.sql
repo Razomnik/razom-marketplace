@@ -92,7 +92,7 @@ create or replace function public.razom_t204_rate_out() returns trigger
   language plpgsql security definer set search_path = public as $$
 begin
   if new.erased_at is not null or not public.razom_t204_linked(new.id) then return null; end if;
-  if new.hourly_rate is distinct from old.hourly_rate and new.hourly_rate is not null and exists (select 1 from public.price_list where key = 'begleitung') then
+  if new.hourly_rate is distinct from old.hourly_rate and new.hourly_rate <= 10000 and exists (select 1 from public.price_list where key = 'begleitung') then
     insert into public.translator_prices as x (owner_id, price_key, price, hidden) values (new.id, 'begleitung', new.hourly_rate, false)
       on conflict (owner_id, price_key) do update set price = excluded.price, updated_at = now() where x.price is distinct from excluded.price;
   end if;
@@ -111,7 +111,7 @@ create trigger profiles_zz204_rates after update of hourly_rate, km_rate on publ
 -- Bestand: der Wert im Profil gewinnt (ihn sehen Kunden); fehlt er dort, kommt er aus „Leistungen und Preise“
 insert into public.translator_prices as x (owner_id, price_key, price, hidden)
   select p.id, v.k, v.r, false from public.profiles p cross join lateral (values ('begleitung', p.hourly_rate), ('fahrt_km', p.km_rate)) v(k, r)
-   where v.r is not null and public.razom_t204_linked(p.id) and exists (select 1 from public.price_list l where l.key = v.k) and exists (select 1 from auth.users u where u.id = p.id)
+   where v.r between 0 and 10000 and public.razom_t204_linked(p.id) and exists (select 1 from public.price_list l where l.key = v.k) and exists (select 1 from auth.users u where u.id = p.id)
   on conflict (owner_id, price_key) do update set price = excluded.price, updated_at = now() where x.price is distinct from excluded.price;
 update public.profiles p set hourly_rate = x.price from public.translator_prices x
  where x.owner_id = p.id and x.price_key = 'begleitung' and x.price is not null and p.hourly_rate is null and public.razom_t204_linked(p.id);
