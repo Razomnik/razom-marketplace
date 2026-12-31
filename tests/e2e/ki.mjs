@@ -108,7 +108,7 @@ const ins = await ev(() => __up.find((x) => x[0] === "translator_services")); al
 await ev(() => l147SvcOpen("own:11111111-1111-4111-8111-111111111111")); await wait(); await ev(() => { __up.length = 0; }); await p.click("#l148-odel"); const early = await ev(() => __up.length); await p.click("#l148-odel"); await wait(400); all.loeschen = early === 0 && JSON.stringify(await ev(() => __up.find((x) => x[0] === "translator_services"))).includes("11111111-1111-4111-8111-111111111111");
 
 // Neuer Dolmetscher: Schritt, „Später“ sperrt nichts
-await setup("translator", { at: "#dashboard" }); await ev(() => document.getElementById("l148-step").scrollIntoView({ block: "center" })); await shot("9-shag"); all.schritt = /прямо сейчас \(скинуть скрин или описать словами\)/.test(await txt("#l148-step")); await p.click("[data-l148-later]"); await wait(); await ev(() => render()); await wait(400);
+await setup("translator", { at: "#dashboard" }); await ev(() => document.getElementById("l148-step").scrollIntoView({ block: "center" })); await shot("9-shag"); all.schritt = /Прайс-лист через ИИ/.test(await txt("#l148-step")); await p.click("[data-l148-later]"); await wait(); await ev(() => render()); await wait(400);
 all.spaeter = !(await p.locator("#l148-step").count()) && await ev(() => __up.some((x) => x[0] === "profiles" && x[2].ai_setup_seen_at));
 // Ohne Schlüssel oder ohne Funktion: ruhige Meldung
 for (const [n, o] of [["ohneSchluessel", { ready: false }], ["ohneFunktion", { gone: true }]]) { await setup("translator", o); await p.click('[data-l140-open="ai"]'); await wait(400); all[n] = /Скоро будет доступно/.test(await txt("#l148-b")) && !(await p.locator("#l148-f").count()); if (o.ready === false) await shot("10-skoro"); }
