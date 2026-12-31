@@ -10,6 +10,8 @@
 // Teil 105: kind "package" – Stundenpaket; Preis, Minuten und Gültigkeit ausschließlich aus public.hour_plans (aktiv).
 // Teil 149: kind "prepay" – Anzahlung zu einem wartenden Auftrag (order_prepayments). Spätere Zahlungen zum selben Auftrag
 //          (order, paylink) verlangen nur noch den Rest.
+// Teil 190: kind "debt_info", "debt_plan", "debt_pay" – offene Rechnungen eines Kunden über /pay/<token>, ohne Anmeldung (RPC razom_pay_*).
+//          Das Geld gehört RAZOM selbst (kein Connect); gebucht wird erst im Webhook (razom_debt_paid).
 // Teil 49/51: Split Payment über Stripe Connect. Der Auftraggeber zahlt den Bruttobetrag; seit Teil 51 als
 //          „Separate Charges and Transfers“: Das Geld bleibt bis zur Bestätigung der Leistung im Stripe-Guthaben der
 //          Plattform, danach überweist release-payout den Nettobetrag (net_payout) an den Dolmetscher, die Provision
@@ -23,6 +25,7 @@ import { withCors } from "../_shared/cors.ts";
 import { ipRateOk, rateOk, securityLog, tooMany } from "../_shared/security.ts";
 import { prepaidCents, restAmountCents } from "../_shared/prepay.ts";
 import { cleanJsonBody, isOrderId, oneOf, orderAmountCents, str } from "../_shared/validate.ts";
+import { DEBT_TOKEN_RE, debtOnline } from "../_shared/debt.ts";
 import { siteUrl } from "../_shared/app_url.ts";   // Teil 174, 193
 
 const KEY = Deno.env.get("STRIPE_SECRET_KEY")!;
@@ -38,7 +41,7 @@ const TOKEN_RE = /^[A-Za-z0-9_-]{20,64}$/;
 const isoDay = (d: Date) => d.toISOString().slice(0, 10);
 const linkMode = (o: any) => (o?.b2b_payment_method === "invoice" ? "invoice" : "prepay");
 const PAID_STATES = ["escrow_held", "paid_out", "refunded", "invoice_paid"];
-const KINDS = ["paylink_info", "paylink", "stripe_status", "paylink_create", "client_portal", "order", "prepay", "package", "client_sub"] as const;
+const KINDS = ["debt_info", "debt_plan", "debt_pay", "paylink_info", "paylink", "stripe_status", "paylink_create", "client_portal", "order", "prepay", "package", "client_sub"] as const;
 const PLAN_RE = /^[A-Za-z0-9_-]{1,40}$/;
 const GENERIC_500 = "Interner Fehler. Bitte später erneut versuchen. / Внутренняя ошибка, попробуйте позже.";
 
@@ -174,6 +177,57 @@ Deno.serve(withCors(async (req) => {
       const r = await orderSession(o, ps, { clientId: String(o.client_id ?? "") }, { success: back("success"), cancel: back("cancel") }, { via: "paylink" });
       if ("error" in r) return json({ error: r.error }, r.status);
       return json(r);
+    }
+
+    // ---------- Teil 190: offene Rechnungen (ohne Anmeldung, nur mit Token) ----------
+    if (kind === "debt_info" || kind === "debt_plan" || kind === "debt_pay") {
+      const token = typeof b.token === "string" && DEBT_TOKEN_RE.test(b.token) ? b.token : "";
+      if (!token) return json({ error: "Link ungültig", reason: "link" }, 404);
+      const online = debtOnline(KEY, ps);
+      if (kind === "debt_info") {
+        const { data: d, error } = await admin.rpc("razom_pay_info", { p_token: token });
+        if (error) throw new Error(error.message);
+        return d?.ok ? json({ ...d, online }) : json({ error: "Link ungültig", reason: "link" }, 404);
+      }
+      if (kind === "debt_plan") {
+        const { data: d, error } = await admin.rpc("razom_pay_plan", { p_token: token, p_kind: str(b.how, 10), p_date: str(b.date, 10), p_time: str(b.time, 5), p_place: str(b.place, 120), p_note: str(b.note, 300) });
+        if (error) throw new Error(error.message);
+        return d?.ok ? json(d) : json({ error: "Angaben prüfen", reason: d?.reason ?? "invalid" }, 400);
+      }
+      if (!online) return json({ error: "Online-Zahlung ist derzeit nicht aktiv", reason: "offline" }, 403);
+      if (!site) return json({ error: "SITE_URL ist nicht gesetzt" }, 500);
+      const { data: q, error } = await admin.rpc("razom_debt_checkout", { p_token: token });
+      if (error) throw new Error(error.message);
+      if (!q?.ok) return json({ error: "Nichts zu zahlen", reason: q?.reason ?? "invalid" }, 409);
+      // frühere Zahlungsseiten mit anderem Betrag schließen, damit niemand zweimal zahlt
+      for (const o of (q.old ?? []) as { id: string; session: string }[]) {
+        try {
+          const old = await stripe.checkout.sessions.retrieve(o.session);
+          if (old.payment_status === "paid") return json({ error: "Die Zahlung wird gerade verbucht", reason: "booking" }, 409);
+          if (old.status === "open") await stripe.checkout.sessions.expire(o.session);
+        } catch (e) { console.warn("[RAZOM] debt_pay old:", String((e as Error)?.message ?? e).slice(0, 160)); return json({ error: GENERIC_500 }, 503); }
+        await admin.from("debt_payments").update({ status: "closed" }).eq("id", o.id).eq("status", "open");
+      }
+      if (q.session) {
+        const cur = await stripe.checkout.sessions.retrieve(q.session);
+        if (cur.payment_status === "paid") return json({ error: "Die Zahlung wird gerade verbucht", reason: "booking" }, 409);
+        if (cur.status === "open" && cur.url) return json({ url: cur.url, id: cur.id });
+      }
+      if (!(q.cents >= 50)) return json({ error: "Betrag ungültig" }, 400);
+      const meta = { kind: "debt", debt_id: String(q.id), cents: String(q.cents) }, base = `${site.replace(/\/$/, "")}/pay/${token}`;
+      const make = (methods: string[]) => stripe.checkout.sessions.create({
+        mode: "payment", locale: "auto", payment_method_types: methods as any,   // nur Zahlarten mit sofortiger Bestätigung
+        line_items: [{ quantity: 1, price_data: { currency: "eur", unit_amount: q.cents, product_data: { name: "RAZOM – offene Rechnungen", ...(q.numbers ? { description: String(q.numbers).slice(0, 300) } : {}) } } }],
+        payment_intent_data: { metadata: meta }, metadata: meta, expires_at: Math.floor(Date.now() / 1000) + 60 * 60,
+        success_url: `${base}?paid=1`, cancel_url: base,
+      });
+      let s: Stripe.Checkout.Session;
+      try { s = await make(["card", "paypal"]); } catch (_e) { s = await make(["card"]); }   // PayPal im Stripe-Konto nicht aktiv
+      // zwei Geräte gleichzeitig: nur eine Sitzung gewinnt
+      const { data: mine } = await (q.session ? admin.from("debt_payments").update({ stripe_session_id: s.id }).eq("id", q.id).eq("status", "open").eq("stripe_session_id", q.session)
+        : admin.from("debt_payments").update({ stripe_session_id: s.id }).eq("id", q.id).eq("status", "open").is("stripe_session_id", null)).select("id");
+      if (!mine?.length) { try { await stripe.checkout.sessions.expire(s.id); } catch (_e) { /* läuft von selbst ab */ } return json({ error: "Bitte noch einmal versuchen", reason: "again" }, 409); }
+      return json({ url: s.url, id: s.id });
     }
 
     const jwt = (req.headers.get("Authorization") ?? "").replace("Bearer ", "");
