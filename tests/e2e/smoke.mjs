@@ -249,7 +249,7 @@ const t95 = await page.evaluate(async () => {
   const me0 = Store.me; Store.me = { id: "adm", role: "admin" };
   let adm = ""; try { adm = l73OrdCard({ id: "o-96", status: "abgeschlossen", datum: "2027-01-10", zeit: "09:00", kunde: "Olena", estimateBreakdown: {} }); } catch (e) { adm = "ERR " + e.message; }
   Store.me = me0; L95.fbAdm = null;
-  return { name: txt.includes("Olena"), link: /t\.me\/\w+\?start=kabinett/.test(txt), bal: /12,00/.test(txt), de: de.startsWith("Guten Tag"),
+  return { name: txt.includes("Olena"), link: txt.includes("https://app.razomhilfe.de/\n") && !/t\.me/.test(txt), bal: /12,00/.test(txt), de: de.startsWith("Guten Tag"),
     btn: card.includes("data-l95-inv"), btnApp: cardApp.includes("data-l95-inv"), filter: L66_FILTERS.some(([k]) => k === "noapp"),
     stars: 5, rated: calls.join(), done: !!host.querySelector(".l95-done"), cmt: !!host.querySelector("[data-l95-cmt]"), adm: adm.includes("l95-tag is-low"), err: card.startsWith("ERR") ? card : adm.startsWith("ERR") ? adm : "" };
 });
@@ -1021,7 +1021,7 @@ ok("keine JavaScript-Fehler nach Teil 104", errors.length === 0, errors.slice(0,
   await p.fill("#l122-name", "Марина"); await wait(400);
   all.pre = await ev(() => /Марина/.test(document.getElementById("l122-pre").alt)); await shot("3-admin");
   await p.click("#l122-new"); await p.waitForSelector("#l122-win"); await wait(300);
-  all.link = await ev((tok) => { const v = document.getElementById("l122-txt").value; return v.includes("?start=gift_" + tok) && /Марина/.test(v) && /14\.01\.2027/.test(v) && /20 €/.test(v) && v.length < 1000; }, tok);
+  all.link = await ev((tok) => { const v = document.getElementById("l122-txt").value; return v.includes("https://app.razomhilfe.de/?gift=" + tok) && /Марина/.test(v) && /14\.01\.2027/.test(v) && /20 €/.test(v) && v.length < 1000; }, tok);
   all.private = await ev(() => { const x = __g.calls.find((y) => y[0] === "crm_gift_invite_new"); return !JSON.stringify(__g.calls).includes("Марина") && Object.keys(x[1]).length === 0; });
   await shot("4-otkrytka");
   if (process.env.SHOT122) (await import("node:fs")).writeFileSync(`${process.env.SHOT122}-t122-karte-link.jpg`, Buffer.from((await ev(() => document.getElementById("l122-img").src)).split(",")[1], "base64"));
@@ -1031,7 +1031,7 @@ ok("keine JavaScript-Fehler nach Teil 104", errors.length === 0, errors.slice(0,
   await p.click("[data-l122-del]"); all.arm = await ev(() => __g.invs.length === 1); await p.click("[data-l122-del]"); await wait(300); all.del = await ev(() => __g.invs.length === 0 && !localStorage.getItem("razom.l122.names").includes("Марина"));
   all.qa = await ev(() => /data-l122-client="k1"/.test(l66CardHTML(L66.crm[0])) && !/data-l122-client/.test(l66CardHTML({ ...L66.crm[0], is_blocked: true })));
   await ev(() => { ssSet("razom.l122.bcard", "k2"); l122After(); }); await wait(300); all.none = await ev(() => /Подарить 10 €/.test(document.getElementById("oc-modal").innerText));
-  await p.click("#l122-give"); await wait(400); all.give = await ev(() => /Ivan/.test(document.getElementById("l122-img").alt) && /start=kabinett/.test(document.getElementById("l122-txt").value) && !__g.bot.some((x) => x.method === "couponNotify"));
+  await p.click("#l122-give"); await wait(400); all.give = await ev(() => /Ivan/.test(document.getElementById("l122-img").alt) && document.getElementById("l122-txt").value.includes("https://app.razomhilfe.de/\n") && !__g.bot.some((x) => x.method === "couponNotify"));
   all.legal = await ev(() => { ocClose(); return LEGAL_DOCS.datenschutz.some((x) => /^10o\./.test(x.h.de)); });
   for (const [k, v] of Object.entries(all)) ok(`Teil 122: ${k}`, v === true);
   ok("Teil 122: keine JavaScript-Fehler", errs.length === 0, errs.slice(0, 3).join(" | "));

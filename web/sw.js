@@ -1,4 +1,4 @@
-/* RAZOM · Teil 79: Service Worker für die installierte App (razomhilfe.de).
+/* RAZOM · Teil 79: Service Worker für die installierte App (app.razomhilfe.de).
  * - Seite (Navigation): zuerst Netz (max. 3 s), sonst die zuletzt gespeicherte Fassung → Start auch bei schlechtem Netz.
  * - Bibliotheken von CDNs (Tailwind, supabase-js, Telegram-SDK) und eigene Icons: aus dem Speicher, im Hintergrund aktualisiert.
  * - Supabase (API, Anmeldung, Daten) und alles andere: nie zwischengespeichert (keine personenbezogenen Daten im Cache).
