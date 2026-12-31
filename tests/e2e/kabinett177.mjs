@@ -73,13 +73,13 @@ for (const id of tabs) {
   all["Leiste " + id] = a.on && a.h <= 56 && a.gap < 2 && a.frei && b.gap < 2 && b.top >= 0 && b.top < 200 && !(await wide()); if (!all["Leiste " + id]) console.log(id, a, b);
 }
 all.reiter = tabs.join() === "dashboard,meine,l139task,profil";
-await ev(() => { location.hash = "#profil"; }); await wait(300); await shot("4-tajmer-profil"); all.text = /^\d\d:\d\d:\d\d/.test(await txt("#l177-t")) && (await txt("#l177-n")) === "Свободный таймер" && /Стоп \/ Перенести/.test(await txt("#l177-stop"));
+await ev(() => { location.hash = "#profil"; }); await wait(300); await shot("4-tajmer-profil"); all.text = /^\d\d:\d\d:\d\d/.test(await txt("#l177-t")) && (await txt("#l177-n")) === "Свободный таймер" && /Закончить/.test(await txt("#l177-stop"));
 await p.setViewportSize({ width: 320, height: 700 }); await wait(); all.schmal = !(await wide()) && (await bar()).h <= 56; await p.setViewportSize({ width: 1280, height: 800 }); await wait(); all.breit = (await bar()).gap < 2; await p.setViewportSize({ width: 390, height: 844 });
 await p.click("#l177-stop"); await wait(600); all.stopp = (await ev(() => location.hash === "#meine" && !localStorage.getItem("activeTimerStart") && document.getElementById("f-min").value === "15")) && !(await p.locator("#l177-bar").isVisible()) && /Перенесено|15/.test(await txt("#timer-note"));
 
 // Timer eines Auftrags: Name, Stopp von einem anderen Reiter
 await setup({ at: "#profil", after: 'Object.assign(Store.orders.find(x=>x.id==="p1"),{timerStartedAt:new Date(Date.now()-20*6e4).toISOString()})' });
-all.auftrag = (await txt("#l177-n")) === "Plan A" && /^00:20/.test(await txt("#l177-t")); await p.click("#l177-stop"); await wait(600);
+all.auftrag = (await txt("#l177-n")) === "Plan A" && /^00:20/.test(await txt("#l177-t")); await p.click("#l177-stop"); await p.click("#l195-f [type=submit]"); await wait(600);   // Teil 195: zuerst die Uhrzeit
 all.auftragStopp = (await ev(() => { const o = loadOrders().find((x) => x.id === "p1"); return !!o.timerStoppedAt && o.actualDurationMinutes === 20; })) && !(await p.locator("#l177-bar").isVisible());
 
 // Schnellstart: Schritt 3

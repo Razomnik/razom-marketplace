@@ -1892,6 +1892,13 @@
   .guide-links li { display: flex; flex-direction: column; gap: 2px; }
   .guide-links a { font-weight: 600; color: var(--accent); overflow-wrap: anywhere; }
   .guide-links span { color: var(--muted); font-size: 0.92rem; }
+  /* Teil 195: Timer mit Pause, Frage nach der Endzeit */
+  #l195-slot { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; } #l195-slot:empty, #l195-ask:empty, #l195-adm:empty { display: none; } #l195-slot > div { width: 100%; } .l195-p { min-height: 44px; }
+  .l195-last { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; font-size: 0.92rem; } .l195-last button { min-height: 44px; }
+  .l195-tag { align-self: flex-start; margin: 2px 0; }
+  .l195-bp { flex: none; min-width: 44px; min-height: 40px; padding: 6px 10px; } .l177-bar.is-paused .l177-t { color: var(--muted); } .l177-bar.is-paused .l177-dot { background: var(--muted); }
+  .l195-chips { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; } .l195-chips button { min-height: 56px; border: 1px solid var(--line); border-radius: 12px; color: var(--fg); font: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; } .l195-chips span { font-size: 0.72rem; color: var(--muted); } .l195-chips [aria-pressed="true"] { border: 2px solid var(--accent); background: var(--accent-soft); }
+  #l195-ask { display: flex; flex-direction: column; gap: 12px; margin-bottom: 12px; } .l195-q { background: var(--surface); } .l195-q p { margin: 0; }
   /* Teil 37: Native Mobile Experience */
   .mtab-ai, .mt-plus, .mt-badge, .mt-dot, .tl-short, .qa-card { display: none; }
   .install-card-b { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
@@ -3065,7 +3072,7 @@
 </header>
 <div class="l177-bar gutter" id="l177-bar" role="region" aria-label="Timer läuft" data-i18n-aria-label="Timer läuft" hidden><div class="wrap">
   <span class="l177-dot" aria-hidden="true"></span><b class="l177-t" id="l177-t" role="timer" aria-live="off">00:00:00</b><span class="l177-n" id="l177-n"></span>
-  <button type="button" class="btn-stop l177-stop" id="l177-stop" data-i18n="Stop / Übernehmen">Stop / Übernehmen</button>
+  <button type="button" class="mark-btn l195-bp" id="l195-bp" data-l195-p aria-label="Pause">⏸</button><button type="button" class="btn-stop l177-stop" id="l177-stop" data-i18n="Beenden">Beenden</button>
 </div></div>
 
 <div class="gutter"><div id="sync-banner" class="banner wrap" role="status" hidden></div></div>
@@ -7785,7 +7792,7 @@
         <div class="field tt-sel"><label class="label" for="tt-order" data-i18n="Auftrag für den Timer">Auftrag für den Timer</label><div class="select-wrap"><select id="tt-order" class="select"></select>${svgI('<path d="m6 9 6 6 6-6"/>', 16)}</div></div>
         <div class="timer-btns">
           <button type="button" class="btn-go" id="timer-start" data-i18n="Start">Start</button>
-          <button type="button" class="btn-stop" id="timer-stop" data-i18n="Stop / Übernehmen" disabled>Stop / Übernehmen</button>
+          <button type="button" class="btn-stop" id="timer-stop" data-i18n="Beenden" disabled>Beenden</button>
           <button type="button" class="mark-btn" id="tt-skip" hidden data-i18n="Ohne Timer abschließen">Ohne Timer abschließen</button>
         </div>
       </div>
@@ -8183,6 +8190,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
     try {
       const v = parseInt(localStorage.getItem(TIMER_KEY), 10);
       if (v > 0) tStart = v;
+      L195.setFree = x => { tStart = x; };
     } catch (e) {}
 
     const pad2 = n => String(n).padStart(2, "0");
@@ -8200,8 +8208,8 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
     }
     function timerTick() {
       const o = ttOrder();
-      if (o) { el("timer-face").textContent = o.timerStartedAt ? fmtClock((o.timerStoppedAt ? tsOf(o.timerStoppedAt) : Date.now()) - tsOf(o.timerStartedAt)) : "00:00:00"; return; }
-      el("timer-face").textContent = tStart ? fmtClock(Date.now() - tStart) : "00:00:00";
+      if (o) { el("timer-face").textContent = o.timerStartedAt ? fmtClock(l195Net(o)) : "00:00:00"; return; }
+      el("timer-face").textContent = tStart ? fmtClock(l195Free(tStart)) : "00:00:00";
     }
     function timerRefresh() {
       ttFill();
@@ -8245,7 +8253,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
         timerRefresh(); return;
       }
       if (!tStart) return;
-      const sec = Math.max(0, Math.floor((Date.now() - tStart) / 1000));
+      const sec = Math.floor(l195Free(tStart) / 1000); lsDel("activeTimerPause");   // Teil 195: ohne Pause
       const takt = parseInt(loadProfile().takt, 10) || 15;
       const billed = Math.max(1, Math.ceil(sec / (takt * 60))) * takt;   // angefangenen Takt aufrunden
       const startDay = isoOf(new Date(tStart));
@@ -13895,7 +13903,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
   const tmFmt = ms => { const sec = Math.max(0, Math.floor(ms / 1000)); return `${tmPad(Math.floor(sec / 3600))}:${tmPad(Math.floor(sec / 60) % 60)}:${tmPad(sec % 60)}`; };
   const tmClock = iso => { const d = new Date(iso); return isNaN(d) ? "–" : `${tmPad(d.getHours())}:${tmPad(d.getMinutes())}`; };
   function tmStopInto(o, iso) {
-    const ms = Math.max(0, tsOf(iso) - tsOf(o.timerStartedAt)), actual = Math.max(1, Math.round(ms / 60000));
+    const ms = l195Net(o, tsOf(iso)), actual = Math.max(1, Math.round(ms / 60000));
     const takt = [1, 15, 30, 60].includes(parseInt(loadProfile().takt, 10)) ? parseInt(loadProfile().takt, 10) : 15;
     const step = Math.max(takt, l136Cfg("step") || 1);   // Teil 136: kleinster Zeittakt der Plattform
     o.timerStoppedAt = iso; o.actualDurationMinutes = actual; o.timerTakt = step; o.billedMinutes = Math.ceil(actual / step) * step;
@@ -15141,8 +15149,8 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     const tr = role === "dolmetscher", running = !!o.timerStartedAt && !o.timerStoppedAt, done = !!o.timerStoppedAt;
     let inner;
     if (!o.timerStartedAt) inner = `<p class="hint">${esc(t(tr ? "Starten Sie den Timer zu Beginn des Termins. Der Auftraggeber sieht die Dauer live." : "Der Dolmetscher startet den Timer zu Beginn des Termins. Sie sehen die Dauer live."))}</p>${tr ? `<button type="button" class="btn-primary" data-act="tm-start" data-order="${esc(o.id)}">${esc(t("Start der Besprechung (Timer starten)"))}</button>` : ""}`;
-    else if (running) inner = `<div class="tm-clock" data-tm="${esc(o.id)}" aria-live="off">${esc(tmFmt(Date.now() - tsOf(o.timerStartedAt)))}</div><p class="hint">${esc(t("Läuft seit {0} Uhr", tmClock(o.timerStartedAt)))}</p>${tr ? `<button type="button" class="mark-btn danger" data-act="tm-stop" data-order="${esc(o.id)}">${esc(t("Besprechung beenden (Timer stoppen)"))}</button>` : ""}`;
-    else inner = `<div class="tm-clock tm-done">${esc(tmFmt(tsOf(o.timerStoppedAt) - tsOf(o.timerStartedAt)))}</div>
+    else if (running) inner = `<div class="tm-clock" data-tm="${esc(o.id)}" aria-live="off">${esc(tmFmt(l195Net(o)))}</div><p class="hint">${esc(t("Läuft seit {0} Uhr", tmClock(o.timerStartedAt)))}</p>${tr ? `<button type="button" class="mark-btn danger" data-act="tm-stop" data-order="${esc(o.id)}">${esc(t("Besprechung beenden (Timer stoppen)"))}</button>` : ""}`;
+    else inner = `<div class="tm-clock tm-done">${esc(tmFmt(l195Net(o)))}</div>
       <dl class="tm-calc"><div><dt>${esc(t("Tatsächliche Dauer"))}</dt><dd data-tm-actual>${esc(t("{0} Min.", o.actualDurationMinutes))}</dd></div><div><dt>${esc(t("Berechnet (aufgerundet, Takt {0} Min.)", o.timerTakt))}</dt><dd data-tm-billed>${esc(t("{0} Min.", o.billedMinutes))}</dd></div></dl>
       <p class="hint">${esc(t(tr ? "Jetzt den 4-stelligen Abschlusscode vom Auftraggeber eingeben." : "Nennen Sie dem Dolmetscher jetzt den Abschlusscode."))}</p>`;
     return `<div class="tm-box" data-state="${running ? "run" : (done ? "done" : "idle")}"><b class="tm-title">${esc(t("Termin-Timer"))}</b>${inner}</div>`;
@@ -15154,7 +15162,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     els.forEach(e => {
       const o = orders.find(x => x.id === e.dataset.tm);
       if (!o || !o.timerStartedAt || o.timerStoppedAt || o.status !== "angenommen") { if (now - tmLastRefresh > 3000) { tmLastRefresh = now; if (refreshCurrent) refreshCurrent(); } return; }
-      e.textContent = tmFmt(now - tsOf(o.timerStartedAt));
+      e.textContent = tmFmt(l195Net(o));
     });
   }
   setInterval(tmTick, 1000);
@@ -17357,6 +17365,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     return list.filter(h => plannedValid(h, ords) && !(h.status === "geplant" && h.orderId && paidIds.has(h.orderId)));
   }
   const NEWS_ITEMS = [
+    { d: "2026-12-31", tag: "In Entwicklung", h: "In Planung: smarter Timer mit GPS", p: "Wir arbeiten an einer automatischen Erinnerung an Beginn und Ende des Termins, sobald Sie an der Adresse ankommen (für die künftige mobile App). Nutzen Sie bis dahin den einfachen Timer unter „Aufträge“: Er ist immer verfügbar und funktioniert, ohne Ihren Standort zu übertragen." },
     { d: "2026-11-20", h: "Kundenstamm (CRM) und Rechnungs-Konstruktor", p: "Gespeicherte Kunden mit Autovervollständigung, Positionen, Rabatt, Zahlungsart und Storno-Rechnung. Inaktive Kundendaten löschen Sie nach DSGVO automatisch." },
     { d: "2026-11-18", h: "Erweiterte Filter in der Auftragsbörse", p: "Filtern Sie nach Ort und Radius, Auftragsart, Sprache und beeidigten Aufträgen und sortieren Sie nach Entfernung oder Honorar." },
     { d: "2026-11-15", h: "Dringend-Radar und KI-Vorprüfung", p: "Dringende Aufträge erreichen die nächsten freien Dolmetscher in Minuten. Diplome und Beglaubigungen werden automatisch vorgeprüft." },
@@ -17365,7 +17374,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
   function newsCardHTML(all) {   // Teil 191: zwei neueste kurz, der Rest auf Knopfdruck
     const n = NEWS_ITEMS.length;
     return `<section class="card news-card l191-news" aria-labelledby="c-news" data-news data-all="${all ? 1 : 0}"><h2 class="l191-h" id="c-news">${esc(t("Neuigkeiten der Plattform"))}</h2>
-      <ul class="news-list" id="l191-newsl">${NEWS_ITEMS.slice(0, all ? n : 2).map(x => `<li><b>${esc(t(x.h))}</b><span class="hint">${esc(deDate(x.d))} · ${esc(t(x.p))}</span></li>`).join("")}</ul>
+      <ul class="news-list" id="l191-newsl">${NEWS_ITEMS.slice(0, all ? n : 2).map(x => `<li><b>${esc(t(x.h))}</b>${x.tag ? `<span class="tag l195-tag">${esc(t(x.tag))}</span>` : ""}<span class="hint">${esc(deDate(x.d))} · ${esc(t(x.p))}</span></li>`).join("")}</ul>
       ${n > 2 ? `<button type="button" class="l191-lk" data-l191-news aria-expanded="${!!all}" aria-controls="l191-newsl">${esc(all ? t("Weniger anzeigen") : t("Alle Neuigkeiten ({0})", n))}</button>` : ""}
     </section>`;
   }
@@ -19633,6 +19642,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
              supabase/functions/telegram-auth (Prüfung der initData-Signatur, Anmeldung, Verknüpfung),
              supabase/functions/telegram-bot (Bot API nur serverseitig – der Bot-Token liegt nicht mehr im Browser).
      Das Telegram-SDK (telegram-web-app.js) wird nur geladen, wenn RAZOM in Telegram geöffnet wurde (Lader im <head>). */
+  const L195 = { t: {}, at: 0, aAt: 0, adm: [], uid: "" };   // Teil 195
   const L48 = { pilot: false, bot: "", app: "", webapp: "", guest: true, wantReq: false, loaded: false, tg: null, tgUser: null, startParam: "", invite: "", link: null, linkLoaded: false, sawLogin: false, autoLinkTried: false, invites: null, admBusy: false };
   const L48_PS_KEY = "razom.l48.settings", L48_INV_KEY = "razom.l48.invites", L48_INVITE_SS = "razom.l48.invite";
   const L48_CODE_RE = /^PILOT-[A-Z0-9]{4}-[A-Z0-9]{4}$/;
@@ -20138,6 +20148,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       else if (/^achat_[0-9a-f-]{36}$/.test(L48.startParam)) ssSet("razom.l120.open", L48.startParam.slice(6));   // Teil 120: Admin, Knopf „Открыть чат в приложении“
       else if (/^pp_[A-Za-z0-9-]{1,60}$/.test(L48.startParam)) { route = "#anfragen"; ssSet("razom.l149.pay", L48.startParam.slice(3)); }   // Teil 149: Knopf „Einverstanden – Anzahlung zahlen“
       else if (/^(?:pr|ch)_[A-Za-z0-9-]{1,60}$/.test(L48.startParam)) { route = "#anfragen"; ssSet(L48.startParam.startsWith("pr_") ? "razom.l156.ask" : "razom.l156.chat", L48.startParam.slice(3)); }   // Teil 156: „Ja, bestätigen“ und „Chat / Frage“
+      else if (/^ti_[A-Za-z0-9-]{1,60}$/.test(L48.startParam)) { route = "#anfragen"; ssSet("razom.l195.ask", L48.startParam.slice(3)); }   // Teil 195: Knopf „Andere Uhrzeit angeben“
       else if (L48.startParam === "auftraege") ssSet("razom.l149.go", "1");   // Teil 149: Dolmetscher, Knopf „Anfrage öffnen“
       else if (L48.startParam === "abo") { route = "#kabinett"; ssSet("razom.l71.abo", "1"); }   // Teil 71: Knopf „Abos“ aus @RazomApp   // Teil 54: Anfrage in 3 Schritten
       else if (/^tr-[a-z0-9-]{3,60}$/.test(L48.startParam)) { try { const q0 = new URLSearchParams(location.search); q0.set("translator", L48.startParam.slice(3)); q0.set("utm", "invite"); history.replaceState(null, "", location.pathname + "?" + q0.toString() + location.hash); } catch (e) { /* optional */ } }   // Teil 56
@@ -41678,9 +41689,9 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const nav = document.getElementById("main-nav");
     if (!Store.me || !nav || nav.hidden || getRole() !== "dolmetscher") return null;
     const me = myUid(), o = (Store.mode === "remote" ? Store.orders || [] : loadOrders()).filter(x => tmOk(x) && x.translatorId === me && x.timerStartedAt && !x.timerStoppedAt).sort((a, b) => (a.datum + a.zeit).localeCompare(b.datum + b.zeit))[0];
-    if (o) return { id: o.id, at: tsOf(o.timerStartedAt), name: o.kunde || t(o.sprache || "Auftrag") };
+    if (o) return { id: o.id, at: tsOf(o.timerStartedAt), net: l195Net(o), name: o.kunde || t(o.sprache || "Auftrag") };
     let v = 0; try { v = parseInt(localStorage.getItem("activeTimerStart"), 10); } catch (e) { /* gesperrt */ }
-    return v > 0 ? { id: "", at: v, name: "" } : null;
+    return v > 0 ? { id: "", at: v, net: l195Free(v), name: "" } : null;
   }
   function l177Paint() {
     const bar = document.getElementById("l177-bar"), r = l177Find();
@@ -41689,7 +41700,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const h = document.querySelector(".app-header"), top = (getComputedStyle(h).position === "sticky" ? h.offsetHeight : 0) + "px";
     if (L177.top !== top) { L177.top = top; document.documentElement.style.setProperty("--l177-top", top); }
     const set = (id, x) => { const n = document.getElementById(id); if (n.textContent !== x) n.textContent = x; };
-    set("l177-t", tmFmt(Date.now() - r.at)); set("l177-n", r.name || t("Freier Timer"));
+    set("l177-t", tmFmt(r.net)); set("l177-n", r.name || t("Freier Timer"));
     document.getElementById("l177-n").title = t("Läuft seit {0} Uhr", tmClock(r.at));
   }
   function l177Stop() {
@@ -41699,7 +41710,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     l177Paint(); window.scrollTo({ top: 0 });
   }
   function l177After(id) { if (L177.stop) { if (id === "meine") l177Stop(); else L177.stop = false; } l177Paint(); }
-  document.getElementById("l177-stop").addEventListener("click", () => { if (document.getElementById("timer-stop") && !document.getElementById("l194-plan").hidden) l177Stop(); else { L177.stop = true; go("#meine"); } });
+  document.getElementById("l177-stop").addEventListener("click", () => { if (l195BarStop()) return; if (document.getElementById("timer-stop") && !document.getElementById("l194-plan").hidden) l177Stop(); else { L177.stop = true; go("#meine"); } });
   document.addEventListener("click", () => setTimeout(() => { try { l177Paint(); } catch (e) { /* optional */ } }, 0));
   window.addEventListener("resize", () => { try { l177Paint(); } catch (e) { /* optional */ } });
   setInterval(() => { try { l177Paint(); } catch (e) { /* optional */ } }, 1000);
@@ -43268,6 +43279,223 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     "RAZOM fragt Sie direkt an. Neue Anfragen sehen Sie unter „Meine Aufträge“, dazu kommt eine Benachrichtigung.": ["RAZOM пропонує замовлення напряму. Нові заявки з’являються в «Мої замовлення», також прийде сповіщення.", "RAZOM предлагает заказы напрямую. Новые заявки появляются в «Мои заказы», ещё придёт уведомление."]
   });
   /* Teil 194 Ende */
+
+  /* =====================================================================================
+     TEIL 195: Zeiterfassung mit Pause, Bestätigung der Endzeit durch den Kunden
+     1) Auftrags-Timer schreibt nur über razom_time_act (order_times); ohne Netz wartet der Schritt auf dem Gerät und geht mit seiner Uhrzeit später hinaus.
+     2) „Beenden“ fragt immer nach der Uhrzeit (jetzt, vor 5 bis 30 Minuten oder frei), erst danach wird der Kunde gefragt.
+     3) Kunde: Frage über „Anfragen“, dazu Telegram oder E-Mail (order_notices). Weicht seine Zeit ab, prüft RAZOM; keine Abzüge, keine Sperre.
+     Server: supabase/migrations/20270101100196_teil195_termin_zeit.sql */
+  const l195Key = k => "razom.l195." + k + ":" + (myUid() || "");
+  const l195Get = (k, d) => { try { const v = JSON.parse(lsGet(l195Key(k)) || "null"); return v === null ? d : v; } catch (e) { return d; } };
+  const l195Raw = (k, v) => v === null ? lsDel(k) : lsSet(k, v);
+  const l195Put = (k, v) => l195Raw(l195Key(k), v === null ? null : JSON.stringify(v));
+  const l195Tr = () => { try { return !!Store.me && !needsVerify() && getRole() === "dolmetscher"; } catch (e) { return false; } };
+  const l195HM = x => tmClock(new Date(x).toISOString());
+
+  /* ---------- Rechnen: Zeit ohne Pausen (wie razom_time_minutes) ---------- */
+  function l195Net(o, end) {
+    const a = tsOf(o.timerStartedAt), x = L195.t[o.id]; let z = end || (o.timerStoppedAt ? tsOf(o.timerStoppedAt) : Date.now()); if (!x) return Math.max(0, z - a);
+    if (x.paused_at && !o.timerStoppedAt) z = Math.min(z, tsOf(x.paused_at));
+    return Math.max(0, z - a - (x.pauses || []).reduce((s, p) => s + Math.max(0, Math.min(tsOf(p[1]), z) - Math.max(tsOf(p[0]), a)), 0));
+  }
+  const l195FreeP = () => { const v = parseInt(lsGet("activeTimerPause"), 10); return v > 0 ? v : 0; };
+  const l195Free = a => Math.max(0, (l195FreeP() || Date.now()) - a);   // freier Timer: beim Fortsetzen rückt der Beginn um die Pause weiter
+  function l195Local(x, act, at) {   // gleiche Schritte wie der Server, damit die Anzeige nicht wartet
+    const iso = new Date(at).toISOString(); x = x ? { ...x, pauses: (x.pauses || []).slice() } : { actual_started_at: iso, pauses: [], paused_at: null, actual_ended_at: null, client_state: "none", role: "translator" };
+    if (act === "pause" && !x.paused_at) x.paused_at = iso;
+    if ((act === "resume" || act === "finish") && x.paused_at) { x.pauses.push([x.paused_at, act === "finish" ? new Date().toISOString() : iso]); x.paused_at = null; }
+    if (act === "finish") { x.actual_ended_at = iso; x.duration_minutes = Math.max(1, Math.round(l195Net({ id: "-", timerStartedAt: x.actual_started_at, timerStoppedAt: iso }, at) / 6e4)); }
+    return x;
+  }
+
+  /* ---------- Schritte: sofort anzeigen, dann senden; ohne Netz warten sie auf dem Gerät ---------- */
+  function l195Overlay() {   // noch nicht gesendete Schritte über den Stand vom Server legen
+    l195Get("q", []).forEach(q => {
+      const o = (Store.orders || []).find(y => y.id === q.o); if (!o) return;
+      if (q.act === "start" && !o.timerStartedAt) o.timerStartedAt = new Date(q.at).toISOString();
+      if (q.act === "finish") { o.timerStoppedAt = new Date(q.at).toISOString(); o.actualDurationMinutes = q.min; o.timerTakt = q.takt; o.billedMinutes = Math.ceil(q.min / q.takt) * q.takt; }
+    });
+  }
+  const l195Takt = () => { const n = parseInt(loadProfile().takt, 10); return Math.max([1, 15, 30, 60].includes(n) ? n : 15, l136Cfg("step") || 1); };
+  function l195Act(id, act, at) {
+    at = Math.min(at || Date.now(), Date.now()); const x = L195.t[id] = l195Local(L195.t[id] || l195Row(id), act, at), q = l195Get("q", []);
+    q.push({ o: id, act, at, takt: l195Takt(), min: x.duration_minutes || 0 }); l195Put("q", q); l195Overlay(); l195Paint(); l177Paint();
+    if (refreshCurrent) refreshCurrent();
+    return l195Flush();
+  }
+  const l195Row = id => { const o = loadOrders().find(y => y.id === id); return o && o.timerStartedAt ? { actual_started_at: o.timerStartedAt, pauses: [], paused_at: null, actual_ended_at: null, client_state: "none", role: "translator" } : null; };   // lief schon vor Teil 195
+  async function l195Flush() {
+    if (L195.busy || Store.mode !== "remote" || !Store.me) return; L195.busy = true; const uid = myUid(); let sent = false;
+    try {
+      for (let q = l195Get("q", []); q.length && myUid() === uid; q = l195Get("q", [])) {
+        const s = q[0], r = await withTimeout(l136Rpc("razom_time_act", { p_order: s.o, p_act: s.act, p_at: new Date(s.at).toISOString(), p_takt: s.takt }), 15000).catch(() => ({ ok: false, net: true }));
+        if (myUid() !== uid) return;
+        if (!r.ok && (r.net || (!r.reason && (!navigator.onLine || /fetch|network|load failed|timeout|offline/i.test(r.msg || ""))))) { L195.net = true; break; }   // später noch einmal
+        L195.net = false; sent = true; const rest = l195Get("q", []); rest.shift(); l195Put("q", rest.length ? rest : null);
+        if (r.time && !rest.some(y => y.o === s.o)) L195.t[s.o] = { ...r.time, role: "translator" };
+        if (!r.ok && r.reason !== "answered") { l195Put("q", rest.filter(y => y.o !== s.o)); if (!r.time) delete L195.t[s.o]; toast(l195Err(r), "err"); }
+        if (r.ok && s.act === "finish") l149Notices();
+      }
+    } finally { L195.busy = false; }
+    if (sent) { await pullNow(true); l195Overlay(); if (refreshCurrent) refreshCurrent(); }
+    l195Paint();
+  }
+  const l195Err = r => t({ future: "Diese Uhrzeit liegt in der Zukunft.", before_start: "Das Ende liegt vor dem Beginn.", past: "Der Beginn liegt zu lange zurück.", running: "Der Timer läuft schon.", ended: "Dieser Termin ist schon beendet.", answered: "Der Kunde hat schon geantwortet.", state: "Der Auftrag ist schon abgeschlossen oder storniert." }[r.reason] || "Das hat nicht geklappt. Bitte versuchen Sie es später erneut.");
+  async function l195Load(force) {
+    const uid = myUid(); if (!uid || Store.mode !== "remote" || getRole() === "admin" || L195.lBusy || (!force && L195.uid === uid && Date.now() - L195.at < 30000)) return;
+    L195.lBusy = true; const wait = l195Get("q", []), r = await l66Rpc("razom_my_times").catch(() => null);
+    L195.lBusy = false; if (myUid() !== uid) return; L195.uid = uid; L195.at = Date.now();
+    if (Array.isArray(r)) { const n = {}; r.forEach(x => { n[x.order_id] = x; }); wait.concat(l195Get("q", [])).forEach(q => { if (L195.t[q.o]) n[q.o] = L195.t[q.o]; }); L195.t = n; }
+    l195Paint();
+  }
+
+  {
+    const act0 = tmAction;
+    tmAction = function (act, id) {
+      if (Store.mode !== "remote") return act0.apply(this, arguments);
+      const o = loadOrders().find(x => x.id === id); if (!tmOk(o) || o.translatorId !== myUid()) return;
+      if (act === "tm-start") {
+        if (o.timerStartedAt) return;
+        if (needsPayment(o) && payState(o) !== "escrow_held") { toast(t("Der Auftraggeber hat noch nicht bezahlt."), "err"); return; }
+        l195Act(id, "start"); toast(t("Timer gestartet. Beide Seiten sehen die Dauer live."), "ok");
+      } else if (o.timerStartedAt && !o.timerStoppedAt) l195EndOpen(id);
+    };
+  }
+
+  /* ---------- Beenden ---------- */
+  function l195Done(id, at) {
+    const fix = !!(L195.t[id] || {}).actual_ended_at; l195Act(id, "finish", at); const x = L195.t[id];
+    const h = document.getElementById("f-h"), m = document.getElementById("f-min"), b = Math.ceil(x.duration_minutes / l195Takt()) * l195Takt(); if (h && m) { h.value = String(Math.floor(b / 60)); m.value = String(b % 60); h.dispatchEvent(new Event("input", { bubbles: true })); }
+    toast(fix ? t("Zeit korrigiert.") : t("Termin beendet um {0}, Dauer {1} Min.", l195HM(at), x.duration_minutes) + (L195.net || !navigator.onLine ? " " + t("Wird gesendet, sobald wieder Netz da ist.") : ""), "ok");
+  }
+  function l195At(hm, near, lo) {   // Uhrzeit → Zeitpunkt; nach Mitternacht zählt der nächste Tag
+    const x = /^(\d{2}):(\d{2})$/.exec(hm || ""); if (!x) return NaN; const d = new Date(near); d.setHours(+x[1], +x[2], 0, 0); let v = d.getTime();
+    if (v < Math.floor(lo / 6e4) * 6e4) v += 864e5; else if (v - near > 432e5 && v - 864e5 >= Math.floor(lo / 6e4) * 6e4) v -= 864e5; return Math.max(v, lo);
+  }
+  function l195EndOpen(id) {
+    const o = loadOrders().find(x => x.id === id), x = L195.t[id]; if (!o || !o.timerStartedAt) return;
+    const lo = tsOf(o.timerStartedAt), fix = !!(x && x.actual_ended_at), base = Math.max(lo, Math.min(Date.now(), fix ? tsOf(x.actual_ended_at) : Date.now()));
+    const chips = (fix ? [-10, -5, 0, 5, 10] : [0, -5, -10, -15, -30]).map(n => [n, base + n * 6e4]).filter(c => c[0] === 0 || (c[1] >= lo && c[1] <= Date.now()));
+    const m = ocMount(`<div class="modal modal-sm oc-modal l66-sheet" role="dialog" aria-modal="true" aria-labelledby="oc-title">${ocHead(t("Um wie viel Uhr endete der Termin?"), [o.kunde, t("Beginn {0}", l195HM(lo))].filter(Boolean).join(" · "))}<form class="oc-body flex flex-col gap-4 l66-sbody" id="l195-f" novalidate>
+      <div class="l195-chips" role="group" aria-label="${esc(t("Schnellauswahl"))}">${chips.map(c => `<button type="button" data-l195-c="${c[1]}" aria-pressed="${c[0] === 0}"><b>${esc(l195HM(c[1]))}</b><span>${c[0] ? (c[0] > 0 ? "+" : "−") + Math.abs(c[0]) + " " + esc(t("Min.")) : esc(t(fix ? "bisher" : "jetzt"))}</span></button>`).join("")}</div>
+      ${fieldHTML("l195-t", "Andere Uhrzeit", `<input id="l195-t" class="input" type="time" value="${esc(l195HM(base))}">`)}<p class="hint" id="l195-d" role="status" aria-live="polite"></p>${o.clientId && !fix ? `<p class="hint">${esc(t("Danach fragen wir den Kunden kurz, ob die Endzeit stimmt."))}</p>` : ""}
+      <p class="status" id="l195-s" role="alert"></p><button type="submit" class="btn-primary">${esc(t(fix ? "Zeit speichern" : "Termin beenden"))}</button>${fix ? "" : `<button type="button" class="mark-btn" data-oc-close>${esc(t("Der Termin läuft noch"))}</button>`}</form></div>`), g = s => m.querySelector(s); applyLang(m);
+    let at = base; const show = () => { m.querySelectorAll("[data-l195-c]").forEach(b => b.setAttribute("aria-pressed", String(Number(b.dataset.l195C) === at))); g("#l195-d").textContent = at >= lo && at <= Date.now() + 6e4 ? t("Dauer ohne Pausen: {0} Min.", Math.max(1, Math.round(l195Net({ id, timerStartedAt: o.timerStartedAt, timerStoppedAt: "x" }, at) / 6e4))) : ""; g("#l195-s").textContent = ""; }; show();
+    m.addEventListener("click", e => { const b = e.target.closest("[data-l195-c]"); if (!b) return; at = Number(b.dataset.l195C); g("#l195-t").value = l195HM(at); show(); });
+    g("#l195-t").addEventListener("input", e => { at = l195At(e.target.value, base, lo); show(); });
+    g("#l195-f").addEventListener("submit", e => { e.preventDefault(); if (!(at >= lo && at <= Date.now() + 6e4)) { g("#l195-s").dataset.state = "err"; g("#l195-s").textContent = t(Number.isNaN(at) ? "Bitte die Uhrzeit eintragen." : "Diese Uhrzeit liegt in der Zukunft."); return; } ocClose(); l195Done(id, Math.min(at, Date.now())); });
+  }
+
+  /* ---------- Anzeige beim Dolmetscher ---------- */
+  function l195SlotHTML() {
+    const mine = (Store.orders || []).filter(o => o.translatorId === myUid()), run = l177Find(), paused = run && (run.id ? !!(L195.t[run.id] || {}).paused_at : !!l195FreeP());
+    const last = mine.map(o => ({ o, x: L195.t[o.id] })).filter(y => y.x && y.x.actual_ended_at && Date.now() - tsOf(y.x.actual_ended_at) < 864e5).sort((a, b) => tsOf(b.x.actual_ended_at) - tsOf(a.x.actual_ended_at))[0];
+    const say = { none: "", asked: "Der Kunde wurde gefragt, ob die Zeit stimmt.", confirmed: "Der Kunde hat die Zeit bestätigt.", differs: "Der Kunde nennt {0}. RAZOM sieht sich das an.", resolved: "RAZOM hat die Zeit festgelegt." };
+    return `${run ? `<button type="button" class="mark-btn l195-p" data-l195-p="${paused ? "resume" : "pause"}">${paused ? "▶" : "⏸"} ${esc(t(paused ? "Fortsetzen" : "Pause"))}</button>` : ""}${l195Get("q", []).length && L195.net ? `<p class="hint" role="status">${esc(t("Kein Netz. Die Zeit ist auf dem Telefon gespeichert und wird später gesendet."))}</p>` : ""}
+      ${last ? `<div class="l195-last"><p>✓ ${esc([last.o.kunde, l195HM(last.x.actual_started_at) + "–" + l195HM(last.x.actual_ended_at), t("{0} Min.", last.x.duration_minutes)].filter(Boolean).join(" · "))}${say[last.x.client_state] ? `<br><span class="hint">${esc(t(say[last.x.client_state], last.x.client_ended_at ? l195HM(last.x.client_ended_at) : ""))}</span>` : ""}</p>${/none|asked/.test(last.x.client_state) && last.o.status === "angenommen" ? `<button type="button" class="linklike" data-l195-fix="${esc(last.o.id)}">${esc(t("Zeit korrigieren"))}</button>` : ""}</div>` : ""}`;
+  }
+  const l195Set = (el, h) => { if (el && el._h !== h) { const a = document.activeElement, k = el.contains(a) && a.dataset ? Object.keys(a.dataset).find(x => /^l195/.test(x)) : ""; el._h = h; el.innerHTML = h; if (k) { const n = [...el.querySelectorAll("button, input")].find(b => k in b.dataset); if (n) n.focus({ preventScroll: true }); } } };
+  function l195Paint() {
+    const tr = l195Tr(); l195Set(document.getElementById("l195-slot"), tr && Store.mode === "remote" ? l195SlotHTML() : "");
+    const pb = document.getElementById("l195-bp"), r = tr ? l177Find() : null; if (pb && r) { const p = r.id ? !!(L195.t[r.id] || {}).paused_at : !!l195FreeP(), h = p ? "▶" : "⏸"; pb.hidden = Store.mode !== "remote"; if (pb.textContent !== h) { pb.textContent = h; } pb.setAttribute("aria-label", t(p ? "Fortsetzen" : "Pause")); document.getElementById("l177-bar").classList.toggle("is-paused", p); }
+    l195Set(document.getElementById("l195-ask"), l195AskHTML());
+  }
+  function l195Pause() {
+    const r = l177Find(); if (!r) return;
+    if (r.id) return l195Act(r.id, (L195.t[r.id] || {}).paused_at ? "resume" : "pause");
+    const p = l195FreeP(); if (p) { const a = r.at + (Date.now() - p); lsSet("activeTimerStart", String(a)); l195Raw("activeTimerPause", null); if (L195.setFree) L195.setFree(a); } else lsSet("activeTimerPause", String(Date.now()));
+    l195Paint(); l177Paint();
+  }
+  function l195BarStop() { const r = l177Find(); if (!r || !r.id || Store.mode !== "remote") return false; tmAction("tm-stop", r.id); return true; }   // Auftrag: überall gleich beenden
+
+  /* ---------- Kunde: „Stimmt das?“ ---------- */
+  const l195Ask = () => (!Store.me || getRole() !== "kunde" ? [] : (Store.orders || []).filter(o => o.clientId === myClientId() && (L195.t[o.id] || {}).role === "client" && L195.t[o.id].client_state === "asked"));
+  function l195AskHTML() {
+    return l195Ask().map(o => { const x = L195.t[o.id]; return `<section class="l184-box l195-q" role="group" aria-label="${esc(t("Endzeit bestätigen"))}"><p><b>🕒 ${esc(t("Ihr Termin endete um {0}. Stimmt das?", l195HM(x.actual_ended_at)))}</b><br><span class="hint">${esc([dateOrDash(o.datum), t("Beginn {0}", l195HM(x.actual_started_at)), t("Dauer {0} Min.", x.duration_minutes)].join(" · "))}</span></p>
+      <button type="button" class="btn-primary" data-l195-yes="${esc(o.id)}">✅ ${esc(t("Ja, stimmt"))}</button><button type="button" class="mark-btn" data-l195-other="${esc(o.id)}">${esc(t("Andere Uhrzeit angeben"))}</button></section>`; }).join("");
+  }
+  async function l195Answer(id, yes, at, note) {
+    const x = L195.t[id]; if (!x) return false;
+    const r = await l136Rpc("razom_time_answer", { p_order: id, p_seen: x.actual_ended_at, p_yes: yes, p_ended: at ? new Date(at).toISOString() : null, p_note: note || "", p_client: null });
+    if (r.time) L195.t[id] = { ...r.time, role: "client" };
+    toast(r.ok ? t(r.time && r.time.client_state === "differs" ? "Danke. RAZOM sieht sich das an und meldet sich bei Bedarf." : "Danke, die Zeit ist bestätigt.") : r.reason === "changed" ? t("Die Uhrzeit wurde inzwischen korrigiert. Bitte prüfen Sie noch einmal.") : r.reason === "input" ? t("Bitte die Uhrzeit prüfen.") : l195Err(r), r.ok ? "ok" : "err");
+    l195Paint(); return r.ok || r.reason === "answered" || r.reason === "changed";
+  }
+  function l195OtherOpen(id, opener) {
+    const o = loadOrders().find(y => y.id === id), x = L195.t[id]; if (!o || !x || x.client_state !== "asked") { toast(t("Diese Frage ist schon beantwortet."), "info"); return; }
+    const lo = tsOf(x.actual_started_at), end = tsOf(x.actual_ended_at);
+    const m = ocMount(`<div class="modal modal-sm oc-modal l66-sheet" role="dialog" aria-modal="true" aria-labelledby="oc-title">${ocHead(t("Um wie viel Uhr endete der Termin?"), t("Beginn {0}", l195HM(lo)))}<form class="oc-body flex flex-col gap-4 l66-sbody" id="l195-of" novalidate>
+      ${fieldHTML("l195-ot", "Uhrzeit", `<input id="l195-ot" class="input" type="time" value="${esc(l195HM(end))}">`)}${fieldHTML("l195-on", "Hinweis (freiwillig)", `<textarea id="l195-on" class="input" rows="2" maxlength="500"></textarea>`)}<p class="hint">${esc(t("RAZOM vergleicht beide Angaben und entscheidet. Automatisch wird nichts berechnet oder abgezogen."))}</p>
+      <p class="status" id="l195-os" role="alert"></p><button type="submit" class="btn-primary">${esc(t("Senden"))}</button></form></div>`, opener), g = s => m.querySelector(s); applyLang(m);
+    g("#l195-of").addEventListener("submit", async e => {
+      e.preventDefault(); const b = g("[type=submit]"), at = l195At(g("#l195-ot").value, end, lo); if (b.disabled) return; if (!(at <= Date.now() + 6e4)) { g("#l195-os").dataset.state = "err"; g("#l195-os").textContent = t("Bitte die Uhrzeit prüfen."); return; }
+      b.disabled = true; if (await l195Answer(id, false, at, g("#l195-on").value.trim())) ocClose(); else b.disabled = false;
+    });
+  }
+  function l195Hash() { const x = /^#zeit=([A-Za-z0-9-]{1,60})$/.exec(location.hash || ""); if (!x) return; ssSet("razom.l195.ask", x[1]); history.replaceState(null, "", location.pathname + location.search + "#anfragen"); }
+  l195Hash(); window.addEventListener("hashchange", l195Hash, true);
+  async function l195Link() { const id = ssGet("razom.l195.ask"); if (!id || !Store.me || getRole() !== "kunde") return; ssSet("razom.l195.ask", null); await l195Load(true); if (!document.getElementById("oc-modal")) l195OtherOpen(id, null); }
+
+  /* ---------- Admin: Abweichungen ---------- */
+  function l195AdmHTML() {
+    return !L195.adm.length ? "" : `<section class="card"><div class="card-body flex flex-col gap-3"><h2 class="city-h">🕒 ${esc(t("Endzeit prüfen ({0})", L195.adm.length))}</h2>${L195.adm.map(x => `<div class="l184-t"><p><b>${esc([dateOrDash(x.date), x.client].filter(Boolean).join(" · "))}</b>${x.translator ? " · " + esc(x.translator) : ""}</p><p>${esc(t("Dolmetscher: {0}, Kunde: {1}, Beginn {2}", l195HM(x.ended), l195HM(x.client_ended), l195HM(x.started)))}${x.note ? `<br>„${esc(x.note)}“` : ""}${x.hold ? `<br><span class="hint">${esc(t("Die Auszahlung wartet auf Ihre Entscheidung."))}</span>` : ""}</p>
+      <div class="l139-row"><button type="button" class="mark-btn" data-l195-dec="${esc(x.order_id)}" data-at="${esc(x.client_ended)}">${esc(t("{0} gilt (Kunde)", l195HM(x.client_ended)))}</button><button type="button" class="mark-btn" data-l195-dec="${esc(x.order_id)}" data-at="${esc(x.ended)}">${esc(t("{0} gilt (Dolmetscher)", l195HM(x.ended)))}</button></div></div>`).join("")}</div></section>`;
+  }
+  async function l195Adm(force) {
+    if (L195.aBusy || (!force && Date.now() - L195.aAt < 60000)) return; L195.aBusy = true; const r = await l66Rpc("razom_time_reviews").catch(() => null); L195.aBusy = false; L195.aAt = Date.now();
+    if (Array.isArray(r)) L195.adm = r; l195Set(document.getElementById("l195-adm"), l195AdmHTML());
+  }
+  {
+    const ord0 = l73OrdHTML, after0 = l131After, loads0 = l189Loads;
+    l73OrdHTML = function () { const h = ord0.apply(this, arguments); if (l136View() !== "l73ord" || l136Work() || !l73Adm() || !l66Remote()) return h; setTimeout(l195Adm, 0); return `<div id="l195-adm">${l195AdmHTML()}</div>` + h; };
+    l131After = function (view) {
+      const r = after0.apply(this, arguments);
+      if (view === "anfragen" && getRole() === "kunde" && !document.getElementById("l195-ask")) { const v = document.querySelector("#app .view"); if (v) v.insertAdjacentHTML("afterbegin", `<div id="l195-ask" role="status"></div>`); }
+      l195Load(); l195Paint(); setTimeout(l195Link, 0); return r;
+    };
+    l189Loads = function (v) { const L = loads0.apply(this, arguments); if (v !== "katalog") L.push(getRole() === "admin" ? l195Adm(true) : l195Load(true)); return L; };
+  }
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) l195Load(); });
+  window.addEventListener("online", () => l195Flush());
+  document.addEventListener("click", async e => {
+    const q = s => e.target.closest && e.target.closest(s); let b;
+    if ((b = q("[data-l195-p]"))) return l195Pause();
+    if ((b = q("[data-l195-fix]"))) return l195EndOpen(b.dataset.l195Fix);
+    if ((b = q("[data-l195-other]"))) return l195OtherOpen(b.dataset.l195Other, b);
+    if ((b = q("[data-l195-yes]")) && !b.disabled) { b.disabled = true; await l195Answer(b.dataset.l195Yes, true); b.disabled = false; return; }
+    if ((b = q("[data-l195-dec]")) && !b.disabled) { if (!l136Arm(b)) return; b.disabled = true; const r = await l136Rpc("razom_time_decide", { p_order: b.dataset.l195Dec, p_end: b.dataset.at }); toast(r.ok ? t("Gespeichert.") : l195Err(r), r.ok ? "ok" : "err"); return l195Adm(true); }
+  });
+  setInterval(() => {
+    try {
+      if (!Store.me || Store.mode !== "remote" || document.hidden) return; const role = getRole(); if (role === "admin") return;
+      if (role === "dolmetscher") { l195Overlay(); if (l195Get("q", []).length && Date.now() - (L195.fAt || 0) > 20000) { L195.fAt = Date.now(); l195Flush(); } }
+      if (Date.now() - L195.at > 60000) l195Load(); l195Paint();
+    } catch (e) { /* optional */ }
+  }, 1000);
+
+  (o => Object.keys(o).forEach(k => { if (!translations[k]) translations[k] = { uk: o[k][0], ru: o[k][1] }; }))({
+    "Danach fragen wir den Kunden kurz, ob die Endzeit stimmt.": ["Після цього ми коротко запитаємо клієнта, чи правильний час завершення.", "После этого мы коротко спросим клиента, верно ли время окончания."],
+    "Beenden": ["Завершити", "Закончить"],
+    "In Planung: smarter Timer mit GPS": ["У планах: розумний таймер за геолокацією (GPS)", "В планах: умный таймер по геолокации (GPS)"],
+    "Wir arbeiten an einer automatischen Erinnerung an Beginn und Ende des Termins, sobald Sie an der Adresse ankommen (für die künftige mobile App). Nutzen Sie bis dahin den einfachen Timer unter „Aufträge“: Er ist immer verfügbar und funktioniert, ohne Ihren Standort zu übertragen.": ["Ми працюємо над функцією автоматичного нагадування про початок і завершення терміну після прибуття на адресу (для майбутньої мобільної версії застосунку). Поки що користуйтеся зручним ручним таймером у розділі „Замовлення“ — він завжди доступний і працює без передачі вашої геопозиції.", "Мы работаем над функцией автоматического напоминания о старте и завершении термина по прибытии на адрес (для будущей мобильной версии приложения). Пока используйте удобный ручной таймер в разделе „Заказы“ — он всегда доступен и работает без передачи вашей геопозиции."],
+    "In Entwicklung": ["У розробці", "В разработке"],
+    "Fortsetzen": ["Продовжити", "Продолжить"], "Min.": ["хв", "мин"], "bisher": ["зараз указано", "сейчас указано"], "jetzt": ["зараз", "сейчас"],
+    "Diese Uhrzeit liegt in der Zukunft.": ["Цей час іще не настав.", "Это время ещё не наступило."], "Das Ende liegt vor dem Beginn.": ["Завершення раніше за початок.", "Окончание раньше начала."], "Der Beginn liegt zu lange zurück.": ["Початок був надто давно.", "Начало было слишком давно."],
+    "Der Timer läuft schon.": ["Таймер уже йде.", "Таймер уже идёт."], "Dieser Termin ist schon beendet.": ["Цей термін уже завершено.", "Этот термин уже завершён."], "Der Kunde hat schon geantwortet.": ["Клієнт уже відповів.", "Клиент уже ответил."],
+    "Zeit korrigiert.": ["Час виправлено.", "Время исправлено."], "Termin beendet um {0}, Dauer {1} Min.": ["Термін завершено о {0}, тривалість {1} хв.", "Термин завершён в {0}, длительность {1} мин."], "Wird gesendet, sobald wieder Netz da ist.": ["Надішлемо, щойно з’явиться мережа.", "Отправим, как только появится сеть."],
+    "Um wie viel Uhr endete der Termin?": ["О котрій завершився термін?", "Во сколько закончился термин?"], "Beginn {0}": ["Початок {0}", "Начало {0}"],
+    "Schnellauswahl": ["Швидкий вибір", "Быстрый выбор"], "Andere Uhrzeit": ["Інший час", "Другое время"], "Zeit speichern": ["Зберегти час", "Сохранить время"], "Termin beenden": ["Завершити термін", "Закончить термин"],
+    "Der Termin läuft noch": ["Термін іще триває", "Термин ещё идёт"], "Dauer ohne Pausen: {0} Min.": ["Тривалість без пауз: {0} хв", "Длительность без пауз: {0} мин"], "Bitte die Uhrzeit eintragen.": ["Вкажіть час.", "Укажите время."],
+    "Der Kunde wurde gefragt, ob die Zeit stimmt.": ["Ми запитали клієнта, чи правильний час.", "Мы спросили клиента, верно ли время."], "Der Kunde hat die Zeit bestätigt.": ["Клієнт підтвердив час.", "Клиент подтвердил время."], "Der Kunde nennt {0}. RAZOM sieht sich das an.": ["Клієнт указав {0}. RAZOM перевірить.", "Клиент указал {0}. RAZOM проверит."], "RAZOM hat die Zeit festgelegt.": ["RAZOM визначив час.", "RAZOM определил время."],
+    "Kein Netz. Die Zeit ist auf dem Telefon gespeichert und wird später gesendet.": ["Немає мережі. Час збережено на телефоні, надішлемо пізніше.", "Нет сети. Время сохранено на телефоне, отправим позже."], "Zeit korrigieren": ["Виправити час", "Исправить время"],
+    "Endzeit bestätigen": ["Підтвердити час завершення", "Подтвердить время окончания"], "Ihr Termin endete um {0}. Stimmt das?": ["Ваш термін завершився о {0} – усе правильно?", "Ваш термин завершился в {0} – всё верно?"], "Dauer {0} Min.": ["Тривалість {0} хв", "Длительность {0} мин"], "Ja, stimmt": ["Так, підтверджую", "Да, подтверждаю"], "Andere Uhrzeit angeben": ["Вказати інший час", "Указать другое время"],
+    "Danke. RAZOM sieht sich das an und meldet sich bei Bedarf.": ["Дякуємо. RAZOM перевірить і за потреби напише вам.", "Спасибо. RAZOM проверит и при необходимости напишет вам."], "Danke, die Zeit ist bestätigt.": ["Дякуємо, час підтверджено.", "Спасибо, время подтверждено."], "Die Uhrzeit wurde inzwischen korrigiert. Bitte prüfen Sie noch einmal.": ["Час тим часом виправили. Перевірте, будь ласка, ще раз.", "Время успели исправить. Проверьте, пожалуйста, ещё раз."],
+    "Bitte die Uhrzeit prüfen.": ["Перевірте час.", "Проверьте время."], "Diese Frage ist schon beantwortet.": ["На це запитання вже є відповідь.", "На этот вопрос уже есть ответ."], "Hinweis (freiwillig)": ["Пояснення (за бажанням)", "Пояснение (по желанию)"], "RAZOM vergleicht beide Angaben und entscheidet. Automatisch wird nichts berechnet oder abgezogen.": ["RAZOM порівняє обидва варіанти й вирішить. Автоматично нічого не нараховується й не списується.", "RAZOM сравнит оба варианта и решит. Автоматически ничего не начисляется и не списывается."],
+    "Endzeit prüfen ({0})": ["Перевірити час завершення ({0})", "Проверить время окончания ({0})"], "Dolmetscher: {0}, Kunde: {1}, Beginn {2}": ["Перекладач: {0}, клієнт: {1}, початок {2}", "Переводчик: {0}, клиент: {1}, начало {2}"], "Die Auszahlung wartet auf Ihre Entscheidung.": ["Виплата чекає на ваше рішення.", "Выплата ждёт вашего решения."], "{0} gilt (Kunde)": ["Прийняти {0} (клієнт)", "Принять {0} (клиент)"], "{0} gilt (Dolmetscher)": ["Прийняти {0} (перекладач)", "Принять {0} (переводчик)"]
+   
+  });
+  /* Teil 195 Ende */
 
   /* =====================================================================================
      TEIL 174: Nach DSGVO gelöschte Konten – nur noch Archiv, keine Kontakt-, Sperr- oder Freigabe-Knöpfe
