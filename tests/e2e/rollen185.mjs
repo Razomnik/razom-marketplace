@@ -29,7 +29,7 @@ async function client() {
   await T.step("Menü: 4 Reiter", async () => { const v = await tabs(T); return v.join("|") === "Новый|Переводчики|Заявки|Моя карточка" || v; }, "Нижнее меню");
   for (const v of await views(T)) await walk(T, `Reiter ${v}`, () => T.p.click(`#main-nav [data-view="${v}"]`), async () => { const l = await links(T, EXTRA); return !l.length || { "tote Links": l }; });
   for (const h of ["dashboard", "boerse", "meine", "termine", "verlauf", "auszahlungen", "profil", "l139task", "l147fin", "l73ord", "crm", "l73set", "pruefung-d1"]) await walk(T, `Adresse #${h} ist gesperrt`, () => T.go("#" + h), async () => { const x = await hash(T); return ["#anfragen", ""].includes(x) && (await T.ev(() => getRole())) === "kunde" || x; });
-  await T.step("Kein Umschalter zum Dolmetscher", async () => !(await T.vis("#mode-switch")), "Шапка");
+  await T.step("Kein Umschalter zum Dolmetscher", async () => !(await T.n("#mode-switch")), "Шапка");
   await T.setup({ role: "client", hash: "#dashboard", me: { translator_status: "pending" }, store: {} });
   await T.step("Alter Speicher im Gerät ändert die Rolle nicht", async () => { await T.ev(() => { try { localStorage.setItem("razom.mode:c1", "translator"); localStorage.setItem("role", "translator"); } catch (e) { /* gesperrt */ } render(); }); await T.wait(); return (await T.ev(() => getRole())) === "kunde" && !(await views(T)).includes("dashboard"); }, "Статус заявки");
   return T.done();
@@ -45,6 +45,8 @@ async function translator() {
   }
   await T.go("#einstellungen");
   for (const k of await T.ev(() => l140Secs().map((x) => x[0]))) await walk(T, `Einstellungen → ${k}`, async () => { await T.p.click('#l185-sub a[href="#einstellungen"]'); await T.wait(150); await T.ev((k) => l140Open(k), k); }, timer);
+  for (const h of ["anfragen", "gesuch", "katalog", "kabinett", "buchhaltung", "anfrage", "l73ord", "crm", "l73set", "nutzer", "hub"]) await walk(T, `Adresse #${h} ist gesperrt`, () => T.go("#" + h), async () => { const x = await hash(T); return x === "#dashboard" && (await T.ev(() => getRole())) === "dolmetscher" || x; });
+  await T.step("Kein Umschalter zum Kunden", async () => !(await T.n("#mode-switch")) && !/Заказчик|Режим/.test(await T.txt(".app-header")), "Шапка");
   await T.setup({ ...base, me: { suspended: true } }); await walk(T, "Pausiertes Konto: Start und Profil erreichbar", async () => {}, async () => { const v = await views(T); return !v.includes("meine") && v.includes("profil") || v; });
   return T.done();
 }
