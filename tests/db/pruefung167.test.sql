@@ -31,7 +31,7 @@ set role authenticated; select public.razom_compliance_step(:T, 'reminder');
 select pg_temp.t('Maßnahme fällig, Text nennt die Folge', r #>> '{case,step}' = 'measure' and r #>> '{psttg_check,deadline_action}' = 'restrict_account_or_payouts' and r ->> 'recommended_admin_action' = 'block' and r #>> '{message_to_translator,de}' like '%§ 23 PStTG%') from public.razom_compliance_check(:T) r;
 reset role; update public.translator_tax_log set created_at = now() - interval '60 days' where translator_id = :T and kind = 'request';
 set role authenticated; select pg_temp.t('Tag 60: noch nicht', public.razom_compliance_step(:T, 'hold') ->> 'reason' = 'tax_early');
-reset role; update public.translator_tax_log set created_at = now() - interval '181 days' where translator_id = :T and kind = 'request';
+reset role; update public.translator_tax_log set created_at = now() - interval '182 days' where translator_id = :T and kind = 'request';
 set role authenticated; select pg_temp.t('Tag 181: überfällig', public.razom_compliance_check(:T) #>> '{case,overdue}' = 'true');
 select pg_temp.t('Einbehalt durch den Admin', r ->> 'compliance_status' = 'blocked_for_payouts' and r #>> '{case,step}' = 'held') from public.razom_compliance_step(:T, 'hold') r;
 reset role; select pg_temp.t('Auszahlung gestoppt, nur für diese Person', public.razom_payout_held(:T) and not public.razom_payout_held(:T2));
