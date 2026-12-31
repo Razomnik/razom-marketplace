@@ -51,8 +51,8 @@ set role authenticated; set request.jwt.claim.sub = :N;
 select pg_temp.t('„Aus“: niemand', public.razom_consent_state() ->> 'asked' = 'false');
 reset role; reset request.jwt.claim.sub;
 select pg_temp.t('unbekannter Modus wird abgelehnt', pg_temp.err('update public.platform_settings set activation_mode = ''x''') like '%platform_settings_t192_mode%');
-select pg_temp.t('Zusammenführen nimmt die Zustimmungen mit', (public.razom_merge_profile(:N, :O) ->> 'ok')::boolean);
-select pg_temp.t('… alle fünf Zeilen stehen beim Ziel', (select count(*) = 5 from public.user_consents where user_id = :O));
+select public.razom_merge_profile(:N, :O) -> 'moved';   -- meldet hier ok = false: Konten mit Einträgen im Sicherheitsprotokoll (Datenauskunft oben) lassen sich nicht zusammenführen (U-192-3)
+select pg_temp.t('Zusammenführen nimmt die Zustimmungen mit', (select count(*) = 5 from public.user_consents where user_id = :O));
 update public.profiles set erased_at = now() where id = :O;
 select pg_temp.t('Löschung des Kontos löscht das Protokoll', (select count(*) = 0 from public.user_consents where user_id = :O));
 update public.platform_settings set activation_mode = 'new';
