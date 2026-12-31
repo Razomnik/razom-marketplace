@@ -32,7 +32,7 @@ async function setup(o = {}) {
       ...[2, 3, 4].map((i) => ({ ...base, id: "d" + i, status: "abgeschlossen", translatorId: ID, acceptedAt: now.toISOString(), datum: day(10 + i), kunde: "Fertig " + i })),
       { ...base, id: "w1", status: "offen", translatorId: "", datum: day(20), kunde: "Geheim Name" }, { ...base, id: "x1", status: "offen", translatorId: "", datum: day(21), kunde: "Fremd" }];
     Store.offers = [{ id: "f1", orderId: "w1", translatorId: ID, status: "offen", price: 40 }];
-    changeLanguage(o.lang || "ru"); if (o.after) Function(o.after)(); location.hash = o.at || "#termine"; render();
+    changeLanguage(o.lang || "ru"); if (o.after) Function(o.after)(); location.hash = o.at || "#meine"; render(); { const c = document.querySelector('[data-l43-tab="cal"]'); if (c) c.click(); }
   }, [o, ID]);
   await wait(500);
 }
@@ -50,6 +50,7 @@ await ev(() => document.querySelector(`#cal [data-day="${__day(5)}"]`).click());
 all.breite = !(await wide());
 
 // Einsatzliste
+await ev(() => { location.hash = "#verlauf"; }); await wait(300);
 await ev(() => { window.__h = loadHistory; loadHistory = () => [1, 2, 3, 4, 5].map((i) => ({ id: "h" + i, nr: "R" + i, datum: __day(i), zeit: "", kunde: "Kunde " + i, ort: "", sprache: "", summe: 20, status: i === 1 ? "abgesagt" : "bezahlt" })); updateEinsatzliste(); updateUpcoming(); });
 all.einsatz3 = (await p.locator("#einsatz-body tbody tr").count()) === 3 && /Kunde 5/.test(await txt("#einsatz-body")); await p.click('[data-l177-more="ez"]'); all.einsatzAlle = (await p.locator("#einsatz-body tbody tr").count()) === 5;
 all.vonHand = (await dots(1)) === "off" && (await dots(2)) === "done"; await ev(() => { loadHistory = __h; });
@@ -64,7 +65,7 @@ await p.click('[data-crm-del="z3"]'); await ev(() => crmPaint()); all.loeschenFr
 all.breiteCrm = !(await wide());
 
 // Timer: Leiste auf allen Reitern
-await p.click("#tab-orders"); all.ohneTimer = !(await p.locator("#l177-bar").isVisible()); await p.click("#timer-start"); await wait(100);
+await ev(() => { location.hash = "#meine"; }); await wait(300); all.ohneTimer = !(await p.locator("#l177-bar").isVisible()); await p.click("#timer-start"); await wait(100);
 const bar = () => ev(() => { const b = document.getElementById("l177-bar").getBoundingClientRect(), h = document.querySelector(".app-header").getBoundingClientRect(), m = document.querySelector("#app .view").getBoundingClientRect(); return { on: b.height > 0, h: b.height, gap: Math.abs(b.top - h.bottom), top: b.top, frei: scrollY > 0 || m.top >= b.bottom }; });
 const tabs = await ev(() => [...document.querySelectorAll("#main-nav .tab")].map((x) => x.dataset.view));
 for (const id of tabs) {
@@ -72,9 +73,9 @@ for (const id of tabs) {
   all["Leiste " + id] = a.on && a.h <= 56 && a.gap < 2 && a.frei && b.gap < 2 && b.top >= 0 && b.top < 200 && !(await wide()); if (!all["Leiste " + id]) console.log(id, a, b);
 }
 all.reiter = tabs.join() === "dashboard,meine,l139task,profil";
-await ev(() => { location.hash = "#profil"; }); await wait(300); await shot("4-tajmer-profil"); all.text = /^\d\d:\d\d:\d\d/.test(await txt("#l177-t")) && (await txt("#l177-n")) === "Свободный таймер" && /Стоп \/ Перенести/.test(await txt("#l177-stop"));
+await ev(() => { location.hash = "#profil"; }); await wait(300); await shot("4-tajmer-profil"); all.text = /^\d\d:\d\d:\d\d/.test(await txt("#l177-t")) && (await txt("#l177-n")) === "Свободный таймер" && /Закончить/.test(await txt("#l177-stop"));
 await p.setViewportSize({ width: 320, height: 700 }); await wait(); all.schmal = !(await wide()) && (await bar()).h <= 56; await p.setViewportSize({ width: 1280, height: 800 }); await wait(); all.breit = (await bar()).gap < 2; await p.setViewportSize({ width: 390, height: 844 });
-await p.click("#l177-stop"); await wait(600); all.stopp = (await ev(() => location.hash === "#termine" && !localStorage.getItem("activeTimerStart") && document.getElementById("f-min").value === "15")) && !(await p.locator("#l177-bar").isVisible()) && /Перенесено|15/.test(await txt("#timer-note"));
+await p.click("#l177-stop"); await wait(600); all.stopp = (await ev(() => location.hash === "#meine" && !localStorage.getItem("activeTimerStart") && document.getElementById("f-min").value === "15")) && !(await p.locator("#l177-bar").isVisible()) && /Перенесено|15/.test(await txt("#timer-note"));
 
 // Timer eines Auftrags: Name, Stopp von einem anderen Reiter
 await setup({ at: "#profil", after: 'Object.assign(Store.orders.find(x=>x.id==="p1"),{timerStartedAt:new Date(Date.now()-20*6e4).toISOString()})' });

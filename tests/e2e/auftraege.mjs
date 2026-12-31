@@ -74,8 +74,9 @@ await shot("8-katalog", ".l41-card"); await p.click("#cat-ftog"); await p.select
 for (const l of ["de", "uk", "ru"]) for (const v of ["anfragen", "katalog"]) { await ev(([l, v]) => { L138.tab = "hist"; changeLanguage(l); location.hash = "#" + v; render(); }, [l, v]); await wait(200); if (await wide()) all[`Breite ${l} ${v}`] = false;
   if (l !== "de") { const x = (await txt(v === "anfragen" ? "#req-body" : "#cat-body")).replace(/Königstraße/g, "").match(/[A-Za-z]*[ÄÖÜäöüß][a-zäöüß]*|\b(Aufträge|Bewertung|Dauer|Zahlung|Summe|Weitere)\b/); if (x) all[`Übersetzung ${l} ${v}: ${x[0]}`] = false; } }
 // Dolmetscher
-await setup("translator", { hash: "#meine" }); await wait();
+await setup("translator", { hash: "#dashboard" }); await wait(500); await ev(() => { document.querySelectorAll(".modal-back").forEach((m) => m.remove()); document.body.style.overflow = ""; }); await p.click("#l191-pb");
 all.prio = /Приоритетный доступ: высокий/.test(await txt("#l138-prio")) && /раньше остальных/.test(await txt("#l138-prio")) && /одновременно/.test(await txt("#l138-prio")); await shot("9-prioritet");
+await ev(() => { location.hash = "#meine"; }); await wait(300); all.prioNurUebersicht = !(await p.locator("#l138-prio").count());
 await p.click('[data-l138-ci="on_the_way"]'); await wait(); all.checkin = await ev(() => { const x = __w.filter((y) => y[0] === "orders").pop(); return !!x && x[2].checkin_status === "on_the_way" && !("checkin_updated_at" in x[2]); }) && /Клиент видит: Переводчик в пути/.test(await txt(".l138-ci")); await shot("10-statusy", ".l138-ci");
 await p.click('[data-l43-done="o1"]'); await p.fill('[data-code-in="o1"]', "4829"); await p.press('[data-code-in="o1"]', "Enter"); await wait(700);
 all.auto = await p.locator("#l138-sum").isVisible() && (await p.locator("[data-l138-paid]").count()) === 2; await shot("11-svodka-perevodchik");

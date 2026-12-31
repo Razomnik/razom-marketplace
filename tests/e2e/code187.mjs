@@ -21,7 +21,7 @@ async function setup(role, { online = false, market = true, codes = { o1: "4829"
       : (a) => { if (["insert", "update", "upsert"].includes(k)) __w.push([table, k, a]); return x; } }); return x; };
     Store.sb = { rpc: async (n, a) => { __c.push([n, a]); return { data: n === "razom_my_codes" ? (role === "client" ? codes : {}) : n === "razom_complete_check" ? __ans : null, error: null }; }, from: q, functions: { invoke: async () => ({ data: { ok: true } }) }, channel: () => q("x"), removeChannel() {}, auth: q("x") };
     Store.mode = "remote"; Store.authEmailOk = true; Store.me = me; Store.catalog = []; Store.profiles = []; Store.offers = []; l136Pull(s); l62Pull(s); L62.market = market; l73Ps = async () => s;
-    applyPull(await pullData()); pullNow = async () => {}; changeLanguage("ru"); location.hash = role === "client" ? "#anfragen" : "#termine"; render();
+    applyPull(await pullData()); pullNow = async () => {}; changeLanguage("ru"); location.hash = role === "client" ? "#anfragen" : "#meine"; render();
   }, [role, online, market, codes]);
   await p.waitForTimeout(400);
 }
@@ -48,6 +48,7 @@ await setup("translator", { online: true }); await ev(() => { __ans = { ok: true
 r = await send("", true); ok("nach der Online-Bestätigung ohne Code", r.ok && await ev(() => __c.some((x) => x[0] === "razom_complete_check" && x[1].p_code === "")), JSON.stringify(r));
 // echtes Formular auf dem Bildschirm
 await setup("translator"); await wait(300);
+await p.click("[data-l43-done]"); await wait();
 ok("Formular auf dem Bildschirm", (await p.locator("[data-complete]").count()) === 1);
 if (await p.locator("[data-complete]").count()) { await p.fill("[data-code-in]", "1111"); await p.locator("[data-complete] button[type=submit]").click(); await wait(300); ok("Meldung im Formular", /Код неверный/.test(await p.locator("[data-complete]").innerText()), await p.locator("[data-complete]").innerText()); }
 
