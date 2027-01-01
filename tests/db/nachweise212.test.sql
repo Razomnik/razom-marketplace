@@ -1,6 +1,8 @@
 -- RAZOM · Teil 212: „Kunden zeigen“ je Nachweis, gleiche Regel für Liste und Datei. Eigene Daten.
 \set ON_ERROR_STOP on
 reset role; reset request.jwt.claim.sub;
+\ir ../../supabase/migrations/20270101100214_teil212_nachweise_zeigen.sql
+-- (nochmals, weil frühere Tests ältere Migrationen wiederholen)
 create function pg_temp.t(label text, cond boolean) returns void language plpgsql as $$
 begin if cond is true then raise notice 'ok   212 %', label; else raise exception 'FAIL 212 %', label; end if; end $$;
 create function pg_temp.err(q text) returns text language plpgsql as $$ begin execute q; return ''; exception when others then return sqlerrm; end $$;
