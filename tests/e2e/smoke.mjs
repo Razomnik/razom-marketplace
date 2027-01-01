@@ -1332,7 +1332,7 @@ for (const tg of [false, true]) {
   for (const l of ["en", "uk", "ru", "de"]) {
     await p.click(`.lang-btn[data-lang="${l}"]`); await wait(80);
     const r = await ev(() => ({ n: document.querySelectorAll(".l129-body section").length, note: !!document.querySelector(".l129-tr"), wide: document.documentElement.scrollWidth > innerWidth, ph: /\{[A-Z]+\}|undefined/.test(app.innerText) }));
-    if (!langs[l].test(await txt("#view-title")) || r.n !== 12 || r.note !== (l !== "de") || r.wide || r.ph) bad.push([l, r]);
+    if (!langs[l].test(await txt("#view-title")) || r.n !== 13 || r.note !== (l !== "de") || r.wide || r.ph) bad.push([l, r]);
     if (l === "ru") await shot("1-usloviya");
   }
   all.terms = bad.length === 0; if (bad.length) console.log("Bedingungen:", JSON.stringify(bad));
