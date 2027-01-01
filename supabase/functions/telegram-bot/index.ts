@@ -50,7 +50,7 @@ import { type Busy, sheetBusy } from "../_shared/availability.ts";   // Teil 133
 import { REMINDER_TITLE, reminderMail } from "../_shared/reminder_mail.ts";   // Teil 150
 import { withdrawalAt, withdrawalMail } from "../_shared/withdrawal_mail.ts";   // Teil 172
 import { APP_URL, appUrl } from "../_shared/app_url.ts";   // Teil 174
-import { aboText, ADDR_LINK, ADDR_SUBJ, addrText, billText, birthday, BTN, btn3, changeText, couponText, DIRECT, docNo, docReady, FB, giftText, langOfLocale, personOrder, phoneAsk, priceNo, priceYes, remindSubj, remindText, say3, stateText, SUBJ, TAKE, URGENT, URGENT_FOOT } from "../_shared/bot_i18n.ts";   // Teil 215
+import { aboText, ADDR_LINK, ADDR_SUBJ, addrText, billText, birthday, BTN, btn3, changeText, couponText, DIRECT, docNo, docReady, FB, giftText, langOfLocale, personOrder, phoneAsk, priceNo, priceYes, supportAnswer, remindSubj, remindText, say3, stateText, SUBJ, TAKE, URGENT, URGENT_FOOT } from "../_shared/bot_i18n.ts";   // Teil 215
 
 const BOT = Deno.env.get("TELEGRAM_BOT_TOKEN") ?? "";
 const SB_URL = (Deno.env.get("SUPABASE_URL") ?? "").replace(/\/+$/, "");
@@ -1138,6 +1138,19 @@ async function withdrawalSweep() {
 }
 
 // ---------- Teil 95: Bewertung nach dem Termin + Einladung in die Kundengruppe ----------
+// Teil 219: Support-Anfragen. Nur Anzahl und Nummer, nie der Text; gemerkt wird es in razom_support_due().
+async function supportSweep() {
+  if (!BOT) return 0;
+  const { data, error } = await admin.rpc("razom_support_due"); if (error || !data) return 0;
+  const d = data as any, n = Number(d.fresh) || 0; let sent = 0;
+  if (n > 0) for (const c of await adminChats()) { const r = await tg("sendMessage", { chat_id: c, text: `💬 Поддержка: новых обращений ${n}. Ответить можно в приложении: «Заказы» → «Поддержка».` }); if (r.ok) sent++; }
+  for (const a of (Array.isArray(d.answers) ? d.answers : []) as any[]) {
+    const { data: link } = await admin.from("telegram_links").select("telegram_id").eq("user_id", String(a.user_id)).maybeSingle(); const tid = Number(link?.telegram_id) || 0; if (!tid) continue;
+    const r = await tg("sendMessage", { chat_id: tid, text: say3(await userLang(a.user_id), supportAnswer(String(a.number))), ...(await quiet(String(a.user_id))) }); if (r.ok) sent++;
+  }
+  return sent;
+}
+
 // feedbackSweep (im Erinnerungs-Cron, alle 10 Min.): durchgeführte Termine (status 'abgeschlossen', completed_at vor
 // 20 Min. bis 3 Tage) → einmal pro Auftrag 5 Sterne-Knöpfe an den Kunden (fb:<orderId>:<1-5>). Höchstens eine Frage
 // pro Kunde in 20 Std. (weitere Aufträge sind in der App bewertbar). Nach dem Stern: Bitte um kurzen Kommentar als
@@ -2653,6 +2666,7 @@ Deno.serve(withCors(async (req) => {
     let pp: any = {}; try { pp = await prepaySweep(); } catch (e) { console.error("prepaySweep", e); }   // Teil 149
     try { pp.stripe_fees = await feeSweep(admin, Deno.env.get("STRIPE_SECRET_KEY") ?? ""); } catch (e) { console.error("feeSweep", e); }   // Teil 202
     let wd: any = {}; try { wd = await withdrawalSweep(); } catch (e) { console.error("withdrawalSweep", e); }   // Teil 172
+    try { pp.support = await supportSweep(); } catch (e) { console.error("supportSweep", e); }   // Teil 219
     return json({ ...rs, ...pp, ...wd, group_posted: grp.posted, feedback_asked: fb.asked ?? 0, dm_taken: dm.taken, address_asked: ad.asked });
   }
   // Teil 82: Aufbewahrung (Art. 5 Abs. 1 lit. e DSGVO) – pg_cron täglich 03:15 UTC. Löscht abgelaufene Protokolle (RPC
