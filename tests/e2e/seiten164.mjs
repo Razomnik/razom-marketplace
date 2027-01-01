@@ -54,9 +54,9 @@ all.block = await ev(() => { const t = [...document.querySelectorAll(".l164 > .w
 await p.click(".l164-q summary"); all.faq = /1–2 дней/.test(await txt(".l164-q"));
 await ev(() => changeLanguage("uk")); await wait(); all.ersatz = /Ruhig zum Arzt <b>x<\/b>/.test(await txt(".l164-big"));   // fehlt Ukrainisch: Deutsch, als Text
 // vier Designs: Kontrast und Breite
-for (const k of ["clean_light", "minimal_dark", "warm_trust", "official_pro"]) { await setup("", { q: "?translator=" + ID, page: { ...PAGE, preset: k } }); const b = await low(); all["Design " + k] = !b.length && !(await wide()); if (b.length) console.log(k, b); await shot("stranica-" + k); }
+for (const k of ["minimal_dark", "official_pro"]) { await setup("", { q: "?translator=" + ID, page: { ...PAGE, preset: k } }); const b = await low(); all["Design " + k] = !b.length && !(await wide()); if (b.length) console.log(k, b); await shot("stranica-" + k); }
 await p.setViewportSize({ width: 320, height: 700 }); all.schmal = !(await wide()); await p.setViewportSize({ width: 390, height: 844 });
-await setup("", { q: "?translator=" + ID, page: { ...PAGE, preset: "x\" onload=\"1", blocks: ["faq", "reviews"] } }); all.fremdwert = (await p.getAttribute(".l164", "data-preset")) === "clean_light" && !/35,00/.test(await txt(".l164"));
+await setup("", { q: "?translator=" + ID, page: { ...PAGE, preset: "x\" onload=\"1", blocks: ["faq", "reviews"] } }); all.fremdwert = (await p.getAttribute(".l164", "data-preset")) === "official_pro" && !/35,00/.test(await txt(".l164"));
 // ausgeschaltet oder Server ohne Migration: bisherige Ansicht
 await setup("", { q: "?translator=" + ID, page: null }); all.aus = !(await p.locator(".l164").count()) && /Олена Приклад/.test(await txt("#app"));
 await setup("", { q: "?translator=" + ID, fail: true }); all.ohneServer = !(await p.locator(".l164").count()) && (await p.locator("#pub-book").isVisible());
@@ -69,15 +69,15 @@ all.liste = await ev(async (id) => { l41CardHTML(__tr, "client"); await new Prom
 // Editor
 await setup("translator", { page: null }); all.menue = !(await p.locator('[data-l140-open="page"]').count()); await ev(() => l140Open("page")); await wait(500);   // Teil 209: Profil → Продвижение
 all.verweis = !(await p.locator('#l164-form [data-l164="go"], #l164-form [type="submit"]').count()) && (await ev(() => location.hash)) === "#profil"; all.leer = (await p.locator("#l164-body").isVisible()) && !(await p.isChecked("#l164-on")) && !(await wide()); await shot("redaktor");
-await p.fill("#l164-headline-ru", "Пишите в WhatsApp"); await p.click('[data-l164-ln="de"]'); await p.click("#l205-go"); await wait(); all.kontakt = /мессенджеры/.test(await txt("#save-status")) && (await p.locator("#l164-headline-ru").isVisible()) && !(await saved());
+await p.click("#l224-txb"); await p.fill("#l164-headline-ru", "Пишите в WhatsApp"); await p.click('[data-l164-ln="de"]'); await p.click("#l205-go"); await wait(); all.kontakt = /мессенджеры/.test(await txt("#save-status")) && (await p.locator("#l164-headline-ru").isVisible()) && !(await saved());
 await p.fill("#l164-headline-ru", "Присяжный переводчик"); await p.click("#l205-go"); await wait(); all.beeidigt = !(await saved()) && /документ/.test(await txt("#save-status"));
 await p.fill("#l164-headline-ru", "Спокойно к врачу"); all.zaehler = /^16 \/ 70/.test(await txt('[data-l164-n="l164-headline-ru"]'));
 await p.click("#l218-more > summary"); await p.click('[data-l164="faq"][data-l="ru"]'); await p.fill("#l164-form [data-l164-q]", "Как быстро?"); await p.click("#l205-go"); await wait(); all.halbeFrage = !(await saved()) && /и вопрос, и ответ/.test(await txt("#save-status"));
-await p.fill("#l164-form [data-l164-a]", "За 1–2 дня."); await p.click('[data-l164-pre="warm_trust"]'); await p.click('[data-l164-how="formal"]'); await p.click('[data-k="reviews"][data-d="-1"]'); await p.click('[data-l164-bl="credentials"]'); await p.check("#l164-on");
-await p.click('[data-l164="view"]'); await wait(); all.vorschau = /Спокойно к врачу/.test(await txt("#oc-modal .l164")) && /35,00/.test(await txt("#oc-modal")) && (await p.getAttribute("#oc-modal .l164", "data-preset")) === "warm_trust" && !(await low()).length; await shot("prosmotr", false); await p.click("#oc-modal .modal-foot [data-oc-close]");
+await p.fill("#l164-form [data-l164-a]", "За 1–2 дня."); await p.click('[data-l164-pre="minimal_dark"]'); await p.click('[data-l164-how="formal"]'); await p.click('[data-k="reviews"][data-d="-1"]'); await p.click('[data-l164-bl="credentials"]'); await p.check("#l164-on");
+await p.click('[data-l164="view"]'); await wait(); all.vorschau = /Спокойно к врачу/.test(await txt("#oc-modal .l164")) && /35,00/.test(await txt("#oc-modal")) && (await p.getAttribute("#oc-modal .l164", "data-preset")) === "minimal_dark" && !(await low()).length; await shot("prosmotr", false); await p.click("#oc-modal .modal-foot [data-oc-close]");
 await ev(() => { __err = "RAZOM_PAGE:contact:headline:ru"; }); await p.click("#l205-go"); await wait(); all.serverFehler = /мессенджеры/.test(await txt("#save-status")) && (await p.isEnabled("#l205-go"));
 await ev(() => { __err = ""; }); await p.click("#l205-go"); await wait(); const s = await saved();
-all.gespeichert = s.p_owner === ID && JSON.stringify(s.p) === JSON.stringify({ published: true, preset: "warm_trust", style: "formal", blocks: ["reviews", "services_and_prices", "faq"], texts: { ru: { headline: "Спокойно к врачу", faq: [{ q: "Как быстро?", a: "За 1–2 дня." }] } } }) && !(await p.locator("#l205-bar").isVisible());
+all.gespeichert = s.p_owner === ID && JSON.stringify(s.p) === JSON.stringify({ published: true, preset: "minimal_dark", style: "formal", blocks: ["reviews", "services_and_prices", "faq"], texts: { ru: { headline: "Спокойно к врачу", faq: [{ q: "Как быстро?", a: "За 1–2 дня." }] } } }) && !(await p.locator("#l205-bar").isVisible());
 await ev(() => changeLanguage("de")); await wait(); all.sprache = /Meine Seite zeigen/.test(await txt("#l164-form")) && /Bewertungen/.test(await txt("#l164-ord"));
 await setup("translator", { fail: true }); await ev(() => l140Open("page")); await wait(500); all.nochNicht = /Скоро будет/.test(await txt("#l164-form")) && !(await p.locator("#l164-body").isVisible());
 // Admin: im Arbeitsbereich die Seite des Standard-Kontos
