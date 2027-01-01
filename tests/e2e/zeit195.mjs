@@ -1,7 +1,7 @@
 // RAZOM · Teil 195: Timer mit Pause, Endzeit nachtragen, Bestätigung durch den Kunden, Prüfung im Admin-Bereich, Ankündigung in den Neuigkeiten. Kein Standort.
 //   SHOT195=/pfad node tests/e2e/zeit195.mjs   legt zusätzlich Bildschirmfotos ab
 import { open } from "./lib.mjs";
-const T = await open("teil195", "SHOT195"), { p, ev, wait, txt, n, step, shot, setup } = T;
+const T = await open("teil195", "SHOT195"), { p, ev, wait, txt, n, vis, step, shot, setup } = T;
 const TAB = process.env.TAB195 || "#meine", ID = "195aaaaa-1111-4111-8111-111111111111";
 // Server nachgebaut: razom_time_act wie in der Migration, vereinfacht
 const ACT = `(a) => { const X = globalThis.SRV = globalThis.SRV || {}; if (globalThis.OFF) throw new TypeError("Failed to fetch"); const x = X[a.p_order] = l195Local(X[a.p_order], a.p_act, Date.parse(a.p_at)); if (a.p_act === "finish") x.client_state = "asked"; return { ok: true, time: { order_id: a.p_order, ...x } }; }`;
@@ -14,7 +14,7 @@ async function tr({ o = {}, hash = TAB, rpc = {} } = {}) {
     Store.orders = [{ id: ID, clientId: "c1", translatorId: "d1", status: "angenommen", datum: isoOf(d), zeit: tmPad(d.getHours()) + ":" + tmPad(d.getMinutes()), created: new Date().toISOString(), serviceType: "oral_onsite", ort: "Solitudestraße 1, 71638 Ludwigsburg", kunde: "Олена", sprache: "Russisch", price: "", paymentStatus: "", acceptedAt: new Date().toISOString(), durationMin: 60, estimateBreakdown: { src: "l67", pending: true }, ...x }]; }, [ID, o]);
   await T.go(hash); await wait(300);
 }
-const fin = async () => { await p.click('.l210-box [data-act="tm-stop"]'); await p.click("#l195-f [type=submit]"); await wait(450); };
+const fin = () => T.swipe(".l210-box");   // Teil 226
 const acts = () => ev(() => calls.filter((c) => c[0] === "razom_time_act").map((c) => c[1].p_act).join());
 
 await step("Kein Schalter, kein Zugriff auf den Standort; Start wie bisher", async () => {
@@ -29,14 +29,13 @@ await step("Freier Timer: Pause verschiebt den Beginn", async () => {
   await tr(); await ev(() => { Store.orders = []; lsSet("activeTimerStart", String(Date.now() - 10 * 6e4)); lsSet("activeTimerPause", String(Date.now() - 4 * 6e4)); }); await T.go("#profil"); await T.go(TAB); await wait(1100);
   const a = await txt("#l177-t"), f = await txt("#timer-face"); await p.click("#l177-open"); await p.click("#l210-sheet [data-l195-p]"); await wait(2200); const b = await txt("#l177-t"), g = await txt("#timer-face"); return (/^00:06:0/.test(a) && /^00:06/.test(b) && a !== b && /^00:06/.test(f) && /^00:06/.test(g)) || { a, b, f, g };
 });
-await step("„Beenden“ fragt nach der Uhrzeit: jetzt oder früher, erst danach geht etwas hinaus", async () => {
-  await tr({ o: { run: 45 } }); await p.click('.l210-box [data-act="tm-stop"]'); await wait(300); const s = await txt("#oc-modal"), c = await n("[data-l195-c]"), a = await acts(); await shot("3-zakonchit"); await p.locator("[data-l195-c]").nth(2).click(); await p.click("#l195-f [type=submit]"); await wait(400);
+await step("Wischen beendet sofort, „Zeit korrigieren“ setzt ein früheres Ende", async () => {
+  await tr({ o: { run: 45 } }); await fin(); const a = await acts(), m0 = await ev((ID) => SRV[ID].duration_minutes, ID), w = await vis("#oc-modal"); await p.click("[data-l195-fix]"); await wait(300); const s = await txt("#oc-modal"), c = await n("[data-l195-c]"); await shot("3-zakonchit"); await p.locator("[data-l195-c]").nth(0).click(); await p.click("#l195-f [type=submit]"); await wait(400);
   const x = await ev((ID) => ({ m: SRV[ID].duration_minutes, d: Math.round((Date.now() - Date.parse(SRV[ID].actual_ended_at)) / 6e4), o: loadOrders()[0].actualDurationMinutes }), ID), slot = await txt(".l210-box"); await shot("4-zavershen", ".l210-box");
-  return (/Во сколько закончился/.test(s) && /спросим клиента/.test(s) && c === 5 && a === "" && x.m === 35 && x.d === 10 && x.o === 35 && /Мы спросили клиента/.test(slot) && (await acts()) === "finish" && !(await T.wide())) || { s, c, a, x, slot };
+  return (/Во сколько закончился/.test(s) && !w && m0 === 45 && c === 3 && a === "finish" && x.m === 35 && x.d === 10 && x.o === 35 && /Мы спросили клиента/.test(slot) && (await acts()) === "finish,finish" && !(await T.wide())) || { s, c, a, x, slot, w, m0 };
 });
-await step("„Der Termin läuft noch“ lässt den Timer laufen; Zukunft wird abgelehnt", async () => {
-  await tr({ o: { run: 5 } }); await p.click('.l210-box [data-act="tm-stop"]'); await wait(300); const c = await n("[data-l195-c]"), hm = await ev(() => l195HM(Date.now() + 20 * 6e4)); await p.fill("#l195-t", hm); await p.click("#l195-f [type=submit]"); const e = await txt("#l195-s"); await p.locator("#oc-modal .mark-btn[data-oc-close]").first().click(); await wait(300);
-  return (c <= 2 && /ещё не наступило/.test(e) && (await acts()) === "" && (await T.vis("#l177-bar"))) || { c, e, x: await acts() };
+await step("Halb gewischt oder nur getippt: der Timer läuft weiter; Zukunft wird beim Korrigieren abgelehnt", async () => {
+  await tr({ o: { run: 5 } }); await T.swipe(".l210-box", 0.6); await p.click(".l210-box .l226-k"); await wait(200); const a = await acts(), b = await vis("#l177-bar"); await fin(); await p.click("[data-l195-fix]"); await wait(300); const hm = await ev(() => l195HM(Date.now() + 20 * 6e4)); await p.fill("#l195-t", hm); await p.click("#l195-f [type=submit]"); const e = await txt("#l195-s"); return (a === "" && b && /ещё не наступило/.test(e) && (await acts()) === "finish") || { a, b, e, x: await acts() };
 });
 await step("Neuigkeiten: Ankündigung mit Marke „В разработке“", async () => {
   await tr({ hash: "#dashboard" }); const s = await txt(".l191-news"); await ev(() => document.querySelectorAll(".modal-back:not(#job-modal)").forEach((m) => m.remove())); await shot("8-novosti", ".l191-news"); const all = await ev(() => ["de", "uk", "ru"].map((l) => { changeLanguage(l); return ((x) => t(x.h) + "|" + t(x.p).length + "|" + t(x.tag))(NEWS_ITEMS.find((x) => /GPS/.test(x.h))); }));

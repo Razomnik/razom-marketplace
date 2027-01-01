@@ -1901,6 +1901,12 @@
   .l210-b .mark-btn { background: var(--surface); border: 1px solid var(--line); }
   #l210-sheet .top-timer { border: 0; box-shadow: none; background: none; padding: 0; } #l210-sheet .tt-row { display: flex; flex-direction: column; align-items: stretch; gap: 14px; } #l210-sheet .timer-face { font-size: 2.6rem; text-align: center; } #l210-sheet .timer-btns { display: flex; gap: 10px; } #l210-sheet .timer-btns > button { flex: 1 1 0; min-height: 48px; } #l210-sheet .l195-p { width: 100%; min-height: 48px; } #l210-sheet .oc-body.top-timer { padding: 16px 20px; padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px)); }
   .l210-live { padding: 12px 14px; border: 1px solid var(--accent); border-radius: 14px; background: var(--accent-soft); display: flex; flex-direction: column; gap: 4px; } .l210-live[hidden] { display: none; } .l210-live p { margin: 0; } .l210-t { display: flex; align-items: center; gap: 10px; font-size: 1.15rem; font-variant-numeric: tabular-nums; } .l210-live[data-state="paused"] { border-color: var(--line); background: var(--bg); } .l210-live[data-state="paused"] .l177-dot { background: var(--muted); }
+  /* Teil 226: Wischen zum Stoppen, Orte zur Auswahl */
+  .l226-sw { --x: 0px; position: relative; height: 54px; border-radius: 999px; background: var(--surface); border: 1px solid var(--stop); overflow: hidden; display: flex; align-items: center; justify-content: center; user-select: none; -webkit-user-select: none; } #timer-stop { flex: 1 1 100%; }
+  .l226-t { padding: 0 16px 0 60px; font-weight: 600; text-align: center; line-height: 1.2; } .l226-fill { position: absolute; inset: 0 auto 0 0; width: calc(var(--x) + 50px); background: color-mix(in srgb, var(--stop) 26%, transparent); border-radius: 999px; }
+  .l226-k { position: absolute; left: 3px; top: 3px; width: 46px; height: 46px; border-radius: 50%; background: var(--stop); color: var(--stop-fg); display: flex; align-items: center; justify-content: center; transform: translateX(var(--x)); touch-action: none; cursor: grab; } .l226-sw:not(.is-drag) :is(.l226-k, .l226-fill) { transition: transform .2s, width .2s; }
+  .l226-kb { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); font: inherit; font-weight: 600; } .l226-kb:focus-visible { inset: 0; width: 100%; height: 100%; clip-path: none; background: var(--stop); color: var(--stop-fg); border-radius: 999px; outline: 2px solid var(--fg); outline-offset: -4px; z-index: 1; }
+  .l226-orte { display: flex; flex-wrap: wrap; gap: 8px; } .l226-orte[hidden] { display: none; } .l226-orte button { min-height: 44px; max-width: 100%; overflow-wrap: anywhere; text-align: left; }
   /* Teil 201: Weg zum Ziel (Admin) */
   .l201 { display: flex; flex-direction: column; gap: 12px; } .l201 p { margin: 0; } .l201-top { display: grid; gap: 10px; padding: 14px; } .l201-h { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; } .l201-h h2 { margin: 0; font-size: 1.1rem; line-height: 1.25; overflow-wrap: anywhere; }
   .l201-pct { flex: none; font-size: 1.6rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; color: var(--accent-ink); } .l201-bar { height: 8px; border-radius: 999px; background: var(--bg); border: 1px solid var(--line); overflow: hidden; } .l201-bar > i { display: block; height: 100%; background: var(--accent); }
@@ -3105,12 +3111,13 @@
   .view:has(> #l43-mine, > #l221-bx) { gap: 14px; } .view:has(> #l43-mine, > #l221-bx) > header :is(.eyebrow, .lead) { display: none; } .view:has(> #l43-mine, > #l221-bx) > header .title { font-size: 1.4rem; }
   .l194-new { display: flex; gap: 10px; } .l194-new > button { flex: 1 1 0; min-width: 0; min-height: 48px; padding: 6px 10px; justify-content: center; text-align: center; }
   #l194-plan .l43-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; } #l194-plan .l43-stat { padding: 8px 6px; gap: 2px; text-align: center; justify-content: space-between; } #l194-plan .l43-stat .hint { font-size: .72rem; line-height: 1.25; overflow-wrap: anywhere; } #l194-plan .l43-stat b { font-size: 1.15rem; }
-  .top-timer :is(#timer-start, #timer-stop):disabled { display: none; } #l195-slot:empty, #l149-w:empty { display: none; } #l43-tabs, #term-tabs { flex-wrap: nowrap; } #l43-tabs { width: 100%; max-width: 26rem; } #term-tabs { align-self: stretch; } :is(#l43-tabs, #term-tabs) button { flex: 1 1 auto; min-width: max-content; padding-inline: 8px; }
+  .top-timer #timer-start:disabled { display: none; } #l195-slot:empty, #l149-w:empty { display: none; } #l43-tabs, #term-tabs { flex-wrap: nowrap; } #l43-tabs { width: 100%; max-width: 26rem; } #term-tabs { align-self: stretch; } :is(#l43-tabs, #term-tabs) button { flex: 1 1 auto; min-width: max-content; padding-inline: 8px; }
   @media (max-width: 720px) { .top-timer { padding: 12px 14px; } .top-timer .tt-row { grid-template-columns: auto minmax(0, 1fr); align-items: end; gap: 10px 14px; } .top-timer .timer-btns { grid-column: 1 / -1; } .top-timer .timer-btns > button { flex: 1 1 0; min-height: 48px; } .top-timer .timer-face { font-size: 1.6rem; } }
   .l194-more > summary, .l194-acc > summary { min-height: 44px; display: flex; align-items: center; gap: 6px; cursor: pointer; font-weight: 600; color: var(--accent-ink); } :is(.l194-more, .l194-acc) > summary::before { content: "▸"; } :is(.l194-more, .l194-acc)[open] > summary::before { content: "▾"; } .l194-acc > summary { padding: 4px 16px; } .l194-acc > div { padding: 0 10px 12px; }
   .l185-sub a[aria-current] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); }
   #main-nav .mt-badge { background: #C62828; } #main-nav .tab:has(.l144-nb) .mt-badge { display: none; }
-  @media (max-width: 768px) { body[data-mrole="dolmetscher"] #main-nav[data-count="4"] .tab { white-space: nowrap; } }
+  @media (max-width: 768px) { body[data-mrole="dolmetscher"] #main-nav:is([data-count="4"], [data-count="5"]) .tab { white-space: nowrap; hyphens: none; overflow-wrap: normal; } }
+  @media (max-width: 359px) { body[data-mrole="dolmetscher"] #main-nav[data-count="5"] { padding-inline: 2px; gap: 0; } body[data-mrole="dolmetscher"] #main-nav[data-count="5"] .tab { flex: 1 1 auto; font-size: .6rem; padding-inline: 1px; } }   /* Teil 226 */
   /* Teil 185 CSS Ende */
   /* Teil 225: Kopfzeile der Dolmetscher (Support, Glocke, ☰) und das Menü von rechts */
   #l225-btn, body:not([data-mrole="dolmetscher"]) #l225-btn { display: none; } body[data-mrole="dolmetscher"] #l225-btn { display: inline-flex; }
@@ -4730,8 +4737,6 @@
     "Bitte den Namen der Einheit eintragen (z. B. pro Fragebogen).": { uk: "Вкажіть назву одиниці (напр. за анкету).", ru: "Укажите название единицы (напр. за анкету)." },
     "Bitte eine gültige Mindestsumme in EUR eintragen (leer lassen für keine).": { uk: "Вкажіть коректну мінімальну суму в EUR (порожньо – без мінімуму).", ru: "Укажите корректную минимальную сумму в EUR (пусто – без минимума)." },
     "Für Ämter und Behörden ist die Anschrift des Kunden Pflicht.": { uk: "Для відомств і установ адреса клієнта обов'язкова.", ru: "Для ведомств и учреждений адрес клиента обязателен." },
-    "Bei Rechnungen ab 50 € ist die Anschrift des Kunden Pflicht.": { uk: "Для рахунків від 50 € адреса клієнта обов'язкова.", ru: "Для счетов от 50 € адрес клиента обязателен." },
-    "Pflichtangabe bei Rechnungen ab 50 € und für Ämter / Behörden.": { uk: "Обов'язково для рахунків від 50 € і для відомств / установ.", ru: "Обязательно для счетов от 50 € и для ведомств / учреждений." },
     "Adresse und Einsatzgebiet": { uk: "Адреса та зона роботи", ru: "Адрес и зона работы" },
     "Auf Basis Ihrer PLZ (oben unter Stammdaten) berechnen wir Entfernungen zu Aufträgen und zeigen Auftraggebern Ihr Einsatzgebiet.": { uk: "За вашим індексом (вище, у «Основних даних») ми розраховуємо відстань до замовлень і показуємо замовникам вашу зону роботи.", ru: "По вашему индексу (выше, в «Основных данных») мы считаем расстояние до заказов и показываем заказчикам вашу зону работы." },
     "Bundesland": { uk: "Федеральна земля (Bundesland)", ru: "Федеральная земля (Bundesland)" },
@@ -6117,7 +6122,7 @@
   /* ---------- Rollen (currentUserRole) ---------- */
   const ROLE_KEY = "currentUserRole";
   const ROLES = {
-    dolmetscher: { label: "Dolmetscher", home: "dashboard", nav: ["dashboard", "boerse", "verlauf", "auszahlungen", "profil", "einstellungen"] },   // Teil 194: „termine“ → „meine“ und „verlauf“
+    dolmetscher: { label: "Dolmetscher", home: "dashboard", nav: ["dashboard", "boerse", "verlauf", "kunden", "auszahlungen", "profil", "einstellungen"] },   // Teil 194: „termine“ → „meine“ und „verlauf“
     kunde: { label: "Auftraggeber", home: "anfragen", nav: ["anfragen", "gesuch", "katalog", "einstellungen"] },
     admin: { label: "Admin", home: "nutzer", nav: ["plattform", "nutzer", "auftraege", "telegram"] }
   };
@@ -7107,8 +7112,8 @@
     </div>`;
   }
 
-  const BODY = () => ({ einstieg: einstiegHTML, dashboard: dashboardHTML, boerse: () => boerseHTML(), meine: () => l43MeineHTML("meine"), verlauf: () => l43MeineHTML("verlauf"), auszahlungen: l194PayHTML, profil: profilHTML, pflicht: profilHTML, anfragen: l41AnfragenHTML, gesuch: () => (l67Mode() ? l67GesuchHTML() : l41GesuchHTML()), nutzer: nutzerHTML, auftraege: auftraegeHTML, telegram: telegramHTML, katalog: () => (l67Mode() || l73Adm() ? l178HTML() : l41KatalogHTML()), buchhaltung: buchhaltungHTML, plattform: plattformHTML, einstellungen: einstellungenHTML, kabinett: l62KabinettHTML, hub: l62HubHTML, crm: () => l73ShellHTML("crm"), l73ord: () => l73ShellHTML("l73ord"), l73set: () => l73ShellHTML("l73set"), l136ord: () => l73ShellHTML("l136ord"), l144mkt: () => l73ShellHTML("l144mkt"), l136cal: () => l73ShellHTML("l136cal"), l136svc: () => l73ShellHTML("l136svc"), l136time: () => l136TimeHTML(), l147fin: () => l147FinHTML(), ziel: () => l201HTML(), l139task: () => l139TasksHTML(), l139cli: () => l73ShellHTML("l139cli") });   // Teil 73
-  const INIT = () => ({ einstieg: () => { initEinstieg(); l43After("einstieg"); l47After("einstieg"); }, dashboard: () => { initDashboard(); l43After("dashboard"); l47After("dashboard"); }, boerse: () => initBoerse(), meine: l194Init, verlauf: l194Init, auszahlungen: l194PayInit, profil: () => { initProfil(); l43After("profil"); l47After("profil"); }, pflicht: () => { initProfil(); l43After("profil"); l47After("profil"); }, anfragen: l41InitAnfragen, gesuch: () => (l67Mode() ? l67InitGesuch() : l41InitGesuch()), nutzer: initNutzer, auftraege: initAuftraege, telegram: initTelegram, katalog: () => (l67Mode() || l73Adm() ? l178Init() : l41InitKatalog()), buchhaltung: initBuchhaltung, plattform: initPlattform, einstellungen: initEinstellungen, kabinett: l62InitKabinett, hub: l62InitHub, crm: () => l73Init("crm"), l73ord: () => l73Init("l73ord"), l73set: () => l73Init("l73set"), l136ord: () => l73Init("l136ord"), l144mkt: () => l73Init("l144mkt"), l136cal: () => l73Init("l136cal"), l136svc: () => l73Init("l136svc"), l136time: () => l136TimeInit(), l147fin: () => l147FinInit(), ziel: () => l201Load(), l139task: () => l139TasksInit(), l139cli: () => l73Init("l139cli") });   // Teil 73
+  const BODY = () => ({ einstieg: einstiegHTML, dashboard: dashboardHTML, boerse: () => boerseHTML(), meine: () => l43MeineHTML("meine"), verlauf: () => l43MeineHTML("verlauf"), kunden: () => l43MeineHTML("kunden"), auszahlungen: l194PayHTML, profil: profilHTML, pflicht: profilHTML, anfragen: l41AnfragenHTML, gesuch: () => (l67Mode() ? l67GesuchHTML() : l41GesuchHTML()), nutzer: nutzerHTML, auftraege: auftraegeHTML, telegram: telegramHTML, katalog: () => (l67Mode() || l73Adm() ? l178HTML() : l41KatalogHTML()), buchhaltung: buchhaltungHTML, plattform: plattformHTML, einstellungen: einstellungenHTML, kabinett: l62KabinettHTML, hub: l62HubHTML, crm: () => l73ShellHTML("crm"), l73ord: () => l73ShellHTML("l73ord"), l73set: () => l73ShellHTML("l73set"), l136ord: () => l73ShellHTML("l136ord"), l144mkt: () => l73ShellHTML("l144mkt"), l136cal: () => l73ShellHTML("l136cal"), l136svc: () => l73ShellHTML("l136svc"), l136time: () => l136TimeHTML(), l147fin: () => l147FinHTML(), ziel: () => l201HTML(), l139task: () => l139TasksHTML(), l139cli: () => l73ShellHTML("l139cli") });   // Teil 73
+  const INIT = () => ({ einstieg: () => { initEinstieg(); l43After("einstieg"); l47After("einstieg"); }, dashboard: () => { initDashboard(); l43After("dashboard"); l47After("dashboard"); }, boerse: () => initBoerse(), meine: l194Init, verlauf: l194Init, kunden: l194Init, auszahlungen: l194PayInit, profil: () => { initProfil(); l43After("profil"); l47After("profil"); }, pflicht: () => { initProfil(); l43After("profil"); l47After("profil"); }, anfragen: l41InitAnfragen, gesuch: () => (l67Mode() ? l67InitGesuch() : l41InitGesuch()), nutzer: initNutzer, auftraege: initAuftraege, telegram: initTelegram, katalog: () => (l67Mode() || l73Adm() ? l178Init() : l41InitKatalog()), buchhaltung: initBuchhaltung, plattform: initPlattform, einstellungen: initEinstellungen, kabinett: l62InitKabinett, hub: l62InitHub, crm: () => l73Init("crm"), l73ord: () => l73Init("l73ord"), l73set: () => l73Init("l73set"), l136ord: () => l73Init("l136ord"), l144mkt: () => l73Init("l144mkt"), l136cal: () => l73Init("l136cal"), l136svc: () => l73Init("l136svc"), l136time: () => l136TimeInit(), l147fin: () => l147FinInit(), ziel: () => l201Load(), l139task: () => l139TasksInit(), l139cli: () => l73Init("l139cli") });   // Teil 73
 
   function render() {
     if (!Store.ready) return;
@@ -7813,7 +7818,7 @@
         <div class="timer-face" id="timer-face" role="timer" aria-live="off" data-run="false">00:00:00</div>
         <div class="timer-btns">
           <button type="button" class="btn-go" id="timer-start" data-i18n="Start">Start</button>
-          <button type="button" class="btn-stop" id="timer-stop" data-i18n="Beenden" disabled>Beenden</button>
+          <div id="timer-stop" hidden>${l226Swipe("free")}</div>
         </div>
         <div id="l195-slot"></div>
         <div class="field tt-sel"><label class="label" for="tt-order" data-i18n="Auftrag für den Timer">Auftrag für den Timer</label><div class="select-wrap"><select id="tt-order" class="select"></select>${svgI('<path d="m6 9 6 6 6-6"/>', 16)}</div></div>
@@ -7821,9 +7826,8 @@
       <p class="hint" id="timer-note" role="status"></p></div>
     </div></div>`;
   }
-  function termineHTML() {
-    return `<div class="seg term-tabs" id="term-tabs" role="tablist" aria-label="${esc(t("Aufträge und Kunden"))}"><button type="button" role="tab" id="tab-orders" data-tp="orders" aria-selected="true" data-i18n="Aufträge">Aufträge</button><button type="button" role="tab" id="tab-crm" data-tp="crm" aria-selected="false" data-i18n="Meine Kunden (CRM)">Meine Kunden (CRM)</button></div>
-    <div id="tp-orders" class="flex flex-col gap-4"><section class="card" aria-labelledby="l194-dh"><div class="card-body flex flex-col gap-3"><h2 id="l194-dh" class="city-h">${esc(t("Erledigte Aufträge"))}</h2><div id="l194-done" class="flex flex-col gap-3"></div></div></section>
+  function termineHTML(crm) {
+    return `<div id="tp-orders" class="flex flex-col gap-4"${crm ? " hidden" : ""}><section class="card" aria-labelledby="l194-dh"><div class="card-body flex flex-col gap-3"><h2 id="l194-dh" class="city-h">${esc(t("Erledigte Aufträge"))}</h2><div id="l194-done" class="flex flex-col gap-3"></div></div></section>
     <section class="card" aria-labelledby="c-list">
       <header class="card-head">
         <span class="card-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></span>
@@ -7831,7 +7835,7 @@
       </header>
       <div id="einsatz-body"></div>
     </section></div>
-    <div id="tp-crm" class="flex flex-col gap-4" hidden>${crmPanelHTML()}</div>`;
+    <div id="tp-crm" class="flex flex-col gap-4"${crm ? "" : " hidden"}>${crmPanelHTML()}</div>`;
   }
   function jobModalHTML() {   // Teil 194: ein Fenster für „Neuer Auftrag“, „Schnellauftrag“ und die Belege im Verlauf
     return `<div class="modal-back job-back" id="job-modal" hidden>
@@ -7865,12 +7869,18 @@
               <label class="label" for="f-zeit" data-i18n="Uhrzeit (Beginn)">Uhrzeit (Beginn)</label>
               <input id="f-zeit" class="input" type="time">
             </div>
-            <div class="sm:col-span-2 flex flex-col gap-2"><span class="label" data-i18n="Einsatzort (Adresse)">Einsatzort (Adresse)</span>${addrFieldsHTML("ev")}</div>
-            <div class="field sm:col-span-2">
-              <span class="label" id="l-kaddr" data-i18n="Anschrift des Kunden">Anschrift des Kunden</span>
+            <div class="field">
+              <label class="label" for="f-ende" data-i18n="Uhrzeit (Ende)">Uhrzeit (Ende)</label>
+              <input id="f-ende" class="input" type="time">
+            </div>
+            <div class="field sm:col-span-2"><label class="label" for="f-ort" data-i18n="Ort / Bemerkung">Ort / Bemerkung</label>
+              <input id="f-ort" class="input" type="text" maxlength="200" autocomplete="off" data-i18n-placeholder="freiwillig, z. B. Jobcenter Stuttgart, Raum 12" placeholder="freiwillig, z. B. Jobcenter Stuttgart, Raum 12">
+              <div class="l226-orte" id="f-orte" role="group" data-i18n-aria-label="Ihre letzten Orte" aria-label="Ihre letzten Orte" hidden></div></div>
+            <div class="field sm:col-span-2"><button type="button" class="mark-btn self-start" id="kd-show" data-i18n="+ Anschrift des Kunden">+ Anschrift des Kunden</button>
+              <div class="flex flex-col gap-2" id="kd-box" role="group" aria-labelledby="l-kaddr" hidden><span class="label" id="l-kaddr" data-i18n="Anschrift des Kunden">Anschrift des Kunden</span>
               ${addrFieldsHTML("kd")}
               <textarea id="f-kaddr" class="vh" tabindex="-1" aria-hidden="true" rows="2"></textarea>
-              <span class="hint" data-i18n="Pflichtangabe bei Rechnungen ab 50 € und für Ämter / Behörden.">Pflichtangabe bei Rechnungen ab 50 € und für Ämter / Behörden.</span>
+              <span class="hint" id="kd-hint"></span></div>
             </div>
             <details class="field sm:col-span-2 er-box" id="er-box"><summary class="label" data-i18n="E-Rechnung (B2B, Behörden, Gerichte)">E-Rechnung (B2B, Behörden, Gerichte)</summary>
               <div class="er-grid">
@@ -7947,7 +7957,8 @@
   }
 
   function invoiceHTML({ p, j, c, date }) {
-    const qt = j.doc === "quittung", st = j.doc === "storno";
+    const qt = j.doc === "quittung", st = j.doc === "storno", pay = j.pay || {}, zl = { ...PM_LABEL, online: "Online-Zahlung (Stripe)" };
+    const paid = Number(j.v) >= 226 && !st && (qt || pay.method === "bar" || pay.status === "bezahlt"), bar = paid && pay.method === "bar";   // Teil 226: bezahlt = Quittung, ohne Zahlungsziel und IBAN
     const taxNo = p.tax.replace(/\s+/g, "");
     const taxLabel = /^DE\d{9}$/i.test(taxNo) ? "USt-IdNr." : "Steuernummer";
     const iban = p.iban.replace(/\s+/g, "").toUpperCase().replace(/(.{4})/g, "$1 ").trim();
@@ -8009,7 +8020,7 @@
         <td style="width:58%">
           <div class="name">${esc(p.name)}</div>
           <div>${escBr(p.addr)}</div>
-          <div class="small" style="margin-top:6px">${taxLabel}: ${esc(p.tax)}${p.finanzamt ? `<br>Finanzamt: ${esc(p.finanzamt)}` : ""}${qt || st ? "" : `<br>IBAN: ${esc(iban)}`}</div>
+          <div class="small" style="margin-top:6px">${taxLabel}: ${esc(p.tax)}${p.finanzamt ? `<br>Finanzamt: ${esc(p.finanzamt)}` : ""}${qt || st || paid ? "" : `<br>IBAN: ${esc(iban)}`}</div>
         </td>
         <td>
           <table class="meta">
@@ -8018,8 +8029,8 @@
             ${j.az ? `<tr><td>Aktenzeichen / Fallnummer</td><td><b>${esc(j.az)}</b></td></tr>` : ""}${j.cc ? `<tr><td>Kostenstelle</td><td>${esc(j.cc)}</td></tr>` : ""}
             <tr><td>${qt ? "Quittungsdatum" : st ? "Stornodatum" : "Rechnungsdatum"}</td><td>${deDate(date)}</td></tr>
             <tr><td>Leistungsdatum</td><td>${deDate(j.datum)}</td></tr>
-            ${qt || st ? "" : `<tr><td>Zahlungsziel</td><td>${dueDe}</td></tr>`}
-            ${j.pay && !st ? `<tr><td>Zahlungsart</td><td>${esc(PM_LABEL[j.pay.method] || "")}${j.pay.status === "bezahlt" ? ` · bezahlt am ${deDate(j.pay.date || date)}` : ""}</td></tr>` : ""}
+            ${qt || st || paid ? "" : `<tr><td>Zahlungsziel</td><td>${dueDe}</td></tr>`}
+            ${j.pay && !st ? `<tr><td>Zahlungsart</td><td>${esc(zl[j.pay.method] || "")}${j.pay.status === "bezahlt" && !paid ? ` · bezahlt am ${deDate(j.pay.date || date)}` : ""}</td></tr>` : ""}
           </table>
         </td>
       </tr></table>
@@ -8029,8 +8040,8 @@
         <div style="margin-top:6px;font-size:13.5px"><b>${esc(j.kunde)}</b>${j.kaddr ? "<br>" + escBr(j.kaddr) : ""}</div>
       </div>
 
-      <h1 class="title" style="margin-top:34px">${qt ? "Quittung" : st ? "Stornorechnung" : "Rechnung"} ${esc(j.nr)}${j.copy ? ` <span class="small" style="font-weight:400">(Kopie)</span>` : ""}</h1>
-      ${st ? `<p style="margin:10px 0 16px">Hiermit wird die Rechnung Nr. <b>${esc(j.stornoOf)}</b> vom ${deDate(j.stornoDate)} storniert und vollständig aufgehoben. Der Gesamtbetrag von <b>${eurFmt(c.total)}</b> wird gutgeschrieben.</p>` : qt ? `<p style="margin:10px 0 16px">Hiermit bestätige ich, den Gesamtbetrag von <b>${eurFmt(c.total)}</b> für die unten genannte Leistung dankend erhalten zu haben.</p>` : `<p style="margin:10px 0 16px">Vielen Dank für Ihren Auftrag. Bitte überweisen Sie den Gesamtbetrag bis zum ${dueDe} unter Angabe der Rechnungsnummer auf das Konto
+      <h1 class="title" style="margin-top:34px">${bar ? "Quittung / Bar-Rechnung" : qt ? "Quittung" : st ? "Stornorechnung" : paid ? "Quittung / Rechnung" : "Rechnung"} ${esc(j.nr)}${j.copy ? ` <span class="small" style="font-weight:400">(Kopie)</span>` : ""}</h1>
+      ${st ? `<p style="margin:10px 0 16px">Hiermit wird die Rechnung Nr. <b>${esc(j.stornoOf)}</b> vom ${deDate(j.stornoDate)} storniert und vollständig aufgehoben. Der Gesamtbetrag von <b>${eurFmt(c.total)}</b> wird gutgeschrieben.</p>` : paid ? `<p style="margin:10px 0 16px">Vielen Dank für Ihren Auftrag.${c.total > 0 ? ` <b>Betrag dankend ${bar ? "bar " : ""}erhalten am ${deDate(pay.date || date)}.</b>` : " Für diese Leistung ist nichts zu zahlen."}</p>` : qt ? `<p style="margin:10px 0 16px">Hiermit bestätige ich, den Gesamtbetrag von <b>${eurFmt(c.total)}</b> für die unten genannte Leistung dankend erhalten zu haben.</p>` : `<p style="margin:10px 0 16px">Vielen Dank für Ihren Auftrag. Bitte überweisen Sie den Gesamtbetrag bis zum ${dueDe} unter Angabe der Rechnungsnummer auf das Konto
         <b>${esc(iban)}</b> (Kontoinhaber: ${esc(p.name)}).</p>`}
 
       <table class="items">
@@ -8038,11 +8049,11 @@
         <tbody>${rows.join("")}</tbody>
       </table>
       <table class="totals">${totals}</table>
-      ${!st && !qt && j.pay && j.pay.status === "bezahlt" ? `<p class="note">Der Rechnungsbetrag wurde am ${deDate(j.pay.date || date)} per ${esc(PM_LABEL[j.pay.method] || "")} bezahlt. Vielen Dank!</p>` : ""}
+      ${!st && !qt && !paid && j.pay && j.pay.status === "bezahlt" ? `<p class="note">Der Rechnungsbetrag wurde am ${deDate(j.pay.date || date)} per ${esc(PM_LABEL[j.pay.method] || "")} bezahlt. Vielen Dank!</p>` : ""}
       ${st ? `<p class="note">Diese Stornorechnung bezieht sich auf die Rechnung Nr. ${esc(j.stornoOf)} und hebt diese auf. Bereits gezahlte Beträge werden erstattet bzw. verrechnet.</p>` : ""}
-      ${promoZero() ? `<p class="note" style="font-weight:700;color:#0B6E6E">STARTAKTION: 0 % PROVISION – keine Plattformprovision auf diesen Auftrag.</p>` : ""}
+      ${j.later ? `<p class="note"><b>Betrag dankend ${j.later.method === "bar" ? "bar " : ""}erhalten am ${deDate(j.later.date || date)}.</b> Zahlungsart: ${esc(zl[j.later.method] || "")}</p>` : ""}
 ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.</p>` : ""}
-      ${qt ? `<div style="margin-top:46px;width:56%;border-top:1px solid #14212B;padding-top:4px;font-size:11px;color:#5B6B78">Ort, Datum, Unterschrift (${esc(p.name)})</div>` : ""}
+      ${qt || bar ? `<div style="margin-top:46px;width:56%;border-top:1px solid #14212B;padding-top:4px;font-size:11px;color:#5B6B78">Ort, Datum, Unterschrift (${esc(p.name)})</div>` : ""}
     </div>`
   }
 
@@ -8101,12 +8112,11 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
     return "saved";
   }
 
-  const AUTH_RE = /(amt|behörde|jobcenter|gericht|polizei|landratsamt|ministerium|krankenkasse|agentur für arbeit|finanzamt|bundes|staatsanwalt|stadt\b|gemeinde|bürgeramt|ausländerbehörde)/i;
   function clientAddrFor(o) {
     if (!o) return "";
     try { const u = localUsers().find(x => x.id === o.clientId); if (u) { const a = String(u.address || "").trim(); if (a && a !== DSGVO_MARK) return a; } } catch (e) { /* ohne Konto */ }
     const parts = String(o.ort || "").split(", ").filter(Boolean);
-    return parts.length >= 2 ? parts.slice(-2).join("\n") : "";
+    return parts.length >= 2 && /^\d{5}\s/.test(parts[parts.length - 1]) ? parts.slice(-2).join("\n") : "";   // freier Ort (Teil 226) ist keine Anschrift
   }
   function parseQuick(raw) {
     let x = " " + String(raw || "").replace(/\s+/g, " ").trim() + " ", out = {};
@@ -8166,8 +8176,8 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
       paid: el("f-paid") ? el("f-paid").value : "",
       pay: { method: pmState, status: docType === "quittung" || osState === "free" ? "bezahlt" : psState, date: el("f-paid") ? el("f-paid").value : "" },
       datum: el("f-datum").value,
-      zeit: el("f-zeit").value,
-      ea: readAddr(el, "ev"),
+      zeit: el("f-zeit").value, ende: el("f-ende").value, v: 226,   // v: Vorlage des Belegs, ältere Kopien bleiben wie ausgestellt
+      ort: el("f-ort").value.trim(),
       desc: el("f-desc").value.trim() || "Dolmetschleistung",
       h: parseInt(el("f-h").value, 10) || 0,
       m: parseInt(el("f-min").value, 10) || 0,
@@ -8201,7 +8211,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
       const miss = missingProfile(p);
       if (miss.length) html += `<div class="alert">${esc(t("Im Profil fehlen noch: {0}.", miss.map(k => t(k)).join(", ")))} <a href="#profil">${esc(t("Profil ergänzen"))}</a></div>`;
       el("job-sum").innerHTML = html;
-      liPaint(c);
+      liPaint(c); kdUi(c.total);
       if (statusFn) status.textContent = statusFn();
     }
 
@@ -8238,7 +8248,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
       const o = ttOrder(), running = o ? !!o.timerStartedAt && !o.timerStoppedAt : !!tStart;
       el("timer-face").dataset.run = String(running);
       el("timer-start").disabled = running || (!!o && !!o.timerStartedAt);
-      el("timer-stop").disabled = !running;
+      el("timer-stop").hidden = !running;
       el("timer-start").textContent = t(o && tStart && !o.timerStartedAt ? "Zeit diesem Auftrag zuordnen" : "Start");   // Teil 210
       timerTick();
       if (o && tStart && !o.timerStartedAt) el("timer-note").textContent = t("Die gemessene Zeit ({0}) geht an diesen Auftrag und läuft dort weiter.", fmtClock(l195Free(tStart)));   // Teil 210
@@ -8263,11 +8273,11 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
       if (o) { tmAction("tm-start", o.id); timerRefresh(); return; }
       if (l177Find()) { tmBusy(); return; }
       tStart = Date.now();
-      try { localStorage.setItem(TIMER_KEY, String(tStart)); } catch (e) {}
+      try { localStorage.setItem(TIMER_KEY, String(tStart)); } catch (e) {} lsSet("activeTimerFirst", String(tStart));
       noteFn = null;
       timerRefresh();
     });
-    el("timer-stop").addEventListener("click", () => {
+    L226.free = () => {
       const o = ttOrder();
       if (o) {
         tmAction("tm-stop", o.id);
@@ -8279,25 +8289,25 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
       const sec = Math.floor(l195Free(tStart) / 1000); lsDel("activeTimerPause");   // Teil 195: ohne Pause
       const takt = parseInt(loadProfile().takt, 10) || 15;
       const billed = Math.max(1, Math.ceil(sec / (takt * 60))) * takt;   // angefangenen Takt aufrunden
-      const startDay = isoOf(new Date(tStart));
+      const first = parseInt(lsGet("activeTimerFirst"), 10) || tStart, startDay = isoOf(new Date(first)), endAt = Date.now(); lsDel("activeTimerFirst");   // Teil 226: echter Beginn, auch nach Pausen
       if (linkedId || editing) builderReset();   // Teil 210: neuer Auftrag mit der gemessenen Zeit
       tStart = 0;
       try { localStorage.removeItem(TIMER_KEY); } catch (e) {}
       el("f-h").value = String(Math.floor(billed / 60));
       el("f-min").value = String(billed % 60);
-      el("f-datum").value = startDay;
+      el("f-datum").value = startDay; el("f-zeit").value = l195HM(first); el("f-ende").value = l195HM(endAt);
       noteFn = () => t("Übernommen: {0} · {1}", durText(billed), taktPhrase(takt));
       osState = "done"; payUi();
       form.dispatchEvent(new Event("input", { bubbles: true }));      // Vorschau neu berechnen
       timerRefresh(); l210Sheet(false); openJob(); toast(noteFn(), "ok"); noteFn = null;
-    });
+    };
     timerInt = setInterval(timerTick, 250);
 
     form.addEventListener("change", e => { if (e.target.id === "f-usebd") refresh(); });
     form.addEventListener("input", e => {
       if (e.target.id === "f-nr") nrTouched = true;
       if (e.target.id === "f-datum" && !nrTouched) el("f-nr").value = nextInvoiceNo((el("f-datum").value || todayISO()).slice(0, 4));
-      ["f-kunde", "f-datum", "f-zeit", "ev-street", "ev-hno", "ev-plz", "ev-city", "f-h", "f-min", "f-dist", "f-kaddr", "f-nr"].forEach(id => el(id).removeAttribute("aria-invalid"));
+      ["f-kunde", "f-datum", "f-zeit", "kd-street", "kd-hno", "kd-plz", "kd-city", "f-h", "f-min", "f-dist", "f-kaddr", "f-nr"].forEach(id => el(id).removeAttribute("aria-invalid"));
       setStatus(null, "");
       refresh();
     });
@@ -8320,11 +8330,9 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
       if (!/^\d{4}-\d{2}-\d{2}$/.test(j.datum)) return fail("f-datum", "Bitte ein Datum wählen.");
       const link0 = linkedId ? loadHistory().find(h => h.id === linkedId) : null;
       if (!j.zeit && !(link0 && link0.zeit)) return fail("f-zeit", "Bitte die Uhrzeit des Einsatzes eintragen (z. B. 10:30).");
-      const ae = addrError(j.ea);
-      if (ae && !(link0 && link0.ort)) return fail("ev-" + ae.field, ae.key);
       if (!c.actual && !(c.extra || []).length) return fail("f-h", "Bitte die Dauer eintragen oder eine Position hinzufügen.");
       if (j.m > 59) return fail("f-min", "Minuten bitte zwischen 0 und 59 eintragen.");
-      if (j.doc === "rechnung" && !j.kaddr && (c.total >= 50 || AUTH_RE.test(j.kunde))) return fail("f-kaddr", c.total < 50 ? "Für Ämter und Behörden ist die Anschrift des Kunden Pflicht." : "Bei Rechnungen ab 50 € ist die Anschrift des Kunden Pflicht.");
+      if (kdNeed(c.total)) { const ke = addrError(kdRead()); if (ke) { kdUi(c.total); return fail("kd-" + ke.field, "Bei Rechnungen über 250 € ist die vollständige Anschrift des Kunden Pflicht."); } }   // § 33 UStDV
       if (j.erech && j.doc === "rechnung") {                   // Teil 58: E-Rechnung – Pflichtangaben nach EN 16931 / XRechnung
         const chk = erPreCheck(p, j, c, j.nr || INV.peek || "");
         if (!chk.ok) { const f0 = chk.errors[0].f, fid = { "b.email": "f-kmail", "b.ref": "f-leitweg", "b.vat": "f-kvat", "b.addr": "f-kaddr", "b.name": "f-kunde" }[f0] || null; if (fid && fid !== "f-kaddr") el("er-box").open = true; return fail(fid, "E-Rechnung – bitte ergänzen: {0}", () => chk.errors.map(x => t(x.k)).join(" ")); }
@@ -8339,7 +8347,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
       try {
         c.rows = buildRowsFor(j, c);
         const link = linkedId ? loadHistory().find(h => h.id === linkedId) : null;
-        const entry = { id: link ? link.id : draftRef(), orderId: link ? link.orderId : "", zeit: (link && link.zeit) || j.zeit, ort: (link && link.ort) || (ae ? "" : composeOrt(j.ea)), sprache: link ? link.sprache : "", datum: j.datum, kunde: j.kunde, summe: c.total, status: j.ps === "bezahlt" ? "bezahlt" : "offen", ...(j.doc === "quittung" ? { doc: "quittung" } : {}), ostatus: j.ostatus, payMethod: j.pm, ...(j.ps === "bezahlt" ? { paidAt: /^\d{4}-\d{2}-\d{2}$/.test(j.paid) ? j.paid : todayISO() } : {}), ...(c.rabatt > 0 ? { rabatt: c.rabatt } : {}), ...(Number(c.actual) > 0 ? { dauer: Math.round((Number(c.actual) || 0) * 60) } : {}), payExplicit: true, snap: { kaddr: j.kaddr, desc: j.desc, h: j.h, m: j.m, dist: j.dist, wait: j.wait, kmRate: j.kmRate, az: j.az, leitweg: j.leitweg, kmail: j.kmail, kvat: j.kvat, erech: j.erech, extra: c.extra.map(x => ({ name: x.name, unit: x.unit, qty: x.qty, price: x.price })), rabatt: c.rabatt, rows: c.rows, net: c.net, vat: c.vat, total: c.total } };
+        const entry = { id: link ? link.id : draftRef(), orderId: link ? link.orderId : "", zeit: j.zeit || (link && link.zeit) || "", ort: j.ort, sprache: link ? link.sprache : "", datum: j.datum, kunde: j.kunde, summe: c.total, status: j.ps === "bezahlt" ? "bezahlt" : "offen", ...(j.doc === "quittung" ? { doc: "quittung" } : {}), ostatus: j.ostatus, payMethod: j.pm, ...(j.ps === "bezahlt" ? { paidAt: /^\d{4}-\d{2}-\d{2}$/.test(j.paid) ? j.paid : todayISO() } : {}), ...(c.rabatt > 0 ? { rabatt: c.rabatt } : {}), ...(Number(c.actual) > 0 ? { dauer: Math.round((Number(c.actual) || 0) * 60) } : {}), payExplicit: true, snap: { kaddr: j.kaddr, desc: j.desc, ende: j.ende, h: j.h, m: j.m, dist: j.dist, wait: j.wait, kmRate: j.kmRate, az: j.az, leitweg: j.leitweg, kmail: j.kmail, kvat: j.kvat, erech: j.erech, extra: c.extra.map(x => ({ name: x.name, unit: x.unit, qty: x.qty, price: x.price })), rabatt: c.rabatt, rows: c.rows, net: c.net, vat: c.vat, total: c.total } };
         let row = null;
         if (invRemote()) {                                    // Teil 44: Nummer + unveränderbare Ablage in Supabase, erst danach PDF
           setStatus(() => t("Rechnungsnummer wird vergeben …"), "");
@@ -8351,7 +8359,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
         if (!j.nr) return fail("f-nr", "Bitte eine Rechnungsnummer eintragen.");
         const blob = await buildPdf(row && row.render && row.render.j ? row.render : { p, j, c, date: todayISO() });
         const safe = j.kunde.replace(/[^\p{L}\p{N}._-]+/gu, "_").replace(/^_+|_+$/g, "") || "Kunde";
-        const filename = `${j.doc === "quittung" ? "Quittung" : "Rechnung"}_${safe}.pdf`;
+        const filename = `${j.doc === "quittung" || j.pm === "bar" ? "Quittung" : "Rechnung"}_${safe}.pdf`;
         const res = await deliverFile(blob, filename);
         if (res === "declined" && !row) {
           setStatus(() => t("Speichern abgebrochen. Sie können es erneut versuchen."), "");
@@ -8382,7 +8390,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
 
     /* --- Fenster „Auftragsdaten“, Dokumenttyp, Schnell-Eingabe --- */
     const jm = el("job-modal"); let jmOpener = null;
-    function openJob(op) { jm.hidden = false; document.body.style.overflow = "hidden"; jmOpener = op || document.activeElement; setTimeout(() => el("f-kunde").focus({ preventScroll: true }), 30); }
+    function openJob(op) { l226Orte(); jm.hidden = false; document.body.style.overflow = "hidden"; jmOpener = op || document.activeElement; setTimeout(() => el("f-kunde").focus({ preventScroll: true }), 30); }
     function closeJob() { jm.hidden = true; document.body.style.overflow = ""; if (jmOpener && document.contains(jmOpener)) jmOpener.focus(); }
     window.openJob = openJob; window.closeJob = closeJob;
     document.querySelectorAll("[data-l194-job]").forEach(b => b.addEventListener("click", () => {   // Teil 194: geplanter Auftrag; Status und Beleg lassen sich im Fenster ändern
@@ -8409,7 +8417,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
       if (r.zeit) { el("f-zeit").value = r.zeit; got.push(t("Uhrzeit (Beginn)")); }
       if (r.h || r.m) { el("f-h").value = String(r.h || 0); el("f-min").value = String(r.m || 0); got.push(t("Dauer")); }
       if (r.km) { el("f-dist").value = String(r.km); got.push(t("Fahrtstrecke")); }
-      if (r.addr) { ["street", "hno", "plz", "city"].forEach((k, i) => { const x = el("ev-" + k); if (x) x.value = r.addr[i] || ""; }); got.push(t("Einsatzort (Adresse)")); }
+      if (r.addr) { el("f-ort").value = composeOrt({ street: r.addr[0], house_number: r.addr[1], postal_code: r.addr[2], city: r.addr[3] }); got.push(t("Ort / Bemerkung")); }
       if (r.doc) { const b = el("job-doc").querySelector(`[data-doc="${r.doc}"]`); if (b) b.click(); got.push(t("Dokumenttyp")); }
       note.textContent = got.length ? t("Erkannt: {0}. Bitte prüfen.", got.join(", ")) : t("Nichts erkannt. Bitte die Felder unten ausfüllen.");
       form.dispatchEvent(new Event("input", { bubbles: true }));
@@ -8419,6 +8427,19 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
     /* ===== Teil 40: Positionen, Status, Zahlung, Kundenstamm, Storno ===== */
     const kdRead = () => readAddr(el, "kd");
     const kdText = () => { const a = kdRead(); return [[a.street, a.house_number].filter(Boolean).join(" "), [a.postal_code, a.city].filter(Boolean).join(" ")].filter(Boolean).join("\n"); };
+    let kdOpen = false;
+    const kdNeed = total => docType === "rechnung" && (osState === "done" || osState === "free") && total > 250;   // Teil 226
+    function kdUi(total) {
+      const need = kdNeed(total), show = need || kdOpen || el("f-erech").checked || !!kdText() || el("kd-box").contains(document.activeElement);
+      el("kd-box").hidden = !show; el("kd-show").hidden = show; el("kd-hint").textContent = t(need ? "Pflicht: Die Rechnung liegt über 250 €." : "Freiwillig. Pflicht erst bei Rechnungen über 250 €.");
+    }
+    el("kd-show").addEventListener("click", () => { kdOpen = true; refresh(); el("kd-street").focus(); });
+    el("f-ende").addEventListener("change", () => {   // Beginn und Ende von Hand: Dauer ergibt sich
+      const m = x => /^(\d{2}):(\d{2})$/.test(x) ? Number(x.slice(0, 2)) * 60 + Number(x.slice(3)) : NaN, d = (m(el("f-ende").value) - m(el("f-zeit").value) + 1440) % 1440;
+      if (!(d > 0) || (linkedId && Number((loadOrders().find(x => x.id === (loadHistory().find(h => h.id === linkedId) || {}).orderId) || {}).billedMinutes) > 0)) return;
+      el("f-h").value = String(Math.floor(d / 60)); el("f-min").value = String(d % 60); form.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    el("f-orte").addEventListener("click", e => { const b = e.target.closest("[data-l226-ort]"); if (b) { el("f-ort").value = b.dataset.l226Ort; form.dispatchEvent(new Event("input", { bubbles: true })); } });
     function setKaddr(text) { el("f-kaddr").value = text || ""; fillAddr(el, "kd", parseAddress(text || "")); }
     el("f-kaddr").addEventListener("input", () => fillAddr(el, "kd", parseAddress(el("f-kaddr").value)));
     ["kd-street", "kd-hno", "kd-plz", "kd-city"].forEach(id => el(id).addEventListener("input", () => { el("f-kaddr").value = kdText(); }));
@@ -8427,9 +8448,9 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
       const inv = osState === "done" || osState === "free";
       el("job-btn").textContent = t(inv ? "Rechnung / Quittung vorbereiten" : "Speichern");
       el("pay-box").hidden = !inv;
-      if (docType === "quittung" || osState === "free") psState = "bezahlt";
+      const paid = docType === "quittung" || osState === "free" || (pmState === "bar" && !editing); if (paid) psState = "bezahlt";   // Teil 226: bar = sofort bezahlt
       segSet(el("job-ps"), "data-ps", psState); segSet(el("job-pm"), "data-pm", pmState); segSet(el("job-os"), "data-os", osState);
-      el("job-ps").querySelectorAll("[data-ps]").forEach(b => { b.disabled = docType === "quittung" || osState === "free"; });
+      el("job-ps").querySelectorAll("[data-ps]").forEach(b => { b.disabled = paid; });
       el("f-paid-f").hidden = psState !== "bezahlt";
       if (!el("f-paid").value) el("f-paid").value = todayISO();
     }
@@ -8483,7 +8504,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
     el("li-rab-minus").addEventListener("click", () => rabStep(-5));
     el("li-rab-plus").addEventListener("click", () => rabStep(5));
     el("job-os").addEventListener("click", e => { const b = e.target.closest("[data-os]"); if (!b) return; osState = b.dataset.os; payUi(); form.dispatchEvent(new Event("input", { bubbles: true })); });
-    el("job-pm").addEventListener("click", e => { const b = e.target.closest("[data-pm]"); if (!b) return; pmState = b.dataset.pm; payUi(); });
+    el("job-pm").addEventListener("click", e => { const b = e.target.closest("[data-pm]"); if (!b) return; if (pmState === "bar" && b.dataset.pm !== "bar" && !editing) psState = "offen"; pmState = b.dataset.pm; payUi(); });
     el("job-ps").addEventListener("click", e => { const b = e.target.closest("[data-ps]"); if (!b || b.disabled) return; psState = b.dataset.ps; payUi(); });
     const setDoc = d => { const b = el("job-doc").querySelector(`[data-doc="${d}"]`); if (b) b.click(); };
     function forceInvoice() { if (osState !== "done" && osState !== "free") { osState = "done"; payUi(); } }
@@ -8547,6 +8568,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
           if (x) { x.status = ps; x.payMethod = j.pm || x.payMethod; if (pd) x.paidAt = pd; else delete x.paidAt; saveHistory(list); await invPaySet(x); }
         }
         let inp = null; try { inp = await invRenderOf(h); } catch (e) { inp = null; }
+        if (inp && ps === "bezahlt" && !(inp.j.pay && inp.j.pay.status === "bezahlt") && inp.j.doc !== "quittung") inp = { ...inp, j: { ...inp.j, later: { method: j.pm, date: pd } } };   // Teil 226: später bezahlt, der Beleg selbst bleibt unverändert
         if (!inp) inp = { p, j: { ...j, nr: h.nr }, c: { ...c, rows: Array.isArray(sn.rows) && sn.rows.length ? sn.rows : buildRowsFor(j, c) }, date: h.rdatum || todayISO() };
         const blob = await buildPdf({ ...inp, j: { ...inp.j, copy: true } });
         const safe = String(h.kunde || "").replace(/[^\p{L}\p{N}._-]+/gu, "_").replace(/^_+|_+$/g, "") || "Kunde";
@@ -8559,7 +8581,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
       finally { btn.disabled = false; }
     }
     function builderReset() {
-      el("f-kunde").value = ""; el("f-zeit").value = ""; fillAddr(el, "ev", { street: "", house_number: "", postal_code: "", city: "" }); setKaddr("");
+      el("f-kunde").value = ""; el("f-zeit").value = ""; el("f-ende").value = ""; el("f-ort").value = ""; kdOpen = false; setKaddr("");
       el("f-desc").value = "Dolmetschleistung"; el("f-h").value = ""; el("f-min").value = ""; el("f-dist").value = ""; el("f-wait").value = ""; el("f-kmrate").value = ""; el("f-rabatt").value = "";
       ["f-az", "f-leitweg", "f-kmail", "f-kvat"].forEach(i => { el(i).value = ""; }); el("f-erech").checked = false; el("er-box").open = false;   // Teil 58
       extra = []; osState = "done"; pmState = "ueberweisung"; psState = "offen"; el("f-paid").value = todayISO(); editing = null; linkedId = ""; bdLines = null; el("bd-box").hidden = true;
@@ -8571,8 +8593,8 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
       if (!/^\d{4}-\d{2}-\d{2}$/.test(j.datum)) return fail("f-datum", "Bitte ein Datum wählen.");
       const link = linkedId ? loadHistory().find(h => h.id === linkedId) : null;
       if (link && link.nr && link.status !== "geplant") return fail(null, "Eine ausgestellte Rechnung wird nur per Storno aufgehoben.");
-      const cancelled = j.ostatus === "cancelled", ae = addrError(j.ea);
-      const ok = addHistory({ id: link ? link.id : newId(), orderId: link ? link.orderId : "", zeit: (link && link.zeit) || j.zeit, ort: (link && link.ort) || (ae ? "" : composeOrt(j.ea)), sprache: link ? link.sprache : "", nr: "", datum: j.datum, kunde: j.kunde, summe: 0, status: cancelled ? "abgesagt" : "geplant", ostatus: j.ostatus, payExplicit: true });
+      const cancelled = j.ostatus === "cancelled";
+      const ok = addHistory({ id: link ? link.id : newId(), orderId: link ? link.orderId : "", zeit: j.zeit || (link && link.zeit) || "", ort: j.ort, sprache: link ? link.sprache : "", nr: "", datum: j.datum, kunde: j.kunde, summe: 0, status: cancelled ? "abgesagt" : "geplant", ostatus: j.ostatus, payExplicit: true });
       try { crmUpsert(j.kunde, kdRead(), cancelled ? false : j.datum); } catch (e) {}
       builderReset(); closeJob(); if (refreshCurrent) refreshCurrent();
       toast(t(cancelled ? "Auftrag als abgesagt gespeichert." : "Auftrag gespeichert: {0}", j.kunde), ok ? "ok" : "");
@@ -8583,8 +8605,8 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
       if (h.status === "storno") return;
       builderReset(); linkedId = h.id; editing = h; nrTouched = true; const sn = h.snap || {};
       el("f-az").value = sn.az || ""; el("f-leitweg").value = sn.leitweg || ""; el("f-kmail").value = sn.kmail || ""; el("f-kvat").value = sn.kvat || ""; el("f-erech").checked = !!sn.erech; el("er-box").open = !!(sn.erech || sn.leitweg);   // Teil 58
-      el("f-kunde").value = h.kunde; el("f-datum").value = h.datum; el("f-zeit").value = h.zeit || "";
-      fillAddr(el, "ev", parseOrt(h.ort)); setKaddr(sn.kaddr || "");
+      el("f-kunde").value = h.kunde; el("f-datum").value = h.datum; el("f-zeit").value = h.zeit || ""; el("f-ende").value = sn.ende || "";
+      el("f-ort").value = h.ort || ""; setKaddr(sn.kaddr || "");
       el("f-desc").value = sn.desc || "Dolmetschleistung"; el("f-h").value = sn.h ? String(sn.h) : ""; el("f-min").value = sn.m ? String(sn.m) : ""; el("f-dist").value = sn.dist ? String(sn.dist) : ""; el("f-wait").value = sn.wait ? String(sn.wait) : ""; el("f-kmrate").value = sn.kmRate || "";
       extra = (sn.extra || []).map(x => ({ name: x.name, unit: x.unit, qty: String(x.qty), price: String(x.price) }));
       el("f-rabatt").value = sn.rabatt ? String(sn.rabatt) : ""; el("f-nr").value = h.nr; nrMode(true);
@@ -8624,12 +8646,6 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
       if (c && !el("f-kaddr").value.trim()) sugPick(c);
     }, 120));
     /* Reiter Aufträge / Kunden (CRM) */
-    function showTab(k) {
-      termTab = k; el("tp-orders").hidden = k !== "orders"; el("tp-crm").hidden = k !== "crm";
-      document.querySelectorAll("[data-tp]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.tp === k)));
-      if (k === "crm") crmPaint();
-    }
-    el("term-tabs").addEventListener("click", e => { const b = e.target.closest("[data-tp]"); if (b) showTab(b.dataset.tp); });
     const crmSay = (txt, st) => { const n = el("crm-status"); n.textContent = txt; n.dataset.state = st || ""; };
     el("crm-save").addEventListener("click", () => {
       const d = Number(el("crm-days").value);
@@ -8651,7 +8667,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
       el("cm-name").removeAttribute("aria-invalid"); { const c = crmUpsert(nm, readAddr(el, "cm"), false), l = crmLoad(), x = c && l.find(y => y.id === c.id); if (x) { x.manual = true; crmSave(l); } }   // Teil 177: Stammkunde
       el("cm-name").value = ""; fillAddr(el, "cm", { street: "", house_number: "", postal_code: "", city: "" }); crmPaint(); crmSay(t("Kunde gespeichert."), "ok");
     });
-    crmAutoPurge(); crmPaint(); showTab(termTab); payUi(); liRender(); stornoUi();
+    crmAutoPurge(); crmPaint(); payUi(); liRender(); stornoUi();
     bindOrders("einsatz-body");
     prefillHook = applyPrefill;
     function applyPrefill() {
@@ -8664,15 +8680,19 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
       el("bd-box").hidden = !bdLines; el("f-usebd").checked = true;
       if (bdLines) el("bd-preview").innerHTML = bdLinesHTML({ data: JSON.stringify({ bd: bdL }) });
       el("f-zeit").value = /^\d{2}:\d{2}$/.test(h.zeit || "") ? h.zeit : "";
-      fillAddr(el, "ev", parseOrt(h.ort));
+      const ort = (ordL && ordL.ort) || h.ort || ""; el("f-ort").value = ort;   // Teil 226: Adresse aus der angenommenen Anfrage
       el("f-kunde").value = h.kunde;
       if (ordL) { el("f-az").value = ordL.aktenzeichen || ""; if (ordL.isB2b) { el("f-erech").checked = true; el("er-box").open = true; } }   // Teil 58
       el("f-datum").value = /^\d{4}-\d{2}-\d{2}$/.test(h.datum) ? h.datum : todayISO();
       el("f-desc").value = isCert(h)
         ? `Beglaubigte Übersetzung ${h.sprache ? h.sprache + "–Deutsch" : ""}, ${h.umfang || ""} ${h.umfangEinheit || ""}`.replace(/\s+,/g, ",").replace(/,\s*$/, "").trim()
-        : `Dolmetschleistung ${h.sprache ? h.sprache + "–Deutsch" : ""}${h.ort ? ", " + h.ort : ""}`.replace("Dolmetschleistung ,", "Dolmetschleistung,").trim();
+        : `Dolmetschleistung ${h.sprache ? h.sprache + "–Deutsch" : ""}${ort ? ", " + ort : ""}`.replace("Dolmetschleistung ,", "Dolmetschleistung,").trim();
+      if (ordL && ordL.timerStartedAt) {   // Teil 210/226: Datum, Beginn, Ende und Dauer aus dem Timer
+        const a = tsOf(ordL.timerStartedAt), z = ordL.timerStoppedAt ? tsOf(ordL.timerStoppedAt) : 0, tk = Number(ordL.timerTakt) || l195Takt(), min = Number(ordL.billedMinutes) || (z ? Math.ceil(Math.max(1, Math.round(l195Net(ordL) / 6e4)) / tk) * tk : 0);
+        el("f-datum").value = isoOf(new Date(a)); el("f-zeit").value = l195HM(a); el("f-ende").value = z ? l195HM(z) : "";
+        if (min > 0) { el("f-h").value = String(Math.floor(min / 60)); el("f-min").value = String(min % 60); }
+      } else el("f-ende").value = "";
       if (!nrTouched) el("f-nr").value = nextInvoiceNo(el("f-datum").value.slice(0, 4));
-      if (ordL && Number(ordL.billedMinutes) > 0) { el("f-h").value = String(Math.floor(ordL.billedMinutes / 60)); el("f-min").value = String(ordL.billedMinutes % 60); }   // Teil 210: Zeit aus dem Timer
       form.dispatchEvent(new Event("input", { bubbles: true }));
       setStatus(() => t("Auftrag übernommen: {0}. Dauer eintragen oder den Timer starten.", h.kunde), "ok");
       const ka = clientAddrFor(ordL || h);
@@ -8981,7 +9001,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
       ? (boxId === "einsatz-body" ? ordersTableHTML(list, L177.more.ez ? 0 : 3) + l177MoreHTML("ez", cleanHistoryList(list).length) : ordersTableHTML(list))
       : `<div class="empty"><p>${esc(t("Noch keine Einsätze erfasst."))}</p>${withLink ? `<a href="#boerse">${esc(t("Auftragsbörse"))}</a>` : ""}</div>`;
   }
-  let prefillHook = null, pendingPrefill = "", openEntryHook = null, termTab = "orders";
+  let prefillHook = null, pendingPrefill = "", openEntryHook = null;
   function bindOrders(boxId) {
     document.getElementById(boxId).addEventListener("click", e => {
       const b = e.target.closest(".mark-btn");
@@ -11057,7 +11077,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     if (p.kleinu && bd && Array.isArray(bd.lines) && Math.abs(lsum - price) < 0.01) c = calcLines(p, bd.lines);
     else { const net = p.kleinu ? price : round2(price / (1 + VAT_RATE)); c = calcLines(p, [{ name: "Dolmetschleistung gemäß Angebot", unit: "piece", qty: 1, billed: 1, price: net, amount: net, min: 0 }]); if (!p.kleinu) { c.net = net; c.vat = round2(price - net); c.total = price; } }
     const hist = loadHistory(), h = hist.find(x => x.orderId === o.id);
-    const j = { kunde: o.kunde || "", kaddr: "", datum: o.datum || todayISO(), desc: `${t0(o.sprache)} – Dolmetschleistung`, nr: (h && h.nr) || "", az: o.aktenzeichen || "", cc: o.costCenter || "" };
+    const j = { kunde: o.kunde || "", kaddr: "", datum: o.datum || todayISO(), desc: `${t0(o.sprache)} – Dolmetschleistung`, nr: (h && h.nr) || "", az: o.aktenzeichen || "", cc: o.costCenter || "", v: 226, pay: { method: "online", status: "bezahlt", date: String(o.paidAt || "").slice(0, 10) || todayISO() } };   // online bezahlt
     c.rows = buildRowsFor(j, c);
     const snap = { kaddr: "", desc: j.desc, rows: c.rows, net: c.net, vat: c.vat, total: c.total };
     let nr = j.nr, row = null, inp = null, entry = null;
@@ -17339,7 +17359,14 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     try { if (Store.mode === "remote" && Store.sb) Promise.resolve(Store.sb.from("translator_clients").delete().eq("id", id)).then(() => {}, () => {}); } catch (e) {}
   }
   function crmPanelHTML() {
-    return `<section class="card" aria-labelledby="c-crm-dsgvo">
+    return `<section class="card" aria-labelledby="c-crm-list">
+        <header class="card-head"><span class="card-icon" aria-hidden="true">${svgI('<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M17 11a3 3 0 1 0 0-6M21 20c0-2.6-1.7-4.8-4-5.6"/>')}</span>
+          <div><h2 id="c-crm-list" data-i18n="Meine Kunden (CRM)">Meine Kunden (CRM)</h2><p class="hint" data-i18n="Neue Kunden werden beim Speichern eines Auftrags automatisch hinzugefügt.">Neue Kunden werden beim Speichern eines Auftrags automatisch hinzugefügt.</p></div></header>
+        <div class="card-body"><div id="crm-list"></div>
+          <details class="crm-new"><summary data-i18n="+ Kunde manuell hinzufügen">+ Kunde manuell hinzufügen</summary>
+            <div class="crm-new-b"><div class="field"><label class="label" for="cm-name" data-i18n="Name oder Firma">Name oder Firma</label><input id="cm-name" class="input" type="text" maxlength="120" autocomplete="off"></div>${addrFieldsHTML("cm")}
+            <div><button type="button" class="mark-btn" id="crm-add" data-i18n="Kunde speichern">Kunde speichern</button></div></div></details></div></section>
+      <section class="card" aria-labelledby="c-crm-dsgvo">
         <header class="card-head"><span class="card-icon" aria-hidden="true">${svgI('<path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>')}</span>
           <div><h2 id="c-crm-dsgvo" data-i18n="Datenschutz (DSGVO)">Datenschutz (DSGVO)</h2><p class="hint" data-i18n="Kundendaten sind vertraulich und nur für Sie sichtbar.">Kundendaten sind vertraulich und nur für Sie sichtbar.</p></div></header>
         <div class="card-body crm-set">
@@ -17350,14 +17377,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
           ${l177KeepHTML()}
           <div class="crm-act"><button type="button" class="btn-primary" id="crm-save" data-i18n="Speichern">Speichern</button><button type="button" class="mark-btn danger" id="crm-purge" data-i18n="Inaktive Kundendaten jetzt löschen">Inaktive Kundendaten jetzt löschen</button></div>
           <p class="status" id="crm-status" role="status" aria-live="polite"></p>
-        </div></section>
-      <section class="card" aria-labelledby="c-crm-list">
-        <header class="card-head"><span class="card-icon" aria-hidden="true">${svgI('<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M17 11a3 3 0 1 0 0-6M21 20c0-2.6-1.7-4.8-4-5.6"/>')}</span>
-          <div><h2 id="c-crm-list" data-i18n="Meine Kunden (CRM)">Meine Kunden (CRM)</h2><p class="hint" data-i18n="Neue Kunden werden beim Speichern eines Auftrags automatisch hinzugefügt.">Neue Kunden werden beim Speichern eines Auftrags automatisch hinzugefügt.</p></div></header>
-        <div class="card-body"><div id="crm-list"></div>
-          <details class="crm-new"><summary data-i18n="+ Kunde manuell hinzufügen">+ Kunde manuell hinzufügen</summary>
-            <div class="crm-new-b"><div class="field"><label class="label" for="cm-name" data-i18n="Name oder Firma">Name oder Firma</label><input id="cm-name" class="input" type="text" maxlength="120" autocomplete="off"></div>${addrFieldsHTML("cm")}
-            <div><button type="button" class="mark-btn" id="crm-add" data-i18n="Kunde speichern">Kunde speichern</button></div></div></details></div></section>`;
+        </div></section>`;
   }
   function crmPaint() {
     const box = document.getElementById("crm-list"); if (!box) return;
@@ -18898,7 +18918,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     </article>`;
   }
   function l43MeineHTML(view) {   // Teil 194: „Meine Aufträge“ und „Verlauf“ zeichnet dieselbe Ansicht, sichtbar ist nur ein Teil
-    const hist = view === "verlauf";
+    const crm = view === "kunden", hist = view === "verlauf" || crm;   // Teil 226: „Kunden“ ist ein eigener Reiter
     return `<div class="flex flex-col gap-4" id="l43-mine"><div class="flex flex-col gap-4" id="l194-plan"${hist ? " hidden" : ""}>${hist ? "" : `${l221GoHTML()}
       <section class="card" id="l221-offs" aria-labelledby="l43-offs-h"><div class="card-body flex flex-col gap-2"><h2 id="l43-offs-h" class="city-h">${esc(t("Offene Angebote"))}</h2><div id="l43-offs"></div></div></section>
       ${l47AvHTML(true)}`}
@@ -18915,10 +18935,11 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
         <div id="l43-plan" class="flex flex-col gap-3"></div>
         <div id="l194-cal" class="flex flex-col gap-3" hidden>${l194CalHTML()}</div>
       </div></section>
-    </div><div class="flex flex-col gap-4" id="l194-hist"${hist ? "" : " hidden"}>${termineHTML()}</div>${jobModalHTML()}</div>`;
+    </div><div class="flex flex-col gap-4" id="l194-hist"${hist ? "" : " hidden"}>${termineHTML(crm)}</div>${jobModalHTML()}</div>`;
   }
   function l43MeinePaint() {
     const root = document.getElementById("l43-mine"); if (!root) return;
+    if (L226.drag) { L226.late = true; return; }   // nicht unter dem Finger neu zeichnen
     l204AvSync();
     const me = myUid(), all = loadOrders(), today = todayISO();
     const wk = new Date(today + "T00:00:00"); wk.setDate(wk.getDate() + 7); const wkIso = isoOf(wk);
@@ -19016,13 +19037,14 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
   function l194PayInit() { initStripeBox(); refreshCurrent = l51PayoutsPaint; l51PayoutsPaint(); }
 
   /* --- Navigation: „Meine Aufträge“ für freigeschaltete Dolmetscher --- */
-  views.verlauf = { title: "Verlauf", eyebrow: "Aufträge", lead: "Erledigte Aufträge, Belege und Ihre Kunden." };
+  views.verlauf = { title: "Verlauf", eyebrow: "Aufträge", lead: "Erledigte Aufträge und Belege." };
+  views.kunden = { title: "Kunden", eyebrow: "Dolmetscher", lead: "Ihre eigenen Kunden mit Anschrift und letztem Auftrag." };   // Teil 226
   views.auszahlungen = { title: "Auszahlungen", eyebrow: "Rechnungen", lead: "Geld aus Online-Zahlungen und Ihr Stripe-Konto." };
-  Object.assign(NAV_LABEL, { verlauf: "Verlauf", auszahlungen: "Auszahlungen" });
+  Object.assign(NAV_LABEL, { verlauf: "Verlauf", kunden: "Kunden", auszahlungen: "Auszahlungen" });
   views.meine = { title: "Meine Aufträge & Terminplan", eyebrow: "Dolmetscher", lead: "Bestätigte Termine, Kontakte der Auftraggeber, Chat und Abschluss – alles an einem Ort." };
   NAV_LABEL.meine = "Meine Aufträge";
   NAV_ICON.meine = '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8.5 15.5l2 2 4-4"/>';
-  NAV_SHORT.meine = "Aufträge"; NAV_SHORT.verlauf = "Verlauf"; NAV_SHORT.auszahlungen = "Auszahlungen"; NAV_ICON.verlauf = NAV_ICON.termine; NAV_ICON.auszahlungen = NAV_ICON.buchhaltung;
+  NAV_SHORT.meine = "Aufträge"; NAV_SHORT.verlauf = "Verlauf"; NAV_SHORT.kunden = "Kunden"; NAV_ICON.kunden = '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M17 11a3 3 0 1 0 0-6M21 20c0-2.6-1.7-4.8-4-5.6"/>'; NAV_SHORT.auszahlungen = "Auszahlungen"; NAV_ICON.verlauf = NAV_ICON.termine; NAV_ICON.auszahlungen = NAV_ICON.buchhaltung;
   if (!ROLES.dolmetscher.nav.includes("meine")) ROLES.dolmetscher.nav.splice(ROLES.dolmetscher.nav.indexOf("boerse") + 1, 0, "meine");
 
   /* ===================== Teil 47: Kabinett für Dolmetscher – öffentliche Preise (inkl. km), Verfügbarkeit, Nachweise & Zertifikate (privater Storage), eingehende Anfragen ===================== */
@@ -19949,7 +19971,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       const role = getRole();
       if (head && l48IsPilotOn() && ["anfragen", "gesuch", "meine", "boerse", "dashboard", "verlauf"].includes(view) && !document.getElementById("l48-pilot-hint"))
         head.insertAdjacentHTML("beforeend", `<p class="hint" id="l48-pilot-hint"><span class="tag">${esc(t("Pilot"))}</span> ${esc(t("Pilotbetrieb: keine Online-Zahlung. Abgerechnet wird per Rechnung des Dolmetschers."))}</p>`);
-      if (head && role === "dolmetscher" && Store.me && Store.me.role === "translator" && !hasAccess() && accessState() !== "suspended" && ["boerse", "dashboard", "meine", "verlauf"].includes(view) && !document.getElementById("l54-bid-hint"))   // Teil 54
+      if (head && role === "dolmetscher" && Store.me && Store.me.role === "translator" && !hasAccess() && accessState() !== "suspended" && ["boerse", "dashboard", "meine", "verlauf", "kunden"].includes(view) && !document.getElementById("l54-bid-hint"))   // Teil 54
         head.insertAdjacentHTML("afterend", `<p class="warn-box" id="l54-bid-hint" role="status">${esc(t(L54_BID_HINT))} <a class="linklike" href="#einstieg">${esc(t("So geht die Freischaltung"))}</a></p>`);
       if (head && role === "dolmetscher" && Store.me && Store.me.role === "translator" && hasAccess() && !l48TaxOk(Store.me) && ["boerse", "dashboard", "einstieg", "meine", "profil"].includes(view) && !document.getElementById("l48-tax-hint"))
         head.insertAdjacentHTML("afterend", `<p class="warn-box" id="l48-tax-hint" role="status">${esc(t("Ihre Steuernummer wird noch von RAZOM bestätigt. Bis dahin können Sie Aufträge ansehen, aber keine kostenpflichtigen Angebote senden (Rechnungen nach § 14 UStG brauchen eine gültige Steuernummer)."))}</p>`);
@@ -36826,7 +36848,8 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   function l139DocHTML(x, draft) {
     const s = x.seller || {}, b = x.buyer || {}, E = n => esc(eurFmt(Number(n) || 0)), D = i => (i ? esc(deDate(i)) : "–"), r = x.related || {}, st = x.type === "ST", ma = x.type === "MA", req = x.type === "REQ", sg = st ? -1 : 1;
     const iban = String(s.iban || "").replace(/(.{4})/g, "$1 ").trim(), addr = a => esc(String(a || "").replace(/\s*\n\s*/g, ", ")).replace(/, /g, "<br>"), tr = (k, v, c) => `<tr${c ? ` class="${c}"` : ""}><td>${esc(k)}</td><td class="r">${v}</td></tr>`, meta = (k, v) => (v ? `<tr><td>${esc(k)}</td><td><b>${v}</b></td></tr>` : "");
-    const title = ma ? L139_LVL[x.level] : req ? "Zahlungsbestätigung (Quittung)" : L139_TYPE[x.type], pays = Array.isArray(x.payments) ? x.payments : [];
+    const title0 = ma ? L139_LVL[x.level] : req ? "Zahlungsbestätigung (Quittung)" : L139_TYPE[x.type], pays = Array.isArray(x.payments) ? x.payments : [];
+    const settled = x.type === "RE" && String(x.date) >= "2027-01-02" && pays.length > 0 && Number(x.total) > 0 && round2(x.total - (Number(x.paid) || 0)) <= 0, cash = settled && pays.every(y => y.method === "Barzahlung"), lastPay = pays.map(y => y.date).sort().pop();   // Teil 226: beim Ausstellen schon bezahlt = Quittung
     const intro = { RE: "Vielen Dank für Ihren Auftrag. Für meine Leistungen berechne ich:", QU: `Den Betrag von <b>${E(x.total)}</b> habe ich von <b>${esc(b.name || "")}</b> dankend erhalten.`,
       REQ: `Zu Ihrer Rechnung <b>${esc(r.number || "")}</b> vom ${D(r.date)} habe ich folgende Zahlungen erhalten:`, ST: `Hiermit storniere ich die ${esc(L139_TYPE[r.type] || "Rechnung")} <b>${esc(r.number || "")}</b> vom ${D(r.date)} vollständig.${x.reason ? ` Grund: ${esc(x.reason)}.` : ""}`,
       MA: x.level === "reminder" ? `sicher haben Sie es nur übersehen: Die Rechnung <b>${esc(r.number || "")}</b> vom ${D(r.date)} war am ${D(r.due_date)} fällig, und ich konnte noch keinen vollständigen Zahlungseingang feststellen.` : `trotz Fälligkeit am ${D(r.due_date)} ist die Rechnung <b>${esc(r.number || "")}</b> vom ${D(r.date)} noch nicht vollständig bezahlt.` }[x.type];
@@ -36835,8 +36858,9 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const totals = `<table class="d-t">${less}${x.small_business ? "" : tr("Nettobetrag", E(sg * x.net)) + tr("Umsatzsteuer 19 %", E(sg * x.vat))}${tr("Gesamtbetrag", E(sg * x.total), "g")}${x.type === "RE" && Number(x.paid) > 0 ? tr("Bereits bezahlt", E(-x.paid)) + tr("Noch zu zahlen", E(Math.max(round2(x.total - x.paid), 0)), "g") : ""}</table>`;
     const payTab = `<table class="d-i"><thead><tr><th>Datum</th><th>Zahlungsart</th><th></th><th class="r">Betrag</th></tr></thead><tbody>${pays.map(y => `<tr><td>${D(y.date)}</td><td>${esc(y.method)}</td><td>${esc(y.note || "")}</td><td class="r">${E(y.amount)}</td></tr>`).join("")}</tbody></table>`;
     const bank = (sum, to) => sum > 0 ? `<div class="d-p"><b>Bitte zahlen Sie ${E(sum)} bis zum ${D(to)}.</b><table>${iban ? `<tr><td>Kontoinhaber</td><td>${esc(s.business_name || "")}</td></tr><tr><td>IBAN</td><td><b>${esc(iban)}</b></td></tr>${s.bic ? `<tr><td>BIC</td><td>${esc(s.bic)}</td></tr>` : ""}${s.bank_name ? `<tr><td>Bank</td><td>${esc(s.bank_name)}</td></tr>` : ""}` : ""}${s.paypal_email ? `<tr><td>PayPal</td><td>${esc(s.paypal_email)}</td></tr>` : ""}<tr><td>Verwendungszweck</td><td><b>${esc(ma ? r.number : x.number || "Rechnungsnummer")}</b></td></tr></table></div>` : "";
+    const title = cash ? "Quittung / Bar-Rechnung" : settled ? "Quittung / Rechnung" : title0;
     const body = {
-      RE: () => items + totals + bank(round2(x.total - (Number(x.paid) || 0)), x.due_date) + `<p class="d-s">Hinweis für Verbraucher (§ 286 Abs. 3 BGB): Sie kommen spätestens in Verzug, wenn Sie nicht innerhalb von 30 Tagen nach Fälligkeit und Zugang dieser Rechnung zahlen.</p>`,
+      RE: () => settled ? items + totals + payTab + `<p><b>Betrag dankend ${cash ? "bar " : ""}erhalten am ${D(lastPay)}.</b></p>` + (cash ? `<div class="d-sig">Ort, Datum, Unterschrift (${esc(s.business_name || "")})</div>` : "") : items + totals + bank(round2(x.total - (Number(x.paid) || 0)), x.due_date) + `<p class="d-s">Hinweis für Verbraucher (§ 286 Abs. 3 BGB): Sie kommen spätestens in Verzug, wenn Sie nicht innerhalb von 30 Tagen nach Fälligkeit und Zugang dieser Rechnung zahlen.</p>`,
       QU: () => items + totals + payTab + `<div class="d-sig">Ort, Datum, Unterschrift (${esc(s.business_name || "")})</div>`,
       REQ: () => payTab + `<table class="d-t">${less}${tr("Rechnungsbetrag", E(x.total))}${Number(x.fees) > 0 ? tr("Mahngebühr", E(x.fees)) : ""}${tr("Bezahlt" + (x.method ? ` (${x.method})` : ""), E(x.paid))}${tr("Noch offen", E(x.remaining), "g")}</table><p>${Number(x.remaining) > 0 ? "Der offene Rest ist weiterhin zu zahlen." : "Die Rechnung ist damit vollständig bezahlt. Vielen Dank."}</p><p class="d-s">Diese Bestätigung ist keine Rechnung. Sie gehört zur Rechnung ${esc(r.number || "")}.</p>`,
       ST: () => items + totals + `<p>Bereits gezahlte Beträge erstatte ich oder verrechne sie mit einer neuen Rechnung.</p>`,
@@ -36844,7 +36868,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     }[x.type]();
     const kl = x.small_business && !ma ? `<p>Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.</p>` : "";
     return `<div class="l139-doc" lang="de">${draft ? `<div class="d-w" aria-hidden="true">ENTWURF</div>` : ""}<div class="d-h"><div><div class="d-n">${esc(s.business_name || "–")}</div><div>${addr(s.address)}</div></div><div class="d-s">${[s.phone, s.email].filter(Boolean).map(esc).join("<br>")}${s.tax_number ? `<br>Steuernummer: ${esc(s.tax_number)}` : ""}${s.vat_id ? `<br>USt-IdNr.: ${esc(s.vat_id)}` : ""}</div></div>
-      <div class="d-a"><div><div class="d-s">${ma || req ? "An" : "Leistungsempfänger"}</div><b>${esc(b.name || "–")}</b><br>${addr(b.address)}</div><table>${meta({ RE: "Rechnungsnummer", QU: "Quittungsnummer", ST: "Stornonummer" }[x.type] || "Belegnummer", x.number ? esc(x.number) : "folgt beim Ausstellen")}${meta("Datum", D(x.date))}${ma ? "" : meta("Leistungsdatum", D(x.service_date))}${x.type === "RE" ? meta("Zahlbar bis", D(x.due_date)) : ma ? meta("Neue Frist", D(x.due_date)) : meta("Zu", esc(r.number || ""))}</table></div>
+      <div class="d-a"><div><div class="d-s">${ma || req ? "An" : "Leistungsempfänger"}</div><b>${esc(b.name || "–")}</b><br>${addr(b.address)}</div><table>${meta({ RE: "Rechnungsnummer", QU: "Quittungsnummer", ST: "Stornonummer" }[x.type] || "Belegnummer", x.number ? esc(x.number) : "folgt beim Ausstellen")}${meta("Datum", D(x.date))}${ma ? "" : meta("Leistungsdatum", D(x.service_date))}${settled ? meta("Zahlungsart", esc([...new Set(pays.map(y => y.method))].join(", "))) : x.type === "RE" ? meta("Zahlbar bis", D(x.due_date)) : ma ? meta("Neue Frist", D(x.due_date)) : meta("Zu", esc(r.number || ""))}</table></div>
       <h1>${esc(title)}</h1><p>${ma ? "Guten Tag,<br>" : ""}${intro}</p>${body}${kl}<div class="d-f">${[s.business_name, String(s.address || "").replace(/\s*\n\s*/g, ", ")].filter(Boolean).map(esc).join(" · ")}</div></div>`;
   }
   function l139View(snap, draft, opener) {
@@ -42688,13 +42712,14 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   /* Teil 184 Ende */
 
   /* =====================================================================================
-     TEIL 185: Menü der Dolmetscher in 4 Reitern – seit Teil 225 Übersicht, Börse, Aufträge, Rechnungen; Profil und Einstellungen stehen im Menü ☰
+     TEIL 185: Menü der Dolmetscher – seit Teil 226 Übersicht, Börse, Aufträge, Kunden, Rechnungen; Profil und Einstellungen stehen im Menü ☰
      Alle bisherigen Adressen (#boerse, #termine, #l147fin, #einstellungen …) gelten weiter; was zu einem Reiter gehört, steht als Zeile über dem Titel.
      Admin: #pruefung-<user_id> öffnet genau dieses Konto. */
   const L185 = [   // [Reiter, Beschriftung, [[Ansicht, Name]]]
     ["dashboard", "Übersicht", [["einstieg", "Start"], ["dashboard", "Übersicht"]]],
     ["boerse", "Börse", [["boerse", "Börse"]]],
     ["meine", "Aufträge", [["meine", "Meine Aufträge"], ["verlauf", "Verlauf"]]],
+    ["kunden", "Kunden", [["kunden", "Kunden"]]],   // Teil 226
     ["l139task", "Rechnungen", [["l139task", "Zahlungen"], ["l147fin", "Einnahmen"], ["auszahlungen", "Auszahlungen"]]]
   ];
   const L185_MENU = ["profil", "einstellungen", "pflicht"];   // Teil 225: eigene Seiten ohne Reiter, geöffnet über ☰
@@ -42823,7 +42848,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
 
   /* ---------- Daten der offenen Ansicht neu holen ---------- */
   const L189 = { fav: 0, at: 0, busy: null, g: null };
-  const L189_V = { kunde: ["anfragen", "katalog"], dolmetscher: ["dashboard", "meine", "boerse", "verlauf", "l139task", "l147fin", "auszahlungen"], admin: ["l73ord", "crm", "katalog", "l136ord", "l136cal", "l139task", "l139cli", "l144mkt", "l147fin"] };
+  const L189_V = { kunde: ["anfragen", "katalog"], dolmetscher: ["dashboard", "meine", "boerse", "verlauf", "kunden", "l139task", "l147fin", "auszahlungen"], admin: ["l73ord", "crm", "katalog", "l136ord", "l136cal", "l139task", "l139cli", "l144mkt", "l147fin"] };
   function l189View() {   // "" = Formular, Einstellungen, Startseite: dort nicht ziehen
     if (!Store.me || Store.mode !== "remote" || needsVerify()) return "";
     const role = getRole(), k = (location.hash || "").slice(1), v = navFor(role).includes(k) ? k : homeFor(role); return (L189_V[role] || []).includes(v) ? v : "";
@@ -43186,7 +43211,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   /* =====================================================================================
      TEIL 195: Zeiterfassung mit Pause, Bestätigung der Endzeit durch den Kunden
      1) Auftrags-Timer schreibt nur über razom_time_act (order_times); ohne Netz wartet der Schritt auf dem Gerät und geht mit seiner Uhrzeit später hinaus.
-     2) „Beenden“ fragt immer nach der Uhrzeit (jetzt, vor 5 bis 30 Minuten oder frei), erst danach wird der Kunde gefragt.
+     2) Seit Teil 226 gilt das Ende sofort (Wischen), „Zeit korrigieren“ ändert es; danach wird der Kunde gefragt.
      3) Kunde: Frage über „Anfragen“, dazu Telegram oder E-Mail (order_notices). Weicht seine Zeit ab, prüft RAZOM; keine Abzüge, keine Sperre.
      Server: supabase/migrations/20270101100196_teil195_termin_zeit.sql */
   const l195Key = k => "razom.l195." + k + ":" + (myUid() || "");
@@ -43266,7 +43291,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         if (o.timerStartedAt) return;
         if (needsPayment(o) && payState(o) !== "escrow_held") { toast(t("Der Auftraggeber hat noch nicht bezahlt."), "err"); return; }
         l195Act(id, "start", at); toast(t("Timer gestartet. Beide Seiten sehen die Dauer live."), "ok");
-      } else if (o.timerStartedAt && !o.timerStoppedAt) l195EndOpen(id);
+      } else if (o.timerStartedAt && !o.timerStoppedAt) l195Done(id, l210Now());   // Teil 226: gewischt = Ende jetzt, ändern über „Zeit korrigieren“
     };
   }
 
@@ -43282,12 +43307,13 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   }
   function l195EndOpen(id) {
     const o = loadOrders().find(x => x.id === id), x = L195.t[id]; if (!o || !o.timerStartedAt) return;
-    const lo = tsOf(o.timerStartedAt), fix = !!(x && x.actual_ended_at), base = Math.max(lo, Math.min(Date.now(), fix ? tsOf(x.actual_ended_at) : Date.now()));
-    const chips = (fix ? [-10, -5, 0, 5, 10] : [0, -5, -10, -15, -30]).map(n => [n, base + n * 6e4]).filter(c => c[0] === 0 || (c[1] >= lo && c[1] <= Date.now()));
+    if (!x || !x.actual_ended_at) return;   // Teil 226: nur noch zum Korrigieren
+    const lo = tsOf(o.timerStartedAt), base = Math.max(lo, Math.min(Date.now(), tsOf(x.actual_ended_at)));
+    const chips = [-10, -5, 0, 5, 10].map(n => [n, base + n * 6e4]).filter(c => c[0] === 0 || (c[1] >= lo && c[1] <= Date.now()));
     const m = ocMount(`<div class="modal modal-sm oc-modal l66-sheet" role="dialog" aria-modal="true" aria-labelledby="oc-title">${ocHead(t("Um wie viel Uhr endete der Termin?"), [o.kunde, t("Beginn {0}", l195HM(lo))].filter(Boolean).join(" · "))}<form class="oc-body flex flex-col gap-4 l66-sbody" id="l195-f" novalidate>
-      <div class="l195-chips" role="group" aria-label="${esc(t("Schnellauswahl"))}">${chips.map(c => `<button type="button" data-l195-c="${c[1]}" aria-pressed="${c[0] === 0}"><b>${esc(l195HM(c[1]))}</b><span>${c[0] ? (c[0] > 0 ? "+" : "−") + Math.abs(c[0]) + " " + esc(t("Min.")) : esc(t(fix ? "bisher" : "jetzt"))}</span></button>`).join("")}</div>
-      ${fieldHTML("l195-t", "Andere Uhrzeit", `<input id="l195-t" class="input" type="time" value="${esc(l195HM(base))}">`)}<p class="hint" id="l195-d" role="status" aria-live="polite"></p>${o.clientId && !fix ? `<p class="hint">${esc(t("Danach fragen wir den Kunden kurz, ob die Endzeit stimmt."))}</p>` : ""}
-      <p class="status" id="l195-s" role="alert"></p><button type="submit" class="btn-primary">${esc(t(fix ? "Zeit speichern" : "Termin beenden"))}</button>${fix ? "" : `<button type="button" class="mark-btn" data-oc-close>${esc(t("Der Termin läuft noch"))}</button>${l210Now() - lo < 57e4 ? `<button type="button" class="linklike" data-l210-undo="${esc(id)}">${esc(t("Aus Versehen gestartet: zurücksetzen"))}</button>` : ""}`}</form></div>`), g = s => m.querySelector(s); applyLang(m);
+      <div class="l195-chips" role="group" aria-label="${esc(t("Schnellauswahl"))}">${chips.map(c => `<button type="button" data-l195-c="${c[1]}" aria-pressed="${c[0] === 0}"><b>${esc(l195HM(c[1]))}</b><span>${c[0] ? (c[0] > 0 ? "+" : "−") + Math.abs(c[0]) + " " + esc(t("Min.")) : esc(t("bisher"))}</span></button>`).join("")}</div>
+      ${fieldHTML("l195-t", "Andere Uhrzeit", `<input id="l195-t" class="input" type="time" value="${esc(l195HM(base))}">`)}<p class="hint" id="l195-d" role="status" aria-live="polite"></p>
+      <p class="status" id="l195-s" role="alert"></p><button type="submit" class="btn-primary">${esc(t("Zeit speichern"))}</button></form></div>`), g = s => m.querySelector(s); applyLang(m);
     let at = base; const show = () => { m.querySelectorAll("[data-l195-c]").forEach(b => b.setAttribute("aria-pressed", String(Number(b.dataset.l195C) === at))); g("#l195-d").textContent = at >= lo && at <= Date.now() + 6e4 ? t("Dauer ohne Pausen: {0} Min.", Math.max(1, Math.round(l195Net({ id, timerStartedAt: o.timerStartedAt, timerStoppedAt: "x" }, at) / 6e4))) : ""; g("#l195-s").textContent = ""; }; show();
     m.addEventListener("click", e => { const b = e.target.closest("[data-l195-c]"); if (!b) return; at = Number(b.dataset.l195C); g("#l195-t").value = l195HM(at); show(); });
     g("#l195-t").addEventListener("input", e => { at = l195At(e.target.value, base, lo); show(); });
@@ -43414,7 +43440,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
      TEIL 210: Timer in der Auftragskarte, der Kunde sieht dieselbe Zeit live
      1) „Meine Aufträge“ zeigt keinen festen Timer mehr. Läuft einer, steht oben nur eine dünne Zeile (#l177-bar), „Öffnen“ führt zur Karte oder zum Fenster.
      2) „Schnellauftrag“ öffnet #l210-sheet: freier Timer oder Timer eines Auftrags; eine freie Zeit lässt sich einem Auftrag zuordnen.
-     3) Karte: Schalter „Auftrags-Timer“ (l210CardHTML). Ein startet, Aus fragt wie „Beenden und berechnen“ nach der Endzeit (l195EndOpen).
+     3) Karte: Schalter „Auftrags-Timer“ (l210CardHTML). Ein startet, beendet wird durch Wischen ohne Rückfrage (l226Swipe, Teil 226).
      4) Kunde: l210Live(), nur ansehen. Zeit = timer_elapsed_seconds + (jetzt - timer_started_at), „jetzt“ nach der Uhr des Servers (l210Now).
      Es läuft immer nur ein Timer zugleich. Server: supabase/migrations/20270101100210_teil210_timer_karte.sql */
   /* ---------- Uhr des Servers: sonst zeigen zwei Telefone verschiedene Sekunden ---------- */
@@ -43438,9 +43464,9 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   /* ---------- Dolmetscher: Karte des Auftrags ---------- */
   function l210CardHTML(o) {
     const id = esc(o.id), x = L195.t[o.id] || {}, on = !!o.timerStartedAt && !o.timerStoppedAt, done = !!o.timerStoppedAt, p = on && !!x.paused_at, rem = Store.mode === "remote";
-    const sw = done ? `<b class="tm-title">${esc(t("Auftrags-Timer"))}</b>` : `<label class="l210-sw"><span><b class="tm-title">${esc(t("Auftrags-Timer"))}</b><span class="hint">${esc(on ? (p ? t("Pause") : t("Läuft seit {0} Uhr", tmClock(o.timerStartedAt))) : t("Einschalten, wenn der Termin beginnt. Der Kunde sieht die Zeit."))}</span></span><input type="checkbox" class="toggle" role="switch" data-l210-sw="${id}"${on ? " checked" : ""}></label>`;
+    const sw = done || on ? `<div><b class="tm-title">${esc(t("Auftrags-Timer"))}</b>${on ? `<p class="hint">${esc(p ? t("Pause") : t("Läuft seit {0} Uhr", tmClock(o.timerStartedAt)))}</p>` : ""}</div>` : `<label class="l210-sw"><span><b class="tm-title">${esc(t("Auftrags-Timer"))}</b><span class="hint">${esc(t("Einschalten, wenn der Termin beginnt. Der Kunde sieht die Zeit."))}</span></span><input type="checkbox" class="toggle" role="switch" data-l210-sw="${id}"></label>`;
     let body = "";
-    if (on) body = `<div class="tm-clock" data-tm="${id}" role="timer" aria-live="off">${esc(tmFmt(l195Net(o)))}</div><div class="l210-b">${rem ? `<button type="button" class="mark-btn" data-l210-p="${id}">${p ? "▶" : "⏸"} ${esc(t(p ? "Fortsetzen" : "Pause"))}</button>` : ""}<button type="button" class="btn-primary" data-act="tm-stop" data-order="${id}">${esc(t("Beenden und berechnen"))}</button></div>`;
+    if (on) body = `<div class="tm-clock" data-tm="${id}" role="timer" aria-live="off">${esc(tmFmt(l195Net(o)))}</div><div class="l210-b">${rem ? `<button type="button" class="mark-btn" data-l210-p="${id}">${p ? "▶" : "⏸"} ${esc(t(p ? "Fortsetzen" : "Pause"))}</button>` : ""}</div>${l226Swipe(id)}${rem && l210Now() - tsOf(o.timerStartedAt) < 57e4 ? `<button type="button" class="linklike self-start" data-l210-undo="${id}">${esc(t("Aus Versehen gestartet: zurücksetzen"))}</button>` : ""}`;
     if (done) {
       const fix = l210Fixed(o), r = fix ? null : l210Mine(o), min = Number(o.billedMinutes) || Number(o.actualDurationMinutes) || 0, say = { asked: "Der Kunde wurde gefragt, ob die Zeit stimmt.", confirmed: "Der Kunde hat die Zeit bestätigt.", differs: "Der Kunde nennt {0}. RAZOM sieht sich das an.", resolved: "RAZOM hat die Zeit festgelegt." }[x.client_state];
       const h = loadHistory().find(y => y.orderId === o.id && y.status === "geplant");
@@ -43454,7 +43480,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   /* ---------- Fenster „Schnellauftrag“ ---------- */
   function l210Sheet(show, opener) {
     const s = document.getElementById("l210-sheet"); if (!s || s.hidden === !show) return;
-    s.hidden = !show; document.body.style.overflow = show ? "hidden" : ""; if (show) { L210.from = opener || null; if (refreshCurrent) refreshCurrent(); l195Paint(); const b = s.querySelector("#timer-start:not(:disabled), #timer-stop:not(:disabled)"); if (b) b.focus({ preventScroll: true }); } else if (L210.from && document.contains(L210.from)) L210.from.focus({ preventScroll: true });
+    s.hidden = !show; document.body.style.overflow = show ? "hidden" : ""; if (show) { L210.from = opener || null; if (refreshCurrent) refreshCurrent(); l195Paint(); const b = s.querySelector("#timer-start:not(:disabled), #timer-stop:not([hidden]) .l226-kb"); if (b) b.focus({ preventScroll: true }); } else if (L210.from && document.contains(L210.from)) L210.from.focus({ preventScroll: true });
   }
   function l210Go() {   // „Öffnen“ in der dünnen Zeile
     const r = l177Find(); if (!r) return; L210.want = r.id || "free"; if (document.getElementById("l194-plan") && !document.getElementById("l194-plan").hidden) l210Want(); else go("#meine");
@@ -43492,14 +43518,13 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     if (q("[data-l210-close]") || e.target.id === "l210-sheet") return l210Sheet(false);
     if ((b = q("[data-l210-p]"))) return void l195Act(b.dataset.l210P, (L195.t[b.dataset.l210P] || {}).paused_at ? "resume" : "pause");
     if ((b = q("[data-l210-undo]"))) { ocClose(); l195Act(b.dataset.l210Undo, "undo"); return toast(t("Timer zurückgesetzt."), "ok"); }
-    if ((b = q("[data-l210-sw]"))) { if (b.checked) { tmAction("tm-start", b.dataset.l210Sw); const o = loadOrders().find(x => x.id === b.dataset.l210Sw); if (!o || !o.timerStartedAt) b.checked = false; } else { e.preventDefault(); tmAction("tm-stop", b.dataset.l210Sw); } }
+    if ((b = q("[data-l210-sw]"))) { tmAction("tm-start", b.dataset.l210Sw); const o = loadOrders().find(x => x.id === b.dataset.l210Sw); if (!o || !o.timerStartedAt) b.checked = false; }
   });
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !document.getElementById("oc-modal")) l210Sheet(false); });
   window.addEventListener("hashchange", () => l210Sheet(false));
 
   (o => Object.keys(o).forEach(k => { if (!translations[k]) translations[k] = { uk: o[k][0], ru: o[k][1] }; }))({
     "Auftrags-Timer": ["Таймер замовлення", "Таймер заказа"], "Einschalten, wenn der Termin beginnt. Der Kunde sieht die Zeit.": ["Увімкніть, коли термін почнеться. Клієнт бачить час.", "Включите, когда термин начнётся. Клиент видит время."],
-    "Beenden und berechnen": ["Завершити й порахувати", "Завершить и посчитать"], 
     "Auftrag läuft": ["Замовлення виконується", "Заказ выполняется"], "Zurzeit etwa {0}": ["Зараз приблизно {0}", "Сейчас примерно {0}"], "Tarif {0}, Aufrundung auf {1} Min.": ["Тариф {0}, округлення до {1} хв", "Тариф {0}, округление до {1} мин"],
     "Der Endbetrag wird nach dem Termin berechnet.": ["Підсумок рахуємо після терміну.", "Итог считается после термина."],
     "Timer zurückgesetzt.": ["Таймер скинуто.", "Таймер сброшен."], "Aus Versehen gestartet: zurücksetzen": ["Запущено випадково: скинути", "Запущен случайно: сбросить"], "Der Timer läuft schon länger als 10 Minuten. Bitte beenden Sie ihn.": ["Таймер іде вже понад 10 хвилин. Завершіть його.", "Таймер идёт уже больше 10 минут. Завершите его."],
@@ -45688,6 +45713,52 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     "Bitte eine ganze Zahl zwischen 0 und 168 eingeben.": ["Введіть ціле число від 0 до 168.", "Введите целое число от 0 до 168."]
   });
   /* Teil 222 Ende */
+
+  /* =====================================================================================
+     TEIL 226: Timer mit Wischen beenden, Orte zur Auswahl, Reiter „Kunden“, Quittung bei Barzahlung
+     Wischen: l226Swipe(Auftrag oder "free"). Für Tastatur und Vorlesefunktion gibt es einen eigenen Knopf mit Rückfrage. */
+  const L226 = { drag: null, late: false, free: null };
+  const l226Stop = key => { if (key === "free") { if (L226.free) L226.free(); } else tmAction("tm-stop", key); };
+  function l226Swipe(key) {
+    return `<div class="l226-sw" data-l226="${esc(key)}"><i class="l226-fill" aria-hidden="true"></i><span class="l226-t" aria-hidden="true">${esc(t("Zum Stoppen wischen"))}</span><span class="l226-k" aria-hidden="true">${svgI('<path d="m6 6 6 6-6 6M13 6l6 6-6 6"/>', 22)}</span><button type="button" class="l226-kb" data-l226-kb>${esc(t("Timer stoppen"))}</button></div>`;
+  }
+  function l226End(ok) {
+    const d = L226.drag; if (!d) return; L226.drag = null; d.tr.classList.remove("is-drag"); d.tr.style.removeProperty("--x");
+    if (ok) l226Stop(d.key); else if (L226.late && refreshCurrent) refreshCurrent(); L226.late = false;
+  }
+  document.addEventListener("pointerdown", e => {
+    const k = e.target.closest && e.target.closest(".l226-k"); if (!k || e.button || L226.drag) return; const tr = k.parentElement; e.preventDefault();
+    L226.drag = { tr, key: tr.dataset.l226, id: e.pointerId, x: e.clientX, dx: 0, max: tr.clientWidth - k.offsetWidth - 8 }; tr.classList.add("is-drag"); try { k.setPointerCapture(e.pointerId); } catch (x) { /* ohne Bindung geht es auch */ }
+  });
+  document.addEventListener("pointermove", e => { const d = L226.drag; if (!d || e.pointerId !== d.id) return; d.dx = Math.max(0, Math.min(d.max, e.clientX - d.x)); d.tr.style.setProperty("--x", d.dx + "px"); });
+  document.addEventListener("pointerup", e => { const d = L226.drag; if (d && e.pointerId === d.id) l226End(d.dx >= d.max * 0.9); });
+  document.addEventListener("pointercancel", e => { const d = L226.drag; if (d && e.pointerId === d.id) l226End(false); });
+  document.addEventListener("click", e => {
+    const b = e.target.closest && e.target.closest("[data-l226-kb]"); if (!b) return;
+    if (b.dataset.arm && Date.now() - Number(b.dataset.arm) < 7000) return l226Stop(b.parentElement.dataset.l226);
+    b.dataset.arm = String(Date.now()); b.textContent = t("Wirklich stoppen? Noch einmal drücken.");
+  });
+  /* Orte aus selbst angelegten Aufträgen: häufige zuerst, dann die neuesten. Adressen aus Anfragen der Kunden kommen hier nicht hinein. */
+  function l226Places() {
+    const m = new Map(); loadHistory().filter(h => !h.orderId && h.ort && h.status !== "storno").forEach(h => { const k = h.ort.trim().toLowerCase(), x = m.get(k) || { ort: h.ort.trim(), n: 0, d: "" }; x.n++; if (h.datum > x.d) { x.d = h.datum; x.ort = h.ort.trim(); } m.set(k, x); });
+    return [...m.values()].sort((a, b) => b.n - a.n || b.d.localeCompare(a.d)).slice(0, 5).map(x => x.ort);
+  }
+  function l226Orte() { const b = document.getElementById("f-orte"), l = l226Places(); b.hidden = !l.length; b.innerHTML = l.map(x => `<button type="button" class="mark-btn" data-l226-ort="${esc(x)}">${esc(x)}</button>`).join(""); }
+  (o => Object.keys(o).forEach(k => { if (!translations[k]) translations[k] = { uk: o[k][0], ru: o[k][1] }; }))({
+    "Kunden": ["Клієнти", "Клиенты"],
+    "Erledigte Aufträge und Belege.": ["Виконані замовлення й документи.", "Выполненные заказы и документы."],
+    "Ihre eigenen Kunden mit Anschrift und letztem Auftrag.": ["Ваші власні клієнти: адреса й останнє замовлення.", "Ваши собственные клиенты: адрес и последний заказ."],
+    "Zum Stoppen wischen": ["Проведіть, щоб зупинити", "Проведите, чтобы остановить"], "Timer stoppen": ["Зупинити таймер", "Остановить таймер"],
+    "Wirklich stoppen? Noch einmal drücken.": ["Справді зупинити? Натисніть ще раз.", "Точно остановить? Нажмите ещё раз."],
+    "Uhrzeit (Ende)": ["Час (кінець)", "Время (конец)"],
+    "Ort / Bemerkung": ["Місце / коментар", "Место / комментарий"], "Ihre letzten Orte": ["Ваші недавні місця", "Ваши недавние места"],
+    "freiwillig, z. B. Jobcenter Stuttgart, Raum 12": ["необов’язково, напр. Jobcenter Stuttgart, каб. 12", "необязательно, напр. Jobcenter Stuttgart, каб. 12"],
+    "+ Anschrift des Kunden": ["+ Адреса клієнта", "+ Адрес клиента"],
+    "Pflicht: Die Rechnung liegt über 250 €.": ["Обов’язково: рахунок понад 250 €.", "Обязательно: счёт больше 250 €."],
+    "Freiwillig. Pflicht erst bei Rechnungen über 250 €.": ["За бажанням. Обов’язково лише для рахунків понад 250 €.", "По желанию. Обязательно только для счетов больше 250 €."],
+    "Bei Rechnungen über 250 € ist die vollständige Anschrift des Kunden Pflicht.": ["Для рахунків понад 250 € потрібна повна адреса клієнта.", "Для счетов больше 250 € нужен полный адрес клиента."]
+  });
+  /* Teil 226 Ende */
 
   /* =====================================================================================
      TEIL 174: Nach DSGVO gelöschte Konten – nur noch Archiv, keine Kontakt-, Sperr- oder Freigabe-Knöpfe

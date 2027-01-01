@@ -23,6 +23,10 @@ export async function open(name, shotEnv) {
   const ev = (f, a) => p.evaluate(f, a), wait = (ms = 250) => p.waitForTimeout(ms), txt = (s) => ev((x) => ((document.querySelector(x) || {}).innerText || "").replace(/[\u00a0\u200b]/g, (c) => (c === "\u200b" ? "" : " ")), s), n = (s) => p.locator(s).count(), vis = async (s) => (await n(s)) > 0 && p.locator(s).first().isVisible();
   const T = { p, ev, wait, txt, n, vis, errs, cons, rows, name,
     go: async (h) => { await ev((x) => { try { ocClose(); } catch (e) { /* kein Fenster */ } location.hash = x; }, h); await wait(400); },
+    swipe: async (sel, part = 1) => {   // Teil 226: „Zum Stoppen wischen“
+      const k = p.locator(sel + " .l226-k").first(); await k.scrollIntoViewIfNeeded(); const a = await k.boundingBox(), b = await p.locator(sel + " .l226-sw").first().boundingBox(), y = a.y + a.height / 2, x = a.x + a.width / 2;
+      await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x + (b.width - a.width - 6) * part, y, { steps: 6 }); await p.mouse.up(); await wait(450);
+    },
     wide: () => ev(() => document.documentElement.scrollWidth > innerWidth),
     day: (k) => ev((k) => { const d = new Date(); d.setDate(d.getDate() + k); return isoOf(d); }, k),
     calls: (n) => ev((n) => calls.filter((c) => !n || c[0] === n), n), sent: (t) => ev((t) => sent.filter((x) => x[0] === t).map((x) => x[1]), t),
