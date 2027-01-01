@@ -15712,8 +15712,16 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     const ids = ["f-bio", "f-bio-ua", "f-bio-ru"], keys = ["de", "ua", "ru"];
     (u.dataset.bioUse === "all" ? [0, 1, 2] : [+u.dataset.bioUse]).forEach(k => { const x = document.getElementById(ids[k]); if (x && out._tx[k] != null) { x.value = String(out._tx[k]).slice(0, 600); x.dispatchEvent(new Event("input", { bubbles: true })); } });
     if (window.bioTab) window.bioTab(u.dataset.bioUse === "all" ? "de" : keys[+u.dataset.bioUse]);
+    /* Teil 206: Übernommenes verschwindet aus dem Entwurf, die übrigen Sprachen bleiben bis zum Speichern */
+    const v = u.closest(".bio-var"); if (v) v.remove();
+    if (!v || !out.querySelector(".bio-var")) bioClose("f-bio-ua,f-bio-ru,f-bio".split(",").find(i => { const n = document.getElementById(i); return n && n.getClientRects().length; }));
     toast(t("Beschreibung übernommen – bitte noch speichern."), "ok");
   });
+  function bioClose(to) {   // Entwurf zuklappen, ohne dass die Seite wegspringt
+    const out = document.getElementById("bio-ai-out"); if (!out || out.hidden) return;
+    out.hidden = true; out.innerHTML = ""; out._tx = null;
+    const x = document.getElementById(to || "bio-ai-go"), r = x && x.getClientRects()[0]; if (r && (r.top < 70 || r.bottom > innerHeight - 90)) x.scrollIntoView({ block: "center" });
+  }
   document.addEventListener("input", e => { if (e.target && e.target.id === "f-years") { try { lsSet("razom.years:" + myUid(), String(e.target.value)); } catch (x) {} } });
   function bioPrefill() { const y = document.getElementById("f-years"); if (y && y.dataset.init !== "1") { y.dataset.init = "1"; if (!y.value) y.value = lsGet("razom.years:" + myUid()) || ""; } }
 
@@ -44626,7 +44634,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     l205Bar();
   }
   function l205Saved() {
-    L205.base = l205Vals(); const tm = document.getElementById("l205-terms"), box = document.getElementById("f-pterms"); if (tm && box && box.checked) { render(); }
+    L205.base = l205Vals(); bioClose(); const tm = document.getElementById("l205-terms"), box = document.getElementById("f-pterms"); if (tm && box && box.checked) { render(); }
     const tp = document.getElementById("l205-tips"); if (tp) tp.innerHTML = tipsCardHTML();
     if (refreshCurrent) refreshCurrent();
     applyLang(document); l205Bar(); toast(t("Gespeichert."), "ok");
