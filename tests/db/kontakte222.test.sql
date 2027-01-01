@@ -1,5 +1,5 @@
 -- Teil 222: Telefon und E-Mail erst kurz vor dem Termin, Inkognito, Vermittler sieht weiter alles
-\ir ../../supabase/migrations/20270101100222_teil222_kontakte_vor_termin.sql
+\ir ../../supabase/migrations/20270101100226_teil222_kontakte_vor_termin.sql
 create or replace function pg_temp.t(n text, ok boolean) returns void language plpgsql as $$ begin if ok is distinct from true then raise exception 'FAIL 222 %', n; end if; raise notice 'ok   222 %', n; end $$;
 -- Kontakt des Gegenübers, wie ihn der Angemeldete bekommt
 create or replace function pg_temp.c(o text, k text default 'state') returns text language sql as $$ select public.razom_order_contacts() -> 'items' -> ('z222-' || o) ->> k $$;
