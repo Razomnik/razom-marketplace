@@ -2370,6 +2370,10 @@
   .l53-tbl th, .l53-tbl td { padding: 8px 10px; }
   .l53-tbl tfoot th, .l53-tbl tfoot td { font-weight: 700; border-top: 2px solid var(--line); }
   .l53-act { display: flex; flex-wrap: wrap; gap: 8px; }
+  /* Teil 223: Tabellen am Handy als Karten, Zeilen je Leistung */
+  .l223-cards { display: none; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; } .l223-cards > li { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; } .l223-cards dl { margin: 6px 0 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; } .l223-cards dt { color: var(--muted); overflow-wrap: anywhere; } .l223-cards dd { margin: 0; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .l147-l dt small { display: block; font-weight: 400; color: var(--muted); } .l147-l[data-zero] dt, .l147-l[data-zero] dd { font-weight: 400; color: var(--muted); } #l223-tg { min-height: 44px; }
+  @media (max-width: 640px) { .l223-cards { display: flex; } .l223-t { display: none; } }
   .l53-notes { margin: 0; padding-left: 18px; color: var(--muted); font-size: .85rem; display: flex; flex-direction: column; gap: 4px; }
   /* Teil 48: Telegram Mini App, Pilot */
   .l48-tg-note { margin: 0; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--accent); background: var(--accent-soft); color: var(--fg); font-size: 0.95rem; line-height: 1.4; }
@@ -10956,7 +10960,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
 
   /* --- Stripe Connect Express (Testmodus): Auszahlungskonto des Dolmetschers --- */
   function stripeBoxHTML() {
-    const me = Store.me || {}, ok = !!me.stripe_onboarding_complete, plan = planOf(me), ex = { fee: round2(planPct(plan)), payout: round2(100 - planPct(plan)) };
+    const me = Store.me || {}, ok = !!me.stripe_onboarding_complete, plan = planOf(me), pc = promoZero() ? 0 : planPct(plan), ex = { fee: round2(pc), payout: round2(100 - pc) };   // Teil 223: Startaktion im Beispiel nennen
     return `<div class="stripe-state" data-connected="${ok ? "1" : "0"}">
         <p><span class="tag pay-tag" data-pay="${ok ? "paid_out" : "unpaid"}">${esc(t(ok ? "Auszahlungen aktiv" : "Auszahlungen nicht verbunden"))}</span></p>
         ${ok ? `<p class="hint">${esc(t("Stripe-Konto"))}: <b>${esc(me.stripe_account_id || "")}</b> · IBAN •••• ${esc(String(loadProfile().iban || "").slice(-4))}</p>` : `<p class="hint">${esc(t("Verbinden Sie Ihr Bankkonto, damit Sie Online-Zahlungen von Auftraggebern erhalten können."))}</p>`}
@@ -10964,7 +10968,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       </div>
       ${promoZero() ? `<p class="hint promo-note">${promoBadgeHTML()} ${esc(t("In der Start-Phase behält die Plattform 0 % Provision ein – Sie erhalten 100 % des Auftragswerts."))}</p>` : ""}
       <p class="hint stripe-info">${esc(t("Bei Zahlung des Auftrags durch den Auftraggeber über Stripe behält die Plattform automatisch die Provision Ihres Tarifs ein: Start {0} % (die ersten {1} bezahlten Aufträge im Monat 0 %), Pro {2} %, Business {3} %. Der Rest wird direkt auf Ihr Konto überwiesen.", pctTxt(feeBasis()), FEE.free, pctTxt(feePro()), pctTxt(feeBiz())))}</p>
-      <p class="hint">${esc(t("Beispiel bei 100 € Auftragswert (Tarif {0}, ohne Freikontingent): Provision {1}, Auszahlung {2}.", PLAN_NAME[plan], eurFmt(ex.fee), eurFmt(ex.payout)))}</p>
+      <p class="hint">${esc(promoZero() ? t("Beispiel bei 100 € Auftragswert (mit Startaktion 0 %): Provision {0}, Auszahlung {1}.", eurFmt(ex.fee), eurFmt(ex.payout)) : t("Beispiel bei 100 € Auftragswert (Tarif {0}, ohne Freikontingent): Provision {1}, Auszahlung {2}.", PLAN_NAME[plan], eurFmt(ex.fee), eurFmt(ex.payout)))}</p>
       <div class="fee-inv" id="fee-inv-box">${feeInvListHTML()}</div>`;
   }
   function initStripeBox() {
@@ -20533,23 +20537,30 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     return `<div class="l53-bar">${scope === "self" ? `<p class="hint" data-l209-per>${esc(t("Zeitraum wie oben gewählt: {0}", l147Span().label))}</p>` : `
       <div class="field"><label class="label" for="l53-year">${esc(t("Jahr"))}</label><div class="select-wrap"><select id="l53-year" class="select" data-l53-set="year">${years.map(y => opt(y, String(y), L53.year)).join("")}</select></div></div>
       <div class="field"><label class="label" for="l53-group">${esc(t("Gliederung"))}</label><div class="select-wrap"><select id="l53-group" class="select" data-l53-set="group">${L53_GROUPS.map(([v, l]) => opt(v, t(l), L53.group)).join("")}</select></div></div>`}
-      <div class="field"><label class="label" for="l53-basis">${esc(t("Versteuerung"))}</label><div class="select-wrap"><select id="l53-basis" class="select" data-l53-set="basis">${opt("soll", t("Soll (Rechnungsdatum)"), L53.basis)}${opt("ist", t("Ist (Zahlungseingang, § 20 UStG)"), L53.basis)}</select></div></div>
+      ${scope === "self" && !L53.more ? "" : `<div class="field"><label class="label" for="l53-basis">${esc(t("Versteuerung"))}</label><div class="select-wrap"><select id="l53-basis" class="select" data-l53-set="basis">${opt("soll", t("Soll (Rechnungsdatum)"), L53.basis)}${opt("ist", t("Ist (Zahlungseingang, § 20 UStG)"), L53.basis)}</select></div></div>`}
       ${scope === "platform" ? `<div class="field"><label class="label" for="l53-view">${esc(t("Ansicht"))}</label><div class="select-wrap"><select id="l53-view" class="select" data-l53-set="view">${opt("platform", t("Plattform (RAZOM)"), L53.view)}${trs.map(p => opt(p.id, p.full_name || p.email || p.id, L53.view)).join("")}</select></div></div>` : ""}
     </div>`;
   }
   const l53Kpi = (label, val, sub) => `<div class="pf-kpi"><span class="pf-kpi-l">${esc(label)}</span><b class="pf-kpi-v">${esc(val)}</b>${sub ? `<span class="pf-kpi-s">${esc(sub)}</span>` : ""}</div>`;
   function l53Notes(d) {
-    const out = [], tr = d.translator || {}, kc = d.kleinunternehmer_check;
+    const out = [], tr = d.translator || {}, kc = d.kleinunternehmer_check; out.warn = 0;   // warn = Zeile, die auch eingeklappt sichtbar bleibt
     if (d.scope === "translator" && tr.kleinunternehmer) {
       out.push(t("Kleinunternehmer nach § 19 UStG: Auf Ihren Rechnungen wird keine Umsatzsteuer ausgewiesen; Vorsteuer aus der RAZOM-Provision ist nicht abziehbar."));
       if (kc && (l53Num(kc.prev) > 25000 || l53Num(kc.cur) > 100000)) out.push(t("Achtung: Umsatzgrenze nach § 19 Abs. 1 UStG überschritten (Vorjahr {0}, laufendes Jahr {1}). Bitte mit dem Steuerberater klären.", l53Eur(kc.prev), l53Eur(kc.cur)));
       else if (kc && l53Num(kc.cur) > 25000) out.push(t("Hinweis: Im laufenden Jahr über 25.000 € netto – im nächsten Jahr entfällt voraussichtlich die Kleinunternehmerregelung."));
+      if (out.length > 1) out.warn = 1;
     }
     if (d.basis === "ist") out.push(t("Ist-Versteuerung: Rechnungen zählen im Monat des Zahlungseingangs, offene Rechnungen sind nicht enthalten. Stornorechnungen zählen im Monat ihrer Ausstellung."));
     else out.push(t("Soll-Versteuerung: Rechnungen zählen im Monat des Rechnungsdatums. Stornorechnungen mindern den Monat ihrer Ausstellung (§ 17 UStG)."));
     if (d.src === "local") out.push(t("Berechnet aus den in diesem Browser gespeicherten Daten (ohne Server-Rechnungsablage). Für die Steuererklärung bitte die Rechnungsablage in Supabase verwenden."));
     out.push(t("Keine Steuerberatung: Die Übersicht ersetzt nicht die Prüfung durch Ihren Steuerberater."));
     return out;
+  }
+  /* Teil 223: eine Tabelle, am Handy als Karten (nur Zeiträume und Werte mit Betrag). cols: [Überschrift, x => Zahl]; die Spalte „main“ steht immer da */
+  function l223Tbl(rows, label, cols, sum, main) {
+    const cell = (c, x, a) => `<td class="r"${a || ""}>${esc(l53Eur(c[1](x)))}</td>`, card = (h, x) => `<li><b>${esc(h)}</b><dl>${cols.filter((c, i) => i === main || l53Num(c[1](x))).map(c => `<dt>${esc(c[0])}</dt><dd>${esc(l53Eur(c[1](x)))}</dd>`).join("")}</dl></li>`, full = rows.filter(x => cols.some(c => l53Num(c[1](x))));
+    return `<div class="tbl-wrap l223-t"><table class="tbl l53-tbl"><thead><tr><th>${esc(t("Zeitraum"))}</th>${cols.map(c => `<th class="r">${esc(c[0])}</th>`).join("")}</tr></thead><tbody>${rows.map(x => `<tr><td>${esc(label(x))}</td>${cols.map(c => cell(c, x)).join("")}</tr>`).join("")}</tbody><tfoot><tr><th>${esc(t("Summe"))}</th>${cols.map(c => cell(c, sum, " data-sum")).join("")}</tr></tfoot></table></div>
+      <ul class="l223-cards">${full.map(x => card(label(x), x)).join("")}${full.length === 1 ? "" : card(t("Summe"), sum)}</ul>`;
   }
   function l53BodyHTML(scope) {
     if (L53.busy && !L53.data) return `<p class="hint" role="status">${esc(t("Wird geladen …"))}</p>`;
@@ -20565,7 +20576,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       l53Kpi(t("Umsatzsteuer auf Provisionen"), l53Eur(I.vat), t("Zahllast RAZOM (USt-Voranmeldung)")),
       l53Kpi(t("Provision ohne Rechnung"), l53Eur(Math.max(0, round2(l53Num(O.fee) - l53Num(I.gross)))), t("einbehalten, aber noch keine RZP-Rechnung"))
     ] : [
-      l53Kpi(t("Umsatz brutto (Rechnungen)"), l53Eur(I.gross), t("{0} Rechnungen, {1} Stornos", l53Num(I.n), l53Num(I.n_storno))),
+      l53Kpi(t("Umsatz brutto (Rechnungen)"), l53Eur(I.gross), t("{0} Rechnungen, {1} Stornos", l53Num(I.n), l53Num(I.n_storno)) + (scope === "self" ? " · " + t(d.basis === "ist" ? "Zahlungseingang" : "Rechnungsdatum") : "")),
       l53Kpi(t("Umsatz netto"), l53Eur(I.net), l53Num(I.open) ? t("davon offen: {0}", l53Eur(I.open)) : ""),
       l53Kpi(t("Umsatzsteuer (USt)"), kl ? "0,00 €" : l53Eur(I.vat), kl ? t("§ 19 UStG – keine USt") : t("19 %: {0} · 7 %: {1}", l53Eur(I.vat19), l53Eur(I.vat7))),
       l53Kpi(t("Einbehaltene Provision RAZOM"), l53Eur(O.fee), t("aus {0} Zahlungen über RAZOM ({1} brutto)", l53Num(O.n), l53Eur(O.gross))),
@@ -20574,18 +20585,19 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       ...(kl ? [] : [l53Kpi(t("USt-Zahllast (vorläufig)"), l53Eur(round2(l53Num(I.vat) - l53Num(F.vat))), t("USt minus Vorsteuer aus RAZOM-Rechnungen"))])
     ];
     const th = (l, r) => `<th${r ? ' class="r"' : ""}>${esc(t(l))}</th>`, td = v => `<td class="r">${esc(l53Eur(v))}</td>`;
-    const cols = plat
-      ? [["Aufträge", x => `<td class="r">${l53Num(x.ord.n)}</td>`], ["Brutto", x => td(x.ord.gross)], ["Provision", x => td(x.ord.fee)], ["Auszahlung", x => td(x.ord.net)], ["RZP netto", x => td(x.inv.net)], ["USt", x => td(x.inv.vat)], ["RZP brutto", x => td(x.inv.gross)]]
-      : [["Netto 19 %", x => td(x.inv.net19)], ["USt 19 %", x => td(x.inv.vat19)], ["Netto 7 %", x => td(x.inv.net7)], ["USt 7 %", x => td(x.inv.vat7)], ["§ 19 / steuerfrei", x => td(l53Num(x.inv.net_e) + l53Num(x.inv.net_other) + l53Num(x.inv.net_s_other))],
-         ["Brutto", x => td(x.inv.gross)], ["Storno", x => td(x.inv.storno)], ["Provision", x => td(x.ord.fee)], ["Auszahlung", x => td(x.ord.net)], ["Vorsteuer", x => td(x.fee.vat)]];
+    const pcols = [["Aufträge", x => `<td class="r">${l53Num(x.ord.n)}</td>`], ["Brutto", x => td(x.ord.gross)], ["Provision", x => td(x.ord.fee)], ["Auszahlung", x => td(x.ord.net)], ["RZP netto", x => td(x.inv.net)], ["USt", x => td(x.inv.vat)], ["RZP brutto", x => td(x.inv.gross)]];
     const sum = { inv: I, ord: O, fee: F };
-    const table = `<div class="tbl-wrap"><table class="tbl l53-tbl"><thead><tr>${th("Zeitraum")}${cols.map(c => th(c[0], 1)).join("")}</tr></thead>
-      <tbody>${per.map(x => `<tr><td>${esc(l53PeriodLabel(x.p))}</td>${cols.map(c => c[1](x)).join("")}</tr>`).join("")}</tbody>
-      <tfoot><tr><th>${esc(t("Summe"))}</th>${cols.map(c => c[1]({ inv: sum.inv, ord: sum.ord, fee: sum.fee }).replace("<td", "<td data-sum")).join("")}</tr></tfoot></table></div>`;
+    const table = plat ? `<div class="tbl-wrap"><table class="tbl l53-tbl"><thead><tr>${th("Zeitraum")}${pcols.map(c => th(c[0], 1)).join("")}</tr></thead>
+      <tbody>${per.map(x => `<tr><td>${esc(l53PeriodLabel(x.p))}</td>${pcols.map(c => c[1](x)).join("")}</tr>`).join("")}</tbody>
+      <tfoot><tr><th>${esc(t("Summe"))}</th>${pcols.map(c => c[1](sum).replace("<td", "<td data-sum")).join("")}</tr></tfoot></table></div>`
+      : l223Tbl(per, x => l53PeriodLabel(x.p), [[t("Netto 19 %"), x => x.inv.net19], [t("USt 19 %"), x => x.inv.vat19], [t("Netto 7 %"), x => x.inv.net7], [t("USt 7 %"), x => x.inv.vat7], [t("§ 19 / steuerfrei"), x => l53Num(x.inv.net_e) + l53Num(x.inv.net_other) + l53Num(x.inv.net_s_other)],
+         [t("Brutto"), x => x.inv.gross], [t("Storno"), x => x.inv.storno], [t("Provision"), x => x.ord.fee], [t("Auszahlung"), x => x.ord.net], [t("Vorsteuer"), x => x.fee.vat]], sum, 5);
     const by = plat && (d.by_translator || []).length ? `<h3 class="sub-h">${esc(t("Nach Dolmetscher"))}</h3><div class="tbl-wrap"><table class="tbl l53-tbl"><thead><tr>${th("Dolmetscher")}${th("Aufträge", 1)}${th("Brutto", 1)}${th("Provision", 1)}${th("Auszahlung", 1)}<th></th></tr></thead><tbody>${d.by_translator.slice(0, 50).map(r => `<tr><td>${esc(r.name || "–")}${r.plan ? ` <span class="tag">${esc(PLAN_NAME[r.plan] || r.plan)}</span>` : ""}</td><td class="r">${l53Num(r.n)}</td>${td(r.gross)}${td(r.fee)}${td(r.net)}<td class="r">${r.id ? `<button type="button" class="mark-btn" data-l53-tr="${esc(r.id)}">${esc(t("Details"))}</button>` : ""}</td></tr>`).join("")}</tbody></table></div>` : "";
     const who = d.translator && d.scope === "translator" && scope === "platform" ? `<p class="hint"><b>${esc(d.translator.name || "–")}</b>${d.translator.kleinunternehmer ? " · " + esc(t("Kleinunternehmer (§ 19 UStG)")) : ""}</p>` : "";
-    return `${who}<div class="pf-kpis l53-kpis">${kpis.join("")}</div>${table}${by}
-      <ul class="l53-notes">${l53Notes(d).map(n => `<li>${esc(n)}</li>`).join("")}</ul>
+    const notes = l53Notes(d), less = scope === "self" && !L53.more, tg = scope === "self" ? `<button type="button" class="mark-btn self-start" id="l223-tg" data-l223="more" aria-expanded="${!less}">${esc(t(less ? "Weitere Daten anzeigen" : "Weitere Daten ausblenden"))}</button>` : "";
+    if (less) return `<div class="pf-kpis l53-kpis">${kpis[0]}</div>${notes.warn ? `<p class="warn-box">${esc(notes[notes.warn])}</p>` : ""}${tg}`;
+    return `${who}<div class="pf-kpis l53-kpis">${tg ? kpis[0] + "</div>" + tg + `<div class="pf-kpis l53-kpis">` + kpis.slice(1).join("") : kpis.join("")}</div>${table}${by}
+      <ul class="l53-notes">${notes.map(n => `<li>${esc(n)}</li>`).join("")}</ul>
       <p class="hint">${esc(t("Zeitraum {0} bis {1} · Stand {2}", l53De(d.from), l53De(d.to), new Date(d.generated_at || Date.now()).toLocaleString(LOCALES[currentLang] || "de-DE")))}${L53.busy ? " · " + esc(t("Wird aktualisiert …")) : ""}</p>`;
   }
   function l53Paint() {
@@ -38056,6 +38068,34 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     if (!document.getElementById("l147-ctl") || document.getElementById("l147-ctl").dataset.p === k) return; document.getElementById("l147-ctl").dataset.p = k;
     ["updateRpPreview", "updateStmtPreview"].forEach(f => { if (document.getElementById("acc-card") && typeof window[f] === "function") window[f](); }); if (root && root.dataset.l53 === "self") l53Load("self", false);
   }
+  /* Teil 223: Einnahmen je Leistung nach der eigenen Preisliste (l207List). Beträge kommen fertig aus razom_income_cat → services.
+     Zuordnung: erst der Name des Tarifs, dann Katalogschlüssel und übliche Namen der vier festen Tarife. Was zu keinem Tarif passt (gelöscht, umbenannt, frei eingetragen),
+     behält seine eigene Zeile: die Zeilen ergeben immer genau den Umsatz. */
+  const l223Key = v => String(v || "").replace(/ \(\d+ Min\.\)$/, "").trim().replace(/\s+/g, " ").toLowerCase();
+  const L223_AL = { [L43_HOUR_ID]: ["begleitung", "Persönliches Dolmetschen", "Persönliches Dolmetschen vor Ort", "Persönliche Begleitung / Dolmetschen vor Ort", "Persönliche Begleitung", "Dolmetschen vor Ort", "Dolmetschen", "Dolmetschen (pro Stunde)"], [L43_CALL_ID]: ["telefon", "Telefonische Hilfe", "Dolmetschen per Telefon", "Telefonanruf", "Telefonanruf (Pauschale)"],
+    [L207_PAGE]: ["", "Übersetzung (schriftlich)", "Beglaubigte Übersetzung", "Beglaubigte Übersetzung von Dokumenten"], [L207_KM]: ["fahrt_km", "Fahrt zum Termin", "Anfahrt", "Fahrtkosten"] };
+  function l223Rows(d) {
+    const rows = [], sum = { surcharge: 0, fee: 0, discount: 0, other: 0, tip: 0 }, al = [];
+    l207List().forEach(x => { const k = l223Key(x.name); let r = rows.find(y => y.k === k); if (!r) rows.push(r = { k, name: t(x.name), de: x.name, price: l207Price(x), v: 0, list: true }); if (L223_AL[x.id]) al.push([r, L223_AL[x.id][0], L223_AL[x.id].slice(1).map(l223Key)]); });
+    (d.services || []).forEach(x => {
+      const v = Number(x.amount) || 0, k = l223Key(x.title), own = x.item_type === "service" || x.item_type === "surcharge"; let r = null;
+      if (own) { const a = al.find(y => (x.sid ? y[1] === x.sid : y[2].includes(k))); r = (!x.sid && rows.find(y => y.k === k)) || (a && a[0]); }
+      if (!r && x.item_type !== "service") { sum[x.item_type in sum ? x.item_type : "other"] += v; return; }
+      if (!r) { const c = x.sid && (L147.cat || []).find(y => y.id === x.sid), n = c ? c.de : x.title || "–"; rows.push(r = { k, name: c ? l147Name(c) : t(n), de: n, v: 0, list: false }); }
+      r.v += v;
+    });
+    return { rows: rows.filter(x => x.list).concat(rows.filter(x => !x.list && round2(x.v)).sort((a, b) => b.v - a.v)).map(x => ({ ...x, v: round2(x.v) })), sum };
+  }
+  const l223On = d => !l73Adm() && !!d && Array.isArray(d.services);
+  function l223HTML(d, T) {
+    const { rows, sum } = l223Rows(d), pos = rows.reduce((a, x) => a + Math.max(x.v, 0), 0), none = !rows.some(x => x.list);
+    const li = (n, v, sub, lv, at) => `<div class="l147-l" data-lv="${lv}"${at || ""}><dt>${esc(n)}${sub ? `<small>${esc(sub)}</small>` : ""}</dt><dd>${esc(eurFmt(v))}</dd></div>`, N = k => Number(T[k]) || 0;
+    return `${none ? `<div class="warn-box flex flex-col gap-2" id="l223-none"><p>${esc(t("Ihre Preisliste ist noch leer. Tragen Sie Ihre Preise ein, dann sehen Sie hier die Einnahmen je Leistung."))}</p><button type="button" class="btn-primary self-start" data-l223="prices">${esc(t("Preise einstellen"))}</button></div>` : ""}<dl class="l147-dl" id="l223-dl"${L147.busy ? ' aria-busy="true"' : ""}>${rows.map(x => li(x.name, x.v, [x.list ? x.price : t("nicht in Ihrer Preisliste"), x.v > 0 && pos > 0 ? Math.round(x.v / pos * 100) + " %" : ""].filter(Boolean).join(" · "), 1, `${x.list ? " data-list" : ""}${x.v ? "" : " data-zero"}`)).join("")}${[["surcharge", "Zuschläge und Auslagen"], ["fee", "Gebühren"], ["discount", "Gewährte Rabatte"], ["other", "Zahlungen ohne Positionen"]].map(([k, l]) => (round2(sum[k]) ? li(t(l), round2(sum[k]), "", 1) : "")).join("")}${li(t("Umsatz"), N("revenue"), "", 0)}${N("tips") ? li(t("Trinkgeld"), N("tips"), "", 1) + li(t("Umsatz mit Trinkgeld"), N("total"), "", 0) : ""}</dl>`;
+  }
+  document.addEventListener("click", e => {
+    const b = e.target.closest && e.target.closest("[data-l223]"); if (!b) return;
+    if (b.dataset.l223 === "more") { L53.more = !L53.more; l53Paint(); } else { L205.tab = "preise"; go("#profil"); }
+  });
   function l147FinPaint() {
     l209PerPaint();
     const ctl = document.getElementById("l147-ctl"), body = document.getElementById("l147-body"); if (!ctl) return;
@@ -38071,17 +38111,18 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const d = L147.data, T = d.totals, N = k => Number(T[k]) || 0, pos = N("service"), sm = d.basis === "ist";
     const line = r => { const [k, , lv] = r, v = N(k); if (lv === 3 && !v) return ""; return `<div class="l147-l" data-lv="${lv}"><dt>${esc(l147RowName(r))}${lv === 2 && pos > 0 ? ` <span class="hint">${Math.round(v / pos * 100)} %</span>` : ""}</dt><dd>${esc(eurFmt(v))}</dd></div>`; };
     const months = d.periods.filter(p => Number(p.total) || Number(p.revenue));
-    const cols = L147_ROWS.filter(r => r[2] !== 2 && (r[2] !== 3 || N("other")));
-    const table = L147.per !== "month" && months.length ? `<details class="l147-m"><summary>${esc(t("Nach Monaten"))}</summary><div class="tbl-wrap"><table class="tbl l53-tbl"><thead><tr><th>${esc(t("Monat"))}</th>${cols.map(r => `<th class="r">${esc(l147RowName(r))}</th>`).join("")}</tr></thead><tbody>${d.periods.map(p => `<tr><td>${esc(l53PeriodLabel(p.p))}</td>${cols.map(r => `<td class="r">${esc(eurFmt(Number(p[r[0]]) || 0))}</td>`).join("")}</tr>`).join("")}</tbody></table></div></details>` : "";
+    const own = l223On(d), cols = L147_ROWS.filter(r => r[2] !== 2 && (r[2] !== 3 || N("other")) && (!own || r[0] === "revenue" || N(r[0])));
+    const table = L147.per !== "month" && months.length ? `<details class="l147-m"><summary>${esc(t("Nach Monaten"))}</summary>${l223Tbl(d.periods, p => l53PeriodLabel(p.p), cols.map(r => [l147RowName(r), p => p[r[0]]]), T, cols.findIndex(r => r[0] === "revenue"))}</details>` : "";
     const notes = [N("other") ? t("Bei einigen bezahlten Aufträgen fehlen die Positionen. Tragen Sie sie im Auftrag ein, dann ordnet RAZOM das Geld zu.") : "", Number(d.undocumented) > 0 ? t("Bezahlt, aber ohne Rechnung oder Quittung: {0}. Das ist hier nicht enthalten.", eurFmt(Number(d.undocumented))) : "",
       sm && N("from_credit") > 0 ? t("Davon mit Guthaben bezahlt: {0}. Dieses Geld kam schon früher herein.", eurFmt(N("from_credit"))) : "", t("Alle Beträge sind brutto. Trinkgeld steht nicht auf der Rechnung und zählt nicht zum Umsatz."), t("Tipp: Tragen Sie jedes Trinkgeld ein. Bei Selbstständigen ist es eine steuerpflichtige Einnahme und gehört in die Steuererklärung.")].filter(Boolean);
-    body.innerHTML = `<dl class="l147-dl"${L147.busy ? ' aria-busy="true"' : ""}>${L147_ROWS.map(line).join("")}</dl>${table}<ul class="l53-notes">${notes.map(n => `<li>${esc(n)}</li>`).join("")}</ul>`;
+    body.innerHTML = `${own ? l223HTML(d, T) : `<dl class="l147-dl"${L147.busy ? ' aria-busy="true"' : ""}>${L147_ROWS.map(line).join("")}</dl>`}${table}<ul class="l53-notes">${notes.map(n => `<li>${esc(n)}</li>`).join("")}</ul>`;
   }
   const l147Args = detail => { const s = l147Span(); return { p_from: s.from, p_to: s.to, p_group: "month", p_basis: L147.basis, p_owner: null, p_detail: !!detail }; };
   async function l147FinLoad(force) {
     l202Load(force);
     const key = JSON.stringify([myUid(), l147Args()]); if (!force && L147.key === key && L147.data) return l147FinPaint();
     const seq = ++L147.seq; if (L147.key.split(",")[0] !== key.split(",")[0]) L147.data = null; L147.busy = true; L147.ferr = ""; l147FinPaint();
+    if (!l73Adm() && Store.mode === "remote") await l147Load();   // Teil 223: Namen der Katalogpositionen
     const r = Store.mode === "remote" ? await l139Rpc("razom_income_cat", l147Args()) : { ok: false, msg: t("Die Einnahmen sind nur mit der Datenbank verfügbar.") };
     if (seq !== L147.seq) return; L147.busy = false;
     if (r.ok && r.v) { L147.data = r.v; L147.key = key; } else { L147.data = null; L147.key = ""; L147.ferr = r.msg || t("Fehler: {0}", "–"); }
@@ -38094,6 +38135,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     L.push(""); row(["Monat", ...L147_ROWS.map(r => nm(r) + " EUR"), "davon mit Guthaben bezahlt EUR"]);
     const vals = p => [...L147_ROWS.map(r => numCsv(p[r[0]] || 0)), numCsv(p.from_credit || 0)];
     d.periods.forEach(p => row([l53PeriodDe(p.p), ...vals(p)])); row(["Summe", ...vals(d.totals)]);
+    if (l223On(d)) { const q = l223Rows(d); L.push(""); row(["Leistung", "Einnahmen EUR", "In der Preisliste"]); q.rows.forEach(x => row([x.de, numCsv(x.v), x.list ? "ja" : "nein"])); [["Zuschläge und Auslagen", "surcharge"], ["Gebühren", "fee"], ["Gewährte Rabatte", "discount"], ["Zahlungen ohne Positionen", "other"], ["Trinkgeld", "tip"]].forEach(([n, k]) => { if (round2(q.sum[k])) row([n, numCsv(round2(q.sum[k])), ""]); }); }
     L.push(""); row(["Datum", "Beleg", "Auftrag", "Art", "Kategorie", "Bezeichnung", "Zahlungsart", "Betrag EUR"]);
     (d.detail || []).forEach(x => row([l53De(x.d), x.number || "", x.order_id, ty[x.item_type] || x.item_type, (L147_CAT[x.category] || ["", ""])[1], x.title, x.method || "", numCsv(x.amount)]));
     L.push(""); row(["Hinweis", "Trinkgeld ist nicht im Umsatz enthalten. Teilzahlungen sind im Verhältnis der Positionen aufgeteilt."]);
@@ -44184,6 +44226,9 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   });
 
   (o => Object.keys(o).forEach(k => { if (!translations[k]) translations[k] = { uk: o[k][0], ru: o[k][1] }; }))({
+    "Weitere Daten anzeigen": ["Показати решту даних", "Показать остальные данные"], "Weitere Daten ausblenden": ["Сховати", "Скрыть"], "nicht in Ihrer Preisliste": ["немає у вашому прайсі", "нет в вашем прайсе"], "Preise einstellen": ["Налаштувати ціни", "Настроить цены"], "Brutto": ["Брутто", "Брутто"], "Auszahlung": ["Виплата", "Выплата"],
+    "Ihre Preisliste ist noch leer. Tragen Sie Ihre Preise ein, dann sehen Sie hier die Einnahmen je Leistung.": ["Ваш прайс ще порожній. Вкажіть свої ціни, і тут з’являться доходи за кожною послугою.", "Ваш прайс пока пуст. Укажите свои цены, и здесь появятся доходы по каждой услуге."],
+    "Beispiel bei 100 € Auftragswert (mit Startaktion 0 %): Provision {0}, Auszahlung {1}.": ["Приклад для замовлення на 100 € (з урахуванням старт-акції 0 %): комісія {0}, виплата {1}.", "Пример для заказа на 100 € (с учётом старт-акции 0 %): комиссия {0}, выплата {1}."],
     "Eigene Daten": ["Свої дати", "Свои даты"], "Von": ["Від", "С"], "Bis": ["До", "По"], "Einnahmen nach Leistungen": ["Доходи за послугами", "Доходы по услугам"], "Leistungen als CSV": ["Послуги у CSV", "Услуги в CSV"], "Einnahmen, Provision, Ausgaben und was davon übrig bleibt.": ["Дохід, комісія, витрати й те, що лишається.", "Доход, комиссия, расходы и то, что остаётся."],
     "Umsatz im Monat (GMV)": ["Оборот за місяць (GMV)", "Оборот за месяц (GMV)"], "alle bezahlten Aufträge": ["усі оплачені замовлення", "все оплаченные заказы"], "Ergebnis im Monat": ["Чистий дохід за місяць", "Чистый доход за месяц"], "Einnahmen {0} − Provision {1} − Ausgaben {2}, vor Steuern": ["Дохід {0} − комісія {1} − витрати {2}, до податків", "Доход {0} − комиссия {1} − расходы {2}, до налогов"], "Einnahmen und Ausgaben öffnen": ["Відкрити доходи й витрати", "Открыть доходы и расходы"],
     "Einnahme": ["Дохід", "Доход"], "Provision": ["Комісія", "Комиссия"], "Ausgaben": ["Витрати", "Расходы"], "Ausgabe": ["Витрата", "Расход"], "Ergebnis": ["Чистий дохід", "Чистый доход"], "Rückzahlung": ["Повернення", "Возврат"], "Umsatz aller Aufträge": ["Загальний оборот", "Общий оборот"], "Verdiente Provision": ["Зароблена комісія", "Заработанная комиссия"], "in den Einnahmen enthalten": ["входить у дохід", "входит в доход"],
