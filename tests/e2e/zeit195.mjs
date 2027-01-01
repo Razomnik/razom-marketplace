@@ -14,7 +14,7 @@ async function tr({ o = {}, hash = TAB, rpc = {} } = {}) {
     Store.orders = [{ id: ID, clientId: "c1", translatorId: "d1", status: "angenommen", datum: isoOf(d), zeit: tmPad(d.getHours()) + ":" + tmPad(d.getMinutes()), created: new Date().toISOString(), serviceType: "oral_onsite", ort: "Solitudestraße 1, 71638 Ludwigsburg", kunde: "Олена", sprache: "Russisch", price: "", paymentStatus: "", acceptedAt: new Date().toISOString(), durationMin: 60, estimateBreakdown: { src: "l67", pending: true }, ...x }]; }, [ID, o]);
   await T.go(hash); await wait(300);
 }
-const fin = async () => { await p.click("#l177-stop"); await p.click("#l195-f [type=submit]"); await wait(450); };
+const fin = async () => { await p.click('.l210-box [data-act="tm-stop"]'); await p.click("#l195-f [type=submit]"); await wait(450); };
 const acts = () => ev(() => calls.filter((c) => c[0] === "razom_time_act").map((c) => c[1].p_act).join());
 
 await step("Kein Schalter, kein Zugriff auf den Standort; Start wie bisher", async () => {
@@ -22,20 +22,20 @@ await step("Kein Schalter, kein Zugriff auf den Standort; Start wie bisher", asy
   await T.go("#einstellungen"); await ev(() => l140Open("plan")); await wait(400); const s = await txt("#app"); return (r && a && (await acts()) === "start" && (await ev(() => gpsN)) === 0 && !/геолокац/i.test(s)) || { r, a, x: await acts() };
 });
 await step("Pause hält die Uhr an, Fortsetzen zählt weiter, auch in der Leiste", async () => {
-  await tr({ o: { run: 30 } }); const a = await txt("#l177-t"); await shot("1-laeuft", "#l195-slot"); await p.click("#l195-slot [data-l195-p]"); await wait(200); const b = await txt("#l177-t"); await wait(2200); const c = await txt("#l177-t"), f = await txt("#timer-face"), l = await txt("#l195-slot"); await shot("2-pause", "#l195-slot");
-  await p.click("#l195-bp"); await wait(200); const m = await txt("#l195-slot"); return (/^00:30/.test(a) && b === c && /^00:30/.test(f) && /Продолжить/.test(l) && /Пауза/.test(m) && (await acts()) === "pause,resume") || { a, b, c, f, l, m, x: await acts() };
+  await tr({ o: { run: 30 } }); const a = await txt("#l177-t"); await shot("1-laeuft", ".l210-box"); await p.click(".l210-box [data-l210-p]"); await wait(200); const b = await txt("#l177-t"); await wait(2200); const c = await txt("#l177-t"), f = await txt(".l210-box .tm-clock"), l = await txt(".l210-box"); await shot("2-pause", ".l210-box");
+  await p.click(".l210-box [data-l210-p]"); await wait(200); const m = await txt(".l210-box"); return (/^00:30/.test(a) && b === c && /^00:30/.test(f) && /Продолжить/.test(l) && /Пауза/.test(m) && (await acts()) === "pause,resume") || { a, b, c, f, l, m, x: await acts() };
 });
 await step("Freier Timer: Pause verschiebt den Beginn", async () => {
   await tr(); await ev(() => { Store.orders = []; lsSet("activeTimerStart", String(Date.now() - 10 * 6e4)); lsSet("activeTimerPause", String(Date.now() - 4 * 6e4)); }); await T.go("#profil"); await T.go(TAB); await wait(1100);
-  const a = await txt("#l177-t"), f = await txt("#timer-face"); await p.click("#l195-bp"); await wait(2200); const b = await txt("#l177-t"), g = await txt("#timer-face"); return (/^00:06:0/.test(a) && /^00:06/.test(b) && a !== b && /^00:06/.test(f) && /^00:06/.test(g)) || { a, b, f, g };
+  const a = await txt("#l177-t"), f = await txt("#timer-face"); await p.click("#l177-open"); await p.click("#l210-sheet [data-l195-p]"); await wait(2200); const b = await txt("#l177-t"), g = await txt("#timer-face"); return (/^00:06:0/.test(a) && /^00:06/.test(b) && a !== b && /^00:06/.test(f) && /^00:06/.test(g)) || { a, b, f, g };
 });
 await step("„Beenden“ fragt nach der Uhrzeit: jetzt oder früher, erst danach geht etwas hinaus", async () => {
-  await tr({ o: { run: 45 } }); await p.click("#l177-stop"); await wait(300); const s = await txt("#oc-modal"), c = await n("[data-l195-c]"), a = await acts(); await shot("3-zakonchit"); await p.locator("[data-l195-c]").nth(2).click(); await p.click("#l195-f [type=submit]"); await wait(400);
-  const x = await ev((ID) => ({ m: SRV[ID].duration_minutes, d: Math.round((Date.now() - Date.parse(SRV[ID].actual_ended_at)) / 6e4), o: loadOrders()[0].actualDurationMinutes }), ID), slot = await txt("#l195-slot"); await shot("4-zavershen", "#l195-slot");
+  await tr({ o: { run: 45 } }); await p.click('.l210-box [data-act="tm-stop"]'); await wait(300); const s = await txt("#oc-modal"), c = await n("[data-l195-c]"), a = await acts(); await shot("3-zakonchit"); await p.locator("[data-l195-c]").nth(2).click(); await p.click("#l195-f [type=submit]"); await wait(400);
+  const x = await ev((ID) => ({ m: SRV[ID].duration_minutes, d: Math.round((Date.now() - Date.parse(SRV[ID].actual_ended_at)) / 6e4), o: loadOrders()[0].actualDurationMinutes }), ID), slot = await txt(".l210-box"); await shot("4-zavershen", ".l210-box");
   return (/Во сколько закончился/.test(s) && /спросим клиента/.test(s) && c === 5 && a === "" && x.m === 35 && x.d === 10 && x.o === 35 && /Мы спросили клиента/.test(slot) && (await acts()) === "finish" && !(await T.wide())) || { s, c, a, x, slot };
 });
 await step("„Der Termin läuft noch“ lässt den Timer laufen; Zukunft wird abgelehnt", async () => {
-  await tr({ o: { run: 5 } }); await p.click("#l177-stop"); await wait(300); const c = await n("[data-l195-c]"), hm = await ev(() => l195HM(Date.now() + 20 * 6e4)); await p.fill("#l195-t", hm); await p.click("#l195-f [type=submit]"); const e = await txt("#l195-s"); await p.locator("#oc-modal .mark-btn[data-oc-close]").first().click(); await wait(300);
+  await tr({ o: { run: 5 } }); await p.click('.l210-box [data-act="tm-stop"]'); await wait(300); const c = await n("[data-l195-c]"), hm = await ev(() => l195HM(Date.now() + 20 * 6e4)); await p.fill("#l195-t", hm); await p.click("#l195-f [type=submit]"); const e = await txt("#l195-s"); await p.locator("#oc-modal .mark-btn[data-oc-close]").first().click(); await wait(300);
   return (c <= 2 && /ещё не наступило/.test(e) && (await acts()) === "" && (await T.vis("#l177-bar"))) || { c, e, x: await acts() };
 });
 await step("Neuigkeiten: Ankündigung mit Marke „В разработке“", async () => {
@@ -43,7 +43,7 @@ await step("Neuigkeiten: Ankündigung mit Marke „В разработке“", 
   return (/В планах: умный таймер по геолокации \(GPS\)/.test(s) && /В РАЗРАБОТКЕ/i.test(s) && new Set(all).size === 3) || { s, all };
 });
 await step("Ohne Netz: Zeit bleibt auf dem Telefon und geht später mit der richtigen Uhrzeit hinaus", async () => {
-  await tr({ o: { run: 45 } }); await ev(() => { OFF = true; }); await fin(); const q = await ev(() => l195Get("q", [])), s = await txt("#l195-slot"); await ev(() => { Store.orders[0].timerStoppedAt = null; OFF = false; }); await wait(1200); const o = await ev(() => !!Store.orders[0].timerStoppedAt); await ev(() => l195Flush()); await wait(300);
+  await tr({ o: { run: 45 } }); await ev(() => { OFF = true; }); await fin(); const q = await ev(() => l195Get("q", [])), s = await txt(".l210-box"); await ev(() => { Store.orders[0].timerStoppedAt = null; OFF = false; }); await wait(1200); const o = await ev(() => !!Store.orders[0].timerStoppedAt); await ev(() => l195Flush()); await wait(300);
   const e = await ev((ID) => Date.parse(SRV[ID].actual_ended_at), ID); return (q.length === 1 && /Нет сети/.test(s) && o && e === q[0].at && !(await ev(() => l195Get("q", []).length))) || { q, s, o, e };
 });
 await step("Zeit korrigieren, solange der Kunde nicht geantwortet hat", async () => {

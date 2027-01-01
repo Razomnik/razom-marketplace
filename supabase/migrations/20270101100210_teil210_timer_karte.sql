@@ -30,6 +30,10 @@ drop trigger if exists order_times_b210_state on public.order_times;
 create trigger order_times_b210_state before insert or update on public.order_times for each row execute function public.order_times_b210_state();
 update public.order_times set order_id = order_id;   -- vorhandene Zeilen berechnen
 
+create or replace function public.razom_time_json(x public.order_times) returns jsonb language sql volatile set search_path = public as $$
+  select (to_jsonb(x) - 'client_id' - 'translator_id') || jsonb_build_object('now', clock_timestamp()) $$;   -- Uhr des Servers für die Anzeige
+revoke all on function public.razom_time_json(public.order_times) from public, anon, authenticated;
+
 -- ---------- Dolmetscher: start | pause | resume | finish | undo ----------
 create or replace function public.razom_time_act(p_order text, p_act text, p_at timestamptz default null, p_takt integer default null) returns jsonb
   language plpgsql security definer set search_path = public as $$
@@ -127,7 +131,7 @@ revoke all on function public.razom_time_rate(text) from public, anon, authentic
 
 -- Eigene Termine der letzten 30 Tage, als Dolmetscher oder als Kunde
 create or replace function public.razom_my_times() returns jsonb language sql stable security definer set search_path = public as $$
-  select coalesce(jsonb_agg(public.razom_time_json(x) || jsonb_build_object('now', clock_timestamp(), 'role', case when x.client_id = auth.uid() then 'client' else 'translator' end)
+  select coalesce(jsonb_agg(public.razom_time_json(x) || jsonb_build_object('role', case when x.client_id = auth.uid() then 'client' else 'translator' end)
       || case when x.client_id = auth.uid() and x.actual_ended_at is null then jsonb_build_object('rate', public.razom_time_rate(x.order_id)) else '{}'::jsonb end order by x.updated_at desc), '[]'::jsonb) from public.order_times x
    where auth.uid() is not null and x.updated_at > now() - interval '30 days' and (x.translator_id = auth.uid() or x.client_id = auth.uid() or (public.razom_is_admin() and public.razom_own_tr(x.translator_id))) $$;
 revoke all on function public.razom_time_act(text, text, timestamptz, integer), public.razom_my_times() from public, anon;
