@@ -119,15 +119,21 @@ run("cols", () => {
   return [...app].filter(([k]) => { const t = k.split(".")[0]; return !cols.has(k) && !base.has(k) && !views.has(t) && !COLS_OK[t]; }).map(([k, l]) => `${k} (HTML-Zeile ${l}): keine Migration legt diese Spalte an, die Eingabe ginge verloren`);
 });
 
+// 5 ── Sprachen DE / UA / RU (Teil 215) ──────────────────────────────────────────────────────
+run("i18n", () => {
+  const r = spawnSync(process.execPath, [join(ROOT, "scripts", "audit-i18n.mjs")], { encoding: "utf8" }), L = String(r.stdout || "").trim().split("\n");
+  results.i18nInfo = L.at(-1).replace(/^✓ i18n: /, ""); return r.status ? L.concat(r.stderr || []).filter(Boolean) : [];
+});
+
 // ── Ausgabe ──────────────────────────────────────────────────────────────────────────────────
 let failed = 0;
 for (const r of results) {
-  const extra = r.name === "html" ? results.info : r.name === "rls" ? results.rlsInfo : r.name === "cols" ? results.colsInfo : "";
+  const extra = r.name === "html" ? results.info : r.name === "rls" ? results.rlsInfo : r.name === "cols" ? results.colsInfo : r.name === "i18n" ? results.i18nInfo : "";
   if (r.errors.length) {
     failed++;
     console.log(`✗ ${r.name} (${r.ms} ms)`);
     for (const e of r.errors) console.log("  " + e.replace(/\n/g, "\n  "));
   } else console.log(`✓ ${r.name}${extra ? " – " + extra : ""} (${r.ms} ms)`);
 }
-if (!results.length) { console.log(`Unbekannter Schritt "${only}" (html | ts | rls | cols)`); process.exit(2); }
+if (!results.length) { console.log(`Unbekannter Schritt "${only}" (html | ts | rls | cols | i18n)`); process.exit(2); }
 process.exit(failed ? 1 : 0);

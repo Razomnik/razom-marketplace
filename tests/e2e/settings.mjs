@@ -94,7 +94,8 @@ for (const [k, scheme] of [["dark", "dark"], ["light", "light"]]) {
 await open("look"); await shot("7-svetlaya-tema"); await open("billing"); await shot("8-rekvizity-svetlaya"); await open(""); await shot("9-menu-svetlaya"); await open("look");
 await p.click('[data-l140-theme="system"]'); await wait(); all.system = (await last("profiles")).theme === "system" && !(await ev(() => document.documentElement.dataset.theme)) && (await p.getAttribute('[data-l140-theme="system"]', "aria-checked")) === "true";
 await p.click('[data-l140-lang="uk"]'); await wait(); all.sprache = (await last("profiles")).locale === "ua" && (await txt("#l140-h")) === "Вигляд і мова";
-await ev(() => { Store.me.locale = "de"; render(); }); await wait(); all.spracheVomKonto = (await ev(() => currentLang)) === "de";
+await ev(() => { L215.at = 0; Store.me.locale = "de"; render(); });   // Teil 215: erst nach der Schonfrist von 15 s gilt die Wahl von einem anderen Gerät
+  await wait(); all.spracheVomKonto = (await ev(() => currentLang)) === "de";
 await open("notify"); await p.uncheck("#l140-n-orders"); await wait(); all.hinweise = await ev(() => Store.me.notifications_prefs.orders === false && Store.me.notifications_prefs.chat === true && !notifEvents().some((e) => e.id === "o:n1"));
 
 // Daten und Konto
