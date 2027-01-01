@@ -28,7 +28,7 @@ async function client() {
   await T.step("Nach dem Einloggen", async () => (await T.ev(() => homeFor(getRole()))) === "anfragen" && /Заявки/.test(await screen(T)), "Заявки");
   await T.step("Menü: 4 Reiter", async () => { const v = await tabs(T); return v.join("|") === "Новый|Переводчики|Заявки|Моя карточка" || v; }, "Нижнее меню");
   for (const v of await views(T)) await walk(T, `Reiter ${v}`, () => T.p.click(`#main-nav [data-view="${v}"]`), async () => { const l = await links(T, EXTRA); return !l.length || { "tote Links": l }; });
-  for (const h of ["dashboard", "boerse", "meine", "termine", "verlauf", "auszahlungen", "profil", "l139task", "l147fin", "l73ord", "crm", "l73set", "pruefung-d1"]) await walk(T, `Adresse #${h} ist gesperrt`, () => T.go("#" + h), async () => { const x = await hash(T); return ["#anfragen", ""].includes(x) && (await T.ev(() => getRole())) === "kunde" || x; });
+  for (const h of ["dashboard", "boerse", "meine", "termine", "verlauf", "kunden", "auszahlungen", "profil", "l139task", "l147fin", "l73ord", "crm", "l73set", "pruefung-d1"]) await walk(T, `Adresse #${h} ist gesperrt`, () => T.go("#" + h), async () => { const x = await hash(T); return ["#anfragen", ""].includes(x) && (await T.ev(() => getRole())) === "kunde" || x; });
   await T.step("Kein Umschalter zum Dolmetscher", async () => !(await T.n("#mode-switch")), "Шапка");
   await T.setup({ role: "client", hash: "#dashboard", me: { translator_status: "pending" }, store: {} });
   await T.step("Alter Speicher im Gerät ändert die Rolle nicht", async () => { await T.ev(() => { try { localStorage.setItem("razom.mode:c1", "translator"); localStorage.setItem("role", "translator"); } catch (e) { /* gesperrt */ } render(); }); await T.wait(); return (await T.ev(() => getRole())) === "kunde" && !(await views(T)).includes("dashboard"); }, "Статус заявки");
@@ -37,7 +37,7 @@ async function client() {
 async function translator() {
   const T = await open("translator"), base = { role: "translator", market: true, orders: [["o1", "angenommen", 3, { translatorId: "d1", timerStartedAt: new Date(Date.now() - 125000).toISOString(), kunde: "Олена" }], ["o2", "offen", 5, { clientId: "k9" }]] };
   await T.setup(base);
-  await T.step("Menü: 4 Reiter", async () => { const v = await tabs(T); return v.join("|") === "Обзор|Биржа|Заказы|Счета" || v; }, "Нижнее меню");
+  await T.step("Menü: 4 Reiter", async () => { const v = await tabs(T); return v.join("|") === "Обзор|Биржа|Заказы|Клиенты|Счета" || v; }, "Нижнее меню");
   const timer = async () => { if (!(await T.vis("#l177-bar"))) return "Timer fehlt"; await T.ev(() => window.scrollTo(0, 600)); await T.wait(120); const y = await T.ev(() => { const r = document.getElementById("l177-bar").getBoundingClientRect(), h = document.querySelector(".app-header").getBoundingClientRect(); return [Math.round(r.top), Math.round(Math.max(0, h.bottom))]; }); await T.ev(() => window.scrollTo(0, 0)); return (/\d\d:\d\d:\d\d/.test(await T.txt("#l177-t")) && Math.abs(y[0] - y[1]) <= 2) || { "Timer nicht oben": y }; };
   for (const v of await views(T)) {
     await walk(T, `Reiter ${v}, Timer bleibt oben`, () => T.p.click(`#main-nav [data-view="${v}"]`), async () => { if ((await T.ev((v) => document.querySelector(`#main-nav [data-view="${v}"]`).getAttribute("aria-current"), v)) !== "page") return "Reiter nicht markiert"; const l = await links(T, EXTRA); return l.length ? { "tote Links": l } : timer(); });
