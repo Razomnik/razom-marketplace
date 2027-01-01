@@ -43,7 +43,7 @@ all.breite = !(await wide());
 await setup("admin", false); await p.evaluate(() => l136MemOpen("t1")); await wait(); all.ohneFreischaltung = !(await p.locator("[data-l163-save]").count()) && /можно активировать/.test(await txt("#l163-mem")) && await p.isVisible('#oc-modal [data-l136-act="approve"]');
 await p.evaluate(() => l136MemOpen("a0")); await wait(); all.adminOhneStufe = !(await p.locator("#l163-mem").count());
 
-await setup("translator"); await p.evaluate(() => { location.hash = "#einstellungen"; }); await wait(); await p.evaluate(() => l140Open("law")); await wait(400);
+await setup("translator"); await p.evaluate(() => { location.hash = "#einstellungen"; }); await wait(); await p.evaluate(() => l140Open("law")); await wait(400);  await p.click("#l214-t-state");
 { const s = await txt("#l163-my"); all.eigene = /Начальный/.test(s) && /достаточно для уровня «Проверенный»/.test(s) && /немецкого B2/.test(s) && !/Предложение/.test(s); if (!all.eigene) console.log(s); }
 all.nurEigene = JSON.stringify(await calls("razom_tier_check")) === "[{}]"; all.nachweise = await p.isVisible('#l163-my [data-l212-to]'); all.breiteTr = !(await wide()); await shot("2-perevodchik", "#l163-my");
 await p.evaluate(() => l140Open("plan")); await wait(); all.nurInKarte = !(await p.isVisible("#l163-my"));

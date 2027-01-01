@@ -6,7 +6,7 @@ const start = async () => { await T.setup({ role: "translator", hash: "#dashboar
 const menu = async () => (await ev(() => location.hash + "|" + L140.sec)) === "#einstellungen|" && (await vis("#l140-menu")) && !(await vis("#l140-top")) && (await ev(() => document.getElementById("view-title").textContent)) === "Настройки";
 const toMenu = async () => { await ev(() => { location.hash = "#einstellungen"; }); await wait(300); }, state = () => ev(() => [location.hash, L140.sec, history.length, JSON.stringify(history.state)]);
 const back = { Knopf: async () => { await p.locator("[data-l140-back]:visible").click(); await wait(350); }, Browser: async () => { await p.goBack(); await wait(350); }, Telegram: async () => { await ev(() => l48TgBackClick()); await wait(350); } };
-const SECS = [["law", "#pflicht"], ["plan", "#einstellungen"], ["look", "#einstellungen"], ["partner", "#einstellungen"], ["data", "#einstellungen"]];
+const SECS = [["law", "#pflicht"], ["plan", "#einstellungen"], ["notify", "#einstellungen"], ["look", "#einstellungen"], ["partner", "#einstellungen"], ["data", "#einstellungen"]];
 for (const how of Object.keys(back)) await step(`${how}: aus jedem Abschnitt in das Menü, danach auf die Seite davor`, async () => {
   await start(); await toMenu(); const bad = [];
   for (const [k, h] of SECS) { await p.click(`[data-l140-open="${k}"]`); await wait(300); if ((await ev(() => location.hash)) !== h || (await vis("#l140-menu"))) bad.push("offen " + k); await back[how](); if (!(await menu())) { bad.push([k, await state()]); await toMenu(); } }
