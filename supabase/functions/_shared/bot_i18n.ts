@@ -80,6 +80,7 @@ export function stateText(L: Lang3, d: StateD): string {
 
 /* ---------- Dolmetscher ---------- */
 export const DIRECT: T3 = { de: "👤 Ein Kunde hat Sie ausgewählt: persönliche Anfrage. Bitte antworten Sie in der App: annehmen oder ablehnen.", uk: "👤 Вас обрав клієнт: особиста заявка. Дайте відповідь у застосунку: прийняти чи відмовитися.", ru: "👤 Вас выбрал клиент: личная заявка. Ответьте в приложении: принять или отказаться." };
+export const supportAnswer = (no: string): T3 => ({ de: `💬 RAZOM hat auf Ihre Anfrage ${no} geantwortet. Sie finden die Antwort in der App unter „Support und Meldungen“.`, uk: `💬 RAZOM відповів на ваше звернення ${no}. Відповідь у застосунку, розділ «Підтримка та звернення».`, ru: `💬 RAZOM ответил на ваше обращение ${no}. Ответ в приложении, раздел «Поддержка и обращения».` });
 export const URGENT: T3 = { de: "🚨 Dringender Ersatz: Dolmetscher gesucht", uk: "🚨 Термінова заміна: потрібен перекладач", ru: "🚨 Срочная замена: нужен переводчик" };
 export const URGENT_FOOT: T3 = { de: "Den Auftrag können Sie in der App unter „Börse“ übernehmen.", uk: "Узяти замовлення можна на Біржі в застосунку.", ru: "Взять заказ можно на Бирже в приложении." };
 export const priceYes = (sum: string, prepay: boolean, plain: boolean): T3 => ({

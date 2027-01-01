@@ -5038,7 +5038,7 @@
     "Support": { uk: "Підтримка", ru: "Поддержка" },
     "Support und Meldungen": { uk: "Підтримка та звернення", ru: "Поддержка и обращения" },
     "Support & Arbitrage": { uk: "Підтримка й арбітраж", ru: "Поддержка и арбитраж" },
-    "Support-Center und Arbitrage (support_tickets)": { uk: "Центр підтримки й арбітраж (support_tickets)", ru: "Центр поддержки и арбитраж (support_tickets)" },
+    "Support-Center und Arbitrage": { uk: "Центр підтримки й арбітраж", ru: "Центр поддержки и арбитраж" },
     "SOS und offene Streitfälle (Aufträge)": { uk: "SOS і відкриті спори (замовлення)", ru: "SOS и открытые споры (заказы)" },
     "Problem melden / Streitfall": { uk: "Повідомити про проблему / спір", ru: "Сообщить о проблеме / спор" },
     "Verspätung oder Nichterscheinen der Gegenseite (No-Show)": { uk: "Запізнення або неявка другої сторони (No-Show)", ru: "Опоздание или неявка второй стороны (No-Show)" },
@@ -12865,7 +12865,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     const flash = () => flashFn ? `<p class="status" data-state="ok" role="status" aria-live="polite">${esc(flashFn())}</p>` : "";
     const pending = () => listProfiles().filter(p => p.role === "translator" && !p.is_verified && !p.suspended);
     const urgentList = () => loadOrders().filter(o => (o.urgent && (o.status === "offen" || o.status === "angenommen")) || o.disputeStatus === "open");
-    const supBadgeN = () => { const ids = new Set(urgentList().map(o => o.id)); tkAll().filter(x => x.status !== "resolved").forEach(x => ids.add(x.order_id || x.id)); return ids.size; };
+    const supBadgeN = () => { const ids = new Set(urgentList().map(o => o.id)); if (!l219On()) tkAll().filter(x => x.status !== "resolved").forEach(x => ids.add(x.order_id || x.id)); return ids.size + (l219On() ? L219.n || 0 : 0); };
     const b2bList = () => listProfiles().filter(p => p.role === "client" && p.is_b2b_client);
     function counts() {
       [["ver", new Set([...pending(), ...l52SwornQueue()].map(p => p.id)).size], ["sos", supBadgeN()], ["b2b", b2bList().filter(p => !p.b2b_verified).length]].forEach(([k, n]) => { const c = document.getElementById("pf-c-" + k); if (c) { c.textContent = String(n); c.hidden = !n; } });
@@ -14441,7 +14441,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
   const TK_PAYLBL = { unpaid: "Nicht bezahlt", escrow_held: "Reserviert (Escrow)", paid_out: "Ausgezahlt", refunded: "Erstattet", invoice_open: "Rechnung offen", invoice_paid: "Rechnung bezahlt" };
   let tkV = { v: "list", id: "", orderId: "" }, supFilter = "open", supSel = "", supErr = "", supPct = 50;
   const tkAll = () => { try { const a = JSON.parse(lsGet(TK_KEY) || "[]"); return Array.isArray(a) ? a.filter(x => x && x.id) : []; } catch (e) { return []; } };
-  function tkSaveAll(all, touched) { lsSet(TK_KEY, JSON.stringify(all)); pkgRemote("support_tickets", (touched || []).map(x => ({ ...x, messages: JSON.stringify(x.messages || []) }))); }
+  function tkSaveAll(all) { lsSet(TK_KEY, JSON.stringify(all)); }   // Gerätestand; auf den Server und zurück: l219Sync (Teil 219)
   const tkCatLabel = k => (TK_CATS.find(c => c[0] === k) || [k, k])[1];
   const tkMine = () => tkAll().filter(x => x.opener_id === myUid());
   const tkOpenN = () => tkMine().filter(x => x.status !== "resolved").length;
@@ -14455,7 +14455,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
   function tkBadgePaint() {
     const b = document.getElementById("sup-btn"); if (!b) return;
     const me = Store.me, on = !!me && (me.role === "client" || me.role === "translator"); b.hidden = !on; if (!on) return;
-    const n = tkOpenN(), bd = document.getElementById("sup-badge");
+    l219Boot(); const n = l219On() ? tkMine().filter(x => x.unread).length : tkOpenN(), bd = document.getElementById("sup-badge");
     bd.hidden = !n; bd.textContent = String(n);
     b.setAttribute("aria-label", t("Support und Meldungen") + (n ? " (" + n + ")" : ""));
   }
@@ -14584,7 +14584,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     if (v === "list") {
       const list = tkMine().sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))), orders = loadOrders();
       title.textContent = t("Support und Meldungen"); sub.textContent = t("Ihre Anfragen an den Support: Probleme zu Aufträgen, App-Fehler, Ideen sowie Fragen zu Konto, Dokumenten und Tarifen.");
-      body.innerHTML = l217SupHTML() + (list.length ? `<ul class="tk-list" id="tk-list">${list.map(x => { const o = orders.find(y => y.id === x.order_id); return `<li><button type="button" class="tk-item" data-tk-open="${esc(x.id)}"><span class="tk-item-h"><b>${esc(x.ticket_number)}</b>${tkBadge(x.status)}</span><span>${esc(t(tkCatLabel(x.category)))}</span><span class="hint">${esc([o ? tkOrderLine(o) : "", dsgvoDate(x.created_at), t("{0} Nachrichten", x.messages.filter(m => m.kind !== "verdict").length)].filter(Boolean).join(" · "))}</span></button></li>`; }).join("")}</ul>` : `<div class="empty"><p>${esc(t("Noch keine Tickets."))}</p></div>`);
+      body.innerHTML = l217SupHTML() + (list.length ? `<ul class="tk-list" id="tk-list">${list.map(x => { const o = orders.find(y => y.id === x.order_id); return `<li><button type="button" class="tk-item" data-tk-open="${esc(x.id)}"><span class="tk-item-h"><b>${esc(x.ticket_number)}</b>${x.unread ? `<span class="tag urgent">${esc(t("Neue Antwort"))}</span>` : l219Un(x) ? `<span class="tag urgent">${esc(t("Noch nicht gesendet"))}</span>` : tkBadge(x.status)}</span><span>${esc(t(tkCatLabel(x.category)))}</span><span class="hint">${esc([o ? tkOrderLine(o) : "", dsgvoDate(x.created_at), t("{0} Nachrichten", x.messages.filter(m => m.kind !== "verdict").length)].filter(Boolean).join(" · "))}</span></button></li>`; }).join("")}</ul>` : `<div class="empty"><p>${esc(t("Noch keine Tickets."))}</p></div>`);
       foot.innerHTML = `<button type="button" class="btn-primary" data-tk-new>${esc(t("Neues Ticket"))}</button><button type="button" class="mark-btn" data-close>${esc(t("Schließen"))}</button>`;
     } else if (v === "new") {
       const fixed = tkV.orderId ? loadOrders().find(x => x.id === tkV.orderId) : null;
@@ -14602,7 +14602,8 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       const tk = tkAll().find(x => x.id === tkV.id); if (!tk) { tkV.v = "list"; return tkPaint(back); }
       const o = tk.order_id ? loadOrders().find(y => y.id === tk.order_id) : null;
       title.textContent = tk.ticket_number; sub.textContent = t(tkCatLabel(tk.category)) + (o ? " · " + tkOrderLine(o) : "");
-      body.innerHTML = `<p>${tkBadge(tk.status)}</p>${tkMsgsHTML(tk)}${tk.status === "resolved" ? `<p class="hint">${esc(t("Dieses Ticket ist gelöst."))}</p>` : `<div class="field"><label class="label" for="tk-reply">${esc(t("Ergänzung zum Ticket"))}</label><textarea id="tk-reply" class="textarea" rows="3" maxlength="1000"></textarea></div><p class="status" id="tk-status" role="status" aria-live="polite"></p>`}`;
+      if (tk.unread) l219Seen(tk.id);
+      body.innerHTML = `<p>${tkBadge(tk.status)}</p>${l219WarnHTML(tk)}${tkMsgsHTML(tk)}${tk.status === "resolved" ? `<p class="hint">${esc(t("Dieses Ticket ist gelöst."))}</p>` : `<div class="field"><label class="label" for="tk-reply">${esc(t("Ergänzung zum Ticket"))}</label><textarea id="tk-reply" class="textarea" rows="3" maxlength="1000"></textarea></div><p class="status" id="tk-status" role="status" aria-live="polite"></p>`}`;
       foot.innerHTML = `${tk.status === "resolved" ? "" : `<button type="button" class="btn-primary" data-tk-send>${esc(t("Nachricht senden"))}</button>`}<button type="button" class="mark-btn" data-tk-back>${esc(t("Zurück zur Liste"))}</button>`;
       const l = q(".tk-msgs"); if (l) l.scrollTop = l.scrollHeight;
     }
@@ -14615,7 +14616,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     const back = mountModal(`<div class="modal modal-sm tk-modal" role="dialog" aria-modal="true" aria-labelledby="tk-title">
       <header class="modal-head"><div class="min-w-0"><h2 id="tk-title"></h2><p class="hint" id="tk-sub"></p></div>${closeBtnHTML}</header>
       <div class="detail" id="tk-body"></div><footer class="modal-foot" id="tk-foot"></footer></div>`, { kind: "support", role: getRole(), opener: opener || document.activeElement });
-    tkPaint(back);
+    tkPaint(back); l219Sync(back);
     back.addEventListener("change", e => {
       if (e.target && e.target.id === "tk-type") { const ta = back.querySelector("#dsp-text"); tkV.text = ta ? ta.value : ""; tkV.type = e.target.value; tkPaint(back); const n = back.querySelector("#tk-type"); if (n) n.focus(); }
     });
@@ -14628,14 +14629,16 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       else if (c("[data-tk-send]")) {
         const ta = back.querySelector("#tk-reply"), st = back.querySelector("#tk-status"), r = tkReply(tkV.id, ta.value);
         if (r.err) { ta.setAttribute("aria-invalid", "true"); st.dataset.state = "err"; st.textContent = t(r.err); return; }
+        if (l219On()) return void l219Send(tkV.id, back, c("[data-tk-send]"), () => t("Nachricht gesendet."));
         tkPaint(back); toast(t("Nachricht gesendet."), "ok");
       }
       else if (c("[data-dsp-send]")) {
         const st = back.querySelector("#dsp-status"), ta = back.querySelector("#dsp-text"), sel = back.querySelector("#tk-order");
         const r = tkCreate({ type: tkV.type, orderId: tkV.orderId || (sel ? sel.value : ""), category: back.querySelector("#tk-cat").value, text: ta.value });
         if (r.err) { if (r.field === "text") ta.setAttribute("aria-invalid", "true"); if (r.field === "order" && sel) sel.setAttribute("aria-invalid", "true"); st.dataset.state = "err"; st.textContent = t(r.err); if (r.id) { tkV = { v: "thread", id: r.id, orderId: "" }; tkPaint(back); } return; }
-        toast(t("Ticket {0} wurde erstellt. Der Dispatcher meldet sich bei Ihnen.", r.number), "ok");
         const fromOrder = !!tkV.orderId;
+        if (l219On()) { if (!fromOrder) tkV = { v: "thread", id: r.id, orderId: "" }; return void l219Send(r.id, back, c("[data-dsp-send]"), x => t("Ticket {0} wurde erstellt. Der Dispatcher meldet sich bei Ihnen.", x.ticket_number), fromOrder); }
+        toast(t("Ticket {0} wurde erstellt. Der Dispatcher meldet sich bei Ihnen.", r.number), "ok");
         if (fromOrder) closeChat(true); else { tkV = { v: "thread", id: r.id, orderId: "" }; tkPaint(back); }
         try { refreshOrderViews(); if (refreshCurrent) refreshCurrent(); } catch (x) {}
       }
@@ -14697,11 +14700,12 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       ${res}</div>`;
   }
   function supCenterHTML() {
+    if (l219On()) return `<p><button type="button" class="mark-btn" data-l219-tab>💬 ${esc(t("Anfragen an den Support"))}</button></p>`;   // Teil 219: eine Liste, im Bereich „Aufträge“
     const all = tkAll().slice().sort((a, b) => (a.status === "resolved") - (b.status === "resolved") || String(b.created_at).localeCompare(String(a.created_at)));
     const F = { open: x => x.status !== "resolved", in_progress: x => x.status === "in_progress", resolved: x => x.status === "resolved", all: () => true };
     const list = all.filter(F[supFilter] || F.open), orders = loadOrders();
     const opts = [["open", "Offene Tickets"], ["in_progress", "In Bearbeitung"], ["resolved", "Gelöst"], ["all", "Alle"]];
-    return `<section class="sup-center" id="sup-center" aria-labelledby="sup-h"><h3 id="sup-h">${esc(t("Support-Center und Arbitrage (support_tickets)"))}</h3>
+    return `<section class="sup-center" id="sup-center" aria-labelledby="sup-h"><h3 id="sup-h">${esc(t("Support-Center und Arbitrage"))}</h3>
       <div class="pf-bar"><div class="field"><label class="label" for="sup-filter">${esc(t("Filter"))}</label><div class="select-wrap"><select id="sup-filter" class="select">${opts.map(([v, l]) => `<option value="${v}"${supFilter === v ? " selected" : ""}>${esc(t(l))}</option>`).join("")}</select></div></div></div>
       ${list.length ? list.map(tk => { const o = tk.order_id ? orders.find(x => x.id === tk.order_id) : null, open = supSel === tk.id;
         return `<article class="sup-item" data-tkt="${esc(tk.id)}"><header class="sup-h"><div class="min-w-0"><b>${esc(tk.ticket_number)}</b> <span class="tag">${esc(t(tkCatLabel(tk.category)))}</span><br><span class="sub-col">${esc(tk.opener_name || "–")} (${esc(t(tk.opener_role === "client" ? "Auftraggeber" : "Dolmetscher"))}) · ${esc(dsgvoDate(tk.created_at))}${o ? " · " + esc(tkOrderLine(o)) : ""}</span></div>
@@ -16781,7 +16785,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     } catch (e) { return false; }
   }
   const quickAccessHTML = () => {
-    if (getRole() === "dolmetscher") return `<div class="l217-sup"><button type="button" class="mark-btn big" data-sup-open>💬 ${esc(t("Support und Meldungen"))}${L183.my.some(l183Ask) ? ` <span class="tag urgent">${esc(t("Neue Frage"))}</span>` : ""}</button></div>`;   // Teil 217: ein Knopf; Glossar steht am Auftrag
+    if (getRole() === "dolmetscher") return `<div class="l217-sup"><button type="button" class="mark-btn big" data-sup-open>💬 ${esc(t("Support und Meldungen"))}${L183.my.some(l183Ask) ? ` <span class="tag urgent">${esc(t("Neue Frage"))}</span>` : ""}<span class="tag urgent" data-l219-un${l219On() && tkMine().some(x => x.unread) ? "" : " hidden"}>${esc(t("Neue Antwort"))}</span></button></div>`;   // Teil 217: ein Knopf; Glossar steht am Auftrag
     return `<section class="card qa-card" aria-labelledby="qa-h"><div class="card-body"><h2 class="qa-h" id="qa-h" data-i18n="Schnellzugriff">Schnellzugriff</h2><div class="qa-grid">
       <button type="button" class="mark-btn big" data-sup-open data-i18n="Support und Meldungen">Support und Meldungen</button>
       <button type="button" class="mark-btn big" data-pkg-open data-i18n="Stundenpakete">Stundenpakete</button></div></div></section>`;
@@ -45233,7 +45237,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   });
 
   /* ---------- Bestätigung der Kontolöschung ---------- */
-  const L217_DEL = { profile: "Profil: Name, E-Mail, Telefon, Anschrift, Geburtsdatum, Foto und Beschreibung", settings: "Einstellungen und Zeitplan", login: "Anmeldung und Verknüpfung mit Telegram", bank: "Bankverbindung, Steuernummer und Rechnungsdaten im Profil",
+  const L217_DEL = { profile: "Profil: Name, E-Mail, Telefon, Anschrift, Geburtsdatum, Foto und Beschreibung", settings: "Einstellungen und Zeitplan", login: "Anmeldung und Verknüpfung mit Telegram", support: "Anfragen an den Support: {0}", bank: "Bankverbindung, Steuernummer und Rechnungsdaten im Profil",
     work: "Preise, Sprachen, Glossar und eigene Kundenkartei", docs: "Nachweise und Zertifikate: {0}", requests: "Name, Kontakt, Ort und Beschreibung in Anfragen: {0}", messages: "Texte von Nachrichten: {0}" };
   const L217_KEEP = { orders: ["Aufträge mit Datum, Betrag und Vertragsangaben: {0}", "§ 147 AO"], invoices: ["Rechnungen, Quittungen und andere Belege: {0}", "§ 147 AO, § 14b UStG"], payments: ["Zahlungen und Buchungen: {0}", "§ 147 AO"],
     tax: ["Steuerangaben für die Meldung von Plattformen", "§ 24 PStTG"], disputes: ["Beschwerden und Streitfälle: {0}", "Art. 17 Abs. 3 DSGVO"], log: ["Sicherheitsprotokoll ohne Namen, 1 Jahr", "Art. 6 Abs. 1 lit. f DSGVO"] };
@@ -45318,6 +45322,105 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     "Gespeichert.": ["Збережено.", "Сохранено."], "Kopieren nicht möglich.": ["Не вдалося скопіювати.", "Не удалось скопировать."], "Neu laden": ["Завантажити знову", "Загрузить снова"]
   });
   /* Teil 217 Ende */
+
+  /* =====================================================================================================
+     TEIL 219: Support-Anfragen kommen beim Admin an (Server: 20270101100219_teil219_support_anfragen.sql)
+     - Geschrieben wird nur über razom_support_send / _answer. l219Sync gleicht Gerät und Server ab: Was der Server noch nicht hat, auch ältere
+       Anfragen, schickt das Gerät nach; der Aufruf darf wiederholt werden (gleiche id = nichts doppelt). „Gesendet“ heißt: Der Server hat es.
+     - Admin: Aufträge → „Support“ (razom_support_list), wartende zuerst. Telegram meldet nur die Anzahl, nie den Text (supportSweep im Bot).
+     ===================================================================================================== */
+  const L219 = { uid: "", err: false, run: null, n: undefined, f: "open", list: [] };
+  function l219On() { return Store.mode === "remote" && !!Store.sb && !!Store.me; }
+  function l219Un(x) { return l219On() && !!x && (!x.sent || (x.messages || []).some(m => m.unsent)); }
+  const l219Me = (x, m) => m.kind !== "verdict" && m.role !== "admin" && x.opener_id === myUid();
+  function l219Boot() { if (!l219On() || L219.uid === myUid()) return; L219.uid = myUid(); if (Store.me.role !== "admin") l219Sync(); }
+  async function l219Pull() {
+    const me = Store.me, uid = myUid(), call = async (n, a) => { try { const r = await l66Rpc(n, a); return r && r.ok ? r : null; } catch (e) { return null; } };
+    const r = await call("razom_support_mine", {}); L219.err = !r; if (!r || Store.me !== me) return false;
+    const got = new Map((r.items || []).map(x => [x.id, x])), left = [];
+    for (const x of tkAll().filter(x => x.opener_id === uid)) {
+      const g = got.get(x.id), miss = (x.messages || []).filter(m => l219Me(x, m) && !(g && g.messages.some(y => y.id === m.id))); if (!miss.length) continue;
+      const s = await call("razom_support_send", { p: { id: x.id, ticket_type: tkTypeOf(x), category: x.category, order_id: x.order_id || "", created_at: x.created_at, messages: miss.map(m => ({ id: m.id, text: m.text, ts: m.ts })) } });
+      if (Store.me !== me) return false;
+      if (s) got.set(x.id, s.item); else { L219.err = true; left.push([x.id, miss.map(m => ({ ...m, unsent: true }))]); }
+    }
+    /* frisch lesen: Während des Abgleichs kann eine neue Anfrage dazugekommen sein */
+    const now = tkAll(), keep = now.filter(x => x.opener_id !== uid || !got.has(x.id)), srv = [...got.values()].map(x => { const l = now.find(y => y.id === x.id), add = ((l && l.messages) || []).filter(m => l219Me(x, m) && !x.messages.some(y => y.id === m.id)), un = (left.find(y => y[0] === x.id) || [0, []])[1]; return { ...x, sent: true, messages: x.messages.concat(add.map(m => un.find(y => y.id === m.id) || m)) }; });
+    tkSaveAll(keep.concat(srv)); tkBadgePaint(); document.querySelectorAll("[data-l219-un]").forEach(b => { b.hidden = !srv.some(x => x.unread); });
+    return true;
+  }
+  /* back: offenes Fenster, das danach neu gezeichnet wird, solange dort niemand schreibt */
+  async function l219Sync(back) {
+    if (!l219On() || Store.me.role === "admin") return;
+    while (L219.run) await L219.run; L219.run = l219Pull(); try { await L219.run; } finally { L219.run = null; }
+    if (back && document.contains(back) && tkV.v !== "new") { const ta = back.querySelector("#tk-reply"); if (!ta || !ta.value) tkPaint(back); }
+  }
+  async function l219Send(id, back, btn, ok, close) {
+    if (btn) btn.disabled = true; await l219Sync(); const x = tkAll().find(y => y.id === id); if (btn) btn.disabled = false;
+    const bad = !x || l219Un(x) || x.messages.some(m => l219Me(x, m) && m.unsent);
+    if (close) { if (document.contains(back)) closeChat(true); } else if (document.contains(back)) tkPaint(back);
+    toast(bad ? t("Noch nicht gesendet. Die App versucht es beim nächsten Öffnen wieder.") : ok(x), bad ? "err" : "ok");
+    try { refreshOrderViews(); if (refreshCurrent) refreshCurrent(); } catch (e) { /* optional */ }
+  }
+  function l219WarnHTML(x) { return l219Un(x) ? `<p class="warn-box">${esc(t("Noch nicht gesendet."))} <button type="button" class="linklike" data-l219-again="${esc(x.id)}">${esc(t("Erneut senden"))}</button></p>` : ""; }
+  function l219Seen(id) { const a = tkAll(), x = a.find(y => y.id === id); if (!x) return; x.unread = false; tkSaveAll(a); tkBadgePaint(); document.querySelectorAll("[data-l219-un]").forEach(b => { b.hidden = !tkMine().some(y => y.unread); }); l136Rpc("razom_support_seen", { p_id: id }); }
+
+  { const after0 = l191After; l191After = function (view) {   // „Übersicht“: eine Zeile, solange eine Antwort ungelesen ist
+    const r = after0.apply(this, arguments), act = document.getElementById("l191-act"); if (view === "dashboard" && act && l219On() && !act.querySelector("[data-l219-un]")) act.insertAdjacentHTML("afterbegin", `<button type="button" class="mark-btn self-start" style="min-height:44px" data-sup-open data-l219-un${tkMine().some(x => x.unread) ? "" : " hidden"}>💬 ${esc(t("RAZOM hat auf Ihre Anfrage geantwortet"))}</button>`); return r; }; }
+
+  /* ---------- Admin: Aufträge → „Support“ ---------- */
+  L73_TABSETS.l73ord.splice(1, 0, ["support", "💬 Support"]);
+  const l219Load = async done => { const r = await l66Rpc("razom_support_list", { p_done: done }); if (!r || !r.ok) throw new Error((r && r.reason) || "x"); L219.n = Number(r.waiting) || 0; return r.items || []; };
+  function l219RowHTML(x) {
+    const o = x.order_id ? loadOrders().find(y => y.id === x.order_id) : null, live = x.status !== "resolved", id = esc(x.id);
+    return `<article class="card" data-l219-q="${id}"><div class="card-body flex flex-col gap-3"><div class="l139-th"><b>${esc(x.name || t("Gelöschtes Konto"))}</b>${x.waiting ? `<span class="l139-pill" data-c="warn">${esc(t("wartet auf Antwort"))}</span>` : `<span class="l139-pill"${live ? "" : ' data-c="ok"'}>${esc(t(live ? "beantwortet" : "Gelöst"))}</span>`}</div>
+      <p class="hint">${esc([x.ticket_number, t(x.opener_role === "client" ? "Kunde" : "Dolmetscher"), t(tkCatLabel(x.category)), l87Dt(x.created_at)].join(" · "))}</p>
+      ${o ? `<button type="button" class="mark-btn self-start" data-l136-ord="${esc(o.id)}">🗂 ${esc(t("Auftrag"))} · ${esc(dateOrDash(o.datum))}</button>` : ""}
+      <div class="tk-msgs">${(x.messages || []).map(m => `<div class="tk-msg" data-role="${esc(m.role)}"><span class="tk-who">${esc(m.role === "admin" ? "RAZOM" : x.name || t(m.role === "client" ? "Kunde" : "Dolmetscher"))} · ${esc(l87Dt(m.ts))}</span><p>${esc(m.text)}</p></div>`).join("")}</div>
+      ${fieldHTML("l219-t-" + id, "Antwort", `<textarea id="l219-t-${id}" class="textarea" style="min-height:88px" rows="3" maxlength="2000"></textarea>`)}
+      <div class="l139-row"><button type="button" class="btn-primary" data-l219-do="send">${esc(t("Antwort senden"))}</button>${live ? `<button type="button" class="mark-btn" data-l219-do="done">✓ ${esc(t("Erledigt"))}</button>` : ""}${x.opener_id && x.name ? `<button type="button" class="mark-btn" data-l136-mem="${esc(x.opener_id)}">👤 ${esc(t("Konto öffnen"))}</button>` : ""}</div></div></article>`;
+  }
+  async function l219Paint(pane) {
+    pane.innerHTML = `<p class="hint">${esc(t("Wird geladen …"))}</p>`; const f = L219.f; let l = [], err = "";
+    try { l = await l219Load(f === "done"); } catch (e) { err = t("Die Liste konnte nicht geladen werden."); }
+    if (!document.contains(pane) || L66.tab !== "support" || L219.f !== f) return;
+    pane.innerHTML = `<p class="hint">${esc(t("Die Antwort erscheint in der App unter „Support und Meldungen“. Wer Telegram verbunden hat, bekommt dort einen Hinweis ohne den Text."))}</p>
+      <div class="l66-chips" role="group">${[["open", "Support offen"], ["done", "Support erledigt"]].map(([k, x]) => `<button type="button" class="l66-chip" style="min-height:44px" data-l219-f="${k}" aria-pressed="${f === k}">${esc(t(x))}</button>`).join("")}</div>
+      ${err ? `<p class="warn-box">${esc(err)}</p>` : l.map(l219RowHTML).join("") || `<p class="hint">${esc(t("Hier ist nichts."))}</p>`}`;
+    applyLang(pane); l66Counts();
+  }
+  {
+    const paint0 = l66Paint, counts0 = l66Counts, ord0 = l73OrdHTML;
+    l66Paint = function () { const pane = document.getElementById("l66-pane"); if (pane && !L66.err && L66.tab === "support" && l73Adm() && l66Remote()) { l219Paint(pane); return; } return paint0.apply(this, arguments); };
+    l66Counts = function () {
+      counts0.apply(this, arguments); const n = document.getElementById("l219-new"); if (n) { n.hidden = !L219.n; n.firstElementChild.textContent = "💬 " + t("Support, ohne Antwort: {0}", L219.n || 0); }
+      const x = document.querySelector('[data-l66-cnt="support"]'); if (!x) return;
+      if (L219.n === undefined && l73Adm() && l66Remote()) { L219.n = 0; l219Load(false).then(() => l66Counts(), () => {}); }
+      x.textContent = L219.n ? " " + L219.n : "";
+    };
+    l73OrdHTML = function () { const h = ord0.apply(this, arguments); return l136View() !== "l73ord" || l136Work() || !l73Adm() ? h : `<div id="l219-new"${L219.n ? "" : " hidden"}><button type="button" class="mark-btn" data-l219-tab>💬 ${esc(t("Support, ohne Antwort: {0}", L219.n || 0))}</button></div>` + h; };
+  }
+  document.addEventListener("click", async e => {
+    const q = s => e.target.closest && e.target.closest(s); let b;
+    if ((b = q("[data-l219-again]"))) { const m = b.closest("#chat-modal") || document; return void l219Send(b.dataset.l219Again, m, b, () => t("Nachricht gesendet.")); }
+    if (!l73Adm()) return;
+    if (q("[data-l219-tab]")) { const open = () => { const x = document.querySelector('[data-l66-tab="support"]'); if (x) x.click(); return !!x; }; if (!open()) { go("#l73ord"); setTimeout(open, 400); } return; }
+    if ((b = q("[data-l219-f]"))) { L219.f = b.dataset.l219F; return void l219Paint(document.getElementById("l66-pane")); }
+    if (!(b = q("[data-l219-do]")) || b.disabled) return;
+    const box = b.closest("[data-l219-q]"), ta = box.querySelector("textarea"), text = ta.value.trim(), done = b.dataset.l219Do === "done";
+    if (!done && text.length < 2) { ta.setAttribute("aria-invalid", "true"); ta.focus(); return toast(t("Bitte eine Nachricht eingeben."), "err"); }
+    b.disabled = true; const r = await l136Rpc("razom_support_answer", { p_id: box.dataset.l219Q, p_text: text, p_status: done ? "resolved" : "in_progress" });
+    if (!r.ok) { b.disabled = false; return toast(l136Err(r), "err"); }
+    toast(t(text ? "Nachricht gesendet." : "Gespeichert."), "ok"); const pane = document.getElementById("l66-pane"); if (pane && L66.tab === "support") l219Paint(pane);
+  });
+  (o => Object.keys(o).forEach(k => { if (!translations[k]) translations[k] = { uk: o[k][0], ru: o[k][1] }; }))({
+    "RAZOM hat auf Ihre Anfrage geantwortet": ["RAZOM відповів на ваше звернення", "RAZOM ответил на ваше обращение"], "Neue Antwort": ["Нова відповідь", "Новый ответ"], "Noch nicht gesendet": ["Ще не надіслано", "Ещё не отправлено"], "Noch nicht gesendet.": ["Ще не надіслано.", "Ещё не отправлено."], "Erneut senden": ["Надіслати ще раз", "Отправить ещё раз"],
+    "Noch nicht gesendet. Die App versucht es beim nächsten Öffnen wieder.": ["Ще не надіслано. Застосунок спробує знову, коли ви його відкриєте.", "Ещё не отправлено. Приложение попробует снова, когда вы его откроете."],
+    "Anfragen an den Support": ["Звернення в підтримку", "Обращения в поддержку"], "💬 Support": ["💬 Підтримка", "💬 Поддержка"], "Support, ohne Antwort: {0}": ["Підтримка, без відповіді: {0}", "Поддержка, без ответа: {0}"],
+    "Support offen": ["Відкриті", "Открытые"], "Support erledigt": ["Завершені", "Завершённые"], "wartet auf Antwort": ["чекає на відповідь", "ждёт ответа"], "beantwortet": ["є відповідь", "есть ответ"], "Anfragen an den Support: {0}": ["Звернення в підтримку: {0}", "Обращения в поддержку: {0}"],
+    "Die Antwort erscheint in der App unter „Support und Meldungen“. Wer Telegram verbunden hat, bekommt dort einen Hinweis ohne den Text.": ["Відповідь з’явиться в застосунку в розділі «Підтримка та звернення». Хто під’єднав Telegram, отримає там сповіщення без тексту.", "Ответ появится в приложении в разделе «Поддержка и обращения». У кого подключён Telegram, получит там уведомление без текста."]
+  });
+  /* Teil 219 Ende */
 
   /* =====================================================================================
      TEIL 174: Nach DSGVO gelöschte Konten – nur noch Archiv, keine Kontakt-, Sperr- oder Freigabe-Knöpfe
