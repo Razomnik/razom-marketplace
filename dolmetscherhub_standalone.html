@@ -3521,6 +3521,7 @@
     "Nicht angemeldet.": { uk: "Ви не увійшли.", ru: "Вы не вошли." },
     "Tabellenstruktur passt nicht zur App.": { uk: "Структура таблиці не підходить для застосунку.", ru: "Структура таблицы не подходит для приложения." },
     "Konto erstellt. Bitte bestätigen Sie Ihre E-Mail-Adresse und melden Sie sich danach an.": { uk: "Акаунт створено. Підтвердіть електронну адресу, а потім увійдіть.", ru: "Аккаунт создан. Подтвердите адрес электронной почты, а затем войдите." },
+    "Nicht gespeichert: {0}. Bitte schreiben Sie uns.": { uk: "Не збережено: {0}. Будь ласка, напишіть нам.", ru: "Не сохранено: {0}. Пожалуйста, напишите нам." },
     "Speichern fehlgeschlagen: {0}": { uk: "Не вдалося зберегти: {0}", ru: "Не удалось сохранить: {0}" },
     "Cloud-Modus: Konten und Profile liegen in Supabase. Aufträge, Chat und Rechnungsdaten bleiben in dieser Version noch lokal im Browser.": { uk: "Хмарний режим: акаунти та профілі зберігаються в Supabase. Замовлення, чат і дані рахунків у цій версії поки що залишаються локально в браузері.", ru: "Облачный режим: аккаунты и профили хранятся в Supabase. Заказы, чат и данные счетов в этой версии пока остаются локально в браузере." },
     "Demo-Modus: Konten und Daten liegen nur in diesem Browser.": { uk: "Демо-режим: акаунти та дані зберігаються лише в цьому браузері.", ru: "Демо-режим: аккаунты и данные хранятся только в этом браузере." },
@@ -6444,7 +6445,8 @@
 
   /* PostgREST meldet unbekannte Spalten mit "Could not find the 'x' column": Spalte weglassen und erneut senden,
      damit die App auch mit einer leicht abweichenden Tabellenstruktur läuft. */
-  const SCHEMA_KEY = "razom.schema.missing";
+  const SCHEMA_KEY = "razom.schema.missing2";   // Teil 212: neue Liste, die alte kannte „Über mich“ als fehlend
+  const SCHEMA_QUIET = new Set(["ai_doc_check_status", "ai_doc_check_notes", "ai_doc_checked_at", "ai_doc_check_engine", "referral_rewarded", "stripe_iban_last4", "onboarding_hidden", "radar_since"]);   // setzt die App selbst; alles andere hat jemand eingegeben und darf nie still fehlen
   const schemaMiss = () => { let o = {}; try { o = JSON.parse(lsGet(SCHEMA_KEY) || "{}") || {}; } catch (e) {} const now = Date.now(); Object.keys(o).forEach(k => { if (!(now - o[k] < 864e5)) delete o[k]; }); return o; };
   function schemaNote(table, col) {
     const o = schemaMiss(), fresh = !o[table + "." + col];
@@ -6453,14 +6455,16 @@
     if (fresh) auditAdd("schema_mismatch", table, col);
   }
   async function resilient(run, row, table, core) {
-    const r0 = { ...row };
-    if (table) { const sm = schemaMiss(); Object.keys(r0).forEach(k => { if (sm[table + "." + k] && !(core && core.has(k))) delete r0[k]; }); }
+    const r0 = { ...row }, lost = [];   // Teil 212: lost = nicht gespeicherte Spalten, der Aufrufer meldet sie
+    if (table) { const sm = schemaMiss(); Object.keys(r0).forEach(k => { if (sm[table + "." + k] && !(core && core.has(k))) { delete r0[k]; lost.push(k); } }); }
+    if (lost.length && !Object.keys(r0).length) return { error: null, lost };
     for (let i = 0; i < 10; i++) {
       const r = await run(r0);
       const m = r.error && /Could not find the '([^']+)' column/.exec(r.error.message || "");
-      if (!m || !(m[1] in r0) || (core && core.has(m[1]))) return r;
-      delete r0[m[1]];
+      if (!m || !(m[1] in r0) || (core && core.has(m[1]))) return { ...r, lost };
+      delete r0[m[1]]; lost.push(m[1]);
       if (table) { Store.dropped.add(table + "." + m[1]); schemaNote(table, m[1]); renderBanner(); }
+      if (!Object.keys(r0).length) return { error: null, lost };
     }
     return { error: { message: "Tabellenstruktur passt nicht zur App." } };
   }
@@ -6514,6 +6518,7 @@
       if (Store.me) { applyPull(await pullData()); startPolling(); }
     }
     bootCacheSet(Store.me);
+    l212Bio().catch(() => { /* beim nächsten Start erneut */ });
     l168Login(pick);
     return !!Store.me;
   }
@@ -6626,6 +6631,8 @@
       if (r.error) { Store.error = r.error.message; renderBanner(); return { error: r.error.message }; }
       Store.error = ""; renderBanner();
       ["sworn_doc_base64", "diploma_doc_base64"].forEach(k => { if (k in diff && docRef(old[k])) docDrop(old[k]); });   // Teil 203: ersetzter oder entfernter Nachweis
+      const lost = (r.lost || []).filter(k => k in patch && !SCHEMA_QUIET.has(k));   // Teil 212: nie „Gespeichert“, wenn ein Feld nicht angekommen ist
+      if (lost.length) { Store.me = { ...Store.me }; lost.forEach(k => { if (old[k] === undefined) delete Store.me[k]; else Store.me[k] = old[k]; }); return { error: t("Nicht gespeichert: {0}. Bitte schreiben Sie uns.", lost.join(", ")), lost }; }
       return {};
     }
     const users = localUsers(), i = users.findIndex(u => u.id === old.id);
@@ -6732,6 +6739,7 @@
   };
   /* Angebote: eigene Tabelle `offers`. Spaltennamen anpassen, falls sie bei Ihnen anders heißen. */
   const OFFER_COLS = { id: "id", orderId: "order_id", translatorId: "translator_id", translatorName: "translator_name", sworn: "translator_is_sworn", pro: "translator_is_pro", price: "price", note: "note", status: "status", created: "created_at", data: "translator_data" };
+  const MSG_CORE = new Set(["content", "order_id"]);   // Teil 212: ohne Text oder Auftrag nicht senden
   const MSG_COLS = { id: "id", orderId: "order_id", senderId: "sender_id", senderRole: "sender_role", text: "content", created: "created_at" };
   /* Leistungsarten (Werte in orders.service_type). Ältere Werte werden beim Lesen umgewandelt. */
   const SVC = ["oral_onsite", "oral_phone", "oral_video", "written_doc"];
@@ -6848,7 +6856,7 @@
     const have = new Set(Store.chats.map(m => m.id));
     list.forEach(m => {
       if (!m.id) m.id = uuid();
-      if (!have.has(m.id)) { const row = msgToRow(m); queue(() => dbInsert("messages", row)); }
+      if (!have.has(m.id)) { const row = msgToRow(m); queue(() => dbInsert("messages", row, MSG_CORE)); }
     });
     Store.chats = clone(list);
   }
@@ -44228,6 +44236,15 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     if (Store.mode !== "remote" || !["hourly_rate", "km_rate", "page_rate", "billing_takt"].some(k => l47Has(me[k]))) return loc;
     return Object.fromEntries(L204_LOC.filter(k => loc[k] !== undefined).map(k => [k, loc[k]]));
   }
+  /* Teil 212: „Über mich“ hatte in der Datenbank keine Spalte und blieb nur auf diesem Gerät. NULL in allen drei Sprachen = nie gespeichert:
+     dann die Kopie vom Gerät einmal nachreichen. Nach dem ersten Speichern steht dort Text oder "", die Kopie wirkt nie wieder. */
+  async function l212Bio() {
+    const me = Store.me; if (!me || me.role !== "translator" || Store.mode !== "remote" || !["bio_de", "bio_ua", "bio_ru"].every(k => me[k] === null)) return;
+    let o = {}; try { o = JSON.parse(lsGet(STORE_KEY + ":" + me.id) || "{}") || {}; } catch (e) { return; }
+    const p = { bio_de: String(o.bio || ""), bio_ua: String(o.bioUa || ""), bio_ru: String(o.bioRu || "") };
+    if (!Object.values(p).some(v => v.trim())) return;
+    const r = await saveMe(p); if (r && r.error && Store.me && Store.me.id === me.id) Store.me = { ...Store.me, bio_de: null, bio_ua: null, bio_ru: null };
+  }
   /* Felder, die zusammengehören, immer gemeinsam ändern */
   const l204HourRow = v => ({ id: L43_HOUR_ID, name: "Dolmetschen (pro Stunde)", unit: "hour", price: v, min: 0 });
   function l204Norm(me, patch) {
@@ -44247,7 +44264,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const me = Store.me; if (!me) return { error: t("Nicht angemeldet.") };
     const p = me.role === "translator" ? l204Norm(me, patch) : patch, run = saveMe(p), now = Store.me;
     const r = (await run) || {};
-    if (r.error) { if (Store.me === now) Store.me = me; return r; }   // nichts anzeigen, was nicht gespeichert ist
+    if (r.error) { if (!r.lost && Store.me === now) Store.me = me; return r; }   // nichts anzeigen, was nicht gespeichert ist
     if (["full_name", "address", "phone", "email", "tax_number", "is_kleinunternehmer"].some(k => k in p) && L140.uid === me.id && Store.mode === "remote") await l140Load(true);
     if ("hourly_rate" in p || "km_rate" in p) L147.cat = null;   // „Leistungen und Preise“ zeigt denselben Betrag
     return r;
