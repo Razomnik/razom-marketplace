@@ -67,19 +67,19 @@ await ev(() => closeChat(true)); await setup("client"); all.kundeOhne = !(await 
 all.liste = await ev(async (id) => { l41CardHTML(__tr, "client"); await new Promise((r) => setTimeout(r, 100)); return /Врач, Jobcenter/.test(l41CardHTML(__tr, "client")) && !/l164-sum/.test(l41CardHTML(__tr, "preview")); }, ID);
 
 // Editor
-await setup("translator", { page: null }); all.menue = /Моя страница/.test(await txt('[data-l140-open="page"]')); await p.click('[data-l140-open="page"]'); await wait(400);
-all.verweis = (await p.locator('#l164-form [data-l164="go"]').count()) === 2; all.leer = (await p.locator("#l164-body").isVisible()) && !(await p.isChecked("#l164-on")) && !(await wide()); await shot("redaktor");
-await p.fill("#l164-headline-ru", "Пишите в WhatsApp"); await p.click('[data-l164-ln="de"]'); await p.click('#l164-form [type="submit"]'); await wait(); all.kontakt = /мессенджеры/.test(await txt("#l164-form [data-l140-st]")) && (await p.locator("#l164-headline-ru").isVisible()) && !(await saved());
-await p.fill("#l164-headline-ru", "Присяжный переводчик"); await p.click('#l164-form [type="submit"]'); await wait(); all.beeidigt = !(await saved()) && /документ/.test(await txt("#l164-form [data-l140-st]"));
+await setup("translator", { page: null }); all.menue = !(await p.locator('[data-l140-open="page"]').count()); await ev(() => l140Open("page")); await wait(500);   // Teil 209: Profil → Продвижение
+all.verweis = !(await p.locator('#l164-form [data-l164="go"], #l164-form [type="submit"]').count()) && (await ev(() => location.hash)) === "#profil"; all.leer = (await p.locator("#l164-body").isVisible()) && !(await p.isChecked("#l164-on")) && !(await wide()); await shot("redaktor");
+await p.fill("#l164-headline-ru", "Пишите в WhatsApp"); await p.click('[data-l164-ln="de"]'); await p.click("#l205-go"); await wait(); all.kontakt = /мессенджеры/.test(await txt("#save-status")) && (await p.locator("#l164-headline-ru").isVisible()) && !(await saved());
+await p.fill("#l164-headline-ru", "Присяжный переводчик"); await p.click("#l205-go"); await wait(); all.beeidigt = !(await saved()) && /документ/.test(await txt("#save-status"));
 await p.fill("#l164-headline-ru", "Спокойно к врачу"); all.zaehler = /^16 \/ 70/.test(await txt('[data-l164-n="l164-headline-ru"]'));
-await p.click('[data-l164="faq"][data-l="ru"]'); await p.fill("#l164-form [data-l164-q]", "Как быстро?"); await p.click('#l164-form [type="submit"]'); await wait(); all.halbeFrage = !(await saved()) && /и вопрос, и ответ/.test(await txt("#l164-form [data-l140-st]"));
+await p.click('[data-l164="faq"][data-l="ru"]'); await p.fill("#l164-form [data-l164-q]", "Как быстро?"); await p.click("#l205-go"); await wait(); all.halbeFrage = !(await saved()) && /и вопрос, и ответ/.test(await txt("#save-status"));
 await p.fill("#l164-form [data-l164-a]", "За 1–2 дня."); await p.click('[data-l164-pre="warm_trust"]'); await p.click('[data-l164-how="formal"]'); await p.click('[data-k="reviews"][data-d="-1"]'); await p.click('[data-l164-bl="credentials"]'); await p.check("#l164-on");
 await p.click('[data-l164="view"]'); await wait(); all.vorschau = /Спокойно к врачу/.test(await txt("#oc-modal .l164")) && /35,00/.test(await txt("#oc-modal")) && (await p.getAttribute("#oc-modal .l164", "data-preset")) === "warm_trust" && !(await low()).length; await shot("prosmotr", false); await p.click("#oc-modal .modal-foot [data-oc-close]");
-await ev(() => { __err = "RAZOM_PAGE:contact:headline:ru"; }); await p.click('#l164-form [type="submit"]'); await wait(); all.serverFehler = /мессенджеры/.test(await txt("#l164-form [data-l140-st]")) && (await p.isEnabled('#l164-form [type="submit"]'));
-await ev(() => { __err = ""; }); await p.click('#l164-form [type="submit"]'); await wait(); const s = await saved();
-all.gespeichert = s.p_owner === ID && JSON.stringify(s.p) === JSON.stringify({ published: true, preset: "warm_trust", style: "formal", blocks: ["reviews", "services_and_prices", "faq"], texts: { ru: { headline: "Спокойно к врачу", faq: [{ q: "Как быстро?", a: "За 1–2 дня." }] } } }) && /Сохранено/.test(await txt('#l164-form [type="submit"]'));
+await ev(() => { __err = "RAZOM_PAGE:contact:headline:ru"; }); await p.click("#l205-go"); await wait(); all.serverFehler = /мессенджеры/.test(await txt("#save-status")) && (await p.isEnabled("#l205-go"));
+await ev(() => { __err = ""; }); await p.click("#l205-go"); await wait(); const s = await saved();
+all.gespeichert = s.p_owner === ID && JSON.stringify(s.p) === JSON.stringify({ published: true, preset: "warm_trust", style: "formal", blocks: ["reviews", "services_and_prices", "faq"], texts: { ru: { headline: "Спокойно к врачу", faq: [{ q: "Как быстро?", a: "За 1–2 дня." }] } } }) && !(await p.locator("#l205-bar").isVisible());
 await ev(() => changeLanguage("de")); await wait(); all.sprache = /Meine Seite zeigen/.test(await txt("#l164-form")) && /Bewertungen/.test(await txt("#l164-ord"));
-await setup("translator", { fail: true }); await p.click('[data-l140-open="page"]'); await wait(300); all.nochNicht = /Скоро будет/.test(await txt("#l164-form")) && !(await p.locator("#l164-body").isVisible());
+await setup("translator", { fail: true }); await ev(() => l140Open("page")); await wait(500); all.nochNicht = /Скоро будет/.test(await txt("#l164-form")) && !(await p.locator("#l164-body").isVisible());
 // Admin: im Arbeitsbereich die Seite des Standard-Kontos
 await setup("admin", { def: ID }); await ev(() => l140Open("page")); await wait(400); await p.click('#l164-form [type="submit"]'); await wait(); all.admin = ((await saved()) || {}).p_owner === ID;
 

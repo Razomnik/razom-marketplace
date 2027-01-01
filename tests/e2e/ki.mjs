@@ -50,11 +50,11 @@ const S = (title, item_type, category, unit, unit_code, price) => ({ title, item
 // Knöpfe in den Einstellungen, jeder mit seinem Bereich
 await setup("translator"); await shot("1-nastroiki");
 all.banner = /Настройка через ИИ/.test(await txt('[data-l140-open="ai"]'));
-for (const [s, m] of [["svc", "services"], ["numbers", "numbering"], ["billing", "billing"], ["plan", "schedule"]]) { await open(s); all["Knopf " + s] = (await p.locator(`[data-l140-sec="${s}"] [data-l148-open="${m}"]:visible`).count()) === 1 && !(await wide()); }
-await open("svc"); all.svcText = /Настроить прайс и счета через AI/.test(await txt("#l147-svc")); await shot("2-uslugi");
+for (const s of ["plan", "svc", "numbers", "billing"]) { await open(s); await wait(); all["Knopf " + s] = (await p.locator("#settings-box [data-l148-open]:visible, #prof-main [data-l148-open]:visible").count()) === 0 && !(await wide()); }   // Teil 209: ein Einstieg, „Настройки“ → „Настройка через ИИ“
+await open("svc"); await wait(300); all.svcText = await p.isVisible("#l147-svc"); await shot("2-uslugi");
 
 // Text → Vorschau
-await open(""); await p.click('[data-l140-open="ai"]'); await wait(400); await shot("3-okno"); all.hinweis = /Mistral AI/.test(await txt("#l148-b")) && /запросов сегодня: 9/.test(await txt("#l148-b"));
+await ev(() => { location.hash = "#einstellungen"; }); await wait(400); await open(""); await p.click('[data-l140-open="ai"]'); await wait(400); await shot("3-okno"); all.hinweis = /Mistral AI/.test(await txt("#l148-b")) && /запросов сегодня: 9/.test(await txt("#l148-b"));
 await p.click('#l148-f [type="submit"]'); await wait(); all.leer = /Напишите/.test(await txt("#l148-st")) && (await ev(() => __ai.length)) === 0;
 await ans({ services: [S("Begleitung", "service", "translation", "hourly", "hour", 35), S("Fahrt", "surcharge", "surcharges", "per_trip", "trip", 10), S("Brief", "service", "forms_docs", "", "", null)],
   billing_defaults: { rate_type: "hourly", rate: 35, rounding_minutes: 15, min_amount: 30 }, numbering: [{ type: "RE", example: "T-2026-014", ok: true, prefix: "T", sep: "-", year: 2026, month: null, digits: 3, last_no: 14 }], question: "Сколько стоит «Brief»?", missing: [{ index: 2, field: "price" }] });
@@ -76,10 +76,10 @@ const ap = await ev(() => (__c.find((x) => x[0] === "razom_setup_apply") || [])[
 all.uebernommen = ap.services.length === 2 && ap.services[0].id === "begl" && ap.services[0].price === 36 && !ap.services[1].id && ap.services[1].unit === "fixed" && ap.services[1].category === "forms_docs" && ap.defaults.hourly_rate === 35 && ap.defaults.takt === 15 && ap.defaults.min_amount === 30
   && JSON.stringify(ap.numbering) === JSON.stringify([{ type: "RE", prefix: "T", sep: "-", with_year: true, with_month: false, digits: 3, yearly_reset: true, monthly_reset: false, last_no: 14 }]) && !ap.billing && !ap.schedule;
 all.fertig = /Сохранено/.test(await txt("#l148-b")) && /T-2026-015/.test(await txt("#l148-b"));
-await p.click("#l148-b [data-oc-close]"); await wait(); await open("svc"); all.mindest = (await p.inputValue("#l148-min")) === "30";
+await p.click("#l148-b [data-oc-close]"); await wait(); await open("svc"); await wait(300); all.mindest = (await p.inputValue("#f-minamt")) === "30";
 
 // Foto: verkleinert, Warnung, ohne Text; nur der Bereich „Zahlungsdaten“
-await open("billing"); await p.click('[data-l140-sec="billing"] [data-l148-open]'); await wait(400);
+await open("billing"); await wait(300); await ev(() => l148Open("billing")); await wait(400);
 const png = await ev(() => { const c = document.createElement("canvas"); c.width = 2400; c.height = 1200; const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, 2400, 1200); return c.toDataURL("image/png").split(",")[1]; });
 await p.setInputFiles("#l148-gal", { name: "a.pdf", mimeType: "application/pdf", buffer: Buffer.from("x") }); await wait(); all.pdf = /скриншот/.test(await txt("#l148-st"));
 await p.setInputFiles("#l148-gal", { name: "a.png", mimeType: "image/png", buffer: Buffer.from(png, "base64") }); await wait(500); all.warnung = /имена клиентов/.test(await txt(".l148-pic")); await shot("6-foto");
@@ -92,15 +92,15 @@ await ev(() => { __c.length = 0; }); await p.click('[data-l148="apply"]'); await
 await p.click("#l148-b [data-oc-close]"); await wait();
 
 // Monat in der Nummer: erst fragen; altes Jahr beginnt bei 1; Zeitplan
-await open("numbers"); await p.click('[data-l140-sec="numbers"] [data-l148-open]'); await wait(400);
+await open("numbers"); await wait(300); await ev(() => l148Open("numbering")); await wait(400);
 await ans({ numbering: [{ type: "RE", example: "RE-2026-11-024", ok: true, prefix: "RE", sep: "-", year: 2026, month: 11, digits: 3, last_no: 24 }, { type: "QU", example: "??", ok: false, prefix: "", sep: "-", year: null, month: null, digits: 3, last_no: 0 }] }); await send("RE-2026-11-024");
 await p.click('[data-l148="apply"]'); await wait(); all.monatFrage = /счётчик/.test(await txt("#l148-cst")); await p.selectOption("#l148-n0-r", "m"); await wait(); all.monatNeu = /RE-2026-12-001/.test(await txt("#l148-card")) && /прошлого периода/.test(await txt("#l148-card"));
 await p.selectOption("#l148-n0-r", "y"); await wait(); all.monatJahr = /RE-2026-12-025/.test(await txt("#l148-card")) && /Не удалось распознать/.test(await txt("#l148-card")); await p.fill("#l148-n0-x", "qu"); await p.click('[data-l148="apply"]'); await wait(); all.kuerzel = /префикс/i.test(await txt("#l148-cst"));
-await ev(() => ocClose()); await open("plan"); await p.click('[data-l140-sec="plan"] [data-l148-open]'); await wait(400); await ans({ schedule: { days: [1, 2, 3], from: "09:00", to: "17:00", buffer: 30 } }); await send("пн-ср 9-17"); await p.uncheck("#l148-c3"); await shot("8-grafik"); await ev(() => { __c.length = 0; }); await p.click('[data-l148="apply"]'); await wait(500);
+await ev(() => ocClose()); await open("plan"); await wait(300); await ev(() => l148Open("schedule")); await wait(400); await ans({ schedule: { days: [1, 2, 3], from: "09:00", to: "17:00", buffer: 30 } }); await send("пн-ср 9-17"); await p.uncheck("#l148-c3"); await shot("8-grafik"); await ev(() => { __c.length = 0; }); await p.click('[data-l148="apply"]'); await wait(500);
 all.zeitplan = JSON.stringify((await ev(() => (__c.find((x) => x[0] === "razom_setup_apply") || [])[1].p)).schedule) === JSON.stringify({ days: [1, 2], from: "09:00", to: "17:00", hours: true, buffer: 30 }) && await ev(() => Store.me.schedule_prefs.buffer === 30); await ev(() => ocClose());
 
 // Grenze und Störung: Text bleibt stehen, Oberfläche bleibt bedienbar
-await open("svc"); await p.click('[data-l140-sec="svc"] [data-l148-open]'); await wait(400); await ev(() => { __ans = { ok: false, reason: "limit", left: 0 }; }); await send("35 € час"); all.grenze = /закончились/.test(await txt("#l148-st")) && (await p.inputValue("#l148-in")) === "35 € час";
+await open("svc"); await wait(300); await ev(() => l148Open("services")); await wait(400); await ev(() => { __ans = { ok: false, reason: "limit", left: 0 }; }); await send("35 € час"); all.grenze = /закончились/.test(await txt("#l148-st")) && (await p.inputValue("#l148-in")) === "35 € час";
 await ev(() => { __ans = null; }); await send(); all.stoerung = /не отвечает/.test(await txt("#l148-st")); await ev(() => ocClose());
 // Eigene Leistung von Hand
 await p.click('#l147-svc [data-l148-new]'); await wait(); await p.fill("#l148-ot", "Telefonat"); await p.fill("#l148-op", "0,70"); await p.selectOption("#l148-ou", "minute"); await ev(() => { __up.length = 0; }); await p.click('#oc-modal [type="submit"]'); await wait(400);

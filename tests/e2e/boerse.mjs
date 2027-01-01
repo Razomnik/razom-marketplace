@@ -78,8 +78,8 @@ await step("← Назад: Zeiterfassung, Tarife, Kundenkarte, Auftragskarte", 
 await step("← Назад ohne Verlauf führt zu „Meine Aufträge“", async () => { await ev(() => { L81.stack.length = 0; location.hash = "#l136svc"; }); await wait(400); await ev(() => { L81.stack.length = 0; }); await p.click("#l144-back"); await wait(300); return (await hash()) === "#l136ord"; });
 await step("Zeitplan: speichern, prüfen, zurück zu den Aufträgen", async () => {
   await p.click('.l139-links [data-l140-open="plan"]'); await wait(400); if (!(await p.locator("#l144-plan").isVisible()) || !(await p.locator("#l144-link").isChecked())) return "zu";
-  await p.selectOption("#l144-buf", "90"); await p.locator("#l144-hrs").check(); await p.fill("#l144-from", "19:00"); await p.click('#l144-plan button[type="submit"]'); if (!/позже начала/.test(await txt("#l144-plan"))) return "Zeit";
-  await p.fill("#l144-from", "08:30"); await shot("6-grafik"); await p.click('#l144-plan button[type="submit"]'); await wait(); const a = (await calls("razom_schedule_set")).at(-1).p; if (a.buffer !== 90 || a.from !== "08:30" || !a.hours || a.days.join() !== "1,2,3,4,5" || !/Сохранено/.test(await txt("#l144-plan"))) return a;
+  await p.selectOption("#l144-buf", "90"); await p.locator("#l144-hrs").check(); await p.fill("#l144-from", "19:00"); await p.click("#l209-plan-go"); if (!/позже начала/.test(await txt("#l144-plan"))) return "Zeit";
+  await p.fill("#l144-from", "08:30"); await shot("6-grafik"); await p.click("#l209-plan-go"); await wait(); const a = (await calls("razom_schedule_set")).at(-1).p; if (a.buffer !== 90 || a.from !== "08:30" || !a.hours || a.days.join() !== "1,2,3,4,5" || !/Сохранено/.test(await txt("#l209-plan"))) return a;
   await p.click("#l140-top [data-l140-back]"); await wait(400); return (await hash()) === "#l136ord" || (await hash()); });
 const DE = /[A-Za-z]*[ÄÖÜäöüß][a-zäöüß]*|\b(Aufträge|Auftrag|Anfrage|Dolmetscher|Kunde|Termin|Zeitplan|Puffer|Arbeitstage)\b/;
 await step("Breite 320–430, Menü ohne abgeschnittenen Text, Übersetzungen", async () => {

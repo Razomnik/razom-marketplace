@@ -54,14 +54,14 @@ await p.evaluate(() => { ocClose(); L66.tab = "all"; go("#crm"); l66Paint(); });
 { const s = await txt("#l167-list"); all.liste = /Требуют действия: 1 из 2/.test(s); if (!all.liste) console.log(JSON.stringify(s), await p.evaluate(() => location.hash + " " + L66.tab + " " + !!document.getElementById("l167-list"))); }
 if (all.liste) { await p.click("#l167-list summary"); await shot("3-spisok", "#l167-list"); await p.click('#l167-list [data-l136-mem="t1"]'); await wait(); all.listeOeffnet = await p.locator("#l167-mem").count() === 1; }
 
-await setup("translator"); await p.evaluate(() => { location.hash = "#einstellungen"; }); await wait(); await p.evaluate(() => l140Open("billing")); await wait(400);
+await setup("translator"); await p.evaluate(() => { location.hash = "#einstellungen"; }); await wait(); await p.evaluate(() => l140Open("tax")); await wait(400);
 all.formular = await p.isVisible("#l167-tax") && /запросил эти данные 01\.12\.2026/.test(await txt("#l167-tax")) && (await p.inputValue("#l167-last_name")) === "Перекладач"; await shot("4-perevodchik", "#l167-tax");
 all.felder = !(await p.isVisible("#l167-company_name")) && !(await p.isVisible("#l167-birth_place")) && await p.isVisible("#l167-birth_date");
 await p.selectOption("#l167-tax_id_type", "none"); all.geburtsort = await p.isVisible("#l167-birth_place") && !(await p.isVisible("#l167-tax_id"));
 await p.selectOption("#l167-entity_type", "legal_entity"); all.firma = await p.isVisible("#l167-company_name") && !(await p.isVisible("#l167-birth_date")) && (await p.inputValue("#l167-tax_id_type")) === "w_idnr";
-await p.selectOption("#l167-entity_type", "individual"); await p.selectOption("#l167-tax_id_type", "steuer_id"); await p.fill("#l167-tax_id", "1"); await p.click("#l167-tax button[type=submit]"); await wait();
-all.falscheNummer = /Номер неверный/.test(await txt("#l167-tax")) && (await p.getAttribute("#l167-tax_id", "aria-invalid")) === "true" && (await p.inputValue("#l167-tax_id")) === "1";
-await p.fill("#l167-tax_id", "86095742719"); await p.check("#l167-no_vat_id"); await p.click("#l167-tax button[type=submit]"); await wait(); all.gespeichert = /Всё есть/.test(await txt("#l167-tax")) && (await calls("razom_tax_set")).pop().p.no_vat_id === true;
+await p.selectOption("#l167-entity_type", "individual"); await p.selectOption("#l167-tax_id_type", "steuer_id"); await p.fill("#l167-tax_id", "1"); await p.click("#l205-go"); await wait();
+all.falscheNummer = /Номер неверный/.test(await txt("#save-status")) && (await p.getAttribute("#l167-tax_id", "aria-invalid")) === "true" && (await p.inputValue("#l167-tax_id")) === "1";
+await p.fill("#l167-tax_id", "86095742719"); await p.check("#l167-no_vat_id"); await p.click("#l205-go"); await wait(); all.gespeichert = /Всё есть/.test(await txt("#l167-tax")) && (await calls("razom_tax_set")).pop().p.no_vat_id === true;
 all.breiteTr = !(await wide()); all.keinAdminTeil = (await calls("razom_compliance_check")).length + (await calls("razom_compliance_list")).length === 0;
 await p.evaluate(() => l140Open("card")); await wait(); all.nurBeiZahlungsdaten = !(await p.isVisible("#l167-tax"));
 all.datenschutz = await p.evaluate(() => { const l = LEGAL_DOCS.datenschutz.map((x) => x.h.de), i = l.findIndex((x) => /^10y\./.test(x)); return i > 0 && l.filter((x) => /^10y\./.test(x)).length === 1 && l.findIndex((x) => /^11\./.test(x)) > i; });

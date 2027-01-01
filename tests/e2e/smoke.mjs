@@ -465,7 +465,7 @@ const t104 = await page.evaluate(async () => {
   window.__t105shot = $("#oc-modal").innerHTML;
   $("[data-l105-buy]").click(); await wait(100); r.pkErr = $("#l105-st").dataset.state; ocClose(); await wait(50); ocClose(); await wait(50);
   openSupport(null, "list"); r.chat = !!$("#l101") && !document.querySelector(".tk-modal"); l101Close();
-  const sh = einstellungenHTML(); r.set = !/data-sup-open|data-pkg-open|set-install-card/.test(sh) && /set-tabs/.test(sh);
+  const sh = einstellungenHTML(); r.set = !/data-sup-open|data-pkg-open|set-install-card/.test(sh) && /id="set-status"/.test(sh);
   const adm = document.createElement("div"); adm.innerHTML = '<div id="l66-pane"></div>'; host.append(adm); const saved = []; L66.tab = "pakete";
   const q0 = Store.sb.from, rpc0 = Store.sb.rpc, rows = plans.map((p, i) => ({ ...p, active: true, sort: i }));
   Store.sb.from = (n) => (n === "hour_plans" ? { select: () => ({ order: async () => ({ data: rows, error: null }) }) } : q0(n)); Store.sb.rpc = async (n, a) => (n === "crm_hour_plans_save" ? (saved.push(a.p), { data: { ok: true, key: a.p.key, price_eur: 1 }, error: null }) : rpc0(n, a));
@@ -1357,14 +1357,13 @@ for (const tg of [false, true]) {
   all.signup = m.email === "fedor@example.org" && m.options.data.role === "translator" && m.options.data.city === "Ludwigsburg" && m.options.data.languages === "Ukrainisch" && m.options.data.accepts_urgent === true && m.options.data.remote_price === 10 && !!m.options.data.partner_terms_version && !m.options.data.has_tax_number && !(await ev(() => Store.pendingEmail));
   // Kabinett: Schritt 2 ohne SMS-Sperre
   await ev(() => { Store.authEmailOk = true; Store.me = { id: "00000000-0000-4000-8000-0000000000c9", role: "translator", full_name: "Fedor K", email: "fedor@example.org", phone: "", city: "Ludwigsburg", languages: "Ukrainisch", has_tax_number: false, is_verified: false, onboarding_completed: false, custom_tariffs: [] }; window.saveMe = async (x) => { __up.push(x); Object.assign(Store.me, x); return {}; }; location.hash = "#einstieg"; render(); }); await wait(400);
-  all.step2 = (await p.locator("#l129-s2-form").isVisible()) && !(await p.locator("#verify-box").count()) && (await txt("#f-avatar-img")) === "F" && !(await p.locator("#w43-modal, #tax-form").count()); await shot("5-shag2");
-  await p.fill("#s2-tax", "12"); await p.fill("#s2-iban", "DE00"); await p.click("#l129-s2-form button[type=submit]"); await wait(100);
-  all.s2err = (await p.locator("#l129-s2-err li").count()) === 2;
-  await p.fill("#s2-tax", ""); await p.fill("#s2-iban", "DE89370400440532013000"); await p.fill("#s2-phone", "+49 151 23456789"); await p.click("#l129-s2-form button[type=submit]"); await wait(300);
+  all.step2 = (await p.locator("#l129-s2 [data-goto-profile]").count()) === 3 && !(await p.locator("#l129-s2 input").count()) && !(await p.locator("#verify-box").count()) && !(await p.locator("#w43-modal, #tax-form").count()); await shot("5-shag2");   // Teil 209: Liste statt Formular
+  await p.click('#l129-s2 [data-goto-profile="f-phone"]'); await wait(300); await p.fill("#f-phone", "+49 151 23456789"); await p.click("#l205-t-docs"); await p.fill("#f-tax", "12"); await p.click("#l205-go"); await wait(100);
+  all.s2err = (await p.locator("#f-tax").getAttribute("aria-invalid")) === "true"; await p.fill("#f-tax", ""); await p.fill("#f-iban", "DE89370400440532013000"); await p.click("#l205-go"); await wait(300); await ev(() => { location.hash = "#einstieg"; }); await wait(400);
   all.partial = await ev(() => Store.me.phone === "+4915123456789" && !Store.me.has_tax_number && !!document.querySelector('#l129-s2 .l129-done li:nth-child(3)[data-done="true"]') && /DE89/.test(loadProfile().iban.replace(/\s/g, "")));
   all.ruStep2 = !/[ÄÖÜäöüß]/.test((await txt("#l129-s2")).replace(/Kleinunternehmer|Straße/g, "")); if (!all.ruStep2) console.log(await txt("#l129-s2"));
   await ev(() => { location.hash = "#profil"; render(); }); await wait(300);
-  all.profile = await p.locator("#f-remote").isVisible() && (await p.locator("#l129-s2").count()) === 0; await p.locator("#f-remote").check(); await p.click("#l205-t-preise"); await p.click("#tar-add"); await p.click('[data-l207-k="call"]'); await p.fill("#l207-price", "0"); await p.click("#l207-go"); all.profErr = (await p.locator("#l207-price").getAttribute("aria-invalid")) === "true";   // Teil 205, 207
+  all.profile = await p.locator("#f-svc-oral_phone").isVisible() && (await p.locator("#l129-s2").count()) === 0; await p.locator("#f-svc-oral_phone").check(); await p.click("#l205-t-preise"); await p.click("#tar-add"); await p.click('[data-l207-k="call"]'); await p.fill("#l207-price", "0"); await p.click("#l207-go"); all.profErr = (await p.locator("#l207-price").getAttribute("aria-invalid")) === "true";   // Teil 205, 207
   await p.fill("#l207-price", "30"); await p.click("#l207-go"); await wait(200); await p.click("#l205-t-docs"); await p.check("#f-pterms"); await p.click("#l205-go"); await wait(300); all.profSave = await ev(() => Store.me.remote_price === 30 && !!Store.me.partner_terms_version && Store.me.custom_tariffs.some((x) => x.id === L43_CALL_ID && x.price === 30));
   // Angebote: der Tarif ändert die Reihenfolge nicht; Filter „Eilauftrag“
   all.noPaidRank = await ev(() => !/\(b\.pro \? 1 : 0\)/.test(document.documentElement.innerHTML) && !/Vorrang bei der Reihenfolge der Angebote/.test(document.documentElement.innerHTML));
