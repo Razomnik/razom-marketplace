@@ -73,7 +73,7 @@ for (const id of tabs) {
   await ev((x) => { location.hash = "#" + x; }, id); await wait(350); const a = await bar(); await ev(() => scrollTo(0, 600)); await wait(80); const b = await bar();
   all["Leiste " + id] = a.on && a.h <= 56 && a.gap < 2 && a.frei && b.gap < 2 && b.top >= 0 && b.top < 200 && !(await wide()); if (!all["Leiste " + id]) console.log(id, a, b);
 }
-all.reiter = tabs.join() === "dashboard,meine,l139task,profil";
+all.reiter = tabs.join() === "dashboard,boerse,meine,l139task";
 await ev(() => { location.hash = "#profil"; }); await wait(300); await shot("4-tajmer-profil"); all.text = /^\d\d:\d\d:\d\d/.test(await txt("#l177-t")) && (await txt("#l177-n")) === "Идёт таймер" && /Открыть/.test(await txt("#l177-open"));
 await p.setViewportSize({ width: 320, height: 700 }); await wait(); all.schmal = !(await wide()) && (await bar()).h <= 56; await p.setViewportSize({ width: 1280, height: 800 }); await wait(); all.breit = (await bar()).gap < 2; await p.setViewportSize({ width: 390, height: 844 });
 await p.click("#l177-open"); await wait(600); await p.click("#timer-stop"); await wait(300); all.stopp = (await ev(() => location.hash === "#meine" && !localStorage.getItem("activeTimerStart") && document.getElementById("f-min").value === "15")) && !(await p.locator("#l177-bar").isVisible()) && !(await p.locator("#job-modal").isHidden());
