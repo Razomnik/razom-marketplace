@@ -1439,6 +1439,21 @@ select pg_temp.t('Zeitplan: ungültige Werte prallen ab', (select schedule_prefs
 set request.jwt.claim.sub = :K1;
 select pg_temp.t('Arbeitszeit und Standarddauer zählen', pg_temp.b(24, '08:30') = 'off' and pg_temp.b(24, '15:30') = 'free' and pg_temp.b(24, '15:31') = 'off' and pg_temp.b(21, '11:30') = 'free' and pg_temp.b(21, '11:29') = 'busy');
 set request.jwt.claim.sub = :T1;
+-- Teil 216: eigene Zeit je Wochentag
+select pg_temp.t('216 Ohne week gilt von/bis an jedem Tag', (select schedule_prefs -> 'week' -> '7' = '["09:00", "17:00"]' from public.profiles where id = auth.uid()));
+create or replace function pg_temp.dow(n int) returns int language sql as $f$ select i from generate_series(30, 36) i where extract(isodow from (now() + make_interval(days => i))::date) = n $f$;
+select pg_temp.t('216 Woche speichern', (public.razom_schedule_set('{"link":true,"duration":60,"buffer":0,"hours":true,"days":[1,2],"from":"08:00","to":"20:00","week":{"1":["08:00","12:00"],"2":["14:00","20:00"],"5":["09:00","10:00"]}}') -> 'prefs' -> 'week') = '{"1":["08:00","12:00"],"2":["14:00","20:00"]}');
+set request.jwt.claim.sub = :K1;
+select pg_temp.t('216 Jeder Tag zählt mit eigener Zeit', pg_temp.b(pg_temp.dow(1), '08:00') = 'free' and pg_temp.b(pg_temp.dow(1), '11:30') = 'off' and pg_temp.b(pg_temp.dow(2), '08:00') = 'off' and pg_temp.b(pg_temp.dow(2), '19:00') = 'free' and pg_temp.b(pg_temp.dow(5), '09:00') = 'off');
+set request.jwt.claim.sub = :T1;
+select pg_temp.t('216 Ende vor Beginn wird abgelehnt', public.razom_schedule_set('{"duration":60,"buffer":0,"hours":true,"days":[1,2],"from":"08:00","to":"12:00","week":{"1":["08:00","12:00"],"2":["11:00","10:00"]}}') ->> 'reason' = 'hours');
+update public.profiles set schedule_prefs = schedule_prefs || '{"week":{"1":"x"}}' where id = auth.uid();
+select pg_temp.t('216 Kaputte Woche prallt ab', (select schedule_prefs -> 'week' -> '1' = '["08:00","12:00"]' from public.profiles where id = auth.uid()));
+select pg_temp.t('216 Neue Zeit für alle (KI-Einrichtung) ersetzt die Woche', (select public.razom_schedule_set(schedule_prefs || '{"from":"10:00","to":"16:00"}') -> 'prefs' -> 'week' = '{"1":["10:00","16:00"],"2":["10:00","16:00"]}' from public.profiles where id = auth.uid()));
+update public.profiles set schedule_prefs = '{"link":true,"duration":60,"buffer":0,"hours":true,"days":[1],"from":"09:00","to":"17:00"}' where id = auth.uid();
+set request.jwt.claim.sub = :K1;
+select pg_temp.t('216 Alter Zeitplan ohne week wie bisher', pg_temp.b(pg_temp.dow(1), '16:00') = 'free' and pg_temp.b(pg_temp.dow(1), '16:01') = 'off' and pg_temp.b(pg_temp.dow(2), '10:00') = 'off');
+set request.jwt.claim.sub = :T1;
 select public.razom_schedule_set('{"link":false,"duration":60,"buffer":60,"hours":false,"days":[1],"from":"09:00","to":"17:00"}') is null;
 set request.jwt.claim.sub = :K1;
 select pg_temp.t('Ohne Verknüpfung kein „belegt“', pg_temp.b(21, '10:00') = 'free');
