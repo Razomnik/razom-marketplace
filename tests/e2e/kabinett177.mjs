@@ -44,7 +44,8 @@ all.punkte = (await dots(3)) === "off" && (await dots(10)) === "plan,done" && (a
 all.legende = await ev(() => { const l = document.querySelector("#l177-leg"); return l.children.length === 4 && /Отмен.*\n?.*Запланирован/s.test(l.innerText) && !!(document.getElementById("cal").compareDocumentPosition(l) & 4); });
 all.absagen3 = (await p.locator("#cancel-list .cx li").count()) === 3 && /Absage 5/.test(await txt("#cancel-list")) && /Показать все \(5\)/.test(await txt("#cancel-list"));
 await shot("1-kalender", "#l177-leg"); await p.click('[data-l177-more="cx"]'); all.absagenAlle = (await p.locator("#cancel-list .cx li").count()) === 5; await p.click('[data-l177-more="cx"]'); all.absagenWeniger = (await p.locator("#cancel-list .cx li").count()) === 3;
-await p.click('[data-ovm="month"]'); all.liste3 = (await p.locator("#up-list .ov-item").count()) === 3 && /Показать все \(5\)/.test(await txt("#up-list")); await p.click('[data-l177-more="up"]'); all.listeAlle = (await p.locator("#up-list .ov-item").count()) === 5;
+await p.click('[data-ovm="month"]'); all.liste = (await p.locator("#up-list .ov-item").count()) === 5;   // Teil 221: der Zeitraum kürzt, nicht mehr „3 Einträge“
+
 await ev(() => document.querySelector(`#cal [data-day="${__day(20)}"]`).click()); all.tagWartet = /ожидании/.test(await txt("#up-list")) && !/Geheim|свободен/.test(await txt("#up-list"));
 await ev(() => document.querySelector(`#cal [data-day="${__day(5)}"]`).click()); all.tagFrei = !!(await p.locator("[data-free-day]").count());
 all.breite = !(await wide());
