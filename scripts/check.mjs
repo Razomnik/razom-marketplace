@@ -19,7 +19,7 @@ import { join, dirname } from "node:path";
 import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { appCols, sqlCols } from "./app-spalten.mjs";
+import { appCols, sqlCols, COLS_OK } from "./app-spalten.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const HTML = join(ROOT, "dolmetscherhub_standalone.html");
@@ -29,9 +29,6 @@ const TS_VERSION = "5.6.3";
 const RLS_OPEN_OK = {
   "withdrawals.withdrawals_insert": "§ 356a BGB: Widerruf muss auch ohne Anmeldung möglich sein (Teil 45)",
 };
-
-// Tabellen, deren Schreiben live absichtlich nicht ankommt (Protokolle; das Gerät führt sie weiter)
-const COLS_OK = { audit_logs: "altes Geräteprotokoll, maßgeblich ist security_audit_logs", telegram_bridge_logs: "Rohtexte aus Telegram werden nicht gespeichert" };
 
 const only = process.argv[2];
 const results = [];
