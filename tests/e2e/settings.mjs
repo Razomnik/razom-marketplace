@@ -123,7 +123,7 @@ for (const role of ["translator", "work", "admin"]) {
   }
 }
 await setup("translator", "ru", { appearance: {} }); await open("look"); await p.click('[data-l140-theme="dark"]'); await wait();
-const navBg = () => ev(() => getComputedStyle(document.querySelector('#main-nav .tab[aria-current="page"]')).backgroundColor), icoCol = () => ev(() => getComputedStyle(document.querySelector("#main-nav .tab:not([aria-current]) svg")).color);
+const navBg = () => ev(() => { const x = document.querySelector("#main-nav .tab"), t0 = x.style.transition; x.style.transition = "none"; x.setAttribute("aria-current", "page"); const c = getComputedStyle(x).backgroundColor; x.removeAttribute("aria-current"); x.style.transition = t0; return c; }), icoCol = () => ev(() => getComputedStyle(document.querySelector("#main-nav .tab:not([aria-current]) svg")).color);
 const nav0 = await navBg(), ico0 = await icoCol(); await shot("a-standart"); all.farbfelder = /#6DB9FF/.test(await p.getAttribute('[data-l142="icon"][data-v="blue"] .l142-dot', "style")) && !/Größe|Hervorheb/.test(await txt("#l142"));
 await pick("bg", "blue"); await pick("font", "round"); await pick("icon", "green"); await pick("hl", "violet");
 all.aussehen = JSON.stringify((await last("profiles")).appearance) === JSON.stringify({ bg: "blue", font: "round", icon: "green", hl: "violet" }) && (await root("bg")) === "blue" && (await navBg()) !== nav0 && (await icoCol()) !== ico0;
@@ -186,7 +186,7 @@ for (const l of ["de", "uk", "ru"]) { await setup("translator", l); for (const s
 const gear = () => p.locator("#l152-gear").isVisible(), DEF = { id: "t1", role: "translator", full_name: "Микола Приклад", languages: "Ukrainisch", services: "oral_onsite", city: "Ludwigsburg", bio_de: "Hallo", availability: "available", is_visible_in_catalog: true, is_verified: true };
 const work = (lang = "ru") => setup("admin", lang).then(() => ev((d) => { L62.defTid = "t1"; Store.profiles = [{ ...d }]; l136Set("work"); location.hash = "#l136ord"; render(); }, DEF)).then(() => wait(300));
 const tab = '#main-nav .tab[data-view="einstellungen"]';
-await setup("client"); all.zahnradKunde = !(await gear()); await setup("translator"); all.zahnradDolm = !(await gear()); await ev(() => window.location.assign("#profil")); await wait(300); all.zahnradDolm = all.zahnradDolm && !(await gear()) && /Настройки/.test(await txt('#l185-sub a[href="#einstellungen"]'));   // Teil 185: im Reiter „Profil“
+await setup("client"); all.zahnradKunde = !(await gear()); await setup("translator"); all.zahnradDolm = !(await gear()); await ev(() => window.location.assign("#profil")); await wait(300); all.zahnradDolm = all.zahnradDolm && !(await gear()) && await p.locator("#l225-btn").isVisible();   // Teil 225: im Menü ☰
 await setup("admin"); await ev(() => { l136Set("admin"); location.hash = "#l73ord"; render(); }); await wait(); all.zahnradAdmin = !(await gear()) && !(await p.locator(tab).count());
 await ev(() => go("#einstellungen")); await wait(); all.adminBleibt = (await ev(() => L136.mode)) === "admin" && await p.locator("#l140-home").isVisible();
 await work(); all.start = (await ev(() => ROLES.admin.home)) === "l136ord";
