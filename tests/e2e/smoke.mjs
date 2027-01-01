@@ -1364,7 +1364,7 @@ for (const tg of [false, true]) {
   all.ruStep2 = !/[ÄÖÜäöüß]/.test((await txt("#l129-s2")).replace(/Kleinunternehmer|Straße/g, "")); if (!all.ruStep2) console.log(await txt("#l129-s2"));
   await ev(() => { location.hash = "#profil"; render(); }); await wait(300);
   all.profile = await p.locator("#f-svc-oral_phone").isVisible() && (await p.locator("#l129-s2").count()) === 0; await p.locator("#f-svc-oral_phone").check(); await p.click("#l205-t-preise"); await p.click("#tar-add"); await p.click('[data-l207-k="call"]'); await p.fill("#l207-price", "0"); await p.click("#l207-go"); all.profErr = (await p.locator("#l207-price").getAttribute("aria-invalid")) === "true";   // Teil 205, 207
-  await p.fill("#l207-price", "30"); await p.click("#l207-go"); await wait(200); await ev(() => l205Show("law")); await p.check("#f-pterms"); await p.click("#l205-go"); await wait(300); all.profSave = await ev(() => Store.me.remote_price === 30 && !!Store.me.partner_terms_version && Store.me.custom_tariffs.some((x) => x.id === L43_CALL_ID && x.price === 30));
+  await p.fill("#l207-price", "30"); await p.click("#l207-go"); await wait(200); await ev(() => l205Show("law")); await p.click("#l214-t-state"); await p.check("#f-pterms"); await p.click("#l205-go"); await wait(300); all.profSave = await ev(() => Store.me.remote_price === 30 && !!Store.me.partner_terms_version && Store.me.custom_tariffs.some((x) => x.id === L43_CALL_ID && x.price === 30));
   // Angebote: der Tarif ändert die Reihenfolge nicht; Filter „Eilauftrag“
   all.noPaidRank = await ev(() => !/\(b\.pro \? 1 : 0\)/.test(document.documentElement.innerHTML) && !/Vorrang bei der Reihenfolge der Angebote/.test(document.documentElement.innerHTML));
   // Verwaltung: Vorschau ohne Absenden, Mindestpreis

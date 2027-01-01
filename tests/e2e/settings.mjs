@@ -50,9 +50,9 @@ await setup("client"); await ev(() => localStorage.clear()); await setup("client
 all.kunde = !/card|vac|billing/.test(await menu()) && /look.*data/.test(await menu()); all.kundeLeer = !(await p.locator("#l140-bill, #l140-card").count());
 await shot("6-klient");
 await setup("admin"); all.admin = (await menu()) === "card,billing,plan,svc,numbers,look,ai,data";
-await setup("translator"); all.dolm = (await menu()) === "law,prefs,plan,look,ai,partner,data"; await shot("1-menu");
-all.eins = true; for (const k of ["plan", "prefs", "look", "partner", "data"]) { await open(k); const v = await vis(); if (!v.includes("l140-top") || !v.includes(k) || v.split(",").some((x) => ![k, "l140-top", "privacy"].includes(x))) { all.eins = false; console.log("Bereich", k, v); } if (await wide()) all["Breite " + k] = false; }
-for (const [k, tab, sel] of [["card", "profil", "#f-name"], ["start", "profil", "#l149-start"], ["billing", "law", "#f-iban"], ["numbers", "docs", "#l143"], ["svc", "preise", "#l147-svc"], ["page", "promo", "#l164-form"]]) { await open(k); await wait(300); if ((await ev(() => location.hash + L205.tab)) !== (tab === "law" ? "#pflicht" : "#profil") + tab || !(await p.isVisible(sel))) all["Alter Link " + k] = false; }   // Teil 209
+await setup("translator"); all.dolm = (await menu()) === "law,plan,notify,look,ai,partner,data"; await shot("1-menu");
+all.eins = true; for (const k of ["plan", "notify", "look", "partner", "data"]) { await open(k); const v = await vis(); if (!v.includes("l140-top") || !v.includes(k) || v.split(",").some((x) => ![k, "l140-top", "privacy"].includes(x))) { all.eins = false; console.log("Bereich", k, v); } if (await wide()) all["Breite " + k] = false; }
+for (const [k, tab, sel] of [["card", "profil", "#f-name"], ["start", "profil", "#l149-start"], ["billing", "law", "#f-iban"], ["numbers", "law", "#l143"], ["svc", "preise", "#l147-svc"], ["page", "promo", "#l164-form"]]) { await open(k); await wait(300); if ((await ev(() => location.hash + L205.tab)) !== (tab === "law" ? "#pflicht" : "#profil") + tab || !(await p.isVisible(sel))) all["Alter Link " + k] = false; }   // Teil 209
 await ev(() => go("#einstellungen")); await wait(300); await open("look"); await p.click("#l140-top [data-l140-back]"); all.zurueck = (await ev(() => L140.sec)) === "" && await p.locator("#l140-menu").isVisible();
 
 // Meine Karte (Teil 209: im Profil, eine Leiste zum Speichern)
@@ -61,7 +61,7 @@ await p.fill("#f-cities", "Stuttgart, Kornwestheim, Stuttgart"); await p.uncheck
 all.vorschau = /Олена Приклад[\s\S]*Помогаю/.test(await txt("#oc-modal")) && !(await p.locator("#oc-modal .l41-acts").isVisible()); await shot("3-predprosmotr", false); await p.click("#oc-modal [data-oc-close] >> nth=0");
 await p.click("#l205-go"); await wait(400); { const u = await last("profiles"); all.karte = !!u && u.is_visible_in_catalog === false && u.service_cities === "Stuttgart, Kornwestheim" && u.bio_ru === "Помогаю в Jobcenter." && !("translator_type" in u) && !("phone" in u) && !(await last("translator_billing_profiles")); }
 all.katalog = await ev(() => l41Filter([{ id: "a", languages: "" }, { id: "b", languages: "", is_visible_in_catalog: false }], {}).length === 1);
-await setup("translator", "ru", { is_sworn: true, sworn_status: "approved", sworn_court: "LG", sworn_reg_number: "1", sworn_doc_base64: "data:application/pdf;base64,AA" }); await open("card"); await wait(300); await ev(() => l205Show("law")); await p.selectOption("#f-type", "sworn"); await p.click("#l205-go"); await wait(400); all.beeidigtOk = ((await last("profiles")) || {}).translator_type === "sworn";
+await setup("translator", "ru", { is_sworn: true, sworn_status: "approved", sworn_court: "LG", sworn_reg_number: "1", sworn_doc_base64: "data:application/pdf;base64,AA" }); await open("card"); await wait(300); await ev(() => l205Show("law")); await p.click("#l214-t-docs"); await p.selectOption("#f-type", "sworn"); await p.click("#l205-go"); await wait(400); all.beeidigtOk = ((await last("profiles")) || {}).translator_type === "sworn";
 
 // Urlaub
 await setup("translator"); all.neuVorher = await ev(() => notifEvents().some((e) => e.id === "o:n1"));
@@ -74,7 +74,7 @@ await p.uncheck("#l140-away"); await p.click("#l209-plan-go"); await wait(); all
 // Zahlungsdaten (Teil 209: Einstellungen → Данные для платформы)
 await open("billing"); await wait(300); all.vorbelegt = (await p.inputValue("#f-tax")) === "12345/67890" && await p.isChecked("#f-kleinu") && !(await p.isChecked("#f-bown"));
 await p.fill("#f-iban", "DE89 3704 0044 0532 0130 01"); await p.click("#l205-go"); all.iban = /IBAN/.test(await txt("#save-status")) && !(await last("translator_billing_profiles"));
-await p.fill("#f-iban", "de89370400440532013000"); await ev(() => l205Show("docs")); await p.fill("#f-due", "21"); await ev(() => l205Show("law")); await p.fill("#f-paypal", "pay@example.org"); await p.click("#l205-go"); await wait(400);
+await p.fill("#f-iban", "de89370400440532013000"); await p.click("#l214-t-num"); await p.fill("#f-due", "21"); await p.click("#l214-t-tax"); await p.fill("#f-paypal", "pay@example.org"); await p.click("#l205-go"); await wait(400);
 { const u = await last("translator_billing_profiles"); all.zahlung = u && u.user_id === "u1" && u.iban === "DE89370400440532013000" && u.payment_due_days === 21 && u.is_small_business_19_ustg === true && u.invoice_prefix === "RE-" && u.address === "Weg 1, 71638 Ludwigsburg"; if (!all.zahlung) console.log(u); }
 all.profilIban = await ev(() => loadProfile().iban === "DE89370400440532013000" && l140Billing().paypal_email === "pay@example.org"); await shot("5-rekvizity");
 all.steuerWarn = !(await p.locator("#f-taxwarn").isVisible()); await p.fill("#f-tax", "99999/11111"); all.steuerWarn = all.steuerWarn && await p.locator("#f-taxwarn").isVisible();
@@ -93,9 +93,9 @@ for (const [k, scheme] of [["dark", "dark"], ["light", "light"]]) {
 }
 await open("look"); await shot("7-svetlaya-tema"); await open("billing"); await shot("8-rekvizity-svetlaya"); await open(""); await shot("9-menu-svetlaya"); await open("look");
 await p.click('[data-l140-theme="system"]'); await wait(); all.system = (await last("profiles")).theme === "system" && !(await ev(() => document.documentElement.dataset.theme)) && (await p.getAttribute('[data-l140-theme="system"]', "aria-checked")) === "true";
-await p.click('[data-l140-lang="uk"]'); await wait(); all.sprache = (await last("profiles")).locale === "ua" && (await txt("#l140-h")) === "Вигляд і тема";
+await p.click('[data-l140-lang="uk"]'); await wait(); all.sprache = (await last("profiles")).locale === "ua" && (await txt("#l140-h")) === "Вигляд і мова";
 await ev(() => { Store.me.locale = "de"; render(); }); await wait(); all.spracheVomKonto = (await ev(() => currentLang)) === "de";
-await open("look"); await p.uncheck("#l140-n-orders"); await wait(); all.hinweise = await ev(() => Store.me.notifications_prefs.orders === false && Store.me.notifications_prefs.chat === true && !notifEvents().some((e) => e.id === "o:n1"));
+await open("notify"); await p.uncheck("#l140-n-orders"); await wait(); all.hinweise = await ev(() => Store.me.notifications_prefs.orders === false && Store.me.notifications_prefs.chat === true && !notifEvents().some((e) => e.id === "o:n1"));
 
 // Daten und Konto
 await ev(() => { changeLanguage("ru"); render(); window.__f = []; deliverFile = async (b, n) => { __f.push([n, await b.text()]); return "saved"; }; }); await open("data"); await shot("10-dannye");

@@ -1,4 +1,4 @@
-// RAZOM · Teil 182: „Meine Vorlieben“ – Kunde (Katalog, Startseite) und Dolmetscher (Aufträge, Übersicht, Karte, Ruhezeit)
+// RAZOM · Teil 182: „Meine Vorlieben“ des Kunden (Katalog, Startseite); Dolmetscher: nur Ruhezeit und Preise in der Karte, kein Filter mehr (Teil 214)
 import { open } from "./lib.mjs";
 const T = await open("teil182", "SHOT182"), { p, ev, wait, txt, n, step, setup, shot, vis } = T;
 const saved = async (side) => { await wait(500); return (await T.calls("razom_prefs_set")).filter((c) => c[1].p_side === side).at(-1)?.[1].p; };
@@ -21,20 +21,17 @@ const o = (id, x) => [id, "offen", 4, { clientId: "", kunde: "", beschreibung: "
 const FEED = [o("a"), o("b", { sprache: "Arabisch", shortTitle: "Begleitung zu einem Termin" }), o("c", { ort: "München", sprache: "Ukrainisch" }), o("d", { serviceType: "oral_phone", ort: "Remote", price: "10", durationMin: 60 }), o("e", { shortTitle: "Termin bei Gericht oder Notar" })];
 const me = { languages: "Ukrainisch,Russisch,Arabisch", postal_code: "70173" }, ids = () => ev(() => [...document.querySelectorAll("#boerse-body [data-oid]")].map((x) => x.dataset.oid).sort().join(""));
 await setup({ role: "translator", me, market: true, hash: "#boerse", orders: FEED });
-await step("Dolmetscher ohne Vorlieben: alles sichtbar", async () => (await ids()) === "abcde" || ids());
-const PR = { client: {}, translator: { langs: ["Russisch", "Ukrainisch"], cats: ["behoerde", "sonst"], cities: ["Штутгарт"], radius: 30, min_rate: 25, quiet: { on: false } } };
+await step("Dolmetscher: alles sichtbar", async () => (await ids()) === "abcde" || ids());
+const PR = { client: {}, translator: { langs: ["Russisch", "Ukrainisch"], cats: ["behoerde", "sonst"], cities: ["Штутгарт"], radius: 30, min_rate: 25, blocks: { kpi: false, news: false, steps: false }, show: { price: false }, quiet: { on: false, from: "21:00", to: "07:00" } } };
 await setup({ role: "translator", me, market: true, hash: "#boerse", orders: FEED, prefs: PR });
-await step("Filter: Sprache, Thema, Stadt, Mindestpreis; mit Zähler und „Alle zeigen“", async () => { const a = await ids(), h = await txt("#l182-hid"); await shot("3-lenta"); await p.click("[data-l182-all]"); await wait(); const b = await ids(); await p.click("[data-l182-all]"); await wait(); return (a === "a" && /Скрыто вашими предпочтениями: 4/.test(h) && b === "abcde" && (await ids()) === "a") || { a, h, b }; });
-await step("Persönliche Anfrage bleibt immer sichtbar", async () => ev(() => l182Pass({ status: "offen", preferredTranslatorId: "d1", directRequest: true, sprache: "Arabisch", ort: "München", serviceType: "oral_onsite" }, Store.me)));
-
-await setup({ role: "translator", me, hash: "#einstellungen" }); await p.click('[data-l140-open="prefs"]'); await wait();
-await step("Einstellungen: eigener Bereich, alles wird sofort gespeichert", async () => {
-  await shot("4-perevodchik"); await p.check('[data-l182-l="langs"][value="Russisch"]'); await p.check('[data-l182-l="fmt"][value="remote"]'); await p.fill("#l182-cities", "Stuttgart, Esslingen"); await p.fill("#l182-rate", "30"); await p.click("#l182-t details:nth-of-type(3) summary"); await p.check("#l182-q");
-  await shot("5-tikhie", "#l182-t details:nth-of-type(3)"); const v = await saved("translator"); return (v.langs.join() === "Russisch" && v.fmt.join() === "remote" && v.cities.length === 2 && v.min_rate === 30 && v.show.price === true && !(await n("#l182-s-price")) && v.quiet.on && v.quiet.from === "22:00" && !(await T.wide())) || v; });
-await step("Pflichtverbote stehen als Text da, ohne Schalter", async () => { await T.go("#profil"); await p.uncheck("#f-show-price"); await p.click("#l205-go"); await wait(700); const v = await saved("translator"); return (/Телефон, e-mail, адрес, налоговый номер/.test(await txt(".l209-show")) && !(await n("#f-show-phone")) && v.show.price === false && v.langs.join() === "Russisch") || v; });
-await T.go("#einstellungen"); await ev(() => l140Open("prefs")); await wait();
-await step("„Kompakt“ räumt die Übersicht auf", async () => { await p.click('#l182-t [data-l182-pre="compact"]'); const v = await saved("translator"); await T.go("#dashboard"); return (v.blocks.news === false && v.blocks.kpi === true && (await vis('[data-l182-b="kpi"]')) && !(await vis('[data-l182-b="news"]'))) || v; });
+await step("Früher gespeicherter Filter wirkt nicht mehr im Verborgenen", async () => { const a = await ids(); await T.go("#dashboard"); return (a === "abcde" && !(await n("#l182-hid")) && (await vis("#st-count")) && (await vis('[data-l191-b="rate"]'))) || a; });
+await step("Benachrichtigungen und Ruhezeit: alte Ruhezeit steht da, Speichern behält „Preise zeigen“ und räumt den Filter weg", async () => {
+  await T.go("#einstellungen"); await p.click('[data-l140-open="notify"]'); await wait(300); const a = [await p.inputValue("#l182-qf"), await vis("#l140-n-orders"), await vis("#l182-q"), await n("[data-l182-pre], [data-l182-l]")]; await p.check("#l182-q"); const v = await saved("translator"); await T.shot("4-uvedomleniya", null);
+  return (a.join() === "21:00,true,true,0" && JSON.stringify(v) === '{"show":{"price":false},"quiet":{"on":true,"from":"21:00","to":"07:00"}}' && !(await T.wide())) || { a, v }; });
+await step("Alter Link „prefs“ führt zu den Benachrichtigungen", async () => { await ev(() => l140Open("prefs")); await wait(200); return vis("#l182-q"); });
+await step("Preise in der Karte: Schalter im Profil, Pflichtverbote als Text", async () => { await T.go("#profil"); const a = await p.isChecked("#f-show-price"); await p.check("#f-show-price"); await p.click("#l205-go"); await wait(700); const v = await saved("translator"); return (!a && /Телефон, e-mail, адрес, налоговый номер/.test(await txt(".l209-show")) && v.show.price === true && v.quiet.on === true) || { a, v }; });
 await step("Ruhezeit: Glocke zeigt nur Dringendes", async () => ev(() => { const m = (x) => { const [h, i] = x.split(":").map(Number); return h * 60 + i; }, now = new Date().toLocaleTimeString("de-DE", { timeZone: "Europe/Berlin", hour: "2-digit", minute: "2-digit" }), h = (d) => String((Number(now.slice(0, 2)) + d + 24) % 24).padStart(2, "0") + ":30"; L182.t.quiet = { on: true, from: h(-2), to: h(2) }; const a = isQuiet(); L182.t.quiet = { on: true, from: h(2), to: h(4) }; return a === true && l182Quiet(m) === false; }));
+await step("Benachrichtigungen: Schalter speichern wie bisher; im Punkt „Aussehen“ stehen sie nicht mehr", async () => { await setup({ role: "translator", me, hash: "#einstellungen", realSave: true }); await ev(() => l140Open("notify")); await wait(200); await p.uncheck("#l140-n-chat"); await wait(300); const a = await ev(() => l140Prefs().chat); await p.uncheck("#l140-n-inapp"); await wait(300); const b = await vis("#l140-n-sub"); await ev(() => l140Open("look")); await wait(200); return (a === false && !b && (await vis("[data-l140-lang]")) && !(await vis("#l140-n-inapp"))) || [a, b]; });
 await setup({ role: "admin", hash: "#einstellungen" });
-await step("Admin: kein Bereich für Vorlieben", async () => !(await n('[data-l140-open="prefs"]')));
+await step("Admin: kein Bereich für Vorlieben", async () => !(await n('[data-l140-open="prefs"], [data-l140-open="notify"]')));
 process.exit((await T.done()).failed ? 1 : 0);
