@@ -2611,10 +2611,9 @@
   .l71-price small { font-size: .8rem; font-weight: 600; color: var(--muted); }
   .l71-feat { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; font-size: .92rem; }
   /* Teil 140: Einstellungen */
-  #settings-box { gap: 20px; } #settings-box > #set-tabs { display: none; }
+  #settings-box { gap: 20px; }
   #settings-box > [data-spanel] { display: none !important; }
-  #settings-box[data-l140="plan"] > [data-spanel="hours"], #settings-box[data-l140="org"] > [data-spanel="org"], #settings-box[data-l140="partner"] > [data-spanel="partner"], #settings-box[data-l140="data"] > [data-spanel="privacy"] { display: block !important; }
-  #settings-box > [data-spanel="privacy"] .dp-block { display: none; }
+  #settings-box[data-l140="org"] > [data-spanel="org"], #settings-box[data-l140="partner"] > [data-spanel="partner"], #settings-box[data-l140="data"] > [data-spanel="privacy"] { display: block !important; }
   #settings-box:not([data-l140=""]) > :not([data-l140-sec], [data-spanel], .l140-top, #set-status) { display: none; }
   body:has(#settings-box:not([data-l140=""])) #l48-tg, body:has(#settings-box:not([data-l140=""])) #app .view > header, body:has(#settings-box:not([data-l140=""])) #l140-home { display: none; }
   .l140-top { display: flex; flex-direction: column; gap: 14px; align-items: flex-start; } .l140-top h2 { margin: 0; font-family: var(--font-display); font-size: 1.5rem; line-height: 1.2; }
@@ -3001,6 +3000,9 @@
   #prof-main > [data-tab="preise"] { order: 1; }
   #l205-promo { display: flex; flex-direction: column; gap: 16px; } #l205-promo .qr-prof-b { display: flex; flex-direction: column; align-items: stretch; gap: 12px; } #l205-promo .qr-prof-b > * { flex: 0 0 auto; }
   #bio-count { white-space: nowrap; }
+  /* Teil 209 */
+  #prof-main > [data-tab="profil"]:not(#l205-sum) { order: 1; } #prof-main > .l209-acc[data-tab="docs"] { order: 3; } #prof-main [data-sub] button[type="submit"], .l209-acc:not(:has([data-sub])) { display: none; }
+  .l209-show { margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 10px; min-width: 0; } .l209-show > legend { margin-bottom: 8px; } .l209-acc .card-body { padding: 4px 10px 8px; } #prof-main .card-body { min-width: 0; } #prof-main .toggle-row > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
   .l205-tabs { display: flex; overflow-x: auto; scrollbar-width: none; gap: 2px; padding: 4px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
   .l205-tabs button { flex: 1 0 auto; min-height: 44px; padding: 4px 9px; border: 0; border-radius: 10px; background: transparent; color: var(--muted); font: inherit; font-size: .8125rem; font-weight: 600; cursor: pointer; white-space: nowrap; }
   .l205-tabs button[aria-selected="true"] { background: var(--accent-soft); color: var(--accent-ink); }
@@ -6031,7 +6033,7 @@
       cols: "md:grid-cols-3"
     },
     profil: {
-      title: "Profil & Einstellungen",
+      title: "Profil",
       eyebrow: "Konto",
       lead: "Legen Sie fest, wie Auftraggeber Sie auf RAZOM sehen und wie Sie Ihre Einsätze abrechnen.",
       slots: [],
@@ -6250,12 +6252,12 @@
   document.addEventListener("input", e => {
     const x = e.target;
     if (!x || !x.matches) return;
-    if (x.matches("#s2-tax, #f-tax")) {
+    if (x.matches("#f-tax")) {
       let v = x.value.toUpperCase().replace(/\s/g, "");
       v = /^D/.test(v) ? "DE" + v.slice(1).replace(/\D/g, "").slice(0, 9) : v.replace(/[^0-9\/]/g, "");
       if (v !== x.value) x.value = v;
     }
-    else if (x.matches("#s2-plz, #f-plz, #r-plz, #ev-plz, #dl-plz")) { const v = x.value.replace(/\D/g, "").slice(0, 5); if (v !== x.value) x.value = v; }
+    else if (x.matches("#f-plz, #r-plz, #ev-plz, #dl-plz")) { const v = x.value.replace(/\D/g, "").slice(0, 5); if (v !== x.value) x.value = v; }
   });
 
   const DOC_TYPES = ["application/pdf", "image/jpeg", "image/png"];
@@ -7333,7 +7335,7 @@
   async function saveProfile(data) {   // Teil 204: wartet auf den Server, Ergebnis {} oder {error}
     const me = Store.me;
     if (!me) return { error: "Nicht angemeldet." };
-    const { services, languages, name, addr, tax, kleinu, avatar_base64, street, house_number, postal_code, city, is_sworn, sworn_kind, sworn_court, sworn_reg_number, sworn_doc_base64, diploma_doc_base64, tariffs: tarIn, accepts_urgent, remote_available, remote_price, bdue_member, bdue_number, terms, ...rest } = data;
+    const { services, languages, name, addr, tax, kleinu, avatar_base64, street, house_number, postal_code, city, is_sworn, sworn_kind, sworn_court, sworn_reg_number, sworn_doc_base64, diploma_doc_base64, tariffs: tarIn, accepts_urgent, remote_available, remote_price, bdue_member, bdue_number, terms, more, bill, ...rest } = data;
     const tarList = normTariffs(tarIn === undefined ? loadProfile().tariffs : tarIn);
     { const hr = round2(parseFloat(String(rest.rate || "").replace(",", "."))), i = tarList.findIndex(x => x.id === "l43_hour"); if (i >= 0 && hr > 0 && !l203Hour(tarList, hr) && !(tarList[i].unit === "hour" && tarList[i].price === hr)) tarList[i] = { id: "l43_hour", name: "Dolmetschen (pro Stunde)", unit: "hour", price: hr, min: 0 }; }   // Teil 203: Satz hier geändert → pro Stunde
     { const old = loadProfile(); if (String(old.iban || "").replace(/\s+/g, "") !== String(rest.iban || "").replace(/\s+/g, "") || (me.has_tax_number && String(old.tax || "") !== String(tax || ""))) auditAdd("bank_changed", me.id, "IBAN / Steuernummer geändert"); }
@@ -7344,7 +7346,7 @@
       services: (services || ""), languages: (languages || ""),
       bundesland: String(rest.bundesland || ""), free_travel_km: numOr(rest.freeKm, DEF_FREE_KM), max_travel_km: numOr(rest.maxKm, DEF_MAX_KM), online_only: !!rest.onlineOnly,
       full_name: name, address: addr, street, house_number, postal_code, city, avatar_base64: avatar_base64 || "",
-      tax_number: me.has_tax_number ? tax : me.tax_number, is_kleinunternehmer: !!kleinu,
+      tax_number: me.has_tax_number || tax ? tax : me.tax_number, ...(tax && !me.has_tax_number ? { has_tax_number: true } : {}), is_kleinunternehmer: !!kleinu, ...(more || {}),
       is_sworn: !!is_sworn, offers_doc_translation: !!is_sworn,
       sworn_court: is_sworn ? sworn_court : "", sworn_reg_number: is_sworn ? sworn_reg_number : "", sworn_doc_base64: is_sworn ? sworn_doc_base64 : "",
       ...(sworn_kind !== undefined ? { sworn_kind: is_sworn ? l52KindOk(sworn_kind) : null } : {}),   // Teil 52
@@ -7371,6 +7373,8 @@
             <div><h2 id="c-profil" data-i18n="Mein Profil">Mein Profil</h2><p class="hint" data-i18n="So sehen Auftraggeber Sie auf RAZOM.">So sehen Auftraggeber Sie auf RAZOM.</p></div>
           </header>
           <div class="card-body">
+            <div class="l140-two">${l140Inp("f-name", "Vor- und Nachname", 'type="text" autocomplete="name" maxlength="120"')}${l140Inp("f-phone", "Mobilnummer (mit Ländervorwahl)", 'type="tel" inputmode="tel" autocomplete="tel" maxlength="24" placeholder="+49 151 23456789"', "In Ihrer Karte ist die Nummer nicht zu sehen.")}</div>
+            ${l209TypeHTML()}
             <div class="field">
               <label class="label" for="f-bio" data-i18n="Über mich">Über mich</label>
               <div class="seg bio-tabs" role="tablist" id="bio-tabs" aria-label="Sprache der Beschreibung" data-i18n-aria-label="Sprache der Beschreibung">${[["de", "DE"], ["ua", "UA"], ["ru", "RU"]].map(([k, l], i) => `<button type="button" role="tab" data-biotab="${k}" aria-selected="${i === 0}">${l}</button>`).join("")}</div>
@@ -7399,6 +7403,8 @@
               </div>
               <input id="f-public" class="toggle" type="checkbox" role="switch">
             </div>
+            ${l209ShowHTML()}
+            <button type="button" class="mark-btn self-start" id="l209-pv" style="min-height:44px" data-i18n="So sehen mich Kunden">So sehen mich Kunden</button>
           </div>
         </section>
 
@@ -7411,12 +7417,13 @@
           <div class="field"><span class="label" data-i18n="Leistungen">Leistungen</span>
             <div class="chip-grid">${SVC.map(v => `<label class="chip-check"><input id="f-svc-${v}" type="checkbox"><span data-i18n="${esc(SVC_CHIP[v])}">${esc(SVC_CHIP[v])}</span></label>`).join("")}</div>
             <p class="hint" id="svc-sworn-hint" data-i18n="Beglaubigte Übersetzungen sind nur für beeidigte Dolmetscher möglich (siehe Dokumente).">Beglaubigte Übersetzungen sind nur für beeidigte Dolmetscher möglich (siehe Dokumente).</p></div>
+          <p class="hint" id="f-remote-hint" hidden><span data-i18n="Noch ohne Preis: Kunden finden Sie erst, wenn der Telefonanruf einen Preis hat.">Noch ohne Preis: Kunden finden Sie erst, wenn der Telefonanruf einen Preis hat.</span> <button type="button" class="linklike" data-goto-profile="f-call" data-i18n="Preis eintragen">Preis eintragen</button></p>
           <div class="field"><span class="label" data-i18n="Sprachen">Sprachen</span>
             <div class="chip-grid">${REQ_LANGS.map((l, i) => `<label class="chip-check"><input id="f-lang-${i}" type="checkbox"><span data-i18n="${l}">${l}</span></label>`).join("")}</div>
-            <p class="hint" data-i18n="Keine Auswahl bedeutet: Aufträge in allen Sprachen.">Keine Auswahl bedeutet: Aufträge in allen Sprachen.</p></div>
+            <p class="hint" data-i18n="Mindestens eine Sprache. Deutsch ist immer dabei.">Mindestens eine Sprache. Deutsch ist immer dabei.</p></div>
+          <div class="field"><span class="label" data-i18n="Themen">Themen</span>
+            <div class="chip-grid">${L43_SPECS.map(([k, l]) => `<label class="chip-check"><input id="f-spec-${k}" type="checkbox"><span data-i18n="${esc(l)}">${esc(l)}</span></label>`).join("")}</div></div>
           <div class="toggle-row"><div class="min-w-0 flex flex-col gap-1"><label class="label" for="f-urgent" data-i18n="Ich nehme Eilaufträge an (heute / morgen)">Ich nehme Eilaufträge an (heute / morgen)</label></div><input id="f-urgent" class="toggle" type="checkbox" role="switch"></div>
-          <div class="toggle-row"><div class="min-w-0 flex flex-col gap-1"><label class="label" for="f-remote" data-i18n="Ich arbeite per Telefon / Video">Ich arbeite per Telefon / Video</label></div><input id="f-remote" class="toggle" type="checkbox" role="switch"></div>
-          <p class="hint" id="f-remote-hint" hidden><span data-i18n="Noch ohne Preis: Kunden finden Sie erst, wenn der Telefonanruf einen Preis hat.">Noch ohne Preis: Kunden finden Sie erst, wenn der Telefonanruf einen Preis hat.</span> <button type="button" class="linklike" data-goto-profile="f-call" data-i18n="Preis eintragen">Preis eintragen</button></p>
         </div>
         </section>
 
@@ -7430,6 +7437,7 @@
               <span class="label" data-i18n="Anschrift">Anschrift</span>
               ${addrFieldsHTML("f")}
             </div>
+          ${l140Inp("f-cities", "Weitere Städte, durch Komma getrennt", 'type="text" maxlength="300"')}
           <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
             <div class="field">
               <label class="label" for="f-bl" data-i18n="Bundesland">Bundesland</label>
@@ -7443,16 +7451,9 @@
             </div>
             <div class="field">
               <label class="label" for="f-max" data-i18n="Maximaler Einsatzradius (km)">Maximaler Einsatzradius (km)</label>
-              <input id="f-max" class="input" type="number" inputmode="numeric" min="0" max="1000" step="1" placeholder="60">
+              <input id="f-max" class="input" type="number" inputmode="numeric" min="0" max="500" step="1" placeholder="60">
               <span class="hint" data-i18n="Weiter entfernte Vor-Ort-Aufträge zeigt die Börse mit dem Filter „Nur in meinem Radius“ nicht an.">Weiter entfernte Vor-Ort-Aufträge zeigt die Börse mit dem Filter „Nur in meinem Radius“ nicht an.</span>
             </div>
-          </div>
-          <div class="toggle-row">
-            <div class="min-w-0 flex flex-col gap-1">
-              <label class="label" for="f-online" data-i18n="Ich arbeite nur online / telefonisch">Ich arbeite nur online / telefonisch</label>
-              <p class="hint" data-i18n="Wenn Anfahrten nicht möglich sind: Vor-Ort-Aufträge werden in der Börse ausgeblendet.">Wenn Anfahrten nicht möglich sind: Vor-Ort-Aufträge werden in der Börse ausgeblendet.</p>
-            </div>
-            <input id="f-online" class="toggle" type="checkbox" role="switch">
           </div>
           <p class="field-err" id="zone-err" role="alert" hidden></p>
         </div>
@@ -7463,6 +7464,7 @@
             <h2 id="c-preise" class="city-h" data-i18n="Meine Tarife">Meine Tarife</h2>
             <ul class="tariff-list" id="tar-list"></ul>
             <button type="button" class="btn-primary l207-add" id="tar-add" data-i18n="+ Tarif hinzufügen">+ Tarif hinzufügen</button>
+            ${l148On() ? l140Inp("f-minamt", "Mindestbetrag je Auftrag, €", 'type="text" inputmode="decimal" maxlength="7" autocomplete="off"') : ""}
             <div class="preview" aria-live="polite">
               <p class="label" style="margin-bottom:8px" data-i18n="Beispielrechnung">Beispielrechnung</p>
               <div id="preview-body"></div>
@@ -7504,45 +7506,10 @@
       <section data-tab="docs" data-sec="stamm" class="card" aria-labelledby="c-stamm">
         <header class="card-head">
           <span class="card-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M6 16c.6-1.5 1.8-2 3-2s2.4.5 3 2M14 10h4M14 14h3"/></svg></span>
-          <div><h2 id="c-stamm" data-i18n="Rechnungsdaten">Rechnungsdaten</h2><p class="hint" data-i18n="Diese Angaben erscheinen auf Ihren Rechnungen (§ 14 UStG).">Diese Angaben erscheinen auf Ihren Rechnungen (§ 14 UStG).</p></div>
+          <div><h2 id="c-stamm" data-i18n="Rechnungsdaten">Rechnungsdaten</h2><p class="hint" data-i18n="Diese Angaben stehen auf Ihren Rechnungen, Quittungen und Mahnungen. Bereits verschickte Dokumente ändern sich nicht. Nur Sie und RAZOM sehen sie.">Diese Angaben stehen auf Ihren Rechnungen, Quittungen und Mahnungen. Bereits verschickte Dokumente ändern sich nicht. Nur Sie und RAZOM sehen sie.</p></div>
         </header>
         <div class="card-body">
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-            <div class="field">
-              <label class="label" for="f-name" data-i18n="Name">Name</label>
-              <input id="f-name" class="input" type="text" autocomplete="name" data-i18n-placeholder="Vor- und Nachname" placeholder="Vor- und Nachname">
-            </div>
-            <div class="field">
-              <label class="label" for="f-tax" data-i18n="Steuernummer">Steuernummer</label>
-              <input id="f-tax" class="input" type="text" maxlength="14" autocomplete="off" spellcheck="false" data-i18n-placeholder="z. B. 12345/67890" placeholder="z. B. 12345/67890"><span class="hint" id="tax-hint" hidden data-i18n="Noch keine Steuernummer? Tragen Sie sie im Bereich „Start“ ein.">Noch keine Steuernummer? Tragen Sie sie im Bereich „Start“ ein.</span>
-            </div>
-            <div class="field">
-              <label class="label" for="f-iban">IBAN</label>
-              <input id="f-iban" class="input" type="text" autocomplete="off" spellcheck="false" placeholder="DE00 0000 0000 0000 0000 00">
-            </div>
-            <div class="field">
-              <label class="label" for="f-finanzamt" data-i18n="Finanzamt">Finanzamt</label>
-              <input id="f-finanzamt" class="input" type="text" maxlength="80" autocomplete="off" data-i18n-placeholder="z. B. Finanzamt Stuttgart II" placeholder="z. B. Finanzamt Stuttgart II">
-              <span class="hint" data-i18n="Erscheint auf Ihren Rechnungen unter der Steuernummer.">Erscheint auf Ihren Rechnungen unter der Steuernummer.</span>
-            </div>
-            <div class="field">
-              <label class="label" for="f-invprefix" data-i18n="Präfix der Rechnungsnummer (optional)">Präfix der Rechnungsnummer (optional)</label>
-              <input id="f-invprefix" class="input" type="text" maxlength="8" autocomplete="off" spellcheck="false" placeholder="RE-">
-            </div>
-            <div class="field">
-              <label class="label" for="f-invnext" data-i18n="Nächste Rechnungsnummer (Zähler)">Nächste Rechnungsnummer (Zähler)</label>
-              <input id="f-invnext" class="input" type="number" min="1" max="9999" step="1" inputmode="numeric">
-              <span class="hint" id="invnext-prev" role="status"></span>
-              <span class="hint" id="invnext-hint" data-i18n="Die Nummernfolge läuft lückenlos weiter und kann nach der ersten Rechnung des Jahres nicht mehr geändert werden.">Die Nummernfolge läuft lückenlos weiter und kann nach der ersten Rechnung des Jahres nicht mehr geändert werden.</span>
-            </div>
-            <div class="toggle-row">
-              <div class="min-w-0 flex flex-col gap-1">
-                <label class="label" for="f-kleinu" data-i18n="Kleinunternehmer">Kleinunternehmer</label>
-                <p class="hint" data-i18n="Nach § 19 UStG: keine Umsatzsteuer auf der Rechnung.">Nach § 19 UStG: keine Umsatzsteuer auf der Rechnung.</p>
-              </div>
-              <input id="f-kleinu" class="toggle" type="checkbox" role="switch">
-            </div>
-          </div>
+          ${l209BillHTML()}
         </div>
         </section>
 
@@ -7551,6 +7518,7 @@
         ${l205TermsHTML()}${l129WarnHTML()}</div></section>
     </form>
     <div id="l205-docs" data-tab="docs"></div>
+    ${l209SubsHTML()}
     <div id="l205-promo" data-tab="promo">${planCardHTML("c")}${Store.me && Store.me.role === "translator" ? qrProfCardHTML() : ""}<div id="l205-tips">${tipsCardHTML()}</div></div>
     ${l205BarHTML()}</div>`;
   }
@@ -7566,9 +7534,9 @@
     const read = () => ({
       bio: el("f-bio").value, bioUa: el("f-bio-ua").value, bioRu: el("f-bio-ru").value,
       public: el("f-public").checked,
-      ...l207Read(), accepts_urgent: el("f-urgent").checked, remote_available: el("f-remote").checked,
+      ...l207Read(), accepts_urgent: el("f-urgent").checked, remote_available: SVC.some(v => l209Ch("f-svc-" + v)) ? svcOn("oral_phone") || svcOn("oral_video") : !!Store.me.remote_available,
       bdue_member: el("f-bdue").checked, bdue_number: el("f-bdue").checked ? el("f-bduenr").value.trim() : "", terms: !!(el("f-pterms") && el("f-pterms").checked),
-      bundesland: el("f-bl").value, freeKm: el("f-free").value.trim(), maxKm: el("f-max").value.trim(), onlineOnly: el("f-online").checked,
+      bundesland: el("f-bl").value, freeKm: el("f-free").value.trim(), maxKm: el("f-max").value.trim(), onlineOnly: SVC.some(v => l209Ch("f-svc-" + v)) ? !svcOn("oral_onsite") && (svcOn("oral_phone") || svcOn("oral_video")) : !!data.onlineOnly,
       avatar_base64: av.get(),
       services: SVC.filter(v => el("f-svc-" + v) && el("f-svc-" + v).checked && !el("f-svc-" + v).disabled).join(","),
       languages: [...REQ_LANGS.filter((l, i) => el("f-lang-" + i).checked), ...prefLangs(Store.me).filter(l => !REQ_LANGS.includes(l))].join(","),   // Teil 204: nicht angebotene Sprachen bleiben
@@ -7576,14 +7544,10 @@
       ...readAddr(el, "f"),
       addr: composeAddress(el("f-street").value, el("f-hno").value, el("f-plz").value, el("f-city").value),
       is_sworn: el("f-sworn").checked, sworn_kind: el("f-swkind").value, sworn_court: el("f-court").value.trim(), sworn_reg_number: el("f-regnr").value.trim(), sworn_doc_base64: doc.get(), diploma_doc_base64: dipDoc.get(),
-      tax: el("f-tax").value.trim(),
-      iban: el("f-iban").value.trim(),
-      finanzamt: el("f-finanzamt").value.trim(),
-      invPrefix: el("f-invprefix").value.trim(),
-      kleinu: el("f-kleinu").checked
+      ...l209Read()
     });
 
-    const data = loadProfile();
+    const data = loadProfile(), svcOn = v => el("f-svc-" + v).checked;
 
     /* --- Tarife (Teil 207): gespeichert wird sofort im Fenster, nicht mit dem Formular --- */
     let tarDel = "";
@@ -7606,7 +7570,7 @@
     el("f-name").value = data.name;
     fillAddr(el, "f", addrParts(Store.me));
     {
-      el("f-free").value = data.freeKm; el("f-max").value = data.maxKm; el("f-online").checked = !!data.onlineOnly;
+      el("f-free").value = data.freeKm; el("f-max").value = data.maxKm;
       let blManual = !!data.bundesland && data.bundesland !== blOf(el("f-plz").value);
       el("f-bl").value = data.bundesland || blOf(el("f-plz").value) || "";
       const blHint = () => { const d = blOf(el("f-plz").value), sel = el("f-bl").value; const h = el("f-bl-hint"); h.textContent = d ? (sel && sel !== d ? t("Nach PLZ erkannt: {0}", d) : t("Automatisch nach PLZ erkannt")) : t("Wird nach der PLZ erkannt"); };
@@ -7626,36 +7590,22 @@
     SVC.forEach(v => { el("f-svc-" + v).checked = !prefS.length || prefS.includes(v); });
     const prefL = prefLangs(Store.me);
     REQ_LANGS.forEach((l, i) => { el("f-lang-" + i).checked = prefL.includes(l); });
+    { const sp = l43Get(Store.me).specs; L43_SPECS.forEach(([k]) => { el("f-spec-" + k).checked = sp.includes(k); }); } l209ShowFill();
     const syncSworn = () => {
       el("f-sworn-extra").hidden = !el("f-sworn").checked;
       const w = el("f-svc-written_doc"), ok = el("f-sworn").checked;
       w.disabled = !ok; if (!ok) w.checked = false;
       el("svc-sworn-hint").hidden = ok;
     };
-    /* Teil 205: „vor Ort“ und „nur online“ sowie Telefon / Video und ihr Schalter sind je eine Angabe */
-    const svcOn = v => el("f-svc-" + v).checked, svcSync = id => {
-      if (id === "f-online") el("f-svc-oral_onsite").checked = !el("f-online").checked;
-      else if (id === "f-svc-oral_onsite") el("f-online").checked = !svcOn("oral_onsite") && (svcOn("oral_phone") || svcOn("oral_video"));
-      if (id === "f-remote") ["oral_phone", "oral_video"].forEach(v => { el("f-svc-" + v).checked = el("f-remote").checked; });
-      else el("f-remote").checked = svcOn("oral_phone") || svcOn("oral_video");
-      if (el("f-online").checked && !el("f-remote").checked) { if (id === "f-remote" || /^f-svc/.test(id)) { el("f-online").checked = false; if (id === "f-remote") el("f-svc-oral_onsite").checked = true; } else { el("f-remote").checked = true; ["oral_phone", "oral_video"].forEach(v => { el("f-svc-" + v).checked = true; }); } }
-      el("f-remote-hint").hidden = !el("f-remote").checked || !!l203Call(loadProfile().tariffs);
+    /* Teil 209: „vor Ort“, „nur online“ und „Telefon / Video“ ergeben sich aus den Leistungen, eigene Schalter gibt es nicht mehr */
+    const svcSync = () => {
+      el("f-remote-hint").hidden = !(svcOn("oral_phone") || svcOn("oral_video")) || !!l203Call(loadProfile().tariffs);
       el("f-bdue-box").hidden = !el("f-bdue").checked;
     };
     el("f-urgent").checked = !!Store.me.accepts_urgent; el("f-bdue").checked = !!Store.me.bdue_member; el("f-bduenr").value = Store.me.bdue_number || "";
-    if (el("f-online").checked) el("f-svc-oral_onsite").checked = false;
+    if (data.onlineOnly) el("f-svc-oral_onsite").checked = false;
     syncSworn(); svcSync("");
-    el("f-tax").value = data.tax;
-    el("f-iban").value = fmtIban(data.iban);
-    el("f-finanzamt").value = data.finanzamt || "";
-    el("f-invprefix").value = data.invPrefix || "";
-    const invY = todayISO().slice(0, 4), invSrv = () => invRemote() && INV.series[invY], invLocked = () => usedMax(invY) > 0 || (invSrv() ? Number(invSrv().next_no) > Number(invSrv().start_no) : getSeq(invY) > 0);
-    const invPreview = () => { const nxt = invLocked() || !el("f-invnext").value ? Math.max(getSeq(invY), usedMax(invY)) + 1 : parseInt(el("f-invnext").value, 10) || 1; el("invnext-prev").textContent = t("Beispiel: {0}", `${el("f-invprefix").value.trim()}${invY}-${invPad(nxt)}`); };
-    el("f-invnext").value = Math.max(getSeq(invY), usedMax(invY)) + 1; el("f-invnext").disabled = invLocked(); el("invnext-hint").hidden = !invLocked();
-    ["f-invprefix", "f-invnext"].forEach(id => el(id).addEventListener("input", invPreview)); invPreview();
-    if (invRemote()) l143Old(el("f-invprefix"), el("f-invnext"));   // Teil 143: Muster und Zähler stehen in den Einstellungen
-    el("f-kleinu").checked = !!data.kleinu;
-    if (!Store.me.has_tax_number) { el("f-tax").disabled = true; el("tax-hint").hidden = false; }
+    l209Fill();
 
     function setStatus(fn, state, node) {
       node = node || status;
@@ -7683,10 +7633,10 @@
     }
 
     form.addEventListener("input", () => {
-      ["f-bduenr", "f-iban", "f-invprefix", "f-invnext", "f-street", "f-hno", "f-plz", "f-city", "f-court", "f-regnr", "f-tax"].forEach(id => el(id).removeAttribute("aria-invalid"));
-      setStatus(null); refresh(); L205.check();
+      form.querySelectorAll('[aria-invalid="true"]').forEach(n => n.removeAttribute("aria-invalid"));
+      setStatus(null); l209Sync(); refresh(); L205.check();
     });
-    form.addEventListener("change", e => { syncSworn(); svcSync(e.target.id); refresh(); L205.check(); });
+    form.addEventListener("change", () => { syncSworn(); svcSync(); l209Sync(); refresh(); L205.check(); });
 
     const save = async () => {
       if (form.dataset.busy) return;
@@ -7700,28 +7650,16 @@
         if (!doc.get()) { el("f-doc-btn").focus(); setStatus(() => t("Bitte den Nachweis (Beeidigungsurkunde) hochladen."), "err"); return; }
       }
       if (el("f-bdue").checked && el("f-bduenr").value.trim().length < 2) { el("f-bduenr").setAttribute("aria-invalid", "true"); setStatus(() => t("Bitte die BDÜ-Mitgliedsnummer oder den Landesverband angeben."), "err"); return; }
-      { const c = l203Call(loadProfile().tariffs); if (el("f-remote").checked && c && c.fixed && c.price < L129.min) { l205Show("preise"); setStatus(() => l129PriceErr(), "err"); return; } }
+      { const c = l203Call(loadProfile().tariffs); if ((svcOn("oral_phone") || svcOn("oral_video")) && c && c.fixed && c.price < L129.min) { l205Show("preise"); setStatus(() => l129PriceErr(), "err"); return; } }
       { const fr = el("f-free").value.trim(), mx = el("f-max").value.trim(), ze = el("zone-err"); ze.hidden = true;
         const badN = [["f-free", fr], ["f-max", mx]].filter(([, v]) => v !== "" && !(parseFloat(v) >= 0));
         ["f-free", "f-max"].forEach(id => el(id).removeAttribute("aria-invalid"));
+        if (parseFloat(mx) > 500) { el("f-max").setAttribute("aria-invalid", "true"); setStatus(() => t("Bitte einen Radius zwischen 0 und 500 km eingeben."), "err"); return; }
         if (badN.length || (fr !== "" && mx !== "" && parseFloat(fr) > parseFloat(mx))) {
           const ids = badN.length ? badN.map(x => x[0]) : ["f-free"]; ids.forEach(id => el(id).setAttribute("aria-invalid", "true")); el(ids[0]).focus();
           const msg = badN.length ? "Bitte Kilometerwerte von 0 oder mehr eingeben." : "Der kostenlose Radius darf nicht größer sein als der maximale Einsatzradius.";
           ze.textContent = t(msg); ze.hidden = false; setStatus(() => t(msg), "err"); return; } }
-      const taxV = el("f-tax").value.trim();
-      if (Store.me.has_tax_number && !(validTaxNumber(taxV) || taxV === Store.me.tax_number)) {
-        el("f-tax").setAttribute("aria-invalid", "true");
-        setStatus(() => t("Bitte eine gültige Steuernummer (z. B. 12345/67890) oder USt-IdNr. (z. B. DE123456789) eingeben."), "err");
-        return;
-      }
-      const ibanRaw = el("f-iban").value.replace(/\s+/g, "").toUpperCase();
-      if (ibanRaw && !ibanValid(ibanRaw)) {
-        el("f-iban").setAttribute("aria-invalid", "true");
-        setStatus(() => t("Die IBAN scheint ungültig zu sein."), "err");
-        return;
-      }
-      if (!/^[A-Za-z0-9-]{0,8}$/.test(el("f-invprefix").value.trim())) { el("f-invprefix").setAttribute("aria-invalid", "true"); setStatus(() => t("Das Präfix darf nur Buchstaben, Ziffern und Bindestriche enthalten (max. 8 Zeichen)."), "err"); return; }
-      if (!el("f-invnext").disabled) { const nv = parseInt(el("f-invnext").value, 10); if (!(nv >= 1 && nv <= 9999)) { el("f-invnext").setAttribute("aria-invalid", "true"); setStatus(() => t("Bitte eine Startnummer zwischen 1 und 9999 eingeben."), "err"); return; } setSeq(invY, nv - 1); invSeriesSet(invY, el("f-invprefix").value.trim(), nv); }
+      { const e = l209Check(); if (e) { if (e[0]) el(e[0]).setAttribute("aria-invalid", "true"); else l205Show("profil"); setStatus(() => t(e[1]), "err"); return; } }
       form.dataset.busy = "1"; const res = await saveProfile(read()); delete form.dataset.busy;
       if (!document.contains(form)) return;
       const ok = !res.error;
@@ -7738,7 +7676,7 @@
 
     refreshCurrent = () => { refresh(); doc.show(); av.show(); L205.check(); };
     refresh();
-    l205Init({ form, save, doc, dip: dipDoc, av, uid: Store.me.id, sync: () => { syncSworn(); refresh(); svcSync(""); } });
+    l205Init({ form, save, doc, dip: dipDoc, av, uid: Store.me.id, sync: () => { syncSworn(); refresh(); svcSync(); l209Sync(); } });
     if (L207_GO[profileFocus]) { const k = L207_GO[profileFocus]; profileFocus = ""; l205Show("preise"); l207Open(l207List().some(x => x.id === L207_TPL[k].id) ? L207_TPL[k].id : "", k, el("tar-add")); }
     if (profileFocus) { const n = el(profileFocus); profileFocus = ""; if (n && !n.disabled) { l205Show(l205TabOf(n)); n.scrollIntoView({ block: "center" }); n.focus(); } }
   }
@@ -9024,20 +8962,6 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
     let x = String(v);
     if (/^[=+\-@\t\r]/.test(x)) x = "'" + x;          // Schutz vor Formel-Injection in Excel
     return /[;"\r\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x;
-  }
-  function buildEKS(list) {
-    const paid = list.filter(h => h.status === "bezahlt" || (h.status === "storno" && h.paidOrig)).sort((a, b) => a.datum.localeCompare(b.datum) || a.id.localeCompare(b.id));
-    const money = n => n.toFixed(2).replace(".", ",");
-    const lines = [["Datum", "Kunde", "Einnahmen (EUR)"].map(csvCell).join(";")];
-    paid.forEach(h => lines.push([/^\d{4}-\d{2}-\d{2}$/.test(h.datum) ? deDate(h.datum) : "", h.kunde, money(h.summe)].map(csvCell).join(";")));
-    return { csv: "﻿" + lines.join("\r\n") + "\r\n", count: paid.length, sum: round2(paid.reduce((s, h) => s + h.summe, 0)) };
-  }
-  async function exportEKS() {
-    const r = buildEKS(loadHistory());
-    if (!r.count) return { state: "empty" };
-    const blob = new Blob([r.csv], { type: "text/csv;charset=utf-8" });
-    const res = await deliverFile(blob, "EKS_Report.csv");
-    return res === "declined" ? { state: "declined" } : { state: "ok", count: r.count, sum: r.sum };
   }
 
   function initDashboard() {
@@ -10571,34 +10495,12 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
   const effectiveTheme = () => { const v = getSettings().theme; return v === "dark" || v === "light" ? v : window.__razomTgScheme ? window.__razomTgScheme : (window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"); };
   function isQuiet() {
     if (getRole() !== "dolmetscher") return false;
-    const s = getSettings(), m = x => { const [h, mi] = String(x).split(":").map(Number); return h * 60 + mi; };
-    if (l182Quiet(m)) return true;   // Teil 182: eigene Ruhezeit
-    const a = m(s.work_hours_start), b = m(s.work_hours_end), d = new Date(), n = d.getHours() * 60 + d.getMinutes();
-    if (!(a >= 0 && b >= 0) || a === b) return false;
-    return a < b ? (n < a || n >= b) : !(n >= a || n < b);
+    return l182Quiet(x => { const [h, mi] = String(x).split(":").map(Number); return h * 60 + mi; });   // Teil 209: nur noch die eigene Ruhezeit (Teil 182)
   }
   let settingsTab = "look";
   function einstellungenHTML() {
-    const tr = getRole() === "dolmetscher";
-    const tabs = [["look", "Darstellung"], ...(tr ? [["hours", "Arbeitszeiten & Ruhemodus"]] : []), ["notify", "Benachrichtigungen"], ...(getRole() === "kunde" ? [["org", "Organisation (B2B)"]] : []), ["privacy", "Datenschutz (DSGVO)"], ["partner", "Partnerprogramm"]];
-    const trow = (id, title, hint) => `<div class="toggle-row"><div class="min-w-0 flex flex-col gap-1"><label class="label" for="${id}" data-i18n="${esc(title)}">${esc(title)}</label><span class="hint" data-i18n="${esc(hint)}">${esc(hint)}</span></div><input id="${id}" class="toggle" type="checkbox" role="switch"></div>`;
     return `<div class="flex flex-col gap-5" id="settings-box">
       ${quickAccessHTML()}${installCardHTML()}
-      <div class="seg" role="tablist" id="set-tabs">${tabs.map(([k, l]) => `<button type="button" role="tab" data-stab="${k}" aria-selected="false" data-i18n="${esc(l)}">${esc(l)}</button>`).join("")}</div>
-      <section class="card" data-spanel="look" aria-labelledby="set-look-h"><header class="card-head"><span class="card-icon" aria-hidden="true">${svgI('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>')}</span>
-        <div><h2 id="set-look-h" data-i18n="Darstellung">Darstellung</h2><p class="hint" data-i18n="Das Design wird sofort auf die gesamte Oberfläche angewendet und in Ihrem Profil gespeichert.">Das Design wird sofort auf die gesamte Oberfläche angewendet und in Ihrem Profil gespeichert.</p></div></header>
-        <div class="card-body"><div class="svc-grid" role="radiogroup" aria-label="Design" data-i18n-aria-label="Design">
-          <button type="button" role="radio" class="svc-opt" data-theme-set="dark" aria-checked="false"><b data-i18n="Dunkles Design">Dunkles Design</b></button>
-          <button type="button" role="radio" class="svc-opt" data-theme-set="light" aria-checked="false"><b data-i18n="Helles Design">Helles Design</b></button>
-        </div></div></section>
-      ${tr ? `<section class="card" data-spanel="hours" aria-labelledby="set-hours-h"><header class="card-head"><span class="card-icon" aria-hidden="true">${svgI('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>')}</span>
-        <div><h2 id="set-hours-h" data-i18n="Arbeitszeiten & Ruhemodus">Arbeitszeiten & Ruhemodus</h2><p class="hint" data-i18n="Außerhalb der Arbeitszeit werden nur dringende Hinweise (DRINGEND) sofort angezeigt. Alles andere erscheint wieder ab Arbeitsbeginn.">Außerhalb der Arbeitszeit werden nur dringende Hinweise (DRINGEND) sofort angezeigt. Alles andere erscheint wieder ab Arbeitsbeginn.</p></div></header>
-        <div class="card-body"><div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
-          ${fieldHTML("s-ws", "Arbeitsbeginn", `<input id="s-ws" class="input" type="time">`)}${fieldHTML("s-we", "Arbeitsende", `<input id="s-we" class="input" type="time">`)}</div>
-          <p class="quiet-pill" id="s-quiet" role="status"></p></div></section>` : ""}
-      <section class="card" data-spanel="notify" aria-labelledby="set-notify-h"><header class="card-head"><span class="card-icon" aria-hidden="true">${svgI('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>')}</span>
-        <div><h2 id="set-notify-h" data-i18n="Benachrichtigungskanäle">Benachrichtigungskanäle</h2><p class="hint" data-i18n="Wählen Sie, wie RAZOM Sie über neue Aufträge, Angebote und Nachrichten informiert.">Wählen Sie, wie RAZOM Sie über neue Aufträge, Angebote und Nachrichten informiert.</p></div></header>
-        <div class="card-body">${trow("s-inapp", "In der App", "Hinweise im Glockensymbol der App.")}${trow("s-sms", "SMS bei dringenden Änderungen", "Bei Absagen, SOS-Ersatz und kurzfristigen Änderungen. Der SMS-Versand folgt, sobald ein SMS-Anbieter verbunden ist – Ihre Wahl wird bereits gespeichert.")}${trow("s-email", "Per E-Mail", "Hinweise zu neuen Aufträgen, Angeboten und Nachrichten per E-Mail.")}</div></section>
       ${getRole() === "kunde" ? orgPanelHTML() : ""}
       ${privacyPanelHTML()}
       ${partnerPanelHTML()}
@@ -10606,23 +10508,10 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     </div>`;
   }
   function initEinstellungen() {
-    const el = id => document.getElementById(id), tr = getRole() === "dolmetscher";
-    if (settingsTab === "hours" && !tr) settingsTab = "look";
-    if (settingsTab === "org" && getRole() !== "kunde") settingsTab = "look";
+    const el = id => document.getElementById(id);
     let stFn = null;
     const setSt = (fn, state) => { stFn = fn; el("set-status").textContent = fn ? fn() : ""; el("set-status").dataset.state = state || ""; };
     function paint() {
-      const s = getSettings();
-      document.querySelectorAll("[data-stab]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.stab === settingsTab)));
-      document.querySelectorAll("[data-spanel]").forEach(p => { p.hidden = p.dataset.spanel !== settingsTab; });
-      const eff = effectiveTheme();
-      document.querySelectorAll("[data-theme-set]").forEach(b => b.setAttribute("aria-checked", String(b.dataset.themeSet === eff)));
-      if (tr) {
-        el("s-ws").value = s.work_hours_start; el("s-we").value = s.work_hours_end;
-        const q = isQuiet(); const n = el("s-quiet"); n.dataset.on = String(q);
-        n.textContent = q ? t("Ruhemodus aktiv: Nicht dringende Benachrichtigungen kommen am Morgen.") : t("Ruhemodus inaktiv: Sie sind innerhalb Ihrer Arbeitszeit.");
-      }
-      el("s-inapp").checked = s.notify_inapp !== false; el("s-sms").checked = !!s.notify_sms; el("s-email").checked = s.notify_email !== false;
       paintPartner(); paintPrivacy();
       if (stFn) el("set-status").textContent = stFn();
     }
@@ -10631,21 +10520,6 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       const ok = await copyText(refShareText(code));
       setSt(() => t(ok ? "Einladung kopiert – jetzt an Kollegen oder Freunde senden." : "Kopieren nicht möglich – bitte den Code selbst weitergeben."), ok ? "ok" : "err");
     });
-    el("set-tabs").addEventListener("click", e => { const b = e.target.closest("[data-stab]"); if (b) { settingsTab = b.dataset.stab; paint(); } });
-    document.querySelectorAll("[data-theme-set]").forEach(b => b.addEventListener("click", async () => {
-      applyTheme(b.dataset.themeSet); await saveSettings({ theme: b.dataset.themeSet }); paint(); setSt(() => t("Einstellungen gespeichert."), "ok");
-    }));
-    if (tr) {
-      const saveHours = async () => {
-        const a = el("s-ws").value, b = el("s-we").value;
-        if (!/^\d{2}:\d{2}$/.test(a) || !/^\d{2}:\d{2}$/.test(b) || a === b) return setSt(() => t("Bitte gültige Zeiten wählen (Beginn und Ende dürfen nicht gleich sein)."), "err");
-        await saveSettings({ work_hours_start: a, work_hours_end: b }); paint(); renderBell(true); setSt(() => t("Einstellungen gespeichert."), "ok");
-      };
-      el("s-ws").addEventListener("change", saveHours); el("s-we").addEventListener("change", saveHours);
-    }
-    [["s-inapp", "notify_inapp"], ["s-sms", "notify_sms"], ["s-email", "notify_email"]].forEach(([id, k]) => el(id).addEventListener("change", async () => {
-      await saveSettings({ [k]: el(id).checked }); renderBell(true); setSt(() => t("Einstellungen gespeichert."), "ok");
-    }));
     /* Teil 19: Organisation (B2B) */
     if (el("o-save")) {
       const me0 = Store.me || {};
@@ -13837,42 +13711,12 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       <table style="width:100%;border-collapse:collapse"><thead>${head(["Nr.", "Datum", "Leistung", "Kunde", "Aktenzeichen", "Brutto", "Status"])}</thead><tbody>${rows.map(h => `<tr>${[h.nr, h.rdatum ? deDate(h.rdatum) : "–", deDate(h.datum), h.kunde, rpOrderAz(h) || "–", eurFmt(rpGross(h)), h.status === "bezahlt" ? "bezahlt" : "offen"].map(c => `<td style="${td}">${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table>
       <p style="margin:14px 0 0;text-align:right;font-weight:700">Summe ${esc(eurFmt(sum))}</p><p style="margin:16px 0 0;color:#5B6B78;font-size:10px">Erstellt am ${esc(deDate(todayISO()))} mit RAZOM.</p></div>`;
   }
-  function reportsCardHTML() {
-    const y = Number(todayISO().slice(0, 4)), q = Math.floor((new Date().getMonth()) / 3) + 1;
-    const mNames = Array.from({ length: 12 }, (_, i) => `<option value="${i + 1}"${i === new Date().getMonth() ? " selected" : ""}>${String(i + 1).padStart(2, "0")}</option>`).join("");
-    return `<section class="card" aria-labelledby="c-rp" id="rp-card">
-      <header class="card-head"><span class="card-icon shrink-0" aria-hidden="true">${svgI('<path d="M5 3h14v18H5z"/><path d="M9 8h6M9 12h6M9 16h3"/>')}</span>
-        <div class="flex-1 min-w-0"><h2 id="c-rp" data-i18n="Steuerpaket: EÜR, Anlage EKS, Rechnungsbuch">Steuerpaket: EÜR, Anlage EKS, Rechnungsbuch</h2><p class="hint" data-i18n="Wählen Sie den Zeitraum. Die Provision der Plattform wird als Betriebsausgabe ausgewiesen.">Wählen Sie den Zeitraum. Die Provision der Plattform wird als Betriebsausgabe ausgewiesen.</p></div></header>
-      <div class="card-body">
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div class="field"><label class="label" for="rp-type" data-i18n="Zeitraum">Zeitraum</label><div class="select-wrap"><select id="rp-type" class="select"><option value="month" data-i18n="Monat">Monat</option><option value="quarter" data-i18n="Quartal">Quartal</option><option value="year" selected data-i18n="Ganzes Jahr">Ganzes Jahr</option></select></div></div>
-          <div class="field"><label class="label" for="rp-year" data-i18n="Jahr">Jahr</label><div class="select-wrap"><select id="rp-year" class="select">${[0, 1, 2, 3].map(i => `<option value="${y - i}">${y - i}</option>`).join("")}</select></div></div>
-          <div class="field" id="rp-m-box" hidden><label class="label" for="rp-m" data-i18n="Monat">Monat</label><div class="select-wrap"><select id="rp-m" class="select">${mNames}</select></div></div>
-          <div class="field" id="rp-q-box" hidden><label class="label" for="rp-q" data-i18n="Quartal">Quartal</label><div class="select-wrap"><select id="rp-q" class="select">${[1, 2, 3, 4].map(i => `<option value="${i}"${i === q ? " selected" : ""}>Q${i}</option>`).join("")}</select></div></div>
-        </div>
-        <p class="hint" id="rp-sum" role="status" aria-live="polite"></p>
-        <div class="action-bar"><span class="status" id="rp-status" role="status" aria-live="polite"></span>
-          <div class="btn-row">
-            <button type="button" class="mark-btn big" id="rp-eur-csv" data-i18n="EÜR / Anlage EKS (CSV)">EÜR / Anlage EKS (CSV)</button>
-            <button type="button" class="mark-btn big" id="rp-eur-pdf" data-i18n="EÜR / Anlage EKS (PDF)">EÜR / Anlage EKS (PDF)</button>
-            <button type="button" class="mark-btn big" id="rp-book-csv" data-i18n="Rechnungsausgangsbuch (CSV)">Rechnungsausgangsbuch (CSV)</button>
-            <button type="button" class="btn-primary" id="rp-sammel" data-i18n="Alle Rechnungen als Sammel-PDF">Alle Rechnungen als Sammel-PDF</button>
-            <button type="button" class="mark-btn big" id="rp-er-xml" data-i18n="E-Rechnungen (XRechnung, ZIP)">E-Rechnungen (XRechnung, ZIP)</button>
-            <button type="button" class="mark-btn big" id="rp-er-pdf" data-i18n="E-Rechnungen (ZUGFeRD-PDF, ZIP)">E-Rechnungen (ZUGFeRD-PDF, ZIP)</button>
-          </div></div>
-      </div></section>`;
-  }
   function initReports() {
     const el = id => document.getElementById(id);
-    if (!el("rp-type")) return;
+    if (!el("rp-sum")) return;
     let noteFn = null;
     const setNote = (fn, st) => { noteFn = fn; el("rp-status").textContent = fn ? fn() : ""; el("rp-status").dataset.state = st || ""; };
-    function range() {
-      const ty = el("rp-type").value, y = Number(el("rp-year").value);
-      el("rp-m-box").hidden = ty !== "month"; el("rp-q-box").hidden = ty !== "quarter";
-      let a = 1, b = 12; if (ty === "month") a = b = Number(el("rp-m").value); else if (ty === "quarter") { const q = Number(el("rp-q").value); a = q * 3 - 2; b = q * 3; }
-      return { from: `${y}-${String(a).padStart(2, "0")}-01`, to: isoOf(new Date(y, b, 0)), label: ty === "month" ? `${y}-${String(a).padStart(2, "0")}` : (ty === "quarter" ? `${y}-Q${el("rp-q").value}` : String(y)) };
-    }
+    const range = () => { const r = l147Span(); return { from: r.from, to: r.to, label: l202Per() }; };   // Teil 209: ein Zeitraum für die ganze Seite
     function preview() {
       const r = range(), e = rpEur(r.from, r.to), n = rpIssued(r.from, r.to).length;
       el("rp-sum").textContent = t("{0} Rechnungen · Einnahmen {1} · Provision (Betriebsausgabe) {2} · Gewinn {3}", n, eurFmt(e.inc), eurFmt(e.fee), eurFmt(e.profit));
@@ -13880,11 +13724,10 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       if (noteFn) el("rp-status").textContent = noteFn();
     }
     window.updateRpPreview = preview;
-    ["rp-type", "rp-year", "rp-m", "rp-q"].forEach(id => el(id).addEventListener("change", () => { setNote(null); preview(); }));
     async function run(kind) {
       const r = range(), data = kind.startsWith("eur") ? rpEur(r.from, r.to).rows : rpIssued(r.from, r.to);
       if (!data.length) return setNote(() => t("Keine Einträge im gewählten Zeitraum."), "");
-      const ids = ["rp-eur-csv", "rp-eur-pdf", "rp-book-csv", "rp-sammel", "rp-export"]; ids.forEach(i => { el(i).disabled = true; });
+      const ids = ["rp-book-csv", "rp-sammel", "rp-export"]; ids.forEach(i => { el(i).disabled = true; });
       try {
         let name, res;
         if (kind === "eur-csv") { name = `EUER_Anlage_EKS_${r.label}.csv`; res = await deliverFile(new Blob([rpEurCSV(r.from, r.to)], { type: "text/csv;charset=utf-8" }), name); }
@@ -13895,7 +13738,6 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       } catch (err) { setNote(() => t("Export fehlgeschlagen: {0}", t((err && err.message) || "unbekannter Fehler")), "err"); }
       finally { ids.forEach(i => { el(i).disabled = false; }); }
     }
-    el("rp-eur-csv").addEventListener("click", () => run("eur-csv")); el("rp-eur-pdf").addEventListener("click", () => run("eur-pdf"));
     el("rp-export").addEventListener("click", () => run(el("rp-fmt").value === "pdf" ? "eur-pdf" : "eur-csv"));
     el("rp-book-csv").addEventListener("click", () => run("book-csv")); el("rp-sammel").addEventListener("click", () => run("book-pdf"));
     ["xml", "pdf"].forEach(fmt => { const b = el("rp-er-" + fmt); if (b) b.addEventListener("click", async () => {   // Teil 58: E-Rechnungen für die Steuerberatung
@@ -15604,7 +15446,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
   const fmtIban = v => String(v || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase().slice(0, 34).replace(/(.{4})(?=.)/g, "$1 ");
   document.addEventListener("input", e => {
     const f = e.target;
-    if (!f || !["f-iban", "s2-iban", "ps-iban", "so-iban"].includes(f.id)) return;
+    if (!f || !["f-iban", "ps-iban", "so-iban"].includes(f.id)) return;
     const before = f.value, caret = f.selectionStart, rawBefore = before.slice(0, caret).replace(/[^A-Za-z0-9]/g, "").length, v = fmtIban(before);
     if (v === before) return;
     f.value = v;
@@ -15620,19 +15462,12 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
 
   /* ---------- Teil 26: Profil → Buchhaltung und Einnahmen ---------- */
   function accountingHTML() {
-    const y = Number(todayISO().slice(0, 4)), q = Math.floor((new Date().getMonth()) / 3) + 1;
-    const mNames = Array.from({ length: 12 }, (_, i) => `<option value="${i + 1}"${i === new Date().getMonth() ? " selected" : ""}>${String(i + 1).padStart(2, "0")}</option>`).join("");
     const kpi = (id, l) => `<div class="pf-kpi"><span class="pf-kpi-l" data-i18n="${l}">${l}</span><b class="pf-kpi-v" id="${id}">–</b></div>`;
     return `<section class="card" aria-labelledby="c-acc" id="acc-card">
       <header class="card-head"><span class="card-icon shrink-0" aria-hidden="true">${svgI('<path d="M5 3h14v18H5z"/><path d="M9 8h6M9 12h6M9 16h3"/>')}</span>
         <div class="flex-1 min-w-0"><h2 id="c-acc" data-i18n="Buchhaltung und Einnahmen">Buchhaltung und Einnahmen</h2><p class="hint" data-i18n="Einnahmen, Plattformprovision und Rechnungen im gewählten Zeitraum auf einen Blick.">Einnahmen, Plattformprovision und Rechnungen im gewählten Zeitraum auf einen Blick.</p></div></header>
       <div class="card-body">
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div class="field"><label class="label" for="rp-type" data-i18n="Zeitraum">Zeitraum</label><div class="select-wrap"><select id="rp-type" class="select"><option value="month" data-i18n="Monat">Monat</option><option value="quarter" data-i18n="Quartal">Quartal</option><option value="year" selected data-i18n="Ganzes Jahr">Ganzes Jahr</option></select></div></div>
-          <div class="field"><label class="label" for="rp-year" data-i18n="Jahr">Jahr</label><div class="select-wrap"><select id="rp-year" class="select">${[0, 1, 2, 3].map(i => `<option value="${y - i}">${y - i}</option>`).join("")}</select></div></div>
-          <div class="field" id="rp-m-box" hidden><label class="label" for="rp-m" data-i18n="Monat">Monat</label><div class="select-wrap"><select id="rp-m" class="select">${mNames}</select></div></div>
-          <div class="field" id="rp-q-box" hidden><label class="label" for="rp-q" data-i18n="Quartal">Quartal</label><div class="select-wrap"><select id="rp-q" class="select">${[1, 2, 3, 4].map(i => `<option value="${i}"${i === q ? " selected" : ""}>Q${i}</option>`).join("")}</select></div></div>
-        </div>
+        <p class="hint" data-l209-per></p>
         <div class="acc-kpis">${kpi("ac-inc", "Gesamteinnahmen")}${kpi("ac-fee", "Plattformprovision")}${kpi("ac-profit", "Reingewinn")}</div>
         <p class="hint" id="rp-sum" role="status" aria-live="polite"></p>
         <h3 class="acc-h" data-i18n="Ausgestellte Rechnungen">Ausgestellte Rechnungen</h3>
@@ -15640,20 +15475,16 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
         <div class="action-bar"><span class="status" id="rp-status" role="status" aria-live="polite"></span>
           <div class="btn-row">
             <div class="select-wrap acc-fmt"><select id="rp-fmt" class="select" aria-label="Format" data-i18n-aria-label="Format"><option value="csv">CSV</option><option value="pdf">PDF</option></select></div>
-            <button type="button" class="btn-primary" id="rp-export" data-i18n="Bericht herunterladen">Bericht herunterladen</button>
+            <button type="button" class="btn-primary" id="rp-export" data-i18n="EÜR / Anlage EKS herunterladen">EÜR / Anlage EKS herunterladen</button>
           </div></div>
         <details class="acc-more" id="acc-more"><summary data-i18n="Formulare und weitere Dokumente">Formulare und weitere Dokumente</summary>
           <div class="acc-more-body">
             <div class="btn-row">
-              <button type="button" class="mark-btn big" id="rp-eur-csv" data-i18n="EÜR / Anlage EKS (CSV)">EÜR / Anlage EKS (CSV)</button>
-              <button type="button" class="mark-btn big" id="rp-eur-pdf" data-i18n="EÜR / Anlage EKS (PDF)">EÜR / Anlage EKS (PDF)</button>
               <button type="button" class="mark-btn big" id="rp-book-csv" data-i18n="Rechnungsausgangsbuch (CSV)">Rechnungsausgangsbuch (CSV)</button>
               <button type="button" class="mark-btn big" id="rp-sammel" data-i18n="Alle Rechnungen als Sammel-PDF">Alle Rechnungen als Sammel-PDF</button>
               <button type="button" class="mark-btn big" id="rp-er-xml" data-i18n="E-Rechnungen (XRechnung, ZIP)">E-Rechnungen (XRechnung, ZIP)</button>
               <button type="button" class="mark-btn big" id="rp-er-pdf" data-i18n="E-Rechnungen (ZUGFeRD-PDF, ZIP)">E-Rechnungen (ZUGFeRD-PDF, ZIP)</button>
-              <button type="button" class="mark-btn big" id="export-btn" data-i18n="EKS Export herunterladen (CSV)">EKS Export herunterladen (CSV)</button>
             </div>
-            <span class="status" id="export-status" role="status" aria-live="polite"></span>
             ${statementCardHTML()}
           </div>
         </details>
@@ -15741,19 +15572,6 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
   }
   function initAccounting() {
     const el = id => document.getElementById(id); if (!el("acc-card")) return;
-    const note = el("export-status"); let noteFn = null;
-    const setNote = (fn, state) => { noteFn = fn; note.textContent = fn ? fn() : ""; note.dataset.state = state || ""; };
-    const btn = el("export-btn");
-    btn.addEventListener("click", async () => {
-      btn.disabled = true;
-      try {
-        const r = await exportEKS();
-        if (r.state === "empty") setNote(() => t("Keine bezahlten Einsätze zum Exportieren."), "");
-        else if (r.state === "declined") setNote(() => t("Export abgebrochen. Sie können es erneut versuchen."), "");
-        else setNote(() => t("EKS_Report.csv erstellt: {0} Einsätze, {1}.", r.count, eurFmt(r.sum)), "ok");
-      } catch (err) { setNote(() => t("Export fehlgeschlagen: {0}", t((err && err.message) || "unbekannter Fehler")), "err"); }
-      finally { btn.disabled = false; }
-    });
     initStatement(); initReports(); if (window.updateRpPreview) window.updateRpPreview();
   }
   /* ---------- Teil 25: DSGVO (Datenschutz, Auskunft Art. 15, Löschung Art. 17, Audit-Log) ---------- */
@@ -15787,26 +15605,11 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       <div class="flex-1 min-w-0"><h2 id="set-priv-h" data-i18n="Datenschutz (DSGVO)">Datenschutz (DSGVO)</h2><p class="hint" data-i18n="Ihre Rechte nach der Datenschutz-Grundverordnung: Schutz Ihrer Kontaktdaten, Auskunft (Art. 15) und Löschung (Art. 17).">Ihre Rechte nach der Datenschutz-Grundverordnung: Schutz Ihrer Kontaktdaten, Auskunft (Art. 15) und Löschung (Art. 17).</p></div></header>
       <div class="card-body">
         <div class="toggle-row"><div class="min-w-0 flex flex-col gap-1"><label class="label" for="s-strict" data-i18n="Strenger Datenschutzmodus">Strenger Datenschutzmodus</label><span class="hint" data-i18n="Verbirgt private Telefonnummer und genaue Adresse in der Auftragsbörse und in Angeboten, bis der Auftrag bestätigt ist.">Verbirgt private Telefonnummer und genaue Adresse in der Auftragsbörse und in Angeboten, bis der Auftrag bestätigt ist.</span></div><input id="s-strict" class="toggle" type="checkbox" role="switch"></div>
-        <div class="dp-block"><h3 data-i18n="Auskunft über Ihre Daten (Art. 15 DSGVO)">Auskunft über Ihre Daten (Art. 15 DSGVO)</h3>
-          <p class="hint" data-i18n="Profil, Aufträge, Rechnungen, Nachrichten und Angebote in einer Datei. Der Zeitpunkt der Anfrage wird protokolliert.">Profil, Aufträge, Rechnungen, Nachrichten und Angebote in einer Datei. Der Zeitpunkt der Anfrage wird protokolliert.</p>
-          <div class="dp-btns"><button type="button" class="btn-primary" id="dp-json" data-i18n="Datenarchiv herunterladen (JSON)">Datenarchiv herunterladen (JSON)</button><button type="button" class="mark-btn" id="dp-pdf" data-i18n="Auskunftsschreiben (PDF)">Auskunftsschreiben (PDF)</button></div>
-          <p class="hint" id="dp-last" role="status"></p></div>
-        <div class="dp-block dp-danger"><h3 data-i18n="Recht auf Löschung (Art. 17 DSGVO)">Recht auf Löschung (Art. 17 DSGVO)</h3>
-          <p class="hint" data-i18n="Name, Telefon, E-Mail, Adresse und IBAN werden überschrieben, offene Anfragen storniert. Abgeschlossene Rechnungen bleiben in anonymisierter Form gespeichert (gesetzliche Aufbewahrung 10 Jahre, § 147 AO).">Name, Telefon, E-Mail, Adresse und IBAN werden überschrieben, offene Anfragen storniert. Abgeschlossene Rechnungen bleiben in anonymisierter Form gespeichert (gesetzliche Aufbewahrung 10 Jahre, § 147 AO).</p>
-          <button type="button" class="mark-btn danger" id="dp-del-open" data-i18n="Konto löschen und Daten anonymisieren">Konto löschen und Daten anonymisieren</button>
-          <div id="dp-del-box" hidden>
-            <p class="warn-box" role="alert" data-i18n="Das kann nicht rückgängig gemacht werden. Sie werden danach abgemeldet.">Das kann nicht rückgängig gemacht werden. Sie werden danach abgemeldet.</p>
-            <div class="field"><label class="label" for="dp-word" data-i18n="Zur Bestätigung „DELETE“ eingeben">Zur Bestätigung „DELETE“ eingeben</label><input id="dp-word" class="input" type="text" autocomplete="off" spellcheck="false" placeholder="DELETE / УДАЛИТЬ"></div>
-            <div class="dp-btns"><button type="button" class="mark-btn danger" id="dp-del-go" disabled data-i18n="Endgültig löschen und anonymisieren">Endgültig löschen und anonymisieren</button><button type="button" class="mark-btn" id="dp-del-cancel" data-i18n="Abbrechen">Abbrechen</button></div>
-          </div>
-        </div>
       </div></section>`;
   }
   function paintPrivacy() {
     const c = document.getElementById("s-strict"); if (!c) return;
     c.checked = privStrict(Store.me);
-    const l = document.getElementById("dp-last"), at = Store.me && Store.me.dsgvo_export_requested_at;
-    l.textContent = at ? t("Letzte Auskunft: {0}", dsgvoDate(at)) : "";
   }
   function dsgvoBuild() {
     const me = Store.me, uid = me.id, orders = loadOrders().filter(o => o.clientId === uid || o.translatorId === uid), ids = new Set(orders.map(o => o.id));
@@ -15833,15 +15636,6 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       <h2 style="font-size:14px;margin:14px 0 6px">5. Speicherdauer</h2><p style="margin:0">Konto- und Auftragsdaten bis zur Löschung des Kontos. Rechnungen und Buchungsbelege werden gesetzlich 10 Jahre aufbewahrt (§ 147 AO) und nach einer Kontolöschung nur noch anonymisiert gespeichert.</p>
       <h2 style="font-size:14px;margin:14px 0 6px">6. Ihre Rechte</h2><p style="margin:0">Auskunft (Art. 15), Berichtigung (Art. 16), Löschung (Art. 17), Einschränkung (Art. 18), Datenübertragbarkeit (Art. 20), Widerspruch (Art. 21) sowie Beschwerde bei einer Datenschutz-Aufsichtsbehörde. Die vollständigen Daten finden Sie im mitgelieferten JSON-Archiv.</p>
     </div>`;
-  }
-  async function dsgvoExport(kind) {
-    const d = dsgvoBuild(), day = isoOf(new Date());
-    if (kind === "pdf") await deliverFile(await renderPdf(dsgvoPdfHTML(d)), `RAZOM_Auskunft_Art15_${day}.pdf`);
-    else await deliverFile(new Blob([JSON.stringify(d, null, 2)], { type: "application/json" }), `RAZOM_Datenauskunft_${day}.json`);
-    const at = new Date().toISOString();
-    await saveMe({ dsgvo_export_requested_at: at });
-    auditAdd("dsgvo_export", Store.me.id, `${kind.toUpperCase()} · Aufträge ${d.orders.length}, Nachrichten ${d.messages.length}`);
-    return at;
   }
   const DSGVO_WORDS = ["DELETE", "УДАЛИТЬ", "ВИДАЛИТИ", "LÖSCHEN"];
   async function dsgvoErase(word) {
@@ -15887,21 +15681,6 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
   function initPrivacy(setSt, paint) {
     const el = id => document.getElementById(id); if (!el("s-strict")) return;
     el("s-strict").addEventListener("change", async () => { const on = el("s-strict").checked; await saveMe({ privacy_mode_strict: on }); auditAdd("privacy_changed", Store.me.id, on ? "streng: an" : "streng: aus"); setSt(() => t("Einstellungen gespeichert."), "ok"); });
-    [["dp-json", "json"], ["dp-pdf", "pdf"]].forEach(([id, kind]) => el(id).addEventListener("click", async () => {
-      const b = el(id); b.disabled = true; setSt(() => t("Archiv wird erstellt …"), "");
-      try { await dsgvoExport(kind); paint(); setSt(() => t("Ihre Datenauskunft wurde erstellt."), "ok"); }
-      catch (err) { setSt(() => t("Auskunft konnte nicht erstellt werden: {0}", String((err && err.message) || err)), "err"); }
-      b.disabled = false;
-    }));
-    el("dp-del-open").addEventListener("click", () => { el("dp-del-box").hidden = false; el("dp-del-open").hidden = true; el("dp-word").focus(); });
-    el("dp-del-cancel").addEventListener("click", () => { el("dp-del-box").hidden = true; el("dp-del-open").hidden = false; el("dp-word").value = ""; el("dp-del-go").disabled = true; });
-    el("dp-word").addEventListener("input", () => { el("dp-del-go").disabled = !DSGVO_WORDS.includes(el("dp-word").value.trim().toUpperCase()); });
-    el("dp-del-go").addEventListener("click", async () => {
-      el("dp-del-go").disabled = true;
-      const r = await dsgvoErase(el("dp-word").value);
-      if (r.err) { el("dp-del-go").disabled = false; return setSt(() => t(r.err), "err"); }
-      toast(t("Ihr Konto wurde gelöscht, die Daten sind anonymisiert."), "ok"); await logout();
-    });
   }
   /* Vertrauens-Hinweis (Footer / Registrierung) */
   function openTrust(opener) {
@@ -15951,10 +15730,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
         <div><h2 id="c-stmt" data-i18n="Aufstellung für einen Zeitraum">Aufstellung für einen Zeitraum</h2><p class="hint" data-i18n="Alle ausgestellten und bezahlten Rechnungen im gewählten Zeitraum als Nachweis für Finanzamt oder Behörden.">Alle ausgestellten und bezahlten Rechnungen im gewählten Zeitraum als Nachweis für Finanzamt oder Behörden.</p></div>
       </header>
       <div class="card-body">
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
-          <div class="field"><label class="label" for="st-from" data-i18n="Von">Von</label><input id="st-from" class="input" type="date"></div>
-          <div class="field"><label class="label" for="st-to" data-i18n="Bis">Bis</label><input id="st-to" class="input" type="date"></div>
-        </div>
+        <p class="hint" data-l209-per></p>
         <p class="hint" id="stmt-sum" role="status" aria-live="polite"></p>
         <div class="action-bar">
           <span class="status" id="stmt-status" role="status" aria-live="polite"></span>
@@ -16003,26 +15779,19 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
   }
   function initStatement() {
     const el = id => document.getElementById(id);
-    if (!el("st-from")) return;
-    const y = todayISO().slice(0, 4);
-    el("st-from").value = `${y}-01-01`; el("st-to").value = todayISO();
+    if (!el("stmt-sum")) return;
     let noteFn = null;
     const setNote = (fn, state) => { noteFn = fn; el("stmt-status").textContent = fn ? fn() : ""; el("stmt-status").dataset.state = state || ""; };
-    const range = () => ({ from: el("st-from").value, to: el("st-to").value });
-    function valid() { const r = range(); return isoOk(r.from) && isoOk(r.to) && r.from <= r.to; }
+    const range = () => l147Span();   // Teil 209: Zeitraum der Seite
     function preview() {
       const sum = el("stmt-sum");
       if (!sum) return;
-      if (!valid()) { sum.textContent = t("Bitte einen gültigen Zeitraum wählen (Von darf nicht nach Bis liegen)."); return; }
       const r = range(), tot = stmtTotals(stmtRows(r.from, r.to));
       sum.textContent = t("{0} Rechnungen · gesamt {1} · bezahlt {2} · offen {3}", tot.n, eurFmt(tot.total), eurFmt(tot.paid), eurFmt(tot.open));
       if (noteFn) el("stmt-status").textContent = noteFn();
     }
     window.updateStmtPreview = preview;
-    ["st-from", "st-to"].forEach(id => el(id).addEventListener("input", () => { setNote(null); preview(); }));
     async function run(kind) {
-      if (!valid()) { el("st-from").setAttribute("aria-invalid", "true"); return setNote(() => t("Bitte einen gültigen Zeitraum wählen (Von darf nicht nach Bis liegen)."), "err"); }
-      el("st-from").removeAttribute("aria-invalid");
       const { from, to } = range(), rows = stmtRows(from, to);
       if (!rows.length) return setNote(() => t("Keine Rechnungen im gewählten Zeitraum."), "");
       const btns = [el("stmt-csv"), el("stmt-pdf")]; btns.forEach(b => { b.disabled = true; });
@@ -18871,10 +18640,10 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
         <p class="hint">${esc(t("In der Auftragsbörse sehen Sie zuerst Anfragen in diesen Sprachpaaren."))}</p>`;
     if (n === 2) return `<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         ${fieldHTML("w43-plz", "PLZ Ihres Standorts", `<input id="w43-plz" class="input" type="text" inputmode="numeric" maxlength="5" autocomplete="postal-code" value="${esc(W.plz)}" placeholder="70173"><span class="hint">${esc(t("Von hier aus wird der Radius für Einsätze vor Ort berechnet."))}</span>`)}
-        ${fieldHTML("w43-city", "Stadt", `<input id="w43-city" class="input" type="text" maxlength="60" autocomplete="address-level2" value="${esc(W.city)}">`)}
+        ${fieldHTML("w43-city", "Stadt", `<input id="w43-city" class="input" type="text" maxlength="80" autocomplete="address-level2" value="${esc(W.city)}">`)}
         <div class="sm:col-span-2">${fieldHTML("w43-cities", "Weitere Städte (kommagetrennt)", `<input id="w43-cities" class="input" type="text" maxlength="300" value="${esc(W.cities)}" placeholder="${esc(t("z. B. Stuttgart, Ludwigsburg, Esslingen"))}">`)}</div>
-        ${fieldHTML("w43-max", "Maximaler Anfahrtsradius (km)", `<input id="w43-max" class="input" type="number" min="0" max="500" step="5" inputmode="numeric" value="${esc(W.maxKm)}">`)}
-        ${fieldHTML("w43-free", "Anfahrt kostenfrei bis (km)", `<input id="w43-free" class="input" type="number" min="0" max="500" step="5" inputmode="numeric" value="${esc(W.freeKm)}">`)}
+        ${fieldHTML("w43-max", "Maximaler Anfahrtsradius (km)", `<input id="w43-max" class="input" type="number" min="0" max="500" step="1" inputmode="numeric" value="${esc(W.maxKm)}">`)}
+        ${fieldHTML("w43-free", "Anfahrt kostenfrei bis (km)", `<input id="w43-free" class="input" type="number" min="0" max="500" step="1" inputmode="numeric" value="${esc(W.freeKm)}">`)}
       </div>`;
     if (n === 3) return `<fieldset class="l43-fs"><legend class="label">${esc(t("Wie arbeiten Sie?"))}</legend>
         <div class="l43-grid">${L43_FMTS.map(([k, lab, sub]) => opt("fmt", k, W.fmts.includes(k), esc(t(lab)), sub)).join("")}</div></fieldset>
@@ -18895,8 +18664,8 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
         ${checkHTML("w43-sworn", "Ich bin allgemein beeidigt / ermächtigt")}
         <div id="w43-sworn-box" class="flex flex-col gap-3"${W.sworn ? "" : " hidden"}>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            ${fieldHTML("w43-court", "Gericht der Beeidigung", `<input id="w43-court" class="input" type="text" maxlength="120" value="${esc(W.court)}" placeholder="${esc(t("z. B. Landgericht Stuttgart"))}">`)}
-            ${fieldHTML("w43-regnr", "Registernummer (optional)", `<input id="w43-regnr" class="input" type="text" maxlength="60" value="${esc(W.regnr)}">`)}
+            ${fieldHTML("w43-court", "Gericht der Beeidigung", `<input id="w43-court" class="input" type="text" maxlength="200" value="${esc(W.court)}" placeholder="${esc(t("z. B. Landgericht Stuttgart"))}">`)}
+            ${fieldHTML("w43-regnr", "Registernummer oder Beschlussnummer", `<input id="w43-regnr" class="input" type="text" maxlength="100" value="${esc(W.regnr)}">`)}
           </div>
           ${docPickerHTML("w43s")}
           ${me.is_verified ? `<p class="warn-box">${esc(t("Achtung: Eine Änderung der Beeidigungsangaben setzt Ihre Freischaltung bis zur erneuten Prüfung zurück."))}</p>` : ""}
@@ -18939,6 +18708,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       const mx = l43Num(W.maxKm), fr = l43Num(W.freeKm);
       if (!(mx >= 0 && mx <= 500)) return { err: "Bitte einen Radius zwischen 0 und 500 km eingeben.", field: "#w43-max" };
       if (!(fr >= 0 && fr <= 500)) return { err: "Bitte einen Radius zwischen 0 und 500 km eingeben.", field: "#w43-free" };
+      if (fr > mx) return { err: "Der kostenlose Radius darf nicht größer sein als der maximale Einsatzradius.", field: "#w43-free" };
     }
     if (n === 3) {
       if (!W.fmts.length) return { err: "Bitte mindestens ein Arbeitsformat wählen." };
@@ -18957,6 +18727,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     if (n === 6 && W.bdue && W.bdueNr.length < 2) return { err: "Bitte die BDÜ-Mitgliedsnummer oder den Landesverband angeben.", field: "#w43-bduenr" };
     if (n === 6 && W.sworn) {
       if (!W.court) return { err: "Bitte das Gericht der Beeidigung angeben.", field: "#w43-court" };
+      if (!W.regnr) return { err: "Bitte die Registrierungsnummer oder Beschlussnummer angeben.", field: "#w43-regnr" };
       if (!W.swornDoc) return { err: "Bitte den Nachweis (Beeidigungsurkunde) hochladen.", field: "#w43s-doc-btn" };
     }
     return null;
@@ -20736,11 +20507,14 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
   const L53_GROUPS = [["month", "Monate"], ["quarter", "Quartale"], ["year", "Jahr"]];
   const L53_PAID_PS = ["escrow_held", "paid_out", "invoice_open", "invoice_paid"], L53_CANCEL = ["storniert", "abgesagt", "storno", "abgelehnt"];
   const l53Admin = () => !!(Store.me && Store.me.role === "admin");
+  const l53Group = () => (l53Self() ? "month" : L53.group);
   const l53Num = v => { const n = Number(v); return isFinite(n) ? n : 0; };
   const l53Eur = v => eurFmt(round2(l53Num(v)));
   const l53Csv = v => numCsv(l53Num(v));
   const l53De = iso => /^\d{4}-\d{2}-\d{2}/.test(String(iso || "")) ? deDate(String(iso).slice(0, 10)) : "";
+  const l53Self = () => { const r = document.getElementById("l53"); return !!r && r.dataset.l53 === "self"; };
   function l53Range() {
+    if (l53Self()) { const r = l147Span(), d = berlinToday(); return { from: r.from, to: r.to > d && r.from <= d ? d : r.to, year: l202Per() }; }   // Teil 209
     const y = L53.year || Number(berlinToday().slice(0, 4)), today = berlinToday(), end = `${y}-12-31`;
     return { from: `${y}-01-01`, to: end < today ? end : (`${y}-01-01` > today ? end : today), year: y };
   }
@@ -20769,7 +20543,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       fee_percent: l53Num(o.feePercent) || null, payment_status: o.paymentStatus || "", payout_status: o.payoutStatus || "", fee_invoice: o.feeInvoiceNr || "", invoice: o.invoiceNr || "" };
   }
   function l53Local(from, to, scope, tid, detail) {
-    const g = L53.group, ist = L53.basis === "ist", me = myUid(), self = scope !== "platform", who = tid || me;
+    const g = l53Group(), ist = L53.basis === "ist", me = myUid(), self = scope !== "platform", who = tid || me;
     const ords = loadOrders().filter(o => l53OrderPaid(o) && (!self || o.translatorId === who)).map(l53OrderRow).filter(r => /^\d{4}-\d{2}-\d{2}$/.test(r.date) && r.date >= from && r.date <= to);
     const prof = self && who === me ? loadProfile() : {}, kl = !!prof.kleinu;
     const invs = !self || who !== me ? [] : loadHistory().filter(h => h.nr && ["offen", "bezahlt", "storno"].includes(h.status)).map(h => {
@@ -20814,7 +20588,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     const { from, to } = l53Range(), { tr, sc } = l53Args(scope);
     if (Store.mode === "remote" && Store.sb && !L53.noServer) {
       let r;
-      try { r = await withTimeout(Promise.resolve(Store.sb.rpc("fin_stats", { p_from: from, p_to: to, p_group: L53.group, p_scope: sc, p_translator: tr, p_basis: L53.basis, p_detail: !!detail })), 20000); }
+      try { r = await withTimeout(Promise.resolve(Store.sb.rpc("fin_stats", { p_from: from, p_to: to, p_group: l53Group(), p_scope: sc, p_translator: tr, p_basis: L53.basis, p_detail: !!detail })), 20000); }
       catch (e) { throw new Error(t("Statistik konnte nicht geladen werden: {0}", (e && e.message) || "")); }
       if (r && !r.error && r.data) return { ...r.data, src: "server" };
       const m = (r && r.error && r.error.message) || "";
@@ -20823,7 +20597,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     }
     return l53Local(from, to, sc, tr, detail);
   }
-  function l53Key(scope) { const { tr, sc } = l53Args(scope); return [scope, sc, tr || "", L53.year, L53.group, L53.basis].join("|"); }
+  function l53Key(scope) { const { tr, sc } = l53Args(scope); return [scope, sc, tr || "", scope === "self" ? l53Range().from + l53Range().to : L53.year, l53Group(), L53.basis].join("|"); }
   async function l53Load(scope, force) {
     const key = l53Key(scope);
     if (!force && L53.data && L53.key === key && Date.now() - L53.at < 60000) return;
@@ -20848,9 +20622,9 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     const opt = (v, l, cur) => `<option value="${esc(v)}"${String(v) === String(cur) ? " selected" : ""}>${esc(l)}</option>`;
     const trs = scope === "platform" ? listProfiles().filter(p => p.role === "translator").sort((a, b) => String(a.full_name || "").localeCompare(String(b.full_name || ""), "de")) : [];
     if (scope === "platform" && L53.view !== "platform" && !trs.some(p => p.id === L53.view)) L53.view = "platform";
-    return `<div class="l53-bar">
+    return `<div class="l53-bar">${scope === "self" ? `<p class="hint" data-l209-per>${esc(t("Zeitraum wie oben gewählt: {0}", l147Span().label))}</p>` : `
       <div class="field"><label class="label" for="l53-year">${esc(t("Jahr"))}</label><div class="select-wrap"><select id="l53-year" class="select" data-l53-set="year">${years.map(y => opt(y, String(y), L53.year)).join("")}</select></div></div>
-      <div class="field"><label class="label" for="l53-group">${esc(t("Gliederung"))}</label><div class="select-wrap"><select id="l53-group" class="select" data-l53-set="group">${L53_GROUPS.map(([v, l]) => opt(v, t(l), L53.group)).join("")}</select></div></div>
+      <div class="field"><label class="label" for="l53-group">${esc(t("Gliederung"))}</label><div class="select-wrap"><select id="l53-group" class="select" data-l53-set="group">${L53_GROUPS.map(([v, l]) => opt(v, t(l), L53.group)).join("")}</select></div></div>`}
       <div class="field"><label class="label" for="l53-basis">${esc(t("Versteuerung"))}</label><div class="select-wrap"><select id="l53-basis" class="select" data-l53-set="basis">${opt("soll", t("Soll (Rechnungsdatum)"), L53.basis)}${opt("ist", t("Ist (Zahlungseingang, § 20 UStG)"), L53.basis)}</select></div></div>
       ${scope === "platform" ? `<div class="field"><label class="label" for="l53-view">${esc(t("Ansicht"))}</label><div class="select-wrap"><select id="l53-view" class="select" data-l53-set="view">${opt("platform", t("Plattform (RAZOM)"), L53.view)}${trs.map(p => opt(p.id, p.full_name || p.email || p.id, L53.view)).join("")}</select></div></div>` : ""}
     </div>`;
@@ -20874,7 +20648,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     if (L53.err) return `<p class="status" data-state="err" role="alert">${esc(L53.err)}</p><p><button type="button" class="mark-btn" data-l53-reload>${esc(t("Erneut versuchen"))}</button></p>`;
     const d = L53.data; if (!d) return "";
     const T = d.totals || {}, I = T.inv || {}, O = T.ord || {}, F = T.fee || {}, plat = d.scope === "platform", kl = !!(d.translator && d.translator.kleinunternehmer);
-    const per = (d.periods || []).filter(x => L53.group === "year" || x.inv.n || x.inv.n_storno || x.ord.n || x.fee.n || (x.p <= l53PeriodOf(d.to, L53.group)));
+    const per = (d.periods || []).filter(x => l53Group() === "year" || x.inv.n || x.inv.n_storno || x.ord.n || x.fee.n || (x.p <= l53PeriodOf(d.to, l53Group())));
     const kpis = plat ? [
       l53Kpi(t("Vermittelter Umsatz (brutto)"), l53Eur(O.gross), t("{0} bezahlte Aufträge", l53Num(O.n))),
       l53Kpi(t("Einbehaltene Provision"), l53Eur(O.fee), t("{0} Aufträge ohne Provision", l53Num(O.n_free))),
@@ -34556,61 +34330,20 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   }
 
   /* ---------- Schritt 2 von 2: Bereit für Aufträge (Karte im Kabinett) ---------- */
-  function l129S2State() {
+  function l129S2State() {   // [Text, fertig, Feld im Profil] – Teil 209: ausgefüllt wird nur im Profil
     const me = Store.me, p = loadProfile();
-    return [["Telefon und Anschrift", !!(me.phone && me.street && me.house_number && me.postal_code && me.city)], ["Steuerdaten", !!(me.has_tax_number && me.tax_number)],
-      ["IBAN", ibanValid(p.iban)], ["Auszahlung über Stripe", !!me.stripe_onboarding_complete]];
+    return [["Telefon und Anschrift", !!(me.phone && me.street && me.house_number && me.postal_code && me.city), me.phone ? "f-street" : "f-phone"], ["Steuerdaten", !!(me.has_tax_number && me.tax_number), "f-tax"],
+      ["IBAN", ibanValid(p.iban), "f-iban"], ["Auszahlung über Stripe", !!me.stripe_onboarding_complete, ""]];
   }
   function l129S2HTML() {
-    const me = Store.me, p = loadProfile(), st = l129S2State(), n = st.filter(x => x[1]).length;
     return `<section class="card" id="l129-s2" aria-labelledby="l129-s2-h"><div class="card-body">
-      <div><p class="eyebrow">${esc(t("Schritt 2 von 2"))}</p><h2 class="city-h" id="l129-s2-h">${esc(t("Bereit für Aufträge"))}</h2><p class="hint">${esc(t("Füllen Sie das aus, wenn Sie Aufträge annehmen möchten. Sie können Angaben auch einzeln speichern."))}</p></div>
-      <div class="onb-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${st.length}" aria-valuenow="${n}"><i style="width:${Math.round(n / st.length * 100)}%"></i></div>
-      <ul class="l129-done">${st.map(([k, d]) => `<li data-done="${d}"><span aria-hidden="true">${d ? "✓" : "○"}</span> ${esc(t(k))}</li>`).join("")}</ul>
-      <details${n ? "" : " open"}><summary>${esc(t("Angaben ausfüllen"))}</summary><form id="l129-s2-form" class="l129-s2f" novalidate>
-        <div class="field"><span class="label">${esc(t("Profilfoto (freiwillig)"))}</span><div class="l129-who"><div class="avatar" id="f-avatar-img" aria-hidden="true"></div><div class="v-actions"><button type="button" class="mark-btn" id="f-avatar-btn"></button><button type="button" class="mark-btn danger" id="f-avatar-del" hidden>${esc(t("Entfernen"))}</button><input id="f-avatar" type="file" accept="image/jpeg,image/png,.jpg,.jpeg,.png" hidden></div></div><span class="hint">${esc(t("Ohne Foto zeigen wir den ersten Buchstaben Ihres Namens."))}</span></div>
-        ${fieldHTML("s2-name", "Vor- und Nachname (für Rechnungen)", `<input id="s2-name" class="input" type="text" autocomplete="name" maxlength="120" value="${esc(me.full_name || "")}">`)}
-        ${fieldHTML("s2-phone", "Mobilnummer (mit Ländervorwahl)", `<input id="s2-phone" class="input" type="tel" inputmode="tel" autocomplete="tel" maxlength="24" placeholder="+49 151 23456789" value="${esc(me.phone || "")}">`)}
-        ${addrFieldsHTML("s2")}
-        ${fieldHTML("s2-tax", "Steuernummer oder USt-IdNr.", `<input id="s2-tax" class="input" type="text" maxlength="14" autocomplete="off" spellcheck="false" placeholder="12345/67890" value="${esc(me.tax_number || "")}">`)}
-        ${checkHTML("s2-kleinu", "Kleinunternehmer nach § 19 UStG (keine Umsatzsteuer auf der Rechnung)")}
-        ${fieldHTML("s2-iban", "IBAN", `<input id="s2-iban" class="input" type="text" autocomplete="off" spellcheck="false" maxlength="42" placeholder="DE00 0000 0000 0000 0000 00" value="${esc(fmtIban(p.iban))}">`)}
-        ${me.stripe_onboarding_complete ? "" : `<p><button type="button" class="mark-btn" id="l129-stripe">${esc(t("Auszahlungskonto verbinden (Stripe Express)"))}</button></p>`}
-        <div class="l129-err" id="l129-s2-err" role="alert" hidden></div>
-        <button type="submit" class="btn-primary">${esc(t("Speichern"))}</button>
-      </form></details></div></section>`;
+      <div><h2 class="city-h" id="l129-s2-h">${esc(t("Bereit für Aufträge"))}</h2><p class="hint">${esc(t("Füllen Sie das aus, wenn Sie Aufträge annehmen möchten."))}</p></div>
+      <ul class="l129-done">${l129S2State().map(([k, d, f]) => `<li data-done="${d}"><span aria-hidden="true">${d ? "✓" : "○"}</span> ${esc(t(k))}${d ? "" : ` ${f ? `<button type="button" class="linklike" data-goto-profile="${f}">${esc(t("Ergänzen"))}</button>` : `<a class="linklike" href="#auszahlungen">${esc(t("Verbinden"))}</a>`}`}</li>`).join("")}</ul></div></section>`;
   }
   function l129S2Mount(view) {
     if ((view !== "einstieg" && view !== "dashboard") || getRole() !== "dolmetscher" || Store.me.suspended || document.getElementById("l129-s2") || l129S2State().every(x => x[1])) return;
     const head = document.querySelector("#app .view > header"); if (!head) return;
-    head.insertAdjacentHTML("afterend", l129S2HTML());
-    const card = document.getElementById("l129-s2"), el = id => document.getElementById(id), form = el("l129-s2-form"), me = Store.me;
-    applyLang(card); onbPaint();
-    fillAddr(el, "s2", addrParts(me)); el("s2-kleinu").checked = !!me.is_kleinunternehmer;
-    const av = bindAvatar(me.avatar_base64 || "", key => l129Errs("l129-s2-err", key ? [["", t(key)]] : []));
-    l129Clear(form, "l129-s2-err");
-    const sb = el("l129-stripe"); if (sb) sb.addEventListener("click", () => openStripeOnboarding(sb, () => render()));
-    form.addEventListener("submit", async e => {
-      e.preventDefault();
-      const v = id => el(id).value.trim(), a = readAddr(el, "s2"), out = [], patch = {}, iban = v("s2-iban").replace(/\s+/g, "").toUpperCase(), tax = v("s2-tax").replace(/\s+/g, "").toUpperCase();
-      if (!v("s2-name")) out.push(["s2-name", t("Bitte Ihren Namen eintragen.")]);
-      if (v("s2-phone") && !normPhone(v("s2-phone"))) out.push(["s2-phone", t("Bitte die Mobilnummer mit Ländervorwahl eingeben (z. B. +49 151 23456789).")]);
-      const ae = a.street || a.house_number || a.postal_code ? addrError(a) : a.city.length < 2 ? { field: "city", key: "Bitte die Stadt eintragen." } : null; if (ae) out.push(["s2-" + ae.field, t(ae.key)]);
-      if (tax && !validTaxNumber(tax)) out.push(["s2-tax", t("Bitte eine gültige Steuernummer (z. B. 12345/67890) oder USt-IdNr. (z. B. DE123456789) eingeben.")]);
-      if (iban && !ibanValid(iban)) out.push(["s2-iban", t("Die IBAN scheint ungültig zu sein.")]);
-      if (!l129Errs("l129-s2-err", out)) return;
-      const cur = Store.me, put = (k, x) => { if ((cur[k] || "") !== (x || "")) patch[k] = x; };
-      put("full_name", v("s2-name")); put("phone", v("s2-phone") ? normPhone(v("s2-phone")) : ""); put("avatar_base64", av.get());
-      ["street", "house_number", "postal_code", "city"].forEach(k => put(k, a[k])); if (a.street) put("address", composeAddress(a.street, a.house_number, a.postal_code, a.city));
-      if (a.postal_code && blOf(a.postal_code)) put("bundesland", blOf(a.postal_code));
-      if (tax) { put("tax_number", tax); if (!cur.has_tax_number) patch.has_tax_number = true; }
-      if (!!cur.is_kleinunternehmer !== el("s2-kleinu").checked) patch.is_kleinunternehmer = el("s2-kleinu").checked;
-      const btn = form.querySelector("button[type=submit]"); btn.disabled = true;
-      const r = Object.keys(patch).length ? await l204Save(patch) : {}; btn.disabled = false;
-      if (r.error) return l129Errs("l129-s2-err", [["", t("Speichern fehlgeschlagen: {0}", r.error)]]);
-      try { const k = STORE_KEY + ":" + cur.id, o = JSON.parse(lsGet(k) || "{}") || {}; if ((o.iban || "").replace(/\s+/g, "") !== iban) { o.iban = iban; lsSet(k, JSON.stringify(o)); auditAdd("bank_changed", cur.id, "IBAN geändert"); l140IbanSync(iban); } } catch (er) { /* optional */ }
-      toast(t("Gespeichert."), "ok"); render();
-    });
+    head.insertAdjacentHTML("afterend", l129S2HTML()); applyLang(document.getElementById("l129-s2")); onbPaint();
   }
 
   /* --- Profil des Dolmetschers --- */
@@ -36299,7 +36032,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const role = getRole();
     return [
       ...(l140Pays() ? [["card", "🪪", "Meine Karte", "Foto, Beschreibung, Sprachen, Städte"], ["vac", "🏖", "Urlaub und Verfügbarkeit", "Neue Aufträge pausieren"]] : []),
-      ...(l140Tr() ? [["prefs", "🎛", "Meine Vorlieben", "Aufträge filtern, Übersicht, Karte, Ruhezeit"]] : []),   // Teil 182
+      ...(l140Tr() ? [["prefs", "🎛", "Meine Vorlieben", "Aufträge filtern, Übersicht, Ruhezeit"]] : []),   // Teil 182
       ...(l140Pays() ? [["plan", "🗓", "Zeitplan und Belegung", "Bestätigte Termine, Puffer, Arbeitszeiten"]] : []),
       ...(l149On() ? [["prepay", "💳", "Anzahlung", "Nur mit Anzahlung arbeiten"], ["start", "🏠", "Startpunkt", "Heimatadresse für Entfernung und Fahrzeit"]] : []),
       ...(l140Pays() ? [["billing", "💶", "Zahlungsdaten", "IBAN, PayPal, Steuernummer, § 19 UStG"], ["numbers", "🔢", "Nummern der Belege", "Eigenes Muster, letzte Nummer, Jahreswechsel"]] : []),
@@ -36350,7 +36083,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       if (myUid() !== uid) return;
       if (r && r.error) { L140.uid = ""; return; }
       L140.bill = (r && Array.isArray(r.data) && r.data[0]) || null;
-      const f = document.getElementById("l140-bill"); if (f && !f.dataset.dirty) l140BillFill();
+      const f = document.getElementById("l140-bill"); if (f && !f.dataset.dirty) l140BillFill(); l209Late();
     } catch (e) { L140.uid = ""; }
   }
   async function l140BillSave(row) {
@@ -36362,7 +36095,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     } else lsSet("razom.l140.bill:" + uid, JSON.stringify(full));
     L140.uid = uid; L140.bill = full;
     try { const k = STORE_KEY + ":" + uid, o = JSON.parse(lsGet(k) || "{}") || {}; if ((o.iban || "") !== full.iban) auditAdd("bank_changed", uid, "IBAN geändert"); o.iban = full.iban; o.bic = full.bic; lsSet(k, JSON.stringify(o)); } catch (e) { /* optional */ }
-    const tax = full.vat_id || full.tax_number, patch = {};
+    const tax = l209Tax(full), patch = {};
     if (tax && tax !== (me.tax_number || "")) patch.tax_number = tax;
     if (tax && !me.has_tax_number) patch.has_tax_number = true;
     if (!!me.is_kleinunternehmer !== !!full.is_small_business_19_ustg) patch.is_kleinunternehmer = !!full.is_small_business_19_ustg;
@@ -36501,9 +36234,11 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     b._l155 = setTimeout(() => { b.classList.remove("l155-ok"); b.textContent = t("Speichern"); }, 2300);
   }
   function l140Form(form, check, save) {   // check() → [Feld, Text] oder null; save() → {error}
+    form._l140 = { check, save };   // Teil 209: gemeinsames Speichern
     form.addEventListener("input", e => { form.dataset.dirty = "1"; if (e.target.removeAttribute) e.target.removeAttribute("aria-invalid"); l140Say(form, null); });
     form.addEventListener("submit", async e => {
       e.preventDefault(); if (form.dataset.busy) return;
+      if (!form.querySelector("button[type=submit]")) return void l209PlanSave();
       const bad = check();
       if (bad) { const n = bad[0] && document.getElementById(bad[0]); if (n) { n.setAttribute("aria-invalid", "true"); n.focus(); } return l140Say(form, () => t(bad[1]), "err"); }
       const b = form.querySelector("button[type=submit]"); form.dataset.busy = "1"; b.disabled = true;
@@ -36536,6 +36271,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       translator_type: l140Type, is_visible_in_catalog: document.getElementById("l140-vis").checked };
   }
   function l140CardInit() {
+    if (!document.getElementById("l140-card")) return;
     const form = document.getElementById("l140-card"), me = l140Acc(), p = me === Store.me ? loadProfile() : { bio: me.bio_de, bioUa: me.bio_ua, bioRu: me.bio_ru }, set = (id, v) => { document.getElementById(id).value = v || ""; };
     form.dataset.acc = me.id;
     l140Type = L140_TYPES.some(x => x[0] === me.translator_type) ? me.translator_type : l140Proved() ? "sworn" : "standard";
@@ -36619,7 +36355,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       is_small_business_19_ustg: document.getElementById("l140-kl").checked, tax_number: v("tax_number").replace(/\s+/g, ""), vat_id: z("vat_id"), payment_due_days: /^\d{1,2}$/.test(v("payment_due_days")) ? Number(v("payment_due_days")) : -1 };
   }
   function l140BillInit() {
-    const form = document.getElementById("l140-bill"); l140BillFill();
+    const form = document.getElementById("l140-bill"); if (!form) return; l140BillFill();
     form.addEventListener("input", () => { const x = l140BillRead(), me = Store.me, tax = x.vat_id || x.tax_number; document.getElementById("l140-taxwarn").hidden = !(l140Tr() && me.is_verified && tax && tax !== String(me.tax_number || "")); });
     l140Form(form, () => {
       const x = l140BillRead(), had = l140Billing();
@@ -37528,7 +37264,13 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     if (r.ok && r.v && Array.isArray(r.v.rows)) { L143.rows = r.v.rows; L143.err = ""; } else L143.err = r.msg || t("Fehler: {0}", "–");
     l143Paint();
   }
+  async function l143Send(y) {
+    const x = l143Val(y), r = await l139Rpc("razom_ws_numbering_set", { p: { type: y, prefix: x.prefix, sep: x.sep, with_year: x.with_year, with_month: !!x.with_month, digits: x.digits, yearly_reset: x.yearly_reset, monthly_reset: !!x.monthly_reset, last_no: Number(x.last_no) } });
+    if (r.ok && Array.isArray(r.v)) { L143.rows = r.v; delete L143.draft[y]; L143.msg[y] = [["Gespeichert. Nächste Nummer: {0}", r.v.find(z => z.type === y).next], "ok"]; if (y === "RE") invPeekRefresh(); l146Load(true); } else L143.msg[y] = [r.msg, "err"];
+    return r;
+  }
   function l143Init() {
+    if (!document.getElementById("l143-b")) return;
     const box = document.getElementById("l143-b"), ty = e => { const d = e.target.closest("[data-l143]"); return d ? d.dataset.l143 : ""; };
     box.addEventListener("toggle", e => { const k = e.target.dataset && e.target.dataset.l143; if (!k) return; if (e.target.open) { L143.open = k; box.querySelectorAll("[data-l143][open]").forEach(d => { if (d !== e.target) d.open = false; }); } else if (L143.open === k) L143.open = ""; }, true);
     box.addEventListener("input", e => {
@@ -37551,15 +37293,10 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       e.preventDefault(); const y = ty(e), x = l143Val(y), bad = l143Check(x); if (L143.busy) return;
       if (bad) { const i = document.getElementById(`l143-${y}-${bad[0]}`); L143.msg[y] = [L139_ERR[bad[1]], "err"]; l143Paint(); if (i && document.contains(i)) i.focus(); return; }
       L143.busy = true; e.target.querySelector('[type="submit"]').disabled = true;
-      const r = await l139Rpc("razom_ws_numbering_set", { p: { type: y, prefix: x.prefix, sep: x.sep, with_year: x.with_year, with_month: !!x.with_month, digits: x.digits, yearly_reset: x.yearly_reset, monthly_reset: !!x.monthly_reset, last_no: Number(x.last_no) } }); L143.busy = false;
-      if (r.ok && Array.isArray(r.v)) { L143.rows = r.v; delete L143.draft[y]; L143.msg[y] = [["Gespeichert. Nächste Nummer: {0}", r.v.find(z => z.type === y).next], "ok"]; if (y === "RE") invPeekRefresh(); l146Load(true); } else L143.msg[y] = [r.msg, "err"];
+      await l143Send(y); L143.busy = false;
       box._h = ""; l143Paint(); const s = box.querySelector(`[data-l143="${y}"] [type="submit"]`); if (s) s.focus({ preventScroll: true });
     });
     L146.done = null; l143Load();
-  }
-  function l143Old(a, b) {   // Profil: die früheren Felder weichen einem Link
-    b.disabled = true; [a, b].forEach(x => { x.closest(".field").style.display = "none"; });
-    a.closest(".field").insertAdjacentHTML("beforebegin", `<button type="button" class="mark-btn l140-link" data-l143-go>🔢 <span data-i18n="Nummern der Belege">${esc(t("Nummern der Belege"))}</span></button>`);
   }
   document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-l143-go]"); if (b) { if (b.closest("#oc-modal")) ocClose(); l140Open("numbers"); } });
   (() => {
@@ -37734,7 +37471,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const b = e.target.closest && e.target.closest("[data-l146]"); if (!b || !L146.st || L146.busy) return;
     const k = b.dataset.l146, foc = l146Foc, saved = v => ["Gespeichert. Nächste Nummern: {0} und {1}.", v.rows.find(x => x.type === "RE").next, v.rows.find(x => x.type === "QU").next];
     if (k === "save") return void l146Send("razom_ws_numbering_setup", L146.step === "fresh" ? { p: { mode: "fresh" } } : { p: { mode: "own", items: ["RE", "QU"].map(ty => l146Clean(L146.got[ty])) } }, saved);
-    if (k === "simple") return void l146Send("razom_ws_numbering_year", { p_choice: "simple" }, v => ["Vorgemerkt: Ab 1. Januar heißt es {0} und {1}. Zurücknehmen können Sie das in den Einstellungen.", `RE-${v.switch_year}-001`, `QU-${v.switch_year}-001`]);
+    if (k === "simple") return void l146Send("razom_ws_numbering_year", { p_choice: "simple" }, v => ["Vorgemerkt: Ab 1. Januar heißt es {0} und {1}. Zurücknehmen können Sie das unter „Nummern der Belege“.", `RE-${v.switch_year}-001`, `QU-${v.switch_year}-001`]);
     if (k === "keep") return void l146Send("razom_ws_numbering_year", { p_choice: "keep" }, () => ["Alles klar, Ihre Nummern laufen weiter wie bisher."]);
     L146.done = null; L146.err = null;
     if (k === "open") { L146.step = "ask"; L146.foc = true; } else if (/^r[myn]$/.test(k)) l146Reset(k[1]); else if (k === "fresh") l146Fresh(); else if (k === "edit") { L146.step = "ask"; L146.foc = true; } else if (k === "later") { L146.step = ""; L146.later = true; L146.foc = false; }
@@ -37777,7 +37514,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       "Jeden Monat neu beginnen geht nur, wenn Jahr und Monat in der Nummer stehen.": ["Скидати лічильник щомісяця можна, лише якщо в номері є рік і місяць.", "Сбрасывать счётчик каждый месяц можно, только если в номере есть год и месяц."],
       "Bald ist Neujahr! Möchten Sie ab 1. Januar zum einfachen Format {0} / {1} wechseln oder mit Ihrem jetzigen System weitermachen?": ["Скоро Новий рік! Хочете з 1 січня перейти на простий єдиний формат {0} / {1} чи продовжити за вашою теперішньою системою?", "Скоро новый год! Хотите с 1 января перейти на простой единый формат {0} / {1} или продолжить по вашей текущей системе?"],
       "Bis 31. Dezember ändert sich nichts.": ["До 31 грудня нічого не зміниться.", "До 31 декабря ничего не изменится."], "Ab Neujahr wechseln": ["Перейти з нового року", "Перейти с нового года"], "Mein System behalten": ["Залишити мою систему", "Оставить мою систему"],
-      "Vorgemerkt: Ab 1. Januar heißt es {0} und {1}. Zurücknehmen können Sie das in den Einstellungen.": ["Готово: з 1 січня буде {0} та {1}. Скасувати можна в налаштуваннях.", "Готово: с 1 января будет {0} и {1}. Отменить можно в настройках."],
+      "Vorgemerkt: Ab 1. Januar heißt es {0} und {1}. Zurücknehmen können Sie das unter „Nummern der Belege“.": ["Готово: з 1 січня буде {0} та {1}. Скасувати можна в «Нумерації документів».", "Готово: с 1 января будет {0} и {1}. Отменить можно в настройках."],
       "Alles klar, Ihre Nummern laufen weiter wie bisher.": ["Добре, ваша нумерація залишається як є.", "Хорошо, ваша нумерация остаётся как есть."],
       "Ab 1. Januar {0}: {1} und {2}": ["З 1 січня {0}: {1} та {2}", "С 1 января {0}: {1} и {2}"], "Umstellung zurücknehmen": ["Скасувати перехід", "Отменить переход"], "Mit dem Assistenten einrichten": ["Налаштувати з помічником", "Настроить с помощником"],
       "Dieser Beleg bekommt die Nummer {0}. Haben Sie schon Nummern in einem anderen Programm vergeben?": ["Цей документ отримає номер {0}. Уже видавали номери в іншій програмі?", "Этот документ получит номер {0}. Уже выдавали номера в другой программе?"], "Letzte Nummer eintragen": ["Вказати останній номер", "Указать последний номер"]
@@ -38339,7 +38076,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     <input type="search" id="l147-sq" class="input" placeholder="${esc(t("Leistung suchen (DE, RU, UA)"))}" aria-label="${esc(t("Leistung suchen (DE, RU, UA)"))}" autocomplete="off" enterkeyhint="search" value="${esc(L147.sq)}"><div class="l100-list" id="l147-slist"><p class="hint">${esc(t("Wird geladen …"))}</p></div></div></section>`;
   function l147SvcPaint() {
     const box = document.getElementById("l147-slist"); if (!box || !L147.cat) return;
-    box.innerHTML = (L147.err ? `<p class="warn-box">${esc(t("Fehler: {0}", L147.err))}</p>` : "") + l147Groups(L147.cat.filter(p => p.active), L147.sq, L147.sopen, "l147-sg", p => `<li><button type="button" class="l100-row${p.on ? "" : " is-off"}" data-l147-s="${esc(p.id)}"><span class="l100-t"><span>${esc(l147Name(p))}</span>${l147Name(p) !== p.de ? `<small lang="de">${esc(p.de)}</small>` : ""}</span><span class="l100-p"><b>${esc(p.on ? l147Price(p) : t("aus"))}</b>${p.own ? `<span class="l100-form">${esc(t("Mein Preis"))}</span>` : ""}</span></button></li>`);
+    box.innerHTML = (L147.err ? `<p class="warn-box">${esc(t("Fehler: {0}", L147.err))}</p>` : "") + l147Groups(L147.cat.filter(p => p.active && !(l140Tr() && l204Linked(p.id))), L147.sq, L147.sopen, "l147-sg", p => `<li><button type="button" class="l100-row${p.on ? "" : " is-off"}" data-l147-s="${esc(p.id)}"><span class="l100-t"><span>${esc(l147Name(p))}</span>${l147Name(p) !== p.de ? `<small lang="de">${esc(p.de)}</small>` : ""}</span><span class="l100-p"><b>${esc(p.on ? l147Price(p) : t("aus"))}</b>${p.own ? `<span class="l100-form">${esc(t("Mein Preis"))}</span>` : ""}</span></button></li>`);
   }
   function l147SvcOpen(id, opener) {
     const p = (L147.cat || []).find(x => x.id === id); if (!p) return;
@@ -38378,7 +38115,14 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     return `<div class="flex flex-col gap-4">${l202HTML()}${tr ? incomeChartHTML() : ""}<details class="card l194-acc" id="l147-fin"><summary>${esc(t("Einnahmen nach Leistungen"))}</summary><div class="flex flex-col gap-3">${l139Sel("l147-basis", "Zählen nach", [["ist", t("Zahlungseingang")], ["soll", t("Rechnungsdatum")]], L147.basis)}<div id="l147-body" aria-live="polite"></div>
       <button type="button" class="mark-btn self-start" data-l147="csv" style="min-height:44px">⬇️ ${esc(t("Leistungen als CSV"))}</button><button type="button" class="mark-btn self-start" style="min-height:44px" data-l145-inc>💶 ${esc(t("Geldeingang und Vorauszahlungen"))}</button><p class="status" id="l147-fst" role="status" aria-live="polite"></p></div></details>${l53HTML("self")}${tr ? `<details class="card l194-acc"><summary>${esc(t("Weitere Auswertungen und Dokumente"))}</summary><div class="flex flex-col gap-4">${accountingHTML()}</div></details>` : ""}</div>`;
   }
+  /* Teil 209: alle Berichte der Seite folgen dem Zeitraum oben */
+  function l209PerPaint() {
+    const r = l147Span(), k = r.from + r.to, root = document.getElementById("l53"); document.querySelectorAll("[data-l209-per]").forEach(n => { n.textContent = t("Zeitraum wie oben gewählt: {0}", r.label); });
+    if (!document.getElementById("l147-ctl") || document.getElementById("l147-ctl").dataset.p === k) return; document.getElementById("l147-ctl").dataset.p = k;
+    ["updateRpPreview", "updateStmtPreview"].forEach(f => { if (document.getElementById("acc-card") && typeof window[f] === "function") window[f](); }); if (root && root.dataset.l53 === "self") l53Load("self", false);
+  }
   function l147FinPaint() {
+    l209PerPaint();
     const ctl = document.getElementById("l147-ctl"), body = document.getElementById("l147-body"); if (!ctl) return;
     const s = l147Span(), ae = document.activeElement, fk = ae && ctl.contains(ae) ? ae.id : "", cu = L147.per === "custom", day = (id, l, v) => `<div class="field"><label class="label" for="${id}">${esc(t(l))}</label><input id="${id}" class="input" type="date" min="2015-01-01" max="${berlinToday()}" value="${v}" data-l202-d></div>`;
     if (!cu || ctl.dataset.k !== "custom" + currentLang) ctl.innerHTML = `<div class="l66-chips" role="group" aria-label="${esc(t("Zeitraum"))}">${L147_PER.map(([k, l]) => `<button type="button" id="l147-per-${k}" class="l66-chip" style="min-height:44px" data-l147="per" data-v="${k}" aria-pressed="${L147.per === k}">${esc(t(l))}</button>`).join("")}</div>
@@ -38739,7 +38483,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const nx = (p.numbering || []).map(x => `${t(L139_TYPE[x.type])}: ${((L143.rows || []).find(r => r.type === x.type) || {}).next || ""}`);
     L.done = [p.services ? t("Leistungen und Preise: {0}", p.services.length) : "", p.defaults ? t("Grundtarif") : "", nx.length ? t("Nächste Nummern: {0}", nx.join(", ")) : "", p.billing ? t("Zahlungsdaten") : "", p.schedule ? t("Zeitplan und Belegung") : ""].filter(Boolean);
     if (seq === L.seq) { l148Paint(); const f = document.querySelector("#l148-b [data-oc-close]"); if (f) f.focus(); }
-    if ((location.hash || "") === "#einstellungen" || document.getElementById("l148-own")) { const y = window.scrollY; render(); window.scrollTo({ top: y }); }
+    if (["#einstellungen", "#profil"].includes(location.hash || "") || document.getElementById("l148-own")) { const y = window.scrollY; render(); window.scrollTo({ top: y }); }
   }
 
   /* ---------- Eigene Leistungen von Hand ---------- */
@@ -39375,7 +39119,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   const L152_SECS = [
     ["card", "🪪", "Meine Karte und Daten", "Name, Foto, Beschreibung, Sprachen, Städte, Startadresse"],
     ["billing", "💶", "Zahlungsdaten und Steuer", "Anschrift, IBAN, PayPal, § 19 UStG, Steuernummer, Zahlungsfrist"],
-    ["prefs", "🎛", "Meine Vorlieben", "Aufträge filtern, Übersicht, Karte, Ruhezeit"],
+    ["prefs", "🎛", "Meine Vorlieben", "Aufträge filtern, Übersicht, Ruhezeit"],
     ["plan", "🗓", "Zeitplan und Urlaub", "Arbeitstage, Urlaub, Vorauszahlung"],
     ["svc", "🏷", "Leistungen und Tarife", "Eigene Preise nach Kategorien"],
     ["numbers", "🔢", "Nummern der Belege", "RE, QU, REQ, ST, MA: Muster und letzte Nummer"],
@@ -40103,7 +39847,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   /* ---------- Dolmetscher: eigene Stufe in „Meine Karte und Daten“ ---------- */
   const L163 = { uid: "", r: null, at: 0, busy: false };
   function l163MyHTML() {
-    const r = L163.uid === myUid() && L163.r; if (!r) return `<p class="hint">${esc(t("Wird geladen …"))}</p>`;
+    const r = L163.uid === myUid() && L163.r; if (!r || !L163_T[r.tier]) return `<p class="hint">${esc(t("Wird geladen …"))}</p>`;
     const up = Object.keys(L163_T).indexOf(r.recommended_tier) > Object.keys(L163_T).indexOf(r.tier), docs = (r.missing_requirements || []).some(k => k === "sworn_certificate" || k === "b2_certificate");
     return `<p><b>${esc(t(L163_T[r.tier]))}</b> ${l163Badges(r.badges)}</p>
       ${up ? `<p>${esc(t("Ihre Angaben reichen für „{0}“. RAZOM prüft und bestätigt die Stufe.", t(L163_T[r.recommended_tier])))}</p>` : ""}
@@ -42357,19 +42101,18 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         <div class="l182-2">${l182Inp("l182-cities", "Städte (mit Komma)", p.cities.join(", "), `type="text" maxlength="400" placeholder="Stuttgart, Esslingen"`)}${l182Inp("l182-radius", "Umkreis, km", p.radius || "", `type="number" inputmode="numeric" min="1" max="500"`)}</div>
         ${l182Inp("l182-rate", "Mindestens € pro Stunde", p.min_rate || "", `type="number" inputmode="decimal" min="1" max="500" step="0.5"`)}<p class="hint">${esc(t("Aufträge ohne Preis oder ohne bekannte Entfernung blenden wir nicht aus."))}</p></div></details>
       <details><summary>📊 ${esc(t("Blöcke in der Übersicht"))}</summary><div>${L182_BLK.map(([k, l]) => l182Tg("l182-b-" + k, l, "", p.blocks[k])).join("")}</div></details>
-      <details><summary>🪪 ${esc(t("Was Kunden in meiner Karte sehen"))}</summary><div><p class="hint">${esc(t("Diese Angaben sind freiwillig. Gezeigt wird nur, was RAZOM geprüft hat und was Sie bei den Nachweisen auf „öffentlich“ gestellt haben."))}</p>${L182_SHOW.map(([k, l]) => l182Tg("l182-s-" + k, l, k === "price" ? "Ausgeblendet steht dort „Preis auf Anfrage“." : "", p.show[k])).join("")}
-        <p class="hint">🔒 ${esc(t("Telefon, E-Mail, Adresse, Steuernummer und Ausweise zeigen wir nie, unabhängig von diesen Schaltern."))}</p></div></details>
-      <details><summary>🌙 ${esc(t("Ruhezeit"))}</summary><div>${l182Tg("l182-q", "Ruhezeit einschalten", "Nachrichten in Telegram kommen dann ohne Ton, die Glocke zeigt nur Dringendes.", p.quiet.on)}<div class="l182-2">${l182Inp("l182-qf", "Von", p.quiet.from, `type="time"`)}${l182Inp("l182-qt", "Bis", p.quiet.to, `type="time"`)}</div></div></details>
+      <details><summary>🌙 ${esc(t("Ruhezeit"))}</summary><div>${l182Tg("l182-q", "Ruhezeit einschalten", "Nachrichten in Telegram kommen dann ohne Ton, die Glocke zeigt nur Dringendes.", p.quiet.on)}<div class="l182-2">${l182Inp("l182-qf", "Von", p.quiet.from, `type="time"`)}${l182Inp("l182-qt", "Bis", p.quiet.to, `type="time"`)}</div>${l209OldHTML(p)}</div></details>
       <p class="status" id="l182-tst" role="status" aria-live="polite"></p></div></section>`;
   }
   function l182ReadT(pre) {
     const g = id => document.getElementById(id), box = g("l182-t"), ch = n => [...box.querySelectorAll(`[data-l182-l="${n}"]:checked`)].map(x => x.value), num = id => { const n = Number(g(id).value.replace(",", ".")); return n > 0 ? Math.min(n, 500) : null; };
     return { preset: pre || (l182T().preset || "own"), langs: ch("langs"), fmt: ch("fmt"), cats: ch("cats"), cities: g("l182-cities").value.split(/[,;\n]/).map(x => x.trim()).filter(Boolean).slice(0, 20), radius: num("l182-radius"), min_rate: num("l182-rate"),
-      blocks: pre ? l182PreT(pre) : Object.fromEntries(L182_BLK.map(([k]) => [k, g("l182-b-" + k).checked])), show: Object.fromEntries(L182_SHOW.map(([k]) => [k, g("l182-s-" + k).checked])), quiet: { on: g("l182-q").checked, from: g("l182-qf").value || "22:00", to: g("l182-qt").value || "08:00" } };
+      blocks: pre ? l182PreT(pre) : Object.fromEntries(L182_BLK.map(([k]) => [k, g("l182-b-" + k).checked])), show: l182T().show, quiet: { on: g("l182-q").checked, from: g("l182-qf").value || "22:00", to: g("l182-qt").value || "08:00" } };
   }
   function l182Fill() {   // Vorlieben kamen erst nach dem Öffnen an
     const c = document.getElementById("l182-c"), x = document.getElementById("l182-t");
     if (c && !c.contains(document.activeElement)) c.outerHTML = l182ClientHTML();
+    l209ShowFill(); if (L205.x && L205.base && document.contains(L205.x.form)) L182_SHOW.forEach(([k]) => { L205.base["f-show-" + k] = document.getElementById("f-show-" + k).checked; });
     if (x && !x.contains(document.activeElement)) { const h = x.hidden; x.outerHTML = l182TrHTML(); document.getElementById("l182-t").hidden = h; }
   }
   {
@@ -42425,7 +42168,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     return k === "price" ? [...l].sort((a, b) => (pr(a) === pr(b) ? 0 : pr(a) - pr(b))) : l;
   }
   (o => Object.keys(o).forEach(k => { if (!translations[k]) translations[k] = { uk: o[k][0], ru: o[k][1] }; }))({
-    "Meine Vorlieben": ["Мої вподобання", "Мои предпочтения"], "Aufträge filtern, Übersicht, Karte, Ruhezeit": ["Фільтр замовлень, огляд, картка, тихі години", "Фильтр заказов, обзор, карточка, тихие часы"],
+    "Meine Vorlieben": ["Мої вподобання", "Мои предпочтения"], "Aufträge filtern, Übersicht, Ruhezeit": ["Фільтр замовлень, огляд, тихі години", "Фильтр заказов, обзор, тихие часы"],
     "Kompakt": ["Компактно", "Компактно"], "Maximum": ["Максимум", "Максимум"], "Standard": ["Стандарт", "Стандарт"], "Schnellauswahl": ["Швидкий вибір", "Быстрый выбор"],
     "Wie viel möchten Sie sehen? Offene Rechnungen und Fragen zu Ihren Terminen zeigen wir immer.": ["Скільки ви хочете бачити? Неоплачені рахунки та питання щодо ваших зустрічей показуємо завжди.", "Сколько вы хотите видеть? Неоплаченные счета и вопросы по вашим встречам показываем всегда."],
     "Wie viel möchten Sie auf der Übersicht sehen?": ["Скільки ви хочете бачити на «Огляді»?", "Сколько вы хотите видеть на «Обзоре»?"],
@@ -44466,7 +44209,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const x = L205.x, o = {}; l205Els(x.form).forEach(n => { o[n.id] = n.type === "checkbox" ? n.checked : n.value; });
     return Object.assign(o, { "@av": x.av.get(), "@doc": x.doc.get(), "@dip": x.dip.get() });
   }
-  const l205Diff = () => { if (!L205.x || !document.contains(L205.x.form)) return []; const v = l205Vals(); return Object.keys(v).filter(k => v[k] !== L205.base[k]).map(k => [k, v[k]]); };
+  const l205Diff = () => { if (!L205.x || !document.contains(L205.x.form)) return []; const v = l205Vals(); return Object.keys(v).filter(k => v[k] !== L205.base[k]).map(k => [k, v[k]]).concat(l209Dirty().map(x => ["@sub:" + x.id, 1])); };
   function l205Bar() {
     const b = document.getElementById("l205-bar"), m = document.getElementById("prof-main"), st = document.getElementById("save-status"), nav = document.getElementById("main-nav"); if (!b) return;
     const d = l205Diff().length > 0, e = st.dataset.state === "err" && !!st.textContent;
@@ -44476,12 +44219,15 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   function l205Init(x) {
     L205.x = x; L205.base = l205Vals(); l205Show(L205.tab);
     if (L205.draft) {
-      L205.draft.forEach(([k, v]) => { if (k[0] === "@") { ({ "@av": x.av, "@doc": x.doc, "@dip": x.dip })[k].set(v); return; } const n = document.getElementById(k); if (!n) return; if (n.type === "checkbox") n.checked = v; else n.value = v; });
+      L205.draft.forEach(([k, v]) => { if (/^@sub:/.test(k)) return; if (k[0] === "@") { ({ "@av": x.av, "@doc": x.doc, "@dip": x.dip })[k].set(v); return; } const n = document.getElementById(k); if (!n) return; if (n.type === "checkbox") n.checked = v; else n.value = v; });
       L205.draft = null; x.sync();
     }
     L205.check = l205Bar;
     L205.save = async () => {
-      const ok = await x.save(); if (ok) return true;
+      const subs = l209Dirty(), main = !subs.length || l205Diff().some(d => !/^@sub:/.test(d[0]));
+      for (const s of subs) { const b = s.check(); if (b) return l209Bad(s, t(b[1]), b[0]); }
+      const ok = !main || await x.save();
+      if (ok) { const r = await l209SaveSubs(); if (r && !main) { const st = document.getElementById("save-status"); if (st) { st.textContent = ""; st.dataset.state = ""; } toast(t("Gespeichert."), "ok"); } if (r) l205Bar(); return r; }
       const bad = x.form.querySelector('[aria-invalid="true"]') || (/Beeidigungsurkunde|Nachweis|присяг|присяж/i.test(document.getElementById("save-status").textContent) ? document.getElementById("f-doc-btn") : null);   // Fehler in einem anderen Bereich zeigen
       if (bad && document.contains(x.form)) { l205Show(l205TabOf(bad)); bad.scrollIntoView({ block: "center" }); bad.focus({ preventScroll: true }); }
       l205Bar(); return false;
@@ -44489,14 +44235,14 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     l205Bar();
   }
   function l205Saved() {
-    L205.base = l205Vals(); bioClose(); const tm = document.getElementById("l205-terms"), box = document.getElementById("f-pterms"); if (tm && box && box.checked) { render(); }
+    l209ShowSave(); L205.base = l205Vals(); bioClose(); const tm = document.getElementById("l205-terms"), box = document.getElementById("f-pterms"); if (tm && box && box.checked) { render(); }
     const tp = document.getElementById("l205-tips"); if (tp) tp.innerHTML = tipsCardHTML();
     if (refreshCurrent) refreshCurrent();
     applyLang(document); l205Bar(); toast(t("Gespeichert."), "ok");
   }
   function l205Discard() {   // eben gewählte, nicht gespeicherte Dateien verschwinden auch aus dem Speicher
     [["@doc", L205.x.doc], ["@dip", L205.x.dip]].forEach(([k, d]) => { if (d.get() && d.get() !== L205.base[k]) docDrop(d.get()); });
-    L205.x = null; L205.draft = null;
+    L205.x = null; L205.draft = null; L209.keep = []; L143.draft = {}; L143.msg = {};
   }
   function l205Ask(to) {
     const m = ocMount(`<div class="modal oc-modal modal-sm" role="alertdialog" aria-modal="true" aria-labelledby="oc-title">${ocHead(t("Ungespeicherte Änderungen"), t("Möchten Sie die Änderungen im Profil speichern?"))}<footer class="modal-foot" style="flex-wrap:wrap"><button type="button" class="mark-btn" id="l205-a-no">${esc(t("Nicht speichern"))}</button><button type="button" class="btn-primary" id="l205-a-go">${esc(t("Speichern"))}</button></footer></div>`);
@@ -44507,7 +44253,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const render0 = render;
     render = function () {
       const d = Store.me ? l205Diff() : [], h = location.hash || "";
-      if (d.length && h === "#profil") L205.draft = d;
+      if (d.length && h === "#profil") { L205.draft = d; L209.keep = l209Dirty().filter(x => x.el.matches("form")).map(x => ({ el: x.el, uid: Store.me.id })); }
       else if (d.length && L205.x.uid === Store.me.id) { history.replaceState(null, "", "#profil"); if (!document.getElementById("l205-a-go")) l205Ask(h || "#dashboard"); return; }
       if (h !== "#profil" && !L205.next) L205.tab = "profil";
       L205.next = false; return render0.apply(this, arguments);
@@ -44531,6 +44277,221 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     "Noch ohne Preis: Kunden finden Sie erst, wenn der Telefonanruf einen Preis hat.": ["Ще без ціни: клієнти знайдуть вас, коли для дзвінка буде ціна.", "Пока без цены: клиенты найдут вас, когда у звонка будет цена."], "Preis eintragen": ["Вказати ціну", "Указать цену"],
     "Ich bin Mitglied im BDÜ": ["Я член BDÜ", "Я член BDÜ"], "BDÜ-Mitgliedsnummer oder Landesverband": ["Номер члена BDÜ або земельне об’єднання", "Номер члена BDÜ или земельное объединение"] });
   /* Teil 205 Ende */
+
+  /* =====================================================================================================
+     TEIL 209: „Profil“ und „Einstellungen“ ohne Wiederholungen (nur Dolmetscher; der Admin behält im Arbeitsbereich seine Bereiche)
+     - „Profil“ = alles für die Arbeit mit Kunden, „Einstellungen“ = nur die App selbst. Jedes Feld steht an genau einer Stelle.
+     - Felder im Formular #profile-form liest und prüft l209Read / l209Check / l209Fill.
+     - Eigene Formulare (Startpunkt, Nummern, Steuermeldung, Meine Seite) hängen als [data-sub] dahinter, ohne eigenen Speichern-Knopf:
+       die Leiste #l205-bar sichert und verwirft sie mit (l209Dirty). HTML und Logik bleiben die der Einstellungen (Teil 140–167).
+     - Alte Links l140Open("card" | "billing" | "numbers" | "svc" | "page" | "start") führen in den passenden Bereich (L209_GO).
+     ===================================================================================================== */
+  const L209 = { at: "", keep: [], open: {}, html: null };   // open: aufgeklappte Abschnitte überstehen ein Neuzeichnen
+  const L209_GO = { card: ["profil", ""], start: ["profil", "l149-start"], billing: ["docs", "c-stamm"], tax: ["docs", "l209-tax"], numbers: ["docs", "l209-nr"], svc: ["preise", "l209-svc"], page: ["promo", "l209-page"] };
+  const L209_IDS = ["f-name", "f-phone", "f-cities", "f-type", "f-minamt", "f-tax", "f-vat", "f-kleinu", "f-iban", "f-bic", "f-bank", "f-paypal", "f-finanzamt", "f-due", "f-bown", "f-bname", "f-baddr", "f-bphone", "f-bmail"];
+  const L209_OWN = { "f-bname": "business_name", "f-baddr": "address", "f-bphone": "phone", "f-bmail": "email" };
+  const l209Z = v => String(v || "").replace(/\s+/g, "").toUpperCase();
+  /* profiles.tax_number ist eine Nummer: bleibt sie gültig, ändert ein zweiter Eintrag nichts daran (sonst neue Prüfung) */
+  const l209Tax = b => { const cur = l209Z((Store.me || {}).tax_number), x = l209Z(b.tax_number), v = l209Z(b.vat_id); return cur && (cur === x || cur === v) ? Store.me.tax_number : v || String(b.tax_number || ""); };
+  function l209TypeHTML() {
+    const me = Store.me || {}, l = L140_TYPES.filter(([k]) => k === "standard" || (k === "sworn" && l140Proved()) || (k === "volunteer" && (!L98.paused || me.translator_type === k))); if (l.length < 2) return "";
+    return fieldHTML("f-type", "Art der Tätigkeit", `<div class="select-wrap"><select id="f-type" class="select">${l.map(([k, n]) => `<option value="${k}" data-i18n="${n}">${n}</option>`).join("")}</select></div>`);
+  }
+  const l209ShowHTML = () => `<fieldset class="field l209-show"><legend class="label" data-i18n="Was Kunden in meiner Karte sehen">Was Kunden in meiner Karte sehen</legend>${L182_SHOW.map(([k, l]) => l140Tog("f-show-" + k, l, k === "price" ? "Ausgeblendet steht dort „Preis auf Anfrage“." : "")).join("")}<p class="hint" data-i18n="Gezeigt wird nur, was RAZOM geprüft hat und was Sie bei den Nachweisen auf „öffentlich“ gestellt haben. Telefon, E-Mail, Adresse, Steuernummer und Ausweise zeigen wir dort nie.">Gezeigt wird nur, was RAZOM geprüft hat und was Sie bei den Nachweisen auf „öffentlich“ gestellt haben. Telefon, E-Mail, Adresse, Steuernummer und Ausweise zeigen wir dort nie.</p></fieldset>`;
+  function l209BillHTML() {
+    const own = (id, l, a) => l140Inp(id, l, a);
+    return `<p class="hint" data-i18n="Name und Anschrift kommen aus dem Bereich „Profil“.">Name und Anschrift kommen aus dem Bereich „Profil“.</p>
+      ${l140Tog("f-bown", "Auf Rechnungen etwas anderes angeben", "Zum Beispiel Firma, andere Anschrift oder eigene E-Mail für Rechnungen.")}
+      <div id="f-bown-box" class="flex flex-col gap-4" hidden>${own("f-bname", "Name oder Firma", 'type="text" autocomplete="organization" maxlength="160"')}${own("f-baddr", "Straße Hausnummer, PLZ Ort", 'type="text" autocomplete="off" maxlength="400" placeholder="Musterstraße 1, 70173 Stuttgart"')}<div class="l140-two">${own("f-bphone", "Telefon", 'type="tel" inputmode="tel" maxlength="40"')}${own("f-bmail", "E-Mail", 'type="email" maxlength="254"')}</div></div>
+      <div class="l140-two">${l140Inp("f-tax", "Steuernummer", 'type="text" maxlength="20" autocomplete="off" spellcheck="false" placeholder="12345/67890"')}${l140Inp("f-vat", "USt-IdNr.", 'type="text" maxlength="14" autocomplete="off" spellcheck="false" placeholder="DE123456789"')}</div>
+      <p class="warn-box" id="f-taxwarn" hidden data-i18n="Eine geänderte Steuernummer prüft RAZOM erneut. Bis dahin sind neue Aufträge pausiert.">Eine geänderte Steuernummer prüft RAZOM erneut. Bis dahin sind neue Aufträge pausiert.</p>
+      ${l140Inp("f-finanzamt", "Finanzamt", 'type="text" maxlength="80" autocomplete="off" data-i18n-placeholder="z. B. Finanzamt Stuttgart II" placeholder="z. B. Finanzamt Stuttgart II"', "Erscheint auf Ihren Rechnungen unter der Steuernummer.")}
+      ${l140Tog("f-kleinu", "Kleinunternehmer nach § 19 UStG", "Auf der Rechnung steht: Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.")}
+      ${l140Inp("f-iban", "IBAN", 'type="text" autocomplete="off" spellcheck="false" maxlength="42" placeholder="DE00 0000 0000 0000 0000 00"')}
+      <div class="l140-two">${l140Inp("f-bic", "BIC (freiwillig)", 'type="text" autocomplete="off" spellcheck="false" maxlength="11"')}${l140Inp("f-bank", "Bank (freiwillig)", 'type="text" maxlength="120"')}</div>
+      <div class="l140-two">${l140Inp("f-paypal", "PayPal-E-Mail (freiwillig)", 'type="email" autocomplete="off" maxlength="254"')}${l140Inp("f-due", "Zahlungsfrist in Tagen", 'type="number" inputmode="numeric" min="0" max="90" step="1"')}</div>`;
+  }
+  const l209Own = b => { const d = l140Defaults(); return !!b && Object.values(L209_OWN).some(k => b[k] && b[k] !== d[k]); };
+  function l209Fill() {
+    const el = id => document.getElementById(id), me = Store.me || {}, p = loadProfile(), b = l140Billing(), set = (id, v) => { const n = el(id); if (!n) return; if (n.type === "checkbox") n.checked = !!v; else n.value = v === null || v === undefined ? "" : String(v); }, own = l209Own(L140.uid === myUid() ? L140.bill : null);
+    set("f-name", me.full_name); set("f-phone", me.phone); set("f-cities", l43Get(me).cities.join(", ")); set("f-type", L140_TYPES.some(x => x[0] === me.translator_type) ? me.translator_type : l140Proved() ? "sworn" : "standard"); set("f-minamt", l148Min() ? l139Dec(l148Min()) : "");
+    set("f-tax", b.tax_number); set("f-vat", b.vat_id); set("f-kleinu", p.kleinu); set("f-iban", fmtIban(b.iban)); set("f-bic", b.bic); set("f-bank", b.bank_name); set("f-paypal", b.paypal_email); set("f-finanzamt", b.tax_office || p.finanzamt); set("f-due", b.payment_due_days);
+    set("f-bown", own); Object.keys(L209_OWN).forEach(id => set(id, own ? b[L209_OWN[id]] : "")); l209Sync();
+  }
+  function l209Sync() {
+    const el = id => document.getElementById(id), me = Store.me || {}; if (!el("f-bown")) return; el("f-bown-box").hidden = !el("f-bown").checked;
+    const n = l209Tax({ tax_number: el("f-tax").value.trim(), vat_id: el("f-vat").value }); el("f-taxwarn").hidden = !(me.is_verified && me.tax_number && n && l209Z(n) !== l209Z(me.tax_number));
+  }
+  /* Zahlungsdaten kamen erst nach dem Öffnen an: Unberührtes nachziehen, Eingaben behalten */
+  function l209Late() {
+    const x = L205.x; if (!x || !L205.base || !document.contains(x.form)) return; const was = l205Vals(), ch = L209_IDS.filter(k => was[k] !== L205.base[k]); l209Fill();
+    const now = l205Vals(); L209_IDS.forEach(k => { if (!(k in now)) return; L205.base[k] = now[k]; if (ch.includes(k)) { const n = document.getElementById(k); if (n.type === "checkbox") n.checked = was[k]; else n.value = was[k]; } }); l209Sync(); l205Bar();
+  }
+  const l209Ch = id => { const n = document.getElementById(id); return !!n && !!L205.base && (n.type === "checkbox" ? n.checked : n.value) !== L205.base[id]; };
+  function l209Read() {
+    const v = id => { const n = document.getElementById(id); return n ? n.value.trim() : ""; }, on = id => document.getElementById(id).checked, more = {}, me = Store.me || {};
+    const bill = { iban: l209Z(v("f-iban")), bic: l209Z(v("f-bic")), bank_name: v("f-bank"), paypal_email: v("f-paypal"), tax_number: v("f-tax").replace(/\s+/g, ""), vat_id: l209Z(v("f-vat")), tax_office: v("f-finanzamt"), payment_due_days: Number(v("f-due")), own: on("f-bown"), small: on("f-kleinu"), ch: L209_IDS.slice(5).filter(l209Ch) };   // ch: vor dem Speichern festhalten, danach gilt schon der neue Stand
+    Object.keys(L209_OWN).forEach(id => { bill[L209_OWN[id]] = v(id); });
+    if (!bill.vat_id && l140VatRe.test(l209Z(bill.tax_number))) { bill.vat_id = l209Z(bill.tax_number); bill.tax_number = ""; }
+    if (l209Ch("f-phone")) more.phone = v("f-phone") ? normPhone(v("f-phone")) : "";
+    if (l209Ch("f-cities")) more.service_cities = [...new Set(csvList(v("f-cities")))].join(", ");
+    if (l209Ch("f-type")) more.translator_type = v("f-type");
+    if (l209Ch("f-minamt")) more.billing_min_amount = v("f-minamt") === "" ? null : l148Num(v("f-minamt"));
+    if (L43_SPECS.some(x => l209Ch("f-spec-" + x[0]))) more.specializations = L43_SPECS.map(x => x[0]).filter(k => on("f-spec-" + k)).join(",");
+    if (me.id && (more.service_cities !== undefined || more.specializations !== undefined)) { try { const o = l43Local(me.id); ["service_cities", "specializations"].forEach(k => { if (more[k] !== undefined) o[k] = more[k]; }); lsSet(L43_KEY(me.id), JSON.stringify(o)); } catch (e) { /* optional */ } }
+    return { more, bill, tax: l209Tax(bill), iban: v("f-iban"), finanzamt: bill.tax_office, invPrefix: loadProfile().invPrefix || "", kleinu: bill.small };
+  }
+  function l209Check() {   // [Feld, Text] oder null
+    const v = id => document.getElementById(id).value.trim(), me = Store.me || {}, x = l209Read().bill, ch = l209Ch, any = (re) => l205Diff().some(d => re.test(d[0]));
+    if (ch("f-name") && v("f-name").length < 2) return ["f-name", "Bitte Ihren Namen eintragen."];
+    if (ch("f-phone") && v("f-phone") && !normPhone(v("f-phone"))) return ["f-phone", "Bitte die Mobilnummer mit Ländervorwahl eingeben (z. B. +49 151 23456789)."];
+    if (any(/^f-svc-/) && !document.querySelector('#profile-form [id^="f-svc-"]:checked')) return ["", "Bitte mindestens ein Format wählen."];
+    if (any(/^f-lang-/) && !document.querySelector('#profile-form [id^="f-lang-"]:checked')) return ["", "Bitte mindestens eine Sprache wählen."];
+    if (ch("f-minamt") && v("f-minamt") !== "") { const n = l148Num(v("f-minamt")); if (n === null || n > 1000) return ["f-minamt", "Bitte gültige Beträge eingeben."]; }
+    if (x.own) {
+      if (x.business_name.length < 2) return ["f-bname", "Bitte Name oder Firma eintragen."];
+      if (!/\d{5}\s+\S/.test(x.address) || x.address.length < 10) return ["f-baddr", "Bitte Straße, Hausnummer, Postleitzahl und Ort eintragen."];
+      if (x.email && !isEmail(x.email)) return ["f-bmail", "Bitte eine gültige E-Mail-Adresse eingeben."];
+    }
+    if (x.tax_number && !validTaxNumber(x.tax_number) && l209Z(x.tax_number) !== l209Z(me.tax_number)) return ["f-tax", "Bitte eine gültige Steuernummer eingeben (z. B. 12345/67890)."];
+    if (x.vat_id && !l140VatRe.test(x.vat_id)) return ["f-vat", "Bitte eine gültige USt-IdNr. eingeben (z. B. DE123456789)."];
+    if (me.has_tax_number && me.tax_number && !x.tax_number && !x.vat_id) return ["f-tax", "Auf jeder Rechnung muss eine Steuernummer oder USt-IdNr. stehen."];
+    if (x.iban && !ibanValid(x.iban)) return ["f-iban", "Die IBAN scheint ungültig zu sein."];
+    if (x.bic && !/^[A-Z0-9]{8}([A-Z0-9]{3})?$/.test(x.bic)) return ["f-bic", "Die BIC hat 8 oder 11 Zeichen."];
+    if (x.paypal_email && !isEmail(x.paypal_email)) return ["f-paypal", "Bitte eine gültige E-Mail-Adresse eingeben."];
+    if (!/^\d{1,2}$/.test(v("f-due")) || x.payment_due_days > 90) return ["f-due", "Bitte eine Zahl von 0 bis 90 eingeben."];
+    return null;
+  }
+  /* Zahlungsdaten nach dem Profil sichern; ohne eigene Angaben gelten Name, Anschrift, Telefon und E-Mail aus dem Profil */
+  async function l209BillSave(b) {
+    if (Store.mode === "remote" && L140.uid !== myUid()) { await l140Load(true); if (L140.uid !== myUid()) return b.ch.length ? { error: t("Zahlungsdaten konnten nicht geladen werden. Bitte später noch einmal versuchen.") } : {}; }   // ohne Serverstand nichts überschreiben
+    const B = L140.bill, d = l140Defaults(), row = {}, kl = b.ch.includes("f-kleinu"), want = { ...b }; ["own", "small", "ch"].forEach(k => delete want[k]);
+    Object.values(L209_OWN).forEach(k => { if (!b.own) want[k] = d[k]; });
+    if (!B) { if (b.ch.length) Object.assign(row, want); }
+    else Object.keys(want).forEach(k => { const v = B[k] === undefined || B[k] === null ? L140_BILL[k] : B[k]; if (String(want[k] ?? "") !== String(v ?? "")) row[k] = want[k]; });
+    if (!Object.keys(row).length && !(kl && B)) return {};
+    return l140BillSave({ ...row, is_small_business_19_ustg: b.small });
+  }
+
+  /* ---------- Karte: Schalter, Vorschau ---------- */
+  function l209ShowFill() { const s = l182T().show; L182_SHOW.forEach(([k]) => { const n = document.getElementById("f-show-" + k); if (n) n.checked = s[k]; }); }
+  function l209ShowSave() {
+    if (!L182_SHOW.some(([k]) => l209Ch("f-show-" + k))) return; const t0 = l182T();
+    l182Save("translator", { ...t0, preset: t0.preset || "own", show: Object.fromEntries(L182_SHOW.map(([k]) => [k, document.getElementById("f-show-" + k).checked])) }, document.getElementById("save-status"));
+  }
+  function l209Preview(opener) {
+    const g = id => document.getElementById(id), r = l209Read(), me = Store.me, x = { ...me, full_name: g("f-name").value.trim(), city: g("f-city").value.trim(), avatar_base64: L205.x.av.get(), ...r.more, languages: REQ_LANGS.filter((l, i) => g("f-lang-" + i).checked).join(","), services: SVC.filter(v => g("f-svc-" + v).checked).join(","), is_visible_in_catalog: g("f-public").checked };
+    const bio = bioPick({ bio: g("f-bio").value, bioUa: g("f-bio-ua").value, bioRu: g("f-bio-ru").value });
+    applyLang(ocMount(`<div class="modal oc-modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="oc-title">${ocHead(t("So sehen mich Kunden"), t(x.is_visible_in_catalog ? "Vorschau mit Ihren aktuellen Eingaben." : "Zurzeit im Katalog verborgen."))}
+      <div class="oc-body flex flex-col gap-3"><div class="l140-pv" inert>${l41CardHTML(x, "preview")}</div>${bio ? `<p>${escBr(bio)}</p>` : ""}</div><footer class="modal-foot"><button type="button" class="btn-primary" data-oc-close>${esc(t("Schließen"))}</button></footer></div>`, opener));
+  }
+
+  /* ---------- Formulare hinter dem Profil ---------- */
+  const L209_SUBS = [["l149-start", "profil", "", ""], ["l163-my", "profil", "", ""], ["l147-svc", "preise", "l209-svc", "Preise für einzelne Leistungen"], ["l143", "docs", "l209-nr", "Nummern der Belege"], ["l167-tax", "docs", "l209-tax", "Angaben für die Steuermeldung"], ["l164-form", "promo", "l209-page", "Meine Seite"]];
+  function l209SubsHTML() {
+    if (!l140Tr() || !L209.html) return ""; const d = document.createElement("template"); d.innerHTML = L209.html();
+    return L209_SUBS.map(([id, tab, wrap, title]) => {
+      const n = d.content.getElementById(id); if (!n) return ""; n.removeAttribute("data-l140-sec"); n.hidden = false; n.dataset.sub = id;
+      n.querySelectorAll('button[type="submit"], .l148-ban, .l148-go[data-l148-open], #l148-minf, [data-l164="go"], [data-l164="link"]').forEach(x => x.remove());
+      if (id === "l164-form") { const h = [...n.querySelectorAll(".hint")].find(x => /^Foto und Beschreibung stehen/.test(x.dataset.i18n || "")); if (h) { h.dataset.i18n = "Foto und Beschreibung stehen unter „Profil“, Preise unter „Preise“."; h.textContent = t(h.dataset.i18n); } }
+      if (id === "l147-svc") { const h = n.querySelector(".hint"); h.dataset.i18n = "Liste von RAZOM, zum Beispiel Briefe und Formulare. Diese Positionen wählen Sie in Aufträgen und Rechnungen. Tippen Sie auf eine Leistung, um Ihren eigenen Preis einzutragen."; h.textContent = t(h.dataset.i18n); }
+      if (!wrap) { n.dataset.tab = tab; return n.outerHTML; }
+      n.classList.remove("card"); const h = n.querySelector(".card-body > h3"); if (h && h.dataset.i18n === title) h.remove();
+      return `<details class="card l194-acc l209-acc" id="${wrap}" data-tab="${tab}"><summary><span data-i18n="${esc(title)}">${esc(t(title))}</span></summary>${n.outerHTML}</details>`;
+    }).join("");
+  }
+  const l209NumTypes = () => (L143.rows && L143.uid === myUid() ? Object.keys(L143.draft).filter(y => L143.rows.some(r => r.type === y) && !l143Same(y)) : []);
+  function l209Dirty() {
+    const l = [...document.querySelectorAll("#prof-main form[data-sub][data-dirty]")].map(f => ({ id: f.id, el: f, check: f._l140.check, save: f._l140.save }));
+    if (document.getElementById("l143")) l209NumTypes().forEach(y => l.push({ id: "l143-" + y, el: document.getElementById("l143"), check: () => { const bad = l143Check(l143Val(y)); return bad ? [`l143-${y}-${bad[0]}`, L139_ERR[bad[1]]] : null; }, save: async () => { const r = await l143Send(y); document.getElementById("l143-b")._h = ""; l143Paint(); return r.ok ? {} : { error: r.msg }; } }));
+    return l;
+  }
+  function l209Show(n) { l205Show(l205TabOf(n)); const d = n.closest("details.l209-acc"); if (d) d.open = true; }
+  function l209Bad(x, text, field) {
+    l209Show(x.el); const ty = /^l143-(\w+)$/.exec(x.id); if (ty) { L143.open = ty[1]; const b = document.getElementById("l143-b"); b._h = ""; l143Paint(); }
+    const n = (field && document.getElementById(field)) || x.el.querySelector('[aria-invalid="true"]'), st = document.getElementById("save-status"); st.textContent = text; st.dataset.state = "err"; if (n) n.setAttribute("aria-invalid", "true"); (n || x.el).scrollIntoView({ block: "center" }); if (n) n.focus({ preventScroll: true }); l205Bar(); return false;
+  }
+  async function l209SaveSubs() {
+    for (const x of l209Dirty()) {
+      let r; try { r = await x.save(); } catch (e) { r = { error: (e && e.message) || String(e) }; }
+      if (r && r.error) return l209Bad(x, t("Speichern fehlgeschlagen: {0}", r.error), "");
+      delete x.el.dataset.dirty; if (x.el.matches("form")) l140Say(x.el, null);
+    }
+    return true;
+  }
+  function l209Mount() {
+    const main = document.getElementById("prof-main"); if (!main || !l140Tr()) return;
+    const kept = L209.keep.filter(x => x.uid === myUid() && document.getElementById(x.el.id)).map(x => { document.getElementById(x.el.id).replaceWith(x.el); applyLang(x.el); return x.el.id; }); L209.keep = [];
+    const on = id => document.getElementById(id) && !kept.includes(id);
+    if (on("l149-start")) l149StartInit();
+    if (on("l143")) l143Init();
+    if (on("l164-form")) l164Init();
+    if (on("l167-tax")) l167Init();
+    if (document.getElementById("l147-svc")) l147Load(true).then(l147SvcPaint);
+    if (document.getElementById("l163-my")) l163MyLoad();
+    main.querySelectorAll("details.l209-acc").forEach(d => { const k = myUid() + d.id; d.addEventListener("toggle", () => { L209.open[k] = d.open; if (d.open && d.id === "l209-page") l164Load(); }); if (L209.open[k]) d.open = true; });
+    const later = e => { if (e.target.closest("[data-sub]")) setTimeout(l205Bar, 0); }; ["input", "change", "click"].forEach(k => main.addEventListener(k, later));
+    main.addEventListener("submit", e => { if (e.target.closest("[data-sub]")) { e.preventDefault(); e.stopPropagation(); L205.save(); } }, true);
+    const pv = document.getElementById("l209-pv"); if (pv) pv.addEventListener("click", () => l209Preview(pv));
+    const ib = document.getElementById("f-iban"); ib.addEventListener("input", () => { if (l209Z(ib.value) !== l209Z(L205.base["f-iban"])) ["f-bic", "f-bank"].forEach(k => { const n = document.getElementById(k); if (n.value && n.value === L205.base[k]) n.value = ""; }); });   // neue IBAN: alte BIC und Bank passen nicht mehr
+    { let lang = currentLang; const rc = refreshCurrent; refreshCurrent = () => {   // Sprachwechsel: selbst gezeichnete Listen mitnehmen
+      if (rc) rc(); if (lang === currentLang || !document.contains(main)) return; lang = currentLang; const nr = document.getElementById("l143-b"), my = main.querySelector("[data-l163-my]"), pg = document.getElementById("l164-form");
+      if (nr) { nr._h = ""; l143Paint(); } if (document.getElementById("l147-svc")) l147SvcPaint(); if (my) my.innerHTML = l163MyHTML(); if (pg && pg.dataset.l164) l164Ord();
+    }; }
+    l140Load(); l209Jump();
+  }
+  /* Frühere „Arbeitszeiten“ (profiles.work_hours_*) machten die Glocke leise: einmal als Ruhezeit anbieten */
+  function l209OldHTML(p) {
+    const s = getSettings(), a = s.work_hours_end, b = s.work_hours_start; if (p.quiet.on || lsGet("razom.l209.q:" + myUid()) || !/^\d{2}:\d{2}/.test(a || "") || !/^\d{2}:\d{2}/.test(b || "") || a === b) return "";
+    return `<p class="hint" id="l209-old">${esc(t("Bisher war die Glocke von {0} bis {1} leise. Diese Zeit übernehmen?", a.slice(0, 5), b.slice(0, 5)))} <button type="button" class="linklike" data-l209-old="${esc(a.slice(0, 5) + "," + b.slice(0, 5))}">${esc(t("Übernehmen"))}</button></p>`;
+  }
+  document.addEventListener("click", e => {
+    const b = e.target.closest && e.target.closest("[data-l209-old]"); if (!b) return; const [f, to] = b.dataset.l209Old.split(","), g = id => document.getElementById(id);
+    g("l182-q").checked = true; g("l182-qf").value = f; g("l182-qt").value = to; lsSet("razom.l209.q:" + myUid(), "1"); g("l209-old").remove(); g("l182-q").dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  function l209Jump() {
+    const id = L209.at; L209.at = ""; if (!id) return; const n = document.getElementById(id); if (!n) return; if (n.matches("details")) n.open = L209.open[myUid() + id] = true; l209Show(n); setTimeout(() => { if (document.contains(n)) n.scrollIntoView({ block: "start" }); }, 80);
+  }
+  /* ---------- „Zeitplan und Urlaub“: ein Speichern für die ganze Seite ---------- */
+  async function l209PlanSave() {
+    const b = document.getElementById("l209-plan-go"), fs = ["l144-plan", "l140-vac", "l149-pre"].map(id => document.getElementById(id)).filter(f => f && f.dataset.dirty); if (!b || b.disabled) return;
+    for (const f of fs) { const bad = f._l140.check(); if (bad) { const n = bad[0] && document.getElementById(bad[0]); l140Say(f, () => t(bad[1]), "err"); if (n) { n.setAttribute("aria-invalid", "true"); n.focus(); } return; } }
+    b.disabled = true; let ok = true;
+    for (const f of fs) { let r; try { r = await f._l140.save(); } catch (e) { r = { error: (e && e.message) || String(e) }; } if (!document.contains(f)) return; if (r && r.error) { ok = false; l140Say(f, () => t("Speichern fehlgeschlagen: {0}", r.error), "err"); break; } delete f.dataset.dirty; l140Say(f, null); }
+    b.disabled = false; if (ok) { l140Paint(); l155Saved(b.closest("[data-l140-sec]"), b); }
+  }
+  {
+    const html0 = einstellungenHTML, secs0 = l140Secs, open0 = l140Open, init0 = initProfil, after0 = l131After, bill0 = l204Bill;
+    L209.html = function () { return html0(); };
+    l204Bill = async function (data) { return data && data.bill ? l209BillSave(data.bill) : bill0.apply(this, arguments); };
+    einstellungenHTML = function () {
+      const d = document.createElement("template"); d.innerHTML = html0.apply(this, arguments); const q = s => d.content.querySelectorAll(s);
+      if (l140Tr()) q("#l140-card, #l140-bill, #l143, #l147-svc, #l164-form, #l149-start, #l163-my, #l167-tax, .l148-go[data-l148-open]").forEach(x => x.remove());
+      const plan = [...q("#l144-plan, #l140-vac, #l149-pre")]; plan.forEach(f => f.querySelector('button[type="submit"]').remove());
+      if (plan.length) plan[plan.length - 1].insertAdjacentHTML("afterend", `<div data-l140-sec="plan" id="l209-plan" class="l140-acts"><button type="button" class="btn-primary" id="l209-plan-go" data-i18n="Speichern">Speichern</button></div>`);
+      return d.innerHTML;
+    };
+    l140Secs = function () { const s = secs0.apply(this, arguments); return l140Tr() ? s.filter(x => !L209_GO[x[0]]) : s; };
+    l140Open = function (sec) {
+      if (!l140Tr() || !L209_GO[sec]) return open0.apply(this, arguments);
+      const [tab, at] = L209_GO[sec]; L205.tab = tab; L209.at = at;
+      if ((location.hash || "") !== "#profil") return void go("#profil"); l205Show(tab); l209Jump();
+    };
+    initProfil = function () { const r = init0.apply(this, arguments); l209Mount(); return r; };
+    l131After = function (view) { after0.apply(this, arguments); if (view === "profil" && l140Tr()) { const x = document.getElementById("l140-link"); if (x) x.remove(); } };
+  }
+  document.addEventListener("click", e => { if (e.target.closest && e.target.closest("#l209-plan-go")) l209PlanSave(); });
+  (o => Object.keys(o).forEach(k => { if (!translations[k]) translations[k] = { uk: o[k][0], ru: o[k][1] }; }))({
+    "In Ihrer Karte ist die Nummer nicht zu sehen.": ["У вашій картці номера не видно.", "В вашей карточке номера не видно."],
+    "Mindestens eine Sprache. Deutsch ist immer dabei.": ["Щонайменше одна мова. Німецька є завжди.", "Минимум один язык. Немецкий есть всегда."], "Themen": ["Теми", "Темы"],
+    "Gezeigt wird nur, was RAZOM geprüft hat und was Sie bei den Nachweisen auf „öffentlich“ gestellt haben. Telefon, E-Mail, Adresse, Steuernummer und Ausweise zeigen wir dort nie.": ["Показуємо лише те, що RAZOM перевірив і що ви в документах позначили як «публічне». Телефон, e-mail, адресу, податковий номер і посвідчення там не показуємо ніколи.", "Показываем только то, что RAZOM проверил и что вы в документах отметили как «публичное». Телефон, e-mail, адрес, налоговый номер и удостоверения там не показываем никогда."],
+    "Name und Anschrift kommen aus dem Bereich „Profil“.": ["Ім’я та адреса беруться з розділу «Профіль».", "Имя и адрес берутся из раздела «Профиль»."], "Auf Rechnungen etwas anderes angeben": ["У рахунках вказати інше", "В счетах указать другое"],
+    "Zum Beispiel Firma, andere Anschrift oder eigene E-Mail für Rechnungen.": ["Наприклад, фірма, інша адреса або окремий e-mail для рахунків.", "Например, фирма, другой адрес или отдельный e-mail для счетов."],
+    "Preise für einzelne Leistungen": ["Ціни на окремі послуги", "Цены на отдельные услуги"], "Foto und Beschreibung stehen unter „Profil“, Preise unter „Preise“.": ["Фото й опис у розділі «Профіль», ціни в розділі «Ціни».", "Фото и описание в разделе «Профиль», цены в разделе «Цены»."],
+    "Liste von RAZOM, zum Beispiel Briefe und Formulare. Diese Positionen wählen Sie in Aufträgen und Rechnungen. Tippen Sie auf eine Leistung, um Ihren eigenen Preis einzutragen.": ["Список RAZOM, наприклад листи й формуляри. Ці позиції ви вибираєте в замовленнях і рахунках. Торкніться послуги, щоб вказати свою ціну.", "Список RAZOM, например письма и формуляры. Эти позиции вы выбираете в заказах и счетах. Нажмите на услугу, чтобы указать свою цену."],
+    "Bisher war die Glocke von {0} bis {1} leise. Diese Zeit übernehmen?": ["Досі дзвіночок був тихим з {0} до {1}. Узяти цей час?", "Раньше колокольчик молчал с {0} до {1}. Взять это время?"], "Zeitraum wie oben gewählt: {0}": ["Період як вибрано вище: {0}", "Период как выбран выше: {0}"], "Übernehmen": ["Застосувати", "Применить"], "Zahlungsdaten konnten nicht geladen werden. Bitte später noch einmal versuchen.": ["Платіжні дані не завантажилися. Спробуйте пізніше.", "Платёжные данные не загрузились. Попробуйте позже."], "EÜR / Anlage EKS herunterladen": ["Завантажити EÜR / Anlage EKS", "Скачать EÜR / Anlage EKS"],
+    "Füllen Sie das aus, wenn Sie Aufträge annehmen möchten.": ["Заповніть, якщо хочете брати замовлення.", "Заполните, если хотите брать заказы."], "Verbinden": ["Підключити", "Подключить"], "Ergänzen": ["Додати", "Дополнить"], "Registernummer oder Beschlussnummer": ["Номер у реєстрі або номер рішення", "Номер в реестре или номер решения"] });
+  /* Teil 209 Ende */
 
   /* =====================================================================================================
      TEIL 207: „Preise“ als eine Liste von Tarifen, Fenster „+ Tarif hinzufügen“ in zwei Schritten
