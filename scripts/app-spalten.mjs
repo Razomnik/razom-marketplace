@@ -2,6 +2,8 @@
 // Genutzt von scripts/check.mjs (cols, ohne Netz) und scripts/live-spalten.mjs (Vergleich mit der echten Datenbank).
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+// Tabellen, deren Schreiben live absichtlich nicht ankommt (Protokolle; das Gerät führt sie weiter)
+export const COLS_OK = { audit_logs: "altes Geräteprotokoll, maßgeblich ist security_audit_logs", telegram_bridge_logs: "Rohtexte aus Telegram werden nicht gespeichert" };
 const KEY = /(?:^|[{,]\s*)([a-z][a-z0-9]*(?:_[a-z0-9]+)*)\s*(?=:|,|$|\})/g;
 export function appCols(s) {   // Map "tabelle.spalte" → Zeile
   const out = new Map(), line = (i) => s.slice(0, i).split("\n").length, add = (t, c, i) => { if (!out.has(t + "." + c)) out.set(t + "." + c, line(i)); };
