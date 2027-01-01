@@ -9,13 +9,17 @@
 //   3. rls   – jede in supabase/migrations/** angelegte Tabelle hat `enable row level security`;
 //              Schreib-Policies mit `using (true)`/`with check (true)` für anon/public werden gemeldet
 //
-// Einzeln: node scripts/check.mjs html|ts|rls   ·   Exit-Code ≠ 0 bei Fehlern.
+//   4. cols  – jede Spalte, die die App liest oder schreibt, legt eine Migration an oder es gibt sie live schon lange
+//              (scripts/basis-spalten.json, erzeugt von `npm run check:live -- --write`). Fehlende Spalten gingen still verloren (Teil 212/213)
+//
+// Einzeln: node scripts/check.mjs html|ts|rls|cols   ·   Exit-Code ≠ 0 bei Fehlern.
 
 import { readFileSync, readdirSync, writeFileSync, mkdtempSync, rmSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { appCols, sqlCols } from "./app-spalten.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const HTML = join(ROOT, "dolmetscherhub_standalone.html");
@@ -25,6 +29,9 @@ const TS_VERSION = "5.6.3";
 const RLS_OPEN_OK = {
   "withdrawals.withdrawals_insert": "§ 356a BGB: Widerruf muss auch ohne Anmeldung möglich sein (Teil 45)",
 };
+
+// Tabellen, deren Schreiben live absichtlich nicht ankommt (Protokolle; das Gerät führt sie weiter)
+const COLS_OK = { audit_logs: "altes Geräteprotokoll, maßgeblich ist security_audit_logs", telegram_bridge_logs: "Rohtexte aus Telegram werden nicht gespeichert" };
 
 const only = process.argv[2];
 const results = [];
@@ -108,15 +115,22 @@ run("rls", () => {
   return errors;
 });
 
+// 4 ── Spalten der App ────────────────────────────────────────────────────────────────────────
+run("cols", () => {
+  const app = appCols(readFileSync(HTML, "utf8")), { cols, views } = sqlCols(MIG), base = new Set(JSON.parse(readFileSync(join(ROOT, "scripts", "basis-spalten.json"), "utf8")));
+  results.colsInfo = `${app.size} Spalten`;
+  return [...app].filter(([k]) => { const t = k.split(".")[0]; return !cols.has(k) && !base.has(k) && !views.has(t) && !COLS_OK[t]; }).map(([k, l]) => `${k} (HTML-Zeile ${l}): keine Migration legt diese Spalte an, die Eingabe ginge verloren`);
+});
+
 // ── Ausgabe ──────────────────────────────────────────────────────────────────────────────────
 let failed = 0;
 for (const r of results) {
-  const extra = r.name === "html" ? results.info : r.name === "rls" ? results.rlsInfo : "";
+  const extra = r.name === "html" ? results.info : r.name === "rls" ? results.rlsInfo : r.name === "cols" ? results.colsInfo : "";
   if (r.errors.length) {
     failed++;
     console.log(`✗ ${r.name} (${r.ms} ms)`);
     for (const e of r.errors) console.log("  " + e.replace(/\n/g, "\n  "));
   } else console.log(`✓ ${r.name}${extra ? " – " + extra : ""} (${r.ms} ms)`);
 }
-if (!results.length) { console.log(`Unbekannter Schritt "${only}" (html | ts | rls)`); process.exit(2); }
+if (!results.length) { console.log(`Unbekannter Schritt "${only}" (html | ts | rls | cols)`); process.exit(2); }
 process.exit(failed ? 1 : 0);
