@@ -3021,6 +3021,11 @@
   #prof-main[data-dirty] { padding-bottom: 120px; }
   @media (min-width: 769px) { .l205-bar { justify-content: center; } .l205-bar p { flex: 0 1 auto; } .l205-bar button { flex: 0 0 auto; } }
 
+  #prof-main #l149-pre .l140-acts, #prof-main #l149-pre [data-l140-st]:empty { display: none; }
+  .l216-week { display: flex; flex-direction: column; } .l216-d { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 60px; } .l216-d + .l216-d { border-top: 1px solid var(--line); }
+  .l216-on { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 600; cursor: pointer; } .l216-t { display: flex; align-items: center; gap: 6px; } .l216-on span { text-transform: capitalize; } .l216-t .input { position: relative; width: 88px; min-width: 0; height: 44px; min-height: 44px; padding: 0 4px; text-align: center; font-size: 16px; } .l216-t .input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: auto; height: auto; margin: 0; padding: 0; opacity: 0; cursor: pointer; }
+  .l216-d[data-on="0"] .l216-t, .l216-d[data-on="1"] .l216-off { display: none; } @media (max-width: 359px) { .l216-t .input { width: 76px; } }
+  .l216-how > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-size: .9rem; font-weight: 600; } .l216-how > summary::after { content: "▾"; margin-left: 8px; color: var(--muted); } .l216-how[open] > summary::after { content: "▴"; }
   /* Teil 212: „Daten für Plattform und Gesetz“, Sprachen als aufklappbare Liste */
   #prof-main[data-tab-on="law"] [data-tab]:not([data-tab="law"]), #prof-main[data-tab-on="law"] > .l205-tabs, #prof-main:not([data-tab-on="law"]) [data-tab="law"] { display: none; }
   /* Teil 214: vier Unterbereiche, nur der gewählte ist sichtbar */
@@ -4194,7 +4199,7 @@
     "Bewertungen": { uk: "Відгуки", ru: "Отзывы" },
     "Bonusguthaben": { uk: "Бонусний рахунок", ru: "Бонусный счёт" },
     "Bonusguthaben verrechnet: −{0} (Angebotspreis {1})": { uk: "Бонус зараховано: −{0} (ціна пропозиції {1})", ru: "Бонус зачтён: −{0} (цена предложения {1})" },
-    "Das Guthaben senkt automatisch die Provision Ihres nächsten Auftrags (Dolmetscher) bzw. wird bei Ihrer nächsten Zahlung verrechnet (Auftraggeber).": { uk: "Бонус автоматично знижує комісію вашого наступного замовлення (перекладач) або зараховується при наступній оплаті (замовник).", ru: "Бонус автоматически снижает комиссию вашего следующего заказа (переводчик) или засчитывается при следующей оплате (заказчик)." },
+    "Der Bonus kann nicht ausgezahlt werden. Er wird nur automatisch mit der RAZOM-Provision Ihrer nächsten Aufträge verrechnet.": { uk: "Бонус не можна вивести грошима. Він лише автоматично погашає комісію RAZOM за ваші наступні замовлення.", ru: "Бонус нельзя вывести деньгами. Он только автоматически погашает комиссию RAZOM за ваши следующие заказы." },
     "Diplom / Ausbildungsnachweis": { uk: "Диплом / документ про освіту", ru: "Диплом / документ об образовании" },
     "Diplom / Abschlusszeugnis": { uk: "Диплом / свідоцтво про закінчення", ru: "Диплом / свидетельство об окончании" },
     "Diplom ansehen": { uk: "Переглянути диплом", ru: "Посмотреть диплом" },
@@ -4226,7 +4231,7 @@
     "Partnerprogramm RAZOM": { uk: "Партнерська програма RAZOM", ru: "Партнёрская программа RAZOM" },
     "Partnerprogramm": { uk: "Партнерська програма", ru: "Партнёрская программа" },
     "Persönliche Anfrage an Sie": { uk: "Персональний запит вам", ru: "Персональный запрос вам" },
-    "Pro eingeladenem Dolmetscher, der seinen ersten Auftrag abschließt, erhalten Sie 5 € Bonusguthaben.": { uk: "За кожного запрошеного перекладача, який виконав перше замовлення, ви отримуєте 5 € бонусу.", ru: "За каждого приглашённого переводчика, выполнившего первый заказ, вы получаете 5 € бонуса." },
+    "Für jeden eingeladenen Dolmetscher erhalten Sie 5 € Bonusguthaben, sobald sein erster Auftrag erledigt und bezahlt ist.": { uk: "За кожного запрошеного перекладача ви отримуєте 5 € на бонусний рахунок, щойно його перше замовлення виконано й оплачено.", ru: "За каждого приглашённого переводчика вы получаете 5 € на бонусный счёт, как только его первый заказ выполнен и оплачен." },
     "Profil ansehen": { uk: "Переглянути профіль", ru: "Посмотреть профиль" },
     "Registriert – wartet auf den ersten Auftrag": { uk: "Зареєстровано — чекаємо перше замовлення", ru: "Зарегистрирован — ждём первый заказ" },
     "Sortierung": { uk: "Сортування", ru: "Сортировка" },
@@ -11871,12 +11876,12 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
   const bonusOf = () => Math.max(0, Number(Store.me && Store.me.bonus_credits) || 0);
   function partnerPanelHTML() {
     return `<section class="card" data-spanel="partner" aria-labelledby="set-partner-h"><header class="card-head"><span class="card-icon" aria-hidden="true">${svgI('<path d="M20 12v9H4v-9M2 7h20v5H2zM12 22V7M12 7H8a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7zM12 7h4a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/>')}</span>
-        <div><h2 id="set-partner-h" data-i18n="Partnerprogramm RAZOM">Partnerprogramm RAZOM</h2><p class="hint" data-i18n="Pro eingeladenem Dolmetscher, der seinen ersten Auftrag abschließt, erhalten Sie 5 € Bonusguthaben.">Pro eingeladenem Dolmetscher, der seinen ersten Auftrag abschließt, erhalten Sie 5 € Bonusguthaben.</p></div></header>
+        <div><h2 id="set-partner-h" data-i18n="Partnerprogramm RAZOM">Partnerprogramm RAZOM</h2><p class="hint" data-i18n="Für jeden eingeladenen Dolmetscher erhalten Sie 5 € Bonusguthaben, sobald sein erster Auftrag erledigt und bezahlt ist.">Für jeden eingeladenen Dolmetscher erhalten Sie 5 € Bonusguthaben, sobald sein erster Auftrag erledigt und bezahlt ist.</p></div></header>
         <div class="card-body">
           <div class="field"><span class="label" data-i18n="Ihr Einladungscode">Ihr Einladungscode</span><p class="ref-code" id="p-code" aria-live="polite"></p></div>
           <div class="ai-actions"><button type="button" class="btn-primary" id="p-copy" data-i18n="Einladung kopieren">Einladung kopieren</button></div>
           <div class="ref-stats"><div><span class="hint" data-i18n="Bonusguthaben">Bonusguthaben</span><b id="p-bonus"></b></div><div><span class="hint" data-i18n="Eingeladen">Eingeladen</span><b id="p-invited"></b></div><div><span class="hint" data-i18n="Belohnt">Belohnt</span><b id="p-rewarded"></b></div></div>
-          <p class="hint" data-i18n="Das Guthaben senkt automatisch die Provision Ihres nächsten Auftrags (Dolmetscher) bzw. wird bei Ihrer nächsten Zahlung verrechnet (Auftraggeber).">Das Guthaben senkt automatisch die Provision Ihres nächsten Auftrags (Dolmetscher) bzw. wird bei Ihrer nächsten Zahlung verrechnet (Auftraggeber).</p>
+          <p class="hint" data-i18n="Der Bonus kann nicht ausgezahlt werden. Er wird nur automatisch mit der RAZOM-Provision Ihrer nächsten Aufträge verrechnet.">Der Bonus kann nicht ausgezahlt werden. Er wird nur automatisch mit der RAZOM-Provision Ihrer nächsten Aufträge verrechnet.</p>
           <div id="p-list"></div>
         </div></section>`;
   }
@@ -36187,7 +36192,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   }
   function l140VacHTML() {
     return `<form class="card" data-l140-sec="vac" id="l140-vac" novalidate><div class="card-body l140-f">
-      ${l140Tog("l140-away", "Im Urlaub / Pause", l140Tr() ? "Neue Aufträge werden Ihnen nicht zugestellt. Im Katalog steht, bis wann Sie weg sind." : "Kunden sehen bei der Anfrage, dass Sie in dieser Zeit nicht arbeiten. Anfragen kommen weiterhin bei Ihnen an.")}
+      ${l140Tog("l140-away", "Im Urlaub / Pause", l140Tr() ? "Derselbe Status wie „Abwesend“ in der Übersicht. Neue Aufträge werden Ihnen nicht zugestellt, im Katalog steht, bis wann Sie weg sind." : "Kunden sehen bei der Anfrage, dass Sie in dieser Zeit nicht arbeiten. Anfragen kommen weiterhin bei Ihnen an.")}
       <div id="l140-away-f" class="l140-two">${l140Inp("l140-until", "Im Urlaub bis einschließlich", 'type="date"', "Ohne Datum gilt die Pause, bis Sie sie beenden.")}${l140Inp("l140-note", "Kurze Notiz für Kunden (freiwillig)", 'type="text" maxlength="140"')}</div>
       <p class="hint" id="l140-jobs"></p>
       ${l140Foot.replace("%X", "")}
@@ -36611,7 +36616,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       "Bitte mindestens ein Format wählen.": ["Виберіть хоча б один формат.", "Выберите хотя бы один формат."],
       "Im Urlaub / Pause": ["У відпустці / На паузі", "В отпуске / На паузе"],
       "Im Urlaub bis {0}": ["У відпустці до {0}", "В отпуске до {0}"],
-      "Neue Aufträge werden Ihnen nicht zugestellt. Im Katalog steht, bis wann Sie weg sind.": ["Нові замовлення вам не надходять. У каталозі видно, до якого дня вас немає.", "Новые заказы вам не приходят. В каталоге видно, до какого дня вас нет."],
+      "Derselbe Status wie „Abwesend“ in der Übersicht. Neue Aufträge werden Ihnen nicht zugestellt, im Katalog steht, bis wann Sie weg sind.": ["Той самий статус, що «Відсутній» в «Огляді». Нові замовлення вам не надходять, у каталозі видно, до якого дня вас немає.", "Тот же статус, что «Отсутствует» в «Обзоре». Новые заказы вам не приходят, в каталоге видно, до какого дня вас нет."],
       "Im Urlaub bis einschließlich": ["У відпустці до (включно)", "В отпуске до (включительно)"],
       "Ohne Datum gilt die Pause, bis Sie sie beenden.": ["Без дати пауза діє, доки ви її не вимкнете.", "Без даты пауза действует, пока вы её не выключите."],
       "Kurze Notiz für Kunden (freiwillig)": ["Коротка нотатка для клієнтів (необов’язково)", "Короткая заметка для клиентов (необязательно)"],
@@ -37612,6 +37617,8 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
 
   /* ---------- Überschneidung mit eigenen bestätigten Terminen (nur für den Dolmetscher selbst) ---------- */
   function l144Prefs() { const p = (Store.me && Store.me.schedule_prefs) || {}; return { ...L144_DEF, ...(typeof p === "object" ? p : {}) }; }
+  /* Teil 216: Zeit je Wochentag { 1: ["09:00", "18:00"] }. Fehlt week oder passt von/bis nicht dazu (KI-Einrichtung), gilt von/bis für alle Tage, wie in razom_schedule_set. */
+  function l216Week(p) { const w = p.week && typeof p.week === "object" ? p.week : {}, v = Object.values(w).filter(Array.isArray), ok = v.length && v.map(x => x[0]).sort()[0] === p.from && v.map(x => x[1]).sort().pop() === p.to, r = {}; (p.days || []).forEach(d => { r[d] = ok && w[d] ? w[d] : [p.from, p.to]; }); return r; }
   function l144Hit(list, d, z, min, p) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(d || "") || ovMin(String(z || "").slice(0, 5)) < 0) return null;
     const at = (dd, zz) => Date.parse(dd + "T00:00:00Z") / 60000 + ovMin(String(zz).slice(0, 5)), s = at(d, z), e = s + (Number(min) || p.duration);
@@ -37824,19 +37831,21 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       ${l140Tog("l144-link", "Bestätigte Aufträge als belegt zählen", "Alle angenommenen Termine aus „Meine Aufträge“.")}
       <div class="l140-two">${sel("l144-dur", "Übliche Dauer eines Termins", "Gilt, wenn im Auftrag keine Dauer steht.", add([30, 45, 60, 90, 120, 180], p.duration))}${sel("l144-buf", "Puffer zwischen Terminen", "Für Weg und Pause, vor und nach jedem Termin.", add([0, 15, 30, 45, 60, 75, 90, 120], p.buffer))}</div>
       ${l140Tog("l144-hrs", "Feste Arbeitszeiten", "Wenn aus, sehen Kunden keinen Hinweis zu Tagen und Uhrzeiten.")}
-      <div id="l144-hrs-f" class="l140-f"><fieldset class="field"><legend class="label" data-i18n="Arbeitstage">Arbeitstage</legend><div class="l144-days">${[1, 2, 3, 4, 5, 6, 7].map(i => `<label class="chip-check"><input type="checkbox" name="l144-day" value="${i}"><span>${esc(wd(i))}</span></label>`).join("")}</div></fieldset>
-        <div class="l140-two">${l140Inp("l144-from", "Von", 'type="time"')}${l140Inp("l144-to", "Bis", 'type="time"')}</div></div>
+      <div id="l144-hrs-f" class="l140-f"><div class="l216-week" role="group" aria-label="${esc(t("Arbeitstage"))}">${[1, 2, 3, 4, 5, 6, 7].map(i => `<div class="l216-d" data-d="${i}"><label class="l216-on"><input type="checkbox" class="toggle" name="l144-day" role="switch" value="${i}"><span>${esc(wd(i))}</span></label><span class="l216-t"><input type="time" class="input" id="l144-f${i}" aria-label="${esc(wd(i) + ", " + t("Von"))}"><span aria-hidden="true">–</span><input type="time" class="input" id="l144-t${i}" aria-label="${esc(wd(i) + ", " + t("Bis"))}"></span><span class="l216-off hint" data-i18n="Kein Arbeitstag">${esc(t("Kein Arbeitstag"))}</span></div>`).join("")}</div></div>
       ${l140Foot.replace("%X", "")}
     </div></form>`;
   }
   function l144PlanInit() {
     const f = document.getElementById("l144-plan"); if (!f) return;
-    const el = id => document.getElementById(id), p = l144Prefs(), days = () => [...f.querySelectorAll('input[name="l144-day"]:checked')].map(x => Number(x.value)), show = () => { el("l144-hrs-f").hidden = !el("l144-hrs").checked; };
-    el("l144-link").checked = p.link !== false; el("l144-dur").value = String(p.duration); el("l144-buf").value = String(p.buffer); el("l144-hrs").checked = !!p.hours; el("l144-from").value = p.from; el("l144-to").value = p.to;
+    const el = id => document.getElementById(id), p = l144Prefs(), days = () => [...f.querySelectorAll('input[name="l144-day"]:checked')].map(x => Number(x.value)), wk = l216Week(p), show = () => { el("l144-hrs-f").hidden = !el("l144-hrs").checked; f.querySelectorAll(".l216-d").forEach(r => { r.dataset.on = r.querySelector("input").checked ? "1" : "0"; }); };
+    for (let i = 1; i <= 7; i++) { const w = wk[i] || [p.from, p.to]; el("l144-f" + i).value = w[0]; el("l144-t" + i).value = w[1]; }
+    el("l144-link").checked = p.link !== false; el("l144-dur").value = String(p.duration); el("l144-buf").value = String(p.buffer); el("l144-hrs").checked = !!p.hours;
     f.querySelectorAll('input[name="l144-day"]').forEach(x => { x.checked = (p.days || []).includes(Number(x.value)); });
-    el("l144-hrs").addEventListener("change", show); show();
-    l140Form(f, () => !el("l144-hrs").checked ? null : !days().length ? ["", "Bitte mindestens einen Arbeitstag wählen."] : !el("l144-from").value || !el("l144-to").value || el("l144-from").value >= el("l144-to").value ? ["l144-to", "Das Ende muss nach dem Beginn liegen."] : null, async () => {
-      const v = { link: el("l144-link").checked, duration: Number(el("l144-dur").value), buffer: Number(el("l144-buf").value), hours: el("l144-hrs").checked, days: days(), from: el("l144-from").value || L144_DEF.from, to: el("l144-to").value || L144_DEF.to };
+    f.addEventListener("change", show); show();
+    const bad = () => days().find(i => { const a = el("l144-f" + i).value, b = el("l144-t" + i).value; return !a || !b || a >= b; });
+    l140Form(f, () => !el("l144-hrs").checked ? null : !days().length ? ["", "Bitte mindestens einen Arbeitstag wählen."] : bad() ? ["l144-t" + bad(), "Das Ende muss nach dem Beginn liegen."] : null, async () => {
+      const week = {}; days().forEach(i => { const a = el("l144-f" + i).value, b = el("l144-t" + i).value; if (a && b && a < b) week[i] = [a, b]; }); const w = Object.values(week);
+      const v = { link: el("l144-link").checked, duration: Number(el("l144-dur").value), buffer: Number(el("l144-buf").value), hours: el("l144-hrs").checked, days: days(), from: w.map(x => x[0]).sort()[0] || p.from, to: w.map(x => x[1]).sort().pop() || p.to, week };
       if (Store.mode !== "remote") return saveMe({ schedule_prefs: v });
       const r = await l136Rpc("razom_schedule_set", { p: v }); if (!r.ok) return { error: l144Err(r) };
       Store.me.schedule_prefs = r.prefs || v; L144_C.clear(); return {};
@@ -39010,7 +39019,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       <div id="l149-on-f" class="l140-f"><div class="l149-g">${fieldHTML("l149-kind", "Höhe der Anzahlung", `<div class="select-wrap"><select id="l149-kind" class="select"><option value="percent" data-i18n="Prozent vom Preis">Prozent vom Preis</option><option value="fixed" data-i18n="Fester Betrag">Fester Betrag</option></select></div>`)}
         <div class="field"><label class="label" for="l149-val" id="l149-vl"></label><input id="l149-val" class="input" inputmode="decimal" maxlength="7" autocomplete="off"></div></div>
         <p class="hint" id="l149-ex"></p>
-        <ul class="l149-ul hint"><li data-i18n="Der Kunde hat bis zu 24 Stunden Zeit, spätestens bis 2 Stunden vor dem Termin.">Der Kunde hat bis zu 24 Stunden Zeit, spätestens bis 2 Stunden vor dem Termin.</li><li data-i18n="Zahlt er nicht oder lehnt er ab, geht der Auftrag zurück an die Börse.">Zahlt er nicht oder lehnt er ab, geht der Auftrag zurück an die Börse.</li><li data-i18n="Geben Sie den Termin später zurück, wird die Anzahlung vollständig erstattet.">Geben Sie den Termin später zurück, wird die Anzahlung vollständig erstattet.</li><li data-i18n="Hat der Kunde kein Konto oder steht der Preis nicht fest, bieten wir die Annahme ohne Anzahlung an.">Hat der Kunde kein Konto oder steht der Preis nicht fest, bieten wir die Annahme ohne Anzahlung an.</li></ul></div>
+        <details class="l216-how"><summary data-i18n="So läuft die Anzahlung ab">So läuft die Anzahlung ab</summary><ul class="l149-ul hint"><li data-i18n="Der Kunde hat bis zu 24 Stunden Zeit, spätestens bis 2 Stunden vor dem Termin.">Der Kunde hat bis zu 24 Stunden Zeit, spätestens bis 2 Stunden vor dem Termin.</li><li data-i18n="Zahlt er nicht oder lehnt er ab, geht der Auftrag zurück an die Börse.">Zahlt er nicht oder lehnt er ab, geht der Auftrag zurück an die Börse.</li><li data-i18n="Geben Sie den Termin später zurück, wird die Anzahlung vollständig erstattet.">Geben Sie den Termin später zurück, wird die Anzahlung vollständig erstattet.</li><li data-i18n="Hat der Kunde kein Konto oder steht der Preis nicht fest, bieten wir die Annahme ohne Anzahlung an.">Hat der Kunde kein Konto oder steht der Preis nicht fest, bieten wir die Annahme ohne Anzahlung an.</li></ul></details></div>
       <p class="warn-box" id="l149-off" hidden data-i18n="Die Online-Zahlung ist noch nicht eingeschaltet. Bis dahin nehmen Sie Aufträge ohne Anzahlung an.">Die Online-Zahlung ist noch nicht eingeschaltet. Bis dahin nehmen Sie Aufträge ohne Anzahlung an.</p>
       ${l140Foot.replace("%X", "")}
     </div></form>`;
@@ -39147,7 +39156,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       "Danke! Die Zahlung ist abgeschlossen. Sie können dieses Fenster schließen.": ["Дякуємо! Оплату завершено. Це вікно можна закрити.", "Спасибо! Оплата завершена. Это окно можно закрыть."],
       "Entfernung (km, einfach)": ["Відстань (км, в 1 бік)", "Расстояние (км, в 1 сторону)"], "Hin und zurück wird automatisch berechnet": ["Туди й назад рахується автоматично", "Туда и обратно считается автоматически"],
       "Vom Kundenkonto": ["З рахунку клієнта", "Со счёта клиента"], "Angepasst": ["Змінено вручну", "Изменено вручную"], "Der Kunde zahlt": ["Клієнт платить", "Клиент платит"], "Rabatt": ["Знижка", "Скидка"],
-      "Anzahlung": ["Передоплата", "Предоплата"], "Nur mit Anzahlung arbeiten": ["Працюю лише за передоплатою", "Работаю только по предоплате"],
+      "So läuft die Anzahlung ab": ["Як працює передоплата", "Как работает предоплата"], "Anzahlung": ["Передоплата", "Предоплата"], "Nur mit Anzahlung arbeiten": ["Працюю лише за передоплатою", "Работаю только по предоплате"],
       "Startpunkt": ["Точка старту", "Точка старта"], "Heimatadresse für Entfernung und Fahrzeit": ["Домашня адреса для відстані й часу в дорозі", "Домашний адрес для расстояния и времени в пути"],
       "Übernehmen Sie einen Auftrag, zahlt der Kunde zuerst online an. Erst danach ist der Termin bestätigt.": ["Коли ви берете замовлення, клієнт спочатку вносить передоплату онлайн. Лише після цього термін підтверджено.", "Когда вы берёте заказ, клиент сначала вносит предоплату онлайн. Только после этого термин подтверждён."],
       "Höhe der Anzahlung": ["Розмір передоплати", "Размер предоплаты"], "Prozent vom Preis": ["Відсоток від ціни", "Процент от цены"], "Fester Betrag": ["Фіксована сума", "Фиксированная сумма"], "Anteil in %": ["Частка у %", "Доля в %"], "Betrag in €": ["Сума в €", "Сумма в €"],
@@ -39178,8 +39187,8 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   const L152_SECS = [
     ["law", "⚖️", "Daten für Plattform und Gesetz", "Steuer und IBAN, Dokumente, Rechnungen, Bedingungen"],
     ["card", "🪪", "Meine Karte und Daten", "Name, Foto, Beschreibung, Sprachen, Städte, Startadresse"],
-    ["billing", "💶", "Zahlungsdaten und Steuer", "Anschrift, IBAN, PayPal, § 19 UStG, Steuernummer, Zahlungsfrist"],
-    ["plan", "🗓", "Zeitplan und Urlaub", "Arbeitstage, Urlaub, Vorauszahlung"],
+    ["billing", "💶", "Zahlungsdaten und Steuer", "Anschrift, IBAN, § 19 UStG, Steuernummer, Zahlungsfrist, Vorauszahlung"],
+    ["plan", "🗓", "Zeitplan und Urlaub", "Arbeitstage, Puffer, Urlaub"],
     ["svc", "🏷", "Leistungen und Tarife", "Eigene Preise nach Kategorien"],
     ["numbers", "🔢", "Nummern der Belege", "RE, QU, REQ, ST, MA: Muster und letzte Nummer"],
     ["notify", "🔔", "Benachrichtigungen und Ruhezeit", "Hinweise ein- und ausschalten, leise Stunden"],
@@ -39188,7 +39197,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     ["org"], ["partner"],
     ["data", "🔒", "Konto und Daten (DSGVO)", "Daten herunterladen, Konto löschen"]
   ];
-  const L152_ALIAS = { prefs: ["notify", "l182-t"], vac: ["plan", "l140-vac"], prepay: ["plan", "l149-pre"], start: ["card", "l149-start"] };   // Teil 140/149: frühere Bereiche, Links darauf bleiben gültig
+  const L152_ALIAS = { prefs: ["notify", "l182-t"], vac: ["plan", "l140-vac"], prepay: ["billing", "l149-pre"], start: ["card", "l149-start"] };   // Teil 140/149: frühere Bereiche, Links darauf bleiben gültig
   const l152On = () => getRole() === "dolmetscher" || (l73Adm() && l136Work());
   function l152Gear() {
     const b = document.getElementById("l152-gear"); if (!b) return;
@@ -39217,7 +39226,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       if (plan) head(plan, "Zeitplan und Belegung");
       if (plan && vac) { vac.dataset.l140Sec = "plan"; head(vac, "Urlaub und Verfügbarkeit"); plan.after(vac); }
       const pre = q("#l149-pre"), start = q("#l149-start"), card = q("#l140-card");   // Teil 149: Vorauszahlung und Startadresse
-      if (pre && plan) { pre.dataset.l140Sec = "plan"; head(pre, "Anzahlung"); (vac || plan).after(pre); }
+      if (pre) { pre.dataset.l140Sec = "billing"; head(pre, "Anzahlung"); const b = q("#l140-bill"); if (b) b.after(pre); }   // Teil 216: Geld, nicht Zeit; Dolmetscher haben es unter Profil → Preise
       if (start && card) { start.dataset.l140Sec = "card"; head(start, "Startpunkt"); card.after(start); }
       return d.innerHTML;
     };
@@ -39233,9 +39242,9 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       "Meine Karte und Daten": ["Моя картка та дані", "Моя карточка и данные"],
       "Name, Foto, Beschreibung, Sprachen, Städte, Startadresse": ["Ім’я, фото, опис, мови, міста, домашня адреса", "Имя, фото, описание, языки, города, домашний адрес"],
       "Zahlungsdaten und Steuer": ["Реквізити та податки", "Реквизиты и налоги"],
-      "Anschrift, IBAN, PayPal, § 19 UStG, Steuernummer, Zahlungsfrist": ["Адреса, IBAN, PayPal, § 19 UStG, податковий номер, термін оплати", "Адрес, IBAN, PayPal, § 19 UStG, налоговый номер, срок оплаты"],
+      "Anschrift, IBAN, § 19 UStG, Steuernummer, Zahlungsfrist, Vorauszahlung": ["Адреса, IBAN, § 19 UStG, податковий номер, термін оплати, передоплата", "Адрес, IBAN, § 19 UStG, налоговый номер, срок оплаты, предоплата"],
       "Zeitplan und Urlaub": ["Графік і відпустка", "График и отпуск"],
-      "Arbeitstage, Urlaub, Vorauszahlung": ["Робочі дні, відпустка, передоплата", "Рабочие дни, отпуск, предоплата"],
+      "Kein Arbeitstag": ["Вихідний", "Выходной"], "Arbeitstage, Puffer, Urlaub": ["Робочі дні, буфер, відпустка", "Рабочие дни, буфер, отпуск"],
       "RE, QU, REQ, ST, MA: Muster und letzte Nummer": ["RE, QU, REQ, ST, MA: формат і останній номер", "RE, QU, REQ, ST, MA: формат и последний номер"],
       
       "Hell oder dunkel, Farben, Schrift, Sprache DE / UA / RU": ["Світла чи темна, кольори, шрифт, мова DE / UA / RU", "Светлая или тёмная, цвета, шрифт, язык DE / UA / RU"],
@@ -44406,7 +44415,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
      - Alte Links l140Open("card" | "billing" | "numbers" | "svc" | "page" | "start") führen in den passenden Bereich (L209_GO).
      ===================================================================================================== */
   const L209 = { at: "", keep: [], open: {}, html: null };   // open: aufgeklappte Abschnitte überstehen ein Neuzeichnen
-  const L209_GO = { card: ["profil", ""], start: ["profil", "l149-start"], billing: ["law", "c-stamm"], tax: ["law", "l209-tax"], law: ["law", ""], numbers: ["law", "l209-nr"], svc: ["preise", "l209-svc"], page: ["promo", "l209-page"] };
+  const L209_GO = { card: ["profil", ""], prepay: ["preise", "l149-pre"], start: ["profil", "l149-start"], billing: ["law", "c-stamm"], tax: ["law", "l209-tax"], law: ["law", ""], numbers: ["law", "l209-nr"], svc: ["preise", "l209-svc"], page: ["promo", "l209-page"] };
   const L209_IDS = ["f-name", "f-phone", "f-cities", "f-type", "f-minamt", "f-tax", "f-vat", "f-kleinu", "f-iban", "f-bic", "f-bank", "f-paypal", "f-finanzamt", "f-due", "f-bown", "f-bname", "f-baddr", "f-bphone", "f-bmail"];
   const L209_OWN = { "f-bname": "business_name", "f-baddr": "address", "f-bphone": "phone", "f-bmail": "email" };
   const l209Z = v => String(v || "").replace(/\s+/g, "").toUpperCase();
@@ -44509,7 +44518,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   }
 
   /* ---------- Formulare hinter dem Profil ---------- */
-  const L209_SUBS = [["l149-start", "profil", "", ""], ["l163-my", "law", "", "", "state"], ["l147-svc", "preise", "l209-svc", "Preise für einzelne Leistungen"], ["l143", "law", "l209-nr", "Nummern der Belege", "num"], ["l167-tax", "law", "l209-tax", "Angaben für die Steuermeldung", "tax"], ["l164-form", "promo", "l209-page", "Meine Seite"]];
+  const L209_SUBS = [["l149-start", "profil", "", ""], ["l163-my", "law", "", "", "state"], ["l149-pre", "preise", "", ""], ["l147-svc", "preise", "l209-svc", "Preise für einzelne Leistungen"], ["l143", "law", "l209-nr", "Nummern der Belege", "num"], ["l167-tax", "law", "l209-tax", "Angaben für die Steuermeldung", "tax"], ["l164-form", "promo", "l209-page", "Meine Seite"]];
   function l209SubsHTML() {
     if (!l140Tr() || !L209.html) return ""; const d = document.createElement("template"); d.innerHTML = L209.html();
     return L209_SUBS.map(([id, tab, wrap, title, g]) => {
@@ -44546,6 +44555,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const kept = L209.keep.filter(x => x.uid === myUid() && document.getElementById(x.el.id)).map(x => { document.getElementById(x.el.id).replaceWith(x.el); applyLang(x.el); return x.el.id; }); L209.keep = [];
     const on = id => document.getElementById(id) && !kept.includes(id);
     if (on("l149-start")) l149StartInit();
+    if (on("l149-pre")) l149PrepayInit();
     if (on("l143")) l143Init();
     if (on("l164-form")) l164Init();
     if (on("l167-tax")) l167Init();
@@ -44576,7 +44586,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   }
   /* ---------- „Zeitplan und Urlaub“: ein Speichern für die ganze Seite ---------- */
   async function l209PlanSave() {
-    const b = document.getElementById("l209-plan-go"), fs = ["l144-plan", "l140-vac", "l149-pre"].map(id => document.getElementById(id)).filter(f => f && f.dataset.dirty); if (!b || b.disabled) return;
+    const b = document.getElementById("l209-plan-go"), fs = ["l144-plan", "l140-vac"].map(id => document.getElementById(id)).filter(f => f && f.dataset.dirty); if (!b || b.disabled) return;
     for (const f of fs) { const bad = f._l140.check(); if (bad) { const n = bad[0] && document.getElementById(bad[0]); l140Say(f, () => t(bad[1]), "err"); if (n) { n.setAttribute("aria-invalid", "true"); n.focus(); } return; } }
     b.disabled = true; let ok = true;
     for (const f of fs) { let r; try { r = await f._l140.save(); } catch (e) { r = { error: (e && e.message) || String(e) }; } if (!document.contains(f)) return; if (r && r.error) { ok = false; l140Say(f, () => t("Speichern fehlgeschlagen: {0}", r.error), "err"); break; } delete f.dataset.dirty; l140Say(f, null); }
@@ -44588,8 +44598,8 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     l204Bill = async function (data) { return data && data.bill ? l209BillSave(data.bill) : bill0.apply(this, arguments); };
     einstellungenHTML = function () {
       const d = document.createElement("template"); d.innerHTML = html0.apply(this, arguments); const q = s => d.content.querySelectorAll(s);
-      if (l140Tr()) q("#l140-card, #l140-bill, #l143, #l147-svc, #l164-form, #l149-start, #l163-my, #l167-tax, .l148-go[data-l148-open]").forEach(x => x.remove());
-      const plan = [...q("#l144-plan, #l140-vac, #l149-pre")]; plan.forEach(f => f.querySelector('button[type="submit"]').remove());
+      if (l140Tr()) q("#l140-card, #l140-bill, #l143, #l147-svc, #l164-form, #l149-start, #l149-pre, #l163-my, #l167-tax, .l148-go[data-l148-open]").forEach(x => x.remove());
+      const plan = [...q("#l144-plan, #l140-vac")]; plan.forEach(f => f.querySelector('button[type="submit"]').remove());
       if (plan.length) plan[plan.length - 1].insertAdjacentHTML("afterend", `<div data-l140-sec="plan" id="l209-plan" class="l140-acts"><button type="button" class="btn-primary" id="l209-plan-go" data-i18n="Speichern">Speichern</button></div>`);
       return d.innerHTML;
     };
