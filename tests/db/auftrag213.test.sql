@@ -33,7 +33,7 @@ alter table public.offers add column if not exists translator_data jsonb;
 insert into public.offers (id, order_id, translator_id, price, translator_data) values ('f213', 'k213-1', :A, 50, '{"phone":"+4915100000213","bd":{"total":50}}');
 update public.orders set translator_id = :A, status = 'angenommen', translator_data = null where id = 'k213-1';
 \ir ../../supabase/migrations/20270101100213_teil213_auftrag_spalten.sql
-select pg_temp.t('Angaben aus dem Angebot wiederhergestellt', (select translator_data::jsonb ->> 'phone' = '+4915100000213' from public.orders where id = 'k213-1'));
+select pg_temp.t('Angaben aus dem Angebot wiederhergestellt', (select translator_data::jsonb -> 'bd' ->> 'total' = '50' and translator_data !~ '0213' from public.orders where id = 'k213-1'));
 set role authenticated; set request.jwt.claim.sub = :A;
 select pg_temp.t('Beauftragt: sieht die Lieferadresse', (select delivery_address like 'Lieferweg%' from public.orders where id = 'k213-1'));
 update public.orders set arrival_status = 'enroute' where id = 'k213-1';

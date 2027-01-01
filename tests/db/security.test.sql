@@ -1159,7 +1159,7 @@ select pg_temp.t('Beeidigung noch nicht bestätigt: keine Übernahme', public.ra
 reset role; reset request.jwt.claim.sub; update public.orders set requires_sworn = false where id = 'ord-136';
 set role authenticated; set request.jwt.claim.sub = :T;
 select pg_temp.t('Übernehmen: der Erste', (public.razom_market_take('ord-136') ->> 'ok')::boolean);
-select pg_temp.t('… sieht jetzt alles', (select contact_phone = '+491711111111' and status = 'angenommen' from public.orders where id = 'ord-136'));
+select pg_temp.t('… Auftrag gehört jetzt ihm, Telefon erst kurz vor dem Termin (Teil 222)', (select contact_phone is null and status = 'angenommen' from public.orders where id = 'ord-136'));
 set request.jwt.claim.sub = :T2;
 select pg_temp.t('… der Zweite nicht mehr', public.razom_market_take('ord-136') ->> 'reason' = 'state');
 set request.jwt.claim.sub = :ADM;
