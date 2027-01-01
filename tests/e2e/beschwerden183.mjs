@@ -44,7 +44,7 @@ await step("Er sieht nie den Text der anderen Seite und kann antworten", async (
   await p.click("#l183-bar [data-l183-my]"); await wait(300); const a = await txt("#l183-my"); await shot("3-otvet", null); await p.fill("#l183-my textarea", "Была пробка на B27"); await ev((c) => { RPC.razom_my_disputes = [c]; }, { ...other, entries: [ASK, { kind: "statement", body: "Была пробка на B27", at: "2026-12-30T10:00:00Z", me: true }] });
   await p.click("#l183-my [type=submit]"); await wait(400); const c = (await T.calls("razom_dispute_add"))[0][1]; return (!/40 минут/.test(a) && /вывески/.test(a) && c.p_text === "Была пробка на B27" && !(await vis("#l183-bar")) && /пробка/.test(await txt("#l183-my"))) || { a, c };
 });
-await step("Einstellungen des Dolmetschers: „Мои обращения“", async () => { await T.go("#einstellungen"); return (await vis("#l183-set [data-l183-my]")) || txt("#app"); });
+await step("Einstellungen des Dolmetschers: Fälle stehen unter „Поддержка и обращения“ (Teil 217)", async () => { await T.go("#einstellungen"); await p.click("#settings-box [data-sup-open]"); await wait(200); const r = await vis("#l217-cases [data-l183-my]"); await ev(() => closeChat(true)); return r || txt("#app"); });
 
 const side = (id, name, role, x = {}) => ({ id, name, role, phone: "+49", email: "", lang: "ru", erased: false, suspended: false, restricted: false, reason: "", until: null, now: {}, ...x });
 const AKTE = { ok: true, case: { id: ID, case_code: "F-2612-ABCDEF", order_id: "o1", opened_by: "c1", against_id: "d1", opened_role: "client", category: "late", description: "Опоздал на 40 минут", status: "open", created_at: "2026-12-30T08:00:00Z", snapshot: { opened_by: { orders: 2, done: 1 }, against: { orders: 9, cancelled: 3, against: 1 } } },

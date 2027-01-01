@@ -1574,6 +1574,8 @@
   .ref-code { font-family: var(--font-display); font-size: 1.6rem; letter-spacing: 0.06em; margin: 4px 0; color: var(--accent-ink); overflow-wrap: anywhere; }
   .ref-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 12px; }
   .ref-stats > div { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+  .l217-sup { display: flex; } .l217-sup .mark-btn { flex: 1; } .l217-li { list-style: none; margin: 0; padding: 0; } .l217-li li { padding: 10px 0; border-top: 1px solid var(--line); } .l217-li .l217-h { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 10px; }
+  .l217-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 7px; } .l217-bar i { height: 5px; border-radius: 3px; background: var(--line); } .l217-bar i[data-on] { background: var(--accent); } #p-claim { display: flex; flex-direction: column; gap: 8px; } .l217-doc { padding: 16px; } #qc-print .l217-doc { padding: 0; } .l217-doc ul { margin: 4px 0 0; padding-left: 20px; list-style: disc; } .l217-doc li { margin: 3px 0; } .l217-doc h2 { font-weight: 700; font-size: 15px; margin-top: 18px; } .l217-doc .l217-de { border-top: 1px solid #D5DBE0; margin-top: 26px; }
   .ref-stats b { font-size: 1.2rem; font-variant-numeric: tabular-nums; }
   /* Teil 19 */
   .tag.b2b { background: var(--accent-soft); color: var(--accent-ink); border-color: var(--accent); font-weight: 700; letter-spacing: 0.06em; }
@@ -1915,7 +1917,7 @@
   .l201-file { cursor: pointer; display: inline-flex; align-items: center; } .l201-file:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; } .l201-file input { position: absolute; width: 1px; height: 1px; opacity: 0; }
   /* Teil 37: Native Mobile Experience */
   .mtab-ai, .mt-plus, .mt-badge, .mt-dot, .tl-short, .qa-card { display: none; }
-  .install-card-b { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+  .install-card-b { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
   .install-card-b > div { flex: 1 1 240px; min-width: 0; }
   .install-card-b .btn-primary { white-space: normal; }
   .qa-h { font-family: var(--font-display); font-size: 1.05rem; margin: 0; }
@@ -3126,7 +3128,7 @@
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
         <span class="pkg-lbl" id="pkg-chip-l"></span><b id="pkg-chip-t"></b>
       </button>
-      <button type="button" class="logout sup-btn" id="sup-btn" data-sup-open aria-label="Hilfe und Tickets" data-i18n-aria-label="Hilfe und Tickets" hidden>
+      <button type="button" class="logout sup-btn" id="sup-btn" data-sup-open aria-label="Support und Meldungen" data-i18n-aria-label="Support und Meldungen" hidden>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.2 1-1.2 1.8M12 17h.01"/></svg>
         <span class="lbl" data-i18n="Support">Support</span><span class="sup-badge" id="sup-badge" hidden>0</span>
       </button>
@@ -5034,7 +5036,7 @@
     "Dieser Code existiert bereits.": { uk: "Цей код уже існує.", ru: "Этот код уже существует." },
     "Bitte ein gültiges Ablaufdatum wählen.": { uk: "Виберіть дійсну дату завершення.", ru: "Выберите допустимую дату окончания." },
     "Support": { uk: "Підтримка", ru: "Поддержка" },
-    "Hilfe und Tickets": { uk: "Допомога і тікети", ru: "Помощь и тикеты" },
+    "Support und Meldungen": { uk: "Підтримка та звернення", ru: "Поддержка и обращения" },
     "Support & Arbitrage": { uk: "Підтримка й арбітраж", ru: "Поддержка и арбитраж" },
     "Support-Center und Arbitrage (support_tickets)": { uk: "Центр підтримки й арбітраж (support_tickets)", ru: "Центр поддержки и арбитраж (support_tickets)" },
     "SOS und offene Streitfälle (Aufträge)": { uk: "SOS і відкриті спори (замовлення)", ru: "SOS и открытые споры (заказы)" },
@@ -10738,7 +10740,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     if (pay || inv) {
       const fc = feeCalc(price, translatorPlan(o), o);
       fee = Number(o.platformFeeAmount) || fc.fee; payout = Number(o.translatorPayoutAmount) || fc.payout;
-      const disc = Store.mode === "remote" ? 0 : Math.min(bonusOf(), fee);   // Teil 216: den echten Bonus bucht nur der Server, hier nichts abziehen
+      const disc = Store.mode === "remote" ? 0 : Math.min(bonusOf(), round2(fee / 2));   // Teil 217: in der Vorschau höchstens die Hälfte, live razom_referral_offset; Teil 216: den echten Bonus bucht nur der Server, hier nichts abziehen
       if (disc > 0) { fee = round2(fee - disc); payout = round2(payout + disc); o.platformFeeAmount = fee; o.translatorPayoutAmount = payout; saveMe({ bonus_credits: round2(bonusOf() - disc) }); }
       o.status = "bezahlt"; o.paymentStatus = inv ? "invoice_open" : "paid_out"; o.paidAt = now;
       if (!inv) l51MarkConfirmed(o, "translator", now);   // Teil 51: Auszahlung nach 24 Std. (Beanstandungsfenster)
@@ -11870,11 +11872,12 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
   function partnerPanelHTML() {
     return `<section class="card" data-spanel="partner" aria-labelledby="set-partner-h"><header class="card-head"><span class="card-icon" aria-hidden="true">${svgI('<path d="M20 12v9H4v-9M2 7h20v5H2zM12 22V7M12 7H8a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7zM12 7h4a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/>')}</span>
         <div><h2 id="set-partner-h" data-i18n="Partnerprogramm RAZOM">Partnerprogramm RAZOM</h2><p class="hint" data-i18n="Für jeden eingeladenen Dolmetscher erhalten Sie 5 € Bonusguthaben, sobald sein erster Auftrag erledigt und bezahlt ist.">Für jeden eingeladenen Dolmetscher erhalten Sie 5 € Bonusguthaben, sobald sein erster Auftrag erledigt und bezahlt ist.</p></div></header>
-        <div class="card-body">
+        <div class="card-body l217-p">
           <div class="field"><span class="label" data-i18n="Ihr Einladungscode">Ihr Einladungscode</span><p class="ref-code" id="p-code" aria-live="polite"></p></div>
           <div class="ai-actions"><button type="button" class="btn-primary" id="p-copy" data-i18n="Einladung kopieren">Einladung kopieren</button></div>
           <div class="ref-stats"><div><span class="hint" data-i18n="Bonusguthaben">Bonusguthaben</span><b id="p-bonus"></b></div><div><span class="hint" data-i18n="Eingeladen">Eingeladen</span><b id="p-invited"></b></div><div><span class="hint" data-i18n="Belohnt">Belohnt</span><b id="p-rewarded"></b></div></div>
-          <p class="hint" data-i18n="Der Bonus kann nicht ausgezahlt werden. Er wird nur automatisch mit der RAZOM-Provision Ihrer nächsten Aufträge verrechnet.">Der Bonus kann nicht ausgezahlt werden. Er wird nur automatisch mit der RAZOM-Provision Ihrer nächsten Aufträge verrechnet.</p>
+          <div id="p-claim"></div>
+          <p class="hint"><span id="p-lim"></span><span data-i18n="Das Geld auf diesem Konto ist nur für die RAZOM-Provision. Auszahlen lässt es sich nicht.">Das Geld auf diesem Konto ist nur für die RAZOM-Provision. Auszahlen lässt es sich nicht.</span></p>
           <div id="p-list"></div>
         </div></section>`;
   }
@@ -11888,8 +11891,8 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     else inv = listProfiles().filter(u => u.referred_by_code && u.referred_by_code === code);
     el("p-invited").textContent = String(Store.mode === "remote" ? Math.max(inv.length, Number(me.referrals_count) || 0) : inv.length);   // Teil 193: Zähler vom Server (claim_referral)
     el("p-rewarded").textContent = Store.mode === "remote" && !inv.length ? "–" : String(inv.filter(u => u.referral_rewarded).length);
-    el("p-list").innerHTML = inv.length ? `<ul class="reviews">${inv.map(u => `<li><b>${esc(u.full_name || "–")}</b> <span class="hint">${esc(t(u.referral_rewarded ? "Erster Auftrag erledigt – Bonus gutgeschrieben" : "Registriert – wartet auf den ersten Auftrag"))}</span></li>`).join("")}</ul>` : "";
-    if (Store.mode === "remote" && l140Tr()) l136Rpc("razom_my_referrals", {}).then(r => { const b = el("p-bonus"); if (!r || !r.ok || !b || Store.me !== me) return; me.bonus_credits = Number(r.bonus) || 0; b.textContent = eurFmt(bonusOf()); el("p-invited").textContent = String(r.invited); el("p-rewarded").textContent = String(r.rewarded); });
+    const a = { bonus: bonusOf(), invited: inv.length, rewarded: inv.filter(u => u.referral_rewarded).length, list: inv.map(u => ({ name: shortName(u.full_name), stage: u.referral_rewarded ? "credited" : "registered" })) };   // Vorschau ohne Server
+    if (Store.mode === "remote" && l140Tr()) l217RefLoad(); else l217RefPaint(a);
   }
 
   const REVIEW_WORDS = { de: ["Bewertung", "Bewertungen", "Bewertungen"], uk: ["відгук", "відгуки", "відгуків"], ru: ["отзыв", "отзыва", "отзывов"] };
@@ -14454,7 +14457,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     const me = Store.me, on = !!me && (me.role === "client" || me.role === "translator"); b.hidden = !on; if (!on) return;
     const n = tkOpenN(), bd = document.getElementById("sup-badge");
     bd.hidden = !n; bd.textContent = String(n);
-    b.setAttribute("aria-label", t("Hilfe und Tickets") + (n ? " (" + n + ")" : ""));
+    b.setAttribute("aria-label", t("Support und Meldungen") + (n ? " (" + n + ")" : ""));
   }
   function tkOrderBtn(o) {
     if (o.disputeStatus === "open") return `<span class="tag urgent dispute-chip">${esc(t("Streitfall gemeldet"))}</span>`;
@@ -14569,7 +14572,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     auditAdd("dispute_resolved", tk.order_id || tk.id, tk.ticket_number + " · " + scenario + " · refund_percent " + p + " %" + (scenario !== "close" ? " · " + m.refund.toFixed(2) + " € / " + m.payout.toFixed(2) + " €" : ""));
     return { ok: true, scenario, refund: m.refund, payout: m.payout };
   }
-  /* --- Nutzer-Oberfläche: Modal „Hilfe und Tickets“ --- */
+  /* --- Nutzer-Oberfläche: Modal „Support und Meldungen“ --- */
   function tkMsgsHTML(tk) {
     return `<div class="tk-msgs" role="log" aria-label="${esc(t("Nachrichtenverlauf"))}">${tk.messages.map(m => m.kind === "verdict"
       ? `<div class="tk-verdict"><b>${esc(t("Entscheidung des Dispatchers"))}</b><p>${esc(tkVerdict(tk))}${tk.admin_note ? " – " + esc(tk.admin_note) : ""}</p></div>`
@@ -14580,8 +14583,8 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     const title = q("#tk-title"), sub = q("#tk-sub"), body = q("#tk-body"), foot = q("#tk-foot");
     if (v === "list") {
       const list = tkMine().sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))), orders = loadOrders();
-      title.textContent = t("Hilfe und Tickets"); sub.textContent = t("Ihre Anfragen an den Support: Probleme zu Aufträgen, App-Fehler, Ideen sowie Fragen zu Konto, Dokumenten und Tarifen.");
-      body.innerHTML = list.length ? `<ul class="tk-list" id="tk-list">${list.map(x => { const o = orders.find(y => y.id === x.order_id); return `<li><button type="button" class="tk-item" data-tk-open="${esc(x.id)}"><span class="tk-item-h"><b>${esc(x.ticket_number)}</b>${tkBadge(x.status)}</span><span>${esc(t(tkCatLabel(x.category)))}</span><span class="hint">${esc([o ? tkOrderLine(o) : "", dsgvoDate(x.created_at), t("{0} Nachrichten", x.messages.filter(m => m.kind !== "verdict").length)].filter(Boolean).join(" · "))}</span></button></li>`; }).join("")}</ul>` : `<div class="empty"><p>${esc(t("Noch keine Tickets."))}</p></div>`;
+      title.textContent = t("Support und Meldungen"); sub.textContent = t("Ihre Anfragen an den Support: Probleme zu Aufträgen, App-Fehler, Ideen sowie Fragen zu Konto, Dokumenten und Tarifen.");
+      body.innerHTML = l217SupHTML() + (list.length ? `<ul class="tk-list" id="tk-list">${list.map(x => { const o = orders.find(y => y.id === x.order_id); return `<li><button type="button" class="tk-item" data-tk-open="${esc(x.id)}"><span class="tk-item-h"><b>${esc(x.ticket_number)}</b>${tkBadge(x.status)}</span><span>${esc(t(tkCatLabel(x.category)))}</span><span class="hint">${esc([o ? tkOrderLine(o) : "", dsgvoDate(x.created_at), t("{0} Nachrichten", x.messages.filter(m => m.kind !== "verdict").length)].filter(Boolean).join(" · "))}</span></button></li>`; }).join("")}</ul>` : `<div class="empty"><p>${esc(t("Noch keine Tickets."))}</p></div>`);
       foot.innerHTML = `<button type="button" class="btn-primary" data-tk-new>${esc(t("Neues Ticket"))}</button><button type="button" class="mark-btn" data-close>${esc(t("Schließen"))}</button>`;
     } else if (v === "new") {
       const fixed = tkV.orderId ? loadOrders().find(x => x.id === tkV.orderId) : null;
@@ -16778,10 +16781,9 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     } catch (e) { return false; }
   }
   const quickAccessHTML = () => {
-    const tr = getRole() === "dolmetscher";
+    if (getRole() === "dolmetscher") return `<div class="l217-sup"><button type="button" class="mark-btn big" data-sup-open>💬 ${esc(t("Support und Meldungen"))}${L183.my.some(l183Ask) ? ` <span class="tag urgent">${esc(t("Neue Frage"))}</span>` : ""}</button></div>`;   // Teil 217: ein Knopf; Glossar steht am Auftrag
     return `<section class="card qa-card" aria-labelledby="qa-h"><div class="card-body"><h2 class="qa-h" id="qa-h" data-i18n="Schnellzugriff">Schnellzugriff</h2><div class="qa-grid">
-      ${tr ? `<button type="button" class="mark-btn big" data-gloss-open data-i18n="Glossar">Glossar</button>` : ""}
-      <button type="button" class="mark-btn big" data-sup-open data-i18n="Hilfe und Tickets">Hilfe und Tickets</button>
+      <button type="button" class="mark-btn big" data-sup-open data-i18n="Support und Meldungen">Support und Meldungen</button>
       <button type="button" class="mark-btn big" data-pkg-open data-i18n="Stundenpakete">Stundenpakete</button></div></div></section>`;
   };
   const installCardHTML = () => `<section class="card install-card" id="set-install-card"${isStandalone() ? " hidden" : ""} aria-labelledby="set-inst-h"><div class="card-body install-card-b"><div class="min-w-0"><h2 class="qa-h" id="set-inst-h" data-i18n="App installieren">App installieren</h2><p class="hint" data-i18n="RAZOM startet dann wie eine App vom Startbildschirm, ohne Adressleiste.">RAZOM startet dann wie eine App vom Startbildschirm, ohne Adressleiste.</p></div><button type="button" class="btn-primary" id="set-install" data-install-open data-i18n="App auf dem Handy installieren">App auf dem Handy installieren</button></div></section>`;
@@ -20011,7 +20013,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
         head.insertAdjacentHTML("afterend", `<p class="warn-box" id="l54-bid-hint" role="status">${esc(t(L54_BID_HINT))} <a class="linklike" href="#einstieg">${esc(t("So geht die Freischaltung"))}</a></p>`);
       if (head && role === "dolmetscher" && Store.me && Store.me.role === "translator" && hasAccess() && !l48TaxOk(Store.me) && ["boerse", "dashboard", "einstieg", "meine", "profil"].includes(view) && !document.getElementById("l48-tax-hint"))
         head.insertAdjacentHTML("afterend", `<p class="warn-box" id="l48-tax-hint" role="status">${esc(t("Ihre Steuernummer wird noch von RAZOM bestätigt. Bis dahin können Sie Aufträge ansehen, aber keine kostenpflichtigen Angebote senden (Rechnungen nach § 14 UStG brauchen eine gültige Steuernummer)."))}</p>`);
-      if (view === "einstellungen" && head && !document.getElementById("l48-tg") && (Store.mode === "remote" || L48.tg)) { head.insertAdjacentHTML("afterend", l48TgCardHTML()); l48TgPaint(); }
+      if (view === "einstellungen" && head && !l140Tr() && !document.getElementById("l48-tg") && (Store.mode === "remote" || L48.tg)) { head.insertAdjacentHTML("afterend", l48TgCardHTML()); l48TgPaint(); }
       if (view === "plattform" && Store.me && Store.me.role === "admin" && head && !document.getElementById("l48-adm")) { head.insertAdjacentHTML("afterend", l48AdmHTML()); l48InitAdm(); }
       if (L48.tg) { l48TgColors(); l48TgBackSync(); if (L48.sawLogin) l48TgAutoLink(); }
     } catch (e) { /* optional */ }
@@ -27313,6 +27315,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       ${ocHead("🗑 " + t("Daten wirklich löschen?"), "")}
       <div class="oc-body flex flex-col gap-3"><p class="warn-box" role="alert">${esc(t("Ihr Konto, Ihre Anfragen und Gutscheine werden gelöscht bzw. anonymisiert. Das kann nicht rückgängig gemacht werden."))}</p>
         ${l145Own() > 0 ? `<p class="warn-box">${esc(t("Auf Ihrem Konto sind noch {0} Vorauszahlung. Bitte schreiben Sie uns vorher im Chat, wohin wir das Geld zurückzahlen sollen.", eurFmt(l145Own())))}</p>` : ""}
+        ${l217KeepHTML()}
         <label class="check" for="l81-er-ok"><input id="l81-er-ok" type="checkbox"><span>${esc(t("Ja, ich verstehe das"))}</span></label>
         <span class="status" id="l81-er-st" role="status" aria-live="polite"></span></div>
       <footer class="modal-foot"><button type="button" class="btn-primary" data-oc-close>${esc(t("Abbrechen"))}</button><button type="button" class="mark-btn danger" id="l81-er-go" disabled>${esc(t("Ja, endgültig löschen"))}</button></footer></div>`, opener);
@@ -27322,7 +27325,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       go2.disabled = true; st.textContent = t("Wird gespeichert …");
       const r = await l140Erase();
       if (r.err) { go2.disabled = false; st.dataset.state = "err"; st.textContent = t(r.err); return; }
-      ocClose(); toast(t("Ihr Konto wurde gelöscht, die Daten sind anonymisiert."), "ok"); await logout();
+      ocClose(); toast(t("Ihr Konto wurde gelöscht, die Daten sind anonymisiert."), "ok"); await logout(); if (r.receipt) l217Done(r.receipt);
     });
   }
   async function l81Erase() {
@@ -27338,7 +27341,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       let r = await Store.sb.rpc("razom_account_delete", { p_confirm: "LÖSCHEN" });   // Teil 140: prüft offene Aufträge und Rechnungen
       if (r.error && /PGRST202|does not exist|Could not find the function/i.test(String(r.error.code || "") + " " + String(r.error.message || ""))) r = await Store.sb.rpc("razom_my_account_erase", { p_confirm: "LÖSCHEN" });
       if (!r.error && r.data && r.data.reason === "active") return { err: "Es ist noch etwas offen" };
-      if (!r.error) return r.data && r.data.ok === false ? { err: r.data.reason || r.data.error || "Löschen nicht möglich." } : { ok: true };
+      if (!r.error) return r.data && r.data.ok === false ? { err: r.data.reason || r.data.error || "Löschen nicht möglich." } : { ok: true, receipt: (r.data && r.data.receipt) || null };
       if (!/PGRST202|does not exist|Could not find the function/i.test(String(r.error.code || "") + " " + String(r.error.message || ""))) return { err: r.error.message };
     } catch (e) { /* ältere Datenbank */ }
     return dsgvoErase("DELETE");
@@ -27525,9 +27528,10 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       <span class="status" id="l84-bk-st" role="status" aria-live="polite"></span>
       <div class="flex flex-col gap-2"><div class="l81-acts"><b>✅ ${esc(t("Sicherheits-Selbsttest"))}</b><button type="button" class="mark-btn" data-l84-self>${esc(t("Test starten"))}</button></div><div id="l84-self" role="status" aria-live="polite"></div></div>
       <div class="flex flex-col gap-2"><div class="l81-acts"><b>🛡 ${esc(t("Sicherheitsprotokoll"))}</b><button type="button" class="mark-btn" data-l84-log>🔄 ${esc(t("Neu laden"))}</button></div><div id="l84-log"><p class="hint">${esc(t("Wird geladen …"))}</p></div></div>
+      <div class="flex flex-col gap-2"><b>📄 ${esc(t("Bestätigungen gelöschter Konten"))}</b><div id="l217-arch"><p class="hint">${esc(t("Wird geladen …"))}</p></div></div>
     </div></section>`;
     applyLang(pane);
-    l84LogLoad();
+    l84LogLoad(); l217Arch();
   }
   document.addEventListener("click", e => {
     if (!e.target.closest || !l73Adm()) return;
@@ -30814,7 +30818,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
      1) Pakete kommen aus public.hour_plans (Stunden × €/Std. − Ersparnis). Kunde: „Mein Abo und Anfragen“ → Guthaben und Kauf (Stripe).
         Die alten, fest eingebauten Pakete (Teil 33) sind für Kunden nicht mehr erreichbar.
      2) Admin: Einstellungen → „⏱ Stundenpakete“; Kundenkarte: Restminuten, Paket gutschreiben (bar / Überweisung), stornieren.
-     3) „Hilfe und Tickets“ öffnet beim Kunden den gemeinsamen Chat (Teil 101); „Schnellzugriff“ und der doppelte
+     3) „Support und Meldungen“ öffnet beim Kunden den gemeinsamen Chat (Teil 101); „Schnellzugriff“ und der doppelte
         Installationshinweis in den Einstellungen entfallen.
      ================================================================================================================================ */
   (() => {
@@ -35277,7 +35281,8 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         <p class="hint">${esc(t("Die Sprachen für Kundenanfragen stehen weiter unten auf dieser Seite."))}</p>
         ${fieldHTML("l136-city", "Städte, durch Komma getrennt", `<textarea id="l136-city" class="textarea" rows="3" maxlength="4000" placeholder="Ludwigsburg, Stuttgart">${esc((s.market_cities || []).join(", "))}</textarea><span class="hint">${esc(t("Leer = alle Städte. Gilt für die Registrierung und den Katalog der Dolmetscher."))}</span>`)}`)}
       ${card("💶", "Zahlung und Provision", `<fieldset id="l136-pay-f"><legend class="label">${esc(t("Erlaubte Zahlungsarten"))}</legend>${box("l136-pay", L136_PAY, s.payment_methods || [])}</fieldset>
-        ${fieldHTML("l136-fee", "Provision der Plattform, %", `<input id="l136-fee" class="input" inputmode="decimal" maxlength="5" value="${esc(l73Dec(flat))}"><span class="hint">${esc(t("0 = Kunde zahlt direkt, RAZOM behält nichts ein. Leer = Sätze nach Tarif (Start {0} %, Pro {1} %, Business {2} %). Einzelne Sonderkonditionen gehen vor.", l73Dec(s.commission_basis_pct ?? 15), l73Dec(s.commission_pro_pct ?? 10), l73Dec(s.commission_business_pct ?? 5)))}</span>`)}`)}
+        ${fieldHTML("l136-fee", "Provision der Plattform, %", `<input id="l136-fee" class="input" inputmode="decimal" maxlength="5" value="${esc(l73Dec(flat))}"><span class="hint">${esc(t("0 = Kunde zahlt direkt, RAZOM behält nichts ein. Leer = Sätze nach Tarif (Start {0} %, Pro {1} %, Business {2} %). Einzelne Sonderkonditionen gehen vor.", l73Dec(s.commission_basis_pct ?? 15), l73Dec(s.commission_pro_pct ?? 10), l73Dec(s.commission_business_pct ?? 5)))}</span>`)}
+        ${s.referral_claim_month_limit_eur === undefined ? "" : fieldHTML("l217-lim", "Partnerprogramm: höchstens so viel Bonus je Dolmetscher und Monat, €", `<input id="l217-lim" class="input" inputmode="decimal" maxlength="7" value="${esc(l73Dec(s.referral_claim_month_limit_eur))}">`) + fieldHTML("l217-shr", "Partnerprogramm: höchstens so viel Prozent der Provision deckt der Bonus", `<input id="l217-shr" class="input" inputmode="decimal" maxlength="5" value="${esc(l73Dec(s.referral_fee_share_pct))}">`)}`)}
       ${card("⏱", "Zeiterfassung", fieldHTML("l136-step", "Kleinster Zeittakt", `<div class="select-wrap"><select id="l136-step" class="select">${L136_STEPS.map(n => `<option value="${n}"${Number(s.time_step_min) === n ? " selected" : ""}>${n} ${esc(t("Min."))}</option>`).join("")}</select></div><span class="hint">${esc(t("Angefangene Zeit wird auf diesen Schritt aufgerundet."))}</span>`))}
       ${card("💬", "Support-Kontakte", `<p class="hint">${esc(t("Diese Kontakte sehen Dolmetscher im Kabinett. Leeres Feld = nicht zeigen."))}</p><div class="fee-grid">${fieldHTML("l136-tg", "Telegram", `<input id="l136-tg" class="input" maxlength="33" autocapitalize="off" spellcheck="false" placeholder="@razom_hilfe" value="${esc(s.support_telegram || "")}">`)}
         ${fieldHTML("l136-wa", "WhatsApp", `<input id="l136-wa" class="input" type="tel" inputmode="tel" maxlength="24" placeholder="+49 …" value="${esc(s.support_whatsapp || "")}">`)}${fieldHTML("l136-tel", "Telefon", `<input id="l136-tel" class="input" type="tel" inputmode="tel" maxlength="24" placeholder="+49 …" value="${esc(s.support_phone || "")}">`)}</div>`)}
@@ -35290,17 +35295,18 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     form.addEventListener("submit", async e => {
       e.preventDefault(); const btn = form.querySelector('[type="submit"]'); if (btn.disabled) return;
       const fee = $("l136-fee").value.trim(), pct = fee === "" ? null : Number(fee.replace(",", ".").replace("%", "")), tg = $("l136-tg").value.trim().replace(/^https?:\/\/t\.me\//i, "").replace(/^@?/, "@").replace(/^@$/, "");
+      const ref = id => ($(id) ? Number($(id).value.trim().replace(",", ".").replace(/[€%]/g, "") || NaN) : null), lim = ref("l217-lim"), shr = ref("l217-shr");   // Teil 217
       const keep = (s.market_languages || []).filter(x => !L136_LANGS.includes(x));
       const patch = { unverified_market_access: $("l136-um").checked, unverified_link_take: $("l136-ul").checked, market_languages: vals("l136-lang").concat(keep),
         market_cities: [...new Set($("l136-city").value.split(/[,;\n]/).map(x => x.trim().slice(0, 80)).filter(Boolean))].slice(0, 200), payment_methods: vals("l136-pay"), commission_flat_pct: pct, time_step_min: Number($("l136-step").value),
-        support_telegram: tg, support_whatsapp: tel($("l136-wa").value), support_phone: tel($("l136-tel").value) };
+        support_telegram: tg, support_whatsapp: tel($("l136-wa").value), support_phone: tel($("l136-tel").value), ...(lim === null ? {} : { referral_claim_month_limit_eur: lim, referral_fee_share_pct: shr }) };
       const bad = !patch.market_languages.length ? ["l136-lang-f", "Bitte mindestens eine Sprache wählen."] : !patch.payment_methods.length ? ["l136-pay-f", "Bitte mindestens eine Zahlungsart wählen."]
-        : pct !== null && !(pct >= 0 && pct <= 30) ? ["l136-fee", "Bitte eine Provision zwischen 0 und 30 % eingeben."] : tg && !/^@[A-Za-z0-9_]{5,32}$/.test(tg) ? ["l136-tg", "Bitte den Telegram-Namen als @name eingeben."]
+        : pct !== null && !(pct >= 0 && pct <= 30) ? ["l136-fee", "Bitte eine Provision zwischen 0 und 30 % eingeben."] : lim !== null && !(lim >= 0 && lim <= 1000) ? ["l217-lim", "Bitte einen Betrag zwischen 0 und 1000 € eingeben."] : shr !== null && !(shr >= 0 && shr <= 100) ? ["l217-shr", "Bitte einen Wert zwischen 0 und 100 eingeben."] : tg && !/^@[A-Za-z0-9_]{5,32}$/.test(tg) ? ["l136-tg", "Bitte den Telegram-Namen als @name eingeben."]
         : patch.support_whatsapp === null ? ["l136-wa", L66_REASON.phone] : patch.support_phone === null ? ["l136-tel", L66_REASON.phone] : null;
       if (bad) { const x = $(bad[0]), f = x.matches("fieldset") ? x.querySelector("input") : x; f.focus(); f.scrollIntoView({ block: "center" }); return say(t(bad[1]), "err"); }
       btn.disabled = true; say(t("Wird gespeichert …"));
       try {   // nur geänderte Felder: überschreibt nichts, was inzwischen anderswo gespeichert wurde
-        const ch = Object.fromEntries(Object.entries(patch).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(k === "commission_flat_pct" && s[k] != null ? Number(s[k]) : s[k])));
+        const ch = Object.fromEntries(Object.entries(patch).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(/^(commission_flat_pct|referral_)/.test(k) && s[k] != null ? Number(s[k]) : s[k])));
         if (Object.keys(ch).length) {
           const r = await psUpsert({ ...ch, updated_at: new Date().toISOString() }); if (r && r.error) throw new Error(r.error.message);
           Object.assign(s, ch); l136Pull(s); l62SyncMarket();
@@ -36229,7 +36235,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     return `<section class="card" data-l140-sec="data" id="l140-data"><div class="card-body l140-f">
       ${l140H("Meine Daten herunterladen")}<p class="hint" data-i18n="Profil, Aufträge, Rechnungen und Nachrichten, die RAZOM über Sie speichert (Art. 15 und 20 DSGVO).">Profil, Aufträge, Rechnungen und Nachrichten, die RAZOM über Sie speichert (Art. 15 und 20 DSGVO).</p>
       <div class="l140-acts"><button type="button" class="btn-primary" data-l140-exp="json" data-i18n="Alle Daten (JSON)">Alle Daten (JSON)</button><button type="button" class="mark-btn" data-l140-exp="csv" data-i18n="Aufträge als Tabelle (CSV)">Aufträge als Tabelle (CSV)</button><button type="button" class="mark-btn" id="l84-export" data-i18n="Lesbar anzeigen">Lesbar anzeigen</button></div>
-      ${l140H("Konto löschen")}<p class="hint" data-i18n="Name, Kontaktdaten, Foto und Zahlungsdaten werden gelöscht. Rechnungen bewahren wir so lange auf, wie es das Gesetz verlangt.">Name, Kontaktdaten, Foto und Zahlungsdaten werden gelöscht. Rechnungen bewahren wir so lange auf, wie es das Gesetz verlangt.</p>
+      ${l140H("Konto löschen")}${l217KeepHTML()}
       ${l73Adm() ? `<p class="hint" data-i18n="Admin-Konten lassen sich hier nicht löschen.">Admin-Konten lassen sich hier nicht löschen.</p>` : `<div class="l140-acts"><button type="button" class="mark-btn danger" data-l140-del data-i18n="Konto löschen">Konto löschen</button></div>`}
     </div></section>`;
   }
@@ -36908,13 +36914,14 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     ocTrap(v, l139ViewClose); v.querySelector("[data-l139-pvx]").focus({ preventScroll: true });
   }
   function l139ViewClose() { const v = document.getElementById("l139-pv"); if (!v) return; const o = v._op; v.remove(); if (o && document.contains(o)) o.focus({ preventScroll: true }); else { const b = document.querySelector("#oc-modal .l139-back"); if (b) b.focus({ preventScroll: true }); } }
-  function l139Print(snap, draft) {
+  const l139Print = (snap, draft) => l139PrintHTML(l139DocHTML(snap, draft), String(snap.number || "Entwurf"));
+  function l139PrintHTML(html, name) {
     const w = window.Telegram && window.Telegram.WebApp;
     if (w && w.initData) { toast(t("In Telegram lässt sich nicht drucken. Öffnen Sie RAZOM bitte im Browser: app.razomhilfe.de"), "err"); return; }
     ["qc-print", "qc-pagestyle"].forEach(id => { const x = document.getElementById(id); if (x) x.remove(); });   // gleicher Druckbereich wie die QR-Karte
-    const root = document.createElement("div"); root.id = "qc-print"; root.innerHTML = l139DocHTML(snap, draft);
+    const root = document.createElement("div"); root.id = "qc-print"; root.innerHTML = html;
     const st = document.createElement("style"); st.id = "qc-pagestyle"; st.textContent = "@media print { @page { size: A4; margin: 16mm 18mm; } }";
-    const title = document.title; document.title = String(snap.number || "Entwurf").replace(/\//g, "-");   // Dateiname der PDF
+    const title = document.title; document.title = name.replace(/\//g, "-");   // Dateiname der PDF
     document.head.appendChild(st); document.body.appendChild(root);
     const clean = () => { root.remove(); st.remove(); document.title = title; window.removeEventListener("afterprint", clean); };
     window.addEventListener("afterprint", clean);
@@ -42298,7 +42305,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
 
   /* ---------- Knöpfe: Auftrag, Profil, „Meine Karte“, Einstellungen des Dolmetschers, Glocke ---------- */
   {
-    const btn0 = tkOrderBtn, open0 = openDispute, card0 = l77CardHTML, prof0 = openTranslatorProfile, nav0 = renderNav, set0 = l182ClientHTML, ein0 = einstellungenHTML, ev0 = notifEvents, go0 = notifGo, chk0 = l111Check;
+    const btn0 = tkOrderBtn, open0 = openDispute, card0 = l77CardHTML, prof0 = openTranslatorProfile, nav0 = renderNav, set0 = l182ClientHTML, ev0 = notifEvents, go0 = notifGo, chk0 = l111Check;
     const both = o => !!(o && o.translatorId && o.clientId && (o.clientId === myUid() || o.translatorId === myUid())), my = o => L183.my.find(d => d.order_id === o.id && d.status !== "closed");
     const link = (o, cls) => my(o) ? `<button type="button" class="${cls}" data-l183-my="${esc(my(o).id)}">⚖️ ${esc(t("Meldung {0}", my(o).case_code))}</button>` : `<button type="button" class="${cls}" data-act="dispute" data-order="${esc(o.id)}">${esc(t("Problem melden"))}</button>`;
     tkOrderBtn = function (o) { return L183.on && l183User() ? (both(o) ? link(o, "mark-btn") : "") : btn0.apply(this, arguments); };
@@ -42312,10 +42319,6 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     renderNav = function () { const r = nav0.apply(this, arguments); l183Bar(); l183Load(); return r; };
     const mine = () => (L183.on || L183.my.length ? `<div class="l178-sec" id="l183-set"><button type="button" class="mark-btn self-start" data-l183-my>⚖️ ${esc(t("Meine Meldungen"))}${L183.my.length ? ` (${L183.my.length})` : ""}</button></div>` : "");
     l182ClientHTML = function () { return set0.apply(this, arguments) + (document.getElementById("l183-set") ? "" : mine()); };
-    einstellungenHTML = function () {
-      const h = ein0.apply(this, arguments), x = Store.me && Store.me.role === "translator" ? mine() : ""; if (!x) return h;
-      const d = document.createElement("template"); d.innerHTML = h; const b = d.content.querySelector("#settings-box"); if (b) b.insertAdjacentHTML("beforeend", `<div data-l140-sec="">${x}</div>`); return d.innerHTML;
-    };
     notifEvents = function () { const l = ev0.apply(this, arguments); if (!l183User()) return l; L183.my.forEach(d => { const q = l183Ask(d); if (q) l.unshift({ id: "d:" + d.id + ":" + q.at, type: "chat", urgent: true, ts: tsOf(q.at), orderId: "", title: t("RAZOM hat eine Frage zum Fall {0}", d.case_code), sub: String(q.body || "").slice(0, 80) }); }); return l.sort((a, b) => b.ts - a.ts); };
     notifGo = function (id) { const r = go0.apply(this, arguments); return String(id).startsWith("d:") ? l183My(id.split(":")[1]) : r; };
     l111Check = function () { return l183Restr() ? l111Text("RAZOM_RESTRICTED") : chk0.apply(this, arguments); };
@@ -45197,6 +45200,124 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     "Die Anmeldung ist für diese Nummer nicht möglich. Bitte wenden Sie sich direkt an RAZOM.": ["Вхід для цього номера неможливий. Зверніться, будь ласка, безпосередньо до RAZOM.", "Вход для этого номера невозможен. Обратитесь, пожалуйста, напрямую в RAZOM."]
   });
   /* Teil 215 Ende */
+
+  /* =====================================================================================================
+     TEIL 217: Partnerprogramm mit Liste und Übernahme, Bestätigung der Kontolöschung, ein Support-Knopf (Server: 20270101100218_teil217_*.sql)
+     - Bonus: bereit wird er auf dem Server, aufs Provisionskonto kommt er nur über razom_referral_claim. Die Monatsgrenze steht an einer Stelle:
+       platform_settings.referral_claim_month_limit_eur, der Anteil an der Provision referral_fee_share_pct; die App zeigt nur an, was der Server meldet.
+     - Bestätigung: Texte hier (L217_DEL, L217_KEEP), Schlüssel und Zahlen kommen aus erasure_receipts. Ein neuer Schlüssel braucht beide Seiten.
+     ===================================================================================================== */
+  const shortName = n => { const w = String(n || "").trim().split(/\s+/); return w[0] ? w[0] + (w.length > 1 ? " " + w[w.length - 1][0].toUpperCase() + "." : "") : ""; };
+  const L217_ST = { registered: [1, "Registriert"], first_order: [2, "Erster Auftrag erledigt und bezahlt"], ready: [3, "Bonus {0} bereit"], credited: [4, "Auf dem Provisionskonto"] };
+  async function l217RefLoad() {
+    const me = Store.me, r = await l136Rpc("razom_my_referrals", {}); if (Store.me !== me || !document.getElementById("p-claim")) return;
+    if (r && r.ok) l217RefPaint(r); else document.getElementById("p-claim").innerHTML = `<p class="hint">${esc(t("Die Zahlen konnten nicht geladen werden."))} <button type="button" class="linklike" data-l217-again>${esc(t("Neu laden"))}</button></p>`;
+  }
+  function l217RefPaint(a) {
+    const el = id => document.getElementById(id); if (!el("p-claim")) return; const n = k => Number(a[k]) || 0;
+    if (Store.mode === "remote") Store.me.bonus_credits = n("bonus");
+    el("p-bonus").textContent = eurFmt(n("bonus")); el("p-invited").textContent = String(n("invited")); el("p-rewarded").textContent = String(n("rewarded"));
+    el("p-claim").innerHTML = `${n("claimable") > 0 ? `<button type="button" class="btn-primary" data-l217-claim>${esc(t("{0} auf das Provisionskonto übernehmen", eurFmt(n("claimable"))))}</button>` : n("ready") > 0 ? `<p class="warn-box">${esc(t("Diesen Monat ist die Grenze erreicht. {0} warten auf den nächsten Monat.", eurFmt(n("ready"))))}</p>` : ""}`;
+    el("p-lim").textContent = a.limit === undefined ? "" : t("Übernehmen können Sie bis zu {0} im Monat (diesen Monat: {1}).", eurFmt(n("limit")), eurFmt(n("claimed_month"))) + " " + t("Der Bonus deckt höchstens {0} % der Provision eines Auftrags.", String(n("share"))) + " ";
+    const l = a.list || []; el("p-list").innerHTML = l.length ? `<h3>${esc(t("Eingeladene Dolmetscher"))}</h3><ul class="l217-li">${l.map(x => { const s = L217_ST[x.stage] || L217_ST.registered;
+      return `<li><div class="l217-h"><b>${esc(x.name || t(x.gone ? "Gelöschtes Konto" : "Noch keine Bewerbung als Dolmetscher"))}</b><span class="hint">${esc(t(s[1], eurFmt(Number(x.eur) || REF_BONUS)))}</span></div><div class="l217-bar" role="img" aria-label="${esc(t("Schritt {0} von 4", s[0]))}">${[1, 2, 3, 4].map(i => `<i${i <= s[0] ? " data-on" : ""}></i>`).join("")}</div></li>`; }).join("")}</ul>` : "";
+  }
+  document.addEventListener("click", async e => {
+    const q = s => e.target.closest && e.target.closest(s); let b;
+    if (q("[data-l217-again]")) return l217RefLoad();
+    if (!(b = q("[data-l217-claim]")) || b.disabled) return; b.disabled = true;
+    const r = await l136Rpc("razom_referral_claim", {});
+    if (r && r.ok) { l217RefPaint(r); toast(t("{0} sind auf Ihrem Provisionskonto.", eurFmt(Number(r.claimed) || 0)), "ok"); return; }
+    if (r && r.limit !== undefined) { l217RefPaint(r); return; }   // Grenze oder schon übernommen: neuer Stand sagt es
+    b.disabled = false; toast(t("Bitte später erneut versuchen."), "err");
+  });
+
+  /* ---------- Bestätigung der Kontolöschung ---------- */
+  const L217_DEL = { profile: "Profil: Name, E-Mail, Telefon, Anschrift, Geburtsdatum, Foto und Beschreibung", settings: "Einstellungen und Zeitplan", login: "Anmeldung und Verknüpfung mit Telegram", bank: "Bankverbindung, Steuernummer und Rechnungsdaten im Profil",
+    work: "Preise, Sprachen, Glossar und eigene Kundenkartei", docs: "Nachweise und Zertifikate: {0}", requests: "Name, Kontakt, Ort und Beschreibung in Anfragen: {0}", messages: "Texte von Nachrichten: {0}" };
+  const L217_KEEP = { orders: ["Aufträge mit Datum, Betrag und Vertragsangaben: {0}", "§ 147 AO"], invoices: ["Rechnungen, Quittungen und andere Belege: {0}", "§ 147 AO, § 14b UStG"], payments: ["Zahlungen und Buchungen: {0}", "§ 147 AO"],
+    tax: ["Steuerangaben für die Meldung von Plattformen", "§ 24 PStTG"], disputes: ["Beschwerden und Streitfälle: {0}", "Art. 17 Abs. 3 DSGVO"], log: ["Sicherheitsprotokoll ohne Namen, 1 Jahr", "Art. 6 Abs. 1 lit. f DSGVO"] };
+  const l217KeepHTML = () => `<div class="flex flex-col gap-2 l217-keep"><p class="hint"><b data-i18n="Gelöscht werden:">${esc(t("Gelöscht werden:"))}</b> <span data-i18n="Name, Kontaktdaten, Foto, Zahlungsdaten und Einstellungen.">${esc(t("Name, Kontaktdaten, Foto, Zahlungsdaten und Einstellungen."))}</span></p>
+    <p class="hint"><b data-i18n="Es bleiben:">${esc(t("Es bleiben:"))}</b> <span data-i18n="Rechnungen, Quittungen, Auftragsdaten und Steuerangaben, so lange das Gesetz es verlangt.">${esc(t("Rechnungen, Quittungen, Auftragsdaten und Steuerangaben, so lange das Gesetz es verlangt."))}</span></p>
+    <p class="hint" data-i18n="Danach bekommen Sie eine Bestätigung zum Speichern.">${esc(t("Danach bekommen Sie eine Bestätigung zum Speichern."))}</p></div>`;
+  function l217DocHTML(x) {
+    const part = l => { const T = (k, ...a) => a.reduce((s, v, i) => s.split("{" + i + "}").join(v), l144In3(k, l)), when = new Date(x.erased_at).toLocaleString(LOCALES[l], { timeZone: "Europe/Berlin", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+      const li = (map, rows) => (Array.isArray(rows) ? rows : []).filter(y => map[y.k]).map(y => { const m = [].concat(map[y.k]); return `<li>${esc(T(m[0], String(y.n || 0)))}${m[1] ? ` <span class="d-s">(${esc(m[1])})</span>` : ""}</li>`; }).join("");
+      return `<h1>${esc(T("Bestätigung der Kontolöschung"))}</h1><table style="width:auto"><tr><td>${esc(T("Gelöscht am"))}</td><td><b>${esc(when)}</b></td></tr><tr><td>${esc(T("Konto-Nummer (ohne Namen)"))}</td><td><b>${esc(x.account_code)}</b></td></tr><tr><td>${esc(T("Kontoart"))}</td><td>${esc(T(x.role === "translator" ? "Dolmetscher" : "Kunde"))}</td></tr><tr><td>${esc(T("Auf Wunsch von"))}</td><td>${esc(T(x.source === "admin" ? "RAZOM, auf Anfrage der Person" : "Kontoinhaber, in der App"))}</td></tr></table>
+        <h2>${esc(T("Gelöscht oder anonymisiert"))}</h2><ul>${li(L217_DEL, x.deleted)}</ul><h2>${esc(T("Bleibt gespeichert, weil das Gesetz es verlangt oder erlaubt"))}</h2><ul>${li(L217_KEEP, x.kept)}</ul>
+        <p>${esc(T("Nach Ablauf der gesetzlichen Fristen löschen wir auch diese Daten. Fragen: {0}", RAZOM_CONFIG.legal.email || "info@razomhilfe.de"))}</p>`; };
+    const L = currentLang === "de" ? ["de"] : [currentLang, "de"];
+    return `<div class="l139-doc l217-doc" lang="${L[0]}"><div class="d-h"><div class="d-n">RAZOM</div><div class="d-s">${esc(RAZOM_CONFIG.legal.name)}<br>${esc(RAZOM_CONFIG.legal.addr)}</div></div>${L.map((l, i) => `<div${i ? ' class="l217-de" lang="de"' : ""}>${part(l)}</div>`).join("")}</div>`;
+  }
+  function l217Done(x, opener) {
+    const name = "RAZOM-Loeschung-" + x.account_code, m = ocMount(`<div class="modal oc-modal" role="dialog" aria-modal="true" aria-labelledby="oc-title">${ocHead(t("Bestätigung der Kontolöschung"), x.account_code)}
+      <div class="oc-body flex flex-col gap-3" id="l217-doc">${opener ? "" : `<p class="warn-box">${esc(t("Bitte jetzt speichern. Später können Sie dieses Dokument nicht mehr selbst öffnen."))}</p>`}${l217DocHTML(x)}<p class="status" id="l217-st" role="status" aria-live="polite"></p></div>
+      <footer class="modal-foot l217-foot"><button type="button" class="btn-primary" data-l217="pdf">${esc(t("Als PDF speichern"))}</button><button type="button" class="mark-btn" data-l217="print">${esc(t("Drucken"))}</button><button type="button" class="mark-btn" data-l217="copy">${esc(t("Text kopieren"))}</button></footer></div>`, opener);
+    m.addEventListener("click", async e => {
+      const b = e.target.closest("[data-l217]"); if (!b) return; const st = m.querySelector("#l217-st"), say = (v, k) => { st.dataset.state = k || ""; st.textContent = v; };
+      if (b.dataset.l217 === "print") return l139PrintHTML(l217DocHTML(x), name);
+      if (b.dataset.l217 === "copy") return say(t((await copyText(m.querySelector(".l217-doc").innerText, null)) ? "Kopiert." : "Kopieren nicht möglich."), "ok");
+      b.disabled = true; say(t("Wird vorbereitet …"));
+      try { await deliverFile(await renderPdf(l217DocHTML(x)), name + ".pdf"); say(t("Gespeichert."), "ok"); } catch (er) { say(t("Die PDF-Datei ließ sich nicht erstellen. Bitte nutzen Sie „Drucken“ oder „Text kopieren“."), "err"); }
+      b.disabled = false;
+    });
+  }
+  /* Kopie für den Admin: Einstellungen → „Sicherheit“ */
+  async function l217Arch() {
+    let r = null; try { r = await Store.sb.from("erasure_receipts").select("id,account_code,role,source,erased_at,deleted,kept").order("erased_at", { ascending: false }).limit(200); } catch (e) { r = { error: e }; }
+    const box = document.getElementById("l217-arch"); if (!box) return; const l = (r && r.data) || [];
+    box.innerHTML = r.error ? `<p class="status" data-state="err">${esc(t("Bitte später erneut versuchen."))}</p>` : !l.length ? `<p class="hint">${esc(t("Keine Einträge."))}</p>` : `<ol class="l80-addr">${l.map((x, i) => `<li><span class="hint">${esc(l84Dt(x.erased_at))}</span> <b>${esc(x.account_code)}</b> · ${esc(t(x.role === "translator" ? "Dolmetscher" : "Kunde"))} <button type="button" class="linklike" data-l217-i="${i}">${esc(t("Öffnen"))}</button></li>`).join("")}</ol>`;
+    box.onclick = e => { const b = e.target.closest("[data-l217-i]"); if (b) l217Done(l[Number(b.dataset.l217I)], b); };
+  }
+
+  /* ---------- Telegram-Verknüpfung lösen: nur noch eine Zeile unter „Daten und Konto“, und nur wenn es sie gibt ---------- */
+  async function l217Tg() {
+    const d = document.getElementById("l140-data"); if (!d || !l140Tr() || document.getElementById("l217-tg")) return; const st = await l48LinkState(); if (!st || !st.linked || !document.contains(d) || document.getElementById("l217-tg")) return;
+    d.querySelector(".card-body").insertAdjacentHTML("beforeend", `<div id="l217-tg" class="l140-f">${l140H("Anmeldung über Telegram")}<p class="hint">${esc(t("Verknüpft"))}${st.username ? " · @" + esc(st.username) : ""}</p><div class="l140-acts"><button type="button" class="mark-btn" data-l48-tg="unlink">${esc(t("Verknüpfung aufheben"))}</button></div><p class="status" id="l48-tg-st" role="status"></p></div>`); applyLang(d);
+  }
+  { const p0 = l48TgPaint; l48TgPaint = async function () { const x = document.getElementById("l217-tg"); if (x && !(L48.link && L48.link.linked)) x.remove(); return p0.apply(this, arguments); };
+    const a0 = l131After; l131After = function (view) { const r = a0.apply(this, arguments); if (view === "einstellungen") l217Tg(); return r; }; }
+
+  /* ---------- „Support und Meldungen“: Kontakte, Beschwerden und Tickets in einem Fenster ---------- */
+  function l217SupHTML() {
+    if (!l140Tr()) return ""; const my = L183.my;
+    return `${l191SupHTML().replace(' id="l136-sup"', "")}${my.length ? `<h3>${esc(t("Meldungen zu Aufträgen"))}</h3><ul class="tk-list" id="l217-cases">${my.map(d => `<li><button type="button" class="tk-item" data-l183-my="${esc(d.id)}"><span class="tk-item-h"><b>${esc(d.case_code)}</b>${l183Pill(d.status)}</span><span>${esc(t(L183_CAT[d.category] || ""))}</span></button></li>`).join("")}</ul><h3>${esc(t("Ihre Tickets"))}</h3>` : ""}`;
+  }
+  (o => Object.keys(o).forEach(k => { if (!translations[k]) translations[k] = { uk: o[k][0], ru: o[k][1] }; }))({
+    "Registriert": ["Зареєструвався", "Зарегистрировался"], "Erster Auftrag erledigt und bezahlt": ["Перше замовлення виконано й оплачено", "Первый заказ выполнен и оплачен"], "Bonus {0} bereit": ["Бонус {0} готовий", "Бонус {0} готов"],
+    "Auf dem Provisionskonto": ["Зараховано на баланс комісій", "Зачислен на баланс комиссий"], "{0} auf das Provisionskonto übernehmen": ["Зарахувати {0} на баланс комісій", "Зачислить {0} на баланс комиссий"],
+    "{0} sind auf Ihrem Provisionskonto.": ["{0} зараховано на ваш баланс комісій.", "{0} зачислено на ваш баланс комиссий."],
+    "Diesen Monat ist die Grenze erreicht. {0} warten auf den nächsten Monat.": ["Ліміт на цей місяць вичерпано. {0} можна буде зарахувати наступного місяця.", "Лимит на этот месяц исчерпан. {0} можно будет зачислить в следующем месяце."],
+    "Übernehmen können Sie bis zu {0} im Monat (diesen Monat: {1}).": ["Зарахувати можна до {0} на місяць (цього місяця: {1}).", "Зачислить можно до {0} в месяц (в этом месяце: {1})."],
+    "Das Geld auf diesem Konto ist nur für die RAZOM-Provision. Auszahlen lässt es sich nicht.": ["Цей баланс лише погашає комісію RAZOM. Вивести його грошима не можна.", "Этот баланс только погашает комиссию RAZOM. Вывести его деньгами нельзя."],
+    "Der Bonus deckt höchstens {0} % der Provision eines Auftrags.": ["Бонус покриває не більше {0} % комісії за одне замовлення.", "Бонус покрывает не больше {0} % комиссии за один заказ."], "Partnerprogramm: höchstens so viel Prozent der Provision deckt der Bonus": ["Партнерська програма: яку частку комісії може покрити бонус, %", "Партнёрская программа: какую долю комиссии может покрыть бонус, %"], "Bitte einen Wert zwischen 0 und 100 eingeben.": ["Вкажіть значення від 0 до 100.", "Укажите значение от 0 до 100."],
+    "Die Zahlen konnten nicht geladen werden.": ["Не вдалося завантажити дані.", "Не удалось загрузить данные."], "Eingeladene Dolmetscher": ["Запрошені перекладачі", "Приглашённые переводчики"], "Gelöschtes Konto": ["Видалений акаунт", "Удалённый аккаунт"],
+    "Noch keine Bewerbung als Dolmetscher": ["Ще без анкети перекладача", "Ещё без анкеты переводчика"], "Schritt {0} von 4": ["Крок {0} з 4", "Шаг {0} из 4"],
+    "Partnerprogramm: höchstens so viel Bonus je Dolmetscher und Monat, €": ["Партнерська програма: ліміт бонусу на перекладача за місяць, €", "Партнёрская программа: лимит бонуса на переводчика в месяц, €"],
+    "Bitte einen Betrag zwischen 0 und 1000 € eingeben.": ["Вкажіть суму від 0 до 1000 €.", "Укажите сумму от 0 до 1000 €."],
+    "Gelöscht werden:": ["Буде видалено:", "Будут удалены:"], "Name, Kontaktdaten, Foto, Zahlungsdaten und Einstellungen.": ["ім’я, контакти, фото, реквізити й налаштування.", "имя, контакты, фото, реквизиты и настройки."],
+    "Es bleiben:": ["Залишаться:", "Останутся:"], "Rechnungen, Quittungen, Auftragsdaten und Steuerangaben, so lange das Gesetz es verlangt.": ["рахунки, квитанції, дані замовлень і податкові дані, доки цього вимагає закон.", "счета, квитанции, данные заказов и налоговые данные, пока этого требует закон."],
+    "Danach bekommen Sie eine Bestätigung zum Speichern.": ["Після цього ви отримаєте підтвердження, яке можна зберегти.", "После этого вы получите подтверждение, которое можно сохранить."],
+    "Profil: Name, E-Mail, Telefon, Anschrift, Geburtsdatum, Foto und Beschreibung": ["Профіль: ім’я, e-mail, телефон, адреса, дата народження, фото й опис", "Профиль: имя, e-mail, телефон, адрес, дата рождения, фото и описание"],
+    "Einstellungen und Zeitplan": ["Налаштування й графік", "Настройки и график"], "Anmeldung und Verknüpfung mit Telegram": ["Вхід і зв’язок із Telegram", "Вход и связь с Telegram"],
+    "Bankverbindung, Steuernummer und Rechnungsdaten im Profil": ["Банківські реквізити, податковий номер і дані для рахунків у профілі", "Банковские реквизиты, налоговый номер и данные для счетов в профиле"],
+    "Preise, Sprachen, Glossar und eigene Kundenkartei": ["Ціни, мови, глосарій і власна картотека клієнтів", "Цены, языки, глоссарий и своя картотека клиентов"], "Nachweise und Zertifikate: {0}": ["Документи й сертифікати: {0}", "Документы и сертификаты: {0}"],
+    "Name, Kontakt, Ort und Beschreibung in Anfragen: {0}": ["Ім’я, контакт, місце й опис у заявках: {0}", "Имя, контакт, место и описание в заявках: {0}"], "Texte von Nachrichten: {0}": ["Тексти повідомлень: {0}", "Тексты сообщений: {0}"],
+    "Aufträge mit Datum, Betrag und Vertragsangaben: {0}": ["Замовлення з датою, сумою та даними договору: {0}", "Заказы с датой, суммой и данными договора: {0}"], "Rechnungen, Quittungen und andere Belege: {0}": ["Рахунки, квитанції та інші документи: {0}", "Счета, квитанции и другие документы: {0}"],
+    "Zahlungen und Buchungen: {0}": ["Оплати й проведення: {0}", "Оплаты и проводки: {0}"], "Steuerangaben für die Meldung von Plattformen": ["Податкові дані для звіту платформ", "Налоговые данные для отчёта платформ"],
+    "Beschwerden und Streitfälle: {0}": ["Скарги та спори: {0}", "Жалобы и споры: {0}"], "Sicherheitsprotokoll ohne Namen, 1 Jahr": ["Журнал безпеки без імен, 1 рік", "Журнал безопасности без имён, 1 год"],
+    "Bestätigung der Kontolöschung": ["Підтвердження видалення акаунта", "Подтверждение удаления аккаунта"], "Gelöscht am": ["Видалено", "Удалён"], "Konto-Nummer (ohne Namen)": ["Номер акаунта (без імені)", "Номер аккаунта (без имени)"], "Kontoart": ["Тип акаунта", "Тип аккаунта"],
+    "Auf Wunsch von": ["За запитом", "По запросу"], "RAZOM, auf Anfrage der Person": ["RAZOM, на прохання людини", "RAZOM, по просьбе человека"], "Kontoinhaber, in der App": ["Власник акаунта, у застосунку", "Владелец аккаунта, в приложении"],
+    "Gelöscht oder anonymisiert": ["Видалено або знеособлено", "Удалено или обезличено"], "Bleibt gespeichert, weil das Gesetz es verlangt oder erlaubt": ["Зберігається, бо цього вимагає або це дозволяє закон", "Хранится, потому что этого требует или это разрешает закон"],
+    "Nach Ablauf der gesetzlichen Fristen löschen wir auch diese Daten. Fragen: {0}": ["Після завершення встановлених законом строків ми видалимо й ці дані. Питання: {0}", "По истечении установленных законом сроков мы удалим и эти данные. Вопросы: {0}"],
+    "Bitte jetzt speichern. Später können Sie dieses Dokument nicht mehr selbst öffnen.": ["Збережіть зараз. Пізніше ви вже не зможете самі відкрити цей документ.", "Сохраните сейчас. Позже вы уже не сможете сами открыть этот документ."],
+    "Als PDF speichern": ["Зберегти PDF", "Сохранить PDF"], "Drucken": ["Надрукувати", "Распечатать"], "Text kopieren": ["Скопіювати текст", "Скопировать текст"], "Kopiert.": ["Скопійовано.", "Скопировано."], "Wird vorbereitet …": ["Готуємо …", "Готовим …"],
+    "Die PDF-Datei ließ sich nicht erstellen. Bitte nutzen Sie „Drucken“ oder „Text kopieren“.": ["Не вдалося створити PDF. Скористайтеся кнопкою «Надрукувати» або «Скопіювати текст».", "Не удалось создать PDF. Воспользуйтесь кнопкой «Распечатать» или «Скопировать текст»."],
+    "Bestätigungen gelöschter Konten": ["Підтвердження видалених акаунтів", "Подтверждения удалённых аккаунтов"], "Öffnen": ["Відкрити", "Открыть"], "Anmeldung über Telegram": ["Вхід через Telegram", "Вход через Telegram"],
+    "Meldungen zu Aufträgen": ["Звернення щодо замовлень", "Обращения по заказам"], "Ihre Tickets": ["Ваші запити", "Ваши запросы"], "Neue Frage": ["Нове запитання", "Новый вопрос"],
+    "Gespeichert.": ["Збережено.", "Сохранено."], "Kopieren nicht möglich.": ["Не вдалося скопіювати.", "Не удалось скопировать."], "Neu laden": ["Завантажити знову", "Загрузить снова"]
+  });
+  /* Teil 217 Ende */
 
   /* =====================================================================================
      TEIL 174: Nach DSGVO gelöschte Konten – nur noch Archiv, keine Kontakt-, Sperr- oder Freigabe-Knöpfe

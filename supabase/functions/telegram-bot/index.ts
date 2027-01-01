@@ -2578,6 +2578,14 @@ async function retentionSweep() {
     const { data: rm, error: re } = await admin.storage.from("expense-receipts").remove(gone.slice(i, i + 100));
     if (re) { failed += Math.min(100, gone.length - i); console.error("retention expense-receipts", re.message); } else removed += Array.isArray(rm) ? rm.length : 0;
   }
+  // Teil 217: Nachweise gelöschter Konten, die das Gerät beim Löschen nicht mehr entfernen konnte
+  const { data: nf, error: ne } = await admin.rpc("razom_erased_files");
+  if (ne) console.error("retention translator-docs", ne.message);
+  const left = (Array.isArray(nf) ? nf : []).filter((x: unknown): x is string => typeof x === "string" && !!x);
+  for (let i = 0; i < left.length; i += 100) {
+    const { data: rm, error: re } = await admin.storage.from("translator-docs").remove(left.slice(i, i + 100));
+    if (re) { failed += Math.min(100, left.length - i); console.error("retention translator-docs", re.message); } else removed += Array.isArray(rm) ? rm.length : 0;
+  }
   const { data: web, error: we } = await admin.rpc("razom_web_request_cleanup");   // Teil 99: Web-Anfragen ohne Auftrag nach 180 Tagen
   if (we) console.error("retention web_request", we.message);
   return { ok: true, deleted: data?.deleted ?? {}, storage_removed: removed, storage_failed: failed, web_requests: web ?? 0 };
