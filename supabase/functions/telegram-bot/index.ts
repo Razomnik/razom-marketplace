@@ -50,6 +50,7 @@ import { type Busy, sheetBusy } from "../_shared/availability.ts";   // Teil 133
 import { REMINDER_TITLE, reminderMail } from "../_shared/reminder_mail.ts";   // Teil 150
 import { withdrawalAt, withdrawalMail } from "../_shared/withdrawal_mail.ts";   // Teil 172
 import { APP_URL, appUrl } from "../_shared/app_url.ts";   // Teil 174
+import { aboText, ADDR_LINK, ADDR_SUBJ, addrText, billText, birthday, BTN, btn3, changeText, couponText, DIRECT, docNo, docReady, FB, giftText, langOfLocale, personOrder, phoneAsk, priceNo, priceYes, remindSubj, remindText, say3, stateText, SUBJ, TAKE, URGENT, URGENT_FOOT } from "../_shared/bot_i18n.ts";   // Teil 215
 
 const BOT = Deno.env.get("TELEGRAM_BOT_TOKEN") ?? "";
 const SB_URL = (Deno.env.get("SUPABASE_URL") ?? "").replace(/\/+$/, "");
@@ -218,6 +219,12 @@ const TXT: Record<Lang, Record<string, string>> = {
 };
 const langOf = (lc: unknown): Lang => { const s = String(lc ?? "").toLowerCase(); return s.startsWith("uk") ? "uk" : s.startsWith("ru") ? "ru" : "de"; };
 
+// Teil 215: Sprache der Person = ihre Wahl in der App (profiles.locale); null = unbekannt
+async function userLang(uid: unknown): Promise<Lang | null> {
+  if (!uid) return null;
+  try { const { data } = await admin.from("profiles").select("locale").eq("id", String(uid)).maybeSingle(); return langOfLocale((data as any)?.locale); } catch { return null; }
+}
+
 async function keyboard(L: Record<string, string>, param: string) {
   const app = await appTarget();
   const btn = (text: string, p: string) => app.web
@@ -362,12 +369,12 @@ async function handleTake(cq: any) {
     const { data: o } = await admin.from("orders").select("*").eq("id", gr.order_id).maybeSingle();
     const { data: gone } = await admin.from("order_handovers").select("id").eq("order_id", gr.order_id).eq("status", "freigegeben").limit(1);
     const h = hoLive(o) && !gone?.length ? await hoLiveRow(String(gr.order_id)) : null;
-    return tg("answerCallbackQuery", h?.status === "offen" ? { callback_query_id: cq.id, url: await hoUrl(h.id) } : { callback_query_id: cq.id, text: "Bereits vergeben / Заказ уже взят", show_alert: true });
+    return tg("answerCallbackQuery", h?.status === "offen" ? { callback_query_id: cq.id, url: await hoUrl(h.id) } : { callback_query_id: cq.id, text: TAKE.gone[langOf(cq.from?.language_code)], show_alert: true });
   }
   const { data: upd } = await admin.from("group_requests").update({ taken_by_tg_id: cq.from?.id ?? null, taken_by_name: who.slice(0, 120), taken_at: new Date().toISOString() })
     .eq("id", id).is("taken_at", null).select("*").maybeSingle();
-  if (!upd) return tg("answerCallbackQuery", { callback_query_id: cq.id, text: "Bereits vergeben / Заказ уже взят", show_alert: true });
-  await tg("answerCallbackQuery", { callback_query_id: cq.id, text: "Danke! RAZOM meldet sich bei Ihnen. / Спасибо! RAZOM свяжется с вами.", show_alert: true });
+  if (!upd) return tg("answerCallbackQuery", { callback_query_id: cq.id, text: TAKE.gone[langOf(cq.from?.language_code)], show_alert: true });
+  await tg("answerCallbackQuery", { callback_query_id: cq.id, text: TAKE.ok[langOf(cq.from?.language_code)], show_alert: true });
   if (cq.message) await tg("editMessageText", { chat_id: cq.message.chat.id, message_id: cq.message.message_id, text: String(cq.message.text ?? "") + `\n\n✅ Übernommen von / Взял: ${who}`, disable_web_page_preview: true });
   const cfg = await groupCfg();
   const src = `Original (Nachrichtengruppe) von ${upd.author_name}${upd.author_username ? " @" + upd.author_username : ""}${upd.author_tg_id ? " (tg://user?id=" + upd.author_tg_id + ")" : ""}:\n${upd.original_text}`;
@@ -393,6 +400,14 @@ function razomGroupText(o: any, contact: string) {
   const loc = [place, where].filter(Boolean).join(", ");
   const rate = String(bd.rate ?? "").trim().slice(0, 40) || "30€/час";
   return [`📅 ${head}${loc ? " — " + loc : ""}`, `🗣 Язык: ${LANG_RU[String(o?.language ?? "")] ?? String(o?.language ?? "–")} (${fmt})`, `💶 Оплата: ${rate}`, `📩 Контакт через меня: ${contact || "@razom_hilfe"}`].join("\n");
+}
+
+// Teil 215: dieselben Zeilen in der Sprache einer einzelnen Person. In Gruppen bleibt die gemeinsame russische Vorlage.
+function orderText(L: Lang, o: any, contact: string) {
+  if (L === "ru") return razomGroupText(o, contact);
+  const bd = o?.estimate_breakdown && typeof o.estimate_breakdown === "object" ? o.estimate_breakdown : {}, addr = String(o?.event_address ?? ""), remote = isRemoteAddr(addr) || /^nach absprache/i.test(addr);
+  return personOrder(L, { when: [o?.order_date ? deDay(String(o.order_date)) : "", o?.event_time ? String(o.event_time).slice(0, 5) : ""].filter(Boolean).join(" "), place: o?.health_consent_at ? "" : String(o?.category_key ?? ""),
+    city: remote ? "" : hoCity(o), lang: String(o?.language ?? ""), fmt: String(o?.service_type) === "oral_phone" ? "phone" : String(o?.service_type) === "oral_video" ? "video" : bd.svc === "formular" || bd.svc === "beratung" ? "person" : "site", rate: String(bd.rate ?? "").trim().slice(0, 40) || "30€", contact: contact || "@razom_hilfe" });
 }
 
 // Auftrag aus der App an die Dolmetscher-Gruppe (Knopf „Передать заказ в группу переводчиков“)
@@ -476,9 +491,9 @@ async function directNotify(o: any): Promise<string> {
   if (tid !== cfg.defTid) {   // Standard-Konto: der Admin bekommt ohnehin die eigene Nachricht
     const { data: link } = await admin.from("telegram_links").select("telegram_id").eq("user_id", tid).maybeSingle();
     if (link?.telegram_id) {
-      const app = await appTarget(), url = app.web ? withParam(app.web, "startapp", "meine") : "";
-      await tg("sendMessage", { chat_id: link.telegram_id, text: `👤 Вас выбрал клиент: личная заявка. Ответьте в приложении: принять или отказаться.\n👤 Вас обрав клієнт: особиста заявка. Дайте відповідь у застосунку.\n\n${razomGroupText(o, cfg.contact)}`,
-        ...(url ? { reply_markup: { inline_keyboard: [[{ text: "📋 Открыть заявку", web_app: { url } }]] } } : {}), disable_web_page_preview: true });
+      const app = await appTarget(), url = app.web ? withParam(app.web, "startapp", "meine") : "", L = await userLang(tid);
+      await tg("sendMessage", { chat_id: link.telegram_id, text: `${say3(L, DIRECT, "\n")}\n\n${orderText(L ?? "ru", o, cfg.contact)}`,
+        ...(url ? { reply_markup: { inline_keyboard: [[{ text: btn3(L, BTN.direct), web_app: { url } }]] } } : {}), disable_web_page_preview: true });
     }
   }
   return String(p.full_name ?? "");
@@ -570,11 +585,14 @@ function hoLines(o: any, place: string, comment: string): string[] {
 // Teil 172: Straße, Name der Einrichtung und Beschreibung (oft Angaben zur Gesundheit, Art. 9 DSGVO) sieht nur, wer den Termin übernommen hat.
 // Gilt für alle Aufträge und alle Wege (Gruppe, Link job_…, Weiterleiten, erste Welle) – unabhängig vom Schalter „Adresse vor der Übernahme“.
 const HO_HIDDEN = "🔒 Полный адрес, имя, телефон и подробности – после «Взять заказ»";
+function hoCity(o: any): string {   // nur der Ort, ohne PLZ und Straße
+  const addr = String(o.event_address ?? "").trim(), m = /(?:^|[\s,])\d{5}\s+([^,\d]+)(?:,|$)/.exec(addr);
+  return m ? m[1].trim() : String(o.estimate_breakdown?.city ?? "").trim().replace(/^\d{5}\s*/, "");
+}
 function hoPlace(o: any): string {   // Teil 181: nur der Ort, ohne PLZ
   const addr = String(o.event_address ?? "").trim();
   if (isRemoteAddr(addr)) return /telefon oder video/i.test(addr) ? "Телефон или видео" : /video/i.test(addr) ? "Видео" : "По телефону";
-  const city = String(o.estimate_breakdown?.city ?? "").trim(), m = /(?:^|[\s,])\d{5}\s+([^,\d]+)(?:,|$)/.exec(addr);
-  const place = m ? m[1].trim() : city.replace(/^\d{5}\s*/, "");
+  const place = hoCity(o);
   if (!addr || /^nach absprache/i.test(addr)) return [place, "адрес уточняется"].filter(Boolean).join(", ");
   return place || "адрес после «Взять заказ»";
 }
@@ -780,10 +798,6 @@ async function handleHoButton(cq: any) {
 //   event "cancelled" – Anfrage abgesagt (mit Grund)
 //   event "passed"    – Teil 144: persönliche Anfrage an die Auftragsbörse weitergegeben (note = Nachricht des Dolmetschers)
 const KIND_RU: Record<string, string> = { beratung: "💬 Консультация", termin: "📅 Термин с переводчиком", anfrage: "📝 Письмо / формуляр / перевод", unklar: "❓ Клиент не знает, какая услуга – подобрать" };
-const CANCEL_RU: Record<string, string> = {
-  "Kein Dolmetscher verfügbar": "нет свободного переводчика", "Termin passt nicht": "время не подходит", "Doppelte Anfrage": "повторная заявка",
-  "Kunde hat abgesagt": "вы отменили", "Termin entfällt": "термин отменён", "Sonstiges": "другое", "Dolmetscher kann nicht": "переводчик не может в это время",
-};
 async function orderClientNotify(orderId: string, event: string, note: string) {
   if (!["price", "confirmed", "cancelled", "passed"].includes(event)) return { ok: false, description: "Ungültiges Ereignis." };
   const { data: o } = await admin.from("orders").select("*").eq("id", orderId).maybeSingle();
@@ -797,45 +811,17 @@ async function orderClientNotify(orderId: string, event: string, note: string) {
   const items = Array.isArray(bd.items) ? bd.items : [];
   const svc = String(items[0]?.name ?? "").slice(0, 120);
   const total = Number(bd.total) > 0 ? eur(bd.total) : Number(o.estimate_min) > 0 ? eur(o.estimate_min) : "";
-  const kind = KIND_RU[String(bd.kind ?? "")] ?? "";
-  const lines: string[] = [];
   let needAddr = "";
   if (event === "price") {
     // Teil 156: die Frage „Passt dieser Preis?“ kommt über order_notices (price_ask); hier nur der Endbetrag nach dem Termin
-    lines.push("💶 Стоимость по вашему заказу / Preis zu Ihrem Auftrag");
-    if (kind) lines.push(kind);
-    if (when) lines.push(`📅 ${when}`);
-    if (where) lines.push(`📍 ${where}`);
-    if (svc) lines.push(`🧾 ${svc}`);
-    if (total) lines.push(`💶 Итого / Endbetrag: ${total}`);
     // Teil 119: ab 250 € ist die Anschrift Pflicht (§ 14 UStG, § 33 UStDV)
     const { data: c } = await admin.from("clients").select("id").eq("profile_id", o.client_id).maybeSingle();
-    if (c && (await admin.rpc("razom_doc_addr_missing", { p_client: c.id, p_order: orderId })).data === true) {
-      needAddr = String(c.id);
-      lines.push("", "🏠 Сумма от 250 €, поэтому для счёта обязательно нужен ваш адрес. Укажите его по кнопке ниже, это займёт минуту.", "🏠 Ab 250 € ist Ihre Anschrift für die Rechnung Pflicht. Bitte über den Knopf unten eintragen.");
-    }
-    lines.push("", "Вопросы – напишите в чат заявки. / Fragen? Schreiben Sie im Chat zur Anfrage.");
-  } else if (event === "confirmed") {
-    lines.push("✅ Термин подтверждён / Termin bestätigt");
-    if (when) lines.push(`📅 ${when}`);
-    if (where) lines.push(`📍 ${where}`);
-    if (total) lines.push(`💶 ${total}`);
-    lines.push("", "Мы напомним вам о термине заранее. / Wir erinnern Sie rechtzeitig an den Termin.");
-  } else if (event === "passed") {
-    lines.push("🔄 Ищем для вас другого переводчика / Wir suchen einen anderen Dolmetscher");
-    if (when) lines.push(`📅 ${when}`);
-    if (note) lines.push("", String(note).slice(0, 500));
-    lines.push("", "Заявка остаётся в силе, ничего делать не нужно. / Ihre Anfrage bleibt bestehen, Sie müssen nichts tun.");
-  } else {
-    const r = String(o.cancel_reason ?? "");
-    lines.push("ℹ️ Заявка отменена / Anfrage abgesagt");
-    if (when) lines.push(`📅 ${when}`);
-    if (r) lines.push(`Причина / Grund: ${CANCEL_RU[r] ?? r}${o.cancel_note ? " – " + String(o.cancel_note).slice(0, 200) : ""}`);
-    if (note) lines.push(String(note).slice(0, 300));
-    lines.push("", "Если нужно – создайте новую заявку в приложении. / Bei Bedarf stellen Sie gern eine neue Anfrage.");
+    if (c && (await admin.rpc("razom_doc_addr_missing", { p_client: c.id, p_order: orderId })).data === true) needAddr = String(c.id);
   }
-  const kb = needAddr ? await appKb(ADDR_BTN, "adresse") : await appKb("📱 Открыть заявку / Anfrage öffnen", "anfragen");
-  const x = await tg("sendMessage", { chat_id: link.telegram_id, text: lines.join("\n").slice(0, 3900), disable_web_page_preview: true, ...(kb ? { reply_markup: kb } : {}) });
+  const L = await userLang(o.client_id), d = { event, kind: String(bd.kind ?? ""), when, where, svc, total, needAddr: !!needAddr, reason: String(o.cancel_reason ?? ""), reasonNote: String(o.cancel_note ?? "").slice(0, 200), note: String(note || "").slice(0, event === "passed" ? 500 : 300) };
+  const text = say3(L, { de: stateText("de", d), uk: stateText("uk", d), ru: stateText("ru", d) }, "\n\n———\n");
+  const kb = needAddr ? await appKb(btn3(L, BTN.address), "adresse") : await appKb(btn3(L, BTN.order), "anfragen");
+  const x = await tg("sendMessage", { chat_id: link.telegram_id, text: text.slice(0, 3900), disable_web_page_preview: true, ...(kb ? { reply_markup: kb } : {}) });
   if (needAddr && x.ok) await admin.rpc("razom_addr_mark", { p_client: needAddr, p_order: orderId, p_auto: true });
   return { ok: true, result: { sent: !!x.ok } };
 }
@@ -903,19 +889,18 @@ const PA: Record<Lang, { yes: string; no: string; chat: string; addr: string; su
 };
 const paKeys = async (L: Lang, orderId: string, offer: string, addr: boolean) => {
   const app = async (text: string, param: string) => (await appKb(text, param))?.inline_keyboard ?? [], id = /^[A-Za-z0-9-]{1,60}$/.test(orderId) ? orderId : "";
-  return [...(addr ? await app(ADDR_BTN, "adresse") : []), ...await app(PA[L].yes, id ? "pr_" + id : "anfragen"), [{ text: PA[L].no, callback_data: "po:no:" + offer }], ...await app(PA[L].chat, id ? "ch_" + id : "chat")];
+  return [...(addr ? await app(BTN.address[L], "adresse") : []), ...await app(PA[L].yes, id ? "pr_" + id : "anfragen"), [{ text: PA[L].no, callback_data: "po:no:" + offer }], ...await app(PA[L].chat, id ? "ch_" + id : "chat")];
 };
 async function priceNotice(n: any, o: any, d0: any): Promise<"ok" | "skip" | "retry"> {
   const when = [o.order_date ? deDay(String(o.order_date)) : "", o.event_time ? String(o.event_time).slice(0, 5) : ""].filter(Boolean).join(" ");
-  const L = ppLang(o), ev = String(n.event), ask = ev === "price_ask", bd = o.estimate_breakdown && typeof o.estimate_breakdown === "object" ? o.estimate_breakdown : {};
+  const ul = await userLang(n.user_id), L = ul ?? ppLang(o), ev = String(n.event), ask = ev === "price_ask", bd = o.estimate_breakdown && typeof o.estimate_breakdown === "object" ? o.estimate_breakdown : {};
   const web = (await appTarget()).web.split(/[?#]/)[0];
   let text = "", rows: any[][] = [], addrOf = "";
   if (PP_OWN.has(ev)) {   // an den Dolmetscher
     const sum = eur(d0.total), kept = d0.kept !== undefined && d0.kept !== null;
-    const ru = ev === "price_yes" ? `✅ Клиент подтвердил стоимость ${sum}. ${d0.prepay ? "Ждём предоплату, после неё термин закрепится сам." : "Заказ закреплён за вами."}${d0.plain ? " Предоплата онлайн сейчас невозможна, оплата как обычно." : ""}`
-      : kept ? `ℹ️ Клиент не согласен с новой стоимостью ${sum}. Действует прежняя: ${eur(d0.kept)}, заказ остаётся у вас.` : `ℹ️ Клиент отказался от стоимости ${sum} и ждёт другой вариант. Заявка снова открыта на Бирже.`;
-    text = paTxt([when && `📅 ${when}`, o.client_name ? `👤 ${String(o.client_name).slice(0, 80)}` : "", ru]);
-    rows = (await appKb(PP.ru.open, "auftraege"))?.inline_keyboard ?? [];
+    const own = say3(ul, ev === "price_yes" ? priceYes(sum, !!d0.prepay, !!d0.plain) : priceNo(sum, kept ? eur(d0.kept) : ""));
+    text = paTxt([when && `📅 ${when}`, o.client_name ? `👤 ${String(o.client_name).slice(0, 80)}` : "", own]);
+    rows = (await appKb(PP[ul ?? "ru"].open, "auftraege"))?.inline_keyboard ?? [];
   } else {
     if (ask && (!o.price_offer_id || String(o.price_offer_id) !== String(d0.offer ?? ""))) return "skip";   // inzwischen neu berechnet, beantwortet oder vergeben
     const { data: f } = ask ? await admin.from("order_price_offers").select("total,status").eq("id", String(d0.offer)).maybeSingle() : { data: { total: d0.total, status: "sent" } };
@@ -942,7 +927,7 @@ async function priceNotice(n: any, o: any, d0: any): Promise<"ok" | "skip" | "re
   }
   const { data: p } = await admin.from("profiles").select("email").eq("id", String(n.user_id)).maybeSingle();
   if (!p?.email) return "skip";
-  return await sendMail(String(p.email), ask ? "RAZOM: Angebot für Ihren Termin" : ev === "price_ok" ? "RAZOM: Auftragsbestätigung" : "RAZOM: Antwort des Kunden", text + (web ? `\n\n${web}${ask ? "#preis=" + encodeURIComponent(String(o.id)) : ""}` : "")) ? "ok" : "skip";
+  return await sendMail(String(p.email), (ask ? SUBJ.priceAsk : ev === "price_ok" ? SUBJ.priceOk : SUBJ.priceRe)[ul ?? "de"], text + (web ? `\n\n${web}${ask ? "#preis=" + encodeURIComponent(String(o.id)) : ""}` : "")) ? "ok" : "skip";
 }
 async function handlePriceButton(cq: any) {
   const [, act, id] = String(cq.data ?? "").split(":"), chat = cq.message?.chat?.id, mid = cq.message?.message_id;
@@ -952,7 +937,7 @@ async function handlePriceButton(cq: any) {
   const { data: me } = await admin.from("telegram_links").select("user_id").eq("telegram_id", cq.from.id).maybeSingle();
   if (!f || !me?.user_id || String(me.user_id) !== String(f.client_id)) return say(PA[langOf(cq.from?.language_code)].gone, true);
   const { data: o } = await admin.from("orders").select("*").eq("id", f.order_id).maybeSingle();
-  const L = ppLang(o), S = PA[L], kb = async (rows: any[][]) => { await tg("editMessageReplyMarkup", { chat_id: chat, message_id: mid, reply_markup: { inline_keyboard: rows } }); };
+  const L = await userLang(me.user_id) ?? ppLang(o), S = PA[L], kb = async (rows: any[][]) => { await tg("editMessageReplyMarkup", { chat_id: chat, message_id: mid, reply_markup: { inline_keyboard: rows } }); };
   if (f.status !== "sent") { await kb([]); return say(S.gone, true); }
   if (act === "no") { await kb([[{ text: S.sureYes, callback_data: "po:sure:" + id }], [{ text: S.keep, callback_data: "po:keep:" + id }]]); return say(S.sure, true); }
   if (act === "keep") { await kb(await paKeys(L, String(f.order_id), id, false)); return say(); }
@@ -978,7 +963,7 @@ const timeKeys = async (L: Lang, orderId: string, ended: string) => {
 async function timeNotice(n: any, o: any): Promise<"ok" | "skip" | "retry"> {
   const { data: x } = await admin.from("order_times").select("client_id,client_state,actual_ended_at,duration_minutes").eq("order_id", String(n.order_id)).maybeSingle();
   if (!x || x.client_state !== "asked" || String(x.client_id) !== String(n.user_id)) return "skip";
-  const L = ppLang(o), when = o.order_date ? "📅 " + deDay(String(o.order_date)) + "\n\n" : "", text = when + timeText(L, x);
+  const ul = await userLang(n.user_id), L = ul ?? ppLang(o), when = o.order_date ? "📅 " + deDay(String(o.order_date)) + "\n\n" : "", text = when + timeText(L, x);
   const { data: link } = await admin.from("telegram_links").select("telegram_id").eq("user_id", String(n.user_id)).maybeSingle();
   if (BOT && Number(link?.telegram_id)) {
     const r = await tg("sendMessage", { chat_id: Number(link!.telegram_id), text, reply_markup: { inline_keyboard: await timeKeys(L, String(n.order_id), x.actual_ended_at) } });
@@ -988,14 +973,14 @@ async function timeNotice(n: any, o: any): Promise<"ok" | "skip" | "retry"> {
   const { data: p } = await admin.from("profiles").select("email").eq("id", String(n.user_id)).maybeSingle();
   if (!p?.email) return "skip";
   const web = (await appTarget()).web.split(/[?#]/)[0];
-  return await sendMail(String(p.email), "RAZOM: Stimmt die Endzeit Ihres Termins?", text + (web ? `\n\n${web}#zeit=${encodeURIComponent(String(n.order_id))}` : "")) ? "ok" : "skip";
+  return await sendMail(String(p.email), SUBJ.time[ul ?? "de"], text + (web ? `\n\n${web}#zeit=${encodeURIComponent(String(n.order_id))}` : "")) ? "ok" : "skip";
 }
 async function handleTimeButton(cq: any) {
   const [, id, sec] = String(cq.data ?? "").split(":"), chat = cq.message?.chat?.id, mid = cq.message?.message_id;
   const say = (text = "") => tg("answerCallbackQuery", { callback_query_id: cq.id, ...(text ? { text: text.slice(0, 190), show_alert: true } : {}) });
   const { data: me } = await admin.from("telegram_links").select("user_id").eq("telegram_id", cq.from.id).maybeSingle();
   if (!chat || !me?.user_id) return say(TA[langOf(cq.from?.language_code)].gone);
-  const { data: o } = await admin.from("orders").select("language").eq("id", id).maybeSingle(), L = ppLang(o);
+  const { data: o } = await admin.from("orders").select("language").eq("id", id).maybeSingle(), L = await userLang(me.user_id) ?? ppLang(o);
   const { data: r } = await admin.rpc("razom_time_answer", { p_order: id, p_seen: new Date(Number(sec) * 1000).toISOString(), p_yes: true, p_client: me.user_id });
   if (r?.reason === "changed" && r.time?.actual_ended_at) {
     await tg("editMessageText", { chat_id: chat, message_id: mid, text: timeText(L, r.time), reply_markup: { inline_keyboard: await timeKeys(L, id, r.time.actual_ended_at) } });
@@ -1012,11 +997,12 @@ const RA: Record<string, string> = { task: "🚨 Нужна срочная за�
 async function replaceNotice(n: any, o: any, d0: any): Promise<"ok" | "skip" | "retry"> {
   const uid = String(n.user_id), call = n.event === "replace_call", open = o.status === "offen" && !o.translator_id;
   let text = "", kb: any, subject = "";
+  const L = call ? await userLang(uid) : null;
   if (call) {
     const key = [o.order_date, String(o.event_time ?? "").slice(0, 5), o.service_type].map((x) => String(x ?? "")).join("|");
     if (!open || String(d0.key ?? "") !== key || (await admin.rpc("razom_replace_held", { p_order: String(o.id) })).data === true) return "skip";   // vergeben, abgesagt oder inzwischen geändert
-    text = `🚨 Срочная замена: нужен переводчик\n🚨 Термінова заміна: потрібен перекладач\n\n${razomGroupText(o, (await groupCfg()).contact)}\n\nВзять заказ можно на Бирже в приложении.`;
-    kb = await appKb("📋 Открыть Биржу", "boerse"); subject = "RAZOM: Dringender Ersatz gesucht";
+    text = `${say3(L, URGENT, "\n")}\n\n${orderText(L ?? "ru", o, (await groupCfg()).contact)}\n\n${say3(L, URGENT_FOOT, "\n")}`;
+    kb = await appKb(btn3(L, BTN.market), "boerse"); subject = SUBJ.urgent[L ?? "de"];
   } else {
     const kind = String(d0.kind ?? "task"); if (!RA[kind] || (kind !== "cancel" && !open)) return "skip";
     const when = [o.order_date ? deDay(String(o.order_date)) : "", o.event_time ? String(o.event_time).slice(0, 5) : ""].filter(Boolean).join(" ");
@@ -1053,10 +1039,10 @@ async function noticeSend(n: any): Promise<"ok" | "skip" | "retry"> {
   }
   const until = d0.until ? new Date(d0.until).toLocaleString("de-DE", { timeZone: "Europe/Berlin", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).replace(",", "") : "";
   const d: PpD = { amount: d0.amount ? eur(d0.amount) : "", total: d0.total ? eur(d0.total) : "", until, refund: d0.refund === true, late: d0.late === true, options: d0.options === true };
-  const L = own ? "ru" : ppLang(o), first = PP[L].T[n.event], de = PP.de.T[n.event];
+  const ul = await userLang(n.user_id), L = ul ?? (own ? "ru" : ppLang(o)), first = PP[L].T[n.event], de = PP.de.T[n.event];
   if (!first) return "skip";
   const where = String(o.event_address ?? "").slice(0, 160), when = [o.order_date ? deDay(String(o.order_date)) : "", o.event_time ? String(o.event_time).slice(0, 5) : ""].filter(Boolean).join(" ");
-  const text = [[when ? "📅 " + when : "", where ? "📍 " + where : ""].filter(Boolean).join("\n"), first(d), L === "de" ? "" : "———\n" + de(d)].filter(Boolean).join("\n\n").slice(0, 3900);
+  const text = [[when ? "📅 " + when : "", where ? "📍 " + where : ""].filter(Boolean).join("\n"), first(d), L === "de" || (ul && !ask) ? "" : "———\n" + de(d)].filter(Boolean).join("\n\n").slice(0, 3900);
   const param = ask && /^[A-Za-z0-9-]{1,60}$/.test(String(o.id)) ? "pp_" + o.id : own ? "auftraege" : "anfragen";
   const { data: link } = await admin.from("telegram_links").select("telegram_id").eq("user_id", String(n.user_id)).maybeSingle();
   let tid = Number(link?.telegram_id) || 0;
@@ -1070,7 +1056,7 @@ async function noticeSend(n: any): Promise<"ok" | "skip" | "retry"> {
   const { data: p } = await admin.from("profiles").select("email").eq("id", String(n.user_id)).maybeSingle();
   if (!p?.email) return "skip";
   const web = (await appTarget()).web.split(/[?#]/)[0];
-  return await sendMail(String(p.email), ask ? "RAZOM: Anzahlung für Ihren Termin" : "RAZOM: Ihr Termin", text + (web ? `\n\n${web}${ask ? "#anzahlung=" + encodeURIComponent(String(o.id)) : ""}` : "")) ? "ok" : "skip";
+  return await sendMail(String(p.email), (ask ? SUBJ.prepay : SUBJ.term)[ul ?? "de"], text + (web ? `\n\n${web}${ask ? "#anzahlung=" + encodeURIComponent(String(o.id)) : ""}` : "")) ? "ok" : "skip";
 }
 async function noticeSweep(limit = 60) {
   const { data } = await admin.from("order_notices").select("id,order_id,user_id,event,data,tries").is("sent_at", null).lt("tries", 5).order("id").limit(limit);
@@ -1102,7 +1088,7 @@ async function handlePrepayButton(cq: any) {
   const { data: q } = await admin.from("order_prepayments").select("id,order_id,client_id,status").eq("id", id).maybeSingle();
   const { data: me } = await admin.from("telegram_links").select("user_id").eq("telegram_id", cq.from.id).maybeSingle();
   const { data: o } = q ? await admin.from("orders").select("*").eq("id", q.order_id).maybeSingle() : { data: null };
-  const S = PP[ppLang(o)];
+  const S = PP[await userLang(me?.user_id) ?? ppLang(o)];
   if (!q || !me?.user_id || String(me.user_id) !== String(q.client_id)) return say(PP[langOf(cq.from?.language_code)].gone, true);
   const kb = async (rows: any[][]) => { await tg("editMessageReplyMarkup", { chat_id: chat, message_id: mid, reply_markup: { inline_keyboard: rows } }); };
   if (q.status !== "requested") { await kb([]); return say(S.gone, true); }
@@ -1176,7 +1162,7 @@ async function feedbackSweep() {
     const { data: link } = await admin.from("telegram_links").select("telegram_id").eq("user_id", o.client_id).maybeSingle();
     if (!link?.telegram_id) continue;                                         // ohne Telegram: nur in der App
     const when = [o.order_date ? deDay(String(o.order_date)) : "", o.event_time ? String(o.event_time).slice(0, 5) : ""].filter(Boolean).join(" ");
-    const text = [`🙏 Как прошёл ваш термин${when ? " " + when : ""}?`, "Оцените, пожалуйста, нашу работу – это займёт 1 секунду.", "", `🙏 Wie war Ihr Termin${when ? " am " + when : ""}?`, "Bitte bewerten Sie uns mit einem Tipp."].join("\n");
+    const text = say3(await userLang(o.client_id), FB.ask(when));
     const kb = { inline_keyboard: [[1, 2, 3, 4, 5].map((n) => ({ text: n + "⭐", callback_data: `fb:${o.id}:${n}` }))] };
     const r = await tg("sendMessage", { chat_id: link.telegram_id, text, reply_markup: kb });
     if (r.ok) { asked++; await admin.from("order_feedback").update({ ask_chat: link.telegram_id, ask_msg: r.result?.message_id ?? null, asked_at: new Date().toISOString() }).eq("order_id", String(o.id)); }
@@ -1210,16 +1196,15 @@ async function handleFeedbackButton(cq: any) {
   if (!m || !cq.from?.id) return answer();
   const [, orderId, n] = m, rating = Number(n);
   const { data: f } = await admin.from("order_feedback").select("client_id").eq("order_id", orderId).maybeSingle();
-  if (!f) return answer("Заявка не найдена / Nicht gefunden");
+  const tl = langOf(cq.from.language_code);
+  if (!f) return answer(FB.gone[tl]);
   const { data: link } = await admin.from("telegram_links").select("user_id").eq("telegram_id", cq.from.id).maybeSingle();
   if (!link || String(link.user_id) !== String(f.client_id)) return answer("⛔");   // nur der Kunde selbst
   await admin.from("order_feedback").update({ rating, via: "telegram", rated_at: new Date().toISOString() }).eq("order_id", orderId);
-  await answer("Спасибо! / Danke!");
-  if (cq.message?.chat?.id) await tg("editMessageText", { chat_id: cq.message.chat.id, message_id: cq.message.message_id, text: `${String(cq.message.text ?? "").split("\n")[0]}\n\nВаша оценка / Ihre Bewertung: ${FB_STARS(rating)}` });
-  const ask = rating <= 3
-    ? "Нам жаль 😔 Что пошло не так? Ответьте на это сообщение – мы прочитаем лично.\nDas tut uns leid. Was lief schief? Antworten Sie einfach auf diese Nachricht."
-    : "Спасибо! 💛 Если хотите, ответьте на это сообщение парой слов – что понравилось?\nDanke! Wenn Sie mögen, antworten Sie mit ein paar Worten.";
-  const q = await tg("sendMessage", { chat_id: cq.from.id, text: ask, reply_markup: { force_reply: true, input_field_placeholder: "Ваш отзыв / Ihr Feedback" } });
+  const L = await userLang(f.client_id) ?? tl;
+  await answer(FB.thanks[L]);
+  if (cq.message?.chat?.id) await tg("editMessageText", { chat_id: cq.message.chat.id, message_id: cq.message.message_id, text: `${String(cq.message.text ?? "").split("\n")[0]}\n\n${FB.mine[L]}: ${FB_STARS(rating)}` });
+  const q = await tg("sendMessage", { chat_id: cq.from.id, text: (rating <= 3 ? FB.bad : FB.good)[L], reply_markup: { force_reply: true, input_field_placeholder: FB.hint[L] } });
   if (q.ok) await admin.from("order_feedback").update({ reply_msg: q.result?.message_id ?? null }).eq("order_id", orderId);
   await feedbackAdmins(orderId);
 }
@@ -1231,7 +1216,7 @@ async function handleFeedbackReply(m: any): Promise<boolean> {
   const { data: f } = await admin.from("order_feedback").select("order_id").eq("client_id", link.user_id).eq("reply_msg", rep).maybeSingle();
   if (!f) return false;
   await admin.from("order_feedback").update({ comment: m.text.trim().slice(0, 1000) }).eq("order_id", f.order_id);
-  await tg("sendMessage", { chat_id: m.chat.id, text: "✅ Спасибо, отзыв передан! / Danke, Ihr Feedback ist angekommen!" });
+  await tg("sendMessage", { chat_id: m.chat.id, text: FB.sent[await userLang(link.user_id) ?? langOf(m.from.language_code)] });
   await feedbackAdmins(String(f.order_id));
   return true;
 }
@@ -2011,8 +1996,8 @@ async function pcrNotify(uid: string, id: string) {
 async function pcrAskPhone(uid: string, phone: string) {
   const { data: link } = await admin.from("telegram_links").select("telegram_id").eq("user_id", uid).maybeSingle();
   if (!link?.telegram_id) return false;
-  const text = `📱 Вы меняете номер на ${phone}. Если это номер этого Telegram, нажмите кнопку ниже, и он сменится сразу. Если нет, RAZOM проверит вручную.\n\n📱 Sie ändern Ihre Nummer auf ${phone}. Gehört sie zu diesem Telegram, tippen Sie unten. Sonst prüft RAZOM sie von Hand.`;
-  const x = await tg("sendMessage", { chat_id: link.telegram_id, text, reply_markup: { keyboard: [[{ text: "📱 Подтвердить номер / Nummer bestätigen", request_contact: true }]], resize_keyboard: true, one_time_keyboard: true } });
+  const L = await userLang(uid);
+  const x = await tg("sendMessage", { chat_id: link.telegram_id, text: say3(L, phoneAsk(phone)), reply_markup: { keyboard: [[{ text: btn3(L, BTN.phone), request_contact: true }]], resize_keyboard: true, one_time_keyboard: true } });
   return !!x.ok;
 }
 async function pcrPhoneVerified(tgId: number, phone: string) {
@@ -2032,8 +2017,7 @@ async function pcrAfter(res: any, who: string) {
   if (res.profile_id) {
     const { data: link } = await admin.from("telegram_links").select("telegram_id").eq("user_id", res.profile_id).maybeSingle();
     if (link?.telegram_id) {
-      const f = res.field === "phone" ? "номер телефона / Telefonnummer" : res.field === "birth_date" ? "дата рождения / Geburtsdatum" : "имя / Name";
-      const text = ok ? `✅ Ваш запрос одобрен: ${f} теперь «${res.new_value}».\n✅ Ihr Antrag wurde bestätigt.` : `❌ Запрос на изменение (${f}) отклонён. Если это ошибка – напишите нам.\n❌ Ihr Änderungsantrag wurde abgelehnt.`;
+      const text = say3(await userLang(res.profile_id), changeText(String(res.field), String(res.new_value ?? ""), ok), "\n");
       await tg("sendMessage", { chat_id: link.telegram_id, text });
     }
   }
@@ -2085,27 +2069,15 @@ async function couponNotify(id: string) {
   const until = k.expires_at ? deDay(String(k.expires_at)) : "";
   const name = String(c.full_name ?? "").split(" ")[0];
   const min = k.kind === "gift" || k.kind === "birthday" ? await minOrder() : "";
-  const text = k.kind === "birthday" ? bdText(name, val, until, min) : k.kind === "gift" ? [                                                  // Teil 69: Geschenk mit Konfetti in der App
-    `🎉 ${name ? name + ", в" : "В"}ам начислено ${val}! Сумма уже на вашем балансе, RAZOM спишет её со следующей заявки${until ? ` (до ${until})` : ""}. Минимальный заказ ${min}.`,
-    "Откройте RAZOM – там вас ждёт сюрприз 🎊",
-    "",
-    `🎉 Вам нараховано ${val}! Сума вже на вашому балансі. Мінімальне замовлення ${min}.`,
-    `🎉 Ihnen wurden ${val} gutgeschrieben! Der Betrag steht auf Ihrem Konto. Der Mindestauftrag beträgt ${min}.`,
-  ].join("\n") : [
-    `🎁 ${name ? name + ", д" : "Д"}ля вас подарок от RAZOM: «${k.title}» – ${val}${until ? `, действует до ${until}` : ""}.`,
-    Number(k.amount_eur) > 0 ? "Сумма уже на вашем балансе – откройте «Моя карточка»." : "Купон уже в разделе «Моя карточка» – напишите нам о нём при следующей заявке.",
-    "",
-    `🎁 Подарунок від RAZOM: «${k.title}» – ${val}${until ? `, до ${until}` : ""}.`,
-    `🎁 Geschenk von RAZOM: „${k.title}“ – ${val}${until ? `, gültig bis ${until}` : ""}.`,
-  ].join("\n");
-  const kb = await appKb(k.kind === "birthday" ? BD_BTN : k.kind === "gift" ? "🎉 Открыть RAZOM" : "🎁 Мои бонусы / Gutscheine", "kabinett");
+  const L = await userLang(c.profile_id);
+  const text = say3(L, k.kind === "birthday" ? birthday(name, val, until, min) : k.kind === "gift" ? giftText(name, val, until, min) : couponText(name, String(k.title ?? ""), val, until, Number(k.amount_eur) > 0));   // Teil 69: Geschenk mit Konfetti in der App
+  const kb = await appKb(btn3(L, k.kind === "birthday" ? BTN.card : k.kind === "gift" ? BTN.app : BTN.bonus), "kabinett");
   const r = await tg("sendMessage", { chat_id: link.telegram_id, text, ...(kb ? { reply_markup: kb } : {}) });
   if (r.ok) await admin.from("client_coupons").update({ notified_at: new Date().toISOString() }).eq("id", id);
   return { ok: true, result: { sent: !!r.ok, reason: r.ok ? "" : (r.description ?? "") } };
 }
 
 // ---------- Teil 71: Abo vorschlagen (Admin, 1 Tipp) und Abo-Wunsch des Kunden ----------
-const plural = (n: number, one: string, few: string, many: string) => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many; };
 async function subOffer(clientId: string) {
   if (!/^[0-9a-f-]{36}$/i.test(clientId)) return { ok: false, description: "Kunde nicht gefunden." };
   const { data: c } = await admin.from("clients").select("id,full_name,profile_id,monthly_calls_count,usage_month,open_amount_eur").eq("id", clientId).maybeSingle();
@@ -2117,14 +2089,8 @@ async function subOffer(clientId: string) {
   const n = String(c.usage_month ?? "") >= m0 ? Number(c.monthly_calls_count) || 0 : 0;
   const open = Number(c.open_amount_eur) || 0;
   const name = String(c.full_name ?? "").split(" ")[0];
-  const text = [
-    `👋 ${name ? name + ", в" : "В"}ы в этом месяце уже использовали ${n} ${plural(n, "звонок / запись", "звонка / записи", "звонков / записей")} на термины${open > 0 ? ` (накоплено ${eur(open)})` : ""}.`,
-    "⭐ Подключите подписку RAZOM, чтобы дальше мы брали для вас термины и звонили без отдельных счетов.",
-    "",
-    `🇺🇦 Цього місяця ви вже скористалися дзвінками / записами на терміни: ${n}. Підключіть підписку RAZOM – і ми братимемо терміни та телефонуватимемо без окремих рахунків.`,
-    `🇩🇪 Diesen Monat haben Sie schon ${n}× Anrufe / Terminbuchungen genutzt. Mit dem RAZOM-Abo buchen wir Termine und telefonieren für Sie ohne einzelne Rechnungen.`,
-  ].join("\n");
-  const kb = await appKb("⭐ Подписки RAZOM / Abos", "abo");
+  const L = await userLang(c.profile_id), text = say3(L, aboText(name, n, open > 0 ? eur(open) : ""));
+  const kb = await appKb(btn3(L, BTN.abo), "abo");
   const r = await tg("sendMessage", { chat_id: link.telegram_id, text, ...(kb ? { reply_markup: kb } : {}) });
   if (r.ok) await admin.from("clients").update({ sub_offered_at: new Date().toISOString() }).eq("id", c.id);
   return { ok: true, result: { sent: !!r.ok, reason: r.ok ? "" : (r.description ?? "") } };
@@ -2150,9 +2116,6 @@ async function subRequest(uid: string, plan: string) {
 // Kunde fordert in der App an → Meldung an die Admins mit ✅/❌. Admin antwortet auf diese Meldung mit dem PDF
 // (aus AppSheet) → der Bot legt es im privaten Bucket client-docs ab, markiert „erledigt“ und schickt es dem Kunden.
 const CDR_KIND: Record<string, string> = { rechnung: "🧾 Счёт / Rechnung", quittung: "🧾 Квитанция / Quittung", zahlung: "✅ Подтверждение оплаты / Zahlungsbestätigung" };
-const CDR_KIND_C: Record<string, [string, string, string]> = {
-  rechnung: ["счёт", "рахунок", "Rechnung"], quittung: ["квитанция", "квитанція", "Quittung"], zahlung: ["подтверждение оплаты", "підтвердження оплати", "Zahlungsbestätigung"],
-};
 const CDR_BUCKET = "client-docs";
 const CDR_MIME = new Set(["application/pdf", "image/jpeg", "image/png"]);
 const UUID36 = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -2208,21 +2171,19 @@ async function cdrFinish(id: string, who: string, fileId = "") {
   if (r.status === "offen" || !c?.profile_id) return { ok: true, result: { sent: false, reason: c?.profile_id ? "open" : "no_app" } };
   const { data: link } = await admin.from("telegram_links").select("telegram_id").eq("user_id", c.profile_id).maybeSingle();
   if (!link?.telegram_id) return { ok: true, result: { sent: false, reason: "no_telegram" } };
-  const [ru, uk, de] = CDR_KIND_C[r.kind] ?? ["документ", "документ", "Beleg"];
   const name = String(c.full_name ?? "").split(" ")[0];
+  const L = await userLang(c.profile_id);
   let res: { ok: boolean; description?: string };
   if (r.status === "erledigt") {
     // Teil 125: Korrektur ersetzt den früheren Beleg, der alte bleibt gespeichert
-    const cap = [...(r.corrects_id
-      ? [`📄 ${name ? name + ", и" : "И"}справленный документ: ${ru}. Он действует вместо прежнего.`, `📄 Виправлений документ: ${uk}. Він діє замість попереднього.`, `📄 Korrigierter Beleg: ${de}. Er gilt anstelle des früheren.`]
-      : [`📄 ${name ? name + ", в" : "В"}аш документ готов: ${ru}.`, `📄 Ваш документ готовий: ${uk}.`, `📄 Ihr Beleg ist fertig: ${de}.`]), "Он также сохранён в приложении: «Моя карточка» → «Мои счета и записи»."].join("\n");
+    const cap = say3(L, docReady(String(r.kind), name, !!r.corrects_id));
     let doc = fileId;
     if (!doc && r.file_path) { const { data: su } = await admin.storage.from(CDR_BUCKET).createSignedUrl(String(r.file_path), 900); doc = su?.signedUrl ?? ""; }
     res = doc ? await tg("sendDocument", { chat_id: link.telegram_id, document: doc, caption: cap }) : { ok: false };
-    if (!res.ok) { const kb = await appKb("📄 Мои счета / Meine Belege", "kabinett"); res = await tg("sendMessage", { chat_id: link.telegram_id, text: cap, ...(kb ? { reply_markup: kb } : {}) }); }
+    if (!res.ok) { const kb = await appKb(btn3(L, BTN.docs), "kabinett"); res = await tg("sendMessage", { chat_id: link.telegram_id, text: cap, ...(kb ? { reply_markup: kb } : {}) }); }
   } else {
     const why = r.admin_note ? `\n💬 ${r.admin_note}` : "";
-    res = await tg("sendMessage", { chat_id: link.telegram_id, text: [`ℹ️ Запрос (${ru}) не может быть выполнен. Напишите нам, если есть вопросы.`, `ℹ️ Запит (${uk}) не може бути виконано.`, `ℹ️ Ihre Anforderung (${de}) wurde nicht ausgeführt. Bei Fragen schreiben Sie uns.`].join("\n") + why });
+    res = await tg("sendMessage", { chat_id: link.telegram_id, text: say3(L, docNo(String(r.kind)), "\n") + why });
   }
   if (res.ok) await admin.from("client_doc_requests").update({ notified_at: new Date().toISOString() }).eq("id", r.id);
   return { ok: true, result: { sent: !!res.ok, reason: res.ok ? "" : (res.description ?? "") } };
@@ -2282,7 +2243,6 @@ async function handleCdrFile(m: any): Promise<boolean> {
 // ---------- Teil 119: Anschrift für Rechnungen ab 250 € anfordern ----------
 // Wege: Telegram-Knopf in die App; E-Mail mit persönlichem Link (nur mit RESEND_API_KEY); derselbe Link für WhatsApp/SMS/eigenes
 // E-Mail-Programm des Admins (addrLink). Das Gesetz schreibt für die Mitteilung der Anschrift keine Form vor.
-const ADDR_BTN = "🏠 Указать адрес / Anschrift eintragen";
 const ADDR_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const mailOn = () => !!Deno.env.get("RESEND_API_KEY") && !!Deno.env.get("RESEND_FROM");
 // Adresse der App wie bei den Bot-Knöpfen (razomhilfe.de ohne „app.“ ist die Website, nicht die App)
@@ -2294,18 +2254,14 @@ async function addrAsk(clientId: string, orderId: string, auto: boolean) {
   const { data: n, error } = await admin.rpc("razom_addr_mark", { p_client: c.id, p_order: orderId, p_auto: auto });
   if (error) { console.error("addrAsk", error.message); return { telegram: false, email: false }; }   // nie ohne Vermerk senden
   const day = o.order_date ? deDay(String(o.order_date)) : "";
-  const text = [
-    `🏠 Для счёта${day ? " за заявку от " + day : ""} нужен ваш адрес. При сумме от 250 € он обязателен, без него мы не можем выписать счёт.`, "",
-    `🏠 Для рахунку${day ? " за заявку від " + day : ""} потрібна ваша адреса. Від 250 € вона обов’язкова, без неї ми не можемо виписати рахунок.`, "",
-    `🏠 Für die Rechnung${day ? " zu Ihrer Anfrage vom " + day : ""} brauchen wir Ihre Anschrift. Ab 250 € ist sie Pflicht, ohne sie können wir keine Rechnung ausstellen.`,
-  ].join("\n");
+  const L = await userLang(c.profile_id), text = say3(L, addrText(day));
   const out = { telegram: false, email: false };
   if (BOT && c.profile_id) {
     const { data: link } = await admin.from("telegram_links").select("telegram_id").eq("user_id", c.profile_id).maybeSingle();
-    if (link?.telegram_id) { const kb = await appKb(ADDR_BTN, "adresse"); out.telegram = !!(await tg("sendMessage", { chat_id: link.telegram_id, text, ...(kb ? { reply_markup: kb } : {}) })).ok; }
+    if (link?.telegram_id) { const kb = await appKb(btn3(L, BTN.address), "adresse"); out.telegram = !!(await tg("sendMessage", { chat_id: link.telegram_id, text, ...(kb ? { reply_markup: kb } : {}) })).ok; }
   }
-  if (c.email && mailOn()) out.email = await sendMail(String(c.email), "RAZOM: Anschrift für Ihre Rechnung / Адрес для счёта",
-    `${text}\n\n👉 ${await addrUrl(c.id)}\n\nСсылка личная, действует 14 дней. / Der Link ist persönlich und 14 Tage gültig.\n\nRazom, Inh. Mykola Fedorinskyi · Solitudestraße 59, 71638 Ludwigsburg · info@razomhilfe.de`);
+  if (c.email && mailOn()) out.email = await sendMail(String(c.email), L ? ADDR_SUBJ[L] : `${ADDR_SUBJ.de} / ${ADDR_SUBJ.ru.replace("RAZOM: ", "")}`,
+    `${text}\n\n👉 ${await addrUrl(c.id)}\n\n${say3(L, ADDR_LINK, " / ")}\n\nRazom, Inh. Mykola Fedorinskyi · Solitudestraße 59, 71638 Ludwigsburg · info@razomhilfe.de`);
   if (auto && n === 1 && !out.telegram && !out.email && BOT) {
     const kb = await appKb("🛠 Открыть заявки", "appsheet");
     for (const id of await adminChats()) await tg("sendMessage", { chat_id: id, text: `🏠 ${c.full_name || "Клиент"}: сумма от 250 €, а адреса для счёта нет. Автоматически написать не удалось. Нажмите «Запросить адрес» в заявке и отправьте ссылку по WhatsApp, SMS или имейлу.`, ...(kb ? { reply_markup: kb } : {}) });
@@ -2452,11 +2408,8 @@ async function reminderSend(uid: string, id: string) {
     const { data: o } = await admin.from("orders").select("client_id").eq("id", d.order_id).maybeSingle();
     const { data: l } = o?.client_id ? await admin.from("telegram_links").select("telegram_id").eq("user_id", o.client_id).maybeSingle() : { data: null };
     if (!l?.telegram_id) return { ok: true, result: { status: d.status, telegram: false } };
-    const no = str(snap.related?.number, 40), sum = eur(snap.total), day = deDay(String(snap.due_date ?? "")), kb = await appKb("🧾 Открыть / Öffnen", "kabinett");
-    const text = [`🧾 ${REMINDER_TITLE[String(snap.level)] ?? REMINDER_TITLE.reminder}`, "",
-      `Счёт ${no}: к оплате ${sum} до ${day}. Реквизиты есть в приложении. Если вы уже оплатили, ничего делать не нужно.`, "",
-      `Рахунок ${no}: до сплати ${sum} до ${day}. Реквізити є в застосунку. Якщо ви вже сплатили, нічого робити не потрібно.`, "",
-      `Rechnung ${no}: zu zahlen ${sum} bis ${day}. Die Bankdaten finden Sie in der App. Haben Sie schon gezahlt, müssen Sie nichts tun.`].join("\n");
+    const no = str(snap.related?.number, 40), sum = eur(snap.total), day = deDay(String(snap.due_date ?? "")), L = await userLang(o!.client_id), kb = await appKb(btn3(L, BTN.bill), "kabinett");
+    const text = `🧾 ${REMINDER_TITLE[String(snap.level)] ?? REMINDER_TITLE.reminder}\n\n${say3(L, billText(no, sum, day))}`;   // Name des Schreibens bleibt Deutsch wie im Dokument
     const r = await tg("sendMessage", { chat_id: l.telegram_id, text, ...(kb ? { reply_markup: kb } : {}) });
     return { ok: true, result: { status: d.status, telegram: !!r.ok } };
   }
@@ -2475,12 +2428,6 @@ function dueKind(offsets: string[], h: number) {
   const ks = offsets.filter((k) => OFFSET_H[k] && h > 0 && h <= OFFSET_H[k] + SLACK_H).sort((a, b) => OFFSET_H[a] - OFFSET_H[b]);
   return ks[0] ?? "";
 }
-function leftText(h: number) {
-  if (h >= 36) { const d = Math.round(h / 24); return { de: `in ${d} Tagen`, ru: `через ${d} дн.`, uk: `через ${d} дн.` }; }
-  if (h >= 1.5) { const x = Math.round(h); return { de: `in ${x} Stunden`, ru: `через ${x} ч`, uk: `через ${x} год` }; }
-  const m = Math.max(5, Math.round(h * 60 / 5) * 5); return { de: `in ${m} Minuten`, ru: `через ${m} мин`, uk: `через ${m} хв` };
-}
-const LANG_RU_REMIND: Record<string, string> = { Ukrainisch: "украинский", Russisch: "русский", Deutsch: "немецкий" };
 const isRemoteAddr = (a: unknown) => /remote|telefon|video/i.test(String(a ?? ""));
 
 async function reminderSweep() {
@@ -2502,22 +2449,13 @@ async function reminderSweep() {
       if (!kind) continue;
       const { data: ins } = await admin.from("order_reminders").upsert({ order_id: String(o.id), kind, recipient: String(uid), sent_at: new Date().toISOString() }, { onConflict: "order_id,kind,recipient", ignoreDuplicates: true }).select("order_id");
       if (!ins || !ins.length) { out.skipped++; continue; }                    // schon gesendet
-      const left = leftText(h), time = o.event_time ? String(o.event_time).slice(0, 5) : "";
+      const L = await userLang(uid), time = o.event_time ? String(o.event_time).slice(0, 5) : "";
       const lang = String(o.language ?? ""), addr = String(o.event_address ?? "").trim(), remote = isRemoteAddr(addr);
       const other = role === "client" ? (o.translator_name ? o.translator_name : "") : (o.client_name ? o.client_name : "");
-      const text = [
-        `⏰ Erinnerung: Ihr Termin ist ${left.de}.`,
-        `📅 ${deDay(String(o.order_date))}${time ? ", " + time + " Uhr" : ""}`,
-        lang ? `🗣 Deutsch ↔ ${lang}` : "",
-        addr ? `📍 ${remote ? (/video/i.test(addr) ? "Videoanruf" : "Telefon") : addr}` : "",
-        other ? (role === "client" ? `👤 Dolmetscher: ${other}` : `👤 Auftraggeber: ${other}`) : "",
-        "",
-        `⏰ Напоминание: ваша встреча ${left.ru}${lang && LANG_RU_REMIND[lang] ? " · " + LANG_RU_REMIND[lang] : ""}.`,
-        `⏰ Нагадування: ваша зустріч ${left.uk}.`,
-      ].filter((x, i) => x || i === 5).join("\n");
+      const text = say3(L, remindText(h, { day: deDay(String(o.order_date)), time, lang, addr, remote: remote ? (/video/i.test(addr) ? "video" : "phone") : "", other, client: role === "client" }));
       const rows: unknown[][] = [];
-      if (app.web) rows.push([{ text: role === "client" ? "💬 Связаться / Kontakt" : "💬 Chat", web_app: { url: withParam(app.web, "startapp", role === "client" ? "anfragen" : "meine") } }]);
-      if (addr && !remote) rows.push([{ text: "🗺 Route", url: "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(addr) }]);
+      if (app.web) rows.push([{ text: btn3(L, role === "client" ? BTN.contact : BTN.chat), web_app: { url: withParam(app.web, "startapp", role === "client" ? "anfragen" : "meine") } }]);
+      if (addr && !remote) rows.push([{ text: btn3(L, BTN.route), url: "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(addr) }]);
       const { data: link } = await admin.from("telegram_links").select("telegram_id").eq("user_id", uid).maybeSingle();
       if (link?.telegram_id && BOT) {
         const r = await tg("sendMessage", { chat_id: link.telegram_id, text, ...(rows.length ? { reply_markup: { inline_keyboard: rows } } : {}), disable_web_page_preview: true });
@@ -2527,7 +2465,7 @@ async function reminderSweep() {
       if (pn?.notify_email === false) continue;   // Teil 178: Schalter „Per E-Mail“ in „Meine Karte“
       const { data: u } = await admin.auth.admin.getUserById(String(uid)).catch(() => ({ data: null as any }));
       const mail = u?.user?.email ?? "";
-      if (mail && await sendMail(mail, `Erinnerung: Ihr Termin ${left.de} (RAZOM)`, text + (app.web ? `\n\n${app.web}` : ""))) out.email++;
+      if (mail && await sendMail(mail, remindSubj(h)[L ?? "de"], text + (app.web ? `\n\n${app.web}` : ""))) out.email++;
     }
   }
   return { ok: true, ...out };
@@ -2542,14 +2480,6 @@ async function minOrder() {   // Teil 121: Mindestauftrag in Geschenk-Nachrichte
   return eur(min) + (low > 0 && low < min ? ` (Alltagshilfe: ${eur(low)})` : "");
 }
 // Teil 122: Glückwunsch; die Karte als Bild zeichnet die App (Knopf), der Bot verschickt sie nicht von selbst
-const BD_BTN = "🎂 Моя открытка / Meine Karte";
-const bdText = (name: string, amount: string, until: string, min: string) => [
-  `🎉 ${name ? name + ", с" : "С"} днём рождения! Команда RAZOM желает вам здоровья, радости и лёгких встреч без языковых барьеров.`,
-  `🎁 Ваш подарок: +${amount} на балансе${until ? `, действует до ${until}` : ""}. В приложении вас ждёт открытка. RAZOM спишет сумму со следующей заявки. Минимальный заказ ${min}.`,
-  "",
-  `🎉 ${name ? name + ", з" : "З"} днем народження! Ваш подарунок: +${amount} на балансі${until ? `, до ${until}` : ""}. У застосунку на вас чекає листівка. Мінімальне замовлення ${min}.`,
-  `🎉 Alles Gute zum Geburtstag${name ? ", " + name : ""}! Ihr Geschenk: +${amount} auf Ihrem Konto${until ? `, gültig bis ${until}` : ""}. In der App wartet eine Karte auf Sie. Der Mindestauftrag beträgt ${min}.`,
-].join("\n");
 const GIFT_RE = /^gift_([0-9a-f]{32})$/;
 async function giftHello(token: string, lang: Lang) {   // /start gift_…: Begrüßung für eingeladene Menschen; eingelöst wird erst in der App
   const { data: g } = await admin.rpc("razom_gift_peek", { p_token: token });
@@ -2603,8 +2533,8 @@ async function birthdaySweep() {
     const { data: link } = await admin.from("telegram_links").select("telegram_id").eq("user_id", g.id).maybeSingle();
     if (!link?.telegram_id || !BOT) { if (BOT) await birthdayTellAdmins(g, false); continue; }
     const name = String(g.name ?? "").trim(), until = deDay(String(g.until ?? "")), amount = eur(g.amount);
-    const text = bdText(name, amount, until, min);
-    const kb = app.web ? { inline_keyboard: [[{ text: BD_BTN, web_app: { url: withParam(app.web, "startapp", "kabinett") } }], [{ text: "📝 Заявка / Anfrage", web_app: { url: withParam(app.web, "startapp", "anfrage") } }]] } : undefined;
+    const L = await userLang(g.id), text = say3(L, birthday(name, amount, until, min));
+    const kb = app.web ? { inline_keyboard: [[{ text: btn3(L, BTN.card), web_app: { url: withParam(app.web, "startapp", "kabinett") } }], [{ text: btn3(L, BTN.request), web_app: { url: withParam(app.web, "startapp", "anfrage") } }]] } : undefined;
     const r = await tg("sendMessage", { chat_id: link.telegram_id, text, ...(kb ? { reply_markup: kb } : {}), disable_web_page_preview: true });
     if (r.ok) out.telegram++;
     await birthdayTellAdmins(g, !!r.ok);
