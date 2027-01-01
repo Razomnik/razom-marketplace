@@ -7,7 +7,7 @@ const mine = [["o1", "angenommen", 3, { translatorId: "d1", clientId: "k9", kund
 
 for (const w of [390, 320]) await step(`Dolmetscher ${w} px: kein „Заказчик“ in Kopfzeile und Menü`, async () => {
   await p.setViewportSize({ width: w, height: 844 }); await setup({ role: "translator", hash: "#meine", orders: mine }); if (w === 390) await T.shot("1-zakazy");
-  const h = (await txt(".app-header")) + (await txt("#main-nav")); return !(await n("#mode-switch")) && !/Заказчик|Режим/i.test(h) && (await views()) === "dashboard,meine,l139task,profil" && !(await T.wide()) || [h, await views()]; });
+  const h = (await txt(".app-header")) + (await txt("#main-nav")); return !(await n("#mode-switch")) && !/Заказчик|Режим/i.test(h) && (await views()) === "dashboard,boerse,meine,l139task" && !(await T.wide()) || [h, await views()]; });
 await p.setViewportSize({ width: 390, height: 844 });
 await step("Alter Merker im Gerät öffnet die Kundenansicht nicht", async () => { await ev(() => { for (const s of [localStorage, sessionStorage]) { s.setItem("razom.mode:d1", "client"); s.setItem("role", "client"); } render(); }); await wait(); return (await ev(() => getRole())) === "dolmetscher" && (await views()).startsWith("dashboard"); });
 await step("Adressen der Kunden und der Verwaltung führen zur Übersicht", async () => { const bad = []; for (const h of ["anfragen", "gesuch", "katalog", "kabinett", "buchhaltung", "anfrage", "bewerbung", "l73ord", "crm", "l73set", "l136ord", "nutzer", "plattform", "hub", "/hub"]) { await go("#" + h); if ((await hash()) !== "#dashboard" || (await n("#l62-kab, #l67-form, #l62-hub"))) bad.push([h, await hash()]); } return !bad.length || bad; });

@@ -37,17 +37,17 @@ async function client() {
 async function translator() {
   const T = await open("translator"), base = { role: "translator", market: true, orders: [["o1", "angenommen", 3, { translatorId: "d1", timerStartedAt: new Date(Date.now() - 125000).toISOString(), kunde: "Олена" }], ["o2", "offen", 5, { clientId: "k9" }]] };
   await T.setup(base);
-  await T.step("Menü: 4 Reiter", async () => { const v = await tabs(T); return v.join("|") === "Обзор|Заказы|Счета|Профиль" || v; }, "Нижнее меню");
+  await T.step("Menü: 4 Reiter", async () => { const v = await tabs(T); return v.join("|") === "Обзор|Биржа|Заказы|Счета" || v; }, "Нижнее меню");
   const timer = async () => { if (!(await T.vis("#l177-bar"))) return "Timer fehlt"; await T.ev(() => window.scrollTo(0, 600)); await T.wait(120); const y = await T.ev(() => { const r = document.getElementById("l177-bar").getBoundingClientRect(), h = document.querySelector(".app-header").getBoundingClientRect(); return [Math.round(r.top), Math.round(Math.max(0, h.bottom))]; }); await T.ev(() => window.scrollTo(0, 0)); return (/\d\d:\d\d:\d\d/.test(await T.txt("#l177-t")) && Math.abs(y[0] - y[1]) <= 2) || { "Timer nicht oben": y }; };
   for (const v of await views(T)) {
     await walk(T, `Reiter ${v}, Timer bleibt oben`, () => T.p.click(`#main-nav [data-view="${v}"]`), async () => { if ((await T.ev((v) => document.querySelector(`#main-nav [data-view="${v}"]`).getAttribute("aria-current"), v)) !== "page") return "Reiter nicht markiert"; const l = await links(T, EXTRA); return l.length ? { "tote Links": l } : timer(); });
     for (const s of await T.ev(() => [...document.querySelectorAll("#l185-sub a:not([aria-current])")].map((a) => a.getAttribute("href")))) { await walk(T, `Reiter ${v} → ${s}`, () => T.p.click(`#l185-sub a[href="${s}"]`), async () => ((await T.ev((v) => document.querySelector(`#main-nav [data-view="${v}"]`).getAttribute("aria-current"), v)) === "page" && !(await T.n("#l144-back")) ? timer() : "falscher Reiter markiert")); }
   }
   await T.go("#einstellungen");
-  for (const k of await T.ev(() => l140Secs().map((x) => x[0]))) await walk(T, `Einstellungen → ${k}`, async () => { await T.p.click('#l185-sub a[href="#einstellungen"]'); await T.wait(150); await T.ev((k) => l140Open(k), k); }, timer);
+  for (const k of await T.ev(() => l140Secs().map((x) => x[0]))) await walk(T, `Einstellungen → ${k}`, async () => { await T.p.click("#l225-btn"); await T.p.click('#l225 [data-l225="set"]'); await T.wait(450); await T.ev((k) => l140Open(k), k); }, timer);
   for (const h of ["anfragen", "gesuch", "katalog", "kabinett", "buchhaltung", "anfrage", "l73ord", "crm", "l73set", "nutzer", "hub"]) await walk(T, `Adresse #${h} ist gesperrt`, () => T.go("#" + h), async () => { const x = await hash(T); return x === "#dashboard" && (await T.ev(() => getRole())) === "dolmetscher" || x; });
   await T.step("Kein Umschalter zum Kunden", async () => !(await T.n("#mode-switch")) && !/Заказчик|Режим/.test(await T.txt(".app-header")), "Шапка");
-  await T.setup({ ...base, me: { suspended: true } }); await walk(T, "Pausiertes Konto: Start und Profil erreichbar", async () => {}, async () => { const v = await views(T); return !v.includes("meine") && v.includes("profil") || v; });
+  await T.setup({ ...base, me: { suspended: true } }); await walk(T, "Pausiertes Konto: Start und Profil erreichbar", async () => { await T.p.click("#l225-btn"); await T.p.click('#l225 [data-l225="profil"]'); await T.wait(450); }, async () => { const v = await views(T), h = await hash(T); return v.join() === "einstieg" && h === "#profil" || [v, h]; });
   return T.done();
 }
 async function admin() {

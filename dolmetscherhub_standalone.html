@@ -3112,6 +3112,28 @@
   #main-nav .mt-badge { background: #C62828; } #main-nav .tab:has(.l144-nb) .mt-badge { display: none; }
   @media (max-width: 768px) { body[data-mrole="dolmetscher"] #main-nav[data-count="4"] .tab { white-space: nowrap; } }
   /* Teil 185 CSS Ende */
+  /* Teil 225: Kopfzeile der Dolmetscher (Support, Glocke, ☰) und das Menü von rechts */
+  #l225-btn, body:not([data-mrole="dolmetscher"]) #l225-btn { display: none; } body[data-mrole="dolmetscher"] #l225-btn { display: inline-flex; }
+  body[data-mrole="dolmetscher"] .app-header :is(.lang, #logout-btn, #gloss-btn, #role-pill, #pkg-chip, #radar-pill, #l66-adm-btn) { display: none !important; }
+  body[data-mrole="dolmetscher"] .app-header #sup-btn:not([hidden]) { display: inline-flex !important; }
+  body[data-mrole="dolmetscher"] .head-right { gap: 8px; flex-wrap: nowrap; } body[data-mrole="dolmetscher"] .head-right :is(.logout, .notif-btn) { flex: none; width: 44px; height: 44px; min-width: 44px; min-height: 44px; padding: 0; justify-content: center; } body[data-mrole="dolmetscher"] .head-right .logout .lbl { display: none; } body[data-mrole="dolmetscher"] .head-right :is(.logout, .notif-btn) > svg { width: 20px; height: 20px; }
+  @media (max-width: 768px) { body[data-mrole="dolmetscher"] .brand { gap: 10px; } body[data-mrole="dolmetscher"] .brand > span:last-child { display: inline; } }
+  #l225-btn:is([aria-expanded="true"], [data-on]) { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); }
+  @keyframes l225In { from { transform: translateX(100%); } to { transform: none; } } @keyframes l225Fade { from { opacity: 0; } to { opacity: 1; } }
+  .modal-back.l225-back, .l225-out { position: fixed; inset: 0; z-index: 50; display: flex; align-items: stretch; justify-content: flex-end; padding: 0; background: var(--scrim); animation: l225Fade .2s ease both; }
+  .l225 { width: min(350px, calc(100vw - 40px)); height: 100%; display: flex; flex-direction: column; background: var(--surface); color: var(--fg); border-left: 1px solid var(--line); box-shadow: -10px 0 40px rgba(0, 0, 0, .35); padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) 0 0; animation: l225In .26s cubic-bezier(.2, .8, .2, 1) both; }
+  .l225-out { pointer-events: none; animation: l225Fade .2s ease reverse both; } .l225-out .l225 { animation: l225In .2s ease-in reverse both; }
+  .l225-h { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 8px 8px 16px; border-bottom: 1px solid var(--line); } .l225-h h2 { font-size: 1.1rem; font-weight: 700; } .l225-h .modal-x { width: 44px; height: 44px; }
+  .l225-b { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 14px; padding: 14px 16px; }
+  .l225-s { display: flex; flex-direction: column; gap: 6px; } .l225-s > h3 { margin: 0; font-size: .78rem; font-weight: 700; color: var(--muted); }
+  .l225-me b { display: block; font-size: 1.05rem; line-height: 1.3; overflow-wrap: anywhere; } .l225-me span { font-size: .88rem; color: var(--muted); }
+  .l225-r { width: 100%; min-height: 48px; display: flex; align-items: center; gap: 12px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--fg); font: inherit; font-weight: 600; text-align: left; cursor: pointer; } .l225-r > svg { flex: none; width: 20px; height: 20px; color: var(--accent-ink); } .l225-r > span:not(.tag) { flex: 1 1 auto; min-width: 0; line-height: 1.25; } .l225-r small { display: block; font-size: .78rem; font-weight: 400; color: var(--muted); }
+  .l225-r[aria-current] { border-color: var(--accent); background: var(--accent-soft); } .l225 :is(.l225-r, .l225-lk button):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .l225 .seg { flex-wrap: nowrap; } .l225 .seg button { flex: 1 1 0; min-height: 44px; padding: 6px 4px; font-size: .9rem; }
+  .l225-lk { display: flex; flex-wrap: wrap; gap: 0 16px; } .l225-lk button { min-height: 44px; padding: 0; font-size: .86rem; }
+  .l225-f { flex: none; padding: 10px 16px calc(12px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); }
+  @media (prefers-reduced-motion: reduce) { .modal-back.l225-back, .l225-back .l225, .l225-out, .l225-out .l225 { animation: none; } }
+  /* Teil 225 CSS Ende */
 </style>
 </head>
 <body>
@@ -3161,6 +3183,9 @@
       <button type="button" class="logout" id="logout-btn" aria-label="Logout" data-i18n-aria-label="Logout" hidden>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
         <span class="lbl" data-i18n="Logout">Logout</span>
+      </button>
+      <button type="button" class="logout" id="l225-btn" aria-haspopup="dialog" aria-expanded="false" aria-label="Menü" data-i18n-aria-label="Menü">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
       </button>
     </div>
   </div>
@@ -36343,13 +36368,16 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     Object.keys(p).forEach(k => { document.getElementById("l140-n-" + k).checked = p[k]; });
     document.getElementById("l140-n-sub").hidden = !p.inapp;
   }
+  async function l140ThemeSet(v) {   // auch im Menü ☰ (Teil 225)
+    applyTheme(v); const r = await saveSettings({ theme: v }); l140LookPaint();
+    if (r && r.error) toast(t("Speichern fehlgeschlagen: {0}", r.error), "err");
+  }
   function l140LookInit() {
     const f = document.getElementById("l140-look");
     f.addEventListener("click", async e => {
       const b = e.target.closest("[data-l140-theme], [data-l140-lang]"); if (!b) return;
       if (b.dataset.l140Lang) { l215Lang(b.dataset.l140Lang); return; }
-      const v = b.dataset.l140Theme; applyTheme(v); const r = await saveSettings({ theme: v }); l140LookPaint();
-      if (r && r.error) toast(t("Speichern fehlgeschlagen: {0}", r.error), "err");
+      l140ThemeSet(b.dataset.l140Theme);
     });
     const note = async e => {
       const k = (/^l140-n-(\w+)$/.exec(e.target.id) || [])[1]; if (!k) return;
@@ -37718,7 +37746,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       if (!head || !l144Staff() || document.querySelector("#l140-home, #l144-back") || document.querySelector(`#main-nav .tab[data-view="${CSS.escape(String(view))}"]`)) return;
       head.insertAdjacentHTML("beforebegin", l144BackHTML('id="l144-back"'));
     };
-    document.addEventListener("click", e => { if (e.target.closest && e.target.closest("#l144-back")) { l48TgBackClick(); window.scrollTo({ top: 0 }); } });
+    document.addEventListener("click", e => { if (e.target.closest && e.target.closest("#l144-back")) { if (!l225Back()) l48TgBackClick(); window.scrollTo({ top: 0 }); } });
     ocMount = function () {
       const m = oc0.apply(this, arguments), h = m.querySelector(".modal-head");
       if (h && h.querySelector(".modal-x[data-oc-close]") && l144Staff()) { m.classList.add("l144-m"); h.insertAdjacentHTML("afterbegin", l144BackHTML("data-oc-close")); }
@@ -40760,7 +40788,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     if (L168.open) { L168.open = false; if (app0) return l168To("bewerbung"); }
     if (h === "bewerbung") { if (!app0) l168To(homeFor(getRole())); return; }
     if (app0 && (L129_REG.test(location.hash) || L132_HASH.test(location.hash))) return l168To("bewerbung");
-    if (getRole() === "dolmetscher") { if (h === "anfrage" || (h in BODY() && !l185Group(h))) l168To(homeFor("dolmetscher")); return; }   // Teil 197: Seiten der Kunden und der Verwaltung
+    if (getRole() === "dolmetscher") { if (h === "anfrage" || (h in BODY() && !l185Group(h) && !L185_MENU.includes(h))) l168To(homeFor("dolmetscher")); return; }   // Teil 197: Seiten der Kunden und der Verwaltung
     if (getRole() !== "kunde" || !h || !(h === "termine" || h in BODY()) || navFor("kunde").includes(h)) return;
     l168To(l168Is(me) && !["katalog", "buchhaltung"].includes(h) ? "bewerbung" : "anfragen");
   }
@@ -42649,19 +42677,20 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   /* Teil 184 Ende */
 
   /* =====================================================================================
-     TEIL 185: Menü der Dolmetscher in 4 Reitern – Übersicht, Aufträge, Rechnungen, Profil (mit Einstellungen)
+     TEIL 185: Menü der Dolmetscher in 4 Reitern – seit Teil 225 Übersicht, Börse, Aufträge, Rechnungen; Profil und Einstellungen stehen im Menü ☰
      Alle bisherigen Adressen (#boerse, #termine, #l147fin, #einstellungen …) gelten weiter; was zu einem Reiter gehört, steht als Zeile über dem Titel.
      Admin: #pruefung-<user_id> öffnet genau dieses Konto. */
   const L185 = [   // [Reiter, Beschriftung, [[Ansicht, Name]]]
     ["dashboard", "Übersicht", [["einstieg", "Start"], ["dashboard", "Übersicht"]]],
-    ["meine", "Aufträge", [["meine", "Meine Aufträge"], ["boerse", "Börse"], ["verlauf", "Verlauf"]]],
-    ["l139task", "Rechnungen", [["l139task", "Zahlungen"], ["l147fin", "Einnahmen"], ["auszahlungen", "Auszahlungen"]]],
-    ["profil", "Profil", [["profil", "Profil"], ["einstellungen", "Einstellungen"]]]
+    ["boerse", "Börse", [["boerse", "Börse"]]],
+    ["meine", "Aufträge", [["meine", "Meine Aufträge"], ["verlauf", "Verlauf"]]],
+    ["l139task", "Rechnungen", [["l139task", "Zahlungen"], ["l147fin", "Einnahmen"], ["auszahlungen", "Auszahlungen"]]]
   ];
+  const L185_MENU = ["profil", "einstellungen", "pflicht"];   // Teil 225: eigene Seiten ohne Reiter, geöffnet über ☰
   const L185_ICON = { meine: NAV_ICON.termine, l139task: NAV_ICON.buchhaltung };
   const l185On = () => { try { return !!Store.me && !needsVerify() && getRole() === "dolmetscher"; } catch (e) { return false; } };
   const l185Subs = g => { const all = navFor("dolmetscher"); return g[2].filter(x => all.includes(x[0])); };
-  const l185Group = view => L185.find(g => g[2].some(x => x[0] === (view === "pflicht" ? "einstellungen" : view)));   // Teil 212: Abschnitt der Einstellungen
+  const l185Group = view => L185.find(g => g[2].some(x => x[0] === view));
   {
     const post0 = l67NavPost, after0 = l131After;
     l67NavPost = function (role, nav) {
@@ -42669,7 +42698,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       nav.innerHTML = L185.map(g => {
         const subs = l185Subs(g).map(x => x[0]); if (!subs.length) return "";
         const id = subs.includes(g[0]) && !(g[0] === "dashboard" && subs.includes("einstieg")) ? g[0] : subs[0], l = t(id === "einstieg" ? "Start" : g[1]);
-        return `<a class="tab flex-1 md:flex-none" href="#${id}" data-view="${id}">${svgI(L185_ICON[id] || NAV_ICON[id])}<span class="tl-long">${esc(l)}</span><span class="tl-short" aria-hidden="true">${esc(l)}</span>${id === "meine" ? `<span class="mt-badge" data-for="boerse" hidden>0</span><span class="mt-dot" data-for="termine" hidden></span>` : ""}</a>`;
+        return `<a class="tab flex-1 md:flex-none" href="#${id}" data-view="${id}">${svgI(L185_ICON[id] || NAV_ICON[id])}<span class="tl-long">${esc(l)}</span><span class="tl-short" aria-hidden="true">${esc(l)}</span>${id === "boerse" ? `<span class="mt-badge" data-for="boerse" hidden>0</span>` : id === "meine" ? `<span class="mt-dot" data-for="termine" hidden></span>` : ""}</a>`;
       }).join("");
       nav.dataset.count = String(nav.querySelectorAll(".tab").length);
       setTimeout(l150Badge, 0);
@@ -42685,9 +42714,6 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       return r;
     };
   }
-  document.getElementById("app").addEventListener("click", e => {   // aus einem Bereich der Einstellungen zurück zur Liste
-    if (e.target.closest('#l185-sub a[href="#einstellungen"]') && (location.hash || "") === "#einstellungen") { e.preventDefault(); L140.from = false; l140Open(""); }
-  });
 
   /* ---------- Admin: Konto prüfen, immer genau diese Person ---------- */
   {
@@ -44727,7 +44753,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     if (l212Here(h) && h !== want) history.replaceState(null, "", want);
     const v = views[law ? "pflicht" : "profil"], T = (id, k) => { const n = document.getElementById(id); if (n && n.dataset.i18n !== undefined) { n.dataset.i18n = k; n.textContent = t(k); } };
     T("view-title", v.title); const ld = document.querySelector("#app .view > header .lead"); if (ld) { ld.dataset.i18n = v.lead; ld.textContent = t(v.lead); }
-    document.querySelectorAll("#l185-sub a").forEach(a => { const on = a.getAttribute("href") === (law ? "#einstellungen" : "#profil"); if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+    try { l225Head(); } catch (e) { /* beim ersten Zeichnen noch nicht bereit */ }
     l212Top();
   }
   /* ---------- Sprung zum fehlenden Feld ---------- */
@@ -44871,7 +44897,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       l214Hist(); return r; };
     l131After = function (view) {
       const r = after0.apply(this, arguments); if (!Store.me || !l140Tr()) return r;
-      if (view === "einstellungen") { const x = document.getElementById("l140-home"); if (x) x.remove(); }   // im Menü selbst führt die Zeile „Profil / Einstellungen“ weiter
+      if (view === "einstellungen") { const x = document.getElementById("l140-home"); if (x) x.remove(); }   // im Menü selbst steht „← Zurück“ zur Seite davor (l225Head)
       l214Hist(); return r;
     };
     l48TgBackClick = function () {
@@ -44887,7 +44913,6 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     if (want === was || (!want && L81.cur !== "#einstellungen")) return;   // Wechsel von einer anderen Seite zeichnet render()
     L140.sec = want; if (document.getElementById("settings-box")) l214Menu(was);
   });
-  document.addEventListener("click", e => { if (location.hash === "#pflicht" && e.target.closest && e.target.closest('#l185-sub a[href="#einstellungen"]') && l214At()) { e.preventDefault(); l140Back(); } });
   /* Teil 214 Ende */
 
   /* =====================================================================================================
@@ -45476,6 +45501,91 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     "Die Antwort erscheint in der App unter „Support und Meldungen“. Wer Telegram verbunden hat, bekommt dort einen Hinweis ohne den Text.": ["Відповідь з’явиться в застосунку в розділі «Підтримка та звернення». Хто під’єднав Telegram, отримає там сповіщення без тексту.", "Ответ появится в приложении в разделе «Поддержка и обращения». У кого подключён Telegram, получит там уведомление без текста."]
   });
   /* Teil 219 Ende */
+
+  /* =====================================================================================
+     TEIL 225: Kopfzeile der Dolmetscher mit Support, Glocke und ☰; Profil, Einstellungen, Sprache, Design und Abmelden im Menü von rechts
+     - Nur für Dolmetscher. Vor der Anmeldung, auf der Zustimmungsseite, bei Kunden und im Admin bleibt die Kopfzeile, wie sie war.
+     - Das offene Menü ist ein eigener Verlaufseintrag (state.l225): „Zurück“ schließt es. Wer im Menü etwas wählt, verlässt zuerst diesen
+       Eintrag, danach öffnet sich das Ziel; so führt „Zurück“ immer auf die Seite, von der man kam.
+     ===================================================================================== */
+  const L225 = { el: null, then: null, ov: "" }, l225Btn = document.getElementById("l225-btn");
+  const L225_I = { swap: '<path d="M16 3l4 4-4 4M20 7H8M8 21l-4-4 4-4M4 17h12"/>', out: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>', look: '<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z"/>', sup: '<circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.2 1-1.2 1.8M12 17h.01"/>', adm: '<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/>', set: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>' };
+  function l225HTML() {
+    const me = Store.me || {}, h = location.hash || "", n = tkMine().filter(x => x.unread).length, adm = document.getElementById("l66-adm-btn"), th = l140Theme();
+    const row = (act, icon, l, sub, x = "") => `<button type="button" class="l225-r" data-l225="${act}"${x}>${svgI(icon)}<span>${esc(t(l))}${sub ? `<small>${esc(t(sub))}</small>` : ""}</span>${act === "sup" && n ? `<span class="tag urgent">${n}</span>` : ""}</button>`;
+    const seg = (at, l, list, on) => `<div class="seg" role="radiogroup" aria-label="${esc(t(l))}">${list.map(([k, x]) => `<button type="button" role="radio" ${at}="${k}" aria-checked="${k === on}">${esc(x)}</button>`).join("")}</div>`, sec = (l, x) => `<section class="l225-s"><h3>${esc(t(l))}</h3>${x}</section>`, cur = x => (x ? ' aria-current="page"' : "");
+    return `<div class="l225" role="dialog" aria-modal="true" aria-labelledby="l225-t"><header class="l225-h"><h2 id="l225-t">${esc(t("Menü"))}</h2><button type="button" class="modal-x" data-l225="x" aria-label="${esc(t("Schließen"))}">${svgI('<path d="M6 6l12 12M18 6L6 18"/>')}</button></header>
+      <div class="l225-b">
+        ${sec("Konto", `<p class="l225-me"><b>${esc(me.full_name || me.email || "RAZOM")}</b><span>${esc([t("Dolmetscher"), t(accessState() === "ok" ? L47_AV[l47Av(me)][0] : { pending: "In Prüfung", no_tax: "Steuernummer fehlt noch", suspended: "Gesperrt" }[accessState()])].join(" · "))}</span></p>${row("swap", L225_I.swap, "Konto wechseln")}${adm && !adm.hidden ? row("adm", L225_I.adm, "Admin-Bereich öffnen") : ""}`)}
+        ${sec("Verwaltung", row("profil", NAV_ICON.profil, "Profil", "Öffentliche Karte, Preise, Promotion", cur(h === "#profil")) + row("set", L225_I.set, "Einstellungen", "Steuern, Zeitplan, Benachrichtigungen, Daten", cur(h === "#einstellungen" || h === "#pflicht")))}
+        ${sec("Aussehen und Sprache", seg("data-l225-lang", "Sprache", L215_L, currentLang) + seg("data-l225-theme", "Design", [["light", t("Hell")], ["dark", t("Dunkel")], ["system", t("Wie das Gerät")]], th) + row("look", L225_I.look, "Farben, Schrift und Größe"))}
+        ${sec("Hilfe", row("sup", L225_I.sup, "Support und Meldungen") + `<p class="l225-lk"><button type="button" class="linklike" data-legal="impressum">Impressum</button><button type="button" class="linklike" data-legal="agb">AGB</button><button type="button" class="linklike" data-legal="datenschutz">${esc(t("Datenschutzerklärung"))}</button><button type="button" class="linklike" data-l225="terms">${esc(t("Bedingungen für Dolmetscher"))}</button></p>`)}
+      </div><footer class="l225-f">${row("out", L225_I.out, "Abmelden")}</footer></div>`;
+  }
+  function l225Paint(foc) {   // nach Sprach- oder Designwechsel: gleiche Stelle, gleicher Fokus
+    const m = L225.el; if (!m) return; const y = m.querySelector(".l225-b").scrollTop; m.innerHTML = l225HTML(); m.firstElementChild.style.animation = "none";
+    m.querySelector(".l225-b").scrollTop = y; const n = foc && m.querySelector(foc); if (n) n.focus({ preventScroll: true });
+  }
+  function l225Open() {
+    if (L225.el || L225.then || !Store.me || getRole() !== "dolmetscher") return; const bell = document.getElementById("notif-btn"); if (bell.getAttribute("aria-expanded") === "true") bell.click();
+    const m = L225.el = document.createElement("div"); m.className = "modal-back l225-back"; m.id = "l225"; m.innerHTML = l225HTML(); L225.ov = document.body.style.overflow; document.body.appendChild(m); document.body.style.overflow = "hidden";
+    l225Btn.setAttribute("aria-expanded", "true"); history.pushState({ ...(history.state || {}), l225: 1 }, ""); ocTrap(m, () => l225Close());
+    m.addEventListener("mousedown", e => { if (e.target === m) l225Close(); }); m.addEventListener("click", l225Click); m.querySelector(".modal-x").focus({ preventScroll: true });
+  }
+  function l225Close(then) {
+    const m = L225.el, go1 = () => { if (then) then(); else if (l225Btn.getClientRects().length) l225Btn.focus({ preventScroll: true }); }; if (!m) return go1();
+    L225.el = null; document.body.style.overflow = L225.ov; l225Btn.setAttribute("aria-expanded", "false");
+    m.removeAttribute("id"); m.className = "l225-out"; m.firstElementChild.style.animation = ""; m.inert = true; setTimeout(() => m.remove(), 200);
+    if (!(history.state || {}).l225) return go1();
+    const done = L225.then = () => { if (L225.then !== done) return; L225.then = null; go1(); }; history.back(); setTimeout(done, 500);   // Notfall, falls der Browser kein popstate meldet
+  }
+  window.addEventListener("popstate", e => {
+    if (L225.then) return void L225.then(); const on = !!(e.state && e.state.l225); if (L225.el && !on) return l225Close();
+    if (on && !L225.el) { const s = { ...e.state }; delete s.l225; history.replaceState(s, ""); }   // „Vorwärts“ öffnet das Menü nicht noch einmal
+  });
+  window.addEventListener("hashchange", () => { if (L225.el) l225Close(); });
+  if ((history.state || {}).l225) { const s = { ...history.state }; delete s.l225; history.replaceState(s, ""); }   // mit offenem Menü neu geladen
+  function l225Click(e) {
+    const q = s => e.target.closest(s); let b;
+    if ((b = q("[data-l225-lang]"))) { const l = b.dataset.l225Lang; l215Lang(l); return l225Paint(`[data-l225-lang="${l}"]`); }
+    if ((b = q("[data-l225-theme]"))) { const v = b.dataset.l225Theme; const f = `[data-l225-theme="${v}"]`; l140ThemeSet(v).then(() => l225Paint(f)); return l225Paint(f); }
+    if ((b = q("[data-legal]"))) { e.preventDefault(); e.stopPropagation(); const id = b.dataset.legal; return l225Close(() => openLegal(id, l225Btn)); }
+    if (!(b = q("[data-l225]"))) return; const k = b.dataset.l225;
+    l225Close({ profil: () => { L205.tab = "profil"; if (location.hash === "#profil") { l205Show("profil"); window.scrollTo({ top: 0 }); } else go("#profil"); }, set: () => { if (location.hash !== "#einstellungen" || L140.sec) l140Open(""); }, look: () => l140Open("look"), sup: () => openSupport(l225Btn, "list"),
+      terms: () => go("#partner-terms"), adm: () => document.getElementById("l66-adm-btn").click(), swap: () => l225Ask(true), out: () => l225Ask(false) }[k]);
+  }
+  function l225Ask(swap) {
+    const go1 = t(swap ? "Konto wechseln" : "Abmelden"), lost = l205Diff().length ? " " + t("Ungespeicherte Änderungen im Profil gehen verloren.") : "";
+    const text = t(swap ? "Sie werden abgemeldet und können sich mit einem anderen Konto anmelden." : "Möchten Sie sich wirklich abmelden?") + (L48.tg ? " " + t("Beim nächsten Öffnen in Telegram werden Sie wieder mit dem Konto angemeldet, das mit Ihrem Telegram verbunden ist.") : "") + lost;
+    const m = ocMount(`<div class="modal oc-modal modal-sm" role="alertdialog" aria-modal="true" aria-labelledby="oc-title">${ocHead(go1, text)}<footer class="modal-foot"><button type="button" class="mark-btn" data-oc-close>${esc(t("Abbrechen"))}</button><button type="button" class="btn-primary" id="l225-yes">${esc(go1)}</button></footer></div>`, l225Btn);
+    m.querySelector(".modal-foot [data-oc-close]").focus(); m.querySelector("#l225-yes").addEventListener("click", e => { e.currentTarget.disabled = true; ocClose(); if (swap) lsDel(L131_KEY); if (lost) l205Discard(); logout(); });
+  }
+  l225Btn.addEventListener("click", l225Open);
+  /* „← Zurück“ in Profil und im Menü „Einstellungen“: auf die Seite davor, ohne neuen Verlaufseintrag */
+  const l225Here = () => Store.me && getRole() === "dolmetscher" && /^#(profil|einstellungen|pflicht)$/.test(location.hash || "");
+  function l225Back() {
+    if (!l225Here()) return false; const from = String((history.state || {}).l131 || "");
+    if (from !== location.hash && navFor("dolmetscher").includes(from.slice(1))) { L81.back = true; history.back(); return true; }
+    history.replaceState({ l131: "-" }, "", location.pathname + location.search + "#" + homeFor("dolmetscher")); L140.sec = ""; L81.cur = location.hash; render(); return true;
+  }
+  function l225Head() {
+    const on = l225Here(), x = document.getElementById("l144-back"), head = document.querySelector("#app .view > header"), sub = on && !!l214At(); if (on) l225Btn.setAttribute("data-on", ""); else l225Btn.removeAttribute("data-on"); if (!on || !head) return;
+    if (!x && !sub) head.insertAdjacentHTML("beforebegin", l144BackHTML('id="l144-back"')); else if (x) x.hidden = sub;   // in einem Abschnitt gilt dessen eigener Knopf
+  }
+  {
+    const after0 = l131After, paint0 = l140Paint, close0 = l81CloseTop;
+    l131After = function () { const r = after0.apply(this, arguments); l225Head(); return r; };
+    l140Paint = function () { const r = paint0.apply(this, arguments); l225Head(); return r; };
+    l81CloseTop = function () { if (L225.el) { l225Close(); return true; } return close0.apply(this, arguments); };
+  }
+  (o => Object.keys(o).forEach(k => { if (!translations[k]) translations[k] = { uk: o[k][0], ru: o[k][1] }; }))({
+    "Menü": ["Меню", "Меню"], "Konto wechseln": ["Змінити акаунт", "Сменить аккаунт"], "Abmelden": ["Вийти", "Выйти"], "Verwaltung": ["Керування", "Управление"], "Hilfe": ["Допомога", "Помощь"],
+    "Öffentliche Karte, Preise, Promotion": ["Публічна картка, ціни, просування", "Публичная карточка, цены, продвижение"], "Steuern, Zeitplan, Benachrichtigungen, Daten": ["Податки, графік, сповіщення, дані", "Налоги, график, уведомления, данные"], "Farben, Schrift und Größe": ["Кольори, шрифт і розмір", "Цвета, шрифт и размер"],
+    "Möchten Sie sich wirklich abmelden?": ["Справді вийти з акаунта?", "Точно выйти из аккаунта?"], "Sie werden abgemeldet und können sich mit einem anderen Konto anmelden.": ["Ви вийдете з цього акаунта й зможете увійти в інший.", "Вы выйдете из этого аккаунта и сможете войти в другой."],
+    "Beim nächsten Öffnen in Telegram werden Sie wieder mit dem Konto angemeldet, das mit Ihrem Telegram verbunden ist.": ["Наступного разу Telegram знову відкриє акаунт, прив’язаний до вашого Telegram.", "В следующий раз Telegram снова откроет аккаунт, привязанный к вашему Telegram."],
+    "Ungespeicherte Änderungen im Profil gehen verloren.": ["Незбережені зміни в профілі буде втрачено.", "Несохранённые изменения в профиле пропадут."]
+  });
+  /* Teil 225 Ende */
 
   /* =====================================================================================
      TEIL 174: Nach DSGVO gelöschte Konten – nur noch Archiv, keine Kontakt-, Sperr- oder Freigabe-Knöpfe

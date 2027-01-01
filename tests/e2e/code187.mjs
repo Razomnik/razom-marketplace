@@ -48,7 +48,7 @@ await setup("translator", { online: true }); await ev(() => { __ans = { ok: true
 r = await send("", true); ok("nach der Online-Bestätigung ohne Code", r.ok && await ev(() => __c.some((x) => x[0] === "razom_complete_check" && x[1].p_code === "")), JSON.stringify(r));
 // echtes Formular auf dem Bildschirm
 await setup("translator"); await wait(300);
-await p.click("[data-l43-done]"); await wait();
+await ev(() => { const d = document.getElementById("l221-old"); if (d) d.open = true; }); await p.click("[data-l43-done]"); await wait();   // Teil 221: ohne Datum bzw. überfällig = eigener Block
 ok("Formular auf dem Bildschirm", (await p.locator("[data-complete]").count()) === 1);
 if (await p.locator("[data-complete]").count()) { await p.fill("[data-code-in]", "1111"); await p.locator("[data-complete] button[type=submit]").click(); await wait(300); ok("Meldung im Formular", /Код неверный/.test(await p.locator("[data-complete]").innerText()), await p.locator("[data-complete]").innerText()); }
 
