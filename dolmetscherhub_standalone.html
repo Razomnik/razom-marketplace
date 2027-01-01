@@ -10738,7 +10738,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     if (pay || inv) {
       const fc = feeCalc(price, translatorPlan(o), o);
       fee = Number(o.platformFeeAmount) || fc.fee; payout = Number(o.translatorPayoutAmount) || fc.payout;
-      const disc = Math.min(bonusOf(), fee);
+      const disc = Store.mode === "remote" ? 0 : Math.min(bonusOf(), fee);   // Teil 216: den echten Bonus bucht nur der Server, hier nichts abziehen
       if (disc > 0) { fee = round2(fee - disc); payout = round2(payout + disc); o.platformFeeAmount = fee; o.translatorPayoutAmount = payout; saveMe({ bonus_credits: round2(bonusOf() - disc) }); }
       o.status = "bezahlt"; o.paymentStatus = inv ? "invoice_open" : "paid_out"; o.paidAt = now;
       if (!inv) l51MarkConfirmed(o, "translator", now);   // Teil 51: Auszahlung nach 24 Std. (Beanstandungsfenster)
@@ -11856,19 +11856,12 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
   const refShareText = code => t("Hallo! Ich nutze RAZOM für Dolmetscher und Übersetzer in Deutschland. Registriere dich mit meinem Einladungscode {0}: {1}", code, refLink(code));
   function referralReward() {
     const me = Store.me;
+    if (Store.mode === "remote") return false;   // Teil 216: bucht der Server (orders_z216_referral), einmal je eingeladener Person
     if (!me || me.role !== "translator" || !me.referred_by_code || me.referral_rewarded) return false;
     const code = me.referred_by_code;
-    if (Store.mode === "remote") {
-      queue(async () => {
-        const r = await Store.sb.from("profiles").select("id,bonus_credits").eq("referral_code", code);
-        const x = (r.data || [])[0];
-        if (x && x.id !== me.id) await dbUpdate("profiles", "id", x.id, { bonus_credits: round2((Number(x.bonus_credits) || 0) + REF_BONUS) });
-      });
-    } else {
-      const us = localUsers(), u = us.find(x => x.referral_code === code && x.id !== me.id);
-      if (!u) return false;
-      u.bonus_credits = round2((Number(u.bonus_credits) || 0) + REF_BONUS); saveLocalUsers(us);
-    }
+    const us = localUsers(), u = us.find(x => x.referral_code === code && x.id !== me.id);
+    if (!u) return false;
+    u.bonus_credits = round2((Number(u.bonus_credits) || 0) + REF_BONUS); saveLocalUsers(us);
     saveMe({ referral_rewarded: true });
     return true;
   }
@@ -11896,6 +11889,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     el("p-invited").textContent = String(Store.mode === "remote" ? Math.max(inv.length, Number(me.referrals_count) || 0) : inv.length);   // Teil 193: Zähler vom Server (claim_referral)
     el("p-rewarded").textContent = Store.mode === "remote" && !inv.length ? "–" : String(inv.filter(u => u.referral_rewarded).length);
     el("p-list").innerHTML = inv.length ? `<ul class="reviews">${inv.map(u => `<li><b>${esc(u.full_name || "–")}</b> <span class="hint">${esc(t(u.referral_rewarded ? "Erster Auftrag erledigt – Bonus gutgeschrieben" : "Registriert – wartet auf den ersten Auftrag"))}</span></li>`).join("")}</ul>` : "";
+    if (Store.mode === "remote" && l140Tr()) l136Rpc("razom_my_referrals", {}).then(r => { const b = el("p-bonus"); if (!r || !r.ok || !b || Store.me !== me) return; me.bonus_credits = Number(r.bonus) || 0; b.textContent = eurFmt(bonusOf()); el("p-invited").textContent = String(r.invited); el("p-rewarded").textContent = String(r.rewarded); });
   }
 
   const REVIEW_WORDS = { de: ["Bewertung", "Bewertungen", "Bewertungen"], uk: ["відгук", "відгуки", "відгуків"], ru: ["отзыв", "отзыва", "отзывов"] };
@@ -36088,7 +36082,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       ...(l140Pays() ? [["billing", "💶", "Zahlungsdaten", "IBAN, PayPal, Steuernummer, § 19 UStG"], ["numbers", "🔢", "Nummern der Belege", "Eigenes Muster, letzte Nummer, Jahreswechsel"]] : []),
       ["look", "🎨", "Aussehen und Sprache", "Design, Sprache, Benachrichtigungen"],
       ...(role === "kunde" ? [["org", "🏢", "Organisation (B2B)", "Rechnungen für Firmen und Einrichtungen"]] : []),
-      ...(role === "admin" ? [] : [["partner", "🤝", "Partnerprogramm", "Kollegen und Freunde einladen"]]),
+      ...(!l140Tr() ? [] : [["partner", "🤝", "Partnerprogramm", "Kollegen und Freunde einladen"]]),
       ["data", "🔒", "Daten und Konto", "Daten herunterladen, Konto löschen"]
     ];
   }
