@@ -44783,6 +44783,52 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   /* Teil 212 Ende */
 
   /* =====================================================================================================
+     TEIL 214: Einstellungen des Dolmetschers – „← Zurück“ führt immer in das Menü „Einstellungen“
+     - Gilt für den Knopf, den Zurück-Knopf in Telegram und die Zurück-Geste des Browsers.
+     - Jeder offene Abschnitt (L140.sec oder #pflicht) ist ein eigener Verlaufseintrag mit state.l214; direkt darunter liegt immer das Menü.
+     ===================================================================================================== */
+  const l214At = () => { const h = location.hash || ""; return !Store.me || !l140Tr() ? "" : h === "#pflicht" ? "law" : h === "#einstellungen" ? L140.sec || "" : ""; };
+  function l214Hist() {
+    const k = l214At(), s = history.state || {}; if (!k || s.l214 === k) return;
+    if (s.l214 || (k === "law" && s.l131 === "#einstellungen")) { history.replaceState({ ...s, l214: k }, ""); return; }
+    const h = location.hash; history.replaceState(s, "", location.pathname + location.search + "#einstellungen"); history.pushState({ l131: "#einstellungen", l214: k }, "", location.pathname + location.search + h);
+  }
+  function l214Menu(was) { l140Paint(); window.scrollTo({ top: 0 }); const b = was && document.querySelector(`[data-l140-open="${was}"]`); if (b) b.focus({ preventScroll: true }); setTimeout(() => { try { l48TgBackSync(); } catch (e) { /* optional */ } }, 0); }
+  {
+    const back0 = l140Back, open0 = l140Open, after0 = l131After, paint0 = l140Paint, sync0 = l212Sync, tg0 = l48TgBackClick;
+    l140Back = function () {
+      const k = l214At(), s = history.state || {}; if (!l140Tr()) return back0.apply(this, arguments);
+      if (!k) { go("#" + homeFor(getRole())); return; }
+      if (s.l214) { if (k === "law") L81.back = true; history.back(); return; }
+      history.replaceState({ l131: s.l131 || "-" }, "", location.pathname + location.search + "#einstellungen"); L140.sec = ""; if (k === "law") { L81.cur = "#einstellungen"; render(); window.scrollTo({ top: 0 }); } else l214Menu(k);
+    };
+    l140Open = function (sec) { if (!sec && l214At()) { l140Back(); return; } const r = open0.apply(this, arguments); if (l140Tr()) L140.from = false; return r; };
+    l140Paint = function () { const r = paint0.apply(this, arguments); l214Hist(); return r; };
+    l212Sync = function () { const r = sync0.apply(this, arguments), law = L205.tab === "law", head = document.querySelector("#app .view > header"); const x = document.getElementById("l140-home");   // Wechsel ohne Neuzeichnen: Knopf folgt dem Bereich
+      if (law && !x && head) head.insertAdjacentHTML("beforebegin", `<button type="button" class="l131-back" id="l140-home" data-l140-back><span aria-hidden="true">←</span> <span data-i18n="Zurück">${esc(t("Zurück"))}</span></button>`); else if (!law && x) x.remove();
+      l214Hist(); return r; };
+    l131After = function (view) {
+      const r = after0.apply(this, arguments); if (!Store.me || !l140Tr()) return r;
+      if (view === "einstellungen") { const x = document.getElementById("l140-home"); if (x) x.remove(); }   // im Menü selbst führt die Zeile „Profil / Einstellungen“ weiter
+      l214Hist(); return r;
+    };
+    l48TgBackClick = function () {
+      if (Store.me && l140Tr() && !l81Modal() && !document.getElementById("chat-modal")) {
+        if (l214At()) { l140Back(); return; }
+        if (location.hash === "#einstellungen") while (/^#(einstellungen|pflicht)$/.test(L81.stack[L81.stack.length - 1] || "")) L81.stack.pop();
+      }
+      return tg0.apply(this, arguments);
+    };
+  }
+  window.addEventListener("popstate", e => {
+    if (!Store.me || location.hash !== "#einstellungen" || !l140Tr()) return; const want = (e.state && e.state.l214) || "", was = L140.sec;
+    if (want === was || (!want && L81.cur !== "#einstellungen")) return;   // Wechsel von einer anderen Seite zeichnet render()
+    L140.sec = want; if (document.getElementById("settings-box")) l214Menu(was);
+  });
+  document.addEventListener("click", e => { if (location.hash === "#pflicht" && e.target.closest && e.target.closest('#l185-sub a[href="#einstellungen"]') && l214At()) { e.preventDefault(); l140Back(); } });
+  /* Teil 214 Ende */
+
+  /* =====================================================================================================
      TEIL 207: „Preise“ als eine Liste von Tarifen, Fenster „+ Tarif hinzufügen“ in zwei Schritten
      - Vier feste Plätze behalten ihre Spalten, damit Katalog, Rechner und Assistent dasselbe lesen: Stunde (hourly_rate + l43_hour + billing_takt),
        Anruf (l43_call + remote_price), Seite (page_rate), Kilometer (km_rate). Alles andere ist eine Zeile in custom_tariffs.
