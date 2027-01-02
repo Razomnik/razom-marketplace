@@ -54,7 +54,8 @@ all.breite = !(await wide());
 await ev(() => { location.hash = "#verlauf"; }); await wait(300);
 await ev(() => { window.__h = loadHistory; loadHistory = () => [1, 2, 3, 4, 5].map((i) => ({ id: "h" + i, nr: "R" + i, datum: __day(i), zeit: "", kunde: "Kunde " + i, ort: "", sprache: "", summe: 20, status: i === 1 ? "abgesagt" : "bezahlt" })); updateEinsatzliste(); updateUpcoming(); });
 all.einsatz3 = (await p.locator("#einsatz-body tbody tr").count()) === 3 && /Kunde 5/.test(await txt("#einsatz-body")); await p.click('[data-l177-more="ez"]'); all.einsatzAlle = (await p.locator("#einsatz-body tbody tr").count()) === 5;
-all.vonHand = (await dots(1)) === "off" && (await dots(2)) === "done"; await ev(() => { loadHistory = __h; });
+const hand = async (st) => { await ev((st) => { loadHistory = () => [{ id: "h9", nr: "R9", datum: __day(new Date().getDate()), zeit: "", kunde: "Kunde 9", ort: "", sprache: "", summe: 20, status: st }]; updateUpcoming(); }, st); return (await dots(new Date().getDate())).split(","); };   // heute, damit der Test an jedem Tag des Monats gilt
+all.vonHand = (await hand("abgesagt")).includes("off") && (await hand("bezahlt")).includes("done"); await ev(() => { loadHistory = __h; });
 
 // Kundenkartei (Teil 226: eigener Reiter)
 await ev(() => { location.hash = "#kunden"; }); await wait(300); all.merkblatt = /180 дней/.test(await txt(".l177-memo")) && /по закону/.test(await txt(".l177-memo"));

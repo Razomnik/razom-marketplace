@@ -2339,6 +2339,7 @@
   .fee-inv { margin-top: 14px; }
   .fee-inv-list { list-style: none; margin: 0; padding: 0; }
   .fee-inv-list li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px; padding: 8px 0; border-bottom: 1px solid var(--border, rgba(0,0,0,.1)); }
+  .l185-sub:has(> a:nth-child(4)) > a { flex: 1 1 40%; }   /* Teil 227: vier Unterreiter als 2 × 2 */
   /* Teil 51: Auftragsbörse mit eigenem Satz, Umgehungsschutz, Auszahlung 24 Std. */
   .l51-qo { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 10px; }
   .l51-qo [hidden] { display: none !important; }
@@ -6122,7 +6123,7 @@
   /* ---------- Rollen (currentUserRole) ---------- */
   const ROLE_KEY = "currentUserRole";
   const ROLES = {
-    dolmetscher: { label: "Dolmetscher", home: "dashboard", nav: ["dashboard", "boerse", "verlauf", "kunden", "auszahlungen", "profil", "einstellungen"] },   // Teil 194: „termine“ → „meine“ und „verlauf“
+    dolmetscher: { label: "Dolmetscher", home: "dashboard", nav: ["dashboard", "boerse", "verlauf", "kunden", "auszahlungen", "provisionen", "profil", "einstellungen"] },   // Teil 194: „termine“ → „meine“ und „verlauf“
     kunde: { label: "Auftraggeber", home: "anfragen", nav: ["anfragen", "gesuch", "katalog", "einstellungen"] },
     admin: { label: "Admin", home: "nutzer", nav: ["plattform", "nutzer", "auftraege", "telegram"] }
   };
@@ -7112,8 +7113,8 @@
     </div>`;
   }
 
-  const BODY = () => ({ einstieg: einstiegHTML, dashboard: dashboardHTML, boerse: () => boerseHTML(), meine: () => l43MeineHTML("meine"), verlauf: () => l43MeineHTML("verlauf"), kunden: () => l43MeineHTML("kunden"), auszahlungen: l194PayHTML, profil: profilHTML, pflicht: profilHTML, anfragen: l41AnfragenHTML, gesuch: () => (l67Mode() ? l67GesuchHTML() : l41GesuchHTML()), nutzer: nutzerHTML, auftraege: auftraegeHTML, telegram: telegramHTML, katalog: () => (l67Mode() || l73Adm() ? l178HTML() : l41KatalogHTML()), buchhaltung: buchhaltungHTML, plattform: plattformHTML, einstellungen: einstellungenHTML, kabinett: l62KabinettHTML, hub: l62HubHTML, crm: () => l73ShellHTML("crm"), l73ord: () => l73ShellHTML("l73ord"), l73set: () => l73ShellHTML("l73set"), l136ord: () => l73ShellHTML("l136ord"), l144mkt: () => l73ShellHTML("l144mkt"), l136cal: () => l73ShellHTML("l136cal"), l136svc: () => l73ShellHTML("l136svc"), l136time: () => l136TimeHTML(), l147fin: () => l147FinHTML(), ziel: () => l201HTML(), l139task: () => l139TasksHTML(), l139cli: () => l73ShellHTML("l139cli") });   // Teil 73
-  const INIT = () => ({ einstieg: () => { initEinstieg(); l43After("einstieg"); l47After("einstieg"); }, dashboard: () => { initDashboard(); l43After("dashboard"); l47After("dashboard"); }, boerse: () => initBoerse(), meine: l194Init, verlauf: l194Init, kunden: l194Init, auszahlungen: l194PayInit, profil: () => { initProfil(); l43After("profil"); l47After("profil"); }, pflicht: () => { initProfil(); l43After("profil"); l47After("profil"); }, anfragen: l41InitAnfragen, gesuch: () => (l67Mode() ? l67InitGesuch() : l41InitGesuch()), nutzer: initNutzer, auftraege: initAuftraege, telegram: initTelegram, katalog: () => (l67Mode() || l73Adm() ? l178Init() : l41InitKatalog()), buchhaltung: initBuchhaltung, plattform: initPlattform, einstellungen: initEinstellungen, kabinett: l62InitKabinett, hub: l62InitHub, crm: () => l73Init("crm"), l73ord: () => l73Init("l73ord"), l73set: () => l73Init("l73set"), l136ord: () => l73Init("l136ord"), l144mkt: () => l73Init("l144mkt"), l136cal: () => l73Init("l136cal"), l136svc: () => l73Init("l136svc"), l136time: () => l136TimeInit(), l147fin: () => l147FinInit(), ziel: () => l201Load(), l139task: () => l139TasksInit(), l139cli: () => l73Init("l139cli") });   // Teil 73
+  const BODY = () => ({ einstieg: einstiegHTML, dashboard: dashboardHTML, boerse: () => boerseHTML(), meine: () => l43MeineHTML("meine"), verlauf: () => l43MeineHTML("verlauf"), kunden: () => l43MeineHTML("kunden"), auszahlungen: l194PayHTML, provisionen: l227HTML, profil: profilHTML, pflicht: profilHTML, anfragen: l41AnfragenHTML, gesuch: () => (l67Mode() ? l67GesuchHTML() : l41GesuchHTML()), nutzer: nutzerHTML, auftraege: auftraegeHTML, telegram: telegramHTML, katalog: () => (l67Mode() || l73Adm() ? l178HTML() : l41KatalogHTML()), buchhaltung: buchhaltungHTML, plattform: plattformHTML, einstellungen: einstellungenHTML, kabinett: l62KabinettHTML, hub: l62HubHTML, crm: () => l73ShellHTML("crm"), l73ord: () => l73ShellHTML("l73ord"), l73set: () => l73ShellHTML("l73set"), l136ord: () => l73ShellHTML("l136ord"), l144mkt: () => l73ShellHTML("l144mkt"), l136cal: () => l73ShellHTML("l136cal"), l136svc: () => l73ShellHTML("l136svc"), l136time: () => l136TimeHTML(), l147fin: () => l147FinHTML(), ziel: () => l201HTML(), l139task: () => l139TasksHTML(), l139cli: () => l73ShellHTML("l139cli") });   // Teil 73
+  const INIT = () => ({ einstieg: () => { initEinstieg(); l43After("einstieg"); l47After("einstieg"); }, dashboard: () => { initDashboard(); l43After("dashboard"); l47After("dashboard"); }, boerse: () => initBoerse(), meine: l194Init, verlauf: l194Init, kunden: l194Init, auszahlungen: l194PayInit, provisionen: l227Init, profil: () => { initProfil(); l43After("profil"); l47After("profil"); }, pflicht: () => { initProfil(); l43After("profil"); l47After("profil"); }, anfragen: l41InitAnfragen, gesuch: () => (l67Mode() ? l67InitGesuch() : l41InitGesuch()), nutzer: initNutzer, auftraege: initAuftraege, telegram: initTelegram, katalog: () => (l67Mode() || l73Adm() ? l178Init() : l41InitKatalog()), buchhaltung: initBuchhaltung, plattform: initPlattform, einstellungen: initEinstellungen, kabinett: l62InitKabinett, hub: l62InitHub, crm: () => l73Init("crm"), l73ord: () => l73Init("l73ord"), l73set: () => l73Init("l73set"), l136ord: () => l73Init("l136ord"), l144mkt: () => l73Init("l144mkt"), l136cal: () => l73Init("l136cal"), l136svc: () => l73Init("l136svc"), l136time: () => l136TimeInit(), l147fin: () => l147FinInit(), ziel: () => l201Load(), l139task: () => l139TasksInit(), l139cli: () => l73Init("l139cli") });   // Teil 73
 
   function render() {
     if (!Store.ready) return;
@@ -11015,15 +11016,13 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
       </div>
       ${promoZero() ? `<p class="hint promo-note">${promoBadgeHTML()} ${esc(t("In der Start-Phase behält die Plattform 0 % Provision ein – Sie erhalten 100 % des Auftragswerts."))}</p>` : ""}
       <p class="hint stripe-info">${esc(t("Bei Zahlung des Auftrags durch den Auftraggeber über Stripe behält die Plattform automatisch die Provision Ihres Tarifs ein: Start {0} % (die ersten {1} bezahlten Aufträge im Monat 0 %), Pro {2} %, Business {3} %. Der Rest wird direkt auf Ihr Konto überwiesen.", pctTxt(feeBasis()), FEE.free, pctTxt(feePro()), pctTxt(feeBiz())))}</p>
-      <p class="hint">${esc(promoZero() ? t("Beispiel bei 100 € Auftragswert (mit Startaktion 0 %): Provision {0}, Auszahlung {1}.", eurFmt(ex.fee), eurFmt(ex.payout)) : t("Beispiel bei 100 € Auftragswert (Tarif {0}, ohne Freikontingent): Provision {1}, Auszahlung {2}.", PLAN_NAME[plan], eurFmt(ex.fee), eurFmt(ex.payout)))}</p>
-      <div class="fee-inv" id="fee-inv-box">${feeInvListHTML()}</div>`;
+      <p class="hint">${esc(promoZero() ? t("Beispiel bei 100 € Auftragswert (mit Startaktion 0 %): Provision {0}, Auszahlung {1}.", eurFmt(ex.fee), eurFmt(ex.payout)) : t("Beispiel bei 100 € Auftragswert (Tarif {0}, ohne Freikontingent): Provision {1}, Auszahlung {2}.", PLAN_NAME[plan], eurFmt(ex.fee), eurFmt(ex.payout)))}</p>`;
   }
   function initStripeBox() {
     const box = document.getElementById("stripe-box");
     if (!box) return;
     const draw = () => { box.innerHTML = stripeBoxHTML(); };
     draw();
-    try { feeInvLoad(draw); } catch (e) { /* Teil 49 optional */ }
     box.addEventListener("click", e => { if (e.target.closest("[data-stripe-connect]")) openStripeOnboarding(e.target.closest("button"), draw); });
   }
   function openStripeOnboarding(opener, done) {
@@ -19039,8 +19038,9 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
   /* --- Navigation: „Meine Aufträge“ für freigeschaltete Dolmetscher --- */
   views.verlauf = { title: "Verlauf", eyebrow: "Aufträge", lead: "Erledigte Aufträge und Belege." };
   views.kunden = { title: "Kunden", eyebrow: "Dolmetscher", lead: "Ihre eigenen Kunden mit Anschrift und letztem Auftrag." };   // Teil 226
+  views.provisionen = { title: "Provisionen", eyebrow: "Rechnungen", lead: "Belege von RAZOM für Sie. Kunden sehen sie nie." };   // Teil 227
   views.auszahlungen = { title: "Auszahlungen", eyebrow: "Rechnungen", lead: "Geld aus Online-Zahlungen und Ihr Stripe-Konto." };
-  Object.assign(NAV_LABEL, { verlauf: "Verlauf", kunden: "Kunden", auszahlungen: "Auszahlungen" });
+  Object.assign(NAV_LABEL, { verlauf: "Verlauf", kunden: "Kunden", auszahlungen: "Auszahlungen", provisionen: "Provisionen" });
   views.meine = { title: "Meine Aufträge & Terminplan", eyebrow: "Dolmetscher", lead: "Bestätigte Termine, Kontakte der Auftraggeber, Chat und Abschluss – alles an einem Ort." };
   NAV_LABEL.meine = "Meine Aufträge";
   NAV_ICON.meine = '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8.5 15.5l2 2 4-4"/>';
@@ -42720,7 +42720,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     ["boerse", "Börse", [["boerse", "Börse"]]],
     ["meine", "Aufträge", [["meine", "Meine Aufträge"], ["verlauf", "Verlauf"]]],
     ["kunden", "Kunden", [["kunden", "Kunden"]]],   // Teil 226
-    ["l139task", "Rechnungen", [["l139task", "Zahlungen"], ["l147fin", "Einnahmen"], ["auszahlungen", "Auszahlungen"]]]
+    ["l139task", "Rechnungen", [["l139task", "Zahlungen"], ["l147fin", "Einnahmen"], ["auszahlungen", "Auszahlungen"], ["provisionen", "Provisionen"]]]
   ];
   const L185_MENU = ["profil", "einstellungen", "pflicht"];   // Teil 225: eigene Seiten ohne Reiter, geöffnet über ☰
   const L185_ICON = { meine: NAV_ICON.termine, l139task: NAV_ICON.buchhaltung };
@@ -42848,7 +42848,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
 
   /* ---------- Daten der offenen Ansicht neu holen ---------- */
   const L189 = { fav: 0, at: 0, busy: null, g: null };
-  const L189_V = { kunde: ["anfragen", "katalog"], dolmetscher: ["dashboard", "meine", "boerse", "verlauf", "kunden", "l139task", "l147fin", "auszahlungen"], admin: ["l73ord", "crm", "katalog", "l136ord", "l136cal", "l139task", "l139cli", "l144mkt", "l147fin"] };
+  const L189_V = { kunde: ["anfragen", "katalog"], dolmetscher: ["dashboard", "meine", "boerse", "verlauf", "kunden", "l139task", "l147fin", "auszahlungen", "provisionen"], admin: ["l73ord", "crm", "katalog", "l136ord", "l136cal", "l139task", "l139cli", "l144mkt", "l147fin"] };
   function l189View() {   // "" = Formular, Einstellungen, Startseite: dort nicht ziehen
     if (!Store.me || Store.mode !== "remote" || needsVerify()) return "";
     const role = getRole(), k = (location.hash || "").slice(1), v = navFor(role).includes(k) ? k : homeFor(role); return (L189_V[role] || []).includes(v) ? v : "";
@@ -45759,6 +45759,66 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     "Bei Rechnungen über 250 € ist die vollständige Anschrift des Kunden Pflicht.": ["Для рахунків понад 250 € потрібна повна адреса клієнта.", "Для счетов больше 250 € нужен полный адрес клиента."]
   });
   /* Teil 226 Ende */
+
+  /* =====================================================================================
+     TEIL 227: Provisionsabrechnung (RAZOM → Dolmetscher), Reiter Rechnungen → Provisionen
+     - Zeilen schreibt nur der Server beim Abschluss des Auftrags (fee_statements); Kunden haben keinen Zugriff.
+     - Bei 0 % keine Rechnung, nur eine Abrechnung. Rechnungen über eine Provision (Teil 49) stehen darunter, eine zweite Rechnung entsteht hier nie.
+     ===================================================================================== */
+  const L227 = { rows: null, err: false };
+  const l227Ref = r => String(r.order_id || "").replace(/-/g, "").slice(0, 8).toUpperCase();
+  const l227Fee = r => `Plattformprovision: ${eurFmt(Number(r.fee_eur) || 0)}${r.promo ? " (Startaktion 0 %)" : ` (${pctTxt(Number(r.fee_percent) || 0)} %)`}`;
+  function l227Doc(r) {   // Belege sind deutschsprachig
+    const a = r.seller || {}, b = r.recipient || {}, nl = x => esc(String(x || "")).replace(/\n/g, "<br>"), d = x => (x ? esc(deDate(String(x))) : "–"), fee = Number(r.fee_eur) || 0, g = Number(r.gross_eur) || 0;
+    return `<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Provisionsabrechnung ${esc(r.number)}</title>
+<style>body{font:13px/1.5 Arial,Helvetica,sans-serif;color:#111;background:#fff;margin:0}h1{font-size:21px;margin:26px 0 4px}table{width:100%;border-collapse:collapse;margin:16px 0}td{border-bottom:1px solid #ddd;padding:7px 4px;text-align:left;vertical-align:top}.r{text-align:right;white-space:nowrap}.grid{display:flex;gap:24px;justify-content:space-between}.muted{color:#555}.sum td{font-weight:700;border-top:2px solid #111;border-bottom:0}</style></head><body>
+<div class="grid"><div><b>${esc(a.name || "")}</b><br>${nl(a.address)}${a.email ? `<br>${esc(a.email)}` : ""}${a.vat_id ? `<br>USt-IdNr.: ${esc(a.vat_id)}` : ""}</div>
+<div>Nummer: <b>${esc(r.number)}</b><br>Datum: ${d(r.issued_on)}<br>Auftrag: ${esc(l227Ref(r))}${r.invoice_number ? `<br>Ihre Rechnung: ${esc(r.invoice_number)}` : ""}</div></div>
+<p style="margin-top:28px"><b>${esc(b.name || "")}</b><br>${nl(b.address)}</p>
+<h1>Provisionsabrechnung</h1>${r.replaces ? `<p>Ersetzt die Abrechnung ${esc(r.replaces)}.</p>` : ""}
+<table><tr><td>Datum des Auftrags</td><td class="r">${d(r.service_date)}</td></tr><tr><td>Auftragswert</td><td class="r">${esc(eurFmt(g))}</td></tr><tr><td>Provisionssatz</td><td class="r">${esc(pctTxt(Number(r.fee_percent) || 0))} %</td></tr>
+<tr><td>Berechnung</td><td class="r">${esc(eurFmt(g))} × ${esc(pctTxt(Number(r.fee_percent) || 0))} % = ${esc(eurFmt(fee))}</td></tr><tr class="sum"><td colspan="2">${esc(l227Fee(r))}</td></tr></table>
+<p>${fee > 0 ? "Diese Abrechnung ist keine Rechnung. Über die Provision erhalten Sie eine gesonderte Rechnung von RAZOM." : "Es ist nichts zu zahlen. Diese Abrechnung ist keine Rechnung und weist keine Umsatzsteuer aus."}</p></body></html>`;
+  }
+  function l227ListHTML() {
+    if (L227.rows === null) return `<p class="hint" role="status">${esc(t(L227.err ? "Keine Verbindung zum Server." : "Wird geladen …"))}</p>${L227.err ? `<button type="button" class="mark-btn self-start" data-l227-re>${esc(t("Erneut laden"))}</button>` : ""}`;
+    if (!L227.rows.length) return `<p class="hint">${esc(t("Noch keine Abrechnungen. Sie entstehen von selbst, sobald ein Auftrag von RAZOM erledigt ist."))}</p>`;
+    const old = new Set(L227.rows.map(r => r.replaces).filter(Boolean));
+    return `<ul class="fee-inv-list" id="l227-list">${L227.rows.map(r => `<li><span class="min-w-0"><b>${esc(r.number)}</b> · ${esc(deDate(String(r.issued_on)))}<br><span class="hint">${esc(t("Auftrag {0}", l227Ref(r)))}${r.invoice_number ? ` · ${esc(t("Ihre Rechnung {0}", r.invoice_number))}` : ""} · ${esc(eurFmt(Number(r.gross_eur) || 0))}${old.has(r.number) ? ` · ${esc(t("ersetzt"))}` : ""}</span></span>
+      <span>${esc(t("Provision"))}: <b>${esc(eurFmt(Number(r.fee_eur) || 0))}</b> <button type="button" class="mark-btn" data-l227-pdf="${esc(r.id)}" aria-label="PDF ${esc(r.number)}">PDF</button></span></li>`).join("")}</ul>`;
+  }
+  const l227HTML = () => `<div class="flex flex-col gap-4" id="l227"><section class="card" aria-labelledby="l227-h"><div class="card-body flex flex-col gap-3"><h2 id="l227-h" class="city-h">${esc(t("Abrechnungen je Auftrag"))}</h2><div id="l227-box">${l227ListHTML()}</div></div></section>
+    <section class="card" id="l227-inv"><div class="card-body" id="fee-inv-box">${feeInvListHTML()}</div></section></div>`;
+  function l227Paint() {
+    const a = document.getElementById("l227-box"), b = document.getElementById("fee-inv-box"), c = document.getElementById("l227-inv"); if (a) a.innerHTML = l227ListHTML();
+    if (b) { b.innerHTML = feeInvListHTML(); c.hidden = !(FEEINV.err || (FEEINV.rows && FEEINV.rows.length)); }   // ohne Rechnungen kein leerer Kasten
+  }
+  async function l227Load() {
+    const me = Store.me; if (!me || me.role !== "translator" || Store.mode !== "remote" || !Store.sb) { L227.rows = []; l227Paint(); return; }
+    try {
+      const r = await withTimeout(Promise.resolve(Store.sb.from("fee_statements").select("*").eq("translator_id", me.id).order("created_at", { ascending: false }).limit(300)), 15000);
+      if (Store.me !== me && (!Store.me || Store.me.id !== me.id)) return;
+      if (r.error) L227.err = true; else { L227.rows = r.data || []; L227.err = false; }
+    } catch (e) { L227.err = true; }
+    l227Paint();
+  }
+  function l227Init() { L227.rows = null; L227.err = false; FEEINV.rows = null; refreshCurrent = l227Paint; l227Paint(); l227Load(); feeInvLoad(l227Paint); }
+  document.addEventListener("click", async e => {
+    if (e.target.closest("[data-l227-re]")) { L227.err = false; l227Paint(); l227Load(); return; }
+    const b = e.target.closest("[data-l227-pdf]"), r = b && (L227.rows || []).find(x => String(x.id) === b.dataset.l227Pdf); if (!r || b.disabled) return;
+    b.disabled = true;
+    try { await deliverFile(await renderPdf(erDocFragment(l227Doc(r))), `Provisionsabrechnung_${r.number}.pdf`); } catch (er) { toast(t("Das PDF konnte nicht erstellt werden. Bitte erneut versuchen."), "err"); } finally { b.disabled = false; }
+  });
+  (o => Object.keys(o).forEach(k => { if (!translations[k]) translations[k] = { uk: o[k][0], ru: o[k][1] }; }))({
+    "Provisionen": ["Комісії", "Комиссии"],
+    "Belege von RAZOM für Sie. Kunden sehen sie nie.": ["Документи RAZOM для вас. Клієнти їх ніколи не бачать.", "Документы RAZOM для вас. Клиенты их никогда не видят."],
+    "Abrechnungen je Auftrag": ["Розрахунки за замовленнями", "Расчёты по заказам"],
+    "Noch keine Abrechnungen. Sie entstehen von selbst, sobald ein Auftrag von RAZOM erledigt ist.": ["Поки немає документів. Вони з’являються самі, щойно замовлення від RAZOM виконано.", "Пока нет документов. Они появляются сами, как только заказ от RAZOM выполнен."],
+    "Auftrag {0}": ["Замовлення {0}", "Заказ {0}"], "Ihre Rechnung {0}": ["Ваш рахунок {0}", "Ваш счёт {0}"], "ersetzt": ["замінено", "заменён"],
+    "Erneut laden": ["Завантажити ще раз", "Загрузить ещё раз"],
+    "Das PDF konnte nicht erstellt werden. Bitte erneut versuchen.": ["Не вдалося створити PDF. Спробуйте ще раз.", "Не удалось создать PDF. Попробуйте ещё раз."]
+  });
+  /* Teil 227 Ende */
 
   /* =====================================================================================
      TEIL 174: Nach DSGVO gelöschte Konten – nur noch Archiv, keine Kontakt-, Sperr- oder Freigabe-Knöpfe
