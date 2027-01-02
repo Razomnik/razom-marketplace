@@ -27,7 +27,7 @@
 - Ссылки `?legal=impressum|agb|datenschutz` открывают документ сразу
 - Секреты Supabase Edge Functions: **нужно добавить `RESEND_API_KEY`** (сейчас его нет) и подтвердить домен `razomhilfe.de` в Resend. `RESEND_FROM` необязателен, по умолчанию `RAZOM <noreply@razomhilfe.de>`. До этого письма не уходят, в карточке стоит причина; PDF, ссылка и «Поделиться» работают. Тот же ключ включает и прежние письма бота (напоминания, запрос адреса, подтверждение отзыва договора)
 - Миграция `20270101100230`. Файлы: `dolmetscherhub_standalone.html`, `supabase/functions/telegram-bot/index.ts`, `_shared/pdf_writer.ts`, `pdf_fonts.ts`, `receipt_pdf.ts`, `receipt_mail.ts`, `scripts/pdf-schrift.py`, `tests/` (новые `quittung230`), `docs/agents/`, `CLAUDE.md`
-- Юридические тексты не меняются; затронут `Datenschutz`, черновик у владельца
+- `Datenschutz`, раздел 7: абзац о PDF, письме и ссылке на DE / UA / RU, опубликован после «да» владельца 02.01.2027; повторное согласие не запрашивается
 
 #### Teil 229 – 02.01.2027 – удаление клиента в админке без ошибки базы
 

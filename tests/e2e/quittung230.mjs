@@ -67,5 +67,9 @@ for (const l of ["de", "uk", "ru"]) for (const [w, scheme] of [[390, "light"], [
   if (process.env.SHOT230) await q.screenshot({ path: `${process.env.SHOT230}/quittung230-mail-${l}-${scheme}.png`, fullPage: true }); await q.close();
   return r.over <= 0 && !r.out && !r.low.length || r;
 });
+await step("Datenschutz 7: Absatz zu PDF, E-Mail und Link in beiden Fassungen und drei Sprachen", async () => ev(() => {
+  const m = L62.market, w = { de: "der Link gilt 180 Tage", uk: "посилання діє 180 днів", ru: "ссылка действует 180 дней" }, out = [];
+  for (const k of [false, true]) { L62.market = k; const a = l109Doc("datenschutz").filter((s) => /^7\./.test(s.h.de)); for (const l of ["de", "uk", "ru"]) out.push(a.length === 1 && a[0].p.some((q) => (q[l] || "").includes(w[l]))); }
+  L62.market = m; return out.every(Boolean) || out; }));
 if (process.env.SHOT230) writeFileSync(`${process.env.SHOT230}/quittung230-beispiel.pdf`, Buffer.from(PDF, "base64"));
 await T.done();
