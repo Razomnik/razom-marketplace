@@ -1906,6 +1906,11 @@
   .l226-t { padding: 0 16px 0 60px; font-weight: 600; text-align: center; line-height: 1.2; } .l226-fill { position: absolute; inset: 0 auto 0 0; width: calc(var(--x) + 50px); background: color-mix(in srgb, var(--stop) 26%, transparent); border-radius: 999px; }
   .l226-k { position: absolute; left: 3px; top: 3px; width: 46px; height: 46px; border-radius: 50%; background: var(--stop); color: var(--stop-fg); display: flex; align-items: center; justify-content: center; transform: translateX(var(--x)); touch-action: none; cursor: grab; } .l226-sw:not(.is-drag) :is(.l226-k, .l226-fill) { transition: transform .2s, width .2s; }
   .l226-kb { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); font: inherit; font-weight: 600; } .l226-kb:focus-visible { inset: 0; width: 100%; height: 100%; clip-path: none; background: var(--stop); color: var(--stop-fg); border-radius: 999px; outline: 2px solid var(--fg); outline-offset: -4px; z-index: 1; }
+  /* Teil 230: Beleg im Auftrag – zwei Spalten, nichts ragt bei 320 px heraus */
+  .l230-slot:empty { display: none; } .l230 { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; min-width: 0; }
+  .l230 + .l230 { margin-top: 8px; } .l230-h { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; } .l230-h b { overflow-wrap: anywhere; min-width: 0; }
+  .l230-g { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; } .l230-g > button { min-height: 46px; width: 100%; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 5px; padding: 6px; font-size: .86rem; line-height: 1.2; text-align: center; white-space: normal; overflow-wrap: break-word; }
+  .l230-g > .l230-w { grid-column: 1 / -1; } .l230-st { margin: 0; font-size: .86rem; line-height: 1.35; color: var(--muted); overflow-wrap: anywhere; } .l230-st[data-k="err"] { color: var(--bad-fg, #C0392B); } .l230-dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 14px; margin: 0; } .l230-dl dt { color: var(--muted); } .l230-dl dd { margin: 0; text-align: right; font-weight: 600; overflow-wrap: anywhere; }
   .l226-orte { display: flex; flex-wrap: wrap; gap: 8px; } .l226-orte[hidden] { display: none; } .l226-orte button { min-height: 44px; max-width: 100%; overflow-wrap: anywhere; text-align: left; }
   /* Teil 201: Weg zum Ziel (Admin) */
   .l201 { display: flex; flex-direction: column; gap: 12px; } .l201 p { margin: 0; } .l201-top { display: grid; gap: 10px; padding: 14px; } .l201-h { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; } .l201-h h2 { margin: 0; font-size: 1.1rem; line-height: 1.25; overflow-wrap: anywhere; }
@@ -7143,6 +7148,7 @@
     if (l132Page()) return;   // Teil 132: Anleitung „Dolmetscher werden“ vor dem Formular
     if (l129Page()) return;   // Teil 129: Bedingungen für Dolmetscher, mit und ohne Konto
     if (l119Page()) return;   // Teil 119: Anschrift über persönlichen Link, ohne Konto
+    if (l230Page()) return;   // Teil 230: Beleg über den Link, ohne Konto
     if (!role) {
       if (l62Hub()) ssSet(L62_HUB_SS, null);   // Teil 126: Marktplatz-Vorschau endet mit der Abmeldung des Admins
       try { l62SyncMarket(); l62Route(); } catch (e) { /* Teil 62 optional */ }
@@ -8367,7 +8373,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
           setStatus(() => t("PDF wird erstellt …"), "");
         }
         if (!j.nr) return fail("f-nr", "Bitte eine Rechnungsnummer eintragen.");
-        const blob = await buildPdf(row && row.render && row.render.j ? row.render : { p, j, c, date: todayISO() });
+        const blob = (row && await l230Try(row.id)) || await buildPdf(row && row.render && row.render.j ? row.render : { p, j, c, date: todayISO() });   // Teil 230: dieselbe Datei wie beim Kunden
         const safe = j.kunde.replace(/[^\p{L}\p{N}._-]+/gu, "_").replace(/^_+|_+$/g, "") || "Kunde";
         const filename = `${j.doc === "quittung" || j.pm === "bar" ? "Quittung" : "Rechnung"}_${safe}.pdf`;
         const res = await deliverFile(blob, filename);
@@ -8581,7 +8587,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
         let inp = null; try { inp = await invRenderOf(h); } catch (e) { inp = null; }
         if (inp && ps === "bezahlt" && !(inp.j.pay && inp.j.pay.status === "bezahlt") && inp.j.doc !== "quittung") inp = { ...inp, j: { ...inp.j, later: { method: j.pm, date: pd } } };   // Teil 226: später bezahlt, der Beleg selbst bleibt unverändert
         if (!inp) inp = { p, j: { ...j, nr: h.nr }, c: { ...c, rows: Array.isArray(sn.rows) && sn.rows.length ? sn.rows : buildRowsFor(j, c) }, date: h.rdatum || todayISO() };
-        const blob = await buildPdf({ ...inp, j: { ...inp.j, copy: true } });
+        const blob = (h.invoiceId && await l230Try(h.invoiceId)) || await buildPdf({ ...inp, j: { ...inp.j, copy: true } });   // Teil 230
         const safe = String(h.kunde || "").replace(/[^\p{L}\p{N}._-]+/gu, "_").replace(/^_+|_+$/g, "") || "Kunde";
         const filename = `${h.doc === "quittung" ? "Quittung" : "Rechnung"}_${safe}_${String(h.nr).replace(/[^\w-]+/g, "_")}_Kopie.pdf`;
         const res = await deliverFile(blob, filename);
@@ -9010,7 +9016,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
         const action = (planned
           ? `<button type="button" class="mark-btn" data-act="prep" data-id="${esc(h.id)}">${esc(t("Rechnung vorbereiten"))}</button>`
           : fin ? "" : `<button type="button" class="mark-btn" data-act="toggle" data-id="${esc(h.id)}">${esc(t(h.status === "bezahlt" ? "Als offen markieren" : "Als bezahlt markieren"))}</button>`
-            + `<button type="button" class="mark-btn" data-act="open" data-id="${esc(h.id)}">${esc(t("Öffnen"))}</button>`) + (erIsDoc(h) ? erBtns("data-er-h", h.id) : "");   // Teil 58
+            + `<button type="button" class="mark-btn" data-act="open" data-id="${esc(h.id)}">${esc(t("Öffnen"))}</button>${h.invoiceId ? `<button type="button" class="mark-btn" data-l230-open="${esc(h.invoiceId)}">🧾 ${esc(t("PDF und E-Mail"))}</button>` : ""}`) + (erIsDoc(h) ? erBtns("data-er-h", h.id) : "");   // Teil 58
         const stLabel = planned ? t(OS_LABEL[h.ostatus] || "Geplant") : h.status === "storno" ? t("Stornorechnung") : h.status === "abgesagt" ? t("Abgesagt") : t(h.status);
         return `<tr>
           <td>${/^\d{4}-\d{2}-\d{2}$/.test(h.datum) ? deDate(h.datum) : "–"}${h.zeit ? `<br><span class="sub-col">${esc(h.zeit)}</span>` : ""}</td>
@@ -9760,6 +9766,7 @@ ${p.kleinu ? `<p class="note">Gemäß § 19 UStG wird keine Umsatzsteuer berechn
       ${o.urgent && o.status === "offen" ? `<p class="hint">${esc(t("Der Auftrag ist wieder in der Auftragsbörse (DRINGEND)."))}</p>` : ""}${radarStatusHTML(o)}
       ${o.status === "storniert" && o.cancelReason ? `<p class="hint">${esc(t("Grund: {0}", t(o.cancelReason) + (o.cancelNote ? " – " + o.cancelNote : "")))}</p>` : ""}
       ${l144ClientHTML(o, true)}${l41OffersInlineHTML(o)}
+      ${l230Slot(o.id)}
       <div class="req-actions">
         ${attOk(o) && o.clientId === myClientId() ? `<button type="button" class="mark-btn" data-act="att" data-order="${esc(o.id)}">${esc(t("Anwesenheitsbestätigung (PDF)"))}</button>` : ""}
         ${canReview(o) && !(Number(o.rating) > 0) ? `<button type="button" class="btn-primary" data-act="review" data-order="${esc(o.id)}">${esc(t("Ausführung bestätigen und bewerten"))}</button>` : ""}
@@ -11121,7 +11128,7 @@ ${inv.gross_amount !== null && inv.gross_amount !== undefined ? `<p class="muted
     if (!nr) nr = nextInvoiceNo(year);
     j.nr = nr;
     try {
-      const blob = await buildPdf(inp && inp.j ? inp : { p, j, c, date: todayISO() });
+      const blob = (row && await l230Try(row.id)) || await buildPdf(inp && inp.j ? inp : { p, j, c, date: todayISO() });
       const safe = j.kunde.replace(/[^\p{L}\p{N}._-]+/gu, "_").replace(/^_+|_+$/g, "") || "Kunde";
       await deliverFile(blob, `Rechnung_${safe}_${nr}.pdf`);
     } catch (e) { if (!row) return { err: true }; }
@@ -26615,6 +26622,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       ${place ? `<div class="l77-r3"><span class="l77-addr">📍 ${esc(place)}</span>${mapOk ? `<a class="mark-btn l77-map" href="https://maps.google.com/?q=${encodeURIComponent(place)}" target="_blank" rel="noopener">🗺 ${esc(t("Karte öffnen"))}</a>` : ""}</div>` : ""}
       ${l112State(o) === "exp" ? `<p class="hint">${esc(t("Der Termin ist vorbei, leider konnte ihn niemand übernehmen. Brauchen Sie noch Hilfe? Senden Sie eine neue Anfrage."))}</p>` : o.status === "storniert" && o.cancelReason ? `<p class="hint">${esc(t("Grund: {0}", t(o.cancelReason) + (o.cancelNote ? " – " + o.cancelNote : "")))}</p>` : ""}
       ${l144ClientHTML(o, l178Rel(o))}
+      ${l230Slot(o.id)}
       <div class="l77-acts">
         ${act && o.clientId === myClientId() ? `<button type="button" class="mark-btn l77-rem" data-l77-rem="${esc(o.id)}">${esc(l77RemLabel(o))}</button>` : ""}
         <button type="button" class="mark-btn" data-l77-msg="${esc(o.id)}">💬 ${esc(t("Schreiben zur Anfrage"))}${chatCount(o.id) ? ` (${chatCount(o.id)})` : ""}</button>
@@ -31136,7 +31144,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     return d ? d.kind : ((L66.card || L81.card || {}).needs_invoice ? "rechnung" : "quittung");
   }
   function l106DocHTML(o) {
-    const own = (L87.mine || []).filter(r => r.order_id === o.id), k = l87Kind(l106Kind(o)), wait = own.some(r => r.kind === k[0] && r.status === "offen"), file = own.some(r => r.kind === k[0] && r.file_path);
+    const own = (L87.mine || []).filter(r => r.order_id === o.id), k = l87Kind(l106Kind(o)), has = l230Of(o.id).length > 0, wait = !has && own.some(r => r.kind === k[0] && r.status === "offen"), file = has || own.some(r => r.kind === k[0] && r.file_path);
     return own.filter(r => r.file_path).map(r => `<button type="button" class="mark-btn" data-l87-file="${esc(r.file_path)}">📥 ${esc(t(l87Kind(r.kind)[2]))}</button>`).join("")
       + (wait ? `<span class="l77-badge" data-k="wait">⏳ ${esc(t(k[2]))}: ${esc(t("In Bearbeitung"))}</span>` : !file && ["angenommen", "abgeschlossen", "bezahlt"].includes(o.status) ? `<button type="button" class="mark-btn" data-l87-new="${esc(o.id)}">${k[1]} ${esc(t(L106_REQ[k[0]]))}</button>` : "");
   }
@@ -31912,10 +31920,10 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   const l114Low = k => { const s = t(l87Kind(k)[2]); return currentLang === "de" ? s : s.charAt(0).toLowerCase() + s.slice(1); };
   function l114DocHTML(o, docs) {
     const old = r => docs.some(x => x.corrects_id === r.id && x.file_path);   // Teil 125: neueste Fassung zuerst
-    const files = docs.filter(r => r.file_path).sort((a, b) => old(a) - old(b)), k = o ? l106Kind(o) : "", wait = docs.filter(r => r.status === "offen");
+    const files = docs.filter(r => r.file_path).sort((a, b) => old(a) - old(b)), k = o ? l106Kind(o) : "", has = !!o && l230Of(o.id).length > 0, wait = docs.filter(r => r.status === "offen" && !(has && r.kind !== "zahlung"));   // Teil 230: PDF ist schon da
     return files.map(r => `<button type="button" class="mark-btn" data-l87-file="${esc(r.file_path)}">📥 ${esc(t(/\.pdf$/i.test(r.file_path) ? "PDF herunterladen" : "Datei herunterladen"))}${files.length > 1 ? ` (${esc([l114Low(r.kind), old(r) ? t("frühere Fassung") : r.corrects_id ? t("korrigiert") : ""].filter(Boolean).join(", "))})` : ""}</button>`).join("")
       + wait.map(r => `<span class="l77-badge" data-k="wait">⏳ ${esc(t("PDF angefordert ({0})", l114Low(r.kind)))}</span>`).join("")
-      + (o && !o.isVolunteer && ["angenommen", "abgeschlossen", "bezahlt"].includes(o.status) && !docs.some(r => r.kind === k && (r.file_path || r.status === "offen"))
+      + (o && !has && !o.isVolunteer && ["angenommen", "abgeschlossen", "bezahlt"].includes(o.status) && !docs.some(r => r.kind === k && (r.file_path || r.status === "offen"))
         ? `<button type="button" class="mark-btn" data-l114-req="${esc(o.id)}">${esc(t("PDF anfordern ({0})", l114Low(k)))}</button>` : "");
   }
   const l114Note = docs => docs.filter(r => r.status === "abgelehnt").slice(0, 1).map(r => `<div class="hint">❌ ${esc(t(l87Kind(r.kind)[2]))}: ${esc(t("Nicht möglich"))}${r.admin_note ? " · " + esc(r.admin_note) : ""}</div>`).join("");
@@ -31936,7 +31944,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const item = o => { const docs = rows.filter(r => r.order_id === o.id), sum = l77Sum(o); return `<li class="l87-item" data-l103-ord="${esc(o.id)}">
         <div class="l114-tap" data-l106-ord="${esc(o.id)}"><div class="l87-r1"><b>${esc(dateOrDash(o.datum))}${o.zeit ? " · " + esc(String(o.zeit).slice(0, 5)) : ""}</b>${l77Badge(o)}</div>
         <div class="l114-r2"><span>${esc(l77Svc(o))}</span>${sum ? `<b>${esc(sum)}</b>` : ""}</div>${l115DiscLine(o)}</div>${l114Note(docs)}
-        <div class="l114-acts"><button type="button" class="mark-btn" data-l106-ord="${esc(o.id)}">${esc(t("Auftrag öffnen"))}</button>${l114DocHTML(o, docs)}</div>
+        <div class="l114-acts"><button type="button" class="mark-btn" data-l106-ord="${esc(o.id)}">${esc(t("Auftrag öffnen"))}</button>${l114DocHTML(o, docs)}</div>${l230Slot(o.id)}
       </li>`; };
     return l114Chips(L114_OF, L114.of) + (months.length ? months.map(m => {
       const n = s => m.all.filter(o => l114State(o) === s).length, sum = m.all.reduce((s, o) => s + (l114State(o) === "off" ? 0 : l114Amt(o) || 0), 0);
@@ -31950,7 +31958,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const list = all.filter(b => L114.bf === "all" || b.pay === L114.bf).map(b => `<li class="l87-item" data-l114-pay="${b.pay}">
         <div class="l87-r1"><b>${l87Kind(b.kind)[1]} ${esc(b.at ? dateOrDash(b.at) : t(l87Kind(b.kind)[2]))}</b><span class="l77-badge" data-k="${b.pay === "paid" ? "done" : b.pay === "open" ? "wait" : "off"}">${esc(t(b.pay === "paid" ? "Bezahlt" : b.pay === "open" ? "Nicht bezahlt" : "Zahlung nicht vermerkt"))}</span></div>
         <div class="l114-r2"><span>${esc([b.title, b.nr && "№ " + b.nr].filter(Boolean).join(" · "))}</span>${b.sum ? `<b>${esc(b.sum)}</b>` : ""}</div>${l114Note(b.docs)}
-        <div class="l114-acts">${l114DocHTML(b.order, b.docs)}</div>
+        <div class="l114-acts">${l114DocHTML(b.order, b.docs)}</div>${b.order ? l230Slot(b.order.id) : ""}
       </li>`), ul = a => `<ul class="l87-list">${a.join("")}</ul>`;
     return `<div class="l114-due"${due.length ? " data-due" : ""}><b>${esc(t("Zu zahlen: {0}", eurFmt(sum)))}</b><span>${esc(due.length ? t("Offene Rechnungen: {0}", due.length) : t("Keine offenen Rechnungen"))}</span></div>`
       + l114Chips(L114_BF, L114.bf)
@@ -32859,7 +32867,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       "Noch kein erledigter Termin: nur als Meinung zur App zeigen, nicht als Kundenbewertung.": { uk: "Ще немає виконаного терміну: показувати лише як думку про застосунок, не як відгук клієнта.", ru: "Выполненного заказа ещё нет: показывать только как мнение о приложении, не как отзыв клиента." },
       "Senden": { uk: "Надіслати", ru: "Отправить" },
       "In meinen Telegram-Chat": { uk: "У мій чат Telegram", ru: "В мой чат Telegram" },
-      "Text kopieren": { uk: "Скопіювати текст", ru: "Скопировать текст" },
+      "Text kopieren": { uk: "Копіювати текст", ru: "Копировать текст" },
       "Bild speichern": { uk: "Зберегти картинку", ru: "Сохранить картинку" },
       "Die Karte ist in Ihrem Chat mit @{0}. Von dort können Sie sie weiterleiten.": { uk: "Листівка у вашому чаті з @{0}. Звідти її можна переслати.", ru: "Открытка в вашем чате с @{0}. Оттуда её можно переслать." },
       "Text kopiert.": { uk: "Текст скопійовано.", ru: "Текст скопирован." },
@@ -36042,7 +36050,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       "Als bezahlt markieren": ["Позначити оплаченим", "Отметить оплаченным"],
       "Zahlung doch nicht erhalten": ["Оплату все ж не отримано", "Оплата всё же не получена"],
       "Drucken klappt in Telegram nicht immer. Dann bitte den Text kopieren oder RAZOM im Browser öffnen.": ["Друк у Telegram працює не завжди. Тоді скопіюйте текст або відкрийте RAZOM у браузері.", "Печать в Telegram работает не всегда. Тогда скопируйте текст или откройте RAZOM в браузере."],
-      "Text kopieren": ["Скопіювати текст", "Скопировать текст"],
+      "Text kopieren": ["Копіювати текст", "Копировать текст"],
       "Drucken / PDF": ["Роздрукувати / PDF", "Распечатать / PDF"],
       "Kopieren nicht möglich.": ["Не вдалося скопіювати.", "Не удалось скопировать."],
       "Speichern nicht möglich. Bitte später noch einmal.": ["Не вдалося зберегти. Спробуйте пізніше.", "Не удалось сохранить. Попробуйте позже."],
@@ -36866,7 +36874,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
         ${w ? `<div class="l139-acts">${cur
           ? `${l139Btn("show", `🖨 ${esc(t(cur.type === "QU" ? "Quittung ausdrucken" : "Rechnung ausdrucken"))}`, "btn-primary", `data-id="${esc(cur.id)}"`)}${cur.type === "RE" && s.paid > 0 ? l139Btn("req", "🧾 " + esc(t("Zahlungsbestätigung drucken"))) : ""}${f("st") || l139Btn("st", "↩️ " + esc(t("Storno ausstellen")))}`
           : s.total > 0 ? `${l139Btn("draft", "🖨 " + esc(t("Rechnung drucken (Entwurf)")))}${f("send") || l139Btn("send", "✅ " + esc(t("An den Kunden gesendet")), "btn-primary")}${s.st === "paid" ? f("qu") || l139Btn("qu", "🧾 " + esc(t("Quittung ausdrucken"))) : ""}` : ""}</div>` : ""}
-        ${D.documents.length ? `<ul class="l139-ul">${D.documents.map(x => `<li><button type="button" class="l139-li" data-l139="show" data-id="${esc(x.id)}"><span>${esc(x.number)}<small>${esc(t(x.type === "MA" ? L139_LVL[x.snapshot_json.level] : L139_TYPE[x.type]))} · ${esc(deDate(x.snapshot_json.date))}${(x.type === "RE" || x.type === "QU") && D.documents.some(y => y.type === "ST" && y.related_document_id === x.id) ? " · " + esc(t("storniert")) : ""}</small></span><b>${esc(eurFmt(Number(x.total)))}</b></button></li>`).join("")}</ul>` : ""}</section>`;
+        ${D.documents.length ? `<ul class="l139-ul">${D.documents.map(x => `<li><button type="button" class="l139-li" data-l139="show" data-id="${esc(x.id)}"><span>${esc(x.number)}<small>${esc(t(x.type === "MA" ? L139_LVL[x.snapshot_json.level] : L139_TYPE[x.type]))} · ${esc(deDate(x.snapshot_json.date))}${(x.type === "RE" || x.type === "QU") && D.documents.some(y => y.type === "ST" && y.related_document_id === x.id) ? " · " + esc(t("storniert")) : ""}</small></span><b>${esc(eurFmt(Number(x.total)))}</b></button></li>`).join("")}</ul>` : ""}${l230Slot(L139.id, "owner")}</section>`;
     box.parentElement.scrollTop = sc;
   }
   function l139Change() { /* Teil 147: Auswahl in l147Pick */ }
@@ -36939,7 +36947,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     }[x.type]();
     const kl = x.small_business && !ma ? `<p>Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.</p>` : "";
     return `<div class="l139-doc" lang="de">${draft ? `<div class="d-w" aria-hidden="true">ENTWURF</div>` : ""}<div class="d-h"><div><div class="d-n">${esc(s.business_name || "–")}</div><div>${addr(s.address)}</div></div><div class="d-s">${[s.phone, s.email].filter(Boolean).map(esc).join("<br>")}${s.tax_number ? `<br>Steuernummer: ${esc(s.tax_number)}` : ""}${s.vat_id ? `<br>USt-IdNr.: ${esc(s.vat_id)}` : ""}</div></div>
-      <div class="d-a"><div><div class="d-s">${ma || req ? "An" : "Leistungsempfänger"}</div><b>${esc(b.name || "–")}</b><br>${addr(b.address)}</div><table>${meta({ RE: "Rechnungsnummer", QU: "Quittungsnummer", ST: "Stornonummer" }[x.type] || "Belegnummer", x.number ? esc(x.number) : "folgt beim Ausstellen")}${meta("Datum", D(x.date))}${ma ? "" : meta("Leistungsdatum", D(x.service_date))}${settled ? meta("Zahlungsart", esc([...new Set(pays.map(y => y.method))].join(", "))) : x.type === "RE" ? meta("Zahlbar bis", D(x.due_date)) : ma ? meta("Neue Frist", D(x.due_date)) : meta("Zu", esc(r.number || ""))}</table></div>
+      <div class="d-a"><div><div class="d-s">${ma || req ? "An" : "Leistungsempfänger"}</div><b>${esc(b.name || "–")}</b><br>${(x.type === "RE" || x.type === "QU") && Number(x.total) <= 250 ? "" : addr(b.address)}</div><table>${meta({ RE: "Rechnungsnummer", QU: "Quittungsnummer", ST: "Stornonummer" }[x.type] || "Belegnummer", x.number ? esc(x.number) : "folgt beim Ausstellen")}${meta("Datum", D(x.date))}${ma ? "" : meta("Leistungsdatum", D(x.service_date))}${settled ? meta("Zahlungsart", esc([...new Set(pays.map(y => y.method))].join(", "))) : x.type === "RE" ? meta("Zahlbar bis", D(x.due_date)) : ma ? meta("Neue Frist", D(x.due_date)) : meta("Zu", esc(r.number || ""))}</table></div>
       <h1>${esc(title)}</h1><p>${ma ? "Guten Tag,<br>" : ""}${intro}</p>${body}${kl}<div class="d-f">${[s.business_name, String(s.address || "").replace(/\s*\n\s*/g, ", ")].filter(Boolean).map(esc).join(" · ")}</div></div>`;
   }
   function l139View(snap, draft, opener) {
@@ -37028,7 +37036,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   Object.assign(views, { l139task: { title: "Zahlungskontrolle", eyebrow: "Arbeitsbereich", lead: "Für alle, die auf Rechnung arbeiten: Fristen, Zahlungen und Erinnerungen an Kunden im Blick." }, l139cli: { title: "Kunden", eyebrow: "Arbeitsbereich", lead: "Kundenkarten und Chats." } });
   {
     const card0 = l73OrdCard, html0 = l73OrdHTML, mode0 = l74ModeHTML, init0 = l73Init, appt0 = l43ApptHTML, initM0 = l43InitMeine, nav0 = l62Nav, post0 = l67NavPost;
-    l73OrdCard = function (o) { const h = card0.apply(this, arguments); return l136Work() && l73Adm() && o.status !== "storniert" && !l149Pre(o) ? h.replace('<div class="l66-acts">', l139RowHTML(o) + '<div class="l66-acts">') : h; };
+    l73OrdCard = function (o) { const h = card0.apply(this, arguments); return l136Work() && l73Adm() && o.status !== "storniert" && !l149Pre(o) ? h.replace('<div class="l66-acts">', l139RowHTML(o) + l230Slot(o.id, "owner") + '<div class="l66-acts">') : h; };
     l74ModeHTML = function () {
       if (l136View() !== "l136ord") return mode0.apply(this, arguments);
       return `<div class="l66-chips l74-mode" role="group" aria-label="${esc(t("Ansicht"))}">${[["list", "📋", "Liste"], ["month", "📅", "Nach Monaten"]].map(([k, i, l]) => `<button type="button" class="l66-chip" data-l139-mode="${k}" aria-pressed="${(L73.mode === "month") === (k === "month")}">${i} ${esc(t(l))}</button>`).join("")}</div>`;
@@ -37042,7 +37050,7 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     };
     l73Init = async function (view) { if (view === "l136ord") l139Load(); return init0.apply(this, arguments); };
     /* Dolmetscher: gleiches Fenster an den eigenen Terminen */
-    l43ApptHTML = function (o) { return appt0.apply(this, arguments).replace('<div class="l43-acts">', l139RowHTML(o) + '<div class="l43-acts">'); };
+    l43ApptHTML = function (o) { return appt0.apply(this, arguments).replace('<div class="l43-acts">', l139RowHTML(o) + l230Slot(o.id, "owner", o) + '<div class="l43-acts">'); };
     l43InitMeine = function () { l139Load(); return initM0.apply(this, arguments); };
     l62Nav = function (role) { const n = nav0.apply(this, arguments); return role === "dolmetscher" && hasAccess() && !n.includes("l139task") ? n.concat("l139task") : n; };
     l67NavPost = function (role, nav) {
@@ -45499,8 +45507,8 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     "Gelöscht oder anonymisiert": ["Видалено або знеособлено", "Удалено или обезличено"], "Bleibt gespeichert, weil das Gesetz es verlangt oder erlaubt": ["Зберігається, бо цього вимагає або це дозволяє закон", "Хранится, потому что этого требует или это разрешает закон"],
     "Nach Ablauf der gesetzlichen Fristen löschen wir auch diese Daten. Fragen: {0}": ["Після завершення встановлених законом строків ми видалимо й ці дані. Питання: {0}", "По истечении установленных законом сроков мы удалим и эти данные. Вопросы: {0}"],
     "Bitte jetzt speichern. Später können Sie dieses Dokument nicht mehr selbst öffnen.": ["Збережіть зараз. Пізніше ви вже не зможете самі відкрити цей документ.", "Сохраните сейчас. Позже вы уже не сможете сами открыть этот документ."],
-    "Als PDF speichern": ["Зберегти PDF", "Сохранить PDF"], "Drucken": ["Надрукувати", "Распечатать"], "Text kopieren": ["Скопіювати текст", "Скопировать текст"], "Kopiert.": ["Скопійовано.", "Скопировано."], "Wird vorbereitet …": ["Готуємо …", "Готовим …"],
-    "Die PDF-Datei ließ sich nicht erstellen. Bitte nutzen Sie „Drucken“ oder „Text kopieren“.": ["Не вдалося створити PDF. Скористайтеся кнопкою «Надрукувати» або «Скопіювати текст».", "Не удалось создать PDF. Воспользуйтесь кнопкой «Распечатать» или «Скопировать текст»."],
+    "Als PDF speichern": ["Зберегти PDF", "Сохранить PDF"], "Drucken": ["Надрукувати", "Распечатать"], "Text kopieren": ["Копіювати текст", "Копировать текст"], "Kopiert.": ["Скопійовано.", "Скопировано."], "Wird vorbereitet …": ["Готуємо …", "Готовим …"],
+    "Die PDF-Datei ließ sich nicht erstellen. Bitte nutzen Sie „Drucken“ oder „Text kopieren“.": ["Не вдалося створити PDF. Скористайтеся кнопкою «Надрукувати» або «Копіювати текст».", "Не удалось создать PDF. Воспользуйтесь кнопкой «Распечатать» или «Копировать текст»."],
     "Bestätigungen gelöschter Konten": ["Підтвердження видалених акаунтів", "Подтверждения удалённых аккаунтов"], "Öffnen": ["Відкрити", "Открыть"], "Anmeldung über Telegram": ["Вхід через Telegram", "Вход через Telegram"],
     "Meldungen zu Aufträgen": ["Звернення щодо замовлень", "Обращения по заказам"], "Ihre Tickets": ["Ваші запити", "Ваши запросы"], "Neue Frage": ["Нове запитання", "Новый вопрос"],
     "Gespeichert.": ["Збережено.", "Сохранено."], "Kopieren nicht möglich.": ["Не вдалося скопіювати.", "Не удалось скопировать."], "Neu laden": ["Завантажити знову", "Загрузить снова"]
@@ -46105,6 +46113,239 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     "Preis geändert: {0} statt {1}. Der Kunde hat zugestimmt.": ["Ціну змінено: {0} замість {1}. Клієнт погодився.", "Цена изменена: {0} вместо {1}. Клиент согласился."], "Dolmetschleistung zum vereinbarten Preis": ["Послуги перекладача за узгодженою ціною", "Услуги переводчика по согласованной цене"]
   });
   /* Teil 228 Ende */
+
+  /* =====================================================================================================
+     TEIL 230: Beleg (Rechnung / Quittung) als PDF im Auftrag – herunterladen, teilen, Text und Link kopieren, E-Mail
+     Quelle ist nur razom_receipts() (eigene Belege und die zu eigenen Aufträgen). Die Datei baut der Server (telegram-bot receiptFile)
+     aus dem unveränderbaren Beleg, deshalb haben beide Seiten dieselbe. E-Mail: telegram-bot receiptMail über Resend.
+     Jede Karte hat einen Platz l230Slot(); geladen wird einmal, dann füllt l230Fill() alle sichtbaren Plätze. */
+  const L230 = { rows: [], at: 0, busy: null, uid: "", links: {}, files: {}, kick: new Set(), page: "", card: null, bad: false };
+  const l230On = () => Store.mode === "remote" && !!Store.sb && !!Store.me;
+  const l230Mine = () => (L230.uid === myUid() ? L230.rows : []);
+  const l230Of = (order, role) => (order ? l230Mine().filter(r => r.order_id === order && (!role || r.role === role)) : []);
+  const l230Rec = r => r.kind === "receipt" || (r.paid && r.method === "bar");
+  const l230Kind = r => t(l230Rec(r) ? "Quittung" : "Rechnung");
+  function l230Slot(order, role, o) { if (l230On()) setTimeout(l230Load, 0); return `<div class="l230-slot" data-l230-o="${esc(order || "")}" data-l230-r="${role || ""}"${o && ["abgeschlossen", "bezahlt"].includes(o.status) ? ' data-l230-new="1"' : ""}>${l230SlotHTML(order, role, o && ["abgeschlossen", "bezahlt"].includes(o.status))}</div>`; }
+  function l230SlotHTML(order, role, fresh) {
+    const rows = l230Of(order, role), live = rows.filter(r => !r.cancelled);
+    return rows.map(l230Box).join("") + (fresh && L230.at && L230.uid === myUid() && !live.length ? `<button type="button" class="mark-btn" data-l230-make="${esc(order)}">🧾 ${esc(t("Quittung erstellen"))}</button>` : "");
+  }
+  const L230_ERR = { mail_off: "Der E-Mail-Versand ist noch nicht eingerichtet. Laden Sie das PDF herunter oder teilen Sie es.", domain: "Der E-Mail-Dienst hat abgelehnt: Die Absender-Domain ist noch nicht bestätigt.", key: "Der E-Mail-Dienst hat abgelehnt: Der Zugang ist nicht gültig.",
+    address: "Der E-Mail-Dienst hat diese Adresse abgelehnt. Bitte prüfen Sie sie.", limit: "Das Tageslimit für E-Mails ist erreicht. Bitte morgen noch einmal versuchen.", send: "Die E-Mail konnte nicht gesendet werden. Bitte später noch einmal versuchen.",
+    email: "Bitte geben Sie eine gültige E-Mail-Adresse ein.", tg: "Das ist eine technische Adresse von Telegram. Dort kommt keine E-Mail an.", no_email: "Keine E-Mail angegeben", rate: "Dieser Beleg wurde heute schon mehrmals gesendet. Bitte morgen noch einmal versuchen.", cancelled: "Dieser Beleg ist storniert und wird nicht mehr verschickt.", not_found: "Dieser Beleg wurde nicht gefunden." };
+  const l230Err = k => t(L230_ERR[k] || L230_ERR.send);
+  function l230State(r) {
+    if (r.cancelled) return ["", t("Dieser Beleg ist storniert.")];
+    if (r.mail_status === "sent") return ["ok", "✅ " + t("Per E-Mail gesendet ({0})", deDate(isoOf(new Date(r.mail_at)))) + (r.mail ? " · " + r.mail : "")];
+    if (r.mail_status === "queued" || r.mail_status === "sending") return ["", "⏳ " + t("E-Mail wird gesendet …")];
+    if (r.mail_status === "failed") return ["err", "⚠️ " + l230Err(r.mail_error)];
+    return ["", t(r.has_email ? "Noch nicht per E-Mail gesendet" : "Keine E-Mail angegeben")];
+  }
+  function l230Box(r) {
+    const b = (k, i, l, c) => `<button type="button" class="${c || "mark-btn"}" data-l230="${k}" data-id="${esc(r.id)}">${i} <span>${esc(t(l))}</span></button>`, st = l230State(r);
+    return `<section class="l230" data-l230-box="${esc(r.id)}" aria-label="${esc(l230Kind(r) + " " + r.number)}"><div class="l230-h"><b>🧾 ${esc(l230Kind(r))} ${esc(r.number)}</b><span>${esc(eurFmt(Number(r.total)))} · ${esc(t(r.cancelled ? "storniert" : r.paid ? "Bezahlt" : "Nicht bezahlt"))}</span></div>
+      <div class="l230-g">${b("pdf", "📥", "PDF herunterladen", r.cancelled ? "mark-btn l230-w" : "btn-primary")}${r.cancelled ? "" : b("share", "📤", "Teilen") + b("text", "📋", "Text kopieren") + b("link", "🔗", "Link kopieren") + b("mail", "✉️", r.mail_status === "sent" ? "Noch einmal per E-Mail senden" : "Per E-Mail senden", "mark-btn l230-w")}</div>
+      <p class="l230-st" data-k="${st[0]}" role="status">${esc(st[1])}</p></section>`;
+  }
+  function l230Fill() {
+    document.querySelectorAll("[data-l230-o]").forEach(n => { const h = l230SlotHTML(n.dataset.l230O, n.dataset.l230R, n.dataset.l230New === "1"); if (n._h !== h) { n._h = h; n.innerHTML = h; } });
+    const w = document.getElementById("l230-win"), r = w && l230Mine().find(x => x.id === w.dataset.id); if (r && !document.getElementById("l230-form")) w.innerHTML = l230Box(r);
+    document.querySelectorAll("[data-l106-doc]").forEach(n => { const o = loadOrders().find(x => x.id === n.dataset.l106Doc); if (o) { const h = l106DocHTML(o); if (n.innerHTML !== h) n.innerHTML = h; } });
+  }
+  async function l230Load(force) {
+    if (!l230On()) return;
+    const uid = myUid(); if (L230.uid !== uid) Object.assign(L230, { uid, rows: [], at: 0, links: {}, files: {}, kick: new Set() });
+    if (force !== true && Date.now() - L230.at < 60000) return;
+    if (L230.busy) { if (force !== true) return; await L230.busy; }
+    L230.at = L230.at || 1;
+    L230.busy = (async () => {
+      let d = null; try { const r = await withTimeout(Promise.resolve(Store.sb.rpc("razom_receipts")), 15000); d = r && !r.error ? r.data : null; } catch (e) { d = null; }
+      if (L230.uid !== uid) return;
+      L230.at = Date.now();   // auch nach einem Fehler erst in einer Minute wieder
+      if (!d || !d.ok || !Array.isArray(d.rows)) return;
+      const had = L230.rows.length; L230.rows = d.rows; l230Fill();
+      if (!had && d.rows.length && document.getElementById("l87-docs-b") && L87.mine && !document.activeElement.closest("#l87-docs-b")) l114Paint();
+      /* frisch ausgestellt: E-Mail sofort anstoßen (sonst holt es der Server nach) */
+      for (const r of d.rows) if (r.role === "owner" && r.mail_status === "queued" && !L230.kick.has(r.id)) { L230.kick.add(r.id); l230Auto(r.id); }
+    })();
+    try { await L230.busy; } finally { L230.busy = null; }
+  }
+  async function l230Auto(id) {
+    const d = await l230Bot("receiptMail", { id, auto: true }), s = d && d.result;
+    if (!s || !s.status) return;
+    if (s.status === "sent") toast(t("Der Beleg ist per E-Mail an den Kunden gegangen."), "ok");
+    l230Patch(id, { mail_status: s.status, mail_error: s.error || "", mail_at: new Date().toISOString() });
+  }
+  function l230Patch(id, x) { const r = L230.rows.find(y => y.id === id); if (r) { Object.assign(r, x); l230Fill(); } }
+  async function l230Invoke(name, body) {
+    const r = await withTimeout(Promise.resolve(Store.sb.functions.invoke(name, { body })), 30000); let d = r && r.data;
+    if (r && r.error && r.error.context && typeof r.error.context.json === "function") { try { d = await r.error.context.json(); } catch (x) { /* ohne Inhalt */ } }
+    return d || {};
+  }
+  const l230Bot = (method, payload) => l230Invoke("telegram-bot", { method, payload }).catch(() => ({}));
+  const l230ToFile = d => { const s = atob(d.pdf), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return new File([a], d.name || "RAZOM.pdf", { type: "application/pdf" }); };
+  async function l230File(id) {
+    const r = L230.rows.find(x => x.id === id), k = id + "|" + (r ? [r.paid, r.paid_on, r.method].join() : Date.now());
+    if (L230.files[k]) return L230.files[k];
+    const d = await l230Bot("receiptFile", { id }); if (!d.ok || !d.result || !d.result.pdf) throw new Error("pdf");
+    return (L230.files[k] = l230ToFile(d.result));
+  }
+  const l230Try = async id => { if (!l230On()) return null; try { return await l230File(id); } catch (e) { return null; } };   // sonst wie bisher im Gerät erzeugt
+  async function l230Link(id) {
+    if (L230.links[id]) return L230.links[id];
+    const r = await withTimeout(Promise.resolve(Store.sb.rpc("razom_receipt_link", { p_id: id })), 15000), d = r && r.data;
+    if (!d || !d.ok || !d.token) throw new Error("link");
+    return (L230.links[id] = APP_BASE_URL + "#beleg=" + d.token);
+  }
+  /* Kurzfassung in der Sprache des Kunden (unbekannt: Sprache der App) */
+  const L230_T = { de: ["Quittung", "Rechnung", "Datum", "Dolmetscher/in", "Leistungen", "Summe", "Zahlung", "bezahlt", "nicht bezahlt", "PDF"], uk: ["Квитанція", "Рахунок", "Дата", "Перекладач", "Послуги", "Разом", "Оплата", "оплачено", "не оплачено", "PDF"], ru: ["Квитанция", "Счёт", "Дата", "Переводчик", "Услуги", "Итого", "Оплата", "оплачено", "не оплачено", "PDF"] };
+  const l230Lang = r => { const l = String((r && r.lang) || "").toLowerCase(); return l === "ua" || l.startsWith("uk") ? "uk" : l.startsWith("ru") ? "ru" : l.startsWith("de") ? "de" : LANGS.includes(currentLang) ? currentLang : "de"; };
+  function l230Text(r, link) {
+    const L = l230Lang(r), T = L230_T[L], tl = s => (L !== "de" && translations[s] && translations[s][L]) || s, rows = (r.rows || []).filter(x => x && x.name);
+    return [`RAZOM · ${T[l230Rec(r) ? 0 : 1]} ${r.number}`, `${T[2]}: ${deDate(r.service_date || r.date)}`, r.translator && r.translator.name ? `${T[3]}: ${r.translator.name}` : "", ...(rows.length ? [`${T[4]}:`, ...rows.map(x => `• ${tl(x.name)}${x.amount === null || x.amount === undefined ? "" : " – " + eurFmt(Number(x.amount))}`)] : []),
+      `${T[5]}: ${eurFmt(Number(r.total))}`, `${T[6]}: ${r.paid ? T[7] + (r.paid_on ? " " + deDate(r.paid_on) : "") : T[8]}`, link ? `${T[9]}: ${link}` : ""].filter(Boolean).join("\n");
+  }
+  /* Der Text entsteht erst nach einer Serverfrage. Safari erlaubt das nur mit einem Versprechen im ClipboardItem, sonst der bisherige Weg */
+  async function l230Copy(get) {
+    const p = get();
+    try { if (navigator.clipboard && navigator.clipboard.write && window.ClipboardItem) { await withTimeout(navigator.clipboard.write([new ClipboardItem({ "text/plain": p.then(s => new Blob([s], { type: "text/plain" })) })]), 16000); return true; } } catch (e) { /* unten */ }
+    return copyText(await p);
+  }
+  async function l230Share(r, btn) {
+    const link = () => l230Link(r.id).catch(() => ""), title = `${l230Kind(r)} ${r.number}`, short = `RAZOM · ${L230_T[l230Lang(r)][l230Rec(r) ? 0 : 1]} ${r.number} · ${eurFmt(Number(r.total))}`;
+    if (l76InTg()) { const u = await link(); if (u) return l76Share(u, short); }   // Telegram kennt das Teilen-Menü des Telefons nicht
+    const file = await l230File(r.id);
+    if (l122CanShare(file)) {
+      try { await navigator.share({ files: [file], title, text: short }); return; }
+      catch (e) { if (e && e.name === "AbortError") return; if (e && e.name === "NotAllowedError") { toast(t("Das PDF ist bereit. Bitte noch einmal auf „Teilen“ tippen."), ""); return; } }
+    } else if (navigator.share) { const u = await link(); if (u) { try { await navigator.share({ title, text: short, url: u }); return; } catch (e) { if (e && e.name === "AbortError") return; } } }
+    await deliverFile(file, file.name); toast(t("PDF gespeichert. Hängen Sie es in WhatsApp, Telegram oder Mail an."), "ok");
+  }
+  async function l230Down(r) {
+    const w = window.Telegram && window.Telegram.WebApp;
+    if (l76InTg() && w && typeof w.openLink === "function") { w.openLink(await l230Link(r.id)); return; }   // in Telegram gibt es keinen Download: Beleg im Browser öffnen
+    const f = await l230File(r.id); if (await deliverFile(f, f.name) !== "declined") toast(t("PDF gespeichert: {0}", f.name), "ok");
+  }
+  const l230Bad = v => (/^tg[-_]?\d+.*@|@[^@]*\.invalid$/i.test(v) ? "tg" : !/^[^@\s<>",;]+@[^@\s<>",;]+\.[a-z]{2,}$/i.test(v) || v.length > 160 ? "email" : "");
+  function l230MailOpen(r, opener) {
+    const mask = /…/.test(r.to || ""), lang = { v: l230Lang(r) }, val = r.has_email && !mask ? r.to : "";
+    const m = ocMount(`<div class="modal oc-modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="oc-title">${ocHead(t("Beleg per E-Mail senden"), `${l230Kind(r)} ${r.number}`)}
+      <form class="oc-body flex flex-col gap-3" id="l230-form" novalidate>
+        <div class="field"><label class="label" for="l230-to">${esc(t("E-Mail des Empfängers"))}</label><input id="l230-to" class="input" type="email" inputmode="email" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="160" value="${esc(val)}" placeholder="name@example.com" aria-describedby="l230-hint l230-msg"><p class="hint" id="l230-hint">${esc(mask ? t("Leer lassen = an die Adresse des Kunden ({0}).", r.to) : r.has_email ? t("Sie können auch eine andere Adresse eintragen.") : t("Keine E-Mail angegeben") + ". " + t("Bitte tragen Sie die Adresse ein."))}</p></div>
+        <div class="field"><span class="label" id="l230-ll">${esc(t("Sprache der E-Mail"))}</span><div class="l114-chips" role="group" aria-labelledby="l230-ll">${[["de", "DE"], ["uk", "UA"], ["ru", "RU"]].map(([k, l]) => `<button type="button" class="l83-chip" data-l230-lang="${k}" aria-pressed="${k === lang.v}">${l}</button>`).join("")}</div></div>
+        <p class="status" id="l230-msg" role="alert"></p>
+        <button type="submit" class="btn-primary" id="l230-go">✉️ ${esc(t("Senden"))}</button></form></div>`, opener);
+    applyLang(m);
+    m.addEventListener("click", e => { const b = e.target.closest("[data-l230-lang]"); if (b) { lang.v = b.dataset.l230Lang; m.querySelectorAll("[data-l230-lang]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); } });
+    m.querySelector("#l230-form").addEventListener("submit", async e => {
+      e.preventDefault(); const i = m.querySelector("#l230-to"), v = i.value.trim(), msg = m.querySelector("#l230-msg"), go = m.querySelector("#l230-go"), say = (s, k) => { msg.textContent = s; msg.dataset.state = k; };
+      const bad = !v && mask ? "" : !v ? "email" : l230Bad(v); i.removeAttribute("aria-invalid");
+      if (bad) { i.setAttribute("aria-invalid", "true"); i.focus(); return say(l230Err(bad), "err"); }
+      go.disabled = true; say(t("E-Mail wird gesendet …"), "");
+      const d = await l230Bot("receiptMail", { id: r.id, to: v, lang: lang.v }), s = d.ok && d.result;
+      go.disabled = false;
+      if (s && s.status) l230Patch(r.id, { mail_status: s.status, mail_error: s.error || "", mail_at: new Date().toISOString(), ...(s.status === "sent" ? { mail: v || r.to } : {}) });
+      if (s && (s.status === "sent" || s.status === "sending")) { ocClose(); toast(t(s.status === "sent" ? "Per E-Mail gesendet." : "E-Mail wird gesendet …"), "ok"); return; }
+      say(l230Err((s && s.error) || d.reason || "send"), "err");
+    });
+    if (!val) setTimeout(() => { const i = m.querySelector("#l230-to"); if (i) i.focus({ preventScroll: true }); }, 40);
+  }
+  async function l230Open(id, opener) {
+    const m = ocMount(`<div class="modal oc-modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="oc-title">${ocHead(t("PDF und E-Mail"), "")}<div class="oc-body" id="l230-win" data-id="${esc(id)}"><p class="hint" role="status">${esc(t("Wird geladen …"))}</p></div></div>`, opener);
+    if (!l230Mine().some(r => r.id === id)) await l230Load(true);
+    const r = l230Mine().find(x => x.id === id), w = m.querySelector("#l230-win"); if (w) w.innerHTML = r ? l230Box(r) : `<p class="hint">${esc(t("Der Beleg konnte nicht geladen werden. Bitte später noch einmal versuchen."))}</p>`;
+  }
+  /* Noch kein Beleg: der bisherige Weg, mit Zeit und Ort aus dem Timer (Teil 226), sonst „Zahlung und Belege“ */
+  function l230Make(order, b) {
+    const h = loadHistory().find(x => x.orderId === order && x.status === "geplant");
+    if (h && prefillHook) { pendingPrefill = h.id; prefillHook(); } else l139Open(order, b);
+  }
+  document.addEventListener("click", async e => {
+    const op = e.target.closest("[data-l230-open]"); if (op) { l230Open(op.dataset.l230Open, op); return; }
+    const mk = e.target.closest("[data-l230-make]"); if (mk) { l230Make(mk.dataset.l230Make, mk); return; }
+    const b = e.target.closest("[data-l230]"); if (!b || b.getAttribute("aria-busy")) return;
+    const k = b.dataset.l230, r = L230.card && b.dataset.id === "link" ? L230.card : L230.rows.find(x => x.id === b.dataset.id); if (!r) return;
+    if (k === "mail") { l230MailOpen(r, b); return; }
+    b.setAttribute("aria-busy", "true"); b.style.opacity = ".6";
+    try {
+      if (k === "pdf") await l230Down(r); else if (k === "share") await l230Share(r, b);
+      else { const ok = await l230Copy(async () => { const u = await l230Link(r.id); return k === "link" ? u : l230Text(r, u); }); toast(t(ok ? "Kopiert" : "Kopieren nicht möglich. Bitte laden Sie das PDF herunter."), ok ? "ok" : "err"); }
+    } catch (x) { toast(t(k === "pdf" || k === "share" ? "Das PDF konnte nicht geladen werden. Bitte Internet prüfen und noch einmal versuchen." : "Der Link konnte nicht erstellt werden. Bitte noch einmal versuchen."), "err"); }
+    b.removeAttribute("aria-busy"); b.style.opacity = "";
+  });
+  /* Ausgestellt, bezahlt oder storniert: Stand neu holen, dabei geht die vorgemerkte E-Mail los */
+  {
+    const inv0 = invRpc, ws0 = l139Rpc, hit = (n, r) => { if (/^(issue_invoice|set_invoice_payment|cancel_invoice|razom_ws_(issue|pay_add|pay_del|storno|cancel))$/.test(n) && r && r.ok !== false) setTimeout(() => l230Load(true), 50); return r; };
+    invRpc = async function (n) { return hit(n, await inv0.apply(this, arguments)); };
+    l139Rpc = async function (n) { return hit(n, await ws0.apply(this, arguments)); };
+  }
+
+  /* ---------- Seite #beleg=<Link>: ohne Anmeldung, nur Kurzangaben und die Datei ---------- */
+  const l230Token = () => { const m = /^#beleg=([0-9a-f]{64})$/.exec(location.hash || ""); return m ? m[1] : ""; };
+  const l230Web = (tok, file) => l230Invoke("telegram-bot?web=receipt", { token: tok, ...(file ? { file: true } : {}) });
+  function l230PageHTML() {
+    const c = L230.card, logo = `<div class="l79-logo" aria-hidden="true"><img src="${esc(PWA_PNG[192])}" alt="" width="72" height="72"></div>`, home = `<p><a class="linklike" href="#" data-l230-home>${esc(t("RAZOM öffnen"))}</a></p>`;
+    if (!c) return `<div class="l79-login" id="l230-page" role="status">${logo}<h1 class="l79-h">${esc(t(L230.bad ? "Beleg nicht verfügbar" : "Beleg wird geladen …"))}</h1>${L230.bad ? `<p class="l79-sub">${esc(L230.bad === "link" ? t("Dieser Link ist abgelaufen oder ungültig. Bitte schreiben Sie uns: {0}", "info@razomhilfe.de") : t("Keine Verbindung. Bitte laden Sie die Seite neu."))}</p>${home}` : ""}</div>`;
+    const tr = c.translator || {}, rows = [["Belegnummer", c.number], ["Datum", deDate(c.service_date || c.date)], ["Dolmetscher", [tr.name, tr.city].filter(Boolean).join(", ")], ["Summe", eurFmt(Number(c.total))], ["Zahlung", t(c.cancelled ? "storniert" : c.paid ? "Bezahlt" : "Nicht bezahlt") + (c.paid && !c.cancelled && c.paid_on ? " · " + deDate(c.paid_on) : "")]];
+    const b = (k, i, l, x) => `<button type="button" class="${x}" data-l230="${k}" data-id="link">${i} <span>${esc(t(l))}</span></button>`;
+    return `<section class="view flex flex-col gap-4" id="l230-page" aria-labelledby="view-title"><header class="flex flex-col gap-2"><p class="eyebrow">RAZOM</p><h1 class="title" id="view-title">${esc(l230Kind(c))} ${esc(c.number)}</h1></header>
+      <div class="card"><div class="card-body flex flex-col gap-4">${c.cancelled ? `<p class="hint">${esc(t("Dieser Beleg ist storniert."))}</p>` : ""}<dl class="l230-dl">${rows.filter(x => x[1]).map(([k, v]) => `<dt>${esc(t(k))}</dt><dd>${esc(v)}</dd>`).join("")}</dl>
+        <div class="l230-g">${b("pdf", "📥", "PDF herunterladen", "btn-primary")}${b("share", "📤", "Teilen", "mark-btn")}</div>
+        <p class="hint">${esc(t("Wer diesen Link hat, kann den Beleg öffnen. Geben Sie ihn nur an Menschen weiter, die ihn sehen dürfen."))}</p></div></div>${home}</section>`;
+  }
+  function l230Page() {
+    const tok = l230Token(); if (!tok) return false;
+    if (L230.page !== tok) Object.assign(L230, { page: tok, card: null, bad: false, probe: true });
+    app.innerHTML = l230PageHTML(); applyLang(app);
+    if (L230.probe && Store.sb) {
+      L230.probe = false; const again = () => { if (l230Token() === tok) l230Page(); };
+      l230Web(tok).then(d => {
+        if (!d.ok || !d.card) L230.bad = d.reason === "link" ? "link" : "net";
+        else {
+          L230.card = { ...d.card, id: "link" }; L230.links.link = APP_BASE_URL + "#beleg=" + tok;
+          const l = d.card.lang && l230Lang(d.card); let own = true; try { own = !!localStorage.getItem("appLang"); } catch (e) { /* ohne Speicher */ }
+          if (l && !own && !Store.me && l !== currentLang) { currentLang = l; document.documentElement.lang = l; updateLangButtons(); applyLang(document); }   // neuer Besucher: Sprache des Kunden
+        }
+        again();
+      }, () => { L230.bad = "net"; again(); });
+    } else if (!Store.sb && Store.ready && !L230.card) { L230.bad = "net"; app.innerHTML = l230PageHTML(); }
+    return true;
+  }
+  {
+    const file0 = l230File;
+    l230File = async function (id) { if (id !== "link") return file0.apply(this, arguments); if (L230.pageFile && L230.pageFile.tok === L230.page) return L230.pageFile.f; const d = await l230Web(L230.page, true); if (!d.ok || !d.pdf) throw new Error("pdf"); L230.pageFile = { tok: L230.page, f: l230ToFile(d) }; return L230.pageFile.f; };
+    document.addEventListener("click", e => { if (e.target.closest("[data-l230-home]")) { e.preventDefault(); history.replaceState(null, "", location.pathname); render(); } });
+  }
+  /* Links aus der E-Mail: ?legal=impressum|agb|datenschutz öffnet das Dokument über der App */
+  {
+    const render0 = render; let want = ""; try { want = new URLSearchParams(location.search).get("legal") || ""; } catch (e) { want = ""; }
+    if (want) render = function () { const r = render0.apply(this, arguments); if (want && Store.ready) { const id = want; want = ""; try { const u = new URL(location.href); u.searchParams.delete("legal"); history.replaceState(null, "", u.pathname + u.search + u.hash); lastSearch = location.search; } catch (e) { /* ohne History */ } setTimeout(() => openLegal(id), 60); } return r; };
+  }
+  (o => Object.keys(o).forEach(k => { if (!translations[k]) translations[k] = { uk: o[k][0], ru: o[k][1] }; }))({
+    "PDF und E-Mail": ["PDF та email", "PDF и email"], "Quittung erstellen": ["Сформувати квитанцію", "Сформировать квитанцию"], "Quittung": ["Квитанція", "Квитанция"], "Rechnung": ["Рахунок", "Счёт"],
+    "PDF herunterladen": ["Завантажити PDF", "Скачать PDF"], "Teilen": ["Поділитися", "Поделиться"], "Text kopieren": ["Копіювати текст", "Копировать текст"], "Link kopieren": ["Копіювати посилання", "Копировать ссылку"],
+    "Per E-Mail senden": ["Надіслати на email", "Отправить на email"], "Noch einmal per E-Mail senden": ["Надіслати на email ще раз", "Отправить на email ещё раз"], "Kopiert": ["Скопійовано", "Скопировано"],
+    "Der E-Mail-Versand ist noch nicht eingerichtet. Laden Sie das PDF herunter oder teilen Sie es.": ["Надсилання листів ще не налаштовано. Завантажте PDF або поділіться ним.", "Отправка писем ещё не настроена. Скачайте PDF или поделитесь им."],
+    "Der E-Mail-Dienst hat abgelehnt: Die Absender-Domain ist noch nicht bestätigt.": ["Поштовий сервіс відмовив: домен відправника ще не підтверджено.", "Почтовый сервис отказал: домен отправителя ещё не подтверждён."],
+    "Der E-Mail-Dienst hat abgelehnt: Der Zugang ist nicht gültig.": ["Поштовий сервіс відмовив: ключ доступу недійсний.", "Почтовый сервис отказал: ключ доступа недействителен."],
+    "Der E-Mail-Dienst hat diese Adresse abgelehnt. Bitte prüfen Sie sie.": ["Поштовий сервіс не прийняв цю адресу. Перевірте її.", "Почтовый сервис не принял этот адрес. Проверьте его."],
+    "Das Tageslimit für E-Mails ist erreicht. Bitte morgen noch einmal versuchen.": ["Денний ліміт листів вичерпано. Спробуйте завтра.", "Дневной лимит писем исчерпан. Попробуйте завтра."],
+    "Die E-Mail konnte nicht gesendet werden. Bitte später noch einmal versuchen.": ["Не вдалося надіслати лист. Спробуйте пізніше.", "Не удалось отправить письмо. Попробуйте позже."],
+    "Bitte geben Sie eine gültige E-Mail-Adresse ein.": ["Введіть правильну адресу email.", "Введите правильный адрес email."], "Das ist eine technische Adresse von Telegram. Dort kommt keine E-Mail an.": ["Це технічна адреса Telegram. Листи на неї не доходять.", "Это технический адрес Telegram. Письма на него не приходят."],
+    "Keine E-Mail angegeben": ["Email не вказано", "Email не указан"], "Dieser Beleg wurde heute schon mehrmals gesendet. Bitte morgen noch einmal versuchen.": ["Сьогодні цей документ уже надсилали кілька разів. Спробуйте завтра.", "Сегодня этот документ уже отправляли несколько раз. Попробуйте завтра."],
+    "Dieser Beleg ist storniert und wird nicht mehr verschickt.": ["Цей документ сторновано, його більше не надсилають.", "Этот документ сторнирован, его больше не отправляют."], "Dieser Beleg wurde nicht gefunden.": ["Документ не знайдено.", "Документ не найден."], "Dieser Beleg ist storniert.": ["Цей документ сторновано.", "Этот документ сторнирован."],
+    "Per E-Mail gesendet ({0})": ["Надіслано на email ({0})", "Отправлено на email ({0})"], "Per E-Mail gesendet.": ["Надіслано на email.", "Отправлено на email."], "E-Mail wird gesendet …": ["Надсилаємо лист …", "Отправляем письмо …"], "Noch nicht per E-Mail gesendet": ["Ще не надіслано на email", "Ещё не отправлено на email"],
+    "Der Beleg ist per E-Mail an den Kunden gegangen.": ["Документ надіслано клієнту на email.", "Документ отправлен клиенту на email."], "Das PDF ist bereit. Bitte noch einmal auf „Teilen“ tippen.": ["PDF готовий. Натисніть «Поділитися» ще раз.", "PDF готов. Нажмите «Поделиться» ещё раз."],
+    "PDF gespeichert. Hängen Sie es in WhatsApp, Telegram oder Mail an.": ["PDF збережено. Додайте його у WhatsApp, Telegram або пошту.", "PDF сохранён. Прикрепите его в WhatsApp, Telegram или почте."], "PDF gespeichert: {0}": ["PDF збережено: {0}", "PDF сохранён: {0}"],
+    "Beleg per E-Mail senden": ["Надіслати документ на email", "Отправить документ на email"], "E-Mail des Empfängers": ["Email отримувача", "Email получателя"], "Leer lassen = an die Adresse des Kunden ({0}).": ["Залиште порожнім – лист піде на адресу клієнта ({0}).", "Оставьте пустым – письмо уйдёт на адрес клиента ({0})."],
+    "Sie können auch eine andere Adresse eintragen.": ["Можна вказати й іншу адресу.", "Можно указать и другой адрес."], "Bitte tragen Sie die Adresse ein.": ["Впишіть адресу.", "Впишите адрес."], "Sprache der E-Mail": ["Мова листа", "Язык письма"],
+    "Der Beleg konnte nicht geladen werden. Bitte später noch einmal versuchen.": ["Не вдалося завантажити документ. Спробуйте пізніше.", "Не удалось загрузить документ. Попробуйте позже."], "Kopieren nicht möglich. Bitte laden Sie das PDF herunter.": ["Не вдалося скопіювати. Завантажте PDF.", "Не удалось скопировать. Скачайте PDF."],
+    "Das PDF konnte nicht geladen werden. Bitte Internet prüfen und noch einmal versuchen.": ["Не вдалося завантажити PDF. Перевірте інтернет і спробуйте ще раз.", "Не удалось загрузить PDF. Проверьте интернет и попробуйте ещё раз."], "Der Link konnte nicht erstellt werden. Bitte noch einmal versuchen.": ["Не вдалося створити посилання. Спробуйте ще раз.", "Не удалось создать ссылку. Попробуйте ещё раз."],
+    "RAZOM öffnen": ["Відкрити RAZOM", "Открыть RAZOM"], "Beleg nicht verfügbar": ["Документ недоступний", "Документ недоступен"], "Beleg wird geladen …": ["Завантажуємо документ …", "Загружаем документ …"], "Keine Verbindung. Bitte laden Sie die Seite neu.": ["Немає з’єднання. Оновіть сторінку.", "Нет соединения. Обновите страницу."],
+    "Belegnummer": ["Номер документа", "Номер документа"], "Summe": ["Сума", "Сумма"], "Zahlung": ["Оплата", "Оплата"], "Nicht bezahlt": ["Не оплачено", "Не оплачено"], "Senden": ["Надіслати", "Отправить"],
+    "Wer diesen Link hat, kann den Beleg öffnen. Geben Sie ihn nur an Menschen weiter, die ihn sehen dürfen.": ["Будь-хто з цим посиланням може відкрити документ. Передавайте його лише тим, кому можна його бачити.", "Любой, у кого есть эта ссылка, может открыть документ. Передавайте её только тем, кому можно его видеть."]
+  });
+  /* Teil 230 Ende */
 
   /* =====================================================================================
      TEIL 174: Nach DSGVO gelöschte Konten – nur noch Archiv, keine Kontakt-, Sperr- oder Freigabe-Knöpfe
