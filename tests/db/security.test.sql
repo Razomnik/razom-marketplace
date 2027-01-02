@@ -673,7 +673,7 @@ select pg_temp.t('Nachrichten geleert', not exists (select 1 from public.message
 select pg_temp.t('Telegram-Verknüpfung entfernt', not exists (select 1 from public.telegram_links where user_id = '00000000-0000-0000-0000-00000000000a'));
 select pg_temp.t('Rechnung bleibt unverändert (§ 147 AO)', (select buyer ->> 'name' from public.invoices where number = 'RZ-TEST-1') = 'Anna Opfer');
 select pg_temp.t('Konto gesperrt, Profil anonymisiert bleibt als Bezug der Aufträge', not exists (select 1 from public.profiles where id = '00000000-0000-0000-0000-00000000000a' and (full_name <> 'Gelöscht' or email is not null)));
-select pg_temp.t('Anmeldung unmöglich (keine Telegram-Verknüpfung, E-Mail entfernt, gesperrt)', (select email is null and banned_until = 'infinity' from auth.users where id = '00000000-0000-0000-0000-00000000000a'));
+select pg_temp.t('Anmeldung unmöglich (keine Telegram-Verknüpfung, E-Mail entfernt, gesperrt)', (select email is null and banned_until > now() + interval '100 years' and isfinite(banned_until) from auth.users where id = '00000000-0000-0000-0000-00000000000a'));
 set role authenticated; set request.jwt.claim.sub = :N;
 select pg_temp.t('Kunde ohne Aufträge: Löschung', (public.razom_my_account_erase('УДАЛИТЬ') ->> 'account_deleted')::boolean);
 reset role; reset request.jwt.claim.sub;
