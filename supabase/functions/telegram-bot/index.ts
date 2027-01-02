@@ -887,9 +887,21 @@ const PA: Record<Lang, { yes: string; no: string; chat: string; addr: string; su
     ask: (d) => paTxt(["Ein Dolmetscher hat ein Angebot für Ihre Anfrage vorbereitet:", d.when && `📅 ${d.when}`, d.where && `📍 ${d.where}`, (d.svc || d.dur) && `🧾 ${[d.svc, d.dur].filter(Boolean).join(", ")}`, `💶 Voraussichtlicher Preis: ${d.total}`, "-", "Passt dieser Preis für Sie? Bitte bestätigen Sie unten, um den Auftrag zu fixieren."]),
     ok: (d, web) => paTxt(["✅ Danke! Der Preis ist bestätigt, Ihr Termin steht fest.", d.when && `📅 ${d.when}`, d.where && `📍 ${d.where}`, d.svc && `🧾 ${d.svc}`, `💶 ${d.total}`, "-", `Vertragspartner: Razom, Inh. Mykola Fedorinskyi. AGB und Widerrufsbelehrung finden Sie unten auf ${web}`, "Wir erinnern Sie rechtzeitig an den Termin."]) },
 };
-const paKeys = async (L: Lang, orderId: string, offer: string, addr: boolean) => {
+// Teil 228: neuer Preis zu einem schon vereinbarten Auftrag. „Nein“ heißt hier: der bisherige Preis gilt weiter.
+const PC: Record<Lang, { yes: string; no: string; sure: string; sureYes: string; why: Record<string, string>; ask: (d: PaD, from: string, why: string) => string }> = {
+  ru: { yes: "📱 Посмотреть новую цену", no: "Нет, оставить прежнюю цену", sure: "Отклонить новую цену? Заказ останется в силе по прежней цене.", sureYes: "Да, оставить прежнюю",
+    why: { longer: "встреча длится дольше, чем договаривались", scope: "работы больше, чем договаривались", travel: "дополнительная поездка или ожидание", other: "другая причина, подробности в чате" },
+    ask: (d, from, why) => paTxt(["Переводчик предлагает новую цену за ваш заказ:", d.when && `📅 ${d.when}`, d.where && `📍 ${d.where}`, `💶 Новая цена: ${d.total}`, `Сейчас договорено: ${from}`, `Причина: ${why}`, "-", "Новая цена начнёт действовать только после вашего согласия. Без него остаётся прежняя."]) },
+  uk: { yes: "📱 Переглянути нову ціну", no: "Ні, залишити попередню ціну", sure: "Відхилити нову ціну? Замовлення лишиться чинним за попередньою ціною.", sureYes: "Так, залишити попередню",
+    why: { longer: "зустріч триває довше, ніж домовлялися", scope: "роботи більше, ніж домовлялися", travel: "додаткова поїздка або очікування", other: "інша причина, подробиці в чаті" },
+    ask: (d, from, why) => paTxt(["Перекладач пропонує нову ціну за ваше замовлення:", d.when && `📅 ${d.when}`, d.where && `📍 ${d.where}`, `💶 Нова ціна: ${d.total}`, `Зараз домовлено: ${from}`, `Причина: ${why}`, "-", "Нова ціна почне діяти лише після вашої згоди. Без неї лишається попередня."]) },
+  de: { yes: "📱 Neuen Preis ansehen", no: "Nein, beim bisherigen Preis bleiben", sure: "Den neuen Preis ablehnen? Ihr Auftrag bleibt zum bisherigen Preis bestehen.", sureYes: "Ja, beim bisherigen bleiben",
+    why: { longer: "der Termin dauert länger als vereinbart", scope: "mehr Leistung als vereinbart", travel: "zusätzliche Fahrt oder Wartezeit", other: "anderer Grund, Näheres im Chat" },
+    ask: (d, from, why) => paTxt(["Der Dolmetscher schlägt für Ihren Auftrag einen neuen Preis vor:", d.when && `📅 ${d.when}`, d.where && `📍 ${d.where}`, `💶 Neuer Preis: ${d.total}`, `Bisher vereinbart: ${from}`, `Grund: ${why}`, "-", "Der neue Preis gilt erst, wenn Sie zustimmen. Sonst bleibt es beim bisherigen."]) },
+};
+const paKeys = async (L: Lang, orderId: string, offer: string, addr: boolean, chg = false) => {
   const app = async (text: string, param: string) => (await appKb(text, param))?.inline_keyboard ?? [], id = /^[A-Za-z0-9-]{1,60}$/.test(orderId) ? orderId : "";
-  return [...(addr ? await app(BTN.address[L], "adresse") : []), ...await app(PA[L].yes, id ? "pr_" + id : "anfragen"), [{ text: PA[L].no, callback_data: "po:no:" + offer }], ...await app(PA[L].chat, id ? "ch_" + id : "chat")];
+  return [...(addr ? await app(BTN.address[L], "adresse") : []), ...await app((chg ? PC : PA)[L].yes, id ? "pr_" + id : "anfragen"), [{ text: (chg ? PC : PA)[L].no, callback_data: "po:no:" + offer }], ...await app(PA[L].chat, id ? "ch_" + id : "chat")];
 };
 async function priceNotice(n: any, o: any, d0: any): Promise<"ok" | "skip" | "retry"> {
   const when = [o.order_date ? deDay(String(o.order_date)) : "", o.event_time ? String(o.event_time).slice(0, 5) : ""].filter(Boolean).join(" ");
@@ -909,11 +921,12 @@ async function priceNotice(n: any, o: any, d0: any): Promise<"ok" | "skip" | "re
     const { data: pl } = it?.key ? await admin.from("price_list").select("name_de,name_ru,name_uk").eq("key", String(it.key)).maybeSingle() : { data: null };
     const min = Math.round(Number(bd.dur) || 0);
     const view = (l: Lang): PaD => ({ when, where: String(o.event_address ?? "").slice(0, 160), svc: String((pl as any)?.["name_" + l] || it?.name || "").slice(0, 120), dur: min ? `~${min} ${l === "de" ? "Min." : l === "uk" ? "хв" : "мин"}` : "", total: eur(f.total) });
-    const one = (l: Lang) => ask ? PA[l].ask(view(l)) : PA[l].ok(view(l), web);
+    const chg = ask && !!d0.change;
+    const one = (l: Lang) => chg ? PC[l].ask(view(l), eur(d0.from), PC[l].why[String(d0.change)] ?? PC[l].why.other) : ask ? PA[l].ask(view(l)) : PA[l].ok(view(l), web);
     if (ask) {   // Teil 119: ab 250 € ist die Anschrift Pflicht
       const { data: c } = await admin.from("clients").select("id").eq("profile_id", String(n.user_id)).maybeSingle();
       if (c && (await admin.rpc("razom_doc_addr_missing", { p_client: c.id, p_order: String(o.id) })).data === true) addrOf = String(c.id);
-      rows = await paKeys(L, String(o.id), String(d0.offer), !!addrOf);
+      rows = await paKeys(L, String(o.id), String(d0.offer), !!addrOf, chg);
     } else rows = (await appKb(PP[L].open, "anfragen"))?.inline_keyboard ?? [];
     text = (L === "de" ? ["de"] : [L, "de"]).map((l) => one(l as Lang) + (addrOf ? "\n\n" + PA[l as Lang].addr : "")).join("\n\n———\n");
   }
@@ -933,14 +946,15 @@ async function handlePriceButton(cq: any) {
   const [, act, id] = String(cq.data ?? "").split(":"), chat = cq.message?.chat?.id, mid = cq.message?.message_id;
   const say = (text = "", show_alert = false) => tg("answerCallbackQuery", { callback_query_id: cq.id, ...(text ? { text: text.slice(0, 190), show_alert } : {}) });
   if (!UUID_RE.test(id ?? "") || !chat) return say();
-  const { data: f } = await admin.from("order_price_offers").select("id,order_id,client_id,status").eq("id", id).maybeSingle();
+  const { data: f } = await admin.from("order_price_offers").select("id,order_id,client_id,status,snapshot").eq("id", id).maybeSingle();
   const { data: me } = await admin.from("telegram_links").select("user_id").eq("telegram_id", cq.from.id).maybeSingle();
   if (!f || !me?.user_id || String(me.user_id) !== String(f.client_id)) return say(PA[langOf(cq.from?.language_code)].gone, true);
   const { data: o } = await admin.from("orders").select("*").eq("id", f.order_id).maybeSingle();
   const L = await userLang(me.user_id) ?? ppLang(o), S = PA[L], kb = async (rows: any[][]) => { await tg("editMessageReplyMarkup", { chat_id: chat, message_id: mid, reply_markup: { inline_keyboard: rows } }); };
+  const chg = (f as any).snapshot?.src === "change", C = chg ? PC[L] : S;
   if (f.status !== "sent") { await kb([]); return say(S.gone, true); }
-  if (act === "no") { await kb([[{ text: S.sureYes, callback_data: "po:sure:" + id }], [{ text: S.keep, callback_data: "po:keep:" + id }]]); return say(S.sure, true); }
-  if (act === "keep") { await kb(await paKeys(L, String(f.order_id), id, false)); return say(); }
+  if (act === "no") { await kb([[{ text: C.sureYes, callback_data: "po:sure:" + id }], [{ text: S.keep, callback_data: "po:keep:" + id }]]); return say(C.sure, true); }
+  if (act === "keep") { await kb(await paKeys(L, String(f.order_id), id, false, chg)); return say(); }
   const { data: r } = await admin.rpc("razom_price_answer", { p_offer: id, p_yes: false, p_consent: null, p_client: f.client_id });
   if (!r?.ok) { if (r?.reason !== "paid") await kb([]); return say(r?.reason === "paid" ? S.paid : S.gone, true); }
   await kb([]); await say();

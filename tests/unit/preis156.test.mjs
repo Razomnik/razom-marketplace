@@ -65,3 +65,10 @@ test("Dolmetscher erfährt die Antwort, Kundin bekommt die Bestätigung mit Vert
   const o = await note("price_ok", "c1", { total: 37.8 }); assert.match(o.text, /термин закреплён[\s\S]*Vertragspartner: Razom[\s\S]*https:\/\/app\.test/);
   db.order_price_offers[0].status = "sent"; db.orders[0].price_offer_id = FID; await note("price_ask", "c3"); assert.equal(mails.at(-1).to[0], "mail@x.de"); assert.match(mails.at(-1).text, /#preis=o1/);
 });
+test("Teil 228: neuer Preis zu einem vereinbarten Auftrag: alt, neu und Grund; Nein lässt den bisherigen", async () => {
+  Object.assign(db.orders[0], { status: "angenommen", price_offer_id: FID }); Object.assign(db.order_price_offers[0], { status: "sent", total: 120, snapshot: { src: "change", from: 80, why: "longer" } });
+  const m = await note("price_ask", "c1", { offer: FID, change: "longer", from: 80 }), k = m.reply_markup.inline_keyboard;
+  assert.match(m.text, /^Переводчик предлагает новую цену[\s\S]*Новая цена: 120,00.€\nСейчас договорено: 80,00.€\nПричина: встреча длится дольше[\s\S]*Neuer Preis: 120,00[\s\S]*Bisher vereinbart: 80,00/); assert.doesNotMatch(m.text, /undefined|Предварительная/);
+  assert.equal(k[1][0].text, "Нет, оставить прежнюю цену"); assert.match(k[0][0].web_app.url, /pr_o1$/);
+  const a = await press(KD, "po:no:" + FID); assert.match(a.find((x) => x.method === "answerCallbackQuery").text, /по прежней цене/); assert.equal(a.find((x) => x.method === "editMessageReplyMarkup").reply_markup.inline_keyboard[0][0].text, "Да, оставить прежнюю");
+});
