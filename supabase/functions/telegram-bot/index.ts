@@ -49,7 +49,9 @@ import { feeSweep } from "../_shared/stripe_fee.ts";   // Teil 202
 import { type Busy, sheetBusy } from "../_shared/availability.ts";   // Teil 133
 import { REMINDER_TITLE, reminderMail } from "../_shared/reminder_mail.ts";   // Teil 150
 import { withdrawalAt, withdrawalMail } from "../_shared/withdrawal_mail.ts";   // Teil 172
-import { APP_URL, appUrl } from "../_shared/app_url.ts";   // Teil 174
+import { healthHint, mailReason, type MailLang, receiptMail, SUPPORT_MAIL } from "../_shared/receipt_mail.ts";   // Teil 230
+import { receiptName, receiptOf, receiptPdf } from "../_shared/receipt_pdf.ts";   // Teil 230
+import { APP_BASE_URL, APP_URL, appUrl } from "../_shared/app_url.ts";   // Teil 174
 import { aboText, ADDR_LINK, ADDR_SUBJ, addrText, billText, birthday, BTN, btn3, changeText, couponText, DIRECT, docNo, docReady, FB, giftText, langOfLocale, personOrder, phoneAsk, priceNo, priceYes, supportAnswer, remindSubj, remindText, say3, stateText, SUBJ, TAKE, URGENT, URGENT_FOOT } from "../_shared/bot_i18n.ts";   // Teil 215
 
 const BOT = Deno.env.get("TELEGRAM_BOT_TOKEN") ?? "";
@@ -2271,7 +2273,8 @@ async function handleCdrFile(m: any): Promise<boolean> {
 // Wege: Telegram-Knopf in die App; E-Mail mit persönlichem Link (nur mit RESEND_API_KEY); derselbe Link für WhatsApp/SMS/eigenes
 // E-Mail-Programm des Admins (addrLink). Das Gesetz schreibt für die Mitteilung der Anschrift keine Form vor.
 const ADDR_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-const mailOn = () => !!Deno.env.get("RESEND_API_KEY") && !!Deno.env.get("RESEND_FROM");
+const mailFrom = () => Deno.env.get("RESEND_FROM") || "RAZOM <noreply@razomhilfe.de>";   // Teil 230: nur der Schlüssel ist Pflicht
+const mailOn = () => !!Deno.env.get("RESEND_API_KEY");
 // Adresse der App wie bei den Bot-Knöpfen (razomhilfe.de ohne „app.“ ist die Website, nicht die App)
 const addrUrl = async (clientId: string) => ((await appTarget()).web || APP_URL).split(/[?#]/)[0] + "#adresse=" + await addrToken(clientId, ADDR_KEY);
 async function addrAsk(clientId: string, orderId: string, auto: boolean) {
@@ -2406,10 +2409,81 @@ const deDay = (iso: string) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
 const placeShort = (a: unknown) => { const s = String(a ?? "").trim(); if (/remote|telefon|video/i.test(s)) return s; const parts = s.split(",").map((x) => x.trim()).filter(Boolean); return parts[parts.length - 1] ?? ""; };
 
 async function sendMail(to: string, subject: string, text: string, replyTo = "") {
-  const key = Deno.env.get("RESEND_API_KEY") ?? "", from = Deno.env.get("RESEND_FROM") ?? "";
-  if (!key || !from || !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(to) || /\.invalid$/i.test(to)) return false;
+  const key = Deno.env.get("RESEND_API_KEY") ?? "", from = mailFrom();
+  if (!key || !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(to) || /\.invalid$/i.test(to)) return false;
   const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" }, body: JSON.stringify({ from, to: [to], subject, text, ...(replyTo ? { reply_to: replyTo } : {}) }) }).catch(() => null);
   return !!r && r.ok;
+}
+
+// ---------- Teil 230: Rechnung / Quittung als PDF, E-Mail mit Anhang, Link ohne Anmeldung ----------
+// Wer den Beleg sehen darf, prüft nur razom_receipt_open. Die Datei liegt im geschlossenen Bucket order-receipts und wird
+// wiederverwendet; erst wenn sich der Zahlungsstand ändert, entsteht eine neue Fassung mit „Betrag dankend erhalten“.
+const RCPT_LAYOUT = "1";   // bei sichtbar anderem PDF-Aufbau erhöhen
+const b64 = (u: Uint8Array) => { let s = ""; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(s); };
+async function rcptFile(x: any) {
+  const r = receiptOf(x.inv, x.snap), key = `${RCPT_LAYOUT}-${r.paid ? `${r.paidOn}-${r.method}` : "offen"}`.replace(/[^\w-]/g, ""), path = `${x.inv.issuer_id}/${x.inv.id}/${key}.pdf`, box = admin.storage.from("order-receipts");
+  if (x.file_key === key && x.file_path) { try { const { data } = await box.download(String(x.file_path)); if (data) return { r, pdf: new Uint8Array(await data.arrayBuffer()) }; } catch { /* neu erstellen */ } }
+  const pdf = await receiptPdf(r), { error } = await box.upload(path, pdf, { contentType: "application/pdf", upsert: true });
+  if (error) console.error("rcptFile", error.message);
+  else await admin.from("order_receipts").upsert({ invoice_id: x.inv.id, order_id: x.inv.order_id, owner_id: x.inv.issuer_id, file_path: path, file_key: key, updated_at: new Date().toISOString() }, { onConflict: "invoice_id" });
+  return { r, pdf };
+}
+async function rcptOpen(id: string, uid: string | null) {
+  if (!UUID_RE.test(id)) return null;
+  const { data, error } = await admin.rpc("razom_receipt_open", { p_id: id, p_uid: uid }); if (error) console.error("rcptOpen", error.message);
+  return data?.ok ? data as any : null;
+}
+async function rcptGet(uid: string, id: string) {
+  const x = await rcptOpen(id, uid); if (!x) return { ok: false, reason: "not_found" };
+  const f = await rcptFile(x); return { ok: true, result: { name: receiptName(f.r), pdf: b64(f.pdf) } };
+}
+// Sprache: im Fenster gewählt, sonst die des Kunden, unbekannt = Deutsch. uid null = Nachhol-Lauf. auto: nur, was die Datenbank beim Ausstellen vorgemerkt hat. to: von Hand eingetragene Adresse.
+async function rcptMail(uid: string | null, id: string, to = "", auto = false, lang = "") {
+  const x = await rcptOpen(id, uid); if (!x) return { ok: false, reason: "not_found" };
+  const c = x.card, addr = (to.trim() || String(x.to ?? "")).toLowerCase(), now = () => new Date().toISOString(), fin = async (v: Record<string, unknown>) => { const { error } = await admin.from("order_receipts").update({ ...v, updated_at: now() }).eq("invoice_id", id); if (error) console.error("rcptMail", error.message); };
+  if (auto && c.mail_status !== "queued") return { ok: true, result: { status: c.mail_status, error: c.mail_error } };
+  if (c.cancelled) { if (auto) await fin({ mail_status: "none" }); return { ok: false, reason: "cancelled" }; }
+  if (!addr) return { ok: false, reason: "no_email" };
+  if (addr.length > 160 || !/^[^@\s<>",;]+@[^@\s<>",;]+\.[a-z]{2,}$/.test(addr) || /\.(invalid|local|test|example)$/.test(addr) || /^tg[-_]?\d+/.test(addr)) return { ok: false, reason: "email" };
+  if (!auto && (!(await rateOk(admin, `rcpt:doc:${id}`, 5, 86400)) || !(await rateOk(admin, `rcpt:user:${uid}`, 40, 86400)))) return { ok: false, reason: "rate" };
+  await admin.from("order_receipts").upsert({ invoice_id: id, order_id: x.inv.order_id, owner_id: x.inv.issuer_id }, { onConflict: "invoice_id", ignoreDuplicates: true });
+  // nur einer verschickt: wer den Stand auf „sending“ setzt
+  const { data: mine } = await admin.from("order_receipts").update({ mail_status: "sending", mail_error: "", mail_to: addr, mail_at: now(), updated_at: now() }).eq("invoice_id", id).in("mail_status", auto ? ["queued"] : ["none", "no_email", "queued", "sent", "failed"]).select("mail_count");
+  if (!mine?.length) return { ok: true, result: { status: "sending", error: "" } };
+  let error = "";
+  if (!mailOn()) error = "mail_off";
+  else {
+    try {
+      const f = await rcptFile(x), { data: tok } = await admin.rpc("razom_receipt_token", { p_id: id }), L: MailLang = langOfLocale(lang) ?? langOfLocale(c.lang) ?? "de", T = c.translator ?? {};
+      const m = receiptMail(f.r, L, { link: `${APP_BASE_URL}#beleg=${tok}`, translator: String(T.name ?? ""), city: String(T.city ?? ""), profile: T.id ? `${APP_BASE_URL}?translator=${encodeURIComponent(T.id)}` : "" });
+      const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${Deno.env.get("RESEND_API_KEY")}`, "Content-Type": "application/json", "Idempotency-Key": `receipt/${id}/${Number(mine[0].mail_count) + 1}/${addr}`.slice(0, 250) },
+        body: JSON.stringify({ from: mailFrom(), to: [addr], reply_to: SUPPORT_MAIL, subject: m.subject, html: m.html, text: m.text, ...(healthHint(f.r) ? {} : { attachments: [{ filename: receiptName(f.r), content: b64(f.pdf) }] }) }) });
+      if (!r.ok) { const body = (await r.text()).slice(0, 500); error = mailReason(r.status, body); console.error("rcptMail resend", r.status, error); }
+    } catch (e) { error = "send"; console.error("rcptMail", (e as Error)?.message); }
+  }
+  await fin({ mail_status: error ? "failed" : "sent", mail_error: error, mail_at: now(), ...(error ? {} : { mail_count: Number(mine[0].mail_count) + 1 }) });
+  return { ok: true, result: { status: error ? "failed" : "sent", error } };
+}
+// Cron: was die App nach dem Ausstellen nicht selbst angestoßen hat, und Hängengebliebenes
+async function rcptSweep() {
+  const ago = (min: number) => new Date(Date.now() - min * 60_000).toISOString(); let sent = 0;
+  await admin.from("order_receipts").update({ mail_status: "failed", mail_error: "send" }).eq("mail_status", "sending").lt("updated_at", ago(15));
+  const { data } = await admin.from("order_receipts").select("invoice_id").eq("mail_status", "queued").lt("created_at", ago(2)).order("created_at").limit(20);
+  for (const q of data ?? []) { const r: any = await rcptMail(null, String(q.invoice_id), "", true); if (r.result?.status === "sent") sent++; else if (!r.ok && r.reason !== "cancelled") await admin.from("order_receipts").update({ mail_status: "no_email" }).eq("invoice_id", q.invoice_id).eq("mail_status", "queued"); }
+  return sent;
+}
+// Öffentlich (?web=receipt): Link zum Beleg. Ohne Anmeldung nur die Kurzangaben und die Datei, kein Name und keine Adresse des Kunden außerhalb des PDF.
+async function webReceipt(req: Request) {
+  const c = await cleanJsonBody(req, 2 * 1024, false); if (!c.ok) return json({ ok: false, reason: "invalid" }, c.status);
+  const b = c.body as Record<string, unknown>, token = str(b.token, 80);
+  if (!(await ipRateOk(admin, req, "web_rcpt", 60, 3600))) return json({ ok: false, reason: "rate" }, 429);
+  if (!/^[0-9a-f]{64}$/.test(token)) return json({ ok: false, reason: "link" }, 400);
+  const { data: x, error } = await admin.rpc("razom_receipt_open", { p_id: null, p_uid: null, p_token: token });
+  if (error) { console.error("webReceipt", error.message); return json({ ok: false, reason: "server" }, 500); }
+  if (!x?.ok) return json({ ok: false, reason: "link" }, 400);
+  const k = x.card, card = { number: k.number, kind: k.kind, date: k.date, service_date: k.service_date, total: k.total, paid: k.paid, paid_on: k.paid_on, cancelled: k.cancelled, translator: k.translator, lang: k.lang };
+  if (b.file !== true) return json({ ok: true, card });
+  const f = await rcptFile(x); return json({ ok: true, card, name: receiptName(f.r), pdf: b64(f.pdf) });
 }
 
 // ---------- Teil 150: Zahlungserinnerung und Mahnung zustellen ----------
@@ -2699,6 +2773,7 @@ Deno.serve(withCors(async (req) => {
     try { pp.stripe_fees = await feeSweep(admin, Deno.env.get("STRIPE_SECRET_KEY") ?? ""); } catch (e) { console.error("feeSweep", e); }   // Teil 202
     let wd: any = {}; try { wd = await withdrawalSweep(); } catch (e) { console.error("withdrawalSweep", e); }   // Teil 172
     try { pp.support = await supportSweep(); } catch (e) { console.error("supportSweep", e); }   // Teil 219
+    try { pp.receipts_mailed = await rcptSweep(); } catch (e) { console.error("rcptSweep", e); }   // Teil 230
     return json({ ...rs, ...pp, ...wd, group_posted: grp.posted, feedback_asked: fb.asked ?? 0, dm_taken: dm.taken, address_asked: ad.asked });
   }
   // Teil 82: Aufbewahrung (Art. 5 Abs. 1 lit. e DSGVO) – pg_cron täglich 03:15 UTC. Löscht abgelaufene Protokolle (RPC
@@ -2729,6 +2804,7 @@ Deno.serve(withCors(async (req) => {
 
   if (url.searchParams.get("web") === "request") return await webRequest(req);   // Teil 99: vor der Anmeldung
   if (url.searchParams.get("web") === "address") return await webAddress(req);   // Teil 119: persönlicher Link
+  if (url.searchParams.get("web") === "receipt") return await webReceipt(req);   // Teil 230: Link zum Beleg
 
   // Erster Aufruf nach Kaltstart: Webhook sicherstellen (wartet nicht)
   if (BOT) ensureOnce();
@@ -2786,6 +2862,8 @@ Deno.serve(withCors(async (req) => {
     return json(await aiIntake(b?.payload));
   }
   if (method === "reminderWays") return json({ ok: true, result: { mail: mailOn(), telegram: !!BOT } });   // Teil 150: ist der E-Mail-Versand eingerichtet?
+  if (method === "receiptFile") return json(await rcptGet(user.id, String(b?.payload?.id ?? "")));   // Teil 230: PDF des eigenen Belegs
+  if (method === "receiptMail") return json(await rcptMail(user.id, String(b?.payload?.id ?? ""), str(b?.payload?.to, 200), b?.payload?.auto === true, str(b?.payload?.lang, 5)));   // Teil 230
   if (method === "reminderSend") {   // Teil 150: eigene Zustellung verschicken (Prüfung in reminderSend)
     if (!(await rateOk(admin, `remind:user:${user.id}`, 40, 86400))) return json({ ok: false, description: "Zu viele Anfragen. Bitte später erneut versuchen." }, 429);
     return json(await reminderSend(user.id, String(b?.payload?.id ?? "").slice(0, 40)));
