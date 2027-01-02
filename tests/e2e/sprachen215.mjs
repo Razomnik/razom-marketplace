@@ -27,7 +27,7 @@ await step("Обзор → DE: kein Kyrillisch", async () => { await lang("de");
 await T.shot("obzor-de");
 
 if (process.env.TEIL !== "b") {
-const SCREENS = { translator: ["dashboard", "meine", "boerse", "verlauf", "kunden", "l139task", "l147fin", "auszahlungen", "profil", "pflicht", "einstellungen"], client: ["anfragen", "katalog", "gesuch", "kabinett"], admin: ["l73ord", "crm", "katalog", "l73set", "l136ord", "l139task", "l139cli", "l144mkt", "l147fin", "einstellungen"] };
+const SCREENS = { translator: ["dashboard", "meine", "boerse", "verlauf", "kunden", "l139task", "l147fin", "auszahlungen", "provisionen", "profil", "pflicht", "einstellungen"], client: ["anfragen", "katalog", "gesuch", "kabinett"], admin: ["l73ord", "crm", "katalog", "l73set", "l136ord", "l139task", "l139cli", "l144mkt", "l147fin", "einstellungen"] };
 for (const role of Object.keys(SCREENS)) for (const l of ["uk", "de"]) {
   await start(role, { lang: "ru", hash: "#" + SCREENS[role][0], me: role === "admin" ? { full_name: "Admin Muster" } : {} }); await hookMissing();
   await step(`${role} → ${l}: jeder Bildschirm wechselt ganz`, async () => { const bad = {}; for (const h of SCREENS[role]) { await lang("ru"); await T.go("#" + h); await lang(l); const a = await left(l); if (a.length) bad[h] = a; } return !Object.keys(bad).length || bad; });
