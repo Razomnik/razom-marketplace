@@ -2569,6 +2569,24 @@ async function birthdaySweep() {
   return out;
 }
 
+// Teil 229: Kunde / Profil löschen. Was gelöscht und was anonymisiert wird, entscheidet nur die Datenbank (mit den Rechten des angemeldeten Admins).
+// Danach die Anmeldung mit dem Dienstschlüssel nachfassen: ganz löschen bzw. bei Belegen „soft delete“, damit E-Mail und Nummer sicher frei sind.
+async function clientDelete(jwt: string, q: Record<string, unknown>) {
+  const client = String(q.client ?? ""), profile = String(q.profile ?? "");
+  if (!UUID_RE.test(client) && !UUID_RE.test(profile)) return { ok: false, reason: "missing" };
+  const asAdmin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: `Bearer ${jwt}` } }, auth: { persistSession: false, autoRefreshToken: false } });
+  const { data: r, error } = UUID_RE.test(client) ? await asAdmin.rpc("crm_client_delete", { p_client: client }) : await asAdmin.rpc("admin_delete_profile", { p_id: profile });
+  if (error) { console.error("clientDelete", error.message); return { ok: false, reason: "server" }; }
+  if (!r?.ok) return { ok: false, reason: String(r?.reason ?? "server") };
+  let login = r.login_removed !== false;
+  if (UUID_RE.test(String(r.uid ?? ""))) {
+    const { error: de } = await admin.auth.admin.deleteUser(String(r.uid), r.mode === "anonymised");
+    if (!de) login = true;
+    else if (de.status !== 404) console.error("clientDelete auth", de.message);
+  }
+  return { ok: true, result: { ...r, login_removed: login } };
+}
+
 // Teil 82: Aufbewahrungsroutine – Datenbank (RPC) + Storage-Dateien über die Storage-API (SQL darf Storage nicht löschen)
 async function retentionSweep() {
   const { data, error } = await admin.rpc("razom_retention_run");
@@ -2808,6 +2826,7 @@ Deno.serve(withCors(async (req) => {
   if (method === "couponNotify") { if (!BOT) return json({ ok: true, result: { sent: false, reason: "no_bot" } }); return json(await couponNotify(String(b?.payload?.id ?? ""))); }   // Teil 66
   if (method === "docReqDone") { if (!BOT) return json({ ok: true, result: { sent: false, reason: "no_bot" } }); return json(await cdrFinish(String(b?.payload?.id ?? ""), "App")); }   // Teil 87
   if (method === "subOffer") { if (!BOT) return json({ ok: true, result: { sent: false, reason: "no_bot" } }); return json(await subOffer(String(b?.payload?.clientId ?? ""))); }   // Teil 71
+  if (method === "clientDelete") return json(await clientDelete(jwt, b?.payload ?? {}));   // Teil 229
   if (method === "ping") return json({ ok: true, result: { configured: !!BOT } });
   if (!BOT) return json({ ok: false, description: "TELEGRAM_BOT_TOKEN ist nicht gesetzt" }, 500);
   if (method === "orderHandover") return json(await hoCreate(String(b?.payload?.orderId ?? ""), []));   // Teil 103

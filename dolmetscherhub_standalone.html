@@ -25169,7 +25169,6 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   const L70_REASON = {
     admin: "Nur für Administratoren.", self: "Das eigene Konto kann hier nicht gelöscht werden.", missing: "Profil nicht gefunden – bereits gelöscht?",
     target: "Zielkonto ungültig.", admin_profile: "Admin-Konto: nur mit Übertragung auf ein anderes Konto löschbar.",
-    invoices: "Zu diesem Profil gibt es Rechnungen (Aufbewahrungspflicht § 147 AO). Bitte die Daten auf ein anderes Konto übertragen.",
     move: "Daten konnten nicht vollständig übertragen werden – nichts gelöscht.", net: "Keine Verbindung zum Server (Zeitüberschreitung). Bitte erneut versuchen.",
     rpc: "Die Datenbank-Funktion fehlt noch (Migration Teil 70)."
   };
@@ -25185,6 +25184,39 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
   }
 
   /* ---------- 1. Profil / Duplikat löschen ---------- */
+  /* Teil 229: ein Weg für „Kunden löschen“ und „Profil löschen“. Ganz löschen oder (bei Belegen) anonymisieren entscheidet nur der Server;
+     die Edge Function räumt danach die Anmeldung auf. Meldungen der Datenbank erscheinen nie im Klartext. */
+  const L229_FAIL = "Das Löschen hat nicht geklappt. Bitte später noch einmal versuchen.";
+  const L229_HINT = "Ohne Rechnungen und Zahlungen werden Konto, Anfragen, Nachrichten, Gutscheine und Anmeldung ganz gelöscht. Gibt es Rechnungen, Zahlungen oder erledigte Aufträge, wird das Konto nach DSGVO anonymisiert, die Belege bleiben (§ 147 AO). E-Mail und Telefonnummer sind danach in beiden Fällen wieder frei.";
+  const L229_REASON = {
+    admin: L70_REASON.admin, self: L70_REASON.self, admin_profile: L70_REASON.admin_profile, missing: "Nicht gefunden – bereits gelöscht?", net: L70_REASON.net,
+    open_work: "Dieses Konto hat noch angenommene Aufträge als Dolmetscher. Bitte zuerst abschließen oder zurückgeben.",
+    open_money: "Für einen Auftrag ist noch Geld reserviert oder eine Rückzahlung offen. Bitte zuerst klären, dann löschen.",
+    open_sub: "Das Abo läuft noch in Stripe. Bitte zuerst dort kündigen, dann löschen."
+  };
+  async function l229Delete(target) {   // { client } oder { profile } → { ok, mode, login } oder { err }
+    const bad = k => { console.warn("[RAZOM] Löschen:", k); return { err: L229_REASON[k] || L229_FAIL }; };
+    if (Store.mode !== "remote" || !Store.sb) return bad("net");
+    let j = null;
+    try {
+      const r = await withTimeout(Store.sb.functions.invoke("telegram-bot", { body: { method: "clientDelete", payload: target } }), 30000);
+      j = r && r.data;
+      if (!j && r && r.error && r.error.context && typeof r.error.context.json === "function") { try { j = await r.error.context.json(); } catch (e) { j = null; } }
+    } catch (e) { return bad("net"); }
+    if (!j) return bad("net");
+    if (!j.ok && !j.reason && /nicht erlaubt|BOT_TOKEN/.test(String(j.description || ""))) {   // Funktion noch nicht ausgerollt: die Datenbank kann es auch allein
+      try { const r = await withTimeout(Store.sb.rpc(...(target.client ? ["crm_client_delete", { p_client: target.client }] : ["admin_delete_profile", { p_id: target.profile }])), 20000); if (r.error) return bad(r.error.message); j = r.data && r.data.ok ? { ok: true, result: r.data } : { ok: false, reason: (r.data || {}).reason }; }
+      catch (e) { return bad("net"); }
+    }
+    if (!j.ok || !j.result) return bad(j.reason || "server");
+    return { ok: true, mode: j.result.mode, login: j.result.login_removed !== false };
+  }
+  function l229Done(r) {   // gelöscht: kurze Meldung; anonymisiert oder Anmeldung übrig: Fenster zum Nachlesen
+    if (r.mode !== "anonymised" && r.login) return toast(t("Vollständig gelöscht. E-Mail und Telefonnummer sind wieder frei."), "ok");
+    const P = r.mode === "anonymised" ? ["Name, Kontaktdaten, Telegram und Anmeldung sind gelöscht.", "Rechnungen, Zahlungen und Auftragshistorie bleiben für die gesetzliche Frist gespeichert. In schon ausgestellten Rechnungen steht der Name weiter, sie dürfen nicht geändert werden."] : [];
+    P.push(r.login ? "E-Mail und Telefonnummer sind wieder frei." : "Die Anmeldung konnte nicht entfernt werden. Bitte dieses Konto in Supabase unter Authentication löschen, sonst bleibt die E-Mail belegt.");
+    applyLang(ocMount(l136Sheet(t(r.mode === "anonymised" ? "Nach DSGVO anonymisiert" : "Kunde gelöscht."), "", `<div id="l229-done" class="flex flex-col gap-3">${P.map(x => `<p>${esc(t(x))}</p>`).join("")}</div>`)));
+  }
   function l70DelBtn(p) {
     if (!Store.me || Store.me.role !== "admin" || !p || p.id === Store.me.id || Store.mode !== "remote") return "";
     return `<button type="button" class="mark-btn danger" data-l70-del="${esc(p.id)}">${esc(t("🗑 Profil / Duplikat löschen"))}</button>`;
@@ -25197,12 +25229,13 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       .concat(listProfiles().filter(x => x.id !== p.id && x.id !== me.id && ((ph && l70Digits(x.phone) === ph) || (x.full_name && p.full_name && x.full_name.trim().toLowerCase() === p.full_name.trim().toLowerCase())))
         .map(x => ({ id: x.id, label: `${x.full_name || "–"}${x.email ? " · " + x.email : ""}` })));
     const m = ocMount(`<div class="modal modal-sm oc-modal" role="dialog" aria-modal="true" aria-labelledby="oc-title">
-      ${ocHead(t("Profil / Duplikat löschen"), t("Das Konto wird vollständig gelöscht (Anmeldung, Profil, Verknüpfungen). Das lässt sich nicht rückgängig machen."))}
+      ${ocHead(t("Profil / Duplikat löschen"), t("Das lässt sich nicht rückgängig machen."))}
       <div class="oc-body flex flex-col gap-3">
         <p><b>${esc(p.full_name || "–")}</b><br><span class="sub-col">${esc(p.email || "")}${p.phone ? " · " + esc(p.phone) : ""}${p.role ? " · " + esc(t({ translator: "Dolmetscher", client: "Auftraggeber", admin: "Admin" }[p.role] || p.role)) : ""}</span></p>
         <div class="field"><label class="label" for="l70-into">${esc(t("Daten übertragen auf"))}</label>
           <div class="select-wrap"><select id="l70-into" class="select"><option value="">${esc(t("Nicht übertragen – nur löschen"))}</option>${cands.map(c => `<option value="${esc(c.id)}">${esc(c.label)}</option>`).join("")}</select></div>
           <p class="hint">${esc(t("Bei Übertragung gehen Aufträge, Rechnungen, Kundenkarte, Steuernummer und Freischaltung auf das gewählte Konto über; leere Felder dort werden ergänzt."))}</p></div>
+        <p class="hint">${esc(t(L229_HINT))}</p>
         <label class="check" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="l70-ok"> <span>${esc(t("Ja, dieses Profil endgültig löschen"))}</span></label>
         <p class="status" id="l70-st" role="status" aria-live="polite"></p>
         <div class="l55-acts"><button type="button" class="btn-primary danger" id="l70-go" disabled>${esc(t("🗑 Endgültig löschen"))}</button><button type="button" class="mark-btn" data-oc-close>${esc(t("Abbrechen"))}</button></div>
@@ -25213,12 +25246,12 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       if (!ok.checked) return;
       const into = m.querySelector("#l70-into").value || null;
       go0.disabled = true; st.dataset.state = ""; st.textContent = t("Wird gelöscht …");
-      const r = await l70Rpc("admin_delete_profile", { p_id: p.id, p_into: into }, 20000);
-      if (r.err) { st.dataset.state = "err"; st.textContent = t(r.err); go0.disabled = false; return; }
+      const r = into ? await l70Rpc("admin_delete_profile", { p_id: p.id, p_into: into }, 20000) : await l229Delete({ profile: p.id });
+      if (r.err) { st.dataset.state = "err"; st.textContent = t(translations[r.err] ? r.err : L229_FAIL); go0.disabled = false; return; }
       Store.profiles = (Store.profiles || []).filter(x => x.id !== p.id);
-      try { auditAdd("profile_deleted", p.id, into ? "übertragen auf " + into : "gelöscht"); } catch (e) { /* optional */ }
+      try { auditAdd("profile_deleted", p.id, into ? "übertragen auf " + into : r.mode === "anonymised" ? "anonymisiert" : "gelöscht"); } catch (e) { /* optional */ }
       ocClose(); L70.bind = null;
-      toast(t(into ? "Profil gelöscht, Daten übertragen." : "Profil gelöscht."), "ok");
+      if (into) toast(t("Profil gelöscht, Daten übertragen."), "ok"); else l229Done(r);
       try { await pullNow(true); } catch (e) { /* optional */ }
       if (typeof refreshCurrent === "function") refreshCurrent();
     });
@@ -25274,7 +25307,6 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const add = {
       "🗑 Profil / Duplikat löschen": { uk: "🗑 Видалити профіль / дублікат", ru: "🗑 Удалить профиль / дубликат" },
       "Profil / Duplikat löschen": { uk: "Видалити профіль / дублікат", ru: "Удалить профиль / дубликат" },
-      "Das Konto wird vollständig gelöscht (Anmeldung, Profil, Verknüpfungen). Das lässt sich nicht rückgängig machen.": { uk: "Акаунт буде повністю видалено (вхід, профіль, прив’язки). Скасувати це неможливо.", ru: "Аккаунт будет полностью удалён (вход, профиль, привязки). Отменить это нельзя." },
       "Daten übertragen auf": { uk: "Перенести дані на", ru: "Перенести данные на" },
       "Nicht übertragen – nur löschen": { uk: "Не переносити – лише видалити", ru: "Не переносить – только удалить" },
       "Mein Konto: {0}": { uk: "Мій акаунт: {0}", ru: "Мой аккаунт: {0}" },
@@ -25283,13 +25315,11 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       "🗑 Endgültig löschen": { uk: "🗑 Видалити остаточно", ru: "🗑 Удалить окончательно" },
       "Wird gelöscht …": { uk: "Видаляється …", ru: "Удаляется …" },
       "Profil gelöscht, Daten übertragen.": { uk: "Профіль видалено, дані перенесено.", ru: "Профиль удалён, данные перенесены." },
-      "Profil gelöscht.": { uk: "Профіль видалено.", ru: "Профиль удалён." },
       "Nur für Administratoren.": { uk: "Лише для адміністраторів.", ru: "Только для администраторов." },
       "Das eigene Konto kann hier nicht gelöscht werden.": { uk: "Власний акаунт тут видалити не можна.", ru: "Собственный аккаунт здесь удалить нельзя." },
       "Profil nicht gefunden – bereits gelöscht?": { uk: "Профіль не знайдено – вже видалено?", ru: "Профиль не найден – уже удалён?" },
       "Zielkonto ungültig.": { uk: "Недійсний цільовий акаунт.", ru: "Недействительный целевой аккаунт." },
       "Admin-Konto: nur mit Übertragung auf ein anderes Konto löschbar.": { uk: "Акаунт адміністратора: видалення лише з перенесенням на інший акаунт.", ru: "Аккаунт администратора: удаление только с переносом на другой аккаунт." },
-      "Zu diesem Profil gibt es Rechnungen (Aufbewahrungspflicht § 147 AO). Bitte die Daten auf ein anderes Konto übertragen.": { uk: "Для цього профілю є рахунки (обов’язок зберігання § 147 AO). Перенесіть дані на інший акаунт.", ru: "У этого профиля есть счета (обязанность хранения § 147 AO). Перенесите данные на другой аккаунт." },
       "Daten konnten nicht vollständig übertragen werden – nichts gelöscht.": { uk: "Не вдалося повністю перенести дані – нічого не видалено.", ru: "Не удалось полностью перенести данные – ничего не удалено." },
       "Keine Verbindung zum Server (Zeitüberschreitung). Bitte erneut versuchen.": { uk: "Немає з’єднання з сервером (тайм-аут). Спробуйте ще раз.", ru: "Нет соединения с сервером (тайм-аут). Попробуйте ещё раз." },
       "Die Datenbank-Funktion fehlt noch (Migration Teil 70).": { uk: "Функції бази даних ще немає (міграція Teil 70).", ru: "Функции базы данных ещё нет (миграция Teil 70)." },
@@ -25969,14 +25999,14 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     if (!c || !c.id) return "";
     const p = c.profile_id ? listProfiles().find(x => x.id === c.profile_id) : null;
     return `<details class="l73-danger" id="l73-danger"><summary>🗑 ${esc(t("Kunden / Profil löschen …"))}</summary>
-      <p class="hint">${esc(t(c.profile_id ? "Löscht die Kundenkarte und das App-Konto (Anmeldung, Gutscheine, Guthaben-Journal, Schnellerfassung). Konten mit Rechnungen bleiben aus Aufbewahrungsgründen (§ 147 AO) gesperrt – dafür „Duplikat zusammenführen“." : "Löscht die Kundenkarte mit Gutscheinen, Guthaben-Journal und Schnellerfassung."))}</p>
+      <p class="hint">${esc(t(c.profile_id ? L229_HINT : "Löscht die Kundenkarte mit Gutscheinen, Guthaben-Journal und Schnellerfassung."))}</p>
       <label class="check" for="l73-del-ok"><input id="l73-del-ok" type="checkbox"><span>${esc(t("Ja, endgültig löschen – das lässt sich nicht rückgängig machen"))}</span></label>
       <div class="l66-acts"><button type="button" class="btn-primary danger" data-l73-cdel="${esc(c.id)}" disabled>🗑 ${esc(t("Kunden löschen"))}</button>${p ? l70DelBtn(p).replace(esc(t("🗑 Profil / Duplikat löschen")), "🔀 " + esc(t("Duplikat zusammenführen (Daten übertragen)"))) : ""}</div>
       <p class="status" id="l73-del-st" role="status" aria-live="polite"></p></details>`;
   }
   Object.assign(L66_REASON, {
     admin_profile: "Admin-Konto: nur mit Übertragung auf ein anderes Konto löschbar.", self: "Das eigene Konto kann hier nicht gelöscht werden.",
-    invoices: "Zu diesem Profil gibt es Rechnungen (Aufbewahrungspflicht § 147 AO). Bitte „Duplikat zusammenführen“ nutzen.", missing: "Nicht gefunden – bereits gelöscht?"
+    missing: "Nicht gefunden – bereits gelöscht?"
   });
   document.addEventListener("change", e => {
     if (e.target && e.target.id === "l73-del-ok") { const b = document.querySelector("[data-l73-cdel]"); if (b) b.disabled = !e.target.checked; }
@@ -25987,13 +26017,13 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
     const say = (m, k) => { if (st) { st.textContent = m; st.dataset.state = k || ""; } };
     b.disabled = true; say(t("Wird gelöscht …"));
     try {
-      const r = await l66Rpc("crm_client_delete", { p_client: b.dataset.l73Cdel });
-      if (!r || !r.ok) { b.disabled = false; return say(l66Reason(r), "err"); }
-      try { auditAdd("crm_client_deleted", b.dataset.l73Cdel, r.profile ? "mit Profil" : "nur Karte"); } catch (x) { /* optional */ }
-      ocClose(); toast(t("Kunde gelöscht."), "ok");
-      try { if (r.profile) await pullNow(true); } catch (x) { /* optional */ }
+      const r = await l229Delete({ client: b.dataset.l73Cdel });
+      if (r.err) { b.disabled = false; return say(t(r.err), "err"); }
+      try { auditAdd("crm_client_deleted", b.dataset.l73Cdel, r.mode === "anonymised" ? "anonymisiert" : "gelöscht"); } catch (x) { /* optional */ }
+      ocClose(); l229Done(r);
+      try { await pullNow(true); } catch (x) { /* optional */ }
       await l66LoadCrm(true); l66Paint();
-    } catch (x) { b.disabled = false; say((x && x.message) || String(x), "err"); }
+    } catch (x) { console.warn("[RAZOM] Löschen:", x); b.disabled = false; say(t(L229_FAIL), "err"); }
   });
 
   /* ---------- ⚙️ Einstellungen ---------- */
@@ -26172,8 +26202,19 @@ ${m.cancels ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${erX(m.canc
       "Chat lesen": { uk: "Читати чат", ru: "Читать чат" },
       "Weitere App-Konten ohne Kundenkarte ({0})": { uk: "Інші акаунти застосунку без картки клієнта ({0})", ru: "Другие аккаунты приложения без карточки клиента ({0})" },
       "Admins und alte Test- oder Doppelkonten. Doppelte Konten hier löschen – mit Übertragung der Daten auf das richtige Konto.": { uk: "Адміни, старі тестові акаунти й дублікати. Дублікати видаляйте тут – з перенесенням даних на правильний акаунт.", ru: "Админы, старые тестовые аккаунты и дубликаты. Дубликаты удаляйте здесь – с переносом данных на правильный аккаунт." },
+      "Das Löschen hat nicht geklappt. Bitte später noch einmal versuchen.": { uk: "Не вдалося видалити. Спробуйте ще раз пізніше.", ru: "Удалить не получилось. Попробуйте ещё раз позже." },
+      "Ohne Rechnungen und Zahlungen werden Konto, Anfragen, Nachrichten, Gutscheine und Anmeldung ganz gelöscht. Gibt es Rechnungen, Zahlungen oder erledigte Aufträge, wird das Konto nach DSGVO anonymisiert, die Belege bleiben (§ 147 AO). E-Mail und Telefonnummer sind danach in beiden Fällen wieder frei.": { uk: "Якщо рахунків і оплат немає, акаунт, заявки, повідомлення, купони та вхід видаляються повністю. Якщо є рахунки, оплати або виконані замовлення, акаунт знеособлюється за DSGVO, а документи залишаються (§ 147 AO). В обох випадках e-mail і телефон знову вільні.", ru: "Если счетов и оплат нет, аккаунт, заявки, сообщения, купоны и вход удаляются полностью. Если есть счета, оплаты или выполненные заказы, аккаунт обезличивается по DSGVO, а документы остаются (§ 147 AO). В обоих случаях e-mail и телефон снова свободны." },
+      "Dieses Konto hat noch angenommene Aufträge als Dolmetscher. Bitte zuerst abschließen oder zurückgeben.": { uk: "У цього акаунта ще є прийняті замовлення як у перекладача. Спочатку завершіть або поверніть їх.", ru: "У этого аккаунта ещё есть принятые заказы как у переводчика. Сначала завершите или верните их." },
+      "Für einen Auftrag ist noch Geld reserviert oder eine Rückzahlung offen. Bitte zuerst klären, dann löschen.": { uk: "За одним із замовлень ще зарезервовано гроші або не завершено повернення. Спочатку вирішіть це, потім видаляйте.", ru: "По одному из заказов ещё зарезервированы деньги или не завершён возврат. Сначала решите это, потом удаляйте." },
+      "Das Abo läuft noch in Stripe. Bitte zuerst dort kündigen, dann löschen.": { uk: "Підписка в Stripe ще діє. Спочатку скасуйте її там, потім видаляйте.", ru: "Подписка в Stripe ещё действует. Сначала отмените её там, потом удаляйте." },
+      "Vollständig gelöscht. E-Mail und Telefonnummer sind wieder frei.": { uk: "Видалено повністю. E-mail і телефон знову вільні.", ru: "Удалено полностью. E-mail и телефон снова свободны." },
+      "Nach DSGVO anonymisiert": { uk: "Знеособлено за DSGVO", ru: "Обезличено по DSGVO" },
+      "Name, Kontaktdaten, Telegram und Anmeldung sind gelöscht.": { uk: "Ім’я, контакти, Telegram і вхід видалено.", ru: "Имя, контакты, Telegram и вход удалены." },
+      "Rechnungen, Zahlungen und Auftragshistorie bleiben für die gesetzliche Frist gespeichert. In schon ausgestellten Rechnungen steht der Name weiter, sie dürfen nicht geändert werden.": { uk: "Рахунки, оплати та історія замовлень зберігаються протягом законного строку. У вже виставлених рахунках ім’я залишається: змінювати їх не можна.", ru: "Счета, оплаты и история заказов хранятся в течение законного срока. В уже выставленных счетах имя остаётся: менять их нельзя." },
+      "E-Mail und Telefonnummer sind wieder frei.": { uk: "E-mail і телефон знову вільні.", ru: "E-mail и телефон снова свободны." },
+      "Die Anmeldung konnte nicht entfernt werden. Bitte dieses Konto in Supabase unter Authentication löschen, sonst bleibt die E-Mail belegt.": { uk: "Вхід видалити не вдалося. Видаліть цей акаунт у Supabase, розділ Authentication, інакше e-mail залишиться зайнятим.", ru: "Вход удалить не получилось. Удалите этот аккаунт в Supabase, раздел Authentication, иначе e-mail останется занятым." },
+      "Das lässt sich nicht rückgängig machen.": { uk: "Це не можна скасувати.", ru: "Это нельзя отменить." },
       "Kunden / Profil löschen …": { uk: "Видалити клієнта / профіль …", ru: "Удалить клиента / профиль …" },
-      "Löscht die Kundenkarte und das App-Konto (Anmeldung, Gutscheine, Guthaben-Journal, Schnellerfassung). Konten mit Rechnungen bleiben aus Aufbewahrungsgründen (§ 147 AO) gesperrt – dafür „Duplikat zusammenführen“.": { uk: "Видаляє картку клієнта й акаунт застосунку (вхід, купони, журнал балансу, швидкий облік). Акаунти з рахунками видалити не можна (§ 147 AO) – для них «Об’єднати дублікат».", ru: "Удаляет карточку клиента и аккаунт приложения (вход, купоны, журнал баланса, быстрый учёт). Аккаунты со счетами удалить нельзя (§ 147 AO) – для них «Объединить дубликат»." },
       "Löscht die Kundenkarte mit Gutscheinen, Guthaben-Journal und Schnellerfassung.": { uk: "Видаляє картку клієнта з купонами, журналом балансу та швидким обліком.", ru: "Удаляет карточку клиента с купонами, журналом баланса и быстрым учётом." },
       "Ja, endgültig löschen – das lässt sich nicht rückgängig machen": { uk: "Так, видалити остаточно – це не можна скасувати", ru: "Да, удалить окончательно – это нельзя отменить" },
       "Kunden löschen": { uk: "Видалити клієнта", ru: "Удалить клиента" },
