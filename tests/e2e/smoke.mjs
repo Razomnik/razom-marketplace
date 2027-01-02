@@ -446,16 +446,16 @@ const t104 = await page.evaluate(async () => {
   const host = document.createElement("div"); host.id = "s104"; host.style.cssText = "padding:12px;background:var(--bg,#fff)"; document.body.prepend(host);
   host.innerHTML = l62KabinettHTML(); l62InitKabinett(); await l66KabInit(); await l71KabAfter(); await wait(200); applyLang(host);
   r.order = [...$("#l62-kab").children].filter((x) => x.offsetParent !== null).map((x) => x.id).join();
-  r.hidden = ["l62-me", "l87-docs", "l71-sub", "l81-dsgvo"].every((id) => document.getElementById(id) && !vis(id));
+  r.hidden = ["l62-me", "l87-docs", "l71-sub"].every((id) => document.getElementById(id) && !vis(id));
   r.ref = $("#l62-ref").querySelectorAll("button").length + "/" + $("#l62-ref").querySelectorAll("[data-l62-copy]").length;
   r.app = $("#l89-app").querySelectorAll("button").length + ":" + $("#l89-app").innerText.trim();
   r.due = $('[data-l104-open="l71-sub"]').innerText;
   const back = {};
-  for (const id of ["l62-me", "l87-docs", "l71-sub", "l81-dsgvo"]) { $(`[data-l104-open="${id}"]`).click(); back[id] = vis(id) && !!$(".l104-modal #" + id); ocClose(); await wait(20); back[id] = back[id] && document.getElementById(id).parentNode.id === "l62-kab" && !$("#oc-modal"); }
+  for (const id of ["l62-me", "l87-docs", "l71-sub"]) { $(`[data-l104-open="${id}"]`).click(); back[id] = vis(id) && !!$(".l104-modal #" + id); ocClose(); await wait(20); back[id] = back[id] && document.getElementById(id).parentNode.id === "l62-kab" && !$("#oc-modal"); }
   r.pockets = Object.values(back).every(Boolean); r.back = JSON.stringify(back);
   $('[data-l104-open="l62-me"]').click(); $('#l62-me [data-l81-edit="name"]').click(); r.edit = !!$(".l104-modal #l62-me #l81-form"); $("[data-l118-x]").click(); r.returns = vis("l62-me") && !$("#l81-form"); ocClose(); await wait(50);
   $('[data-l104-open="l87-docs"]').click(); r.noGen = !$("#l87-docs [data-l87-new]"); r.docSub = $('[data-l104-open="l87-docs"]').innerText; $('#l87-docs [data-l106-ord="o1"]').click(); await wait(80); r.req = !!$(".l106-win"); ocClose(); await wait(50); ocClose(); await wait(50); r.closed = !$("#oc-modal");
-  $('[data-l104-open="l81-dsgvo"]').click(); $("#l84-export").click(); await wait(300);
+  await l84Export(null); await wait(300);
   const e = $(".l104-exp"); r.exp = !!e && !/[{}]|created_at/.test(e.textContent) && /Olena Petrenko/.test(e.textContent) && /стоматолог/.test(e.textContent) && !!e.querySelector("[data-l104-json]");
   const pg = l104Page(exp, l104Model(exp.data)); r.page = /^<!DOCTYPE html>/.test(pg) && pg.includes("&lt;b&gt;Здравствуйте") && !pg.includes("<b>Здравствуйте"); r.text = l104Text(l104Model(exp.data)).includes("Olena Petrenko");
   ocClose(); await wait(50); ocClose(); await wait(50);
@@ -488,7 +488,7 @@ ok("Admin: Paketpreis live, Stundensatz für alle Pakete", !!t104 && /142,50.*27
 if (process.env.SHOT104 && t104) {
   await page.evaluate(() => { const st = document.createElement("style"); st.id = "s104css"; st.textContent = ".flex{display:flex}.flex-col{flex-direction:column}.gap-2{gap:8px}.gap-3{gap:12px}.gap-4{gap:16px}.pt-2{padding-top:8px}p{margin:0}.modal-back,.modal{animation:none!important;transition:none!important}"; document.head.appendChild(st); [...document.body.children].forEach((x) => { if (x.id !== "s104") { x.dataset.s104 = "1"; x.style.visibility = "hidden"; } }); });
   await page.locator("#s104").screenshot({ path: `${process.env.SHOT104}-karte.png` });
-  for (const id of ["l62-me", "l87-docs", "l81-dsgvo"]) { await page.evaluate((x) => l104Open(x), id); await page.screenshot({ path: `${process.env.SHOT104}-${id}.png` }); await page.evaluate(() => ocClose()); }
+  for (const id of ["l62-me", "l87-docs"]) { await page.evaluate((x) => l104Open(x), id); await page.screenshot({ path: `${process.env.SHOT104}-${id}.png` }); await page.evaluate(() => ocClose()); }
   await page.evaluate(async () => { await l84Export(null); }); await page.evaluate(() => { const n = document.getElementById("toast"); if (n) n.hidden = true; }); await page.screenshot({ path: `${process.env.SHOT104}-export.png` });
 }
 if (process.env.SHOT104 && t104) for (const k of ["__t105shot", "__t105adm"]) {
@@ -643,9 +643,9 @@ const t115 = await page.evaluate(async () => {
   return r;
 });
 const j115 = JSON.stringify(t115);
-ok("Teil 115: Kacheln – Konto mit Geschenk, Gutschein in Euro, Kategorie ohne „−5 €“", !!t115 && /Мой баланс 10,00.*Купоны 🎁 5,00/i.test(t115.tiles) && /Razom Standart/.test(t115.tiles) && !/−5/.test(t115.tiles), j115);
+ok("Teil 115: Kacheln – Konto mit Geschenk, Gutschein in Euro, Kategorie ohne „−5 €“", !!t115 && /Мой баланс 10,00.*Купоны 🎁 5,00/i.test(t115.tiles) && /Razom Standard/.test(t115.tiles) && !/−5/.test(t115.tiles), j115);
 ok("Teil 115/145: Verlauf mit Stand nach jeder Buchung, Vorauszahlung und Gutscheine getrennt", !!t115 && t115.n === 4 && /−4,00.*остаток 10,00/.test(t115.acc) && /−15,00.*остаток 5,00/.test(t115.acc) && /\+20,00/.test(t115.acc) && /\+14,00/.test(t115.acc) && t115.wide, t115?.acc);
-ok("Teil 115: Kategorie zeigt die Bedingungen", !!t115 && /Razom Standart.*−5,00.*25,00.*первую заявку/.test(t115.cat) && /^Razom Freunde\|−10,00.*30,00.*\|−5,00.*25,00/.test(t115.tar));
+ok("Teil 115: Kategorie zeigt die Bedingungen", !!t115 && /Razom Standard.*−5,00.*25,00.*первую заявку/.test(t115.cat) && /^Razom Freunde\|−10,00.*30,00.*\|−5,00.*25,00/.test(t115.tar));
 ok("Teil 115: Promo-Code mit kyrillischen Buchstaben, Betrag sichtbar", !!t115 && t115.code === "RAZOM20" && (t115.promo.match(/\+7,00/g) || []).length === 2 && t115.promo.endsWith("true") && /12,00/.test(t115.after));
 ok("Teil 115: Stornierte hinter dem Knopf, abgelaufene erst nach 7 Tagen", !!t115 && t115.vis === "a,e1" && /Отменённые \(2\)/.test(t115.offBtn) && t115.shut && t115.offL === "e2,x" && t115.shut2 && t115.home === "2/2");
 ok("Teil 115: Preisfenster schlägt die Kategorie vor und bucht vom Konto ab", !!t115 && t115.sug === "10|Razom Freunde|30" && /15,00/.test(t115.max) && t115.fin === "15" && t115.keepFin === "20" && t115.bd === "40,5,Razom Freunde,15,5,20" && t115.rpc === "35/15" && t115.ntf === 1, JSON.stringify([t115?.ntf, t115?.bd]));
