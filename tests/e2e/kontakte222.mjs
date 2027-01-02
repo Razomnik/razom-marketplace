@@ -28,10 +28,9 @@ await step("Eigener Inkognito-Modus wird beim Auftrag so benannt", async () => e
 await step("Speichern misslingt: Schalter springt zurück", async () => { await ev(() => { saveMe = async () => ({ error: "x" }); document.getElementById("l222-inc").checked = false; }); await p.click("#l222-inc"); await wait(300); return (!(await p.isChecked("#l222-inc")) && /не получилось|Не получилось|позже/i.test(await txt("#l222-st"))) || txt("#l222-st"); });
 
 const own = { own: { phone: "+4915100000000", email: "a@example.org", telegram: "" } };
-await start("client", "#kabinett", {}, own);
-await step("Kunde: Schalter in „Моя карточка“, genau einmal", async () => { const s = await txt("#l67-kab"); await p.click("#l222-inc"); await wait(300); const c = (await T.calls("saveMe")).map((x) => x[1]); return (/Режим инкогнито/.test(s) && (await n("#l222-inc")) === 1 && c.some((x) => x.contact_incognito === true)) || [s, c]; });
+await start("client", "#einstellungen", {}, own); await p.click('[data-l140-open="data"]'); await T.wait(300);
+await step("Kunde: Schalter in Настройки → Конфиденциальность, genau einmal", async () => { const s = await txt("#l140-data"); await p.click("#l222-inc"); await wait(300); const c = (await T.calls("saveMe")).map((x) => x[1]); return (/Режим инкогнито/.test(s) && (await n("#l222-inc")) === 1 && c.some((x) => x.contact_incognito === true)) || [s, c]; });
 await T.shot("3-inkognito-klient", ".l222-set");
-await step("Kunde: „Weitere Einstellungen“ zeigt den Schalter nicht ein zweites Mal", async () => { await T.go("#einstellungen"); await ev(() => l140Open("data")); await wait(); return (await n("#l222-inc")) === 0; });
 await step("Kunde: eigenes Telefon bleibt, das des Dolmetschers kommt erst mit der Freigabe", async () => { const r = []; await ev(() => { Store.me.contact_incognito = false; }); for (const id of ["w1", "o1"]) { await ev((x) => openContact(x), id); await wait(); r.push(await txt(".modal .contact-opts")); await ev(() => closeChat(true)); } const a = await ev(() => Store.orders.find((x) => x.id === "w1").contactPhone); return (a === "+4915100000000" && /05\.03\.2027 в 09:00/.test(r[0]) && !/@/.test(r[0]) && r[1].includes("anna@example.org")) || [a, r]; });
 
 await T.setup({ role: "admin", hash: "#l73set" });

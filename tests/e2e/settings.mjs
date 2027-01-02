@@ -47,7 +47,7 @@ const last = (t) => ev((x) => (__up.filter((u) => u[0] === x).pop() || [])[1] ||
 
 // Bereiche je Rolle
 await setup("client"); await ev(() => localStorage.clear()); await setup("client");
-all.kunde = !/card|vac|billing/.test(await menu()) && /look.*data/.test(await menu()); all.kundeLeer = !(await p.locator("#l140-bill, #l140-card").count());
+all.kunde = !/card|vac|billing/.test(await menu()) && /notify.*data.*look/.test(await menu()); all.kundeLeer = !(await p.locator("#l140-bill, #l140-card").count());
 await shot("6-klient");
 await setup("admin"); all.admin = (await menu()) === "card,billing,plan,svc,numbers,look,ai,data";
 await setup("translator"); all.dolm = (await menu()) === "law,plan,notify,look,ai,partner,data"; await shot("1-menu");
